@@ -1,0 +1,1 @@
+- **Friend of Birds and Beasts carries its throws.** The power (JJ 317) is the Beast Friendship proficiency taken as a class power, but it had none of that proficiency's throws for identifying plants and fauna. Import the Judges Journal's powers again, then open the power's sheet from the character and pick its Rolls tab.

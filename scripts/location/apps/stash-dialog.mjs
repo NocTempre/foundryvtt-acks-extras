@@ -11,6 +11,7 @@
  * character's coin rows only, each with a count box, and the picks move into
  * the place's own coin through the lib's `giveCoin`.
  */
+import { noticeCard } from "../../lib/roll-card.mjs";
 import { makeLoc, libStorage as storage, escape as esc, judgesAndOwners } from "../../lib/util.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { countView } from "../../lib/stack-count.mjs";
@@ -113,7 +114,7 @@ async function postPayReceipt(payer, place, outcome) {
   const parts = (outcome.parts ?? []).map((p) => loc("storage.coinPart", p)).join(" · ");
   const text = loc("storage.pay.receipt", { who: esc(payer.name), gp: gpText((outcome.paidCp ?? 0) / 100), place: esc(place.name), parts: esc(parts) });
   await ChatMessage.create({
-    content: `<p class="acks-extras-pay-receipt">${text}</p>`,
+    content: noticeCard("paid", `<p>${text}</p>`),
     whisper: judgesAndOwners(payer),
     speaker: ChatMessage.getSpeaker({ actor: payer }),
   });
@@ -144,8 +145,7 @@ export async function openStashDialog(sources, provider, { mode = "stash" } = {}
 
   const result = await foundry.applications.api.DialogV2.prompt({
     window: { title: loc(paying ? "storage.pay.title" : "storage.stashTitle"), resizable: true },
-    position: { width: 520 },
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--form"],
     content: `<div class="acks-location-stash-dialog">
         <p>${loc(paying ? "storage.pay.into" : "storage.stashInto", { place: esc(provider.name) })}</p>
         ${chooser}

@@ -305,7 +305,7 @@ function typedChange(box, isAt) {
  * the draft and repaints in place. The `change` event of a rung box is stopped
  * below the form, since the form submits on change and a rung is drafted, never
  * submitted; the Enter key is kept from submitting the form the same way. Call
- * it from `_onRender`: a re-rendered part brings new, unwired ladders.
+ * it each time a part is drawn: a re-rendered part brings new, unwired ladders.
  * @param {RungHost} host the window
  */
 export function wireRungs(host) {

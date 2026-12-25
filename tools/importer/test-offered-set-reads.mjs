@@ -7,15 +7,9 @@
  * books the shipped switch offers. One suite per process: the mutations are
  * never undone.
  */
-import assert from "node:assert";
 import { BOOKS, REGISTRY } from "../../scripts/importer/books.mjs";
 import { cookbookBookFile, initCookbook, loadCookbook, offeredHere } from "../../scripts/importer/importing.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- the books: one offered, one in the registry only ------------------------------------ */
 

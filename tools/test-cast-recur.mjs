@@ -10,6 +10,7 @@
  * Usage: node tools/test-cast-recur.mjs
  */
 import assert from "node:assert/strict";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
@@ -21,18 +22,6 @@ const { castCardView } = await import("../scripts/magic/cast-card.mjs");
 const { writesRecipientRecord, RECORD_KINDS } = await import("../scripts/magic/cast-spell.mjs");
 const { placeOf } = await import("../scripts/magic/cast-kinds.mjs");
 const { spellEffectOf } = await import("../scripts/magic/spell-effect.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /** An invented spell whose rows exercise every moment, both recurrences and each save. */
 const ROWS = [
@@ -159,17 +148,17 @@ t("each seat is offered only the press it may make: Save to a bearer's owner, Ro
   assert.match(gm.note, /recur\.moment\.casterTurn/);
 });
 
-t("a Roll row of a bearer is the caster's; a pressed entry offers Undo to the bearer's owner and to the author who owns the caster, and no press to anyone", () => {
+t("a Roll row of a bearer is the caster's; a pressed entry offers Undo to the bearer's owner and to the author who owns the caster, who may also type its amount over, and no press to anyone", () => {
   const model = prompt("start", "Actor.b");
   assert.deepEqual(model.order, ["sear"]);
   const seat = { isGM: false, canPress: false, ownsTarget: () => true, ownsCaster: true };
   assert.deepEqual(labels(lines(castCardView(model, seat, loc))), ["magicCastRoll"]);
   const done = { ...model, entries: { tk1_sear: { state: "applied", applied: 3, rolled: 3, recordIds: [] } } };
-  assert.deepEqual(labels(lines(castCardView(done, { ...seat, isGM: true, canPress: true }, loc))), ["magicCastUndo"]);
-  assert.deepEqual(labels(lines(castCardView(done, seat, loc))), ["magicCastUndo"], "the bearer's owner, whatever the role and whoever authored the prompt");
-  assert.deepEqual(labels(lines(castCardView(done, { ...seat, ownsTarget: () => false }, loc))), ["magicCastUndo"], "the caster's owner who did not author the prompt and owns no bearer");
+  assert.deepEqual(labels(lines(castCardView(done, { ...seat, isGM: true, canPress: true }, loc))), ["magicCastUndo", "magicCastAmount"]);
+  assert.deepEqual(labels(lines(castCardView(done, seat, loc))), ["magicCastUndo", "magicCastAmount"], "the bearer's owner, whatever the role and whoever authored the prompt");
+  assert.deepEqual(labels(lines(castCardView(done, { ...seat, ownsTarget: () => false }, loc))), ["magicCastUndo", "magicCastAmount"], "the caster's owner who did not author the prompt and owns no bearer");
   assert.deepEqual(labels(lines(castCardView(done, { ...seat, ownsTarget: () => false, ownsCaster: false }, loc))), [], "a seat that owns neither");
-  assert.deepEqual(labels(lines(castCardView(done, { ...seat, ownsTarget: () => false, canPress: true }, loc))), ["magicCastUndo"], "the author who owns the caster, for a bearer it does not own");
+  assert.deepEqual(labels(lines(castCardView(done, { ...seat, ownsTarget: () => false, canPress: true }, loc))), ["magicCastUndo", "magicCastAmount"], "the author who owns the caster, for a bearer it does not own");
   assert.deepEqual(labels(lines(castCardView(done, { isGM: true, canPress: true, ownsTarget: () => false, ownsCaster: false }, loc))), [], "a role alone is no owner");
 });
 
@@ -393,16 +382,17 @@ await ta("a row that already left the bearer a record of the cast writes no seco
 const IGNITE = { key: "ign", type: "ignite", appliesTo: "target", lasts: "rounds", rounds: "1d4+1" };
 
 t("a ruling-14 kind that names a recipient and lasts writes the recipient's record; one that lasts once, or is the caster's own, stays a line", () => {
-  assert.deepEqual([...RECORD_KINDS], ["ignite", "illusion", "detect", "light", "dispel", "createObject", "wall", "afflictionDelay"]);
+  assert.deepEqual([...RECORD_KINDS], ["ignite", "illusion", "detect", "light", "dispel", "capability", "movement", "sense", "createObject", "wall", "afflictionDelay", "curse", "transform"]);
   assert.equal(writesRecipientRecord(IGNITE), true);
   assert.equal(writesRecipientRecord({ ...IGNITE, lasts: "instant" }), false);
   assert.equal(writesRecipientRecord({ ...IGNITE, appliesTo: "self" }), false);
   assert.equal(writesRecipientRecord({ ...IGNITE, type: "damage" }), false, "a type outside the table writes none");
   assert.equal(writesRecipientRecord({ ...IGNITE, appliesTo: undefined }), true, "ignite keeps its own reach: any row not aimed at the caster");
+  for (const type of ["curse", "transform"]) assert.deepEqual(["recipient", "target", "self"].map((appliesTo) => writesRecipientRecord({ key: "r", type, appliesTo, lasts: "duration" })), [true, true, false], `${type}: a creature's own record, never the caster's`);
 });
 
 t("a tracked kind or an affliction's delay writes a recipient's record only where its row says recipient and lasts on a clock", () => {
-  for (const type of RECORD_KINDS.filter((k) => k !== "ignite")) {
+  for (const type of RECORD_KINDS.filter((k) => !["ignite", "curse", "transform"].includes(k))) {
     const row = { key: "r", type, appliesTo: "recipient", lasts: "duration" };
     assert.equal(writesRecipientRecord(row), true, `${type}: a recipient row that lasts the duration`);
     assert.equal(writesRecipientRecord({ ...row, lasts: "rounds" }), true, `${type}: a rounds lasting`);
@@ -628,7 +618,6 @@ t("a fail row needs an anchor of its own whatever else the bearer holds or the c
   assert.deepEqual(beside, ["choke", "floor"], "the condition a fail row wrote is no record of the cast for a row that asks only that");
 });
 
-const SAVED = { ...RESIST };
 const failApply = (over = {}, row = FLOOR) => applyDeps([row], { lose: async () => (failApply.lost.push(1), []), ...over });
 failApply.lost = [];
 

@@ -1,0 +1,1 @@
+- **A sleeper is no longer left surprised.** On the system's **Surprise Matrix**, which opens when a combat starts, the Surprised condition could land on a combatant with the Slumbering condition just after the module had cleared it. It is now never set.

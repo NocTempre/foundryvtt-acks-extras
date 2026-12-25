@@ -1,0 +1,1 @@
+- **The door window shows its picture.** With the game-icons-net module on, the picture box beside Construction was empty; the pace icons in the cast window's gnosis part and the grime on a scene search's cards had the same fault. Open it from the Walls scene control with a door selected → ACKS door actions.

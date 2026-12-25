@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { deleteRecords, inTurn } from "../scripts/lib/record-delete.mjs";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { passed, testAsync as t } from "./suite.mjs";
 
 globalThis.foundry = { utils: { Semaphore } };
 
@@ -27,12 +28,6 @@ function actorOf(ids, { list = false } = {}) {
     },
   };
 }
-
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed++;
-};
 
 await t("the mock refuses as the server does: two bare deletes of one effect, the second throws", async () => {
   const actor = actorOf(["a"]);

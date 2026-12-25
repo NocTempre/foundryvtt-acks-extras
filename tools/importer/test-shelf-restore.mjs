@@ -4,19 +4,9 @@
  * shared, the form included. Registering is a handle with no fetch and no
  * worker; a seat that may not read a book never holds one. No PDFs, no Foundry.
  */
-import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { BOOKS, bookIsForm, shelfBooksToOpen } from "../../scripts/importer/books.mjs";
-
-let pass = 0;
-const check = (label, got, want) => {
-  assert.deepEqual(got, want, label);
-  pass++;
-};
-const ok = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { holds as ok, passed as pass, same as check } from "../suite.mjs";
 
 const FORM = Object.keys(BOOKS).find(bookIsForm);
 const [GM_ONLY, SHARED, OPEN_ALREADY] = Object.keys(BOOKS).filter((id) => !bookIsForm(id));

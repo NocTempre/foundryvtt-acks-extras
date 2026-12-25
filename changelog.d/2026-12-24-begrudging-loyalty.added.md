@@ -1,0 +1,1 @@
+- **A begrudged journey or dungeon counts against the next loyalty rolls** (the **Hireling Loyalty** window, opened from character sheet → **Followers** → **Roster**), once the Rules tables are imported again (RR 167).

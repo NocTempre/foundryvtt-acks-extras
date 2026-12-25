@@ -372,7 +372,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     for (const text of otherTags(stored)) {
       const tag = el("span", "acks-tag", text);
       if (editing) {
-        const x = el("button", "acks-extras-item-sheet__tag-x");
+        const x = el("button", "acks-extras-ctl");
         x.type = "button";
         x.innerHTML = '<i class="fa-solid fa-xmark" inert></i>';
         x.dataset.tooltip = loc("props.removeTag");

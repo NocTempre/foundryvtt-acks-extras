@@ -6,7 +6,7 @@ description: Audit foundryvtt-acks-extras (its importer subsystem included) agai
 A standing audit, not a one-off. It runs a fan-out of paired find/verify agents
 over the module repo, then synthesizes a triage report and a tracked CSV.
 
-Deliverables live in **`C:\Proj\acks-rules\hygiene-audit\`** — local-only, never
+Deliverables live in **`hygiene-audit/` on the rules shelf** (`node tools/local-paths.mjs`) — local-only, never
 committed, same posture as `TEST_ENVIRONMENT.md` and the rules extracts. It is
 outside the repo on purpose: canon forbids a
 permanent in-repo artifact named AUDIT/PLAN/PROPOSAL.
@@ -57,7 +57,7 @@ unrestricted lens correctly widens back to all clusters.
    happens here.
 
    ```bash
-   node "C:\Proj\foundryvtt-acks-extras\.claude\skills\acks-hygiene-sweep\plan-sweep.mjs"
+   node .claude/skills/acks-hygiene-sweep/plan-sweep.mjs
    ```
 
    Flags: `--lens <name>` (repeatable — see Lenses), `--list-lenses`,
@@ -79,7 +79,7 @@ unrestricted lens correctly widens back to all clusters.
    Read the stderr summary — it ends with the line you need next:
 
    ```text
-   RUN: C:/Proj/acks-rules/hygiene-audit/run/sweep.run.mjs
+   RUN: <rules shelf>/hygiene-audit/run/sweep.run.mjs
    ```
 
    If it says nothing changed, stop and report that. No runnable script is
@@ -88,7 +88,7 @@ unrestricted lens correctly widens back to all clusters.
 2. **Run the sweep** — pass that path, and **no `args`**:
 
    ```text
-   Workflow({ scriptPath: "C:/Proj/acks-rules/hygiene-audit/run/sweep.run.mjs" })
+   Workflow({ scriptPath: "<rules shelf>/hygiene-audit/run/sweep.run.mjs" })
    ```
 
    **Never retype the plan JSON into `args`.** It is ~20 KB, and hand-copying it
@@ -107,7 +107,7 @@ unrestricted lens correctly widens back to all clusters.
    and checks the invariants a broken edit would violate:
 
    ```bash
-   node "C:\Proj\foundryvtt-acks-extras\.claude\skills\acks-hygiene-sweep\dryrun.mjs" "C:/Proj/acks-rules/hygiene-audit/run/sweep.run.mjs"
+   node .claude/skills/acks-hygiene-sweep/dryrun.mjs "<rules shelf>/hygiene-audit/run/sweep.run.mjs"
    ```
 
    It reports the agent count per phase, the return-value shape, and fails if a
@@ -120,7 +120,7 @@ unrestricted lens correctly widens back to all clusters.
    `.json`, then:
 
    ```bash
-   node "C:\Proj\foundryvtt-acks-extras\.claude\skills\acks-hygiene-sweep\write-report.mjs" <result.json>
+   node .claude/skills/acks-hygiene-sweep/write-report.mjs <result.json>
    ```
 
    It merges into the existing CSV (never clobbers it), round-trip-verifies its
@@ -210,16 +210,13 @@ false positive.
 
 - **Audited:** `scripts/`, `tools/`, `templates/`, `styles/`,
   `vendor/acks-design/`.
-- **Reference only, never edited:** `C:\Proj\foundryvtt-acks-core`. It is
+- **Reference only, never edited:** the system checkout, the `core` folder of `node tools/local-paths.mjs`. It is
   checked so the sweep can tell whether these modules inherited its known flaw
   patterns; a finding against core itself is out of scope.
 - **Not audited:** the importer's `register/`/`cookbook/` JSON (data, not code)
   and vendored pdf.js.
-- **Rules vocabulary** comes from `C:\Proj\acks-reference\WIKI-SNAPSHOT\*/md/` —
-  all three core books (`rules/` = **RR**, `judges/` = **JJ**, `monsters/` =
-  **MM**) as greppable markdown that keeps the table cells, row boundaries and
-  paragraph breaks PDF extraction collapses into run-ons. That structure is why
-  the snapshot is the sweep's **validation oracle** for closed sets and table
-  shapes, and why no step here opens a PDF. Naming individual rule terms, enum
+- **Rules vocabulary** comes from the books: the sweep's **validation
+  oracle** for closed sets and table shapes, so no step here opens a PDF first.
+  Naming individual rule terms, enum
   values and chapter citations in findings is fine; verbatim extended prose or a
   whole arranged stat block is not.

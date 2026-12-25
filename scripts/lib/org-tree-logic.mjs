@@ -4,8 +4,8 @@
  * node a unit row reduces to, the walks over it, the write plans for add, join,
  * leave, send out and recall, the two view models, the leader's morale part read
  * from above, and the one list of who an organisation affiliates. Everything here
- * works on plain rows and plain facts passed in, so it imports under Node and is
- * unit-tested offline (tools/test-org-tree.mjs); `org.mjs` carries the plans out
+ * works on plain rows and plain facts passed in, so it imports under Node
+ * (tools/test-org-service.mjs runs it); `org.mjs` carries the plans out
  * and `org-host.mjs` reads the world.
  *
  * A plan is `{ok, reason?, ops}`: `ops` is the ordered list of writes, each

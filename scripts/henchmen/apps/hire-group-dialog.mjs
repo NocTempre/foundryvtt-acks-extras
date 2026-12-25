@@ -20,6 +20,7 @@ import { marketView } from "../engine/recruitment.mjs";
 import { pickEmployer, rollGroupHire } from "./recruit-dialog.mjs";
 import { underOptions } from "../../lib/org-tree-logic.mjs";
 import { elementOf, escape as esc, locOr, makeLoc } from "../../lib/util.mjs";
+import { wordOf } from "../../lib/words.mjs";
 import { henchmenSets } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
@@ -30,7 +31,7 @@ const isTroop = (c) => c.kind === "mercenary" || Boolean(c.troopType);
 /** Localised troop-type name, falling back to the raw key; a row the seat is shown masked reads as the sheet shows it. */
 function troopLabel(c) {
   if (c.masked) return game.i18n.localize("ACKS-HENCHMEN.candidate.masked");
-  return locOr(`ACKS-HENCHMEN.troop.${c.troopType}`, c.troopType || c.name || "Trooper");
+  return locOr(`ACKS-HENCHMEN.troop.${c.troopType}`, c.troopType || c.name || wordOf("ACKS-HENCHMEN.group.trooper"));
 }
 
 /**
@@ -40,7 +41,7 @@ function troopLabel(c) {
  */
 function officerLabel(c) {
   if (c.masked) return game.i18n.localize("ACKS-HENCHMEN.candidate.masked");
-  const base = locOr(`ACKS-HENCHMEN.specialist.${c.specialistType}`, c.specialistType || "Officer");
+  const base = locOr(`ACKS-HENCHMEN.specialist.${c.specialistType}`, c.specialistType || wordOf("ACKS-HENCHMEN.command.officer"));
   return c.name && c.name !== c.specialistType ? `${base} — ${c.name}` : base;
 }
 
@@ -317,11 +318,10 @@ export async function openHireGroupDialog(location) {
     </div>`;
 
   const picks = await foundry.applications.api.DialogV2.prompt({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--form"],
     // One line per troop type on offer, so the list is as tall as the market is
     // deep: the window has to be draggable and the content has to scroll.
     window: { title: game.i18n.localize("ACKS-HENCHMEN.group.hireTitle"), resizable: true },
-    position: { width: 600 },
     content,
     render: (_event, dialog) => {
       wireLines(dialog?.element, { caps: new Map(troops.map((c) => [c.id, cap(c)])), types: new Map(troops.map((c) => [c.id, typeOf(c)])), judge, hired: hiredHumans(employer) });

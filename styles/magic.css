@@ -1,9 +1,10 @@
-/* ACKS Extras — magic: the spell sheet's two tabs.
+/* ACKS Extras — magic: the spell sheet's tabs.
    Type rides the --acks-fs-* ramp; every size is a step of it. */
 
 /* A tab panel is `display: none` until it carries `active`; the layout is
    stated on the active state only, so a hidden panel never claims height. */
 .acks-magic-overview.active,
+.acks-magic-build.active,
 .acks-magic-mechanics.active {
   display: flex;
   flex-direction: column;
@@ -13,6 +14,49 @@
 /* A notice carries its explanation in a tooltip, so it must look askable. */
 .acks-magic-notice {
   cursor: help;
+}
+
+/* A chosen row of a custom spell: its words take the width, its figure what a figure needs. */
+.acks-magic-build td input[type="text"] {
+  width: 100%;
+}
+
+/* What a row does, its numbers and its kind share one line. */
+.acks-magic-build td .acks-magic-lv > :is(select, input[type="text"]) {
+  flex: 1 1 8em;
+  width: auto;
+  min-width: 0;
+}
+
+.acks-magic-build td input[type="number"] {
+  width: 100%;
+}
+
+/* A chart's own words are long, so a part folds to the window and not to them. */
+.acks-magic-build fieldset,
+.acks-magic-build [data-build-pick] {
+  min-width: 0;
+}
+
+.acks-magic-build .acks-table {
+  table-layout: fixed;
+}
+
+.acks-magic-build .acks-table thead th {
+  white-space: normal;
+
+  &:nth-child(2) {
+    width: 6em;
+  }
+
+  &:nth-child(3) {
+    width: 2.5em;
+  }
+}
+
+/* A socket stands apart from the rows over it and the list under it. */
+.acks-magic-build fieldset .acks-extras-bucket {
+  margin-block: var(--acks-sp-3);
 }
 
 /* The lists a spell prints on: one grid row per list, labels above. */
@@ -27,41 +71,15 @@
 .acks-magic-list-labels {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
-  margin-bottom: 1px;
+  margin-bottom: var(--acks-sp-1);
 }
 
 .acks-magic-list-row {
-  margin-bottom: 3px;
+  margin-bottom: var(--acks-sp-1);
 }
 
 .acks-magic-list-row input {
   min-width: 0;
-}
-
-/* A row control: a bare glyph, its outline on focus. */
-.acks-magic-ctl {
-  flex: 0 0 auto;
-  width: 1.6em;
-  height: 1.6em;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0.75;
-}
-
-.acks-magic-ctl:hover,
-.acks-magic-ctl:focus-visible {
-  opacity: 1;
-}
-
-.acks-magic-ctl--danger:hover,
-.acks-magic-ctl--danger:focus-visible {
-  color: var(--acks-danger-ink);
 }
 
 .acks-magic-add {
@@ -109,7 +127,7 @@
 .acks-magic-inline {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--acks-sp-1);
   margin-top: var(--acks-sp-1);
   font-size: var(--acks-fs-label);
 }
@@ -118,14 +136,14 @@
 .acks-magic-picks {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--acks-sp-1) 10px;
-  margin-bottom: 3px;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
+  margin-bottom: var(--acks-sp-1);
 }
 
 .acks-magic-pick {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--acks-sp-1);
   font-size: var(--acks-fs-label);
   white-space: nowrap;
 }
@@ -145,7 +163,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--acks-sp-2);
-  padding: 2px 0;
+  padding: var(--acks-sp-1) 0;
   border-bottom: 1px solid var(--acks-rule-color-soft);
 }
 
@@ -163,7 +181,7 @@
 
 .acks-magic-effect-ctls {
   display: inline-flex;
-  gap: 0.25em;
+  gap: var(--acks-sp-2);
   align-self: center;
 }
 
@@ -209,14 +227,6 @@
 
 /* Core pins a size on the content box, so it is taken again here. The frame is
    a column: the body part scrolls and the footer part stays. */
-.acks-extras-cast.application .window-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  padding: 0;
-  font-size: var(--acks-fs-body);
-}
 
 .acks-extras-cast .acks-extras-cast-body {
   flex: 1 1 auto;
@@ -292,8 +302,9 @@
 }
 
 .acks-extras-cast-seg__opt.is-on {
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-cast-seg__opt input {
@@ -355,6 +366,36 @@
   overflow-wrap: anywhere;
 }
 
+/* The Congregation window (`apps/devotion-window.mjs`), over the blood sacrifice's shell: a figure or a line, then the press that uses it. */
+.acks-extras-devotion__set {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-2);
+  margin: 0;
+}
+
+.acks-extras-devotion__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-devotion__row label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-foray .acks-extras-devotion__row input.acks-input {
+  flex: none;
+  inline-size: 9ch;
+}
+
+.acks-extras-devotion__row .acks-btn {
+  flex: none;
+}
+
 /* A choice's option: the radio is the control, the effect rows are its face. */
 .acks-extras-cast-opt {
   display: flex;
@@ -366,8 +407,10 @@
 }
 
 .acks-extras-cast-opt.is-on {
-  border-color: var(--acks-spot);
-  background: var(--acks-tint);
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 .acks-extras-cast-opt__rows {
@@ -384,7 +427,7 @@
   gap: var(--acks-sp-2);
 }
 
-.acks-extras-cast-field > label,
+.acks-extras-cast-field > label:not(.acks-extras-cast-check),
 .acks-extras-cast-vis,
 .acks-extras-cast-split {
   display: flex;
@@ -408,7 +451,7 @@
 
 /* A figure the import left blank: the toggle is off and carries the book glyph. */
 .acks-extras-cast-check.is-blank {
-  color: var(--acks-ink-faint);
+  color: var(--acks-extras-empty-ink);
   cursor: help;
 }
 
@@ -483,7 +526,7 @@
 
 .acks-extras-cast-cap.is-warn,
 .acks-extras-cast-invlevel select.is-warn {
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
 }
@@ -517,11 +560,11 @@
 
 .acks-extras-cast-trow.is-off .acks-extras-frame__gear-img,
 .acks-extras-cast-trow.is-off .acks-extras-cast-trow__name,
-.acks-extras-cast-trow.is-off .acks-extras-cast-ctl,
+.acks-extras-cast-trow.is-off .acks-extras-ctl,
 .acks-extras-cast-trow.is-off .acks-extras-cast-pills,
 .acks-extras-cast-trow.is-off .acks-extras-cast-split,
 .acks-extras-cast-trow.is-off .acks-extras-cast-note {
-  opacity: 0.6;
+  color: var(--acks-ink-faint);
 }
 
 .acks-extras-cast-trow__main {
@@ -546,25 +589,6 @@
   color: var(--acks-ink-soft);
 }
 
-.acks-extras-cast-ctl {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: calc(22px * var(--acks-extras-k));
-  height: calc(22px * var(--acks-extras-k));
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--acks-spot);
-  cursor: pointer;
-}
-
-.acks-extras-cast-ctl:hover,
-.acks-extras-cast-ctl:focus-visible {
-  background: var(--acks-tint);
-  color: var(--acks-danger-ink);
-}
-
 .acks-extras-cast-chip {
   flex: none;
   display: inline-flex;
@@ -580,7 +604,7 @@
 .acks-extras-cast-chip.is-warn {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
 }
 
 .acks-extras-cast-pills {
@@ -604,13 +628,13 @@
 }
 
 .acks-extras-cast-pill.is-magic {
-  border-color: var(--acks-gold-deep);
+  border-color: var(--acks-extras-given-line);
 }
 
 .acks-extras-cast-pill.is-on {
-  border-color: var(--acks-spot);
-  background: var(--acks-spot);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-cast-dropbar {
@@ -626,7 +650,7 @@
   justify-content: center;
   gap: var(--acks-sp-3);
   padding: var(--acks-sp-3);
-  border: var(--acks-rule-hair) dashed var(--acks-ink-faint);
+  border: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
   color: var(--acks-ink-soft);
   font-size: var(--acks-fs-label);
 }
@@ -745,7 +769,7 @@
   min-inline-size: 8ch;
 }
 
-.acks-extras-research__facility .acks-input {
+.acks-extras-research .acks-extras-research__facility input.acks-input {
   inline-size: 10ch;
 }
 
@@ -823,6 +847,123 @@
   font-size: var(--acks-fs-fine);
 }
 
+/* A made creature's figures, and what an experiment is worked by: labelled boxes that wrap. */
+.acks-extras-research__creature {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+  border-block-start: var(--acks-border-soft);
+  padding-block-start: var(--acks-sp-3);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-research__figure {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-research .acks-extras-research__figure input.acks-input {
+  inline-size: 9ch;
+}
+
+.acks-extras-research .acks-extras-research__figure select.acks-input {
+  inline-size: auto;
+}
+
+/* The item design window (`apps/item-design-window.mjs`), in the Research tab's bands. The class is doubled on its boxes
+   to outrank the design system's own control widths. */
+.acks-extras .acks-extras-itemdesign.acks-extras-itemdesign {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--acks-sp-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.acks-extras-itemdesign.acks-extras-itemdesign .acks-table :is(td, th) {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.acks-extras-itemdesign.acks-extras-itemdesign .acks-table {
+  margin: 0;
+}
+
+.acks-extras-itemdesign.acks-extras-itemdesign .acks-input.acks-input--num {
+  inline-size: 8ch;
+  min-inline-size: 0;
+}
+
+.acks-extras-itemdesign.acks-extras-itemdesign .acks-table select.acks-input {
+  field-sizing: content;
+  min-inline-size: 15ch;
+}
+
+.acks-extras-itemdesign.acks-extras-itemdesign .acks-table input[type="text"].acks-input {
+  min-inline-size: 14ch;
+}
+
+.acks-extras-itemdesign__boxes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-itemdesign.acks-extras-itemdesign .acks-extras-research__figure select.acks-input {
+  inline-size: auto;
+}
+
+.acks-extras-itemdesign__foot {
+  flex: 0 0 auto;
+  display: grid;
+  gap: var(--acks-sp-3);
+  padding-block-start: var(--acks-sp-3);
+  border-block-start: var(--acks-border-soft);
+}
+
+.acks-extras-itemdesign__foot.acks-extras-itemdesign__foot .acks-extras-research__figure .acks-input.is-result {
+  inline-size: 14ch;
+}
+
+.acks-extras-itemdesign__foot.acks-extras-itemdesign__foot .acks-input.is-overridden {
+  background: var(--acks-extras-given-fill);
+  border-color: var(--acks-extras-given-line);
+  color: var(--acks-extras-given-ink);
+}
+
+.acks-extras-itemdesign__limits {
+  display: grid;
+  gap: var(--acks-sp-2);
+  margin-block-start: var(--acks-sp-3);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-itemdesign__lines {
+  margin: 0;
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-itemdesign__lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--acks-sp-5);
+  border-block-end: var(--acks-border-soft);
+}
+
+.acks-extras-itemdesign__lines dd {
+  margin: 0;
+}
+
 .acks-extras-research__parts {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -831,7 +972,7 @@
   font-size: var(--acks-fs-label);
 }
 
-.acks-extras-research__parts .acks-input {
+.acks-extras-research .acks-extras-research__parts input.acks-input {
   inline-size: 10ch;
 }
 
@@ -852,7 +993,7 @@
   display: inline-block;
   inline-size: 8em;
   block-size: 0.6em;
-  background: linear-gradient(to right, var(--acks-burgundy) var(--pct, 0%), var(--acks-tint) var(--pct, 0%));
+  background: linear-gradient(to right, var(--acks-extras-bar-fill) calc(var(--pct, 0%) - 2px), var(--acks-extras-bar-edge) calc(var(--pct, 0%) - 2px) var(--pct, 0%), var(--acks-tint) var(--pct, 0%));
   border: var(--acks-border-hair);
 }
 
@@ -865,19 +1006,19 @@
 .acks-extras-research .acks-tag.is-warn {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
 }
 
 .acks-extras-research .acks-tag.is-pow {
-  border-color: color-mix(in srgb, var(--acks-burgundy) 45%, var(--acks-ink) 55%);
-  background: color-mix(in srgb, var(--acks-burgundy) 12%, var(--acks-paper-pure));
-  color: color-mix(in srgb, var(--acks-spot) 55%, var(--acks-ink) 45%);
+  border-color: var(--acks-extras-magic);
+  background: var(--acks-extras-magic-tint);
+  color: var(--acks-extras-magic-ink);
 }
 
 .acks-extras-research__days {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(1.4em, 1fr));
-  gap: 2px;
+  gap: var(--acks-sp-1);
 }
 
 .acks-extras-research__days i {
@@ -887,11 +1028,13 @@
 }
 
 .acks-extras-research__days i.is-c {
-  background: color-mix(in srgb, var(--acks-burgundy) 55%, var(--acks-ink) 45%);
+  border-color: var(--acks-extras-magic);
+  background: var(--acks-extras-magic);
 }
 
 .acks-extras-research__days i.is-p {
-  background: color-mix(in srgb, var(--acks-burgundy) 18%, var(--acks-paper-pure));
+  border-color: var(--acks-extras-magic);
+  background: var(--acks-extras-magic-tint);
 }
 
 .acks-extras-research__days i.is-w {
@@ -950,9 +1093,9 @@
 }
 
 .acks-extras-research-prompt__pill[aria-pressed="true"] {
-  background: var(--acks-burgundy);
-  border-color: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-research-prompt__choice {
@@ -973,10 +1116,10 @@
   align-items: center;
   min-block-size: 2.4em;
   padding: var(--acks-sp-3) var(--acks-sp-4);
-  border: var(--acks-rule-hair) dashed var(--acks-ink-faint);
+  border: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
-  opacity: 0.55;
+  opacity: var(--acks-extras-off-mark);
 }
 
 .acks-extras-research-prompt__drop[data-active] {
@@ -1059,9 +1202,9 @@
 }
 
 .acks-extras-research__pill[aria-pressed="true"] {
-  background: var(--acks-burgundy);
-  border-color: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-research__pill:focus-visible {
@@ -1090,14 +1233,6 @@
 
 /* The Blood sacrifice window (`apps/sacrifice-window.mjs`): a scrolling body over the cast dialog's pinned footer.
    Core pins a size on the content box, so it is taken again here; type is a step of the ramp or an em off it. */
-.acks-extras-sacrifice.application .window-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  padding: 0;
-  font-size: var(--acks-fs-body);
-}
 
 .acks-extras-sacrifice .acks-extras-sacrifice-body {
   flex: 1 1 auto;
@@ -1130,7 +1265,7 @@
 }
 
 .acks-extras-sacrifice-portrait.is-off {
-  opacity: 0.5;
+  opacity: var(--acks-extras-off-mark);
 }
 
 .acks-extras-sacrifice-who {
@@ -1182,7 +1317,7 @@
 }
 
 .acks-extras-sacrifice-value input.is-edited {
-  border-inline-start: var(--acks-rule-heavy) solid var(--acks-gold);
+  border-inline-start: var(--acks-rule-heavy) solid var(--acks-extras-given-solid);
 }
 
 .acks-extras-sacrifice-check,
@@ -1216,6 +1351,28 @@
 }
 
 .acks-extras-cast-go[aria-disabled="true"] {
-  opacity: 0.5;
+  border-color: var(--acks-extras-off-line);
+  background: var(--acks-extras-off-fill);
+  color: var(--acks-extras-off-ink);
   cursor: not-allowed;
+}
+
+/* A magic item's powers on its sheet: the fields of one power, as many to a row as fit. The head and the lines are the effect rows' own. */
+.acks-extras-item-powers .acks-extras-item-powers__power + .acks-extras-item-powers__power {
+  margin-top: var(--acks-sp-2);
+}
+
+.acks-extras-item-powers__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10em, 1fr));
+  gap: var(--acks-sp-2) var(--acks-sp-3);
+  padding: var(--acks-sp-2);
+}
+
+.acks-extras-item-powers__field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  font-size: var(--acks-fs-label);
 }

@@ -25,11 +25,13 @@
 import { MODULE_ID } from "../lib/constants.mjs";
 import { isPrimaryGM, numOrNull } from "../lib/util.mjs";
 import { autoVerdict, isAutoFail, rollThrow } from "../lib/throws.mjs";
+import { traceLine } from "../lib/roll-dialog.mjs";
+import { editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { parentUuidOf, resolvePlaceSync } from "../lib/place.mjs";
-import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, derivedMovementMode } from "./formation-model.mjs";
+import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, getPartyActor, derivedMovementMode, vesselOf } from "./formation-model.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
-import { mayAdvanceWorldTime, untilNextDawn, calendarDay, calendarSeason } from "../lib/world-time.mjs";
+import { mayAdvanceWorldTime, untilNextDawn, calendarDay } from "../lib/world-time.mjs";
 import { TRAVEL_PACE, expeditionCite } from "../lib/movement-scales.mjs";
 import { atRestAncillaryHours, atRestKnown } from "./at-rest.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
@@ -39,25 +41,24 @@ import { sceneTravelSystem, systemCalledFor } from "../battlemap/scene-setup.mjs
 import { COUNTRY_KEYS, countryAt, riverTableFor } from "../battlemap/country.mjs";
 import { FOLLOWING_KINDS, TERRITORY_KEYS } from "./country-keys.mjs";
 import { TRAVEL_MODES } from "../lib/vocab.mjs";
+import { seaIn, seaSubmitted } from "./sea-record.mjs";
 import { SLOT_HOURS, marchBudget, marchIsSpent } from "./march.mjs";
 import { sceneHasDistrict } from "./district-find.mjs";
+import { worldSeason } from "./season.mjs";
 import {
   CLIMATES,
   PRECIPITATION_KINDS,
   SEASONS,
-  SETTING_SEASON_MAP,
   TEMPERATURE_BANDS,
   WIND_BANDS,
   advanceGround,
   conditionsOf,
   freshFooting,
   generateDay,
-  seasonKeyFor,
   terrainMudProne,
 } from "./weather.mjs";
 
 /** World setting: how many day entries a formation's travel log keeps. */
-export const SETTING_TRAVEL_LOG_CAP = "travelLogCap";
 
 /** A day in seconds: what a travel day ends on when the clock keeps no calendar to read a dawn from. */
 export const DAY_SECONDS = SECONDS_PER_DAY;
@@ -127,14 +128,18 @@ import { ROAD_KINDS, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { settlementOf, reenterSettlement, carryStay, sceneStamp, HOUR_MODES } from "./settlement.mjs";
 import { withHunt } from "./hunt.mjs";
+import { postSky } from "./weather-card.mjs";
 import { skyFor, skyFrom, readSkyCache, writeSkyCache, priorSky } from "./sky.mjs";
 import { runProvisionDay } from "./provision-day.mjs";
+import { storesTold } from "./sea-stores.mjs";
 import { headsOf, headPatchOf, withHeadPatch, withNoSleepCleared } from "./camp-head.mjs";
 import { forcedMarchBar, warnForcedMarchBarred, announceBarOverridden } from "./march-bar.mjs";
 import { isMode } from "../lib/movement-modes.mjs";
 import { FLIGHT_LOADS } from "./flight.mjs";
 import { lostOf } from "./lost.mjs";
 import { shadowFor } from "./shadow.mjs";
+import { roadUsed } from "./wide-march.mjs";
+import { nightLightIn } from "./night-sight.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
@@ -491,6 +496,8 @@ function travelBase(formation) {
       temperatureNight: "",
       precipitation: "",
       wind: "",
+      // The night's light (`NIGHT_LIGHTS`), "" while nobody set it.
+      moonlight: "",
       rolls: null,
       ...t.weather,
       footing: { ...freshFooting(), ...t.weather?.footing },
@@ -537,6 +544,8 @@ function travelBase(formation) {
       load: FLIGHT_LOADS[t.movement?.load] ? t.movement.load : "normal",
     },
     settlement: settlementOf(t),
+    // The voyage: the wind's direction and the course, read while a vessel carries the party.
+    sea: seaIn(t),
     // The arrangement as the last group press found it, for its Undo.
     lastArrangement: t.lastArrangement && typeof t.lastArrangement === "object" ? t.lastArrangement : null,
     log: Array.isArray(t.log) ? t.log : [],
@@ -626,23 +635,14 @@ export function composeLogEntry(travel, { miles = null, hours = null, hexes = nu
   };
 }
 
-/** Newest-first push under the cap. */
-export function pushLog(log, entry, cap) {
-  const capped = Math.max(1, Number(cap) || 1);
-  return [entry, ...(log ?? [])].slice(0, capped);
+/** Newest-first push. */
+export function pushLog(log, entry) {
+  return [entry, ...(log ?? [])];
 }
 
 /* -------------------------------------------------------------------- */
 /*  Writers — GM window actions, through the ledger's own lock          */
 /* -------------------------------------------------------------------- */
-
-const logCap = () => {
-  try {
-    return game.settings.get(MODULE_ID, SETTING_TRAVEL_LOG_CAP);
-  } catch {
-    return 120;
-  }
-};
 
 /**
  * Enter or leave a mode. A mode change clears any pause and re-anchors the
@@ -911,7 +911,7 @@ export async function setDayKind(formationId, kind, { override = false } = {}) {
  * field or no head is in the party.
  * @param {string} formationId
  * @param {string[]} ids  the heads (`member.actorId`) the patch is for
- * @param {object} patch  `{hours?, fire?, wet?, armour?, steal?, noSleep?}`
+ * @param {object} patch  `{hours?, fire?, wet?, armour?, steal?, noSleep?, healer?}`
  * @returns {Promise<boolean>} whether a write was made
  */
 export async function setCampHeads(formationId, ids, patch) {
@@ -1235,13 +1235,15 @@ export function navigationCompetence(formation) {
 }
 
 /**
- * What spares a party the navigation throw: `"road"` on a road, the route it
- * follows (`FOLLOWING_KINDS`) beside one, null in trackless country. `t` is a
- * `travelOf` result.
+ * What spares a party the navigation throw: `"vessel"` aboard one, whose own
+ * course throw stands (`sea-day.mjs`), `"road"` on a road, the route it
+ * follows (`FOLLOWING_KINDS`) beside one, null in trackless country. It takes
+ * a `travelOf` result. A marching order too wide for a road follows none.
  */
-function routeFollowed(t) {
-  if (t.road && t.road !== "none") return "road";
-  if (t.following && t.following !== "none") return t.following;
+function routeFollowed(formation, { movement, road, following }) {
+  if (movement?.mode === "vessel") return "vessel";
+  if (road && roadUsed(formation, road) !== "none") return "road";
+  if (following && following !== "none") return following;
   return null;
 }
 
@@ -1250,10 +1252,13 @@ function routeFollowed(t) {
  * or a navigable river; otherwise the target is the terrain's, from the
  * imported `gettingLost` row, and a null target means not imported. What a
  * failure does is the card's (`navigation-card.mjs`).
+ *
+ * `flight` is the modifier of the throw a party owes where an evasion ends (RR
+ * p. 285), null for any other: it ran off whatever it followed, so no route spares it.
  */
-export function landNavigationSpec(formation) {
+export function landNavigationSpec(formation, { flight = null } = {}) {
   const t = travelOf(formation);
-  const route = routeFollowed(t);
+  const route = flight === null ? routeFollowed(formation, t) : null;
   if (route) return { throws: false, reason: route };
   const targets = optTable(TRAVEL_DOC, "gettingLost");
   const target = Number(targets?.[t.ground]);
@@ -1261,10 +1266,11 @@ export function landNavigationSpec(formation) {
   // The sky's signed modifier on the throw (RR 277-279), from the party's own
   // weather and ground; 0 while the effects table is unimported.
   const weather = throwPenalty(weatherEffects(conditionsOf(t.weather), { terrain: t.ground }), "navigation");
+  const fled = flight === null ? {} : { flight };
   if (!Number.isFinite(target)) {
-    return { throws: true, target: null, missing: "gettingLost", terrain: t.ground, competence, weather };
+    return { throws: true, target: null, missing: "gettingLost", terrain: t.ground, competence, weather, ...fled };
   }
-  return { throws: true, target, terrain: t.ground, competence, weather };
+  return { throws: true, target, terrain: t.ground, competence, weather, ...fled };
 }
 
 /**
@@ -1279,6 +1285,16 @@ export async function rollStrayFace() {
 }
 
 /**
+ * What the marching order's competence, the sky and a flight just ended add to a navigation throw.
+ * @param {{competence?: {bonus?: number}, weather?: number, flight?: number}} spec
+ * @returns {number}
+ */
+export const navigationModifier = (spec) => (spec.competence?.bonus ?? 0) + (spec.weather ?? 0) + (spec.flight ?? 0);
+
+/** The id a saved change to the land navigation throw is kept under on the party. */
+export const NAVIGATION_THROW = "navigation";
+
+/**
  * The day's navigation throw: a d20 against the terrain's imported target,
  * plus the marching order's competence and the sky's modifier. The general
  * rule's edges decide it (`autoVerdict`, the party proficient where a member
@@ -1287,26 +1303,31 @@ export async function rollStrayFace() {
  * bonus) and `edgeRead` is whether that edge is imported to be read.
  *
  * Returns `{throws: false}` untouched when a road or river carries the party,
- * and `{missing}` when the target was never imported. It reports and writes
- * nothing.
+ * and `{missing}` when the target was never imported. `edit` is what a hand
+ * changed before the throw: `target` is then the edited one, and `changed` the
+ * card's line, and `flight` is `landNavigationSpec`'s. It reports and writes nothing.
  */
-export async function rollLandNavigation(formation) {
-  const spec = landNavigationSpec(formation);
+export async function rollLandNavigation(formation, edit = null, { flight = null } = {}) {
+  const spec = landNavigationSpec(formation, { flight });
   if (!spec.throws) return { ...spec, rolled: false };
   if (spec.target == null) return { ...spec, rolled: false };
-  const bonus = (spec.competence?.bonus ?? 0) + (spec.weather ?? 0);
-  const { roll, natural } = await rollThrow({ parts: [bonus] });
+  const modifier = navigationModifier(spec);
+  const { asked, target, changed } = editedThrow({ modifier, target: spec.target }, edit, savedChange(getPartyActor(formation), NAVIGATION_THROW));
+  const { roll, natural } = await rollThrow({ parts: [modifier], asked });
   const failEdge = isAutoFail(natural);
   const auto = autoVerdict(natural, { proficient: Boolean(spec.competence?.navigation || spec.competence?.pathfinding) });
   return {
     ...spec,
+    target,
+    changed,
     rolled: true,
     roll,
+    trace: traceLine(roll),
     natural,
     total: roll.total,
     botched: failEdge === true,
     edgeRead: failEdge !== null,
-    success: auto ?? roll.total >= spec.target,
+    success: auto ?? roll.total >= target,
   };
 }
 
@@ -1406,9 +1427,9 @@ export async function claimNavigationDay(formationId, day) {
 export function navigationOwed(formation, { day = null } = {}) {
   const t = travelOf(formation);
   if (t.mode !== "journey") return { state: "none", day: null, route: null, road: null };
-  if (day == null) day = journeyDayKey(t);
+  day ??= journeyDayKey(t);
   if (t.navigation.thrownOn === day) return { state: "thrown", day, route: null, road: null };
-  const route = routeFollowed(t);
+  const route = routeFollowed(formation, t);
   if (route) return { state: "following", day, route, road: route === "road" ? t.road : null };
   return { state: "owed", day, route: null, road: null };
 }
@@ -1433,6 +1454,22 @@ function overrideFromForm(current, tv) {
     else if (countryValueValid(key, value)) next[key] = value;
   }
   return next;
+}
+
+/**
+ * Take the season select's answer: the blank choice follows the calendar, and a season is
+ * the hand's only where there was a calendar to leave.
+ * @param {{season?: string, seasonSet?: boolean}} weather
+ * @param {unknown} picked
+ * @param {boolean} hasCalendar
+ * @returns {void}
+ */
+function setSeason(weather, picked, hasCalendar) {
+  if (picked === "") weather.seasonSet = false;
+  else if (typeof picked === "string" && SEASONS.includes(picked)) {
+    weather.season = picked;
+    if (hasCalendar) weather.seasonSet = true;
+  }
 }
 
 /**
@@ -1485,9 +1522,9 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
     }
     if (tv.weather) {
       const wv = tv.weather;
-      const w = { ...t.weather, auto: Boolean(wv.auto), fronts: Boolean(wv.fronts) };
+      const w = { ...t.weather, auto: Boolean(wv.auto), fronts: Boolean(wv.fronts), ...nightLightIn(wv) };
       const pick = (value, vocab) => (value === "" || vocab[value] ? value : undefined);
-      if (SEASONS.includes(wv.season)) w.season = wv.season;
+      setSeason(w, wv.season, Boolean(effectiveSeason(t).calendarName));
       if (typeof wv.temperature === "string" && pick(wv.temperature, TEMPERATURE_BANDS) !== undefined) w.temperature = wv.temperature;
       if (typeof wv.precipitation === "string" && pick(wv.precipitation, PRECIPITATION_KINDS) !== undefined) w.precipitation = wv.precipitation;
       if (typeof wv.wind === "string" && pick(wv.wind, WIND_BANDS) !== undefined) w.wind = wv.wind;
@@ -1498,6 +1535,7 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
       };
       next.weather = w;
     }
+    Object.assign(next, seaSubmitted(next, tv));
     // A flier's hours and load, read as a group: a picker and two fields submit together.
     if (tv.movement) {
       next.movement = {
@@ -1562,31 +1600,22 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
   return result;
 }
 
-/** The world's season mapping, "" while unregistered or unset. */
-function seasonMapSetting() {
-  try {
-    return String(game.settings.get(MODULE_ID, SETTING_SEASON_MAP) ?? "");
-  } catch {
-    return "";
-  }
-}
-
 /**
- * The generator season in force for a party: the calendar's season, when the
- * calendar declares one and it maps (`seasonKeyFor`), else the season the party
- * declared; the one reading the sky cache key, the day change and the sheet share.
+ * The generator season in force for a party: the season set by hand
+ * (`weather.seasonSet`), else the calendar's, when the calendar declares one and
+ * it maps (`worldSeason`), else the season the party declared; the one reading
+ * the sky cache key, the day change and the sheet share.
  * @param {object} travel  a `travelOf` result
- * @returns {{season: string, fromCalendar: boolean, calendarName: string}}
- *   `calendarName` is the calendar season's localized name when `fromCalendar`.
+ * @returns {{season: string, fromCalendar: boolean, calendarName: string, calendarKey: string}}
+ *   `calendarName` is the calendar season's localized name and `calendarKey` the
+ *   generator season it maps to, both "" where the calendar gives none, and
+ *   both answered while a season set by hand stands.
  */
 export function effectiveSeason(travel) {
-  const reading = calendarSeason();
-  if (reading) {
-    const labels = Object.fromEntries(SEASONS.map((s) => [s, game.i18n.localize(`ACKS-FORMATION.travel.weather.seasons.${s}`)]));
-    const key = seasonKeyFor(reading, { map: seasonMapSetting(), keys: SEASONS, labels });
-    if (key) return { season: key, fromCalendar: true, calendarName: reading.name };
-  }
-  return { season: travel?.weather?.season ?? "spring", fromCalendar: false, calendarName: "" };
+  const { season: own = "spring", seasonSet: byHand = false } = /** @type {{season?: string, seasonSet?: boolean}} */ (travel?.weather ?? {});
+  const world = worldSeason();
+  if (world) return { season: byHand ? own : world.key, fromCalendar: !byHand, calendarName: world.name, calendarKey: world.key };
+  return { season: own, fromCalendar: false, calendarName: "", calendarKey: "" };
 }
 
 /**
@@ -1597,6 +1626,17 @@ export function effectiveSeason(travel) {
  */
 function skyParams(t, season, day = calendarDay()) {
   return { day, climate: t.weather.climate, season };
+}
+
+/**
+ * What a rolled sky leaves a party of its bands: aboard a vessel the voyage's own wind stands (RR p. 318).
+ * @template {{wind?: unknown}} Bands
+ * @param {unknown} record
+ * @param {Bands} bands
+ * @returns {Omit<Bands, "wind"> & {wind?: unknown}}
+ */
+function windOver(record, { wind, ...bands }) {
+  return vesselOf(record) ? bands : { ...bands, wind };
 }
 
 /** The last calendar day a party's weather was settled, or null when none was recorded. */
@@ -1699,7 +1739,8 @@ function applyDaySettle(rec, day, plan) {
     rec.travel = { ...cur, weather: { ...cur.weather, settledDay: day } };
     return undefined;
   }
-  const weather = { ...cur.weather, footing: plan.footing, ...(plan.auto ? plan.bands : {}), settledDay: day };
+  const bands = plan.auto ? windOver(rec, plan.bands) : {};
+  const weather = { ...cur.weather, footing: plan.footing, ...bands, settledDay: day };
   rec.travel = { ...cur, weather };
   return undefined;
 }
@@ -1741,13 +1782,23 @@ export function settleAllOnDayChange(today) {
     });
     const owed = new Set(states);
     if (owed.has(DAY_SETTLE.SETTLE)) return settleWithTables(day);
-    if (formations.some((formation, n) => states[n] === DAY_SETTLE.STAMP && slotsKnown(formation))) return settleNow(day);
+    /** @type {{id: string}[]} */
+    const stamps = formations.filter((_, n) => states[n] === DAY_SETTLE.STAMP);
+    if (stamps.some(slotsKnown)) return stampDay(stamps, day);
     return undefined;
   });
 }
 
 /** The settle run with the party's tables in hand. */
 const settleWithTables = formationSets.party.command(settleNow, { refuse: refuseQuiet });
+
+/**
+ * Mark `day` on parties that owe nothing else for it: no table is read.
+ * @param {{id: string}[]} formations
+ * @param {number} day
+ * @returns {Promise<unknown>}
+ */
+const stampDay = (formations, day) => patchFormations(formations.map(({ id }) => id), (/** @type {object} */ rec) => applyDaySettle(rec, day, { stamp: true }));
 
 /** One settle of every party onto `day`. */
 async function settleNow(day) {
@@ -1770,9 +1821,12 @@ async function settleNow(day) {
 /**
  * The Judge rolls the sky on demand. An on-demand roll is a fresh sky, never a
  * front: the drift compares to a prior day, and this roll replaces today.
- * Refused (no write) when the registry cannot answer.
+ * Refused (no write) when the registry cannot answer. `by` is what the Judge's
+ * board changed (`askWeather`): with it the day's shared sky is rolled again.
+ * @param {string} formationId
+ * @param {{by?: Record<string, number> | null}} [opts]
  */
-export async function rollWeatherNow(formationId) {
+export async function rollWeatherNow(formationId, { by = null } = {}) {
   // The sky is shared: re-rolling the same day for a climate is a cache hit,
   // not new weather.
   const record0 = getFormation(formationId);
@@ -1781,14 +1835,17 @@ export async function rollWeatherNow(formationId) {
   const params = skyParams(t0, season);
   // No prior and no drift, whatever the fronts toggle says: the drift belongs
   // to the day change (`settleAllOnDayChange`).
-  const { sky: gen } = await skyFor(params, () => generateDay({
+  /** @type {unknown} */
+  const answered = await skyFor(params, () => generateDay({
     climate: t0.weather.climate,
     season,
     prior: null,
     fronts: false,
-  }));
+    by: by ?? {},
+  }), { fresh: by !== null });
+  const { sky: gen, cached } = /** @type {{sky: (import("./weather-card.mjs").Sky & {ok: boolean, rolls: object}) | null, cached: boolean}} */ (answered);
   if (!gen?.ok) return false;
-  return patchFormation(formationId, (record) => {
+  const written = await patchFormation(formationId, (record) => {
     const t = storedTravelOf(record);
     record.travel = {
       ...t,
@@ -1797,11 +1854,13 @@ export async function rollWeatherNow(formationId) {
         temperature: gen.temperature,
         temperatureNight: gen.temperatureNight,
         precipitation: gen.precipitation,
-        wind: gen.wind,
+        ...windOver(record, { wind: gen.wind }),
         rolls: gen.rolls,
       },
     };
   });
+  if (written) await postSky(gen, { cached, atSea: Boolean(vesselOf(getFormation(formationId))) });
+  return written;
 }
 
 /**
@@ -1818,9 +1877,11 @@ export async function rollWeatherNow(formationId) {
  * End day makes no navigation throw: the next day's is made at its first step
  * off a road (`throwDayNavigation`, journey.mjs).
  *
+ * @param {string} formationId
+ * @param {{miles?: number|null, hours?: number|null, hexes?: number|null, notes?: string, edits?: import("../lib/throw-dialog.mjs").ThrowEdits, rations?: {food?: string, water?: string}}} [day] `edits` is what a hand changed on End day's board, and `rations` a cut of what each mouth may have
  * @returns the log entry written, or null when the formation is gone
  */
-export async function endDay(formationId, { miles = null, hours = null, hexes = null, notes = "" } = {}) {
+export async function endDay(formationId, { miles = null, hours = null, hexes = null, notes = "", edits = {}, rations = {} } = {}) {
   let entry = null;
   let advancedToday = 0;
 
@@ -1828,7 +1889,7 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
   // reading packs is async and the patch callback is not.
   let provisions = null;
   try {
-    provisions = await runProvisionDay(getFormation(formationId));
+    provisions = await runProvisionDay(getFormation(formationId), edits, { rations });
   } catch (error) {
     console.error(`${MODULE_ID} | provisioning failed; the day still ends`, error);
   }
@@ -1844,6 +1905,7 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
       entry.provisions = {
         short: provisions.short,
         suffering: provisions.report.filter((r) => r.worsened).map((r) => r.name),
+        ...storesTold(provisions),
       };
     }
     rec.travel = {
@@ -1853,7 +1915,7 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
       // The night is over: going without sleep ends with it, and every other
       // answer stands until a head changes it.
       camp: { ...t.camp, heads: withNoSleepCleared(t.camp.heads) },
-      log: pushLog(t.log, entry, logCap()),
+      log: pushLog(t.log, entry),
     };
   });
   if (!record) return null;

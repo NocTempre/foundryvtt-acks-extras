@@ -253,9 +253,7 @@ async function autoResolve(actor, loadout, blocking) {
   const reason = blocking.map(violationMessage).join(" ");
   notifyGuidance("warn",
     `${reason} ${
-      game.i18n.has("ACKS-EQUIPMENT.notify.autoUnequipped")
-        ? game.i18n.format("ACKS-EQUIPMENT.notify.autoUnequipped", { items: names })
-        : `Auto-unequipped to keep a legal loadout: ${names}.`
+      game.i18n.format("ACKS-EQUIPMENT.notify.autoUnequipped", { items: names })
     }`,
   );
   for (const v of blocking) Hooks.callAll(HOOKS.EQUIP_BLOCKED, actor, v.items?.[0], { reason: violationMessage(v), resolution: "resolve" });
@@ -286,14 +284,14 @@ function queueSync(actor, run) {
  * `anySeat` lifts the responder test for the seat that wrote a table, whichever
  * Judge's window that is, since the figure stored is the writer's to refresh.
  * @param {Actor} actor
- * @param {{anySeat?: boolean}} [options]
+ * @param {{anySeat?: boolean, last?: boolean}} [options] `last` as `syncLoadoutEffect` reads it
  */
-export async function refreshLoadout(actor, { anySeat = false } = {}) {
+export async function refreshLoadout(actor, { anySeat = false, last = false } = {}) {
   if (!managesLoadout(actor) || !(anySeat || primaryResponder(actor))) return;
   return queueSync(actor, equipmentSets.loadout.command(async () => {
     await rowsSettled();
     const loadout = getLoadout(actor);
-    await syncLoadoutEffect(actor, loadout);
+    await syncLoadoutEffect(actor, loadout, { last });
     Hooks.callAll(HOOKS.LOADOUT_CHANGED, actor, loadout);
   }, { refuse: refuseQuiet }));
 }

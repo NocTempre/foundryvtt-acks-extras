@@ -1,0 +1,4 @@
+- An effect row added by hand to an ability applies to its own owner. A new row starts on the bearer, and a row saved earlier with a blank subject now applies too (Items sidebar tab → open an ability → Mechanics tab → the plus beside Effects).
+- Combat training set by hand on a class makes the same effect an import does (Items sidebar tab → open a class → Combat training).
+- An item's Aura left at None stores nothing (Items sidebar tab → open a magic item → Appearance tab).
+- A crew row named by hand keeps its named crew when it is named again (Actors sidebar tab → open a vehicle → Aboard tab → Crew).

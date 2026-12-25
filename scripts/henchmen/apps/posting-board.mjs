@@ -21,6 +21,7 @@ import { executeAsGM, writerElsewhere } from "../../lib/sockets.mjs";
 import { closePosting } from "../engine/recruitment.mjs";
 import { henchmanLevels } from "../rules/availability.mjs";
 import { maxHenchmanLevel } from "../rules/wages.mjs";
+import { livedAs } from "../engine/living-expenses.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { POST_OPTIONS_FLAG, activePostingsFor, boardGroups, formOfSpec, postOptions, postingWeek, specOfTileKey, tileKey } from "../rules/posting-board.mjs";
 import { networkState, openPostingDialog, submitPosting } from "./posting-dialog.mjs";
@@ -196,7 +197,7 @@ export const POSTING_BOARD_ACTIONS = {
       }
       const remembered = game.user.getFlag(MODULE_ID, POST_OPTIONS_FLAG)?.[target.dataset.tileKey];
       const options = postOptions(remembered, networkState(this.actor, employer).network === "counted");
-      await submitPosting(this.actor, { ...formOfSpec(spec), employer, ...options });
+      await submitPosting(this.actor, { ...formOfSpec(spec), employer, ...options, presentedLevel: options.presentedLevel ?? livedAs(employer) });
     } finally {
       delete target.dataset.busy;
     }

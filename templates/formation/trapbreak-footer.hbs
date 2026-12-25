@@ -2,11 +2,11 @@
       the scrolling body. A control that cannot act is disabled, and the body says why. --}}
 <footer class="form-footer acks-extras-trapbreak-footer">
   {{#if showRearm}}
-    <button type="button" data-action="rearm" {{#unless canRearm}}disabled{{/unless}}>
+    <button type="button" class="acks-btn--roll" data-action="rearm" data-tooltip="{{localize 'ACKS-LIB.throwDialog.boardTip'}}" {{#unless canRearm}}disabled{{/unless}}>
       <i class="fa-solid fa-lock" aria-hidden="true"></i> {{localize "ACKS-FORMATION.traps.breakRearm"}}
     </button>
   {{/if}}
-  <button type="button" class="acks-btn acks-btn--roll" data-action="attempt" data-tooltip-text="{{needsTip}}" {{#unless canAttempt}}disabled{{/unless}}>
-    <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> {{localize "ACKS-FORMATION.traps.breakAttempt"}}
+  <button type="button" class="acks-btn acks-btn--roll" data-action="attempt" data-tooltip-text="{{needsTip}} · {{localize 'ACKS-LIB.throwDialog.boardTip'}}" {{#unless canAttempt}}disabled{{/unless}}>
+    <i class="fa-solid fa-hammer acks-extras-gi--wolf-trap" aria-hidden="true"></i> {{localize "ACKS-FORMATION.traps.breakAttempt"}}
   </button>
 </footer>

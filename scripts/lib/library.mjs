@@ -56,11 +56,13 @@ import { stampOf } from "./source-stamp.mjs";
  * A compendium collection as this file reads it; a bare stand-in may lack the optional members.
  *
  * @typedef {object} LibraryPack
+ * @property {string} [title]  Its label, as the sidebar shows it.
  * @property {string} collection
  * @property {string} documentName
  * @property {{packageType: string, label?: string}} metadata
  * @property {boolean} [visible]
  * @property {boolean} [indexed]
+ * @property {(user: unknown) => number} [getUserLevel]
  * @property {number} size
  * @property {{size: number, values?: () => Iterable<LibraryDoc>}} [index]
  * @property {LibraryDoc[]} [contents]
@@ -153,7 +155,8 @@ const flagCite = (doc) => {
  * tell. A scene's copy carries `worldCopy`; a drag out of a world compendium
  * carries Foundry's `compendiumSource` into one; a sidebar duplicate carries
  * `duplicateSource`. A group's base actor (`templateFor`) is a copy too: it
- * keeps the stamp of the document it was made from. The importer writes none of
+ * keeps the stamp of the document it was made from. So is a creature made from
+ * a template (`generated`), which keeps its base's. The importer writes none of
  * these on an import.
  *
  * @param {LibraryDoc | null | undefined} doc
@@ -161,7 +164,7 @@ const flagCite = (doc) => {
  */
 export function isWorldCopy(doc) {
   const flags = moduleFlags(doc);
-  if (flags?.["worldCopy"] || flags?.["templateFor"]) return true;
+  if (flags?.["worldCopy"] || flags?.["templateFor"] || flags?.["generated"]) return true;
   const stats = doc?._stats ?? {};
   return (stats.compendiumSource ?? "").startsWith("Compendium.world.") || Boolean(stats.duplicateSource);
 }
@@ -652,13 +655,22 @@ export function cookbookFamilyOf(id) {
 }
 
 /**
+ * The library's document an importer id names: its own, else the family template that holds it as a variant.
+ * @param {string} id
+ * @param {{prefer?: ((doc: LibraryDoc) => boolean) | null}} [options] see `pickCarrier`
+ * @returns {Promise<LibraryDoc | null>}
+ */
+export const creatureByCookbookId = async (id, options = {}) =>
+  (await byCookbookIdAsync("Actor", id, options)) ?? byCookbookIdAsync("Actor", cookbookFamilyOf(id)?.family ?? "", options);
+
+/**
  * The index fields the library's readers rely on, by document type, beyond the
  * core ones. An index row carries a flag only once its path is declared in
  * `CONFIG.<Type>.compendiumIndexFields` and a client `getIndex()` has been
  * built with it, so a reader that matches on a stamp declares it here.
  */
 export const LIBRARY_INDEX_FIELDS = Object.freeze({
-  Item: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.aliasOf`, `flags.${MODULE_ID}.kit`]),
+  Item: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.aliasOf`, `flags.${MODULE_ID}.extras.category`, `flags.${MODULE_ID}.extras.powerValue`, `flags.${MODULE_ID}.kit`, "system.forceMod", "system.helpers", "system.helpersAdd", "system.batter", "system.openChance"]),
   Actor: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.types`]),
   RollTable: Object.freeze([`flags.${MODULE_ID}.cookbook.id`]),
   Adventure: Object.freeze([`flags.${MODULE_ID}.cookbook`]),

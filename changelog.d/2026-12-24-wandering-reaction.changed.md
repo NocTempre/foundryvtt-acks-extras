@@ -1,0 +1,1 @@
+- **A wandering monster's reaction counts who is speaking**: the card for a creature met off its own dungeon level (party sheet → an encounter) opens its reaction on the Influence page, with the level difference as a row of its own (JJ 36).

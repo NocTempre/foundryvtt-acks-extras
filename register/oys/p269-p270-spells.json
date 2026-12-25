@@ -1,0 +1,154 @@
+[
+  {
+    "id": "def.spell.oysSpell1",
+    "icon": "icons/magic/control/energy-stream-link-teal.webp",
+    "kind": "kind.spell",
+    "book": "oys",
+    "name": "Spell 1",
+    "anchor": {
+      "hash": "al075l",
+      "as": "runin"
+    },
+    "pages": [
+      269
+    ],
+    "meta": {
+      "category": "spell"
+    },
+    "assists": {
+      "statBoxes": [
+        {
+          "page": 269,
+          "x0": 236,
+          "x1": 395,
+          "y0": 205,
+          "y1": 300
+        }
+      ],
+      "bodyBoxes": [
+        {
+          "page": 269,
+          "x0": 219,
+          "x1": 396,
+          "y0": 320,
+          "y1": 497
+        }
+      ]
+    },
+    "spell": {
+      "lists": [
+        {
+          "source": "arcane",
+          "level": [
+            9,
+            10
+          ]
+        }
+      ],
+      "type": "illusion",
+      "schools": [
+        "illusion"
+      ],
+      "range": {
+        "shape": "distance",
+        "value": [
+          37,
+          39
+        ],
+        "unit": "feet"
+      },
+      "duration": {
+        "shape": "fixed",
+        "value": [
+          53,
+          54
+        ],
+        "unit": "turns",
+        "note": [
+          64,
+          111
+        ]
+      }
+    }
+  },
+  {
+    "id": "def.spell.oysSpell2",
+    "icon": "icons/magic/fire/dagger-rune-enchant-blue-gray.webp",
+    "kind": "kind.spell",
+    "book": "oys",
+    "name": "Spell 2",
+    "anchor": {
+      "hash": "d0aha8",
+      "as": "runin"
+    },
+    "pages": [
+      269,
+      270
+    ],
+    "meta": {
+      "category": "spell"
+    },
+    "assists": {
+      "statBoxes": [
+        {
+          "page": 269,
+          "x0": 236,
+          "x1": 395,
+          "y0": 541,
+          "y1": 550
+        },
+        {
+          "page": 269,
+          "x0": 236,
+          "x1": 395,
+          "y0": 562,
+          "y1": 571
+        },
+        {
+          "page": 270,
+          "x0": 40,
+          "x1": 200,
+          "y0": 33,
+          "y1": 60
+        }
+      ],
+      "bodyBoxes": [
+        {
+          "page": 270,
+          "x0": 23,
+          "x1": 205,
+          "y0": 80,
+          "y1": 160
+        },
+        {
+          "page": 270,
+          "x0": 210,
+          "x1": 396,
+          "y0": 33,
+          "y1": 160
+        }
+      ]
+    },
+    "spell": {
+      "lists": [
+        {
+          "source": "arcane",
+          "level": [
+            10,
+            11
+          ]
+        }
+      ],
+      "schools": [
+        "esoteric"
+      ],
+      "ritual": true,
+      "range": {
+        "shape": "touch"
+      },
+      "duration": {
+        "shape": "permanent"
+      }
+    }
+  }
+]

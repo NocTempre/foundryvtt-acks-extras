@@ -1,0 +1,145 @@
+{{!-- Encounters, which only the Judge is shown: how monsters find their way into the domain, the press that throws for them, and each group that has come. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.encounters.active}} active{{/if}}" data-group="primary" data-tab="encounters">
+  {{#if isGM}}
+  <div class="acks-extras-domain-sheet__block">
+    <h3 class="acks-extras-domain-sheet__block-title">{{localize "ACKS-DOMAINS.incursion.odds"}}</h3>
+    {{#if incursion.blank}}<p class="acks-extras-domain-hint">{{incursion.blank}}</p>{{/if}}
+    <div class="acks-extras-domain-fields">
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.method">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.method"}}</span>
+        <select name="system.incursions.method" {{lock}}>{{#each incursion.methodOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.terrain">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.terrain"}}</span>
+        <select name="system.incursions.terrain" {{lock}}>{{#each incursion.terrainOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.borders">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.borders"}}</span>
+        <select name="system.incursions.borders" {{lock}}>{{#each incursion.borderOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.hexes">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.hexes"}}</span>
+        <input type="number" name="system.incursions.hexes" min="0" step="1" value="{{system.incursions.hexes}}" placeholder="{{incursion.workedHexes}}" {{lock}}>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip-text="{{incursion.secured}}">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.classification"}}</span>
+        <select name="system.incursions.classification" {{lock}}>{{#each incursion.territoryOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      {{#if incursion.periodic}}
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.every">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.every"}}</span>
+        <input type="text" name="system.incursions.every" value="{{system.incursions.every}}" placeholder="{{incursion.workedEvery}}" {{lock}}>
+      </label>
+      {{else}}
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.chance">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.chance"}}</span>
+        <input type="number" name="system.incursions.chance" min="0" max="100" step="any" value="{{system.incursions.chance}}" placeholder="{{incursion.workedChance}}" {{lock}}>
+      </label>
+      {{/if}}
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.garrisonTroops">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.garrisonTroops"}}</span>
+        <input type="number" name="system.incursions.garrisonTroops" min="0" step="1" value="{{system.incursions.garrisonTroops}}" {{lock}}>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.garrisonBr">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.garrisonBr"}}</span>
+        <input type="number" name="system.incursions.garrisonBr" min="0" step="any" value="{{system.incursions.garrisonBr}}" {{lock}}>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.dungeon">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.dungeon"}}</span>
+        <input type="checkbox" name="system.incursions.dungeon" {{checked system.incursions.dungeon}} {{lock}}>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.dungeonXp">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.dungeonXp"}}</span>
+        <input type="number" name="system.incursions.dungeonXp" min="0" step="1" value="{{system.incursions.dungeonXp}}" {{lock}}>
+      </label>
+    </div>
+    <div class="acks-extras-domain-sheet__actions">
+      <button type="button" class="acks-btn acks-btn--roll" data-action="throwIncursions" data-tooltip="ACKS-DOMAINS.incursion.tip.throw"><i class="fa-solid fa-dice-d20" inert></i> {{localize "ACKS-DOMAINS.incursion.throw"}}</button>
+      <span class="acks-extras-domain-hint">{{incursion.odds}}</span>
+    </div>
+  </div>
+
+  <div class="acks-extras-domain-sheet__block">
+    <h3 class="acks-extras-domain-sheet__block-title">{{localize "ACKS-DOMAINS.incursion.groups"}} ({{incursion.rows.length}})</h3>
+    {{#each incursion.rows}}
+    <article class="acks-extras-domain-group" aria-label="{{title}}">
+      <input type="hidden" name="system.encounters.{{index}}.id" value="{{id}}">
+      <header>
+        <h4>{{#if uuid}}<a data-action="openDoc" data-uuid="{{uuid}}">{{title}}</a>{{else}}{{title}}{{/if}}</h4>
+        <span class="acks-extras-domain-hint">{{came}}</span>
+        {{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="encounters" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
+      </header>
+      <div class="acks-extras-domain-fields">
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.name">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.name"}}</span>
+          <input type="text" name="system.encounters.{{index}}.name" value="{{name}}" {{@root.lock}}>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.count">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.count"}}</span>
+          <input type="number" name="system.encounters.{{index}}.count" min="0" step="1" value="{{count}}" {{@root.lock}}>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.stay">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.stay"}}</span>
+          <select name="system.encounters.{{index}}.stay" {{@root.lock}}>{{#each stayOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.br">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.br"}}</span>
+          <input type="number" name="system.encounters.{{index}}.br" min="0" step="any" value="{{br}}" {{@root.lock}}>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.alignment">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.alignment"}}</span>
+          <select name="system.encounters.{{index}}.alignment" {{@root.lock}}>{{#each alignmentOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.attitude">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.attitude"}} {{> "modules/acks-extras/templates/lib/scale.hbs" attitudeScale}}</span>
+          <select name="system.encounters.{{index}}.attitude" {{@root.lock}}>{{#each attitudeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.rulerSaw">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.rulerSaw"}}</span>
+          <select name="system.encounters.{{index}}.rulerSaw" {{@root.lock}}>{{#each rulerOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.monstersSaw">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.monstersSaw"}}</span>
+          <select name="system.encounters.{{index}}.monstersSaw" {{@root.lock}}>{{#each monstersOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.deployed">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.deployed"}}</span>
+          <input type="checkbox" name="system.encounters.{{index}}.deployed" {{checked deployed}} {{@root.lock}}>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.instinct">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.instinct"}}</span>
+          <input type="checkbox" name="system.encounters.{{index}}.instinct" {{checked instinct}} {{@root.lock}}>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.flies">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.flies"}}</span>
+          <input type="checkbox" name="system.encounters.{{index}}.flies" {{checked flies}} {{@root.lock}}>
+        </label>
+        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.uneasy">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.uneasy"}}</span>
+          <input type="checkbox" name="system.encounters.{{index}}.uneasy" {{checked uneasy}} {{@root.lock}}>
+        </label>
+        <label class="acks-extras-domain-field">
+          <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.note"}}</span>
+          <input type="text" name="system.encounters.{{index}}.note" value="{{note}}" {{@root.lock}}>
+        </label>
+      </div>
+      {{#if follows}}<p class="acks-extras-domain-group__next">{{follows}}</p>{{/if}}
+      <div class="acks-extras-domain-sheet__actions">
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="incursionReaction" data-id="{{id}}" data-tooltip-text="{{reactionTip}}"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.incursion.reaction"}}</button>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="incursionRecon" data-id="{{id}}" data-tooltip="ACKS-DOMAINS.incursion.tip.recon"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.incursion.reconnaissance"}}</button>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="incursionPillage" data-id="{{id}}" data-tooltip="ACKS-DOMAINS.incursion.tip.pillage"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.incursion.pillage"}}</button>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="incursionRead" data-id="{{id}}" data-tooltip="ACKS-DOMAINS.incursion.tip.read"><i class="fa-solid fa-book-open" inert></i> {{localize "ACKS-DOMAINS.incursion.read"}}</button>
+        {{#if leftAlone}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="incursionUnease" data-id="{{id}}" data-tooltip="ACKS-DOMAINS.incursion.tip.unease"><i class="fa-solid fa-person-circle-exclamation" inert></i> {{localize "ACKS-DOMAINS.incursion.unease"}}</button>{{/if}}
+      </div>
+    </article>
+    {{else}}
+    <p class="acks-empty">{{localize "ACKS-DOMAINS.incursion.none"}}</p>
+    {{/each}}
+    {{#if canEdit}}
+    <div class="acks-extras-domain-sheet__actions">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowAdd" data-array="encounters"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.incursion.add"}}</button>
+    </div>
+    {{/if}}
+  </div>
+  {{/if}}
+</div>

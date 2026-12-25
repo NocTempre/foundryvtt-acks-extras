@@ -1,6 +1,6 @@
 <div class="acks-influence-card acks-influence-mode-result{{#if secret}} secret{{/if}}">
   <header class="acks-influence-card-header">
-    <h3>{{modeLabel}}{{#if secret}} <i class="fa-solid fa-user-secret" data-tooltip="GM"></i>{{/if}}</h3>
+    <h3>{{modeLabel}}{{#if secret}} <i class="fa-solid fa-eye-slash acks-extras-gi--hooded-figure" data-tooltip="ACKS-INFLUENCE.result.secret"></i>{{/if}}</h3>
     <p class="acks-influence-parties-line">
       {{#if influencerName}}{{influencerName}}{{#if targetName}} &rarr; {{targetName}}{{/if}}{{else}}{{targetName}}{{/if}}
     </p>
@@ -8,12 +8,12 @@
   <div class="acks-influence-card-content">
     <div class="acks-influence-roll-line">
       <span class="formula">{{rollFormula}}</span>
-      <span class="result"><strong>{{diceResult}}</strong> &rarr; <strong>{{total}}</strong></span>
+      <span class="result"><strong>{{diceResult}}</strong> &rarr; <strong data-tooltip-text="{{localize 'ACKS-INFLUENCE.tip.total' dice=diceResult mod=(numberFormat modifier sign=true)}}">{{total}}</strong></span>
     </div>
     {{#if activeModifiers.length}}
     <ul class="acks-influence-mod-parts">
       {{#each activeModifiers}}
-      <li{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}><span>{{this.label}}{{#if this.cite}} <small class="acks-influence-mod-cite">{{this.cite}}</small>{{/if}}</span><span>{{numberFormat this.value sign=true}}</span></li>
+      <li{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}><span>{{this.label}}{{#if this.cite}} <small data-cited="{{this.cite}}" class="acks-influence-mod-cite">{{this.cite}}</small>{{/if}}</span><span>{{numberFormat this.value sign=true}}</span></li>
       {{/each}}
     </ul>
     {{/if}}
@@ -21,7 +21,7 @@
     {{!-- A row whose figure is not imported: named, with the page that prints it and no number. --}}
     <ul class="acks-influence-mod-parts">
       {{#each blankModifiers}}
-      <li><span>{{this.label}}{{#if this.cite}} <small class="acks-influence-mod-cite">{{this.cite}}</small>{{/if}}</span><span></span></li>
+      <li><span>{{this.label}}{{#if this.cite}} <small data-cited="{{this.cite}}" class="acks-influence-mod-cite">{{this.cite}}</small>{{/if}}</span><span></span></li>
       {{/each}}
     </ul>
     {{/if}}

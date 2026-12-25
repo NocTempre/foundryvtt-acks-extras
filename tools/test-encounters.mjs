@@ -8,7 +8,6 @@
  */
 import assert from "node:assert/strict";
 import {
-  ENCOUNTER_COLUMNS,
   ENCOUNTER_OUTCOMES,
   ENCOUNTER_TERRAINS,
   ENCOUNTERS_DOC,
@@ -27,6 +26,7 @@ import {
   evasionModifiers,
   evasionTarget,
   headEquivalents,
+  headsByKind,
   monsterDraw,
   rarityThrow,
   rollDice,
@@ -36,18 +36,14 @@ import {
   terrainEncounterDraw,
   visibilityMax,
 } from "../scripts/formation/encounters.mjs";
+import { riverTableFor } from "../scripts/battlemap/country.mjs";
+import { creaturePace, evasionFigures, speedOrder } from "../scripts/formation/evasion.mjs";
 import { registerTable, resetTables, PRIORITY } from "../scripts/lib/tables.mjs";
 import { PRODUCES, TERRAIN_SUB_RAW_KEYS } from "../scripts/importer/encounters-binding.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 
 /** A deterministic rng: yields each queued face roll for the die it is asked. */
-const rig = (...values) => {
-  const q = [...values];
-  return () => {
-    const v = q.length ? q.shift() : 0.5;
-    return v;
-  };
-};
+const rig = (/** @type {number[]} */ ...q) => () => q.shift() ?? 0.5;
 // A face F on a dN wants rng() = (F-1)/N.
 const face = (f, n) => (f - 1) / n;
 
@@ -122,6 +118,7 @@ const SAMPLE = {
       headCounts: { mounted: 2, large: 2, huge: 5, gigantic: 20, colossal: 100 },
       altitudeFraction: 0.5,
     },
+    "terrainSight": { jungle: 20 },
     "evasion": {
       grassland: [
         { min: null, max: 6, target: 8 },
@@ -157,12 +154,11 @@ const registerSample = () => {
 registerSample();
 
 /* --- vocabularies ---------------------------------------------------------- */
-assert.equal(Object.keys(ENCOUNTER_TERRAINS).length, 23,
+assert.equal(Object.keys(ENCOUNTER_TERRAINS).length, 24,
   "the picks cover the union of the book's grains — biomes and rivers included");
 assert.ok(Object.values(ENCOUNTER_TERRAINS).every((t) => t.civilized && t.monsters),
   "every pick names its civilized group and its monster sub-table");
-assert.equal(MONSTER_TABLE_KEYS.length, 18, "eighteen printed monster sub-tables");
-assert.equal(ENCOUNTER_TERRAINS.riverLand.distance, null, "rivers have no printed distance row");
+assert.deepEqual([MONSTER_TABLE_KEYS.length, ENCOUNTER_TERRAINS.riverLand.distance], [18, null], "eighteen printed monster sub-tables, and no distance row for a river");
 assert.equal(encounterTerrainFor("forest"), "forestDeciduous", "a coarse ground derives its default sub-table");
 assert.equal(encounterTerrainFor("mud"), "", "a ground with no default leaves the pick to the Judge");
 assert.ok(Object.values(ENCOUNTER_TERRAINS).every((t) => Object.hasOwn(t, "ground")),
@@ -189,7 +185,7 @@ assert.equal(encounterColumnFor({ territory: "outlands", road: true }), "borderl
 assert.equal(encounterColumnFor({ territory: "unsettled", road: true }), "outlandsOrUnsettledRoad");
 assert.equal(encounterColumnFor({ territory: "unsettled" }), "unsettled");
 assert.equal(encounterColumnFor({ territory: "borderlands", night: true }), "outlandsOrUnsettledRoad",
-  "night in settled country shifts one column right");
+  "travel at night in settled country shifts one column right");
 assert.equal(encounterColumnFor({ territory: "unsettled", night: true }), "unsettled",
   "unsettled already stands at the wall");
 
@@ -217,6 +213,7 @@ assert.ok(!river.ok && river.noRow && !river.missing,
   "a pick without a distance row hands the step back as NO-ROW, not as unimported");
 const c = civilizedDraw({ terrain: "grasslandSteppe", rng: rig(face(61, 100)) });
 assert.ok(c.ok && c.name === "QQ Peddler", "a steppe party draws on its column group");
+assert.deepEqual([riverTableFor("desert"), riverTableFor("jungle"), ENCOUNTER_TERRAINS.riverDesert.civilized], ["riverDesert", "riverDesertJungle", "desertBarrens"], "a river's column goes by the land it runs through");
 const te = terrainEncounterDraw({ kind: "valuable", rng: rig(face(12, 12)) });
 assert.ok(te.ok && te.name === "QQ12");
 assert.ok(!terrainEncounterDraw({ kind: "dangerous" }).ok, "an unimported kind is a book line");
@@ -227,6 +224,9 @@ assert.equal(rollDice("garbage", rig()), null);
 const d = encounterDistance({ terrain: "grassland", rng: rig(face(2, 6), face(2, 6)) });
 assert.ok(d.ok && d.feet === 120, "the dice times the table's multiplier");
 assert.equal(headEquivalents({ men: 3, mounted: 2, colossal: 1 }), 107, "the imported ladder counts the big bodies");
+const order = [{ bodies: 1, mounted: false, size: null, trackless: true }, { bodies: 12, mounted: true, size: "man", trackless: false }, { bodies: 1, mounted: false, size: "huge", trackless: false }];
+assert.deepEqual(headsByKind(order), { men: 1, mounted: 12, huge: 1 }, "a stack counts by its bodies, a rider as mounted, a creature by its size");
+assert.deepEqual(headsByKind(order, { trackless: false }), { mounted: 12, huge: 1 }, "one who leaves no trace is not counted against evasion");
 assert.equal(visibilityMax({ light: "daylight", heads: 5 }), 500);
 assert.equal(visibilityMax({ light: "daylight", heads: 20 }), 750, "a party-sized formation is seen half again as far");
 assert.equal(visibilityMax({ light: "moonlight", heads: 5 }), null, "an unimported light band caps nothing");
@@ -243,6 +243,10 @@ assert.equal(visibilityMax({ light: "daylight", heads: 5, weather: { feet: 300, 
   "the factor alone binds when it already falls under the ceiling");
 assert.equal(visibilityMax({ light: "moonlight", heads: 5, weather: { feet: 140, factor: 0.5 } }), null,
   "an unimported light band still caps nothing, whatever the sky");
+assert.equal(visibilityMax({ light: "daylight", heads: 20, terrain: "jungle" }), 600, "dense country shortens it by its percent");
+assert.equal(visibilityMax({ light: "daylight", heads: 20, terrain: "grassland" }), 750, "country the table leaves out shortens nothing");
+assert.equal(visibilityMax({ light: "daylight", heads: 20, weather: { feet: 140, factor: 1 }, terrain: "jungle" }), 140,
+  "a stated ceiling is not shortened again");
 const skyDet = detection({
   partyTerrain: "grassland", partyHeads: 5, monsterHeads: 5, weather: { feet: 140, factor: 1 },
   rng: rig(face(6, 6), face(6, 6)),
@@ -288,8 +292,12 @@ assert.deepEqual(mods.parts.map((p) => [p.key, p.value]), [["aerial", -3], ["exp
   "open country takes the aerial penalty; the guide and the speed race sign their own lines");
 mods = evasionModifiers({ terrain: "jungle", monstersFly: true });
 assert.equal(mods.parts.length, 0, "closed country shelters the party from flyers");
+assert.deepEqual(evasionModifiers({ terrain: "grassland", monstersFly: true, monstersWalk: false, partyFlies: true }).parts, [], "a party that flies too is not caught from above");
 assert.ok(evasionModifiers({ terrain: "grassland", partyFlies: true }).autoEvade,
   "a flying party over walkers simply leaves");
+const fled = { size: 33, speeds: speedOrder(95, creaturePace(35, [{ type: "fly", run: 70 }]).fastest), theyFly: true, partyFlies: false, explorer: true, forlornHope: false, sure: false };
+assert.deepEqual(evasionFigures("grassland", fled), { target: 12, parts: [{ key: "aerial", value: -3 }, { key: "explorer", value: 6 }, { key: "movement", value: 3 }], modifier: 6, sure: false });
+assert.ok(evasionFigures("grassland", { ...fled, theyFly: false, partyFlies: true }).sure, "a party that flies from walkers throws nothing");
 const aft = aftermath({ terrain: "grassland", rng: rig(face(1, 6), face(1, 6), face(7, 12)) });
 assert.ok(aft.ok && aft.feet === 60 && aft.clock === 7 && aft.navPenalty === -3);
 
@@ -726,7 +734,7 @@ assert.deepEqual(
 );
 
 /* --- overlapping zones, composed field by field ----------------------------- */
-const { ZONE_FIELD_DEFAULTS, composeZones, polygonArea, sourceLayers } = await import("../scripts/formation/zone-layers.mjs");
+const { GROUND_ZONE_DEFAULTS, ZONE_FIELD_DEFAULTS, composeZones, polygonArea, sourceLayers } = await import("../scripts/formation/zone-layers.mjs");
 assert.equal(polygonArea([0, 0, 10, 0, 10, 10, 0, 10]), 100, "the shoelace area of a square");
 assert.equal(polygonArea([0, 10, 10, 10, 10, 0, 0, 0]), 100, "whichever way the ring winds");
 assert.equal(polygonArea([0, 0, 10, 0]), 0, "two points enclose nothing");
@@ -748,5 +756,8 @@ assert.equal(composeZones([second, first]).fields.encounterTarget, 6);
 composed = composeZones([]);
 assert.deepEqual(composed.fields, ZONE_FIELD_DEFAULTS, "no zone reads every default");
 assert.ok(Object.values(composed.sources).every((s) => s === null));
+const [glade, wood] = [{ area: 1, fields: { sightFactor: 0, restSafe: true } }, { area: 9, fields: { sightFactor: 0.7, restSafe: false } }];
+composed = composeZones([wood, glade], GROUND_ZONE_DEFAULTS);
+assert.deepEqual([composed.fields.sightFactor, composed.sources.restSafe], [0.7, glade], "a haven inside a shrouded wood keeps the wood's sight, and an unticked box states nothing");
 
 console.log("test-encounters: OK (columns, shift loop, draws, distance, detection, evasion, runner, terrain follow-ups, hand-offs, zone throw and table, zone composition)");

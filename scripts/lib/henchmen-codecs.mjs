@@ -16,7 +16,7 @@
  */
 import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
-import { bandResults, col, dieOf, indexTable, nullRowsCodec, readBands, readIndex, subName, tableData, tableName, topOf, uuidOf } from "./table-shapes.mjs";
+import { KEYED, LISTED, bandResults, col, dieOf, indexTable, nullRowsCodec, readBands, readIndex, subName, tableData, tableName, topOf, uuidOf, withBand, withKey, withMember } from "./table-shapes.mjs";
 
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
 /** @typedef {import("./table-codecs.mjs").CodecContext} CodecContext */
@@ -59,6 +59,13 @@ function troopTypeTablesCodec() {
         if (label) labels[part] = label;
       }
       return { tables, labels };
+    },
+    grows: (sub) => (sub === null ? KEYED : LISTED),
+    grow(table, key, sub) {
+      const held = isRecord(table) ? table : {};
+      const tables = isRecord(held["tables"]) ? held["tables"] : {};
+      const grown = sub === null ? withKey(tables, key, []) : withMember(tables, sub, withBand(tables[sub]));
+      return grown && { labels: {}, ...held, tables: grown };
     },
   };
 }

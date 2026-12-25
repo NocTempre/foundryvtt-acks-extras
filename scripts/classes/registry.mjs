@@ -21,7 +21,7 @@ import {
   slug,
   ITEM_TYPE,
 } from "../lib/vocab.mjs";
-import { CLASS_TYPE, RACE_TYPE, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID, ACKS1_SETTING, ACKS1_EDITIONS } from "./constants.mjs";
+import { CLASS_TYPE, MAGIC_TYPE, RACE_TYPE, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID, ACKS1_SETTING, ACKS1_EDITIONS } from "./constants.mjs";
 import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOnRead, redrawOpen, cookbookRow, byCookbookId, byCookbookIdAsync } from "../lib/library.mjs";
 import { sourceBookOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
@@ -61,7 +61,7 @@ import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
  * into one redraw (`redrawOnRead`).
  */
 export const redrawClassReaders = redrawOpen(
-  (doc) => doc.documentName === "Actor" || (doc.documentName === "Item" && (doc.type === CLASS_TYPE || doc.type === RACE_TYPE || doc.type === ITEM_TYPE.ability)),
+  (doc) => doc.documentName === "Actor" || (doc.documentName === "Item" && (doc.type === CLASS_TYPE || doc.type === MAGIC_TYPE || doc.type === RACE_TYPE || doc.type === ITEM_TYPE.ability)),
 );
 
 /**
@@ -449,8 +449,13 @@ export function refRow(ref, redraw = null) {
   return cookbookRow("Item", ref, { redraw });
 }
 
-/** The name a ref carries, or null (`refRow`). */
-export const refName = (ref, redraw = null) => refRow(ref, redraw)?.name ?? null;
+/**
+ * The name a ref carries, or null (`refRow`); a stored ref that is no text names nothing.
+ * @param {unknown} ref
+ * @param {object | null} [redraw] the window drawn again once the shelf is read
+ * @returns {string | null}
+ */
+export const refName = (ref, redraw = null) => (typeof ref === "string" ? (refRow(ref, redraw)?.name ?? null) : null);
 
 /**
  * Resolves once every Item shelf's index has been read, so `refRow` and

@@ -126,8 +126,7 @@ const sameTable = (a, b) => {
 export class HomelandLanguagesMenu extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-homeland-languages",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-homeland"],
-    position: { width: 480 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-homeland", "acks-extras-flush", "acks-extras-win--prompt"],
     window: { title: `${LANG}.homeland.title`, icon: "fa-solid fa-language", resizable: true },
     actions: {
       revert: HomelandLanguagesMenu.#onRevert,

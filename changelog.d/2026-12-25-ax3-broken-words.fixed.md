@@ -1,0 +1,1 @@
+- **Words AX3 breaks at the end of a line are whole again** in its imported places, people and journal pages. Repair the book to correct them (Settings tab → Game Settings → ACKS II — Extras → Manage imports → **Adventures** tab → **Repair** on AX3).

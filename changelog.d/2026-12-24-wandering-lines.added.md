@@ -1,0 +1,1 @@
+- **A wandering encounter can wait in the room.** The creatures a wandering table draws are counted on a card for the Judge and in the party sheet's Sightings tab. **Keep it here** adds them to who is here in the place the party stands in, and **Put on the map** sets hidden tokens beside the party. Right click either to change the count first.

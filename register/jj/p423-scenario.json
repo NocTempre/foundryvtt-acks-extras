@@ -119,6 +119,7 @@
   },
   {
     "id": "jj.scenario7-2",
+    "things": [{ "kind": "exit", "name": [348, 361], "hidden": true }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 7 2",
@@ -176,6 +177,7 @@
   },
   {
     "id": "jj.scenario7-5",
+    "things": [{ "kind": "fixture", "name": [464, 469], "holds": [{ "good": [439, 454], "at": [437, 438], "cost": { "gp": [686, 693] }, "magic": true }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 7 5",
@@ -194,6 +196,7 @@
   },
   {
     "id": "jj.scenario7-6",
+    "occupantsInText": [{ "ref": "mm.specter", "count": [306, 307] }, { "ref": "mm.haunt", "count": [332, 334] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 7 6",
@@ -230,6 +233,7 @@
   },
   {
     "id": "jj.scenario7-8",
+    "things": [{ "kind": "container", "name": [384, 389], "holds": [{ "good": [410, 426], "cost": { "gp": [433, 439] }, "weight": { "at": [464, 466], "unit": [467, 472] } }] }, { "kind": "container", "name": [474, 495], "holds": [{ "good": [533, 540], "cost": { "gp": [547, 553] } }, { "good": [561, 580], "cost": { "gp": [639, 645] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 7 8",

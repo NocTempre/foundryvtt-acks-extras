@@ -28,7 +28,8 @@ import { heldAbility, rankOf } from "./capabilities.mjs";
 import { disguiseRule } from "./disguise-rule.mjs";
 import { renderRollCard } from "./roll-card.mjs";
 import { postToJudges } from "./roll-audience.mjs";
-import { auditLine } from "./roll-dialog.mjs";
+import { auditLine, traceLine } from "./roll-dialog.mjs";
+import { askThrow, editedThrow, savedChange } from "./throw-dialog.mjs";
 import { autoVerdict, d20Natural, naturalDecidedLine, rollThrow } from "./throws.mjs";
 import { notifyFault } from "./notify.mjs";
 import { isRecord } from "./sheet-rows.mjs";
@@ -192,7 +193,7 @@ function answerMade(answer) {
  * bar and an unavailable rung end the press with nothing posted or recorded.
  *
  * @param {Actor.Stored} wearer an actor wearing a mask
- * @param {{event?: Event | undefined}} [opts] the press, read for the roll window's skip key
+ * @param {{event?: Event | undefined}} [opts] the press, read for a right click
  * @returns {Promise<{made: boolean|null}|null>} the verdict recorded (null where none was), or null where nothing was rolled
  */
 export async function makeDisguise(wearer, { event } = {}) {
@@ -263,13 +264,13 @@ function verdictFields(success) {
 }
 
 /**
- * Roll the observer's see-through throw against the wearer's mask.
+ * The see-through throw's figures: its labelled terms, their sum, the imported
+ * target, and whether a figure it needs is missing.
  * @param {Actor.Stored} wearer
  * @param {Actor.Stored} observer
- * @param {string} observerName the name on the card's row
- * @returns {Promise<SeeThrough>}
+ * @returns {{parts: {value: number | null, label: string}[], modifier: number, target: number | null, missing: boolean}}
  */
-async function rollSeeThrough(wearer, observer, observerName) {
+function seeFigures(wearer, observer) {
   const rule = disguiseRule(wearer);
   const item = heldAbility(wearer, "kw:disguise", DISGUISE_NAME);
   // The page counts the ranks of whoever made the disguise. A person makes
@@ -279,14 +280,53 @@ async function rollSeeThrough(wearer, observer, observerName) {
   const rate = rule?.seePerRank ?? null;
   const target = rule?.seeTarget ?? null;
   const missing = target === null || (further > 0 && rate === null);
-  const rolled = await rollThrow({
-    parts: [
-      { value: abilityMod(observer, "wis"), label: loc("disguise.will") },
-      { value: further !== 0 && rate !== null ? rate * further : null, label: loc("disguise.title") },
-    ],
-  });
+  const parts = [
+    { value: abilityMod(observer, "wis"), label: loc("disguise.will") },
+    { value: further !== 0 && rate !== null ? rate * further : null, label: loc("disguise.title") },
+  ];
+  return { parts, modifier: parts.reduce((sum, part) => sum + (part.value ?? 0), 0), target, missing };
+}
+
+/** The id a saved change to a see-through throw is kept under on the observer. */
+const SEE_THROW = "see-through";
+
+/**
+ * What a see-through throw's modifier is made of, each part by name.
+ * @param {{label: string, value: number | null}[]} parts
+ * @returns {string}
+ */
+const sourceOf = (parts) => parts.filter((part) => part.value).map((part) => `${part.label} ${part.value}`).join(", ");
+
+/**
+ * The override board of the see-through throw, on the Judge's seat; a saved change
+ * is kept on the observer. A test that throws nothing, or lacks a figure, asks nothing.
+ * @param {Actor.Stored} wearer
+ * @param {Actor.Stored} observer
+ * @param {Event | null} [event]
+ * @returns {Promise<import("./throw-dialog.mjs").ThrowEdit | null>} null when the board was closed or saved
+ */
+export async function askSeeThrough(wearer, observer, event = null) {
+  const mask = disguiseOf(wearer);
+  if (!mask || mask.made === false || observer.uuid === wearer.uuid) return {};
+  const { parts, modifier, target, missing } = seeFigures(wearer, observer);
+  if (missing) return {};
+  return askThrow({ title: loc("disguise.seeThroughTitle"), name: observer.name, source: sourceOf(parts), modifier, target, holder: observer, id: SEE_THROW, event });
+}
+
+/**
+ * Roll the observer's see-through throw against the wearer's mask.
+ * @param {Actor.Stored} wearer
+ * @param {Actor.Stored} observer
+ * @param {string} observerName the name on the card's row
+ * @param {import("./throw-dialog.mjs").ThrowEdit | null} edit
+ * @returns {Promise<SeeThrough>}
+ */
+async function rollSeeThrough(wearer, observer, observerName, edit) {
+  const { parts, modifier, target: figured, missing } = seeFigures(wearer, observer);
+  const { asked, target, changed } = editedThrow({ modifier, target: figured }, edit, savedChange(observer, SEE_THROW));
+  const rolled = await rollThrow({ parts, asked });
   const { roll, natural, total } = rolled;
-  const seen = autoVerdict(natural, { proficient: OBSERVER_PROFICIENT }) ?? (missing ? null : total >= target);
+  const seen = autoVerdict(natural, { proficient: OBSERVER_PROFICIENT }) ?? (missing || target === null ? null : total >= target);
   const aimed = missing ? null : target;
   /** @type {RollCardRow} */
   const row = {
@@ -294,8 +334,10 @@ async function rollSeeThrough(wearer, observer, observerName) {
     total,
     ...(aimed === null ? {} : { target: aimed, targetSuffix: "+" }),
     ...verdictFields(seen),
-    tooltipText: auditLine(roll),
+    detail: sourceOf(parts),
+    trace: traceLine(roll),
     decided: naturalDecidedLine(decidedRead(natural, total, aimed, seen)) ?? "",
+    changed,
   };
   return { roll, row, seen, missing };
 }
@@ -352,9 +394,10 @@ function seeCard({ title, subtitle, note, row, lines }) {
  *
  * @param {Actor.Stored} wearer the actor wearing the mask
  * @param {Actor.Stored | null | undefined} observer the actor trying to see through it
+ * @param {import("./throw-dialog.mjs").ThrowEdit | null} [edit] what was changed before the throw (`askSeeThrough`)
  * @returns {Promise<{seen: boolean|null, off: boolean}|null>} the verdict (null where none was reached) and whether the mask came off, or null where nothing was tested
  */
-export async function testObserver(wearer, observer) {
+export async function testObserver(wearer, observer, edit = null) {
   if (!seatUser()?.isGM) return null;
   const mask = disguiseOf(wearer);
   if (!mask || !observer || observer.uuid === wearer.uuid) return null;
@@ -369,7 +412,7 @@ export async function testObserver(wearer, observer) {
   if (mask.made === false) {
     lines.push(loc("disguise.makeFailedLine"));
   } else {
-    thrown = await rollSeeThrough(wearer, observer, names.observer);
+    thrown = await rollSeeThrough(wearer, observer, names.observer, edit);
     if (thrown.missing && typeof thrown.seen === "boolean") lines.push(loc("disguise.noTarget"));
   }
   const { roll, row, seen } = thrown;

@@ -7,17 +7,7 @@ import assert from "node:assert/strict";
 import { stackStops, trapStack, walkTrapStack } from "../scripts/formation/trap-rules.mjs";
 import { behaviorsUnder } from "../scripts/lib/regions.mjs";
 import { mockRegion, rect } from "./region-fixture.mjs";
-
-let passed = 0;
-const test = async (name, fn) => {
-  try {
-    await fn();
-    passed++;
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-};
+import { passed, testAsync as test } from "./suite.mjs";
 
 const wall = (uuid, t) => ({ placement: { kind: "wall", uuid }, haltAt: { x: t * 100, y: 0, t }, approach: { x: 0, y: 0 }, t });
 const zone = (uuid) => ({ kind: "zone", uuid });

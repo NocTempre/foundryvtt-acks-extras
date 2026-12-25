@@ -14,6 +14,8 @@ import { createPosting, PRIVATE_KINDS } from "../engine/recruitment.mjs";
 import { maxHenchmanLevel } from "../rules/wages.mjs";
 import { henchmanLevels, classBlocked, searchSteps } from "../rules/availability.mjs";
 import { POST_OPTIONS_FLAG, tileKey } from "../rules/posting-board.mjs";
+import { livedAs } from "../engine/living-expenses.mjs";
+import { fillPresentedLevel, typedPresentedLevel } from "./living-expenses.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM } from "../../lib/sockets.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
@@ -71,8 +73,7 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
   static DEFAULT_OPTIONS = {
     id: "acks-henchmen-posting-{id}",
     tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "posting-dialog"],
-    position: { width: 480 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "posting-dialog", "acks-extras-win--prompt"],
     window: { resizable: true, contentClasses: ["standard-form"] },
     form: { handler: PostingDialog.#onSubmit, closeOnSubmit: true },
   };
@@ -112,6 +113,7 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
       id: a.id,
       name: a.name,
       level: adapter.getLevel(a),
+      lived: livedAs(a),
       ...networkState(this.location, a),
     }));
     context.levels = henchmanLevels().map((l) => ({ level: l }));
@@ -171,34 +173,48 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
   async _onRender(context, options) {
     await super._onRender(context, options);
     this.#applyInitial();
-    const sync = () => {
-      const kind = this.element.querySelector("[data-posting-kind]")?.value;
-      this.element.querySelectorAll("[data-kind-field]").forEach((el) => {
-        const kinds = el.dataset.kindField.split(" ");
-        el.style.display = kinds.includes(kind) ? "" : "none";
-      });
-    };
-    // The network choice is offered to a holder only, ticked where it counts.
-    const syncNetwork = () => {
-      const option = this.element.querySelector('[name="employerId"]')?.selectedOptions?.[0];
-      const state = option?.dataset.network ?? "";
-      const field = this.element.querySelector("[data-network-field]");
-      const note = this.element.querySelector("p[data-network-status]");
-      const box = this.element.querySelector('[name="network"]');
-      if (field) field.style.display = state ? "" : "none";
-      if (note) {
-        note.style.display = state ? "" : "none";
-        note.textContent = option?.dataset.networkNote ?? "";
-      }
-      if (box) box.checked = state === "counted";
-    };
-    this.element.querySelector("[data-posting-kind]")?.addEventListener("change", sync);
-    this.element.querySelector('[name="employerId"]')?.addEventListener("change", syncNetwork);
-    sync();
-    syncNetwork();
+    fillPresentedLevel(this.element);
+    this.#showKindFields();
+    this.#showNetwork();
   }
 
-  static async #onSubmit(_event, _form, formData) {
+  /**
+   * @override
+   * @param {foundry.applications.api.ApplicationV2.FormConfiguration} formConfig
+   * @param {Event} event
+   */
+  _onChangeForm(formConfig, event) {
+    super._onChangeForm(formConfig, event);
+    const field = /** @type {HTMLElement} */ (event.target);
+    if (field.matches("[data-posting-kind]")) this.#showKindFields();
+    if (field.matches('[name="employerId"]')) this.#showNetwork();
+  }
+
+  /** Show the fields the chosen kind reads. */
+  #showKindFields() {
+    const kind = this.element.querySelector("[data-posting-kind]")?.value;
+    this.element.querySelectorAll("[data-kind-field]").forEach((el) => {
+      const kinds = el.dataset.kindField.split(" ");
+      el.style.display = kinds.includes(kind) ? "" : "none";
+    });
+  }
+
+  /** Offer the network choice to a holder only, ticked where it counts. */
+  #showNetwork() {
+    const option = this.element.querySelector('[name="employerId"]')?.selectedOptions?.[0];
+    const state = option?.dataset.network ?? "";
+    const field = this.element.querySelector("[data-network-field]");
+    const note = this.element.querySelector("p[data-network-status]");
+    const box = this.element.querySelector('[name="network"]');
+    if (field) field.style.display = state ? "" : "none";
+    if (note) {
+      note.style.display = state ? "" : "none";
+      note.textContent = option?.dataset.networkNote ?? "";
+    }
+    if (box) box.checked = state === "counted";
+  }
+
+  static async #onSubmit(_event, form, formData) {
     const data = foundry.utils.expandObject(formData.object);
     const spec = await submitPosting(this.location, { ...data, employer: game.actors.get(data.employerId) ?? null });
     const key = tileKey(spec);
@@ -208,7 +224,7 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
     const remembered = {
       playersSeeDetails: data.playersSeeDetails !== false,
       network: data.network === true,
-      presentedLevel: data.presentedLevel === "" || data.presentedLevel == null ? null : Number(data.presentedLevel),
+      presentedLevel: typedPresentedLevel(form),
       domainRuler: Boolean(data.domainRuler),
     };
     await game.user.setFlag(MODULE_ID, POST_OPTIONS_FLAG, { [key]: remembered });

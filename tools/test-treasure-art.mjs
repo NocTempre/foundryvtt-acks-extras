@@ -4,21 +4,11 @@
  * grime chosen by band, look and status. Every path and name here is this file's
  * own invention.
  */
-import assert from "node:assert/strict";
 import { POOL } from "../scripts/treasure/constants.mjs";
 import {
   ART_TIER, TEXTURE, artTier, backArt, backDress, faceArt, faceDress, isCoreDefault, noArt, setArtReader, textureArt,
 } from "../scripts/treasure/card-art.mjs";
-
-let checks = 0;
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 /* --- the tier of a picture --- */
 {

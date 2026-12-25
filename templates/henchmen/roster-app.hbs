@@ -18,9 +18,9 @@
     <div class="acks-extras-frame__rule">
       <span class="acks-extras-frame__rule-title">{{localize "ACKS-HENCHMEN.roster.wages"}}</span>
       <span class="acks-extras-frame__rule-note acks-nums{{#if wages.anyDue}} is-neg{{/if}}">{{wages.note}}</span>
-      <span class="acks-extras-frame__ctls acks-extras-roster__push">
+      <span class="acks-extras-ctls acks-extras-roster__push">
         {{#if editable}}
-        <button type="button" class="acks-extras-frame__chip{{#if wages.anyDue}} is-neg{{/if}}" data-action="payWages" data-tooltip="{{wages.payTitle}}" {{disabled (not wages.anyDue)}}><i class="fa-solid fa-coins" inert></i>{{localize "ACKS-HENCHMEN.wage.pay"}}</button>
+        <button type="button" class="acks-extras-frame__chip{{#if wages.anyDue}} is-neg{{/if}}" data-action="payWages" data-tooltip-text="{{wages.payTitle}}" {{disabled (not wages.anyDue)}}><i class="fa-solid fa-coins" inert></i>{{localize "ACKS-HENCHMEN.wage.pay"}}</button>
         <button type="button" class="acks-extras-frame__chip" data-action="allCards" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.allCardsHint'}}"><i class="fa-solid fa-address-card" inert></i>{{localize "ACKS-HENCHMEN.roster.allCards"}}</button>
         <button type="button" class="acks-extras-frame__chip" data-action="allFull" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.allFullHint'}}"><i class="fa-solid fa-file-lines" inert></i>{{localize "ACKS-HENCHMEN.roster.allFull"}}</button>
         {{/if}}
@@ -40,37 +40,32 @@
       <img class="acks-extras-roster__portrait" src="{{r.img}}" alt="" inert>
       <button type="button" class="acks-extras-roster__who" data-action="toggleRow" aria-expanded="{{r.open}}" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.toggle'}}">
         <span class="acks-extras-roster__name">{{r.name}}{{#if r.pending}}<i class="acks-extras-roster__dot" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.pending'}}" inert></i>{{/if}}<i class="fa-solid fa-chevron-{{#if r.open}}up{{else}}down{{/if}} acks-extras-roster__chev" inert></i></span>
-        <span class="acks-tag-group">{{#each r.tags as |t|}}<span class="acks-tag{{#if t.ghost}} acks-tag--ghost{{/if}}{{#if t.owed}} acks-tag--danger{{/if}}"{{#if t.title}}data-tooltip="{{t.title}}"{{/if}}>{{t.label}}</span>{{/each}}</span>
+        <span class="acks-tag-group">{{#each r.tags as |t|}}<span class="acks-tag{{#if t.ghost}} acks-tag--ghost{{/if}}{{#if t.owed}} acks-tag--danger{{/if}}"{{#if t.title}}data-tooltip-text="{{t.title}}"{{/if}}>{{t.label}}</span>{{/each}}</span>
       </button>
-      <span class="acks-extras-roster__stat" data-tooltip="{{r.loyalty.title}}"><span class="acks-extras-roster__k">{{localize "ACKS.Loyalty"}}</span><span class="acks-extras-roster__v acks-nums">{{r.loyalty.value}}</span></span>
-      <span class="acks-extras-roster__stat" data-tooltip="{{r.morale.title}}"><span class="acks-extras-roster__k">{{localize "ACKS.details.morale"}}</span><span class="acks-extras-roster__v acks-nums">{{r.morale.value}}</span></span>
-      <span class="acks-extras-roster__stat{{#if r.wage.tone}} is-{{r.wage.tone}}{{/if}}" data-tooltip="{{r.wage.title}}"><span class="acks-extras-roster__k">{{localize "ACKS-HENCHMEN.roster.wage"}}</span><span class="acks-extras-roster__v acks-nums{{#if r.wage.unset}} is-faint{{/if}}">{{r.wage.value}}</span></span>
-      <span class="acks-extras-frame__ctls">
+      <span class="acks-extras-roster__stat" data-tooltip-text="{{r.loyalty.title}}"><span class="acks-extras-roster__k">{{localize "ACKS.Loyalty"}}</span><span class="acks-extras-roster__v acks-nums">{{r.loyalty.value}}</span></span>
+      <span class="acks-extras-roster__stat" data-tooltip-text="{{r.morale.title}}"><span class="acks-extras-roster__k">{{localize "ACKS.details.morale"}}</span><span class="acks-extras-roster__v acks-nums">{{r.morale.value}}</span></span>
+      <span class="acks-extras-roster__stat{{#if r.wage.tone}} is-{{r.wage.tone}}{{/if}}" data-tooltip-text="{{r.wage.title}}"><span class="acks-extras-roster__k">{{localize "ACKS-HENCHMEN.roster.wage"}}</span><span class="acks-extras-roster__v acks-nums{{#if r.wage.unset}} is-faint{{/if}}">{{r.wage.value}}</span></span>
+      <span class="acks-extras-ctls">
         <span class="acks-extras-frame__grp">
-          <button type="button" class="acks-extras-frame__ctl" data-action="openActor" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.openSheet'}}"><i class="fa-solid fa-arrow-up-right-from-square" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="openActor" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.openSheet'}}" aria-label="{{localize 'ACKS-HENCHMEN.roster.openSheet'}}"><i class="fa-solid fa-arrow-up-right-from-square" inert></i></button>
         </span>
-        {{#if r.henchman}}
+        {{#if r.canAct}}{{#unless r.henchman}}
+        <span class="acks-extras-frame__grp">
+          <button type="button" class="acks-extras-frame__mini" data-action="moraleRoll" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.moraleRoll'}}" aria-label="{{localize 'ACKS-HENCHMEN.roster.moraleRoll'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
+        </span>
+        {{/unless}}{{/if}}
         {{#if @root.isGM}}
         <span class="acks-extras-frame__grp">
-          <button type="button" class="acks-extras-frame__mini" data-action="loyaltyRoll" data-tooltip="{{localize 'ACKS-HENCHMEN.throw.hirelingLoyalty'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
-          <button type="button" class="acks-extras-frame__ctl" data-action="obedienceRoll" data-tooltip="{{localize 'ACKS-HENCHMEN.throw.hirelingObedience'}}"><i class="fa-solid fa-list-check" inert></i></button>
+          <button type="button" class="acks-extras-frame__mini" data-action="loyaltyRoll" data-tooltip="{{localize 'ACKS-HENCHMEN.throw.hirelingLoyalty'}}" aria-label="{{localize 'ACKS-HENCHMEN.throw.hirelingLoyalty'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="obedienceRoll" data-tooltip="{{localize 'ACKS-HENCHMEN.throw.hirelingObedience'}}" aria-label="{{localize 'ACKS-HENCHMEN.throw.hirelingObedience'}}"><i class="fa-solid fa-list-check" inert></i></button>
         </span>
         {{/if}}
         {{#if r.canAct}}
         <span class="acks-extras-frame__grp">
-          <button type="button" class="acks-extras-frame__ctl" data-action="calamity" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.recordCalamity'}}"><i class="fa-solid fa-skull" inert></i></button>
-          <button type="button" class="acks-extras-frame__ctl" data-action="penalty" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.recordPenalty'}}"><i class="fa-solid fa-bandage" inert></i></button>
-          <button type="button" class="acks-extras-frame__ctl" data-action="transfer" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.transfer'}}"><i class="fa-solid fa-right-left" inert></i></button>
-          <button type="button" class="acks-extras-frame__ctl is-faint" data-action="dismiss" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.dismiss'}}"><i class="fa-solid fa-door-open" inert></i></button>
-        </span>
-        {{/if}}
-        {{else if r.canAct}}
-        <span class="acks-extras-frame__grp">
-          <button type="button" class="acks-extras-frame__mini" data-action="moraleRoll" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.moraleRoll'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
-        </span>
-        <span class="acks-extras-frame__grp">
-          <button type="button" class="acks-extras-frame__ctl" data-action="transfer" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.transfer'}}"><i class="fa-solid fa-right-left" inert></i></button>
-          <button type="button" class="acks-extras-frame__ctl is-faint" data-action="dismiss" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.dismiss'}}"><i class="fa-solid fa-door-open" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="calamity" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.recordCalamity'}}" aria-label="{{localize 'ACKS-HENCHMEN.roster.recordCalamity'}}"><i class="fa-solid fa-crow acks-extras-gi--raven" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="penalty" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.recordPenalty'}}" aria-label="{{localize 'ACKS-HENCHMEN.roster.recordPenalty'}}"><i class="fa-solid fa-bandage" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="transfer" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.transfer'}}" aria-label="{{localize 'ACKS-HENCHMEN.roster.transfer'}}"><i class="fa-solid fa-right-left" inert></i></button>
+          <button type="button" class="acks-extras-ctl is-faint" data-action="dismiss" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.dismiss'}}" aria-label="{{localize 'ACKS-HENCHMEN.roster.dismiss'}}"><i class="fa-solid fa-door-open" inert></i></button>
         </span>
         {{/if}}
       </span>
@@ -85,9 +80,9 @@
           <div class="acks-extras-frame__subhead"><span>{{localize "ACKS-HENCHMEN.roster.record"}}</span></div>
           {{#if r.hired}}<div class="acks-extras-frame__row is-bare"><span class="acks-extras-frame__row-label is-plain">{{r.hired}}</span>{{#if r.origin}}<span class="acks-extras-frame__row-line">{{r.origin}}</span>{{/if}}</div>{{/if}}
           <div class="acks-extras-frame__row is-bare acks-nums">
-            <span class="acks-extras-frame__row-label is-plain">{{localize "ACKS-HENCHMEN.roster.arrears"}} {{r.arrears}}</span><span class="acks-extras-frame__row-line">·</span>
-            <span class="acks-extras-frame__row-label is-plain">{{localize "ACKS-HENCHMEN.roster.calamities"}} {{r.calamities}}</span><span class="acks-extras-frame__row-line">·</span>
-            <span class="acks-extras-frame__row-label is-plain">{{localize "ACKS-HENCHMEN.roster.levelsGained"}} {{r.levelsGained}}</span>
+            <span class="acks-extras-frame__row-label is-plain" data-tooltip="ACKS-HENCHMEN.service.tip.arrears">{{localize "ACKS-HENCHMEN.roster.arrears"}} {{r.arrears}}</span><span class="acks-extras-frame__row-line">·</span>
+            <span class="acks-extras-frame__row-label is-plain" data-tooltip="ACKS-HENCHMEN.service.tip.calamities">{{localize "ACKS-HENCHMEN.roster.calamities"}} {{r.calamities}}</span><span class="acks-extras-frame__row-line">·</span>
+            <span class="acks-extras-frame__row-label is-plain" data-tooltip="ACKS-HENCHMEN.service.tip.levelsGained">{{localize "ACKS-HENCHMEN.roster.levelsGained"}} {{r.levelsGained}}</span>
           </div>
           {{#if r.rolledLine}}<div class="acks-extras-frame__row is-bare"><span class="acks-extras-frame__row-line">{{localize "ACKS-HENCHMEN.roster.rolled"}}</span><span class="acks-extras-frame__row-label is-plain acks-nums">{{r.rolledLine}}</span></div>{{/if}}
           {{#if r.events.length}}
@@ -101,11 +96,11 @@
           <div class="acks-extras-frame__subhead"><span>{{localize "ACKS-HENCHMEN.roster.ledger"}}</span></div>
           {{#each r.ledger as |e|}}
           <div class="acks-extras-frame__row is-bare{{#if e.compensated}} is-off{{/if}}">
-            <span class="acks-tag{{#if (eq e.tone "neg")}} acks-tag--danger{{/if}}">{{e.trackLabel}} {{e.signed}}</span>
+            <span class="acks-tag{{#if (eq e.tone "neg")}} acks-tag--danger{{/if}}" data-tooltip="ACKS-HENCHMEN.tip.ledgerEntry">{{e.trackLabel}} {{e.signed}}</span>
             <span class="acks-extras-frame__row-label is-plain">{{e.reasonLabel}}</span>
             <span class="acks-extras-frame__row-line">{{#if e.compensated}}{{e.stateLabel}}{{else}}{{e.note}}{{/if}}</span>
             {{#if (or r.owned e.tampering)}}
-            <button type="button" class="acks-extras-frame__ctl acks-extras-roster__push{{#if e.compensated}} is-faint{{/if}}" data-action="toggleCompensated" data-track="{{e.track}}" data-index="{{e.index}}" data-compensated="{{e.compensated}}" data-tooltip="{{e.toggleTitle}}" {{disabled e.locked}}><i class="fa-solid {{#if e.compensated}}fa-rotate-left{{else}}fa-hand-holding-heart{{/if}}" inert></i></button>
+            <button type="button" class="acks-extras-ctl acks-extras-roster__push{{#if e.compensated}} is-faint{{/if}}" data-action="toggleCompensated" data-track="{{e.track}}" data-index="{{e.index}}" data-compensated="{{e.compensated}}" data-tooltip="{{e.toggleTitle}}" aria-label="{{e.toggleTitle}}" {{disabled e.locked}}><i class="fa-solid {{#if e.compensated}}fa-rotate-left{{else}}fa-hand-holding-heart{{/if}}" inert></i></button>
             {{else if e.compensated}}
             <i class="fa-solid fa-check acks-extras-roster__push" data-tooltip="{{e.doneTitle}}" inert></i>
             {{/if}}

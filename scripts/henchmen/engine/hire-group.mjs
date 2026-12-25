@@ -15,6 +15,7 @@
  * writes here hire the heads that said yes. Army-scale command is not this file's.
  */
 import { MODULE_ID, HOOKS } from "../constants.mjs";
+import { noticeCard } from "../../lib/roll-card.mjs";
 import { holdOnce } from "../../lib/hold-once.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE, commandByLeader, commandStatus, officerUnitFields, worldGroups } from "../../lib/group-logic.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
@@ -28,7 +29,7 @@ import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { actorAt, locOr } from "../../lib/util.mjs";
 import { SLOT_VOCAB } from "../../lib/proficiency-strip.mjs";
 import { executeAsGM, registerHandler, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
-import { commandRungs, monthlyWage, signingBonusBonuses, signingBonusCost, wageTroopType } from "../rules/wages.mjs";
+import { commandRungs, monthlyWage, signingBonusBonuses, signingBonusCost, typedWage, wageTroopType } from "../rules/wages.mjs";
 import { leadsUnit } from "../rules/troop-capability.mjs";
 import { troopCapability } from "./troop-capability.mjs";
 import { hiredClassName } from "../rules/candidates.mjs";
@@ -37,6 +38,7 @@ import { byCookbookIdAsync } from "../../lib/library.mjs";
 import { now } from "../time.mjs";
 import { henchmenSets, refuseAnswer, refuseGroup } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { STOCK_HIT_DICE } from "../../lib/stock-dice.mjs";
 
 /** Mark `count` heads of a market row hired; the rest of the row stays on the market (`takeFromRow`). The write runs on the client that holds the market's chain, and a refusal there stops the hire. */
 async function takeCandidateHeads(location, candidateId, count) {
@@ -74,7 +76,7 @@ function scoresFromAttributes(a) {
 /** The per-body hit-dice die from a candidate's "1/2 HD (1d4 hp)" line, else 1d8. */
 function troopHd(candidate) {
   const m = /(\d+d\d+)/i.exec(String(candidate?.hitDice ?? ""));
-  return m ? m[1] : "1d8";
+  return m ? m[1] : STOCK_HIT_DICE;
 }
 
 /** A troop type's name in the world's language, for its stack and the bodies drawn from it; "" for none. */
@@ -624,13 +626,13 @@ async function writeQueuedPress(location, employer, picks, settled, requesterId)
     };
     const queue = [...(location.system.pendingHires ?? []).map((p) => p.toObject?.() ?? p), entry];
     const reserved = { time: now(), type: "reserve", note: `queued hire for ${employer.name}`, actorUuid: employer.uuid };
-    const log = appendMarketLog((location.system.marketLog ?? []).map((l) => l.toObject?.() ?? l), reserved);
+    const log = appendMarketLog((location.system.market?.marketLog ?? []).map((l) => l.toObject?.() ?? l), reserved);
     await location.update({ "system.market.candidates": candidates, "system.market.pendingHires": queue, "system.market.marketLog": log });
     return true;
   });
   if (!written) return { error: "not-available", stacks: [] };
   void ChatMessage.create({
-    content: game.i18n.format("ACKS-HENCHMEN.group.queuedChat", { employer: employer.name }),
+    content: noticeCard("reserved", `<p>${game.i18n.format("ACKS-HENCHMEN.group.queuedChat", { employer: employer.name })}</p>`),
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
   return { queued: true, stacks: [], heads: press.heads };
@@ -649,7 +651,7 @@ function signingGpOf(employer, tier, wage) {
 }
 
 /** The monthly wage a row's heads are priced a signing bonus on: what their stack bills, else the wage the row states. */
-const wageOfHeads = (candidate, service) => serviceFigures(service)?.each ?? monthlyWage(candidate.wageGp, candidate.wageUnit);
+const wageOfHeads = (candidate, service) => typedWage(candidate) ?? serviceFigures(service)?.each ?? monthlyWage(candidate.wageGp, candidate.wageUnit);
 
 /**
  * The writes of a settled hire. Each troop line is hired for the heads whose
@@ -698,7 +700,7 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
       const mounted = MOUNTED_TYPES.has(candidate.troopType);
       // An unread base is stored as null (unknown), never as a 0 that claims
       // the troop type adds nothing, and never the regular figure in a veteran's place.
-      const service = { type: serviceType, ...serviceOfKind(kind), ...(withElan ? { elan: true } : {}) };
+      const service = { type: serviceType, ...serviceOfKind(kind), ...(withElan ? { elan: true } : {}), wageTyped: typedWage(candidate) };
       const baseMorale = serviceFigures(service)?.morale ?? null;
       await groups.patchStack(group, key, (s) => {
         if (candidate.troopType) {
@@ -762,9 +764,9 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
 
   Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
   void ChatMessage.create({
-    content: stacks.length || !officer
+    content: noticeCard("musters", `<p>${stacks.length || !officer
       ? game.i18n.format("ACKS-HENCHMEN.group.hiredChat", { employer: employer.name, group: group.name, stacks: stacks.length, total: group.system.totalCurrent })
-      : game.i18n.format("ACKS-HENCHMEN.group.ledChat", { employer: employer.name, group: group.name, officer: officer.name }),
+      : game.i18n.format("ACKS-HENCHMEN.group.ledChat", { employer: employer.name, group: group.name, officer: officer.name })}</p>`),
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
   return { group, stacks, officer, officerError, overCommand, heads };

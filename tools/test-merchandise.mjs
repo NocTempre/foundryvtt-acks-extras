@@ -9,14 +9,8 @@
  *
  * Run: npm test
  */
-import assert from "node:assert";
 import fs from "node:fs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { holds as check, passed as pass } from "./suite.mjs";
 
 const {
   MERCHANDISE_KEYS,
@@ -25,9 +19,10 @@ const {
   merchandiseKeyOf,
   merchandiseTierOf,
 } = await import("../scripts/markets/merchandise-keys.mjs");
-const { parseQuantity, parseDemand, parseBand, parseRacialGroups, planMerchandise, bindMerchandiseRow, planDemand, describeUnmapped }
+const { parseQuantity, parseDemand, parseBand, planMerchandise, bindMerchandiseRow, planDemand, describeUnmapped }
   = await import("../scripts/importer/merchandise-binding.mjs");
 const { readPriceCell, priceCellProblems, priceCellText } = await import("../scripts/importer/text-spans.mjs");
+const { racialGroups } = await import("../scripts/importer/transforms/merchandise-records.mjs");
 const { raceKeyOf, racialFromRows } = await import("../scripts/markets/merchandise-form.mjs");
 
 /* ------------------------- label vocabulary ------------------------- */
@@ -107,8 +102,8 @@ check("garbage is flagged", parseDemand("lots").bad === true);
 check("a range band", JSON.stringify(parseBand("1 – 20")) === JSON.stringify({ min: 1, max: 20, special: false }));
 check("a single number band", JSON.stringify(parseBand("92")) === JSON.stringify({ min: 92, max: 92, special: false }));
 check("a starred single number", JSON.stringify(parseBand("* 100")) === JSON.stringify({ min: 100, max: 100, special: false }));
-check("Special is a mark, not a range", JSON.stringify(parseBand("Special")) === JSON.stringify({ min: null, max: null, special: true }));
-check("an unreadable band is null", parseBand("often") === null);
+check("Special is a mark, not a range", JSON.stringify(parseBand("Special", true)) === JSON.stringify({ min: null, max: null, special: true }));
+check("an unreadable band is null, and so is a stated special that prints a figure", parseBand("often") === null && parseBand("92", true) === null);
 
 /* ------------------------- row binding ------------------------- */
 
@@ -142,7 +137,7 @@ const grids = {
   randomPrecious: {
     rows: [
       { label: "Semi-precious stones", cells: { band: "* 100" } },
-      { label: "Gems", cells: { band: "Special" } },
+      { label: "Gems", cells: { band: "Special" }, facts: { special: true } },
     ],
   },
 };
@@ -213,6 +208,12 @@ const demandGrids = {
     ],
   },
 };
+/** Where each sentence above prints its amounts and goods, in words. */
+const SPANS = new Map(Object.entries({
+  dwarf: { words: 19, groups: [{ amount: { from: 0, to: 1 }, goods: [{ from: 3, to: 4 }, { from: 4, to: 6 }, { from: 7, to: 8 }] }, { amount: { from: 8, to: 9 }, goods: [{ from: 11, to: 13 }, { from: 13, to: 17 }, { from: 18, to: 19 }] }] },
+  gnome: { words: 7, groups: [{ amount: { from: 2, to: 3 }, goods: [{ from: 6, to: 7 }] }] },
+}));
+for (const row of demandGrids.racial.rows) row.facts = racialGroups(row.cells.text, SPANS.get(row.key));
 const demand = planDemand(demandGrids);
 const grainDemand = demand.byKey.get("grainVegetables");
 check("environment cells parse per column", grainDemand.environment.age1 === 0.5 && grainDemand.environment.age2 === -1.5 && grainDemand.environment.age3 === 0 && grainDemand.environment.age4 === 2);
@@ -225,13 +226,16 @@ const dwarf = (key) => demand.byKey.get(key)?.racial?.dwarf;
 check("the first group applies to every good it lists", dwarf("beerAle") === -2 && dwarf("commonMetal") === -2 && dwarf("gems") === -2);
 check("the second group's amount stands apart", dwarf("commonWood") === 2 && dwarf("rareBooksArt") === 2);
 check("a named good with no key is reported", demand.unmapped.some((u) => u.where === "racial:dwarf" && /zeppelins/i.test(u.label)));
-check("a racial cell with no modifier is reported whole", demand.unmapped.some((u) => u.where === "racial:elf" && u.reason.includes('no modifier')));
-check("text ahead of the first modifier is reported, the modifier still applies", demand.unmapped.some((u) => u.where === "racial:gnome" && u.reason.includes('ahead')) && demand.byKey.get("salt").racial.gnome === -1);
+check("a racial cell with no modifier is reported whole", demand.unmapped.some((u) => u.where === "racial:elf" && u.reason === "noModifier"));
+check("text ahead of the first modifier is reported, the modifier still applies", demand.unmapped.some((u) => u.where === "racial:gnome" && u.reason === "textAhead") && demand.byKey.get("salt").racial.gnome === -1);
+Object.assign(globalThis, { game: { i18n: { format: (/** @type {string} */ key) => key } } });
 check("every report line names its grid", describeUnmapped(demand.unmapped).every((l) => /^[a-z]+(:[a-z]+)?: /.test(l)));
 
-const groups = parseRacialGroups("+1/2demand Modifier to salt, and silk -1 1/2demand Modifier to spices");
+const FRACTIONS = { words: 11, groups: [{ amount: { from: 0, to: 1 }, goods: [{ from: 3, to: 4 }, { from: 5, to: 6 }] }, { amount: { from: 6, to: 8 }, goods: [{ from: 10, to: 11 }] }] };
+const groups = racialGroups("+1/2demand Modifier to salt, and silk -1 1/2demand Modifier to spices", FRACTIONS);
 check("fractional amounts head groups", groups.groups.length === 2 && groups.groups[0].amount === 0.5 && groups.groups[1].amount === -1.5);
 check("a closing and is not a good", groups.groups[0].goods.join("|") === "salt|silk");
+check("a sentence of another length is reported whole, never read at the stated places", racialGroups("+1/2demand Modifier to salt", FRACTIONS).groups.length === 0 && racialGroups("+1/2demand Modifier to salt", FRACTIONS).stray !== "");
 
 /* ------------------------- sheet form helpers ------------------------- */
 

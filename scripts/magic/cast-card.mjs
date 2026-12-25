@@ -42,7 +42,26 @@ import { isModRow } from "./cast-mods.mjs";
 import { instancesTip } from "./cast-instances.mjs";
 import { gateTip } from "./cast-gates.mjs";
 import { kindOf } from "./cast-kinds.mjs";
+import { waitsThrow } from "./cast-throw.mjs";
 import { levelTip, abilityTips } from "./cast-ability-tips.mjs";
+import { AMOUNT_ACTION, amountActions, rollChips, typedLine, typedRow } from "./cast-amount.mjs";
+import { ENDS_ACTION, endsActions, endsLines } from "./cast-dispel.mjs";
+import { signed } from "../lib/frame-model.mjs";
+import { recogniseButton } from "./signature.mjs";
+
+/** @typedef {(key: string, data?: Record<string, unknown>) => string} Loc */
+
+/** @typedef {{category?: string, label?: string, cite?: string}} DefenseRead */
+
+/** @typedef {{key: string, label: string, value: number | string}} SavePart */
+
+/** @typedef {{auto?: DefenseRead | null, parts?: SavePart[], defensePending?: SavePart[], pendingParts?: SavePart[], target?: number, baseTarget?: number, formula?: string}} SaveRead */
+
+/** @typedef {{key: string, before: number, after: number, label?: string}} AmountStep */
+
+/** @typedef {{state?: string, rolled?: number, applied?: number, fraction?: number, steps?: AmountStep[], throw?: {total: number, target: number, hit?: boolean} | null}} CardHit */
+
+/** @typedef {CardHit & {instances?: CardHit[], item?: {name?: string} | null, destroyed?: object, lifted?: Array<{name: string}>, listed?: Array<{name?: string, status: string, reason: string}>, immune?: Array<{condition: string, label: string}>, already?: string[], awaits?: boolean, saved?: boolean, why?: string}} CardEntry */
 
 /** The flag key under `flags[MODULE_ID]` that holds the card model. */
 export const CAST_CARD_FLAG = "castCard";
@@ -53,11 +72,14 @@ export const CARD_ACTIONS = Object.freeze({
   applyTargets: "magicCastApplyTargets",
   throw: "magicCastThrow",
   undo: "magicCastUndo",
+  amount: AMOUNT_ACTION,
+  ends: ENDS_ACTION,
   save: "magicCastSave",
   roll: "magicCastRoll",
   nextRound: "magicCastNextRound",
   revert: "magicCastRevert",
   mortalWounds: "magicCastMortalWounds",
+  recognise: "magicCastRecognise",
 });
 
 /** The presses a performed row may ask the card to draw, by the row's `press`: the action, and the lang keys of its label and tooltip under the cast's strings. */
@@ -96,6 +118,10 @@ const conditionLabel = (key) => CONDITION_KEYS[key]?.label ?? key;
  * numbers. A part that is a defense names its band only where the seat may
  * (`named`), and shows its figure either way. A save a defense passed says so
  * with the page, and a defense case the module did not price is listed.
+ * @param {SaveRead} resist
+ * @param {Loc} loc
+ * @param {boolean} named
+ * @returns {string}
  */
 function saveTip(resist, loc, named) {
   const cite = defenseCiteOf(resist.auto);
@@ -108,10 +134,26 @@ function saveTip(resist, loc, named) {
 }
 
 /**
+ * The parts of a save, printed on the card beside its total.
+ * @param {SaveRead} resist
+ * @param {Loc} loc
+ * @param {boolean} named
+ * @returns {string}
+ */
+function saveTrace(resist, loc, named) {
+  const parts = (resist.parts ?? []).map((p) => `${p.key === "defense" ? defenseWord({ label: p.label }, named) : p.label} ${typeof p.value === "number" ? signed(p.value) : p.value}`);
+  return [resist.formula ?? "", ...parts].filter(Boolean).join(" · ");
+}
+
+/**
  * The tooltip of an applied figure: the roll, then each step the amount took (the
  * save's fraction, each defense, the rounding), then what was applied. A defense
  * step names its band and source only where the seat may (`named`), and shows its
  * figures either way.
+ * @param {CardEntry} entry
+ * @param {Loc} loc
+ * @param {boolean} named
+ * @returns {string}
  */
 function appliedTip(entry, loc, named) {
   if (entry.applied == null) return "";
@@ -120,6 +162,7 @@ function appliedTip(entry, loc, named) {
     const figures = { before: step.before, after: step.after };
     if (step.key === "fraction") lines.push(loc("tip.stepFraction", { fraction: entry.fraction ?? "", ...figures }));
     else if (step.key === "defense") lines.push(loc("tip.stepDefense", { defense: defenseWord(step, named), ...figures }));
+    else if (step.key === "versus") lines.push(loc("tip.stepVersus", figures));
     else if (step.key === "round") lines.push(loc("tip.stepRound", figures));
   }
   lines.push(loc("tip.appliedTotal", { applied: entry.applied }));
@@ -130,6 +173,10 @@ function appliedTip(entry, loc, named) {
  * The tooltip of an entry whose instances were thrown: each hit's roll and what it
  * applied (a hit's steps, as `appliedTip` tells them), with every throw's figures
  * where there are several, and the total they came to.
+ * @param {CardEntry & {instances: CardHit[]}} entry
+ * @param {Loc} loc
+ * @param {boolean} named
+ * @returns {string}
  */
 function instancesEntryTip(entry, loc, named) {
   const many = entry.instances.length > 1;
@@ -145,7 +192,12 @@ function instancesEntryTip(entry, loc, named) {
   return entry.applied == null ? "" : lines.join("; ");
 }
 
-/** What an entry's line says of its throws: the one throw's figures, or how many of the throws hit. */
+/**
+ * What an entry's line says of its throws: the one throw's figures, or how many of the throws hit.
+ * @param {CardEntry | undefined} entry
+ * @param {Loc} loc
+ * @returns {string}
+ */
 function throwDetail(entry, loc) {
   if (Array.isArray(entry?.instances)) {
     const thrown = entry.instances.filter((i) => i.state !== "throw");
@@ -227,12 +279,17 @@ function noteTip(card, loc) {
 /** The section title of a row: its kind and the types it carries. */
 function titleOf(row, loc) {
   const types = (row.types ?? []).map(typeLabel).filter(Boolean);
-  return types.length ? `${loc(`row.${row.type}`)} (${types.join(", ")})` : loc(`row.${row.type}`);
+  const kind = loc(`row.${row.healKind === "temporary" ? "temporary" : row.type}`);
+  return types.length ? `${kind} (${types.join(", ")})` : kind;
 }
 
 /**
  * What a kind of the dispatch's entry says on its line beside the result (`cast-kinds.mjs`): the weapon a destroy row names or took, the effects a
  * condition row lifted and the ones it left standing with the reason, the conditions a condition row left off because a record of the bearer makes it immune to them, the ones a failed recurring save found already in force, that a row waits for a failed recurring save, that a holder had no weapon, why an entry was not written, and that a slain target is dead.
+ * @param {{type: string}} row
+ * @param {CardEntry | undefined} entry
+ * @param {Loc} loc
+ * @returns {string}
  */
 function kindDetail(row, entry, loc) {
   if (!entry || !kindOf(row.type)) return "";
@@ -240,14 +297,15 @@ function kindDetail(row, entry, loc) {
   if (entry.item?.name && entry.state === "pending") parts.push(loc("detail.weapon", { name: entry.item.name }));
   if (entry.item?.name && entry.state === "applied") parts.push(loc(entry.destroyed ? "detail.destroyed" : "detail.weaponKept", { name: entry.item.name }));
   if (row.type === "destroyItem" && entry.item === null) parts.push(loc("detail.noWeapon"));
-  if (entry.lifted?.length) parts.push(loc("detail.lifted", { names: entry.lifted.map((d) => d.name).join(", ") }));
+  if (entry.lifted?.length && !entry.ends) parts.push(loc("detail.lifted", { names: entry.lifted.map((d) => d.name).join(", ") }));
   if (entry.listed?.length) parts.push(loc("detail.listed", { names: entry.listed.map((l) => `${l.name || l.status} (${loc(`detail.reason.${l.reason}`)})`).join(", ") }));
   if (entry.immune?.length) parts.push(loc("detail.immune", { names: entry.immune.map((i) => conditionLabel(i.condition)).join(", "), by: [...new Set(entry.immune.map((i) => i.label))].join(", ") }));
   if (entry.already?.length) parts.push(loc("detail.already", { names: entry.already.map(conditionLabel).join(", ") }));
   if (entry.awaits && entry.state === "applied") parts.push(loc("detail.awaitsFail"));
   if (row.type === "conditionRemove" && entry.state === "applied" && !entry.lifted?.length && !entry.listed?.length) parts.push(loc("detail.nothingToLift"));
+  if (row.type === "dispel") parts.push(...endsLines(entry, loc));
   if (row.type === "slay" && entry.state === "applied" && entry.saved !== true) parts.push(loc("detail.slain"));
-  if (entry.why && entry.state === "refused") parts.push(loc(`detail.why.${["badItem", "overCount"].includes(entry.why) ? entry.why : "failed"}`));
+  if (entry.why && entry.state === "refused") parts.push(loc(`detail.why.${["badItem", "overCount", "pastHealing"].includes(entry.why) ? entry.why : "failed"}`));
   return parts.join(" · ");
 }
 
@@ -280,9 +338,10 @@ function entryActions(entry, ids, { canPress, canThrow = canPress, undoBy }, loc
   const out = [];
   const data = { target: ids.targetKey, row: ids.rowKey };
   if (entry?.state === "pending" && canPress) out.push({ action: CARD_ACTIONS.apply, label: loc("button.apply"), icon: "fa-solid fa-check", data });
-  if (entry?.state === "throw" && canThrow) out.push({ action: CARD_ACTIONS.throw, label: loc("button.throw"), icon: "fa-solid fa-dice-d20", data });
+  if (entry?.state === "throw" && canThrow) out.push({ action: CARD_ACTIONS.throw, label: loc("button.throw"), icon: "fa-solid fa-dice-d20", data, tooltip: loc("tip.throw") });
   if (undoBy && undoableEntry(entry) && (undoBy === "target" || !(entry.lifted?.length || entry.destroyed || entry.life))) {
-    const tooltip = group ? loc("tip.undoGroup", { name }) : entry.destroyed ? loc("tip.undoDestroyed") : entry.lifted?.length ? loc("tip.undoLifted") : loc("tip.undo");
+    const lifted = entry.ends ? "tip.undoEnds" : "tip.undoLifted";
+    const tooltip = group ? loc("tip.undoGroup", { name }) : entry.destroyed ? loc("tip.undoDestroyed") : loc(entry.ends || entry.lifted?.length ? lifted : "tip.undo");
     out.push({ action: CARD_ACTIONS.undo, label: loc("button.undo"), icon: "fa-solid fa-rotate-left", data, tooltip });
   }
   return out;
@@ -295,7 +354,7 @@ function entryActions(entry, ids, { canPress, canThrow = canPress, undoBy }, loc
 function recurActions(entry, ids, row, { maySave, mayRoll }, loc) {
   if (entry?.state !== "pending") return [];
   const data = { target: ids.targetKey, row: ids.rowKey };
-  if (row.recur?.save) return maySave ? [{ action: CARD_ACTIONS.save, label: loc("button.save"), icon: "fa-solid fa-shield-halved", data, tooltip: loc("tip.recurSave") }] : [];
+  if (row.recur?.save) return maySave ? [{ action: CARD_ACTIONS.save, label: loc("button.save"), icon: "fa-solid fa-shield-halved", rolls: true, data, tooltip: loc("tip.recurSave") }] : [];
   return mayRoll ? [{ action: CARD_ACTIONS.roll, label: loc("button.roll"), icon: "fa-solid fa-dice", data, tooltip: loc("tip.recurRoll") }] : [];
 }
 
@@ -324,7 +383,7 @@ function failSection(fail, loc) {
     : {
         name,
         total: fail.rolled,
-        // A Judge's override names the Ruledata Browser, where it is set, in place of a page.
+        // A figure the Judge changed names the rules tables, where it is set, in place of a page.
         tooltipText: loc(fail.judge ? "failThrow.tipJudge" : "failThrow.tip", { condition: name, die: `d${fail.die}`, n: fail.rolled, edge: fail.edge, cite: page }),
         outcome: loc(fail.failed ? "failThrow.failed" : "failThrow.passed"),
         emphasis: fail.failed ? "failure" : "success",
@@ -351,10 +410,28 @@ function summonedLines(summoned, seat, loc) {
 }
 
 /**
+ * Add the cast's signature to its view, which every seat may see and recognise.
+ * The turn's prompts of a lasting spell do not repeat it.
+ * @template {{buttons: object[]}} View
+ * @param {{recur?: unknown, signature?: import("./signature.mjs").Signature}} card
+ * @param {{canRecognise?: boolean}} seat
+ * @param {View} view
+ * @returns {View & {flavor: string}}
+ */
+function withSignature({ recur, signature }, { canRecognise }, view) {
+  const shown = recur ? undefined : signature;
+  if (shown && canRecognise === true) view.buttons.push(recogniseButton(CARD_ACTIONS.recognise));
+  return { flavor: shown?.look ?? "", ...view };
+}
+
+/** Must a thrown row's target stand on the card before the throw: one that saves against it too, or that another row lands on with it. */
+const needsTarget = (card, rowKey) => card.rows?.[rowKey]?.saved === true || (card.order ?? []).some((key) => card.rows?.[key]?.after === rowKey);
+
+/**
  * The roll card a cast card is drawn as, for one seat.
  *
  * @param {object} card  the model
- * @param {{isGM: boolean, canPress: boolean, ownsCaster?: boolean, ownsTarget?: (target: object) => boolean, opens?: (uuid: string) => boolean}} seat  `canPress` says the seat may press Apply on a target's entry, and the Apply that takes the presser's targets (`canPressCard`). `ownsCaster` says whether the seat owns the card's caster, which Throw (with a Judge), Undo from the apply seat and Revert need; absent, it does not. `ownsTarget` says whether the seat owns a card target's actor; absent, no target is. `opens` says whether the seat can open the creature a summoning's uuid names; absent, none can but a GM
+ * @param {{isGM: boolean, canPress: boolean, canRecognise?: boolean, ownsCaster?: boolean, ownsTarget?: (target: object) => boolean, opens?: (uuid: string) => boolean}} seat  `canPress` says the seat may press Apply on a target's entry, and the Apply that takes the presser's targets (`canPressCard`). `ownsCaster` says whether the seat owns the card's caster, which Throw (with a Judge), Undo from the apply seat and Revert need; absent, it does not. `ownsTarget` says whether the seat owns a card target's actor; absent, no target is. `opens` says whether the seat can open the creature a summoning's uuid names; absent, none can but a GM
  * @param {(key: string, data?: object) => string} loc  the cast's strings, under the magic root's `cast` branch
  * @returns {object} `renderRollCard`'s argument
  */
@@ -369,11 +446,13 @@ export function castCardView(card, seat, loc) {
     const isMod = isModRow(row);
     const rows = [];
     for (const [targetKey, target] of targets) {
-      const entry = card.entries?.[`${targetKey}_${rowKey}`];
-      // A row with a throw was resisted by the throw, not by the spell's save.
+      const kept = card.entries?.[`${targetKey}_${rowKey}`];
+      // A row that lands with another row's throw waits for it, and is missed with it.
+      const entry = kept?.state === "pending" && waitsThrow(card, targetKey, String(rowKey)) ? { ...kept, state: card.entries[`${targetKey}_${row.after}`]?.state === "missed" ? "missed" : "waitsThrow" } : kept;
+      // A row with a throw was resisted by the throw, not by the spell's save, unless it states a save of its own.
       // A buff is not resisted either, and neither is a row the target is exempt from: it makes no save for it.
       const exempt = entry?.state === "exempt" ? gateTip(entry.gate, loc, { name: target.name, cite: card.cite }) : "";
-      const resist = row.delivery || isMod || entry?.state === "exempt" ? null : (target.resist ?? null);
+      const resist = (row.delivery && !row.saved) || isMod || entry?.state === "exempt" ? null : (target.resist ?? null);
       const done = entry?.state === "applied" || entry?.state === "undone";
       const yields = card.yields?.[`${targetKey}_${rowKey}`];
       // The defense a figure names is the Judge's and the target's owners' to read; every other seat reads "a defense".
@@ -381,7 +460,6 @@ export function castCardView(card, seat, loc) {
       const judged = entry?.state === "judge" && entry.defense ? entry.defense : null;
       // A prompt names a bearer only for the rows it meets: the others have no entry and no line.
       if (card.recur && !entry) continue;
-      const mayRoll = seat.isGM === true || seat.ownsCaster === true;
       const maySave = seat.isGM === true || seat.ownsTarget?.(target) === true;
       // Undo reaches the target's owner, and an owner of the caster; the recur branch below clears `canPress`, so it is read here.
       const undoBy = seat.ownsTarget?.(target) === true ? "target" : seat.ownsCaster === true ? "apply" : null;
@@ -404,6 +482,8 @@ export function castCardView(card, seat, loc) {
               judged ? loc("detail.judgeDefense", { defense: defenseWord(judged, named), cite: defenseCiteOf(judged) }) : "",
               kindDetail(row, entry, loc),
               throwDetail(entry, loc),
+              // Hit points are the Judge's and the target's owners' to read, the temporary ones too.
+              entry?.temporary && done && named ? loc("detail.temporary", { before: entry.temporary.before, after: entry.temporary.after }) : "",
               lifeDetail(entry?.life, loc),
             ]
               .filter(Boolean)
@@ -411,41 +491,42 @@ export function castCardView(card, seat, loc) {
             ...outcomeOf(entry, loc),
             // A prompt's entries are pressed through Save and Roll, never Apply; its applied entries keep their Undo.
             actions: card.recur
-              ? [...recurActions(entry, { targetKey, rowKey }, row, { maySave, mayRoll }, loc), ...entryActions(entry, { targetKey, rowKey }, { canPress: false, canThrow: false, undoBy }, loc)]
-              : entryActions(entry, { targetKey, rowKey }, { canPress: seat.canPress, canThrow, undoBy }, loc),
+              ? [...recurActions(entry, { targetKey, rowKey }, row, { maySave, mayRoll: canThrow }, loc), ...entryActions(entry, { targetKey, rowKey }, { canPress: false, canThrow: false, undoBy }, loc), ...amountActions({ row, state: entry?.state, data: { target: targetKey, row: rowKey }, may: canThrow && undoBy !== null && entry?.state === "applied" }, loc)]
+              : [...entryActions(entry, { targetKey, rowKey }, { canPress: seat.canPress, canThrow, undoBy }, loc), ...amountActions({ row, state: entry?.state, data: { target: targetKey, row: rowKey }, may: canThrow }, loc), ...endsActions({ row, entry, data: { target: targetKey, row: rowKey }, may: canThrow }, loc)],
+            changed: typedLine(entry, loc),
           };
       if (resist?.noSave) {
         Object.assign(line, { targetText: loc("save.none"), targetTooltip: gateTip(resist.noSave, loc, { name: target.name, cite: card.cite }), detail: [loc("detail.noSave"), line.detail].filter(Boolean).join(" · ") });
       } else if (resist) {
         const shown = resist.auto ? loc("detail.saveAuto", { defense: defenseWord(resist.auto, named) }) : loc("detail.save", { total: resist.total });
-        Object.assign(line, { ...(resist.auto ? { targetText: loc("save.auto") } : { target: resist.target }), targetTooltip: saveTip(resist, loc, named), detail: [shown, line.detail].filter(Boolean).join(" · "), decided: resist.auto ? null : naturalDecidedLine(resist) });
+        Object.assign(line, { ...(resist.auto ? { targetText: loc("save.auto") } : { target: resist.target }), targetTooltip: saveTip(resist, loc, named), detail: [shown, line.detail].filter(Boolean).join(" · "), trace: resist.auto ? "" : saveTrace(resist, loc, named), decided: resist.auto ? null : naturalDecidedLine(resist) });
       }
       rows.push(line);
     }
     // A pick row of a prompt has no target until it is pressed: one line with the caster's Roll, which takes the presser's one target.
     if (card.recur && (card.recur.pick ?? []).includes(rowKey) && Object.keys(card.entries ?? {}).every((id) => !id.endsWith(`_${rowKey}`))) {
-      const mayRoll = seat.isGM === true || seat.ownsCaster === true;
       rows.push({
         name: loc("recur.pick"),
         total: "—",
         tooltipText: rollTip(row, card, loc),
-        actions: mayRoll ? [{ action: CARD_ACTIONS.roll, label: loc("button.roll"), icon: "fa-solid fa-dice", data: { row: rowKey }, tooltip: loc("tip.recurPick") }] : [],
+        actions: canThrow ? [{ action: CARD_ACTIONS.roll, label: loc("button.roll"), icon: "fa-solid fa-dice", data: { row: rowKey }, tooltip: loc("tip.recurPick") }] : [],
       });
     }
     if (!targets.length && !card.recur) {
-      const needsThrow = Boolean(row.delivery);
+      // A throw whose target also saves, or that other rows wait on, is made once its target is on the card.
+      const needsThrow = Boolean(row.delivery) && !needsTarget(card, rowKey);
       rows.push({
         name: loc("noTarget"),
         total: row.total ?? "—",
         tooltipText: isMod ? partTip(row, card, "", loc) : rollTip(row, card, loc),
-        actions: needsThrow && !row.blank && canThrow ? [{ action: CARD_ACTIONS.throw, label: loc("button.throw"), icon: "fa-solid fa-dice-d20", data: { row: rowKey } }] : [],
+        actions: needsThrow && !row.blank && canThrow ? [{ action: CARD_ACTIONS.throw, label: loc("button.throw"), icon: "fa-solid fa-dice-d20", data: { row: rowKey }, tooltip: loc("tip.throw") }] : amountActions({ row, state: "pending", data: { row: rowKey }, may: seat.canWrite === true && typeof row.total === "number" }, loc),
       });
     }
     const cite = card.cite ? loc("tip.cite", { cite: card.cite }) : "";
-    sections.push({ title: titleOf(row, loc), titleTooltip: isMod ? cite : rollTip(row, card, loc), rows });
+    sections.push({ title: titleOf(row, loc), titleTooltip: isMod ? cite : rollTip(row, card, loc), rows, chips: isMod ? [] : rollChips(row, loc) });
   }
-  const loose = !card.recur && !targets.length && (card.order ?? []).some((k) => !card.rows?.[k]?.delivery);
-  const buttons = loose && seat.canPress ? [{ action: CARD_ACTIONS.applyTargets, label: loc("button.applyTargets"), icon: "fa-solid fa-crosshairs", tooltip: loc("tip.applyTargets") }] : [];
+  const loose = !card.recur && !targets.length && (card.order ?? []).some((k) => !card.rows?.[k]?.delivery || needsTarget(card, k));
+  const buttons = loose && seat.canPress ? [{ action: CARD_ACTIONS.applyTargets, label: loc("button.applyTargets"), icon: "fa-solid fa-bullseye-arrow acks-extras-gi--archery-target", tooltip: loc("tip.applyTargets") }] : [];
   // A cast with a recurring row offers its caster's seat and the Judge the round's prompts by hand, for a cast no fight keeps.
   if (card.recurs && !card.recur && (seat.isGM === true || seat.ownsCaster === true)) {
     buttons.push({ action: CARD_ACTIONS.nextRound, label: loc("button.nextRound"), icon: "fa-solid fa-forward-step", tooltip: loc("tip.nextRound") });
@@ -454,7 +535,7 @@ export function castCardView(card, seat, loc) {
   if (seat.ownsCaster === true && card.procedure && card.procedure.undo != null && card.procedure.reverted !== true) {
     buttons.push({ action: CARD_ACTIONS.revert, label: loc("button.revert"), icon: "fa-solid fa-rotate-left", tooltip: loc("tip.revert") });
   }
-  return {
+  return withSignature(card, seat, {
     title: card.recur ? loc("recur.title", { name: card.spellName }) : card.spellName,
     subtitle: card.casterName ?? "",
     note: card.recur
@@ -463,10 +544,10 @@ export function castCardView(card, seat, loc) {
     noteTooltip: noteTip(card, loc),
     sections,
     bare: true,
-    footnote: [...summonedLines(card.summoned, seat, loc), ...(card.lines ?? [])].join(" · "),
+    footnote: [...(card.recur ? [] : (card.changed ?? [])), ...summonedLines(card.summoned, seat, loc), ...(card.lines ?? [])].join(" · "),
     buttons,
     labels: { total: loc("col.applied"), target: loc("col.target"), result: loc("col.result"), actions: loc("col.actions") },
-  };
+  });
 }
 
 /** The card's content with no seat's buttons: what is stored. */
@@ -505,6 +586,22 @@ export async function updateEntry(message, id, entry) {
   return message.update({
     [`flags.${MODULE_ID}.${CAST_CARD_FLAG}.entries.${id}`]: entry,
     content: castCardContent(next, cardLoc),
+  });
+}
+
+/**
+ * Type over the rolled figure of a card's row, before any target has taken it.
+ * @param {ChatMessage} message
+ * @param {string} rowKey
+ * @param {number} total
+ * @returns {Promise<unknown>}
+ */
+export async function setRowTotal(message, rowKey, total) {
+  const card = /** @type {{rows: Record<string, import("./cast-amount.mjs").CardRow>}} */ (cardOf(message));
+  const row = typedRow(card.rows[rowKey] ?? {}, total);
+  return message.update({
+    [`flags.${MODULE_ID}.${CAST_CARD_FLAG}.rows.${rowKey}`]: row,
+    content: castCardContent({ ...card, rows: { ...card.rows, [rowKey]: row } }, cardLoc),
   });
 }
 
@@ -559,10 +656,12 @@ function onRender(message, html) {
   if (!card || !root) return;
   const body = root.querySelector?.(".message-content");
   if (!body) return;
-  const seat = { isGM: game.user.isGM, canPress: canPressCard(message), ownsTarget: ownsCardTarget, opens: opensCreature, ownsCaster: docOf(card.casterUuid)?.isOwner === true };
+  const seat = { isGM: game.user.isGM, canRecognise: true, canPress: canPressCard(message), canWrite: canWriteCard(message), ownsTarget: ownsCardTarget, opens: opensCreature, ownsCaster: docOf(card.casterUuid)?.isOwner === true };
   body.innerHTML = renderRollCard(castCardView(card, seat, cardLoc));
+  const press = (/** @type {{dataset: DOMStringMap}} */ button, /** @type {Event} */ event) => actions[button.dataset.action]?.(message, { target: button.dataset.target, row: button.dataset.row, event });
   bindCardButtons(body, {
-    "[data-action^='magicCast']": (button) => actions[button.dataset.action]?.(message, { target: button.dataset.target, row: button.dataset.row }),
+    [`[data-action='${CARD_ACTIONS.recognise}'], [data-action='${CARD_ACTIONS.throw}']`]: { run: press, board: true },
+    [`[data-action^='magicCast']:not([data-action='${CARD_ACTIONS.recognise}'], [data-action='${CARD_ACTIONS.throw}'])`]: press,
   }, { failed: "a cast card's button failed" });
 }
 
@@ -570,7 +669,7 @@ let hooked = false;
 
 /**
  * Register the render hook, and the handler each button calls. Once, at `init`.
- * @param {Record<string, (message: ChatMessage, data: {target?: string, row?: string}) => Promise<unknown>>} handlers  by `CARD_ACTIONS` value
+ * @param {Record<string, (message: ChatMessage, data: {target?: string, row?: string, event?: Event}) => Promise<unknown>>} handlers  by `CARD_ACTIONS` value
  */
 export function registerCastCardHooks(handlers = {}) {
   actions = { ...actions, ...handlers };

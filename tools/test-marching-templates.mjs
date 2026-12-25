@@ -10,17 +10,7 @@ import {
   reconcile,
   saveTemplate,
 } from "../scripts/formation/marching-templates.mjs";
-
-let passed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    passed++;
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-};
+import { passed, test, testAsync as atest } from "./suite.mjs";
 
 const member = (actorId, roles = []) => ({ actorId, roles });
 const blank = () => ({ blank: true });
@@ -194,16 +184,6 @@ const refusal = async (fn) => {
     return error.message;
   }
   return null;
-};
-
-const atest = async (name, fn) => {
-  try {
-    await fn();
-    passed++;
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
 };
 
 await atest("saveTemplate called (name, formation) says the arguments are reversed", async () => {

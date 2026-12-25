@@ -128,3 +128,44 @@ that rolled it, not one fixed page.
 **Not built.** The head-count card a bulk offer posts names several results in
 one line, and no placement for their words under it has been designed; it
 stays name-only.
+
+## 2026-12-24 — A reaction follows its pages: natural rolls, alignment, bribes and fear
+
+RR 286-287, JJ 85-87. The readings are the building session's, not the owner's.
+
+- **The limits on an unmodified 2 and 12 hold a further attempt's result too**, not the first reaction alone.
+- **A failed bribe is a roll whose result is not toward friendly and leaves the target no better off.** Its further step applies on a first reaction as well. The step is the rule's own cost and is in code; the charge's unmodified roll stays imported.
+- **Fear is a mark on the attitude item, not a second ladder.** A stored attitude from before it reads as not held by fear, since nothing says how it was won.
+- **Ancient Pacts is offered, never ticked:** no field says a creature is intelligent.
+
+## 2026-12-24 — A creature's Reaction button rolls on the Influence page
+
+RR 286. The system's roll adds nothing for the party's face and holds no unmodified 2 or 12, so the button is answered as Morale is, by one shared wrapper (`lib/patches/page-roll.mjs`). A click rolls and a right click opens the page. The building session's readings: the face is a selected character, else the user's own, else the party's most charismatic; with no reaction table imported the system rolls, since it names a result and the page could not; one setting covers both buttons.
+
+## 2026-12-24 — Fear and friendship go on past the roll
+
+RR 286, JJ 86. The building session's readings: fear's condition is a press on a card and not applied by itself, because the page asks who began the fight and nothing records it; only an attitude won by a combatant of that fight counts. A creature hired off an unlinked token becomes an actor of its own, and its token is linked to it, since the roster can list no other.
+
+## 2026-12-24 — An attempt's time is figures, and a press passes it
+
+RR 286, 167, JJ 36, 310. This supersedes the 2026-11-29 reading that the time is never interpreted: the page prints a count and a unit, so the import keeps both and the card's button passes them. The building session's readings: the time passed is the page's first figure, not the calendar span in brackets; hours and days pass as elapsed time, with no wandering monster throws; a begrudged task's penalty is a press, since the result does not say whether a task or a journey was asked.
+
+## 2026-12-24 — One set of rows says who thinks what of a character
+
+The owner asked for abilities that bend a disposition, training under way and "favors/debts owed" beside the attitudes, and for troops' "morale "standing"", inspections included. The rest is the building session's.
+
+- **Nothing new is scored.** `influence/regard.mjs` reads the ledgers, attitude items, training records and hired companies there already.
+- **What lasts and what is in force are two steps of one scale.** The filled step is the lasting one. The outlined step is a bewitched attitude (RR 115) or a morale that an inspection raises for a time.
+- **A favor is a line on the attitude item**, crossed off and not deleted when repaid.
+- **A company's loyalty keeps a list of what moved it.** What came before the list is shown as one line.
+
+**Not built.** A company has no loyalty throw of its own: no imported table answers it (RR 430).
+
+## 2026-12-25 — A foe that surrendered or was captured is out of the fight
+
+**Asked for by the owner**: "marking foes surrendered or captured". The two are conditions of the catalogue, so a token's status menu and the tracker's menu set the same thing.
+
+- A marked foe counts as overcome (RR 310) and as incapacitated for its side's morale (RR 307), once: a prisoner who dies later is not counted again.
+- **Chosen in the building, not by the owner.** The two forbid attacks and casting. One replaces the other from the tracker's menu. A captive's goods can be searched and its body not harvested.
+
+**Not built.** A prisoner in the party's marching order.

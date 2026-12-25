@@ -1,0 +1,53 @@
+{{!-- Living expenses, under the purse: how the month stands, the list it is made of, and the button that settles it. --}}
+<div class="acks-extras-frame__rule is-spaced">
+  <span class="acks-extras-frame__rule-title">{{localize "ACKS-HENCHMEN.living.title"}}</span>
+  <span class="acks-extras-frame__rule-note acks-nums{{#if late}} is-neg{{/if}}">{{note}}</span>
+  {{#if settle}}<button type="button" class="acks-extras-frame__chip{{#if late}} is-neg{{/if}}" data-action="livingSettle" data-tooltip-text="{{settleTip}}"><i class="fa-solid fa-coins" inert></i>{{settle}}</button>{{/if}}
+</div>
+<div class="acks-extras-living">
+  <span class="acks-nums" data-tooltip-text="{{summaryTip}}">{{summary}}</span>
+  {{#if stands}}<span data-tooltip-text="{{standsTip}}">{{stands}}</span>{{/if}}
+  {{#if standard}}<span data-tooltip="ACKS-HENCHMEN.living.tip.standard">{{standard}}</span>{{/if}}
+</div>
+<div class="acks-extras-frame__bar acks-extras-living__bar" data-tooltip="ACKS-HENCHMEN.living.tip.bar"><svg aria-hidden="true"><rect width="{{paidPct}}%" height="100%"></rect><rect class="is-due" x="{{paidPct}}%" width="{{duePct}}%" height="100%"></rect></svg></div>
+{{#if lines.length}}
+<table class="acks-table acks-extras-living__list">
+  <thead><tr>
+    <th scope="col">{{localize "ACKS-HENCHMEN.living.col.what"}}</th>
+    <th scope="col">{{localize "ACKS-HENCHMEN.living.col.often"}}</th>
+    <th scope="col" class="acks-nums">{{localize "ACKS-HENCHMEN.living.col.amount"}}</th>
+    <th scope="col">{{localize "ACKS-HENCHMEN.living.col.purse"}}</th>
+    {{#if editable}}<th scope="col" aria-label="{{localize 'ACKS-HENCHMEN.living.col.change'}}"></th>{{/if}}
+  </tr></thead>
+  <tbody>
+    {{#each lines as |row|}}
+    <tr data-living="{{row.id}}">
+      <td>{{row.name}}{{#if row.line}}<span class="acks-extras-frame__row-line acks-nums">{{row.line}}</span>{{/if}}</td>
+      <td>{{row.often}}</td>
+      <td class="acks-nums" data-tooltip-text="{{row.tip}}">{{#if row.amount}}{{row.amount}} {{localize "ACKS-LIB.unit.gp"}}{{/if}}</td>
+      <td data-tooltip-text="{{row.purseTip}}">{{row.purse}}</td>
+      {{#if ../editable}}
+      <td><span class="acks-extras-ctls">
+        <button type="button" class="acks-extras-ctl" data-action="livingEdit" data-tooltip aria-label="{{localize 'ACKS-HENCHMEN.living.edit'}}"><i class="fa-solid fa-pen" inert></i></button>
+        <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="livingRemove" data-tooltip aria-label="{{localize 'ACKS-HENCHMEN.living.remove'}}"><i class="fa-solid fa-trash" inert></i></button>
+      </span></td>
+      {{/if}}
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+{{/if}}
+{{#if everyday}}<div class="acks-extras-frame__hint" data-tooltip="ACKS-HENCHMEN.living.tip.everyday">{{everyday}}</div>{{/if}}
+{{#if changed}}<div class="acks-extras-frame__hint">{{changed}}</div>{{/if}}
+{{#if seen}}
+<div class="acks-extras-living">
+  <span data-tooltip-text="{{seenTip}}">{{seen}}</span>
+  {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="livingSeen" data-tooltip aria-label="{{localize 'ACKS-HENCHMEN.living.editSeen'}}"><i class="fa-solid fa-pen" inert></i></button>{{/if}}
+</div>
+{{/if}}
+{{#if editable}}
+<div class="acks-extras-frame__actions">
+  <button type="button" class="acks-extras-frame__chip" data-action="livingAdd"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-HENCHMEN.living.add"}}</button>
+  <button type="button" class="acks-extras-frame__chip" data-action="livingRoster" data-tooltip="ACKS-HENCHMEN.living.fromRosterTip"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-HENCHMEN.living.fromRoster"}}</button>
+</div>
+{{/if}}

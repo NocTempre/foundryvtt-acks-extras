@@ -13,6 +13,7 @@ import { borneBy6, borneWeight6 } from "../lib/capacity.mjs";
 import { bodyCount } from "../lib/group-logic.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import { abilityRank } from "../lib/capabilities.mjs";
+import { servesAsEngine } from "./engine.mjs";
 import { DRAFT_KINDS } from "./vehicle-data.mjs";
 import { draftPull, draftEquivalent, masterMarinerRank, VOYAGES_DOC } from "./vehicle-speed.mjs";
 import { optTable } from "../lib/tables.mjs";
@@ -140,6 +141,7 @@ function seatRank(seat) {
  */
 export function seatQualification(actor, role, station, sys) {
   if (role !== "crew") return null;
+  if (servesAsEngine(sys)) return isArtillerist(actor) || null;
   if (sys?.kind !== "sea") {
     return abilityRank(actor, "Driving", "kw:driving") > 0;
   }
@@ -159,6 +161,13 @@ export function seatQualification(actor, role, station, sys) {
   if (row && row.motive === false) return null;
   return abilityRank(actor, "Seafaring", "kw:seafaring") > 0;
 }
+
+/**
+ * Whether a character can serve artillery as its artillerist (RR p. 118).
+ * @param {unknown} actor
+ * @returns {boolean}
+ */
+const isArtillerist = (actor) => abilityRank(/** @type {Parameters<typeof abilityRank>[0]} */ (actor), "Siege Engineering") > 0;
 
 /**
  * What the NAMED crew supply of the vehicle's typed skill statements, with

@@ -174,6 +174,18 @@ function protoAsToken(flag) {
 }
 
 /**
+ * A worn mask's flag with a portrait chosen since it went on taken as the true
+ * one, so a take-off keeps it. A mask that gave no portrait captured none to put back.
+ * @param {DisguiseFlag | null} flag
+ * @param {unknown} img the actor's portrait now
+ * @returns {DisguiseFlag | null}
+ */
+function withNewArt(flag, img) {
+  const worn = flag?.apparent?.["img"];
+  return flag && worn && img && img !== worn ? { ...flag, true: { ...flag.true, img } } : flag;
+}
+
+/**
  * Every write a mask on or off needs, read before the first is made.
  * @param {MaskedActor} actor
  * @param {DisguiseSpec | null} spec the mask to wear, or null to take off
@@ -181,8 +193,8 @@ function protoAsToken(flag) {
  */
 function planOf(actor, spec) {
   const mode = actor.isToken ? MODE.synthetic : MODE.world;
-  const existing = ownFlag(actor);
   const source = actor.toObject();
+  const existing = withNewArt(ownFlag(actor), source.img);
   if (!spec && !existing) return null;
 
   const truth = existing?.true ?? stored(truthOf([...ACTOR_FIELDS], source));

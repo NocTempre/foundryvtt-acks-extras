@@ -63,7 +63,7 @@ fs.appendFileSync(log, "-");
   assert.equal(mixed.printed, "red\nslow: first\nslow: last, on standard error\nquick\n",
     "each script's output is whole, both streams, in the order listed, though the last listed ended first");
   assert.equal(mixed.stderr, "", "and nothing is written to the runner's own standard error");
-  assert.deepEqual(mixed.ended, [{ args: [red], status: 3 }, { args: [slow], status: 0 }, { args: [quick], status: 0 }],
+  assert.deepEqual(mixed.ended, [{ args: [red], status: 3, output: "red\n" }, { args: [slow], status: 0, output: "slow: first\nslow: last, on standard error\n" }, { args: [quick], status: 0, output: "quick\n" }],
     "a status is its own script's, and the script that failed stopped neither of the others");
   assert.equal(run([[red], [quick]], { limit: 1 }).printed, "red\nquick\n", "nor one that had yet to start");
 

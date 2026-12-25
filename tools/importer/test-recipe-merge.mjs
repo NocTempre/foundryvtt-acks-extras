@@ -7,17 +7,15 @@
  * parts and labels are invented. No Foundry.
  */
 import assert from "node:assert/strict";
+import { listWord } from "../lang-mock.mjs";
 import { REPAIR, actorPolicy, decidedPolicy, refreshPlan, rowTakeKey } from "../../scripts/importer/refresh.mjs";
 import { recipeReadStamp } from "../../scripts/importer/ecology-recipe.mjs";
 import { describeRecipePart } from "../../scripts/monsters/recipe-describe.mjs";
 import { samePart } from "../../scripts/monsters/recipe-editor-logic.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
+import { passed as n, test as t } from "../suite.mjs";
 
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-};
+Object.assign(globalThis, { game: { i18n: { localize: listWord } } });
 
 const PATH = "extras.encounter.recipe";
 

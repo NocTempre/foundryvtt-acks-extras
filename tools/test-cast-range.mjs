@@ -7,6 +7,7 @@
  * Usage: node tools/test-cast-range.mjs
  */
 import assert from "node:assert/strict";
+import { passed as n, test as t } from "./suite.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key } };
@@ -18,13 +19,6 @@ const { castFiguresOf, castReach } = await import("../scripts/magic/cast-spell.m
 const { levelNeeded } = await import("../scripts/magic/cast-level.mjs");
 const { dialogContext } = await import("../scripts/magic/apps/cast-dialog-model.mjs");
 const { tokenEdgeGapFeet, tokenGapFeet } = await import("../scripts/lib/distance-units.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /* ------------------------------------------------------------------ */
 /*  rangeFeet                                                         */
@@ -155,7 +149,7 @@ t("castReach reads the range, an area's extent and the count at the caster level
   assert.deepEqual([noLevel.range.out, noLevel.range.limit], [[], null], "nothing is judged until a level is known");
   const capped = castReach({ figures: { range: null, target: { model: "creature", count: lv(2) } }, level: null, tokens, gaps: {} });
   assert.equal(capped.count, 2);
-  assert.deepEqual(castReach({ figures: { range: null, target: null }, level: 3, tokens, gaps: {} }), { range: { limit: null, parts: [], out: [], unmeasured: false }, count: null, countParts: [] });
+  assert.deepEqual(castReach({ figures: { range: null, target: null }, level: 3, tokens, gaps: {} }), { range: { limit: null, parts: [], out: [], unmeasured: false }, count: null, countParts: [], pool: null });
 });
 
 t("a per-level range, count or area asks for the caster level", () => {

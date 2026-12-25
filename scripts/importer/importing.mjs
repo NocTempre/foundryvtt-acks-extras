@@ -7,7 +7,7 @@
  *   - GM import dialog: pick monsters -> Actors (stats, weapons with
  *     damage type + extraordinary-from-printed-color, abilities, spoils, art);
  *   - prose: the entry's own paragraphs are written into the document at
- *     import, page reference last (scripts/prose.mjs), and the world holds
+ *     import, page reference last (scripts/importer/prose.mjs), and the world holds
  *     them from then on.
  *
  * The cookbook is read-only data; all judgment happened in the offline
@@ -18,7 +18,7 @@
 
 export {
   UNLINED_LINE, lineOf, bookOfCookbookId, isContentId, lineOfClaim, initCookbook, loadCookbook, cookbookContentFile,
-  cookbookRegisters, cookbookPostRows, cookbookSessionDoc, cookbookBookFile, cookbookEntry, cookbookCite, cookbookFamilyOf, claimBook, cookbookCount, cookbookScenePages, cookbookWalledScenes, offeredHere, isAbilityEntry,
+  cookbookRegisters, cookbookPostRows, cookbookBookFile, cookbookEntry, cookbookCite, cookbookFamilyOf, claimBook, cookbookCount, cookbookScenePages, cookbookWalledScenes, offeredHere, isAbilityEntry,
   classEntries, vehicleEntries, merchandiseEntries, variationEntries, trapEntries, spellEntries, abilityEntries,
   cookbookAbilityIds, cookbookEquipmentIds,
 } from "./importing/state.mjs";
@@ -41,10 +41,10 @@ export { gridLadders } from "./transforms/class-tables.mjs";
 export {
   bindVehicleRow, rowClaimKey, importVehicles, equipmentTypeOf, locatedValues, bindEquipment,
   loadsFromText, speedFromText, bindAnimal, importEquipment,
-  importAllEquipment, importWeapons, pricedDoc, withCapacity, withDays, withVessel, importPricedGear, importArmor,
+  importAllEquipment, importWeapons, pricedDoc, withCapacity, withDays, withVessel, importPricedGear, importPoisons, importArmor,
 } from "./importing/equipment.mjs";
 export {
-  importMerchandise, bindVariation, importVariations, splitTrapTiers, bindTrap, importTraps, bindSpell, importSpells,
+  importMerchandise, bindVariation, importVariations, bindTrap, importTraps, bindSpell, importSpells,
 } from "./importing/variations.mjs";
 export { cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportFactions } from "./importing/adventure-places.mjs";
 export { regionSiteClaim, siteBindPatch, marketTakes, cookbookImportMarketProfiles } from "./importing/region-places.mjs";
@@ -54,6 +54,7 @@ export {
 } from "./importing/adventure-maps.mjs";
 export { cookbookImportDomains } from "./importing/domains.mjs";
 export { clearUnused } from "./importing/clear-unused.mjs";
+export { importBookDoors } from "./importing/door-types.mjs";
 export { cookbookImportMagicItems, magicItemData, magicItemEntries, keysByBook, cookbookItemsProvider } from "./importing/magic-items.mjs";
 export { cookbookImportBookArt, BOOK_ART_SOURCE } from "./importing/book-art.mjs";
 export { bindPatch as bindMagicItemPatch, magicItemPairs, pairStep, takeoverPatch as takeoverMagicItemPatch } from "./magic-item-pair.mjs";

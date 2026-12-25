@@ -360,7 +360,7 @@ export function evaluateRecipe({ recipe = [], encounter = null, context = "wilde
         const formula = formulaOf(p);
         const count = formula ? roll(formula, `${p.key} count`) : null;
         if (count === null) missing.push({ what: "count", part: p.key });
-        node.leaders.push({ part: p.key, role: "leader", label: p.label ?? "", count: count ?? 0, source: p.source ?? {}, moraleWhileAlive: p.moraleWhileAlive ?? null, cite: p.cite ?? "", basis: p.basis ?? "page" });
+        node.leaders.push({ part: p.key, role: "leader", label: p.label ?? "", count: count ?? 0, source: p.source ?? {}, moraleWhileAlive: p.moraleWhileAlive ?? null, fixedHp: Number(p.fixedHp) || null, cite: p.cite ?? "", basis: p.basis ?? "page" });
         continue;
       }
       const group = p.branch?.group;

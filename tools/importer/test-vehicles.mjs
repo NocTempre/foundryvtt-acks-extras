@@ -11,13 +11,10 @@
  * No book text or values are reproduced. The rows below are shaped like the
  * printed ones with invented numbers.
  */
-import assert from "node:assert";
 import { bindVehicleRow, rowClaimKey } from "../../scripts/importer/importing.mjs";
 import { landFacts, seaFacts } from "../../scripts/importer/transforms/vehicle-records.mjs";
 import { crewCellProblems, crewCellText, readCrewCell } from "../../scripts/importer/text-spans.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const entry = { book: "rr", cite: "RR p.999", icon: "icons/svg/stone-path.svg" };
 const row = (label, cells) => ({ key: "x", label, cells });

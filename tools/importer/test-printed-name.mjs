@@ -20,12 +20,7 @@ import assert from "node:assert/strict";
 import { foldLabel, hash36, holdsKey, itemKey, keyTokenAt, printKey, firstToken, opensWithNumber, titleCaseHeading, printedNameOf, withoutKeyNumber } from "../../scripts/importer/printed-name.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { pictureKey } from "../../scripts/importer/scene-binding.mjs";
-
-let n = 0;
-const t = (name, fn) => Promise.resolve(fn()).then(() => {
-  n++;
-  console.log(`ok - ${name}`);
-});
+import { passed as n, testAsync as t } from "../suite.mjs";
 
 /* ---------------- the fold and the key ---------------- */
 

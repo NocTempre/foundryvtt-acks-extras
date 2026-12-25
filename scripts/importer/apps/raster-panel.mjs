@@ -34,6 +34,7 @@ import { PictureRefusal, RasterError, worldRasterShelf } from "../raster-shelf.m
 import { SERVER_DIR } from "../world-write.mjs";
 import { notifyFault } from "../../lib/notify.mjs";
 import { openPlacementDialog } from "./raster-placement.mjs";
+import { notice } from "../notice.mjs";
 
 const TEXT_PREFIX = `${LANG_PREFIX}.rasters`;
 const loc = makeLoc(TEXT_PREFIX);
@@ -288,7 +289,7 @@ export async function stageRaster(source, file, { files = null, update } = {}) {
     if (error instanceof PictureRefusal) line("danger", refusalLine(name, error));
     else if (error instanceof RasterError && (error.kind === "nofile" || error.kind === "notheld")) line("warn", loc("stageAgainTip", { copy }));
     else {
-      notifyFault("error", `${MODULE_ID} | map files: ${key}: ${error?.message ?? error}`);
+      notifyFault("error", notice("failedMapFile", { file: key, error: error?.message ?? error }));
       line("danger", loc("result.stageFailed", { copy, error: error?.message ?? error }));
     }
   } finally {
@@ -306,7 +307,7 @@ async function takeCopy(shelf, source, file, listed) {
     } catch (error) {
       if (error instanceof PictureRefusal) line("danger", refusalLine(found.name, error));
       else {
-        notifyFault("error", `${MODULE_ID} | map files: ${source}.${file}: ${error?.message ?? error}`);
+        notifyFault("error", notice("failedMapFile", { file: `${source}.${file}`, error: error?.message ?? error }));
         line("danger", loc("result.failed", { name: found.name, error: error?.message ?? error }));
       }
       continue;

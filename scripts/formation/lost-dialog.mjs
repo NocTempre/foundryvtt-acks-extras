@@ -77,7 +77,7 @@ export async function askStrayAndBegin(formation) {
     buttons: [
       { action: "chosen", label: loc("lost.askChoose"), default: true,
         callback: (_e, button) => ({ face: Number(button.form.elements.face.value) }) },
-      { action: "rolled", label: loc("lost.askRoll"), callback: () => ({ roll: true }) },
+      { action: "rolled", label: loc("lost.askRoll"), class: "acks-btn--roll", callback: () => ({ roll: true }) },
       // `false`, never null: core resolves a nullish callback result to the button's action string.
       { action: "cancel", label: loc("lost.askCancel"), callback: () => false },
     ],

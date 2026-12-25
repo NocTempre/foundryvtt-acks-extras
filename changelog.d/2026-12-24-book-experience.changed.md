@@ -1,0 +1,1 @@
+- **One adventure no longer teaches two levels** (Actors sidebar tab → the party's sheet → **Rewards**). A gain is filled in one point short of the second new level (RR 311), and any member's gain can be typed over before it is dealt.

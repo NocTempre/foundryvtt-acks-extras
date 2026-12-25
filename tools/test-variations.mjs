@@ -27,17 +27,7 @@ import {
 import { FIELD_KIND, blankData, coerceData, coerceField, usableSpecs } from "../scripts/lib/field-spec.mjs";
 import { inferBaseType } from "../scripts/equipment/base-type-infer.mjs";
 import { contentsOf, siblingsOf } from "../scripts/lib/item-model.mjs";
-
-let passed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    passed++;
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-};
+import { passed, test } from "./suite.mjs";
 
 /** An item, as the flag readers see one. */
 const item = (type, baseType) => ({

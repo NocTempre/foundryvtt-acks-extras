@@ -1,116 +1,112 @@
-{{!-- The Trade tab on the character sheet: the character's market research and
-      a side-by-side of two markets' believed demand. Beliefs only. --}}
+{{!-- The Trade tab on the character sheet, in four views (`apps/trader-tab.mjs`, `apps/trader-views.mjs`). --}}
 {{#with panels.trade as |tr|}}
 <div class="acks-extras-frame__stack">
-  <div class="acks-extras-frame__rule">
-    <span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.trader.research"}}</span>
-    <span class="acks-extras-frame__rule-note">{{localize "ACKS-MARKETS.trader.researchNote"}}</span>
-    <button type="button" class="acks-extras-frame__chip{{#if tr.flagged}} is-gold{{/if}}" data-action="traderFlag"
-            aria-pressed="{{#if tr.flagged}}true{{else}}false{{/if}}" data-tooltip="{{localize 'ACKS-MARKETS.trader.flagTip'}}">
-      <i class="fa-solid fa-scale-balanced" inert></i>{{localize "ACKS-MARKETS.trader.flag"}}
-    </button>
+  <div class="acks-extras-markets-views is-main" role="group" aria-label="{{localize 'ACKS-MARKETS.trader.views'}}">
+    {{#each tr.views}}<button type="button" class="acks-btn acks-btn--secondary" data-action="traderView" data-view="{{key}}" aria-pressed="{{on}}">{{label}}</button>{{/each}}
   </div>
 
-  {{#unless tr.hasResearch}}
-  <div class="acks-empty"><span class="acks-empty-title">{{localize "ACKS-MARKETS.trader.research"}}</span><span class="acks-empty-hint">{{localize "ACKS-MARKETS.trader.empty"}}</span></div>
-  {{/unless}}
+  {{#if tr.view.now}}
+  <div class="acks-extras-frame__rule"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.now.header"}}</span><span class="acks-extras-frame__rule-note">{{localize "ACKS-MARKETS.trader.everyMarket"}}</span></div>
+  {{#each tr.now.rows}}
+  <div class="acks-extras-frame__row"><span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-label">{{market}} · {{when}}</span><span class="acks-extras-frame__row-line">{{what}}{{#if detail}}: {{detail}}{{/if}}</span></span>{{#if chip}}<span class="acks-extras-frame__chip{{#if chip.tone}} is-{{chip.tone}}{{/if}}">{{chip.label}}</span>{{/if}}<span class="acks-extras-ctls"><button type="button" class="acks-extras-ctl" data-action="traderMarket" data-uuid="{{uuid}}" data-tooltip="ACKS-MARKETS.trader.openMarket" aria-label="{{localize 'ACKS-MARKETS.trader.openMarket'}}"><i class="fa-solid fa-book-open" inert></i></button></span></div>
+  {{else}}
+  <div class="acks-empty"><span class="acks-empty-hint">{{localize "ACKS-MARKETS.trader.nothingWaits"}}</span></div>
+  {{/each}}
+  <div class="acks-extras-frame__rule is-spaced"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.trader.goingOn"}}</span><span class="acks-extras-frame__rule-note">{{localize "ACKS-MARKETS.trader.goingOnNote"}}</span></div>
+  {{#each tr.now.going}}
+  <div class="acks-extras-frame__row"><span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-label">{{name}}</span><span class="acks-extras-frame__row-line">{{line}}</span></span><span class="acks-tag">{{tag}}</span><span class="acks-extras-ctls"><button type="button" class="acks-extras-ctl" data-action="traderMarket" data-uuid="{{uuid}}" data-tooltip="ACKS-MARKETS.trader.openMarket" aria-label="{{localize 'ACKS-MARKETS.trader.openMarket'}}"><i class="fa-solid fa-book-open" inert></i></button></span></div>
+  {{else}}
+  <div class="acks-empty"><span class="acks-empty-hint">{{localize "ACKS-MARKETS.trader.nowhere"}}</span></div>
+  {{/each}}
+  {{/if}}
 
-  {{#each tr.groups as |group|}}
+  {{#if tr.view.holdings}}
+  {{#if tr.routes.shown}}
+  <div class="acks-extras-frame__rule">
+    <span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.route.header"}}</span>
+    <span class="acks-extras-frame__rule-note">{{localize "ACKS-MARKETS.route.note"}}</span>
+    {{#if tr.routes.canAdd}}<button type="button" class="acks-extras-frame__chip" data-action="itemCreate" data-type="{{tr.routes.type}}"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-MARKETS.route.add"}}</button>{{/if}}
+  </div>
   <div class="acks-extras-frame__group">
-    <div class="acks-extras-frame__subhead">{{#if group.marketName}}{{group.marketName}}{{else}}{{localize "ACKS-MARKETS.report.noMarket"}}{{/if}}</div>
-    {{#each group.reports as |r|}}
-    <div class="acks-extras-frame__row acks-extras-markets-trader-report">
+    {{#each tr.routes.rows as |route|}}
+    <div class="acks-extras-frame__row item" data-item-id="{{route.id}}">
       <span class="acks-extras-frame__row-text">
-        <span class="acks-extras-frame__row-label">{{r.when}}{{#if r.assessorName}} · {{r.assessorName}}{{/if}}</span>
-        <span class="acks-extras-frame__row-line">{{r.outcomeLabel}} · {{localize "ACKS-MARKETS.report.goodsCount" n=r.count}}{{#if tr.isGM}}{{#if r.ownerName}} · {{r.ownerName}}{{/if}}{{/if}}{{#if r.awaitingLabel}} · {{r.awaitingLabel}}{{/if}}</span>
-        {{#if r.beliefs.length}}
-        <details class="acks-extras-markets-trader-beliefs">
-          <summary>{{localize "ACKS-MARKETS.trader.showBeliefs"}}</summary>
-          <span class="acks-extras-markets-trader-chips">
-            {{#each r.beliefs as |belief|}}<span class="acks-extras-markets-demand-chip{{#if belief.pending}} is-awaiting{{/if}}" data-tooltip-text="{{belief.tip}}">{{belief.label}} <span class="acks-nums">{{belief.dm}}</span></span>{{/each}}
-          </span>
-        </details>
-        {{/if}}
+        <a class="acks-extras-frame__row-name" data-action="itemEdit">{{route.name}}</a>
+        <span class="acks-extras-frame__row-line">{{route.line}}</span>
       </span>
-      <span class="acks-extras-frame__ctls">
+      <span class="acks-extras-ctls">
         <span class="acks-extras-frame__grp">
-          <button type="button" class="acks-extras-frame__ctl" data-action="traderOpen" data-uuid="{{r.uuid}}"
-                  data-tooltip="{{localize 'ACKS-MARKETS.trader.open'}}" aria-label="{{localize 'ACKS-MARKETS.trader.open'}}"><i class="fa-solid fa-book-open" inert></i></button>
-          {{#if r.canManage}}
-          <button type="button" class="acks-extras-frame__ctl" data-action="traderGive" data-uuid="{{r.uuid}}"
-                  data-tooltip="{{localize 'ACKS-MARKETS.trader.give'}}" aria-label="{{localize 'ACKS-MARKETS.trader.give'}}"><i class="fa-solid fa-hand-holding-hand" inert></i></button>
-          <button type="button" class="acks-extras-frame__ctl" data-action="traderDiscard" data-uuid="{{r.uuid}}"
-                  data-tooltip="{{localize 'ACKS-MARKETS.trader.discard'}}" aria-label="{{localize 'ACKS-MARKETS.trader.discard'}}"><i class="fa-solid fa-trash" inert></i></button>
-          {{/if}}
+          <button type="button" class="acks-extras-ctl" data-action="itemEdit" aria-label="{{localize 'ACKS-MARKETS.route.edit'}}" data-tooltip="ACKS-MARKETS.route.edit"><i class="fa-solid fa-pen" inert></i></button>
+          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="itemDelete" aria-label="{{localize 'ACKS-MARKETS.route.delete'}}" data-tooltip="ACKS-MARKETS.route.delete"><i class="fa-solid fa-trash" inert></i></button>
         </span>
       </span>
     </div>
+    {{else}}
+    <div class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.route.none"}}</div>
     {{/each}}
   </div>
-  {{/each}}
-
-  <div class="acks-extras-frame__rule is-spaced">
-    <span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.trader.compare"}}</span>
-    <span class="acks-extras-frame__rule-note">{{localize "ACKS-MARKETS.trader.compareNote"}}</span>
-  </div>
-  {{#if tr.compare.available}}
-  <div class="acks-extras-markets-trader-pickers">
-    <label>
-      <span>{{localize "ACKS-MARKETS.trader.marketA"}}</span>
-      <select data-trader-compare="a">
-        <option value="">—</option>
-        {{#each tr.compare.optionsA}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
-      </select>
-    </label>
-    <label>
-      <span>{{localize "ACKS-MARKETS.trader.marketB"}}</span>
-      <select data-trader-compare="b">
-        <option value="">—</option>
-        {{#each tr.compare.optionsB}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
-      </select>
-    </label>
-  </div>
-  {{#if tr.compare.ready}}
-  <table class="acks-extras-markets-trader-table">
-    <thead>
-      <tr>
-        <th scope="col">{{localize "ACKS-MARKETS.report.field.good"}}</th>
-        <th scope="col">{{tr.compare.nameA}}</th>
-        <th scope="col">{{tr.compare.nameB}}</th>
-        <th scope="col">{{localize "ACKS-MARKETS.trader.difference"}}</th>
-      </tr>
-    </thead>
+  {{/if}}
+  <div class="acks-extras-frame__rule is-spaced"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.invest.header"}}</span></div>
+  {{#if tr.holdings.investments.length}}
+  <div class="acks-table-scroll"><table class="acks-table acks-table--compact acks-extras-markets-trader-table">
+    <thead><tr><th scope="col">{{localize "ACKS-MARKETS.history.market"}}</th><th scope="col">{{localize "ACKS-MARKETS.invest.name"}}</th><th scope="col">{{localize "ACKS-MARKETS.invest.riskLabel"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.invest.worth"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.invest.ready"}}</th><th scope="col"><span class="acks-extras-markets-report-sr">{{localize "ACKS-MARKETS.now.act"}}</span></th></tr></thead>
     <tbody>
-      {{#each tr.compare.rows}}
-      <tr>
-        <th scope="row">{{label}}</th>
-        <td class="acks-nums">{{a}}</td>
-        <td class="acks-nums">{{b}}</td>
-        <td class="acks-nums">{{diff}}</td>
-      </tr>
+      {{#each tr.holdings.investments}}
+      <tr><td>{{market}}</td><td>{{name}}</td><td data-cited="{{tr.holdings.cite}}" data-tooltip-text="{{tr.holdings.cite}}">{{risk}}</td><td class="acks-nums" data-tooltip="ACKS-MARKETS.invest.worthTip">{{worth}}</td><td class="acks-nums" data-tooltip="ACKS-MARKETS.invest.readyTip">{{ready}}</td><td class="acks-extras-markets-acts"><span class="acks-extras-ctls"><button type="button" class="acks-extras-ctl" data-action="traderMarket" data-uuid="{{uuid}}" data-tooltip="ACKS-MARKETS.trader.openMarket" aria-label="{{localize 'ACKS-MARKETS.trader.openMarket'}}"><i class="fa-solid fa-book-open" inert></i></button></span></td></tr>
       {{/each}}
     </tbody>
-  </table>
-  {{else}}
-  <div class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.trader.pickTwo"}}</div>
+    <tfoot><tr><th scope="row" colspan="3">{{localize "ACKS-MARKETS.trader.inAll"}}</th><td class="acks-nums" data-tooltip="ACKS-MARKETS.trader.sumTip">{{tr.holdings.worth}}</td><td class="acks-nums" data-tooltip="ACKS-MARKETS.trader.sumTip">{{tr.holdings.ready}}</td><td></td></tr></tfoot>
+  </table></div>
+  {{else}}<div class="acks-empty"><span class="acks-empty-hint">{{localize "ACKS-MARKETS.trader.noInvestments"}}</span></div>{{/if}}
+  <div class="acks-extras-frame__rule is-spaced"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.loan.header"}}</span></div>
+  {{#if tr.holdings.loans.length}}
+  <div class="acks-table-scroll"><table class="acks-table acks-table--compact acks-extras-markets-trader-table">
+    <thead><tr><th scope="col">{{localize "ACKS-MARKETS.history.market"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.loan.principal"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.spells.monthly"}}</th><th scope="col">{{localize "ACKS-MARKETS.spells.nextDue"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.spells.owed"}}</th><th scope="col"><span class="acks-extras-markets-report-sr">{{localize "ACKS-MARKETS.now.act"}}</span></th></tr></thead>
+    <tbody>
+      {{#each tr.holdings.loans}}
+      <tr><td>{{market}}{{#if disreputable}} <span class="acks-extras-frame__chip is-neg" data-tooltip="ACKS-MARKETS.loan.disreputableTip">{{localize "ACKS-MARKETS.loan.disreputable"}}</span>{{/if}}</td><td class="acks-nums" data-tooltip="ACKS-MARKETS.loan.principalTip">{{principal}}</td><td class="acks-nums" data-tooltip="ACKS-MARKETS.trader.monthlyTip">{{monthly}}</td><td>{{due}}</td><td class="acks-nums">{{#if owed}}<span class="acks-extras-frame__chip is-neg" data-tooltip="ACKS-MARKETS.loan.owedTip">{{owed}}</span>{{/if}}</td><td class="acks-extras-markets-acts"><span class="acks-extras-ctls"><button type="button" class="acks-extras-ctl" data-action="traderMarket" data-uuid="{{uuid}}" data-tooltip="ACKS-MARKETS.trader.openMarket" aria-label="{{localize 'ACKS-MARKETS.trader.openMarket'}}"><i class="fa-solid fa-book-open" inert></i></button></span></td></tr>
+      {{/each}}
+    </tbody>
+  </table></div>
+  {{else}}<div class="acks-empty"><span class="acks-empty-hint">{{localize "ACKS-MARKETS.trader.noLoans"}}</span></div>{{/if}}
+  {{#if tr.holdings.space.length}}
+  <div class="acks-extras-frame__rule is-spaced"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.warehouse.header"}}</span></div>
+  <div class="acks-table-scroll"><table class="acks-table acks-table--compact acks-extras-markets-trader-table">
+    <thead><tr><th scope="col">{{localize "ACKS-MARKETS.history.market"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.warehouse.space"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.spells.monthly"}}</th><th scope="col">{{localize "ACKS-MARKETS.spells.nextDue"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.spells.owed"}}</th><th scope="col"><span class="acks-extras-markets-report-sr">{{localize "ACKS-MARKETS.now.act"}}</span></th></tr></thead>
+    <tbody>
+      {{#each tr.holdings.space}}
+      <tr><td>{{market}}</td><td class="acks-nums">{{localize "ACKS-MARKETS.ventures.desk.stone" n=stones}}</td><td class="acks-nums" data-tooltip="ACKS-MARKETS.trader.monthlyTip">{{monthly}}</td><td>{{due}}</td><td class="acks-nums">{{#if owed}}<span class="acks-extras-frame__chip is-neg" data-tooltip="ACKS-MARKETS.warehouse.owedTip">{{owed}}</span>{{/if}}</td><td class="acks-extras-markets-acts"><span class="acks-extras-ctls"><button type="button" class="acks-extras-ctl" data-action="traderMarket" data-uuid="{{uuid}}" data-tooltip="ACKS-MARKETS.trader.openMarket" aria-label="{{localize 'ACKS-MARKETS.trader.openMarket'}}"><i class="fa-solid fa-book-open" inert></i></button></span></td></tr>
+      {{/each}}
+    </tbody>
+  </table></div>
   {{/if}}
-  {{else}}
-  <div class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.trader.needTwo"}}</div>
   {{/if}}
 
+  {{#if tr.view.ledger}}
+  <div class="acks-extras-markets-venture-month" data-venture-month>
+  {{#if tr.venture.none}}
+  <div class="acks-extras-frame__rule acks-extras-markets-venture-head">
+    <span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.venture.month"}}</span><span class="acks-extras-frame__rule-note"></span>
+    <span class="acks-extras-ctls"><button type="button" class="acks-extras-ctl" data-venture-act="before" data-tooltip="ACKS-MARKETS.venture.before" aria-label="{{localize 'ACKS-MARKETS.venture.before'}}"><i class="fa-solid fa-chevron-left" inert></i></button></span>
+    <span class="acks-tag">{{tr.venture.month.label}}</span>
+    <span class="acks-extras-ctls"><button type="button" class="acks-extras-ctl" data-venture-act="after" data-tooltip="ACKS-MARKETS.venture.after" aria-label="{{localize 'ACKS-MARKETS.venture.after'}}" {{#if tr.venture.month.last}}disabled{{/if}}><i class="fa-solid fa-chevron-right" inert></i></button></span>
+  </div>
+  <div class="acks-empty"><span class="acks-empty-title">{{localize "ACKS-MARKETS.venture.none"}}</span><span class="acks-empty-hint">{{localize "ACKS-MARKETS.venture.noneHint"}}</span>{{#if tr.isGM}}<button type="button" class="acks-btn acks-btn--secondary" data-action="traderVenture"><i class="fas fa-plus" aria-hidden="true"></i> {{localize "ACKS-MARKETS.venture.begin"}}</button>{{/if}}</div>
+  {{else}}{{> "modules/acks-extras/templates/markets/venture-month.hbs" tr.venture}}{{/if}}
+  </div>
   <div class="acks-extras-frame__rule is-spaced">
     <span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.history.header"}}</span>
     <span class="acks-extras-frame__rule-note">{{localize "ACKS-MARKETS.history.traderNote"}}</span>
   </div>
   {{#if tr.history.rows.length}}
-  <table class="acks-extras-markets-trader-table acks-extras-markets-history-table">
+  <table class="acks-table acks-table--compact acks-extras-markets-trader-table acks-extras-markets-history-table">
     <thead>
       <tr>
         <th scope="col">{{localize "ACKS-MARKETS.history.when"}}</th>
         <th scope="col">{{localize "ACKS-MARKETS.history.market"}}</th>
         <th scope="col">{{localize "ACKS-MARKETS.history.what"}}</th>
         <th scope="col">{{localize "ACKS-MARKETS.report.field.notes"}}</th>
-        <th scope="col" class="acks-nums">gp</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LIB.unit.gp"}}</th>
       </tr>
     </thead>
     <tbody>
@@ -120,19 +116,22 @@
         <td>{{marketName}}</td>
         <td>{{typeLabel}}</td>
         <td>{{note}}</td>
-        <td class="acks-nums">{{gp}}</td>
+        <td class="acks-nums" data-tooltip="ACKS-MARKETS.tip.entry">{{gp}}</td>
       </tr>
       {{/each}}
     </tbody>
     <tfoot>
       <tr>
         <th scope="row" colspan="4">{{localize "ACKS-MARKETS.history.net"}}</th>
-        <td class="acks-nums">{{tr.history.net}}</td>
+        <td class="acks-nums" data-tooltip="ACKS-MARKETS.tip.net">{{tr.history.net}}</td>
       </tr>
     </tfoot>
   </table>
   {{else}}
   <div class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.history.empty"}}</div>
   {{/if}}
+  {{/if}}
+
+  {{#if tr.view.research}}{{> "modules/acks-extras/templates/markets/trader-research.hbs" tr}}{{/if}}
 </div>
 {{/with}}

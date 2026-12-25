@@ -69,6 +69,11 @@
  *      --live-pending, made before the live session, lists it as still to run
  *      when it is not yet current and passing, a missing file included, instead
  *      of refusing it, and `--at` takes no such listing.
+ *   6. `book-checks`, where `tools/importer/book-checks.mjs` is in the source:
+ *      every check that reads the Judge's books ran on the commit `--at` names.
+ *      The gate's own record of the tree says so; a commit it does not hold, or
+ *      holds with a check NOT RUN, is refused. A run without `--at` has no gated
+ *      tree to ask about and notes that.
  *
  * Exit 0 prints the smoke walk with its verdict (under --live-pending, the
  * walk still to run); exit 1 lists every failure.
@@ -397,6 +402,27 @@ function liveWalks() {
 }
 const walkRows = liveWalks();
 
+/**
+ * book-checks. Returns the line a clear run prints, or "" where nothing was judged.
+ *
+ * @returns {Promise<string>}
+ */
+async function bookChecks() {
+  if (!src.exists("tools/importer/book-checks.mjs")) return "";
+  if (!atSha) {
+    notes.push("book-checks: not judged here; the run with --at reads whether the checks that read the books ran on the release commit");
+    return "";
+  }
+  const { RECORD_PATH, gatedTree } = await import("./importer/book-checks.mjs");
+  const gated = gatedTree(ROOT, git("rev-parse", `${atSha}^{tree}`));
+  const again = `on a machine that holds the books, run node .claude/skills/acks-commit/commit-own-hunks.mjs postgate ${atSha} --change <dir>`;
+  if (!gated) fail(`book-checks: ${RECORD_PATH} holds no gate of ${src.label}, so nothing says the checks that read the books ran; ${again}`);
+  for (const { check, why } of gated?.notRun ?? []) fail(`book-checks: ${check} was NOT RUN: ${why}`);
+  if (gated?.notRun.length) fail(`book-checks: a check that did not run has not passed; ${again}`);
+  return gated ? `book checks: every one ran in the gate of ${gated.at}` : "";
+}
+const booksLine = await bookChecks();
+
 for (const n of notes) console.log(`note: ${n}`);
 
 if (failures.length) {
@@ -411,3 +437,4 @@ if (walkRows.length) {
   console.log(listed === owed ? "walks to run in the live session:" : "walks (live-walks):");
   for (const r of listed) console.log(`  ${r.walk}  ${r.why}`);
 }
+if (booksLine) console.log(booksLine);

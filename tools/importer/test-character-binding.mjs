@@ -9,59 +9,39 @@ import { parseStatline, parseWriteup } from "../../scripts/importer/executor.mjs
 import { stripBookText } from "../../scripts/importer/prose.mjs";
 import { buildPlan } from "../../scripts/character-sheet/pdf/plan.mjs";
 import { sheetValuesFromStatline, asPrintedBlock, playerOwned, classBehindQualifier, alternativesHeld, ownedChoice, AS_PRINTED_CLASS, ALIGN_WORD } from "../../scripts/importer/character-binding.mjs";
-
-let n = 0;
-const t = (name, fn) => Promise.resolve(fn()).then(() => {
-  n++;
-  console.log(`ok - ${name}`);
-});
+import { equipmentOf } from "../../scripts/importer/transforms/person-equipment.mjs";
+import { passed as n, testAsync as t } from "../suite.mjs";
 
 const LINE
   = "Lampwright 5; Str 14, Int 9, Wis 10, Dex 12, Con 13, Cha 11; MV 90’, AC 6 (scale +1 & buckler), HD 5, hp 23, #AT 1, Dmg 1d8+2 (glaive) or 1d6 (sling or glaive), Save L5, ML +3, AL L, XP 300; Proficiencies: Kiln Lore, Ropecraft 2, Steady Hand (glaive); Equipment: oilskin coat, 3 candles, 12gp, 1,200sp";
 
+/** @type {(plan: {gear: {place: string, qty: number, name: string}[]}) => string[]} */
+const gearOf = (plan) => plan.gear.map(({ place, qty, name }) => `${place} ${qty} ${name}`);
+
 /* ---------------- the boxes ---------------- */
 
 await t("the class, level, alignment, scores and hit points go to their boxes", () => {
-  const { values } = sheetValuesFromStatline(parseStatline(LINE));
-  const plan = buildPlan(values);
-  assert.equal(plan.className, "Lampwright");
-  assert.equal(plan.level, 5);
-  assert.equal(plan.alignment, "Lawful");
+  const plan = buildPlan(sheetValuesFromStatline(parseStatline(LINE)).values);
+  assert.deepEqual([plan.className, plan.level, plan.alignment, plan.hp.value, plan.hp.max, plan.move.exploration], ["Lampwright", 5, "Lawful", 23, 23, 90]);
   assert.deepEqual(plan.scores, { str: 14, int: 9, wis: 10, dex: 12, con: 13, cha: 11 });
-  assert.equal(plan.hp.value, 23);
-  assert.equal(plan.hp.max, 23);
   assert.equal(plan.ac.shield, 6, "the printed AC is the total, the box the sheet keeps it in");
-  assert.equal(plan.move.exploration, 90);
 });
 
 await t("the line's XP and save code are not written", () => {
-  const { values } = sheetValuesFromStatline(parseStatline(LINE));
-  const plan = buildPlan(values);
+  const plan = buildPlan(sheetValuesFromStatline(parseStatline(LINE)).values);
   assert.equal(plan.xp, null, "the line's XP is what defeating the person is worth");
   assert.ok(Object.values(plan.saves).every((v) => v === null), "the class derives the saves");
 });
 
 await t("proficiencies keep their pick and rank", () => {
   const plan = buildPlan(sheetValuesFromStatline(parseStatline(LINE)).values);
-  const abilities = plan.abilities.map(({ name, selection, rank }) => ({ name, selection, rank }));
-  assert.deepEqual(abilities, [
-    { name: "Kiln Lore", selection: null, rank: 1 },
-    { name: "Ropecraft", selection: null, rank: 2 },
-    { name: "Steady Hand", selection: "glaive", rank: 1 },
-  ]);
+  assert.deepEqual(plan.abilities.map(({ name, selection, rank }) => [name, selection, rank]), [["Kiln Lore", null, 1], ["Ropecraft", null, 2], ["Steady Hand", "glaive", 1]]);
 });
 
 await t("the armour and the equipment are worn, and the coin goes to the coin boxes", () => {
   const plan = buildPlan(sheetValuesFromStatline(parseStatline(LINE)).values);
-  assert.deepEqual(plan.gear.map(({ place, qty, name }) => [place, qty, name]), [
-    ["worn", 1, "scale +1"],
-    ["worn", 1, "buckler"],
-    ["worn", 1, "oilskin coat"],
-    ["worn", 3, "candles"],
-  ]);
-  assert.equal(plan.coins.gp.count, 12);
-  assert.equal(plan.coins.sp.count, 1200);
-  assert.equal(plan.coins.cp.count, null);
+  assert.deepEqual(gearOf(plan), ["worn 1 scale +1", "worn 1 buckler", "worn 1 oilskin coat", "worn 3 candles"]);
+  assert.deepEqual([plan.coins.gp.count, plan.coins.sp.count, plan.coins.cp.count], [12, 1200, null]);
 });
 
 await t("every weapon the damage brackets name goes to the weapons table, once", () => {
@@ -150,6 +130,14 @@ await t("a book's names go through rename, and the piece stays whole in the gear
   assert.ok(values["gear.worn.list"].split("\n").includes("Tallow spellbook (with Glimmerward, Fogstep, Tallow Sight)"));
 });
 
+await t("a thing stated in a bag goes in it with its count, the coin to its boxes, and a bag the sheet lacks is refused", () => {
+  const text = "Equipment: rucksack with 2 jars of wax and 30sp, pouch with pair of keys (to Loft 2 and Cellar 3)";
+  const stated = (/** @type {string} */ bag) => equipmentOf({ entry: { equipment: { spans: [[11, 19], [25, 38, "backpack"], [43, 47], [49, 54], [60, 97, bag]] } }, sl: { text } });
+  const plan = buildPlan(sheetValuesFromStatline({ equipment: text }, { equipment: stated("pouch") }).values);
+  assert.deepEqual(gearOf(plan), ["worn 1 rucksack", "worn 1 pouch", "backpack 2 jars of wax", "pouch 1 pair of keys (to Loft 2 and Cellar 3)"]);
+  assert.deepEqual([plan.coins.sp.count, stated("boot")], [30, null]);
+});
+
 await t("each equipment piece is asked once", () => {
   const asked = [];
   sheetValuesFromStatline(parseStatline(BOOK_LINE), { bookSpells: (p) => (asked.push(p), []) });
@@ -180,7 +168,7 @@ await t("the block carries the line, the differences and the rows", () => {
     { id: "zz.npc1", statline: "AC 6 <scale>", differences: [{ label: "Attack throw", sheet: "9+", inForce: "8+" }], rows: [{ label: "Spell", text: "ember wheel" }] },
     WORDS,
   );
-  assert.ok(html.startsWith(`<div class="${AS_PRINTED_CLASS}" data-acks-entry="zz.npc1">`));
+  assert.ok(html.startsWith(`<div data-acks-entry="zz.npc1" class="${AS_PRINTED_CLASS}">`));
   assert.ok(html.includes("<p>AC 6 &lt;scale&gt;</p>"), "the line is text, never markup");
   assert.ok(html.includes("<p><strong>Attack throw:</strong> 9+ / 8+</p>"));
   assert.ok(html.includes("<p><strong>Spell:</strong> ember wheel</p>"));
@@ -250,10 +238,7 @@ await t("a write-up's proficiencies fill the rows of their own kind, with their 
 await t("a coin with a closing note is still coin", () => {
   const plan = buildPlan(sheetValuesFromStatline(parseWriteup(WRITEUP)).values);
   assert.equal(plan.coins.gp.count, 1200);
-  assert.deepEqual(plan.gear.map(({ place, qty, name }) => [place, qty, name]), [
-    ["worn", 1, "oilskin coat"],
-    ["worn", 3, "candles"],
-  ]);
+  assert.deepEqual(gearOf(plan), ["worn 1 oilskin coat", "worn 3 candles"]);
 });
 
 /* ---------------- a class behind a qualifier ---------------- */
@@ -274,19 +259,10 @@ await t("a class printed behind a qualifier is the library class its trailing wo
 /** `held` over an invented library, answering a name case-insensitively. */
 const holding = (...names) => (name) => names.some((s) => s.toLowerCase() === name.toLowerCase());
 
-await t("a rename to two spells carries the shared trailing words to the first, and both held are both answered", () => {
+await t("a rename to two spells carries the shared trailing words to the first, and what is held of them is what answers", () => {
   assert.deepEqual(alternativesHeld("Glimmer or Hush Ward", holding("Glimmer Ward", "Hush Ward")), ["Glimmer Ward", "Hush Ward"]);
-});
-
-await t("only the completed first held answers it alone", () => {
   assert.deepEqual(alternativesHeld("Glimmer or Hush Ward", holding("Glimmer Ward")), ["Glimmer Ward"]);
-});
-
-await t("only the last alternative held answers it alone", () => {
   assert.deepEqual(alternativesHeld("Glimmer or Hush Ward", holding("Hush Ward")), ["Hush Ward"]);
-});
-
-await t("neither held answers nothing", () => {
   assert.deepEqual(alternativesHeld("Glimmer or Hush Ward", holding("Lantern Ward")), []);
 });
 

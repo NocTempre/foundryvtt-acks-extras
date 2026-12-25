@@ -680,7 +680,7 @@ is the world calendar's weekday list, with the weekday objects themselves as ent
 a week is that many days. The two page references (RR 388 arcane, RR 422 divine) are the
 pages from which the M-i walk's import read both lifetime passages.
 
-## 2026-11-18 — Research projects at a location, and the facility (M-q1, rulings 220, 221) — SUPERSEDED IN PART 2026-11-25
+## 2026-11-18 — Research projects at a location, and the facility (M-q1, rulings 220, 221) — SUPERSEDED IN PART 2026-11-25 AND 2026-12-24
 
 Built to board 10, which the owner approved, redrawn as a tab of the location sheet. The
 owner on board 10: "Sure go with it." On where it lives: "Research board looks like it
@@ -1351,8 +1351,8 @@ its "no sheet control opens it yet") could not know. Those two are superseded; t
 
 ## 2026-11-19 — A summons' control ends as its page says (1d.7) — SUPERSEDED IN PART 2026-11-25
 
-The owner, on 1d.7: "Specific per summon, check RAW". Each summoning spell's printed text was read in the order
-`rules-lookup.md` sets, and the cast does what that spell says about control ending. A spell whose page ends it
+The owner, on 1d.7: "Specific per summon, check RAW". Each summoning spell's printed text was read,
+and the cast does what that spell says about control ending. A spell whose page ends it
 when concentration lapses loses its creature with it, while a spell whose page says nothing keeps ownership and its
 card says control is lost. On board 24: "Approve (Recommended)".
 
@@ -2051,7 +2051,7 @@ The owner, on the held summon whose control ends (T-0842), three messages: "this
 
 Read together: only a summoning spell whose own entry says so ends hostile; the caster may dismiss the creature at will while the spell is controlled; a run-out undismissed, or a loss of concentration, ends control and the creature acts on its own against the caster; every other summon follows its own entry (the callings, the summons and the undead pair state a creature that goes). Example: a conjuration cast and held, the caster dismisses it on a turn of their choosing and it is removed; the same cast left alone until its hold's cap, or the caster struck and the hold lost, leaves the creature on the map, stamped `lost`, hostile and owned by no player.
 
-**What the pages give** (read in `rules-lookup.md`'s order): RR ch. 5, the Conjure entries (pp. 208-209), say the creature serves only while the caster concentrates on controlling it, that the caster may dismiss it at will while in control, and that a loss of concentration, or the creature leaving the caster's range, ends control for good and leaves it seeking to attack the caster, banishable only by a counterspell or a dispelling spell. RR ch. 5, Summoning Spells, says conjured creatures are controlled through concentration. JJ ch. 14, Summoning Spell Notes, says conjured creatures are always actively hostile, and that a conjured creature whose save succeeds appears uncontrolled. RR ch. 5, Unliving Puppet (p. 258), is a held control whose loss simply ends the spell, which is why its row says `gone`. The entries print no word of what a conjuration does when its time runs out; the run-out reading rests on the owner's second sentence alone, and is not a page's.
+**What the pages give**: RR ch. 5, the Conjure entries (pp. 208-209), say the creature serves only while the caster concentrates on controlling it, that the caster may dismiss it at will while in control, and that a loss of concentration, or the creature leaving the caster's range, ends control for good and leaves it seeking to attack the caster, banishable only by a counterspell or a dispelling spell. RR ch. 5, Summoning Spells, says conjured creatures are controlled through concentration. JJ ch. 14, Summoning Spell Notes, says conjured creatures are always actively hostile, and that a conjured creature whose save succeeds appears uncontrolled. RR ch. 5, Unliving Puppet (p. 258), is a held control whose loss simply ends the spell, which is why its row says `gone`. The entries print no word of what a conjuration does when its time runs out; the run-out reading rests on the owner's second sentence alone, and is not a page's.
 
 **The module already does it, so nothing here changes behaviour.** The subset is marked on the register's summon entry: `summonFormat: "conjuration"` (held by concentration, `heldByConjuration`) with `controlEnd: "hostile"`, read from the caster's own spell (`castControlOutcome`), never from a card or a request. Every end of the hold (a loss by damage or save, a new cast, a hand, the cap by time) reaches `applyCastControl` and takes the row's outcome, whatever its cause; a stashed creature is read by its record as a token is. This entry's two new cases pin that: each `HELD_CAUSES` value asks the same control end (`test-cast-held`), and no cause changes the outcome for a token or a stash (`test-magic-cast`). A dismissal while controlled is lib's Dismiss, open to an owner of the caster until the record is stamped `hostile`.
 
@@ -2309,7 +2309,7 @@ The owner chose that By This Axe's requests join this line: "(b) spell effects a
 - **211. Valuation never uses a constant:** an item is its cost by its stack, a monster part the spoil's cost, a creature its component items else its XP award (Judge-editable), and a character victim blank with its page. **212. Settlement is data per kind** (consume, keep, destroy or mark per outcome); a victim is never deleted. **213. Gates go through the cast's verdicts:** a Player is blocked and a Judge warned; an unwilling chaotic victim yields nothing without a block; willingness, helplessness and the site are Judge's toggles. As built for the sacrifice: [The Blood sacrifice window](#2026-11-18--the-blood-sacrifice-window-m-s-rulings-209-211-212-213-217-k2-to-k4-k-b3--superseded-in-part-2026-11-18-2026-11-25) (also 217, the power ledger, which has its own entry).
 - **216** (implements use the same bucket, held) is qualified by **229** (the rows are the gnostic pick rows and the pick opens on the lowest set high enough; the owner: "Approve as drawn"), built in [The Invocation band](#2026-11-18--the-invocation-band-one-menu-an-inventory-bucket-and-the-pick-on-the-answer-r-c-rulings-202-228-229-231-232). It supersedes ruling 5 of [the 3c rulings](#2026-11-18--gnosis-and-ceremony-the-by-this-axe-groundwork-and-the-3c-rulings--superseded-in-part-2026-11-27) in part, on the owner's word that implements are inventory and not a check box.
 - **219 and 227** (the research figures arrive as imported table rows): [The research, ritual and sacrifice figures are imported rows](#2026-11-18--the-research-ritual-and-sacrifice-figures-are-imported-rows-m-i-rulings-219-227--superseded-in-part-2026-11-18).
-- **K.1 and K.5** (research as a pay-and-throw prompt with no clock, and an outcome that is only a card) are **superseded by 220 and 223** the same day, on two pieces of new evidence: the owner's 2026-09-25 ruling that research projects live at locations with the proper facilities linked to characters (archived, in force), missed when K.1 was written, and RR ch. 8's daily research rate. **220 to 223** are [Research projects at a location](#2026-11-18--research-projects-at-a-location-and-the-facility-m-q1-rulings-220-221--superseded-in-part-2026-11-25), [Research days](#2026-11-18--research-days-are-posted-and-credited-once-passed-m-q2-ruling-222--superseded-in-part-2026-11-18-2026-11-29) and [Research Finish](#2026-11-18--research-finish-writes-the-result-m-q3-ruling-223--superseded-in-part-2026-11-18).
+- **K.1 and K.5** (research as a pay-and-throw prompt with no clock, and an outcome that is only a card) are **superseded by 220 and 223** the same day, on two pieces of new evidence: the owner's 2026-09-25 ruling that research projects live at locations with the proper facilities linked to characters (archived, in force), missed when K.1 was written, and RR ch. 8's daily research rate. **220 to 223** are [Research projects at a location](#2026-11-18--research-projects-at-a-location-and-the-facility-m-q1-rulings-220-221--superseded-in-part-2026-11-25-and-2026-12-24), [Research days](#2026-11-18--research-days-are-posted-and-credited-once-passed-m-q2-ruling-222--superseded-in-part-2026-11-18-2026-11-29) and [Research Finish](#2026-11-18--research-finish-writes-the-result-m-q3-ruling-223--superseded-in-part-2026-11-18).
 - **224. A ritual is a research project** (it revises 215 and qualifies 205): the cast window does not perform a ritual but opens its project at the caster's linked location, and its success either resolves the cast or stores it as a charge. **225. Only miscellaneous components are barred from a ritual** (it corrects 209); monster parts are valued by the XP of the monsters they came from, power from the ledger is accepted, and parts of another effect take the pro-rated penalty. As built: [M-r1 and M-r2a](#2026-11-19--m-r1-and-m-r2a-as-built-power-in-gp-the-ritual-project-board-18).
 - **226. A character victim is valued by XP** (it corrects 211, since the page values a sapient victim as other creatures), as the XP award for its level from an imported table, which the Judge may edit. No such table is imported yet, so the Judge's value box is the only way such a victim yields.
 - **230. A long cast's card names its casting time in the level note with a provenance tooltip, and a tradition step carries a Judge-only Revert that works once** (the owner on board 13: "Approve as drawn"). The Revert half is superseded by [the ownership ruling](#2026-11-25--a-summons-dismiss-and-restore-and-a-cast-cards-undo-and-revert-follow-ownership-a-procedures-context-carries-no-role-t-0792-b1-t-0842--superseded-in-part-2026-11-26).
@@ -2319,7 +2319,7 @@ The owner chose that By This Axe's requests join this line: "(b) spell effects a
 - **The owner on the later boards and the components bucket:** approving boards 6 to 8, "The multi-check isn't a match for current group rolls. But otherwise close enough, start building it.", so a party save posts as the current group roll card and board 6's drawn table was not built. "Wait, where are the implements on the invocations?" "And all of these need a bucket for material components to enhance (including sacrifices for evil characters)" … "The different magics have different ways of doing that, but the frameworks should be shared". "Not just invocations have components/sacrifices. In fact they wouldn't usually. It's based on the caster type. Do a RAW check on spell components". "I thought monster parts often help cast spells stronger, check there too." "In any case, follow RAW, and prompt for each per their kind." On scope, relayed by the orchestrator: "Scope is all three, part of the next minor." The RAW check is what rulings 209 onward answer.
 - **K.2 to K.4** stand as defaults: a victim gets the dead status at resolution; a lawful or neutral animal sacrifice is a Judge's warning with no setting; a creature's value falls back to its XP (with no ordinary animal, summoned creature or young one).
 
-## 2026-11-26 — The scoping doc closes: what only it recorded
+## 2026-11-26 — The scoping doc closes: what only it recorded — SUPERSEDED IN PART 2026-12-24
 
 The scoping that the owner approved as the program's scope on 2026-09-24, and whose order and open questions were ruled on 2026-09-25 ([archive](DECISIONS-through-v11.14.5.md#the-order-and-the-scopings-eleven-questions-ruled-2026-09-25)), is deleted: [ROADMAP.md](ROADMAP.md) carries the design of what is not built. What it recorded that no other entry does:
 
@@ -2728,3 +2728,140 @@ The brief: track the repertoire of studious and prayerful casters on the Magic t
 **Rejected.** Core's `memorized` and `cast`: both are daily counters zeroed by Reset slots and a rest, so neither can hold membership. A flag defaulting to outside, which would refuse every spell a character carries until marked. Refusing a toggle past the cap, which would stop a Judge entering a character whose spell book is already over.
 
 **Cost.** The figure counts spells by the level they stand at under the list; a spell under two choosing lists counts under both. The spell book itself stays core's spell items (equipment ROADMAP, "Spell book contents as documents").
+
+## 2026-12-23 — A spell signature is written, recognised and sensed (T-1281)
+
+The owner was shown a board with three extents and chose "C. Also sense it afterwards": the look, the throw that recognises it, and Sensing Power's list. The rest is the build's.
+
+**Decided.**
+
+- `flags.acks-extras.signature` holds `{look, order}` on a caster and `{look}` on a spell. A spell's look stands in place of the caster's; the order is the caster's alone. A cast copies them onto its card, so a later edit does not rewrite a cast already made.
+- Collegiate Wizardry recognises an arcane signature and Theology a divine one (RR pp. 108, 119); a cast of no single kind takes either. The throw is the ability's own as `resolveCheck` reads it. With none imported a click says so, and the board takes a typed target.
+- Sensing Power reads arcane casts only (RR p. 183). Its hours are read off the page as the ability's `signatureHours` modifier, so they stand on its Effects tab, and a figure typed on the board is kept on the ability.
+- A scene keeps its last hundred casts that are not divine, written by the active GM's client. The hours are applied when they are read, so changing them needs no rewrite.
+- The cast window's card shows the look; a cast it does not take gets a card of its own from the cast seam's new listener (`setSpentListener`).
+
+**Rejected.** Reading the casts back from chat, which a cleared log empties and which would show a Player nothing of a hidden cast.
+
+**Cost.** A cast made with no GM connected is not recorded. The look a scrying or a revealed ritual gives away (RR p. 183), and the mark a research mishap leaves on a signature, are left to the Judge.
+
+## 2026-12-23 — The level 2 spells take their rows, and a record carries standing figures and defenses
+
+The owner asked for the next level of the rollout ("a phased rollout, let's start with level 1 spells"). What follows is the build's.
+
+**Decided.**
+
+- A plain bonus is a record part read at the roll, as a scoped one is, and is never written on the actor. So it reaches a monster, ends with the record, and does not add to another spell's. This stands in place of the roadmap's `standingModifiers` route.
+- A resistance, immunity or susceptibility row is a record part `lib/defenses.mjs` reads as one more source. What resistance is worth is still the actor's imported figure.
+- A damage or heal row may add a figure that grows with level, to a most (`rollBonus`, `rollBonusMax`), set in the row editor.
+- A curse and a change of form write a record on whoever the save did not spare. The record names the state; its consequences are the Judge's.
+
+**Rejected.** Writing active-effect changes for standing figures, which add across spells and miss monsters.
+
+**Cost.** A record's armour class is not in the figure the sheet prints.
+
+## 2026-12-23 — A click casts, a right click opens the cast window
+
+The owner's click rule (`docs/DECISIONS.md`, 2026-12-23) reaches casting. What
+follows is the session's, not the owner's. The cast window is the override board,
+so casting has no second one. A click asks for the parts in `castNeeds`
+(`scripts/magic/cast-click.mjs`) alone; a refusal no choice would lift is told
+without a window. Saved changes keep the caster level as a difference, and never
+targets, splits or a tradition's own fields. A typed amount is final: no save or
+defense is taken from it again, any owner of the caster may type it, and the card
+shows what it replaced.
+
+## 2026-12-24 — Sharing a facility divides the bonus, never the minimum
+
+Supersedes in part "2026-11-18 — Research projects at a location, and the facility (M-q1, rulings 220, 221)", its sharers point: "The block and the bonus read the same share". The new evidence is the page: RR 391 and 393 set the minimum against the value of the library or workshop, and divide the value among researchers only where they state the bonus. That a project counts as a sharer stands.
+
+**Decided.** The minimum reads the facility's whole value. A sample's bonus joins the throw where an item project is marked as having one, and Finish refuses while its size is not read. A learned spell adds the library's printed share of the gold spent to the location's library, in the write that closes the project.
+
+**Cost.** A project refused before under a shared facility may now start; nothing stored is changed.
+
+## 2026-12-24 — Research makes creatures, and a project may be an experiment
+
+The owner: "Build out the infrastructure for the missing procedures and then make them work too". What follows is the session's (RR pp. 110, 394-397, 408-420).
+
+**Decided.**
+
+- The design of a construct, its manufacture, a crossbreed and a necromancy are four more kinds of the same project at a location, and an experiment is a method laid on a project of any kind. No new document and no new window.
+- A creature's figures work the project's costs. A cost a hand typed stays.
+- A limit of the page the project is past, a missing design or a level too low for the method is a warning on the project, never a refusal.
+- A success makes a monster actor: a copy of the monster dropped on the project, else a blank one with the figures typed. A breakthrough's words, and a mishap's, are told on the card and applied by hand; the card throws on the tables a mishap sends its researcher to.
+- An assistant's mishap is the one the method's imported row names for them.
+
+**Rejected.** Applying mutations and unexpected abilities to an actor, which are sentences a Judge reads.
+
+## 2026-12-24 — The level 3 spells take their rows, and a dispelling throws
+
+The owner: "Work through the rest of the magic automation in level order". What follows is the session's (RR p. 216).
+
+**Decided.** A dispelling row throws against each spell this module's records show on the target, and ends those it hits; the
+row's `target` narrows it to curses or to one spell drawn at random. A record keeps its caster's level for that throw. Which
+spells ended can be changed on the card. A capability, a movement and a sense are recipient records. A record may end when its
+bearer casts or fails a save, beside damage and an attack.
+
+**Cost.** A spell cast before this change carries no caster level, so its throw is the Judge's.
+
+## 2026-12-24 — A mishap's button throws the dice its sentence names
+
+Chosen in the building, not by the owner. The dice are read at extraction beside each mishap's sentence, one column for each degree and table, and shown in the imported table, where a hand may change them. A card offers a table only where the mishap sends to it. **Rejected.** One die over the whole table, which let a minor mishap end in the worst rows (RR 412-419). **Cost.** Until the book is imported again both buttons stand, on the die that covers the table.
+
+## 2026-12-24 — A magic item's power is cast as a spell
+
+What follows is the session's (JJ pp. 142-173, TT pp. 55-58). **Decided.** A power points at a library spell and the cast engine casts it, so an item
+runs the rows its spell has. It leaves the records a cast leaves, on the wearer with no end while the item is worn.
+Charges stay core's and a dose is the quantity. A use the rules refuse stops a Player and warns a Judge.
+**Rejected.** Copying a spell's rows onto the item. **Cost.** An item whose spell has no rows yet is spent, and its effect is by hand.
+
+## 2026-12-24 — A magic type is a document the class builder reads itself
+
+The session's (JJ 365-385).
+
+- The class builder reads the magic type documents of the library when it derives, as it reads races, and lays them over its imported rows by key. They are not published to a table of their own: that would be a second copy to keep in step. This replaces the 2026-11-26 bullet on `acks.magicTypes`; its reason, that a layer replaces a table whole, still keeps them out of `acks.classBuilder`.
+- A blank box is worked from the charts and a typed one stands. A bound gone past is a warning.
+
+## 2026-12-24 — An item is priced by its effects in a window of its own
+
+The coordinator's brief: work the Treasure Tome's procedure fully into the module. What follows is the session's (RR 391-392; TT 18, 287-297).
+
+**Decided.**
+
+- An item project's **Design** opens its effects, bonus, drawbacks, charges, recharge, chance to break, set and curse. The design is a field of the project, and only the press that says so writes the project's costs and level.
+- Where the Tome is imported its figures stand over the Rulebook's; with the Rulebook alone the rarity and the formula stay blank.
+- A typed base cost or level stands over the one worked out, and the rarity and the formula follow it. That is how an item that keeps part of a spent power is priced.
+- A project's level is a whole number, so a part level is rounded up.
+- A limit the page states is a warning. An at-will or permanent effect is only reminded that it takes some spells, since a typed effect names no spell.
+- The item a success makes is marked as made and known by its seller, with the base cost as its price (JJ 131), and takes the design's charges and curse, and its effects and limits as text. Its apparent value stays blank, since no page works it out. Applying them in use belongs to the magic item effects.
+
+## 2026-12-24 — A trinket is a magic item's power, and storing is a choice of the invocation's own cast
+
+What follows is the session's (BTA pp. 122-126). **Decided.** An invoker stores an invocation from the cast window: the same
+throw, with the storing part on it, makes an item whose power names the invocation, its level and its maker. Recharging takes
+the storing part too, and corruption comes when the invocation is stored. Only the maker uses a trinket, at their own level.
+Purify empties or destroys the maker's trinkets. A carried item's row on the invocation throw is a talisman: the best one counts.
+A trinket whose maker is hit out of a declared use is destroyed. **Rejected.** A trinket record beside the item powers.
+
+## 2026-12-25 — A custom spell's chosen rows write its effects
+
+The owner: "pivot to designing the spell pieces from the custom spell designer of the JJ and then build every spell effect
+from those", and "Go for all types". What follows is the session's (JJ 339-343). **Decided.** A chart's row names a piece, and the
+import keeps the numbers its words print; both are copied onto the build's row and edited there. A press writes the pieces as the
+spell's ordinary effect rows and shape. A row edited by hand since stands, and a spell with other rows asks first. Repeated damage
+picks a new target each round. What the cast cannot carry is told on the card, never applied to every target.
+**Rejected.** Reading the pieces at the cast: a second kind of effect beside the rows, with no row to edit.
+**Cost.** A change to the build reaches the spell only at the next press.
+
+**Death, the same day.** The owner: "Tables for tools (across the whole module) should follow the socket/inventory design
+pattern, not drop downs. Socketed tables can then provide a drop down of options." Each part's chart sits in a socket and its rows
+stay a list. Putting another in it writes the table the whole world reads there, since the sheet reads its charts at all times and
+not for one press. A row outside its page's limits (JJ 344) is named and never refused.
+
+**Detection, the same day.** What follows is the session's (JJ 339, 346-347). A detecting row keeps the spell's time and tells its words; what
+is found is the Judge's to say, as with the library's own detecting spells, so nothing is targeted and a save is told. "Discern/locate"
+is a choice of two. A time to cast is written on the spell. Words that hold one of several effects name it.
+
+**Enchantment, the same day.** What follows is the session's (JJ 348-349). A state no condition names (forgetting, stupor) is a record that
+a dispelling ends, never a curse. The save is the one the library's own spells ask for the condition (RR 199-248). A later save is told,
+for its interval turns on the creature. Without its row for the undead a build is held to the living. A penalty to the save is the spell's own modifier, off until the caster turns it on.

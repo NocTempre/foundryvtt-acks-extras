@@ -9,20 +9,12 @@
  * Usage: node tools/test-cast-invocation.mjs
  */
 import assert from "node:assert/strict";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
+import { sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key } };
-globalThis.Roll = class {
-  constructor(formula) {
-    this.formula = formula;
-  }
-
-  async evaluate() {
-    this.total = 7;
-    this.result = "7";
-    return this;
-  }
-};
+globalThis.Roll = sevens();
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 globalThis.ui = { notifications: { warn() {}, info() {} } };
 const docs = {};
@@ -40,18 +32,6 @@ const { castCardView } = await import("../scripts/magic/cast-card.mjs");
 const { makeSelfReach } = await import("../scripts/magic/cast-reach.mjs");
 const { makeRepertoireSource } = await import("../scripts/magic/repertoire.mjs");
 const { registerSpellSource, registerSpellReach, castableSpells } = await import("../scripts/lib/spell-sources.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const NO_TWIN = { byCookbookId: () => null, fromUuidSync: () => null };
 const flat = (v) => ({ kind: "flat", flat: v });

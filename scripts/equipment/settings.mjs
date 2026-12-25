@@ -47,7 +47,7 @@ export function registerSettings({ refreshLoadout } = {}) {
     name: L("proficiencyEnforcement.name"),
     hint: L("proficiencyEnforcement.hint"),
     scope: "world",
-    config: true,
+    config: false,
     type: String,
     choices: {
       auto: L("proficiencyEnforcement.auto"),
@@ -63,7 +63,7 @@ export function registerSettings({ refreshLoadout } = {}) {
     name: L("rollAutomation.name"),
     hint: L("rollAutomation.hint"),
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -72,7 +72,7 @@ export function registerSettings({ refreshLoadout } = {}) {
     name: L("ammoTracking.name"),
     hint: L("ammoTracking.hint"),
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -97,7 +97,7 @@ export function registerSettings({ refreshLoadout } = {}) {
       name: L(`${key}.name`),
       hint: L(`${key}.hint`),
       scope: "world",
-      config: true,
+      config: false,
       type: Boolean,
       default: def,
       ...(loadout && refreshLoadout ? { onChange: () => resyncLoadouts(refreshLoadout) } : {}),
@@ -111,9 +111,13 @@ export function registerSettings({ refreshLoadout } = {}) {
   // Enclosing helm (RR ch. 4): applied by overlays/enclosing-helm.mjs through
   // the loadout effect; its Mortal Wounds modifier is core's.
   overlay(SETTINGS.OVERLAY_ENCLOSING_HELM, false, { loadout: true });
-  // Mounted combat (RR p. 308): overlays/mounted.mjs, riding the lib's mounted
-  // state.
-  overlay(SETTINGS.OVERLAY_MOUNTED);
+  // Mounted combat (RR p. 308): mounted-seat.mjs and mounted-attack.mjs, riding
+  // the lib's mounted state. It says nothing of a character on no mount.
+  overlay(SETTINGS.OVERLAY_MOUNTED, true);
+  // Attacks and armor penetration of large monsters (JJ 391): large-attacker.mjs.
+  overlay(SETTINGS.LARGE_ATTACKERS);
+  // Everyone fights as part of a unit (RR 302): cleave.mjs.
+  overlay(SETTINGS.UNIT_CLEAVES);
 }
 
 /** Convenience getter. */

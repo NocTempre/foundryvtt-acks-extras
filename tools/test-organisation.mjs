@@ -15,16 +15,11 @@
  * names the one library name it equals or differs from by an English inflection.
  * Run: node tools/test-organisation.mjs
  */
-import assert from "node:assert/strict";
 import { ORGANISATION_DOC, ORGANISATION_TABLES, bandCell, importedOrganisation, gradeCell, matchProficiency } from "../scripts/monsters/organisation.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass } from "./suite.mjs";
 
 const world = (tables, cites = { beastmanVillage: "XX p. 1", beastmanLeaders: "XX p. 1", beastmanSpecialTroops: "XX p. 2", beastmanTraits: "XX p. 3" }) =>
   registerTable({ id: ORGANISATION_DOC, cites, tables }, { priority: PRIORITY.WORLD });
@@ -81,10 +76,7 @@ check("a leader cell with no hit points is null", got.leaders.rows[0].cells.cyth
 check("the cell readers answer null for a non-cell", bandCell(null) === null && bandCell("qq") === null && gradeCell(undefined) === null && gradeCell({ ac: 3, hd: "1", hp: "4" }) === null);
 
 /* --- a Judge's override -------------------------------------------------------- */
-registerTable(
-  { id: ORGANISATION_DOC, tables: { beastmanSpecialTroops: { alpha: { label: "Alpha", alba: { min: 71, max: 74 }, brex: { min: 75, max: 76 } } } } },
-  { priority: PRIORITY.OVERRIDE },
-);
+judgeEdit({ id: ORGANISATION_DOC, tables: { beastmanSpecialTroops: { alpha: { label: "Alpha", alba: { min: 71, max: 74 }, brex: { min: 75, max: 76 } } } } });
 got = importedOrganisation();
 check("the override replaces its table, and carries no page", got.troops.rows.map((r) => r.key).join() === "alpha" && got.troops.rows[0].cells.brex.max === 76 && got.troops.cite === null);
 check("the tables the override leaves alone stand, with their pages", got.village.rows.length === 2 && got.village.cite === "XX p. 1" && got.traits.cite === "XX p. 3" && got.leaders.rows.length === 1);
@@ -117,7 +109,7 @@ check("a signed figure and a ratio keep their sign and order", got.traitRules.ro
 check("each paragraph table cites the page its own import recorded", got.troopRules.cite === "XX p. 4" && got.traitRules.cite === "XX p. 5" && got.equipment.cite === "XX p. 4-6");
 check("the organisation figures are one flat map across the page blocks, citing every page", JSON.stringify(got.organisation.figures) === '{"archerShare":44,"archerRound":"down","commonWarrior":12,"battleCite":"RR p.1"}' && got.organisation.cite === "XX p. 7; XX p. 8");
 check("the four grids stand empty beside them", got.village.rows.length === 0 && got.troops.rows.length === 0);
-registerTable({ id: ORGANISATION_DOC, tables: { beastmanOrganisation: { archerShare: 50, wageExtra: 2 }, beastmanEquipment: { alpha: { label: "Alpha", radius: 9 } } } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: ORGANISATION_DOC, tables: { beastmanOrganisation: { archerShare: 50, wageExtra: 2 }, beastmanEquipment: { alpha: { label: "Alpha", radius: 9 } } } });
 got = importedOrganisation();
 check("an override stored flat reads alike, replaces its table and carries no page", JSON.stringify(got.organisation.figures) === '{"archerShare":50,"wageExtra":2}' && got.organisation.cite === null);
 check("an overridden equipment table replaces the import's and carries no page; the other paragraph tables stand",

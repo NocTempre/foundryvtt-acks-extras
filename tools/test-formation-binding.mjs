@@ -14,7 +14,6 @@
  * a partial read assembling only what it read, and a reader with nothing
  * imported saying so rather than guessing.
  */
-import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
 import { extractTable } from "../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
@@ -38,18 +37,11 @@ import { WATER, drowning, rescueStone, swimSpeed, swimmingThrow, waterPenaltySte
 import { PACE_SPEEDS } from "../scripts/formation/climb-pace.mjs";
 import { navigationCompetence } from "../scripts/formation/travel.mjs";
 import { TRAVEL_DOC } from "../scripts/vehicles/vehicle-speed.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 const applyFormationImport = () => applyAssembled(FORMATION_DOC_ID, assembleFormationTables, PRODUCES);
 
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
 /* --- the binding and the engine agree on names ---------------------------- */
@@ -528,7 +520,7 @@ eq("nothing assembles from an absent passage", [assembleSqueezing(), assembleSqu
 eq("with nothing registered every squeezing figure reads null", SQUEEZE_KEYS.map((k) => formationValue(k)), [null, null, null, null, null]);
 registerTable({ id: FORMATION_DOC_ID, tables: assembleSqueezing(squeezeRaw) }, { priority: PRIORITY.WORLD });
 eq("an imported figure reads through", SQUEEZE_KEYS.map((k) => formationValue(k)), [2, 4, 12, 3, 5]);
-registerTable({ id: FORMATION_DOC_ID, tables: { escapeFeet: 14 } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: FORMATION_DOC_ID, tables: { escapeFeet: 14 } });
 eq("a Judge's override wins its own figure and leaves the others", SQUEEZE_KEYS.map((k) => formationValue(k)), [2, 4, 14, 3, 5]);
 unregisterTable(FORMATION_DOC_ID);
 registerTable({ id: FORMATION_DOC_ID, tables: { restProse: raw.restProse } }, { priority: PRIORITY.WORLD });
@@ -578,7 +570,7 @@ eq("nothing assembles from an absent passage", [assemblePacePenalties(), assembl
 eq("with nothing registered every pair reads null", PACE_KEYS.map((k) => formationValue(k)), [null, null, null]);
 registerTable({ id: FORMATION_DOC_ID, tables: assemblePacePenalties(paceRaw) }, { priority: PRIORITY.WORLD });
 eq("an imported pair reads through", PACE_KEYS.map((k) => formationValue(k)), [[3, 8], [4, 9], [6, 12]]);
-registerTable({ id: FORMATION_DOC_ID, tables: { crawlPacePenalties: [7, 13] } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: FORMATION_DOC_ID, tables: { crawlPacePenalties: [7, 13] } });
 eq("a Judge's override wins its own pair and leaves the others", PACE_KEYS.map((k) => formationValue(k)), [[3, 8], [7, 13], [6, 12]]);
 unregisterTable(FORMATION_DOC_ID);
 
@@ -672,7 +664,7 @@ eq("welded seams do not read, and decide nothing", parsePaceRates(" -3 at 1/4run
 eq("with nothing registered every rate key reads null", RATE_KEYS.map((k) => formationValue(k)), [null, null, null]);
 registerTable({ id: FORMATION_DOC_ID, tables: assemblePaceRates(rateRaw) }, { priority: PRIORITY.WORLD });
 eq("an imported rate reads through", formationValue("crawlPaceRates").fastest, { share: 0.7, speed: "run" });
-registerTable({ id: FORMATION_DOC_ID, tables: { crawlPaceRates: { normal: { share: 0.5, speed: "combat" } } } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: FORMATION_DOC_ID, tables: { crawlPaceRates: { normal: { share: 0.5, speed: "combat" } } } });
 eq("a Judge's override wins its own key and leaves the others", RATE_KEYS.map((k) => formationValue(k)?.normal), [{ share: 1, speed: "exploration" }, { share: 0.5, speed: "combat" }, { share: 1, speed: "exploration" }]);
 unregisterTable(FORMATION_DOC_ID);
 
@@ -881,7 +873,7 @@ eq("assembleDoors is what the binding calls, beside the bash figures",
 eq("the doors table is produced from the grid, which cites its own page",
   [PRODUCES[FORMATION_DOC_ID].doors, extractions.doorGrid.printedPage], ["doorGrid", 266]);
 eq("the formation document cites the grid's page beside the others",
-  /(?:^|[,;]\s*)RR 266(?:$|[,;])/.test(TABLE_EXTRACTIONS.formation.source.pages), true);
+  /(?:^|[,;]\s*)RR (?:\d+, )*266(?:$|[,;])/.test(TABLE_EXTRACTIONS.formation.source.pages), true);
 eq("a batter is a count of turns or rounds with a tool, and nothing else is one",
   [" broken in five turns with an adze", " in 3 rounds with the ram", " in 2 turns with any cart", " in 3 turns", " in 0 turns with an adze", " in 2 hours with an adze",
     " nothing doing", "", undefined].map(parseDoorBatter),
@@ -895,7 +887,7 @@ eq("nothing assembles from an absent grid", [assembleDoors(), assembleDoors({}),
 eq("with nothing registered the doors and the bash figures read null", [formationValue("doors"), ...BASH_KEYS.map((k) => formationValue(k))], new Array(10).fill(null));
 registerTable({ id: FORMATION_DOC_ID, tables: assembleFormationTables({ ...doorRaw, bashProse: bashRaw }) }, { priority: PRIORITY.WORLD });
 eq("imported, a figure reads through", [formationValue("doorSpikeMax"), formationValue("doors").length], [5, 5]);
-registerTable({ id: FORMATION_DOC_ID, tables: { doorSpikeMax: 8 } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: FORMATION_DOC_ID, tables: { doorSpikeMax: 8 } });
 eq("a Judge's override wins its own figure and leaves the others", [formationValue("doorSpikeMax"), formationValue("bashPairBonus")], [8, 3]);
 unregisterTable(FORMATION_DOC_ID);
 

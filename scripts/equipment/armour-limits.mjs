@@ -5,8 +5,8 @@
  * The limit is a `limitation` row on the ability itself, `gate.kind`
  * `armourCeiling`. A row the importer wrote carries no figure: it names no
  * rung and no shield rule, and resolves both at read time from the imported
- * `thiefLimits` table (`resolveArmourGate`), so a Judge's edit of that table in
- * the Ruledata Browser reaches every ability at once and reverts the same way.
+ * `thiefLimits` table (`resolveArmourGate`), so a Judge's edit of that table
+ * reaches every ability at once.
  * A row a Judge writes on an ability of their own carries its own `armourMax`
  * and `noShield`, which win over the table. Which skills the table restricts
  * is the importer's to stamp (`importer/thief-limit-binding.mjs`); this file
@@ -175,7 +175,9 @@ export function limitsSkill(name, limits) {
  * @returns {object[]}
  */
 export function withImportedLimit(effects, restricted) {
-  const kept = (effects ?? []).filter((e) => !(isArmourLimitRow(e) && !statesOwnFigures(e.gate)));
+  const rows = effects ?? [];
+  const kept = rows.filter((e) => !(isArmourLimitRow(e) && !statesOwnFigures(e.gate)));
+  if (restricted && rows.length === kept.length + 1) return rows;
   return restricted ? [...kept, importedLimitRow()] : kept;
 }
 

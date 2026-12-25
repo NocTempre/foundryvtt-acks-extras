@@ -33,7 +33,7 @@
     <div class="acks-extras-frame__group{{#if g.hidden}} is-hidden{{/if}}">
       <div class="acks-extras-frame__rule">
         <span class="acks-extras-frame__rule-title">{{g.label}}</span>
-        <span class="acks-extras-frame__rule-note acks-nums">{{g.n}}{{#if g.openSlots}} · {{localize "ACKS-CHARACTER.abilities.openSlots" n=g.openSlots}}{{/if}}</span>
+        <span class="acks-extras-frame__rule-note acks-nums">{{g.n}}{{#if g.openSlots}} · <span data-tooltip="ACKS-CHARACTER.tip.openSlots">{{g.openSlots}}</span>{{/if}}</span>
       </div>
       {{#each g.rows as |row|}}
       <div class="acks-extras-frame__row is-ability draggable" data-item-id="{{row.id}}">
@@ -44,7 +44,18 @@
         </span>
         {{#if row.profile}}<span class="acks-tag acks-tag--ghost">{{localize "ACKS-CHARACTER.abilities.training"}}</span>{{/if}}
         {{#if row.erodes}}<span class="acks-tag acks-tag--ghost" data-tooltip="{{localize 'ACKS-CLASSES.zero.erodesHint'}}">{{localize "ACKS-CLASSES.zero.erodes"}}</span>{{/if}}
-        <span class="acks-extras-frame__ctls">
+        <span class="acks-extras-ctls">
+          {{#each row.uses as |use|}}
+          <span class="acks-extras-frame__grp">
+            <span class="acks-extras-frame__chip{{#if use.out}} is-warn{{/if}}" data-tooltip-text="{{use.tip}}">{{use.text}}</span>
+            {{#if row.editable}}<button type="button" class="acks-extras-ctl" data-action="abilityUse" data-use="{{use.key}}" aria-label="{{use.press}}" data-tooltip-text="{{use.press}}"><i class="fa-solid fa-hand-sparkles" inert></i></button>{{/if}}
+          </span>
+          {{/each}}
+          {{#if row.senses}}
+          <span class="acks-extras-frame__grp">
+            <button type="button" class="acks-extras-frame__mini" data-action="senseSignatures" aria-label="{{localize 'ACKS-MAGIC.signature.senseTip'}}" data-tooltip=""><i class="fa-solid fa-eye" inert></i></button>
+          </span>
+          {{/if}}
           {{#if row.throws.length}}
           <span class="acks-extras-frame__grp">
             {{#each row.throws}}<button type="button" class="acks-extras-frame__mini" data-action="roll" data-roll="{{id}}" aria-label="{{#if label}}{{label}}{{else}}{{localize 'ACKS-LIB.frame.roll'}}{{/if}}"{{#if tip}} data-tooltip-text="{{#if label}}{{label}} · {{/if}}{{value}} · {{tip}}"{{else}} data-tooltip="{{#if label}}{{label}} · {{/if}}{{value}}"{{/if}}><i class="fa-solid fa-dice-d20" inert></i></button>{{/each}}
@@ -52,10 +63,11 @@
           {{/if}}
           {{#if row.editable}}
           <span class="acks-extras-frame__grp">
-            <button type="button" class="acks-extras-frame__ctl{{#if row.favorite}} is-on{{/if}}" data-action="itemFavorite" data-tooltip="{{localize (ifThen row.favorite 'ACKS.items.RemoveFromFavorites' 'ACKS.items.AddToFavorites')}}"><i class="{{#if row.favorite}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
-            <button type="button" class="acks-extras-frame__ctl" data-action="itemShow" data-tooltip="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-eye" inert></i></button>
-            <button type="button" class="acks-extras-frame__ctl" data-action="itemEdit" data-tooltip="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
-            <button type="button" class="acks-extras-frame__ctl" data-action="itemDelete" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+            <button type="button" class="acks-extras-ctl{{#if row.favorite}} is-on{{/if}}" data-action="itemFavorite" data-tooltip="{{localize (ifThen row.favorite 'ACKS.items.RemoveFromFavorites' 'ACKS.items.AddToFavorites')}}" aria-label="{{localize (ifThen row.favorite 'ACKS.items.RemoveFromFavorites' 'ACKS.items.AddToFavorites')}}"><i class="{{#if row.favorite}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
+            {{#if row.erodes}}<button type="button" class="acks-extras-ctl" data-action="erodesClear" aria-label="{{localize 'ACKS-CLASSES.zero.erodesClear'}}" data-tooltip="{{localize 'ACKS-CLASSES.zero.erodesClear'}}"><i class="fa-solid fa-eraser" inert></i></button>{{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="itemShow" data-tooltip="{{localize 'ACKS.Show'}}" aria-label="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-eye" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="itemEdit" data-tooltip="{{localize 'ACKS.Edit'}}" aria-label="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen" inert></i></button>
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="itemDelete" data-tooltip="{{localize 'ACKS.Delete'}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
           </span>
           {{/if}}
         </span>
@@ -66,7 +78,7 @@
         <span class="acks-extras-frame__gear-img is-dashed"><i class="fa-solid fa-plus" inert></i></span>
         <span class="acks-extras-frame__row-text">
           <span class="acks-extras-frame__row-name">{{localize "ACKS-CHARACTER.abilities.chooseLanguage"}}</span>
-          <span class="acks-extras-frame__row-line">{{localize "ACKS-CHARACTER.abilities.slotsFree" n=carrier.free}}</span>
+          <span class="acks-extras-frame__row-line" data-tooltip="ACKS-CHARACTER.tip.slotsFree">{{carrier.freeText}}</span>
         </span>
         {{#if @root.editable}}<button type="button" class="acks-extras-frame__chip is-gold" data-action="pickLanguage">{{localize "ACKS-CHARACTER.class.pending"}}</button>{{else}}<span class="acks-extras-frame__chip is-gold">{{localize "ACKS-CHARACTER.class.pending"}}</span>{{/if}}
       </div>

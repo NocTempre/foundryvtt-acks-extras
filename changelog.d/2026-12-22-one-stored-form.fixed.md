@@ -1,0 +1,2 @@
+- A monster's other senses are read from its page again, each with its range (Actors sidebar tab → open a monster → Classification tab).
+- Saving an ability no longer drops the weapon change it makes free, and the step and whether it costs no action can be set by hand (Items sidebar tab → open an ability → Mechanics tab → the pencil beside a row, with Free Weapon Change as its target).

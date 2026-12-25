@@ -8,7 +8,8 @@
  * the import read out of the page's text (a row's `terms`, by column; the
  * engine reads no cell text); a chance is a percentile throw; a count is
  * rolled, then each unit is thrown on a band list; a lot of coin, or one gem
- * or piece of jewelry, may be swapped for a special treasure.
+ * or piece of jewelry, may be swapped for a special treasure, whose number and
+ * worth are rolled in their turn.
  *
  * Nothing is guessed. A clause with no count, a cell with no terms, a noun no
  * kind names, a band list that does not tile the die it is rolled on, a die
@@ -32,7 +33,10 @@
  * - **Tables**: `{type: {rows, cite}, values: {<key>: band table},
  *   special?: {<kind key>: band table}}`; a band table is `{bands, die, cite,
  *   per?, keep?}` with bands `{min|lo, max|hi, ...}`. `per` is a coin list's
- *   lot size, `keep` the result texts that leave a lot as it was.
+ *   lot size, `keep` the result texts that leave a lot as it was. A special
+ *   band's `terms` state its result: `{count, kind}` for more coin, gems or
+ *   jewelry, or `{count, noun, worth, coin?, weight6?, per?, perGp?, limp?}`
+ *   for goods, the amounts read by `throwAmount`.
  * - **Units**: `{coin}`, the multiplier the coin columns are counted in, a
  *   number or a map by coin key.
  */
@@ -45,6 +49,29 @@ const LABEL_KEYS = new Set(["category", "avgValue", "terms"]);
 /** Faces of the percentile die a cell's chance is thrown on. */
 const PERCENTILE = "1d100";
 
+/**
+ * @typedef {{code: string, where?: string, [detail: string]: unknown}} Problem a typed refusal the caller words
+ * @typedef {{error: Problem}} Failure
+ * @typedef {{total: number, sides: number | null, min: number, max: number, expr: string, error?: undefined}} Thrown
+ * @typedef {(expr: string | number) => {total: number | null, sides: number | null} | null} Roller
+ * @typedef {{key: string, names?: string[], pool: "coins" | "gems" | "jewelry" | "magic", column?: string | null, label?: string, tableRef?: string | null, typeList?: boolean, values?: string, die?: string}} Kind
+ * @typedef {import("../importer/transforms/hoard-cells.mjs").SpecialTerms} SpecialTerms
+ * @typedef {{min?: number, max?: number, lo?: number, hi?: number, __missing?: boolean, value?: string | number, valueGp?: number, type?: string, result?: string, text?: string, terms?: SpecialTerms}} Band
+ * @typedef {{bands: (Band | null)[], die?: string, cite?: string | null, per?: number, keep?: string[]}} BandTable
+ * @typedef {{chance: number | null, count: string | null, noun: string | null, column: string, nounFirst?: boolean, lists?: string[], each?: boolean}} Term
+ * @typedef {{chance?: number | null, count?: string | number | null, noun?: string | null, nounFirst?: boolean, lists?: string[], each?: boolean}} StatedTerm
+ * @typedef {Record<string, string | number | null | undefined> & {terms?: Record<string, (StatedTerm | null)[]>}} TypeRow
+ * @typedef {{type?: {rows?: Partial<Record<string, TypeRow>>, cite?: string | null}, values?: Partial<Record<string, BandTable>>, special?: Partial<Record<string, BandTable>>}} Tables
+ * @typedef {{pool: "coins", coin: {key: string, count: number}, label: string, cite: string | null}} CoinCard
+ * @typedef {{pool: "gems" | "jewelry", valueGp: number, label: string, cite: string | null}} ValuedCard
+ * @typedef {{pool: "magic", tableRef: string | null, typeList?: boolean, lists?: string[], label: string, cite: string | null}} MagicCard
+ * @typedef {{pool: "special", label: string, cite: string | null, count?: number, worth?: number, per?: number, perGp?: number, coin?: string, weight6?: number, limp?: boolean}} SpecialCard
+ * @typedef {CoinCard | ValuedCard | MagicCard | SpecialCard} Card
+ * @typedef {{where: string, hit?: boolean, made?: number, [fact: string]: unknown}} AuditRow
+ * @typedef {(failure: Failure, where: string) => void} Fail
+ */
+
+/** @type {(code: string, rest?: Record<string, unknown>) => Failure} */
 const err = (code, rest = {}) => ({ error: { code, ...rest } });
 
 /** A string folded for matching: case, accents, runs of space and edge punctuation. */
@@ -62,6 +89,8 @@ const DICE_RE = /^(\d*)d(\d+)([+-]\d+)?$/i;
  * A dice expression read into `{count, sides, mod, min, max}`: the range a
  * roll of it must fall in. A bare whole number is `{sides: null}` and is not
  * thrown. Null for anything else.
+ * @param {string | number | null | undefined} expr
+ * @returns {{count: number, sides: number | null, mod: number, min: number, max: number} | null}
  */
 export function parseDice(expr) {
   const s = String(expr ?? "").replaceAll(/\s+/g, "");
@@ -78,6 +107,8 @@ export function parseDice(expr) {
 /**
  * A roller from an rng (`() => [0, 1)`), thrown with the shared dice
  * routine; the production roller is any function of the same contract.
+ * @param {() => number} rng
+ * @returns {Roller}
  */
 export function rollerFrom(rng) {
   return (expr) => {
@@ -92,7 +123,9 @@ export function rollerFrom(rng) {
  * faces it reports are the faces asked for, and the total lies in the
  * expression's range. A bare whole number is returned unthrown.
  *
- * @returns {{total: number, sides: number|null, min: number, max: number, expr: string}|{error: object}}
+ * @param {Roller} roll
+ * @param {string | number} expr
+ * @returns {Thrown | Failure}
  */
 export function rollChecked(roll, expr) {
   const p = parseDice(expr);
@@ -111,10 +144,10 @@ export function rollChecked(roll, expr) {
  * gap), covering `range`, and with `exact` set ending where the range ends. A
  * list shared by several dice (each a sub-range of it) is not `exact`.
  *
- * @param {object[]} bands rows with `min|lo` and `max|hi`
+ * @param {(Band | null)[] | undefined} bands rows with `min|lo` and `max|hi`
  * @param {{min: number, max: number}} range what the die can throw
  * @param {{exact?: boolean}} [opts]
- * @returns {{bands: object[]}|{error: object}}
+ * @returns {{bands: {min: number, max: number, row: Band}[], error?: undefined} | Failure}
  */
 export function checkBands(bands, range, { exact = false } = {}) {
   if (!Array.isArray(bands) || !bands.length) return err("bands-empty");
@@ -142,9 +175,11 @@ export function checkBands(bands, range, { exact = false } = {}) {
  * Throw `die` and read the band it lands in. The die is the caller's: a table
  * with no die supplied is `die-unknown`, never derived from its top band.
  *
- * @param {{bands: object[], cite?: string}} table
- * @param {string} die dice expression the list is rolled on
- * @returns {{row: object, roll: object}|{error: object}}
+ * @param {BandTable | null | undefined} table
+ * @param {string | undefined} die dice expression the list is rolled on
+ * @param {Roller} roll
+ * @param {{exact?: boolean}} [opts]
+ * @returns {{row: Band, roll: Thrown, error?: undefined} | Failure}
  */
 export function rollOnBands(table, die, roll, { exact = false } = {}) {
   if (!die) return err("die-unknown");
@@ -162,6 +197,15 @@ export function rollOnBands(table, die, roll, { exact = false } = {}) {
 const EMPTY_RE = /^[-–—\s]*$/;
 
 /**
+ * The item lists a clause's noun names, where it names several: `{lists, each?}`, else nothing.
+ * @type {(one: StatedTerm) => {lists?: string[], each?: boolean}}
+ */
+const listsOf = (one) => {
+  const lists = (Array.isArray(one.lists) ? one.lists : []).filter(Boolean);
+  return lists.length > 0 ? { lists, ...(one.each === true ? { each: true } : {}) } : {};
+};
+
+/**
  * The clauses of one cell of a treasure-type row, from the row's stated
  * `terms[column]` (`{chance, count, noun, nounFirst?}` each; `chance` null
  * for a clause thrown for no chance, `noun` null where the column names it, a
@@ -172,20 +216,23 @@ const EMPTY_RE = /^[-–—\s]*$/;
  * refused as `count-blank`, never read as one. The cell-level `error` is
  * returned where the cell has no stated terms, or where no clause reads.
  *
- * @param {object} row a type row: its cell texts and `terms`
+ * @param {TypeRow | undefined} row a type row: its cell texts and `terms`
  * @param {string} column the cell's column key
- * @returns {{terms: object[], errors?: object[]}|{error: object}}
+ * @returns {{terms: Term[], errors?: Problem[], error?: undefined} | Failure}
  *   each term is `{chance, count, noun, column}`, plus `nounFirst: true` where
- *   the clause printed its noun before its count; each of `errors` is the
+ *   the clause printed its noun before its count, and `lists` (with `each`)
+ *   where its noun names several item lists; each of `errors` is the
  *   clause's error with its `column` and place in the cell (`clause`)
  */
 export function readTerms(row, column) {
   const stored = row?.terms?.[column];
   if (!Array.isArray(stored)) return EMPTY_RE.test(String(row?.[column] ?? "")) ? { terms: [] } : err("terms-missing", { column });
+  /** @type {Term[]} */
   const terms = [];
+  /** @type {Problem[]} */
   const errors = [];
   stored.forEach((one, clause) => {
-    const refuse = (code, rest = {}) => errors.push({ ...err(code, rest).error, column, clause });
+    const refuse = (/** @type {string} */ code, rest = {}) => errors.push({ ...err(code, rest).error, column, clause });
     if (!one || typeof one !== "object") return refuse("unreadable");
     const chance = one.chance ?? null;
     if (chance !== null && !(Number.isInteger(chance) && chance >= 0 && chance <= 100)) return refuse("bad-chance");
@@ -193,7 +240,7 @@ export function readTerms(row, column) {
     const count = one.count === undefined || one.count === null ? "" : String(one.count).trim();
     if (!count) return refuse("count-blank");
     const noun = typeof one.noun === "string" && one.noun.trim() ? one.noun.trim() : null;
-    terms.push({ chance, count, noun, ...(one.nounFirst === true ? { nounFirst: true } : {}), column });
+    terms.push({ chance, count, noun, ...(one.nounFirst === true ? { nounFirst: true } : {}), ...listsOf(one), column });
   });
   if (!terms.length && errors.length) return { error: errors[0] };
   return { terms, ...(errors.length ? { errors } : {}) };
@@ -205,7 +252,10 @@ export function readTerms(row, column) {
  * the one kind its column holds; a noun whose kind belongs to another column
  * is a disagreement, not a choice.
  *
- * @returns {{kind: object}|{error: object}}
+ * @param {string | null} noun
+ * @param {Kind[] | undefined} kinds
+ * @param {string | null} [column]
+ * @returns {{kind: Kind, error?: undefined} | Failure}
  */
 export function resolveNoun(noun, kinds, column = null) {
   const col = column == null ? null : fold(column);
@@ -222,10 +272,14 @@ export function resolveNoun(noun, kinds, column = null) {
   return { kind };
 }
 
-/** A band's value text (`1,000`) as a number, or null. */
+/**
+ * A band's value text (`1,000`) as a number, or null.
+ * @param {string | number | null | undefined} v
+ * @returns {number | null}
+ */
 function parseFigure(v) {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
-  const s = String(v ?? "").replaceAll(/\s+/g, "");
+  const s = (v ?? "").replaceAll(/\s+/gu, "");
   return /^\d{1,3}(,\d{3})+(\.\d+)?$|^\d+(\.\d+)?$/.test(s) ? Number(s.replaceAll(",", "")) : null;
 }
 
@@ -236,6 +290,8 @@ const THROWN_VALUE_RE = /^(\d*d\d+(?:[+-]\d+)?)(?:[×x*](\d{1,3}(?:,\d{3})+(?:\.
  * dice expression, alone or multiplied by a plain figure, the sign `×`, `x`, `X`
  * or `*` with spaces optional). Null for anything else. The dice and the
  * multiplier come from the cell; none is written here.
+ * @param {string | number | null | undefined} v
+ * @returns {{figure: number, expr?: undefined, times?: undefined} | {expr: string, times: number, figure?: undefined} | null}
  */
 function parseValueCell(v) {
   const figure = parseFigure(v);
@@ -246,18 +302,33 @@ function parseValueCell(v) {
   return { expr: m[1], times: m[2] == null ? 1 : Number(m[2].replaceAll(",", "")) };
 }
 
+/** @type {(units: number | Record<string, number> | undefined, key: string) => number | undefined} */
 const unitOf = (units, key) => (typeof units === "number" ? units : units?.[key]);
+/** @type {(kind: Kind) => string} */
 const labelOf = (k) => k.label ?? k.names?.[0] ?? k.key;
 
 /**
- * A special-treasure result as a count of a coin kind ("N <coin name>", a
- * trailing parenthesized note set aside), else null.
+ * An amount thrown: figures and dice joined by `×` and `+`, a die with its own
+ * bonus in brackets where it is multiplied (`(1d6+1) × 10`).
+ *
+ * @param {string} text
+ * @param {Roller} roll
+ * @returns {{total: number, error?: undefined} | Failure}
  */
-function coinResult(text, kinds) {
-  const m = /^(\d{1,3}(?:,\d{3})+|\d+)\s*(.+?)(?:\s*\([^)]*\))?$/.exec(String(text ?? "").trim());
-  if (!m) return null;
-  const hits = kinds.filter((k) => k.pool === "coins" && (k.names ?? []).some((n) => fold(n) === fold(m[2])));
-  return hits.length === 1 ? { kind: hits[0], count: Number(m[1].replaceAll(",", "")) } : null;
+export function throwAmount(text, roll) {
+  let total = 0;
+  for (const product of text.replaceAll(/\s+/gu, "").split(/\+(?![^()]*\))/u)) {
+    let made = 1;
+    for (const factor of product.split(/[×x*]/iu)) {
+      const bare = factor.replaceAll(/[()]/gu, "");
+      const figure = parseFigure(bare);
+      const r = figure === null ? rollChecked(roll, bare) : { total: figure };
+      if (r.error) return r;
+      made *= r.total;
+    }
+    total += made;
+  }
+  return { total };
 }
 
 /**
@@ -266,32 +337,41 @@ function coinResult(text, kinds) {
  * placeholder per unit, then (when `tables.special` is supplied and `special`
  * is not false) each lot of coin and each gem or piece of jewelry on its
  * special list. Cards are `{pool, coin|valueGp|tableRef, label, cite}`; a magic
- * card also carries `typeList: true` when its kind does.
+ * card also carries `typeList: true` when its kind does, and `lists` where its
+ * clause names several item lists: the ones to pick from, or, for a clause that
+ * deals its count from each, the one this card is of.
  *
  * @param {object} args
  * @param {string} args.type the row key of `tables.type.rows`
- * @param {object} args.tables see the file header
- * @param {object[]} args.kinds see the file header
- * @param {(expr: string) => {total: number, sides: number}} args.roll
- * @param {{coin?: number|object}} [args.units]
+ * @param {Tables | undefined} args.tables see the file header
+ * @param {Kind[]} args.kinds see the file header
+ * @param {Roller} args.roll
+ * @param {{coin?: number | Record<string, number>}} [args.units]
  * @param {boolean} [args.special] false turns special substitution off
- * @returns {{cards: object[], audit: object[], errors: object[]}} `audit` lists
+ * @returns {{cards: Card[], audit: AuditRow[], errors: Problem[]}} `audit` lists
  *   each throw with its die, range, result and the cite of its table
  */
 export function dealHoard({ type, tables, kinds, roll, units = {}, special = true }) {
+  /** @type {Card[]} */
   const cards = [];
+  /** @type {AuditRow[]} */
   const audit = [];
+  /** @type {Problem[]} */
   const errors = [];
+  /** @type {Fail} */
   const fail = (e, where) => errors.push({ ...e.error, where });
   const row = tables?.type?.rows?.[type];
   if (!row) return { cards, audit, errors: [{ code: "unknown-type", type }] };
   const typeCite = tables.type.cite ?? null;
+  /** @type {{card: Card, kind: Kind}[]} */
   const thrown = []; // cards with the kind each came from, for the special pass
 
+  /** @type {(expr: string | number, where: string, cite: string | null, extra?: Record<string, unknown>) => Thrown | Failure} */
   const throwOn = (expr, where, cite, extra = {}) => {
     const r = rollChecked(roll, expr);
     if (r.error) return r;
-    if (r.sides != null) audit.push({ where, expr, sides: r.sides, min: r.min, max: r.max, total: r.total, cite, ...extra });
+    // A count stated as a figure is thrown on no die, and is listed all the same.
+    if (r.sides != null || extra.count) audit.push({ where, expr, sides: r.sides, min: r.min, max: r.max, total: r.total, cite, ...extra });
     return r;
   };
 
@@ -306,43 +386,46 @@ export function dealHoard({ type, tables, kinds, roll, units = {}, special = tru
       const noun = resolveNoun(term.noun, kinds, column);
       if (noun.error) { fail(noun, where); continue; }
       const kind = noun.kind;
+      const said = term.noun ? { noun: term.noun } : {};
       if (term.chance != null) {
-        const c = throwOn(PERCENTILE, where, typeCite, { chance: term.chance });
+        const c = throwOn(PERCENTILE, where, typeCite, { chance: term.chance, ...said });
         if (c.error) { fail(c, where); continue; }
         const hit = c.total <= term.chance;
         audit.at(-1).hit = hit;
         if (!hit) continue;
       }
-      const n = throwOn(term.count, where, typeCite, { count: true });
+      if (term.each && kind.pool === "magic") {
+        // One chance for the clause, then a count of its own for each list.
+        for (const list of term.lists) {
+          const own = throwOn(term.count, where, typeCite, { count: true, list, ...said });
+          if (own.error) {
+            fail(own, where);
+            break;
+          }
+          for (let i = 0; i < own.total; i++) cards.push({ pool: "magic", tableRef: kind.tableRef ?? null, lists: [list], label: labelOf(kind), cite: typeCite });
+        }
+        continue;
+      }
+      const n = throwOn(term.count, where, typeCite, { count: true, ...said });
       if (n.error) { fail(n, where); continue; }
       const count = n.total;
 
       if (kind.pool === "coins") {
         const unit = unitOf(units.coin, kind.key);
         if (!Number.isFinite(unit) || unit <= 0) { fail(err("unit-missing", { key: kind.key }), where); continue; }
+        audit.at(-1).made = count * unit;
         const card = { pool: "coins", coin: { key: kind.key, count: count * unit }, label: labelOf(kind), cite: typeCite };
         cards.push(card);
         thrown.push({ card, kind });
       } else if (kind.pool === "gems" || kind.pool === "jewelry") {
         const values = tables.values?.[kind.values];
         if (!values) { fail(err("table-missing", { table: kind.values ?? null }), where); continue; }
-        for (let i = 0; i < count; i++) {
-          const hit = rollOnBands(values, kind.die, roll);
-          if (hit.error) { fail(hit, where); break; }
-          const cell = parseValueCell(hit.row.value ?? hit.row.valueGp);
-          if (!cell) { fail(err("bad-value", { value: hit.row.value ?? null }), where); continue; }
-          const thrownValue = cell.expr ? rollChecked(roll, cell.expr) : null;
-          if (thrownValue?.error) { fail(thrownValue, where); continue; }
-          const valueGp = thrownValue ? thrownValue.total * cell.times : cell.figure;
-          const cite = values.cite ?? null;
-          audit.push({ where, expr: kind.die, sides: hit.roll.sides, min: hit.roll.min, max: hit.roll.max, total: hit.roll.total, cite, valueGp });
-          if (thrownValue) audit.push({ where, expr: thrownValue.expr, sides: thrownValue.sides, min: thrownValue.min, max: thrownValue.max, total: thrownValue.total, cite, valueGp, value: true });
-          const card = { pool: kind.pool, valueGp, label: hit.row.type ?? labelOf(kind), cite };
+        for (const card of dealValued({ kind, count, values, where, roll, audit, fail })) {
           cards.push(card);
           thrown.push({ card, kind });
         }
       } else if (kind.pool === "magic") {
-        for (let i = 0; i < count; i++) cards.push({ pool: "magic", tableRef: kind.tableRef ?? null, ...(kind.typeList ? { typeList: true } : {}), label: labelOf(kind), cite: typeCite });
+        for (let i = 0; i < count; i++) cards.push({ pool: "magic", tableRef: kind.tableRef ?? null, ...(kind.typeList ? { typeList: true } : {}), ...(term.lists ? { lists: term.lists } : {}), label: labelOf(kind), cite: typeCite });
       } else fail(err("unknown-pool", { pool: kind.pool ?? null }), where);
     }
   }
@@ -352,43 +435,157 @@ export function dealHoard({ type, tables, kinds, roll, units = {}, special = tru
 }
 
 /**
+ * That many gems or pieces of jewelry of one kind, each thrown on the kind's value list.
+ * @param {object} args
+ * @param {Kind} args.kind
+ * @param {number} args.count
+ * @param {BandTable} args.values
+ * @param {string} args.where
+ * @param {Roller} args.roll
+ * @param {AuditRow[]} args.audit
+ * @param {Fail} args.fail
+ * @param {Record<string, unknown>} [args.extra] facts each audit row carries
+ * @returns {ValuedCard[]} their cards
+ */
+function dealValued({ kind, count, values, where, roll, audit, fail, extra = {} }) {
+  /** @type {ValuedCard[]} */
+  const cards = [];
+  for (let i = 0; i < count; i++) {
+    const hit = rollOnBands(values, kind.die, roll);
+    if (hit.error) {
+      fail(hit, where);
+      break;
+    }
+    const cell = parseValueCell(hit.row.value ?? hit.row.valueGp);
+    if (!cell) {
+      fail(err("bad-value", { value: hit.row.value ?? null }), where);
+      continue;
+    }
+    const thrownValue = cell.expr ? rollChecked(roll, cell.expr) : null;
+    if (thrownValue?.error) {
+      fail(thrownValue, where);
+      continue;
+    }
+    const valueGp = thrownValue ? thrownValue.total * cell.times : cell.figure;
+    const cite = values.cite ?? null;
+    audit.push({ where, expr: kind.die, sides: hit.roll.sides, min: hit.roll.min, max: hit.roll.max, total: hit.roll.total, cite, valueGp, ...extra });
+    if (thrownValue) audit.push({ where, expr: thrownValue.expr, sides: thrownValue.sides, min: thrownValue.min, max: thrownValue.max, total: thrownValue.total, cite, valueGp, value: true, ...extra });
+    cards.push({ pool: kind.pool === "gems" ? "gems" : "jewelry", valueGp, label: hit.row.type ?? labelOf(kind), cite });
+  }
+  return cards;
+}
+
+/**
+ * What one special result's terms deal: its number and worth thrown once for
+ * the lot, then the goods, coin, gems or jewelry it names.
+ * @param {object} args
+ * @param {SpecialTerms} args.terms
+ * @param {string} args.text the result as printed
+ * @param {string | null} args.cite
+ * @param {string} args.where
+ * @param {Tables} args.tables
+ * @param {Kind[]} args.kinds
+ * @param {Roller} args.roll
+ * @param {AuditRow[]} args.audit
+ * @param {Fail} args.fail
+ * @returns {Card[] | null} null where the terms do not read
+ */
+function dealTerms({ terms, text, cite, where, tables, kinds, roll, audit, fail }) {
+  /** @type {{count: number, worth?: number, per?: number, perGp?: number}} */
+  const amounts = { count: 0 };
+  for (const part of /** @type {const} */ (["count", "worth", "per", "perGp"])) {
+    const stated = terms[part];
+    if (!stated && part !== "count") continue;
+    const amount = throwAmount(stated ?? "", roll);
+    if (amount.error) {
+      fail(amount, where);
+      return null;
+    }
+    amounts[part] = amount.total;
+  }
+  const { count, worth } = amounts;
+  const { noun = "", kind: key, coin = "gp", weight6 = 0, limp = false } = terms;
+  audit.push({ where, special: true, cite, goods: { result: text, count, countText: terms.count, ...(terms.worth ? { worth, worthText: terms.worth, coin } : {}) } });
+  if (!key) return [{ pool: "special", label: noun, ...amounts, coin, weight6, limp, cite }];
+  const kind = kinds.find((k) => k.key === key && k.pool !== "magic");
+  if (!kind) {
+    fail(err("unknown-noun", { noun: key }), where);
+    return null;
+  }
+  if (kind.pool === "coins") return [{ pool: "coins", coin: { key, count }, label: labelOf(kind), cite }];
+  const values = tables.values?.[kind.values ?? ""];
+  if (!values) {
+    fail(err("table-missing", { table: kind.values ?? null }), where);
+    return null;
+  }
+  return dealValued({ kind, count, values, where, roll, audit, fail, extra: { special: true } });
+}
+
+/**
  * Swap lots for special treasures in place: each lot of a coin card (its
  * list's `per` coins; a remainder short of a lot is not one), and each gem or
- * piece of jewelry, throws on its kind's special list. A result that counts a
- * coin kind is coin and joins that coin card; a result in the list's `keep`
- * leaves the lot as it was; any other result takes the lot's place as a
- * `special` card.
+ * piece of jewelry, throws on its kind's special list. A result in the list's
+ * `keep` leaves the lot as it was. Any other takes the lot's place: coin joins
+ * its coin card, gems and jewelry are valued on their own list and not swapped
+ * again, and goods are one `special` card with the number and the worth of each
+ * thrown once for the lot. A result with no `terms` is a card of its text, and
+ * one whose terms do not read leaves the lot and is an error.
+ * @param {object} args
+ * @param {Card[]} args.cards changed in place
+ * @param {{card: Card, kind: Kind}[]} args.thrown the cards to throw for, each with its kind
+ * @param {Tables} args.tables
+ * @param {Kind[]} args.kinds
+ * @param {Roller} args.roll
+ * @param {AuditRow[]} args.audit
+ * @param {Fail} args.fail
  */
 function dealSpecial({ cards, thrown, tables, kinds, roll, audit, fail }) {
-  const addCoin = (kind, count, cite) => {
-    const have = cards.find((c) => c.pool === "coins" && c.coin.key === kind.key);
-    if (have) have.coin.count += count;
-    else cards.push({ pool: "coins", coin: { key: kind.key, count }, label: labelOf(kind), cite });
-  };
+  /** @type {(list: BandTable, where: string, replace: () => void) => void} */
   const swap = (list, where, replace) => {
     const hit = rollOnBands(list, list.die, roll, { exact: true });
-    if (hit.error) { fail(hit, where); return; }
-    audit.push({ where, expr: list.die, sides: hit.roll.sides, min: hit.roll.min, max: hit.roll.max, total: hit.roll.total, cite: list.cite ?? null, special: true });
-    const text = hit.row.result ?? hit.row.text ?? null;
-    if (text == null || (list.keep ?? []).some((k) => fold(k) === fold(text))) return;
-    const coin = coinResult(text, kinds);
+    if (hit.error) {
+      fail(hit, where);
+      return;
+    }
+    const cite = list.cite ?? null;
+    audit.push({ where, expr: list.die, sides: hit.roll.sides, min: hit.roll.min, max: hit.roll.max, total: hit.roll.total, cite, special: true });
+    const { result, text = "", terms } = hit.row;
+    const said = result ?? text;
+    if (!said || (list.keep ?? []).some((k) => fold(k) === fold(said))) return;
+    const made = terms ? dealTerms({ terms, text: said, cite, where, tables, kinds, roll, audit, fail }) : [/** @type {Card} */ ({ pool: "special", label: said, cite })];
+    if (!made) return;
     replace();
-    if (coin) addCoin(coin.kind, coin.count, list.cite ?? null);
-    else cards.push({ pool: "special", label: String(text), cite: list.cite ?? null });
+    for (const card of made) {
+      const have = card.pool === "coins" ? cards.find((c) => c.pool === "coins" && c.coin.key === card.coin.key) : undefined;
+      if (card.pool === "coins" && have?.pool === "coins") have.coin.count += card.coin.count;
+      else cards.push(card);
+    }
   };
 
-  for (const { card, kind } of [...thrown]) {
-    const list = tables.special[kind.key];
+  for (const { card, kind } of thrown) {
+    const list = tables.special?.[kind.key];
     const where = `special.${kind.key}`;
-    if (!list) { fail(err("table-missing", { table: kind.key }), where); continue; }
+    if (!list) {
+      fail(err("table-missing", { table: kind.key }), where);
+      continue;
+    }
     if (card.pool === "coins") {
-      const per = list.per;
-      if (!Number.isFinite(per) || per <= 0) { fail(err("lot-unit-missing", { key: kind.key }), where); continue; }
+      const { per = 0 } = list;
+      if (!per || per <= 0) {
+        fail(err("lot-unit-missing", { key: kind.key }), where);
+        continue;
+      }
       const lots = Math.floor(card.coin.count / per);
-      for (let i = 0; i < lots; i++) swap(list, where, () => { card.coin.count -= per; });
+      for (let i = 0; i < lots; i++) {
+        swap(list, where, () => {
+          card.coin.count -= per;
+        });
+      }
     } else {
-      swap(list, where, () => { cards.splice(cards.indexOf(card), 1); });
+      swap(list, where, () => {
+        cards.splice(cards.indexOf(card), 1);
+      });
     }
   }
-  for (let i = cards.length - 1; i >= 0; i--) if (cards[i].pool === "coins" && cards[i].coin.count <= 0) cards.splice(i, 1);
+  cards.splice(0, cards.length, ...cards.filter((card) => card.pool !== "coins" || card.coin.count > 0));
 }

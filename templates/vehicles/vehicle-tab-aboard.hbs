@@ -5,35 +5,7 @@
       — and each group is a drop target for its own seat. }}
   <fieldset class="acks-extras-vehicle-stations">
     <legend>{{localize "ACKS-VEHICLES.station.legend"}}</legend>
-    {{#each stations}}
-    <div class="acks-extras-vehicle-station{{#if short}} is-short{{/if}}" data-station="{{dropStation}}">
-      <div class="acks-extras-vehicle-station-head">
-        <span class="acks-extras-vehicle-station-label">{{label}}</span>
-        <span class="acks-extras-vehicle-station-count">{{count}}</span>
-        {{#if effectiveNote}}<span class="hint">{{effectiveNote}}</span>{{/if}}
-      </div>
-      <div class="acks-extras-vehicle-station-cells">
-        {{#each named}}
-          {{> "modules/acks-extras/templates/lib/station-chip.hbs"}}
-        {{/each}}
-        {{#if stepperName}}
-          <span class="acks-extras-vehicle-station-unnamed">
-            <input type="number" name="{{stepperName}}" min="0" step="1" value="{{unnamed}}"
-                   aria-label="{{label}} — {{localize 'ACKS-VEHICLES.station.unnamed'}}"
-                   {{#unless @root.editable}}disabled{{/unless}}>
-            <span class="hint">{{localize "ACKS-VEHICLES.station.unnamed"}}</span>
-          </span>
-        {{else if unnamedNote}}
-          <span class="acks-extras-vehicle-station-unnamed"><span class="hint">{{unnamed}} {{unnamedNote}}</span></span>
-        {{/if}}
-        {{#each empties}}
-          <span class="acks-extras-vehicle-station-empty"
-                data-tooltip="{{localize 'ACKS-VEHICLES.station.emptySeat'}}">+</span>
-        {{/each}}
-      </div>
-      {{#if consequence}}<p class="acks-extras-vehicle-station-note">{{consequence}}</p>{{/if}}
-    </div>
-    {{/each}}
+    {{#unless engine}}{{> "modules/acks-extras/templates/vehicles/vehicle-stations.hbs"}}{{/unless}}
     <p class="hint">{{localize "ACKS-VEHICLES.cargo.boardHint"}}</p>
     {{#if isLand}}{{#if editable}}
     <div class="acks-extras-vehicle-boarding">
@@ -51,11 +23,12 @@
       unnamed stepper writes the same field); this table states what it needs. }}
   <fieldset>
     <legend>{{localize "ACKS-VEHICLES.crew.legend"}}
-      {{#if editable}}<button type="button" class="acks-extras-vehicle-icon" data-action="addRole" aria-label="{{localize 'ACKS-VEHICLES.crew.add'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}</legend>
-    <table class="acks-extras-vehicle-crew">
-      <tr><th>{{localize "ACKS-VEHICLES.crew.role"}}</th>
+      {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="addRole" aria-label="{{localize 'ACKS-VEHICLES.crew.add'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}</legend>
+    <table class="acks-table acks-table--compact acks-extras-vehicle-crew">
+      <thead><tr><th>{{localize "ACKS-VEHICLES.crew.role"}}</th>
           <th>{{localize "ACKS-VEHICLES.crew.required"}}</th><th>{{localize "ACKS-VEHICLES.crew.motive"}}</th>
-          <th data-tooltip="{{localize 'ACKS-VEHICLES.crew.gearStoneHint'}}">{{localize "ACKS-VEHICLES.crew.gearStone"}}</th><th></th></tr>
+          <th data-tooltip="{{localize 'ACKS-VEHICLES.crew.gearStoneHint'}}">{{localize "ACKS-VEHICLES.crew.gearStone"}}</th><th></th></tr></thead>
+      <tbody>
       {{#each roles}}
       <tr class="{{#if short}}is-short{{/if}}">
         <td><input type="text" name="system.crew.roles.{{index}}.label" value="{{label}}"
@@ -66,10 +39,11 @@
                    aria-label="{{localize 'ACKS-VEHICLES.crew.motive'}}"></td>
         <td>{{#unless motive}}<input type="number" name="system.crew.roles.{{index}}.gearStone" min="0" step="any"
                    value="{{gearStone}}" placeholder="—" aria-label="{{localize 'ACKS-VEHICLES.crew.gearStone'}}">{{/unless}}</td>
-        <td>{{#if @root.editable}}<button type="button" class="acks-extras-vehicle-icon" data-action="removeRole" data-index="{{index}}"
+        <td>{{#if @root.editable}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeRole" data-index="{{index}}"
                aria-label="{{localize 'ACKS-VEHICLES.crew.remove'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}</td>
       </tr>
       {{/each}}
+      </tbody>
     </table>
     <p class="hint">{{localize "ACKS-VEHICLES.crew.hint"}}</p>
 
@@ -101,7 +75,8 @@
       harness are chips in the stations above; the rows here are the ABSTRACT
       complement a Judge states by hand. }}
   <fieldset class="acks-extras-vehicle-team" data-accept-drop>
-    <legend>{{localize "ACKS-VEHICLES.team.legend"}} ({{pull}})</legend>
+    <legend>{{localize "ACKS-VEHICLES.team.legend"}} <span data-tooltip="ACKS-VEHICLES.tip.pull">({{pull}})</span>
+      {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="addAnimal" aria-label="{{localize 'ACKS-VEHICLES.team.add'}}" data-tooltip="{{localize 'ACKS-VEHICLES.team.add'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}</legend>
     {{#if underTeamed}}
       <p class="notification warning">{{localize "ACKS-VEHICLES.team.under"}}</p>
     {{/if}}
@@ -116,11 +91,11 @@
           <select name="system.team.animals.{{index}}.kind" aria-label="{{localize 'ACKS-VEHICLES.team.kind'}}">
             {{#each @root.draftKinds}}<option value="{{value}}" {{#if (eq value ../kind)}}selected{{/if}}>{{label}}</option>{{/each}}
           </select>
-          <span class="acks-extras-vehicle-pull">{{#if pull}}{{pull}}{{else}}&mdash;{{/if}}</span>
+          <span class="acks-extras-vehicle-pull" data-tooltip="ACKS-VEHICLES.tip.pullRow">{{#if pull}}{{pull}}{{else}}&mdash;{{/if}}</span>
           {{#if @root.editable}}
-            <button type="button" class="acks-extras-vehicle-icon" data-action="togglePulling" data-index="{{index}}" aria-pressed="{{#if pulling}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-VEHICLES.team.togglePulling'}}"
+            <button type="button" class="acks-extras-ctl" data-action="togglePulling" data-index="{{index}}" aria-pressed="{{#if pulling}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-VEHICLES.team.togglePulling'}}"
                data-tooltip="{{localize 'ACKS-VEHICLES.team.togglePulling'}}"><i class="fa-solid {{#if pulling}}fa-link{{else}}fa-link-slash{{/if}}" inert></i></button>
-            <button type="button" class="acks-extras-vehicle-icon" data-action="removeAnimal" data-index="{{index}}" aria-label="{{localize 'ACKS-VEHICLES.team.remove'}}"><i class="fa-solid fa-trash" inert></i></button>
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeAnimal" data-index="{{index}}" aria-label="{{localize 'ACKS-VEHICLES.team.remove'}}"><i class="fa-solid fa-trash" inert></i></button>
           {{/if}}
         </li>
       {{/each}}

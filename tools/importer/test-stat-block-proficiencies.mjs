@@ -13,17 +13,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { bindMonster, loadCookbook } from "../../scripts/importer/importing.mjs";
-
-let pass = 0;
-const check = (label, fn) => {
-  try {
-    fn();
-    pass++;
-  } catch (error) {
-    console.error(`FAIL ${label}`);
-    throw error;
-  }
-};
+import { passed as pass, test as check } from "../suite.mjs";
 
 const MODULE = "acks-extras";
 const SCHEMA = "acks-cookbook/2";

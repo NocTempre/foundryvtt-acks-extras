@@ -14,6 +14,86 @@
     "meta": {
       "category": "classPower"
     },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(Beast\\s*eyes)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "Beast\\s*eyes[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(Claw-like\\s*nails)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "Claw-like\\s*nails\\s*grant[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(Scaly\\s*skin)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "Scaly\\s*skin\\s*grants[^.]*?(-\\d+)\\s*penalty\\s*on\\s*reaction"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(Tentacles)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "Tentacles\\s*allow[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "ac",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(Scaly\\s*skin)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "Scaly\\s*skin\\s*grants\\s*a\\s*\\+\\s*(\\d+)\\s*AC"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "proficiency\\s*throws\\s*(requiring[^.]*)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*on\\s*proficiency\\s*throws"
+        }
+      }
+    ],
     "assists": {
       "descStopY": 498
     }
@@ -32,7 +112,18 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "forWhat": "missile",
+        "from": {
+          "pattern": "accuracy\\s*bonus\\s*of\\s*\\+\\s*(\\d+)"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.adhesiveToePads",
@@ -160,7 +251,8 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "audited": "2026-12-24"
   },
   {
     "id": "def.power.analyzeData",
@@ -324,8 +416,14 @@
       311
     ],
     "meta": {
-      "category": "classPower"
-    }
+      "category": "classPower",
+      "provides": [
+        "kw:landsurveying"
+      ]
+    },
+    "effects": [
+      { "type": "capability", "key": "reads.formation.landSurveying", "note": "Read by the hex survey." }
+    ]
   },
   {
     "id": "def.power.auraOfProtection",
@@ -401,7 +499,31 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "progressionAs",
+        "as": "fighter",
+        "condition": "with some weapons",
+        "conditionFrom": {
+          "pattern": "class\\s*level\\s*(when\\s*[^.]*)"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "damage",
+        "mode": "add",
+        "condition": "with some weapons",
+        "conditionFrom": {
+          "pattern": "level\\s*(with\\s*[^.]*?)\\s*,?\\s*and\\s*an\\s*additional"
+        },
+        "from": {
+          "on": "level",
+          "accumulate": true,
+          "pattern": "\\+\\s*(\\d+)\\s*damage\\s*at\\s*\\d+\\s*\\w*\\s*level[^.]*?additional\\s*\\+\\s*(?=\\d+\\s*at\\s*(\\d+)\\s*\\w*\\s*,\\s*(\\d+)\\s*\\w*\\s*,?\\s*and\\s*(\\d+))(\\d+)"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.battleMagic",
@@ -417,6 +539,27 @@
     "meta": {
       "category": "classPower"
     },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "initiative",
+        "mode": "add",
+        "gate": {
+          "kind": "status",
+          "status": "casting"
+        },
+        "notStacksWith": [
+          "kw:battlemagic"
+        ],
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*initiative\\s*bonus\\s*when\\s*casting"
+        }
+      },
+      {
+        "type": "capability",
+        "note": "The attack throw of a spell is changed by hand."
+      }
+    ],
     "icon": "systems/acks/assets/icons/battle-magic.webp"
   },
   {
@@ -449,7 +592,23 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "condition": "situational",
+        "notStacksWith": [
+          "def.prof.mysticAura"
+        ],
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*reaction\\s*rolls"
+        },
+        "note": "Offered, since nothing records that the glamour is up."
+      }
+    ],
+    "audited": "2026-12-24"
   },
   {
     "id": "def.power.berserkergangGreater",
@@ -457,6 +616,7 @@
     "kind": "kind.power",
     "book": "jj",
     "name": "Berserkergang, Greater",
+    "defenseCells": {"immunities":{"effects":[[578,582]]}},
     "anchor": {
       "runin": "Berserkergang, Greater:"
     },
@@ -473,6 +633,7 @@
     "kind": "kind.power",
     "book": "jj",
     "name": "Berserkergang, Lesser",
+    "defenseCells": {"immunities":{"effects":[[114,118]]}},
     "anchor": {
       "runin": "Berserkergang, Lesser:"
     },
@@ -481,7 +642,34 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "condition": "while enraged",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "ac",
+        "mode": "add",
+        "condition": "while enraged",
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*AC"
+        }
+      },
+      {
+        "type": "immunity",
+        "conditions": [
+          "frightened"
+        ],
+        "condition": "while enraged"
+      }
+    ]
   },
   {
     "id": "def.power.bestialCry",
@@ -677,7 +865,10 @@
         "condition": "for an ally",
         "conditionFrom": {
           "pattern": "(whenever\\s*an\\s*ally\\s*within\\s*\\S+)[\\s\\S]*?(the\\s*ally\\s*can\\s*never[^.]*)",
-          "groups": [1, 2]
+          "groups": [
+            1,
+            2
+          ]
         }
       },
       {
@@ -692,7 +883,10 @@
         "condition": "for an ally",
         "conditionFrom": {
           "pattern": "(whenever\\s*an\\s*ally\\s*within\\s*\\S+)[\\s\\S]*?(the\\s*ally\\s*can\\s*never[^.]*)",
-          "groups": [1, 2]
+          "groups": [
+            1,
+            2
+          ]
         }
       },
       {
@@ -707,7 +901,10 @@
         "condition": "for an ally",
         "conditionFrom": {
           "pattern": "(whenever\\s*an\\s*ally\\s*within\\s*\\S+)[\\s\\S]*?(the\\s*ally\\s*can\\s*never[^.]*)",
-          "groups": [1, 2]
+          "groups": [
+            1,
+            2
+          ]
         }
       }
     ]
@@ -974,7 +1171,19 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "morale",
+        "mode": "add",
+        "appliesTo": "ally",
+        "condition": "for some followers",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*their\\s*morale"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.classicalWeaponsTraining",
@@ -1086,6 +1295,14 @@
         "type": "modifier",
         "target": "reaction",
         "mode": "add",
+        "condition": "by the subject",
+        "conditionFrom": {
+          "pattern": "(with\\s*creatures[^.]*)[^]*?(creatures\\s*with\\s*a\\s*WIL[^(]*?immune\\s*to\\s*this\\s*power)",
+          "groups": [
+            1,
+            2
+          ]
+        },
         "from": [
           {
             "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*with\\s*creatures"
@@ -1095,9 +1312,10 @@
             "into": "kickerAt"
           }
         ],
-        "note": "Mystic Aura's shape, as the page says it is. An exception the page prints is the Judge's call, not automated."
+        "note": "Mystic Aura's shape, as the page says it is. Offered, since nothing records who is spoken to."
       }
-    ]
+    ],
+    "audited": "2026-12-24"
   },
   {
     "id": "def.power.commandUndead",
@@ -1371,7 +1589,19 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "condition": "situational",
+        "note": "Listed for a class whose own table leaves it out.",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.deadlyAdditive",
@@ -1419,7 +1649,19 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "vsAlignment": "chaotic",
+        "vsAlignmentMode": "sign",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*to\\s*reaction\\s*rolls\\s*with"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.deciphering",
@@ -1435,7 +1677,23 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "rolls": [
+      {
+        "key": "decipher",
+        "label": {
+          "pattern": "(decipher\\s*text)"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "page\\s*of\\s*text\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        }
+      }
+    ]
   },
   {
     "id": "def.power.demandSurrender",
@@ -1467,7 +1725,27 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "forWhat": "Paralysis",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*on\\s*Paralysis\\s*and\\s*Spells"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "forWhat": "Spells",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*on\\s*Paralysis\\s*and\\s*Spells"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.designBuildAndRepairAutomatons",
@@ -1534,7 +1812,25 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "mortalWounds",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "\\.\\s*([^.]{0,20}ing\\s*the\\s*tail)\\s*grants"
+        },
+        "from": {
+          "pattern": "grants\\s*a\\s*\\+\\s*(\\d+)\\s*bonus"
+        }
+      },
+      {
+        "type": "capability",
+        "note": "What the character suffers until the tail is back is set by hand."
+      }
+    ]
   },
   {
     "id": "def.power.detectGood",
@@ -1650,6 +1946,16 @@
     "meta": {
       "category": "classPower"
     },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+        }
+      }
+    ],
     "icon": "systems/acks/assets/icons/divine-blessing.webp"
   },
   {
@@ -1714,7 +2020,19 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "appliesTo": "opponent",
+        "condition": "situational",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*saving\\s*throws\\s*to\\s*resist"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.dominateBeastmen",
@@ -1986,13 +2304,17 @@
         "condition": "for some followers",
         "conditionFrom": {
           "pattern": "(any\\s*[^.]*?)\\s*gain\\s*a\\s*[+-]?\\s*\\d+\\s*bonus\\s*to\\s*their\\s*morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)",
-          "groups": [1, 2]
+          "groups": [
+            1,
+            2
+          ]
         },
         "from": {
           "pattern": "gain\\s*a\\s*([+-]?\\d+)\\s*bonus\\s*to\\s*their\\s*morale\\s*score"
         }
       }
-    ]
+    ],
+    "audited": "2026-12-24"
   },
   {
     "id": "def.power.familiarWithTechnology",
@@ -2058,8 +2380,14 @@
       317
     ],
     "meta": {
-      "category": "classPower"
-    }
+      "category": "classPower",
+      "provides": [
+        "kw:landsurveying"
+      ]
+    },
+    "effects": [
+      { "type": "capability", "key": "reads.formation.landSurveying", "note": "Read by the hex survey." }
+    ]
   },
   {
     "id": "def.power.fierySpirit",
@@ -2099,6 +2427,7 @@
     "kind": "kind.power",
     "book": "jj",
     "name": "Fiery Resistance",
+    "defenseCells": {"immunities":{"damage":[[36,40]],"mundane":[27,35]},"resistances":{"damage":[[193,197]],"extraordinary":[179,192]}},
     "anchor": {
       "runin": "Fiery Resistance:"
     },
@@ -2115,6 +2444,7 @@
     "kind": "kind.power",
     "book": "jj",
     "name": "Fighting Fury",
+    "defenseCells": {"immunities":{"effects":[[134,138]]}},
     "anchor": {
       "runin": "Fighting Fury:"
     },
@@ -2150,6 +2480,7 @@
     "kind": "kind.power",
     "book": "jj",
     "name": "Flagellation",
+    "defenseCells": {"immunities":{"effects":[[209,213]]}},
     "anchor": {
       "runin": "Flagellation:"
     },
@@ -2158,7 +2489,34 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "condition": "situational",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*and\\s*damage"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "damage",
+        "mode": "add",
+        "condition": "situational",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*and\\s*damage"
+        }
+      },
+      {
+        "type": "immunity",
+        "conditions": [
+          "frightened"
+        ],
+        "condition": "situational"
+      }
+    ]
   },
   {
     "id": "def.power.flawlessPrecision",
@@ -2306,11 +2664,69 @@
     },
     "effects": [
       {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "vsKinds": [
+          "animal"
+        ],
+        "notStacksWith": [
+          "def.prof.beastFriendship"
+        ],
+        "from": {
+          "pattern": "([+-]?\\d+)\\s+to\\s+all\\s+reaction\\s+rolls\\s+when\\s+encountering\\s+normal\\s+animals"
+        },
+        "note": "The page calls it the proficiency chosen as a power."
+      },
+      {
         "type": "capability",
         "key": "reads.henchmen.recruitKinds",
         "note": "Read by recruiting."
+      },
+      {
+        "type": "modifier",
+        "target": "retainBonus",
+        "mode": "add",
+        "condition": "with a prerequisite",
+        "conditionFrom": {
+          "pattern": "(if\\s*the\\s*character\\s*has\\s*this\\s*power[^,]*)[^.]*?(as\\s*long\\s*as\\s*at\\s*least[^.]*)",
+          "groups": [
+            1,
+            2
+          ]
+        },
+        "from": {
+          "pattern": "take\\s*(\\w+)\\s*more\\s*henchm[ae]n"
+        },
+        "note": "Left out of the limit: a hand adds it where both conditions hold."
       }
-    ]
+    ],
+    "rolls": [
+      {
+        "key": "identify",
+        "label": {
+          "pattern": "(identify\\s*plants\\s*and\\s*\\w+)\\s*with\\s*a\\s*proficiency"
+        },
+        "target": {
+          "pattern": "plants\\s*and\\s*fauna\\s*with\\s*a\\s*proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      },
+      {
+        "key": "identifyWithProficiency",
+        "label": {
+          "pattern": "(identify\\s*plants\\s*and\\s*\\w+)\\s*with\\s*a\\s*throw"
+        },
+        "target": {
+          "pattern": "plants\\s*and\\s*fauna\\s*with\\s*a\\s*throw\\s*of\\s*(\\d+)\\+"
+        },
+        "condition": "with a prerequisite",
+        "conditionFrom": {
+          "pattern": "(if\\s*the\\s*character\\s*has\\s*this\\s*power[^,]*)"
+        },
+        "note": "Its own target, offered beside the base roll, as Beast Friendship's is."
+      }
+    ],
+    "audited": "2026-12-24"
   },
   {
     "id": "def.power.fungalAwareness",
@@ -2360,6 +2776,30 @@
       "category": "classPower"
     },
     "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "vsKinds": [
+          "plant",
+          "ooze"
+        ],
+        "condition": "by the subject",
+        "conditionFrom": {
+          "pattern": "reaction\\s*rolls\\s*(when\\s*encountering[^.]*)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*to\\s*all\\s*reaction\\s*rolls"
+        }
+      },
+      {
+        "type": "throw",
+        "roll": "1d20",
+        "rollType": "above",
+        "from": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      },
       {
         "type": "capability",
         "key": "reads.henchmen.recruitKinds",
@@ -2451,6 +2891,9 @@
         "type": "modifier",
         "target": "reaction",
         "mode": "add",
+        "notStacksWith": [
+          "def.prof.mysticAura"
+        ],
         "from": [
           {
             "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*to\\s*impress"
@@ -2462,7 +2905,8 @@
         ],
         "note": "Mystic Aura's shape, as the page says it is."
       }
-    ]
+    ],
+    "audited": "2026-12-24"
   },
   {
     "id": "def.power.gracefulFighting",
@@ -2786,7 +3230,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "maximumLevel",
+        "mode": "add",
+        "from": {
+          "pattern": "maximum\\s*class\\s*level[^.]*?increased\\s*by\\s*(\\d+)"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.hideousServant",
@@ -2914,7 +3368,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "initiative",
+        "mode": "add",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.innateIllusionMastery",
@@ -2995,7 +3459,47 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "appliesTo": "opponent",
+        "condition": "situational",
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "ac",
+        "mode": "add",
+        "appliesTo": "opponent",
+        "condition": "situational",
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "morale",
+        "mode": "add",
+        "appliesTo": "opponent",
+        "condition": "situational",
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "capability",
+        "frequency": "perDay",
+        "value": {
+          "kind": "scale",
+          "on": "level"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.inspireExceptionalPerformance",
@@ -3011,7 +3515,66 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "initiative",
+        "mode": "add",
+        "appliesTo": "ally",
+        "condition": "for an ally",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative\\s*rolls"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "appliesTo": "ally",
+        "condition": "for an ally",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative\\s*rolls"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "appliesTo": "ally",
+        "condition": "for an ally",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative\\s*rolls"
+        }
+      },
+      {
+        "type": "capability",
+        "frequency": "perDay",
+        "value": {
+          "kind": "scale",
+          "on": "level"
+        },
+        "appliesTo": "ally",
+        "lasts": "own",
+        "lastsFor": {
+          "unit": "turns"
+        },
+        "from": [
+          {
+            "into": "range",
+            "pattern": "within\\s*(?:a\\s*)?(\\d+)\\s*['’]"
+          },
+          {
+            "into": "amount",
+            "pattern": "up\\s*to\\s*(\\d+)\\s*of"
+          },
+          {
+            "into": "lastsFor.value",
+            "pattern": "(\\w+)\\s*turn\\b"
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "def.power.instillStrength",
@@ -3027,7 +3590,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "frequency": "perDay",
+        "value": {
+          "kind": "scale",
+          "on": "level"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.instinctiveDodge",
@@ -3043,7 +3616,36 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "ac",
+        "mode": "add",
+        "gate": {
+          "kind": "lightlyEquipped"
+        },
+        "notStacksWith": [
+          "def.prof.swashbuckling",
+          "def.power.bladeDancing"
+        ],
+        "from": [
+          {
+            "on": "level",
+            "pairs": true,
+            "pattern": "unarmored\\s*AC\\s*of\\s*(\\d+)\\s*at\\s*\\d+\\s*\\w*\\s*level[\\s\\S]{0,20}?At\\s*(\\d+)\\s*\\w*\\s*level[\\s\\S]{0,60}?to\\s*(\\d+)[\\s\\S]{0,30}?at\\s*(\\d+)\\s*\\w*\\s*level[\\s\\S]{0,40}?to\\s*(\\d+)"
+          },
+          {
+            "into": "gate.loadMax",
+            "pattern": "encumbrance\\s*of\\s*(\\d+)\\s*stones?\\s*or\\s*less"
+          },
+          {
+            "into": "gate.armourMax",
+            "pattern": "wearing\\s*([^.]{0,80}?)\\s*,?\\s*and\\s*(?:carrying|has\\s*an)"
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "def.power.invulnerable",
@@ -3059,7 +3661,22 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "damageReduction",
+        "mode": "add",
+        "perDie": true,
+        "gate": {
+          "kind": "weaponMundane"
+        },
+        "from": {
+          "pattern": "reduced\\s*by\\s*(\\d+)\\s*point\\s*per\\s*die"
+        },
+        "note": "Taken more than once, its figure is raised by hand."
+      }
+    ]
   },
   {
     "id": "def.power.ironLeadership",
@@ -3091,7 +3708,8 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "audited": "2026-12-24"
   },
   {
     "id": "def.power.jumping",
@@ -3173,7 +3791,33 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "vsKinds": [
+          "plant",
+          "vermin"
+        ],
+        "condition": "by the subject",
+        "conditionFrom": {
+          "pattern": "reaction\\s*rolls\\s*(when\\s*encountering[^,]*)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*to\\s*all\\s*reaction\\s*rolls"
+        }
+      },
+      {
+        "type": "throw",
+        "roll": "1d20",
+        "rollType": "above",
+        "from": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.kissOfLife",
@@ -3412,7 +4056,21 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "condition": "in some light",
+        "conditionFrom": {
+          "pattern": "attack\\s*throws\\s*(in\\s*bright[^.]*)"
+        },
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*attack\\s*throws"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.lucksBoon",
@@ -3537,7 +4195,8 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "audited": "2026-12-24"
   },
   {
     "id": "def.power.malevolentReputation",
@@ -3568,8 +4227,14 @@
       322
     ],
     "meta": {
-      "category": "classPower"
-    }
+      "category": "classPower",
+      "provides": [
+        "kw:mapping"
+      ]
+    },
+    "effects": [
+      { "type": "capability", "key": "reads.formation.mapping", "note": "Read by the party's map." }
+    ]
   },
   {
     "id": "def.power.martialProficiency",
@@ -3601,7 +4266,37 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "forWhat": "melee",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "attack\\s*throws\\s*(with\\s*his\\s*choice[^.]*)"
+        },
+        "note": "One of the two rows applies, as chosen.",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "forWhat": "missile",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "attack\\s*throws\\s*(with\\s*his\\s*choice[^.]*)"
+        },
+        "note": "One of the two rows applies, as chosen.",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.martyrdom",
@@ -3617,7 +4312,35 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "mortalWounds",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "rolls\\s*(related\\s*to\\s*[^.]*)"
+        },
+        "from": {
+          "as": "perLevel",
+          "pattern": "penalty\\s*of\\s*(-\\s*\\d+)\\s*per\\s*level"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "tampering",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "rolls\\s*(related\\s*to\\s*[^.]*)"
+        },
+        "from": {
+          "as": "perLevel",
+          "pattern": "penalty\\s*of\\s*(-\\s*\\d+)\\s*per\\s*level"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.marvelousmachines",
@@ -3761,7 +4484,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "frequency": "perDay",
+        "value": {
+          "kind": "scale",
+          "on": "level"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.mindfulness",
@@ -3793,7 +4526,22 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "henchmanMorale",
+        "mode": "add",
+        "condition": "while leading",
+        "conditionFrom": {
+          "pattern": "morale\\s*modifier\\s*(when\\s*[^.]*)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*his\\s*strategic"
+        },
+        "note": "The strategic and leadership abilities are typed on the army's own sheet."
+      }
+    ]
   },
   {
     "id": "def.power.mitigateDamage",
@@ -3857,7 +4605,13 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "note": "Its morale figures are the domain's, set by hand there."
+      }
+    ]
   },
   {
     "id": "def.power.mysticalBloodline",
@@ -3988,7 +4742,18 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellcastingMod",
+        "target": "ceremony",
+        "bySelection": true,
+        "onMiss": "blank",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*ceremony\\s*throws"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.placate",
@@ -4019,7 +4784,10 @@
       325
     ],
     "meta": {
-      "category": "classPower"
+      "category": "classPower",
+      "provides": [
+        "kw:preciseshooting"
+      ]
     }
   },
   {
@@ -4186,7 +4954,31 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "progressionAs",
+        "as": "fighter",
+        "condition": "with some weapons",
+        "conditionFrom": {
+          "pattern": "class\\s*level\\s*(when\\s*[^.]*)"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "damage",
+        "mode": "add",
+        "condition": "with some weapons",
+        "conditionFrom": {
+          "pattern": "level\\s*(with\\s*[^.]*?)\\s*,?\\s*and\\s*deals\\s*an\\s*additional"
+        },
+        "from": {
+          "on": "level",
+          "accumulate": true,
+          "pattern": "\\+\\s*(\\d+)\\s*damage\\s*at\\s*\\d+\\s*\\w*\\s*level[^.]*?additional\\s*\\+\\s*(?=\\d+\\s*at\\s*(\\d+)\\s*\\w*\\s*,\\s*(\\d+)\\s*\\w*\\s*,?\\s*and\\s*(\\d+))(\\d+)"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.quickening",
@@ -4234,7 +5026,8 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "audited": "2026-12-24"
   },
   {
     "id": "def.power.readLanguages",
@@ -4250,7 +5043,23 @@
     "meta": {
       "category": "classPower"
     },
-    "icon": "systems/acks/assets/icons/read-languages.webp"
+    "icon": "systems/acks/assets/icons/read-languages.webp",
+    "rolls": [
+      {
+        "key": "decipher",
+        "label": {
+          "pattern": "(decipher\\s*text)"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "page\\s*of\\s*text\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        }
+      }
+    ]
   },
   {
     "id": "def.power.relentless",
@@ -4298,7 +5107,69 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "ac",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "^(?:Right\\s*Stuff:\\s*)?(Anytime[^,]*)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*armor\\s*class"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "^(?:Right\\s*Stuff:\\s*)?(Anytime[^,]*)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*armor\\s*class"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "^(?:Right\\s*Stuff:\\s*)?(Anytime[^,]*)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*armor\\s*class"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "^(?:Right\\s*Stuff:\\s*)?(Anytime[^,]*)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*armor\\s*class"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "initiative",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "^(?:Right\\s*Stuff:\\s*)?(Anytime[^,]*)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*armor\\s*class"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.rouseToFury",
@@ -4518,7 +5389,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "frequency": "perDay",
+        "value": {
+          "kind": "scale",
+          "on": "level"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.shapeFleshAndBone",
@@ -4566,7 +5447,21 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "bonus\\s*vs\\.\\s*([^.]*)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*vs"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.soulOfTheDragon",
@@ -4646,7 +5541,13 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "note": "The stored spell is cast, by hand, on the creature the weapon strikes."
+      }
+    ]
   },
   {
     "id": "def.power.spiritwalk",
@@ -4766,6 +5667,7 @@
     "kind": "kind.power",
     "book": "jj",
     "name": "Stalwart Soul",
+    "defenseCells": {"immunities":{"effects":[[79,86],[104,108]],"note":[117,133]}},
     "anchor": {
       "runin": "Stalwart Soul:"
     },
@@ -4782,6 +5684,7 @@
     "kind": "kind.power",
     "book": "jj",
     "name": "Strength of Spirit",
+    "defenseCells": {"immunities":{"effects":[[51,55]]}},
     "anchor": {
       "runin": "Strength of Spirit:"
     },
@@ -4927,6 +5830,7 @@
     "kind": "kind.power",
     "book": "jj",
     "name": "Survivability of Cockroaches",
+    "defenseCells": {"immunities":{"damage":[[174,183]],"effects":[[40,47]],"mundane":[166,173]},"resistances":{"damage":[[325,334]],"extraordinary":[311,324]}},
     "anchor": {
       "runin": "Survivability of Cockroaches:"
     },
@@ -5114,7 +6018,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.undeadslaying",
@@ -5166,6 +6080,7 @@
     "kind": "kind.power",
     "book": "jj",
     "name": "Unliving",
+    "defenseCells": {"immunities":{"damage":[[200,206]],"effects":[[188,195],[200,206]]}},
     "anchor": {
       "runin": "Unliving:"
     },
@@ -5206,7 +6121,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "moraleBase",
+        "mode": "add",
+        "from": {
+          "pattern": "base\\s*morale\\s*scores?\\s*of\\s*\\+\\s*(\\d+)"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.weaponsystemsexpert",
@@ -5278,6 +6203,7 @@
     "kind": "kind.power",
     "book": "jj",
     "name": "Wholeness of Body",
+    "defenseCells": {"immunities":{"damage":[[40,49]],"mundane":[32,39]},"resistances":{"damage":[[196,205]],"extraordinary":[182,195]}},
     "anchor": {
       "runin": "Wholeness of Body:"
     },
@@ -5318,7 +6244,13 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "note": "Conjured creatures that would turn on the caster leave when control ends."
+      }
+    ]
   },
   {
     "id": "def.power.underfoot",

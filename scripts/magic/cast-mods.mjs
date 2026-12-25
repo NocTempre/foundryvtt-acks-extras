@@ -2,14 +2,15 @@
  * A cast's modifier, ward, modifies, grants and immunity rows as one buff: the
  * parts lib reads at the roll (`lib/roll-mods.mjs`, the flag
  * `flags["acks-extras"].rollMods`), built once per recipient from the spell's own
- * rows. A modifier row becomes a part only where the answer to
- * `modifierDisposition(row, {bearer: true})` is that it waits for a roll (a
- * scope to settle against the other party, an item or status gate, a narrowing
- * by attack kind, a set armour class) or is the throw or reaction another
- * feature reads, and its target is a roll a part can sit on. The other kinds are
- * parts by their type. Any other row stays a line on the card until standing
- * spell modifiers are built, and a row whose figure the import left blank writes
- * no part. A modifier on the spell's own save (`ownSave`) is no part: it is read
+ * rows. A modifier row becomes a part where the answer to
+ * `modifierDisposition(row, {bearer: true})` is that it stands or waits for a
+ * roll (a scope to settle against the other party, an item or status gate, a
+ * narrowing by attack kind, a set armour class) or is the throw or reaction
+ * another feature reads, and its target is a roll a part can sit on. A standing
+ * figure is read at the roll like the rest, never written on the actor, so it
+ * reaches a monster too and never adds to another spell's. The other kinds are
+ * parts by their type. Any other row stays a line on the card, and a row whose
+ * figure the import left blank writes no part. A modifier on the spell's own save (`ownSave`) is no part: it is read
  * at that throw (`ownSaveRows`).
  *
  * Every part provides `SPELL_RECORD_CAP`, so two spell records never add; a
@@ -21,8 +22,10 @@
 import { SPELL_RECORD_CAP } from "./constants.mjs";
 import { spellEffectData } from "./spell-effect.mjs";
 import { saveGoverns, spellSaves } from "./cast-rows.mjs";
+import { lastsOnClock } from "./cast-duration.mjs";
 import { modifierDisposition, DISPOSITION, isItemGate, gateVerdict, saveKeyOf } from "../lib/typed-modifiers.mjs";
-import { resolveLevelValue, levelFactor, SCOPE_BRANCH_FIELDS } from "../lib/vocab.mjs";
+import { ACTOR_TYPE, resolveLevelValue, levelFactor, SCOPE_BRANCH_FIELDS } from "../lib/vocab.mjs";
+import { DEFENSE_PART } from "../lib/defenses.mjs";
 import { rollModsOf, spellStackingPart, resolveItemParts, itemBonusParts } from "../lib/roll-mods.mjs";
 
 /**
@@ -38,8 +41,11 @@ const ROW_TYPE_ON = Object.freeze({ grants: "grant", immunity: "immune" });
 /** The `on` values whose parts another feature reads: a proficiency's throw and a reaction, which `modifierDisposition` answers `consumed`. */
 const READ_ELSEWHERE = Object.freeze({ abilities: "throw", influence: "reaction" });
 
+/** The band a defense row's damage types sit in on the bearer (`lib/defenses.mjs`). */
+const DEFENSE_BANDS = Object.freeze({ immunity: "immunities", resistance: "resistances", susceptibility: "susceptibilities" });
+
 /** The row types that become parts of a buff. */
-const MOD_TYPES = Object.freeze(["modifier", "ward", "modifies", "grants", "immunity"]);
+const MOD_TYPES = Object.freeze(["modifier", "ward", "modifies", "grants", ...Object.keys(DEFENSE_BANDS)]);
 
 /** The subjects a ward row may carry for whoever the record is on. */
 const WARD_SUBJECTS = Object.freeze(["", "self", "target", "recipient", "area"]);
@@ -110,17 +116,18 @@ function branchOf(branch) {
 const refsOf = (list) => plain(Array.from(list ?? []));
 
 /**
- * Does the row wait for a roll a part can sit on? A `modifier` row is asked of
- * `modifierDisposition` (read on the bearer): at the roll, whatever the reason
- * (a scope, an item or status gate, a narrowing by attack kind, a set armour
- * class), or consumed by the abilities or influence feature where the part is
+ * Does the row sit on a roll? A `modifier` row is asked of
+ * `modifierDisposition` (read on the bearer): standing, or at the roll whatever
+ * the reason (a scope, an item or status gate, a narrowing by attack kind, a set
+ * armour class), or consumed by the abilities or influence feature where the part is
  * the throw or the reaction they read. Every other kind of the family is a part
  * by its type.
  */
-function admitted(row, on, actorType) {
+function admitted(row, on) {
   if (row.type !== "modifier") return true;
-  const disposition = modifierDisposition(row, { actorType, bearer: true });
-  if (disposition?.kind === DISPOSITION.AT_ROLL) return true;
+  // A record's figure is read at the roll of any actor, so a row is asked as a character's, the type every target has a field on.
+  const disposition = modifierDisposition(row, { actorType: ACTOR_TYPE.character, bearer: true });
+  if (disposition?.kind === DISPOSITION.AT_ROLL || disposition?.kind === DISPOSITION.STANDING) return true;
   return disposition?.kind === DISPOSITION.CONSUMED && READ_ELSEWHERE[disposition.consumer] === on;
 }
 
@@ -180,6 +187,32 @@ function partOf(row, on, { key, provides, level, kind }) {
 }
 
 /**
+ * Does an immunity row name spells or conditions beside its damage types?
+ * @param {{ref?: string, refs?: Iterable<string>, conditions?: Iterable<string>}} row
+ */
+const namesOthers = ({ ref = "", refs = [], conditions = [] }) => [ref, ...refs, ...conditions].some(Boolean);
+
+/**
+ * Is this a defense row whose damage types the import could not read?
+ * @param {{type?: string, unread?: Iterable<string>}} row
+ */
+const defenseUnread = ({ type = "", unread = [] }) => Object.hasOwn(DEFENSE_BANDS, type) && [...unread].includes("damage");
+
+/**
+ * A defense row's damage types as the part `lib/defenses.mjs` reads (`DEFENSE_PART`),
+ * null where the row lists none or is not the bearer's. Neither quality flag is set, so the band covers mundane and
+ * extraordinary damage alike.
+ * @param {{type: string, appliesTo?: string, damage?: Iterable<string>}} row
+ * @param {string} key
+ * @returns {{key: string, on: string, band: string, damage: string[]}|null}
+ */
+function defensePartOf(row, key) {
+  const band = Object.entries(DEFENSE_BANDS).find(([type]) => type === row.type)?.[1];
+  const damage = Array.from(row.damage ?? []).map(String);
+  return band && damage.length && WARD_SUBJECTS.includes(row.appliesTo ?? "") ? { key, on: DEFENSE_PART, band, damage } : null;
+}
+
+/**
  * The parts a set of keyed rows write on one recipient.
  *
  * `parts` are lib's roll-mod parts, in the rows' order; `lines` are the keyed
@@ -197,14 +230,13 @@ function partOf(row, on, { key, provides, level, kind }) {
  * @param {Array<{row: object, key: string}>} rows  the cast's kept rows
  * @param {object} o
  * @param {number|null} [o.level]  the caster level, null when unknown
- * @param {string} [o.actorType]  the bearer's actor type
  * @param {string|null} [o.itemId]  the weapon named for this bearer
  * @param {{category?: string, effect?: string}|null} [o.save]  the spell's `save`
  * @param {string|null} [o.kind]  the creature kind a `pickKind` row is narrowed to; absent or not one of the row's authored kinds, the row's first
  * @returns {{parts: object[], lines: Array<{row: object, key: string}>, blank: string[], lasting: boolean, endsOn: string[], kind: {key: string, authored: string[], defaulted: boolean}|null}}
  *   `kind` is the pick the `pickKind` rows were narrowed to, with the union of their authored kinds and whether it was defaulted
  */
-export function modParts(rows, { level = null, actorType = "character", itemId = null, save = null, kind = null } = {}) {
+export function modParts(rows, { level = null, itemId = null, save = null, kind = null } = {}) {
   const out = { parts: [], lines: [], blank: [], lasting: false, endsOn: [], kind: null };
   const ends = (row) => {
     for (const cause of Array.from(row.endsOn ?? [])) if (!out.endsOn.includes(cause)) out.endsOn.push(cause);
@@ -222,16 +254,28 @@ export function modParts(rows, { level = null, actorType = "character", itemId =
       if (spellSaves(save) && saveGoverns(row, save)) part.save = save.category;
       out.parts.push(part);
       ends(row);
-      if (row.lasts === "duration") out.lasting = true;
+      if (lastsOnClock(row)) out.lasting = true;
       continue;
     }
     if (isOwnSaveRow(row)) {
       out.lines.push(keyed);
       continue;
     }
+    const defense = defensePartOf(row, key);
+    if (defense) {
+      out.parts.push(defense);
+      ends(row);
+      if (lastsOnClock(row)) out.lasting = true;
+      // An immunity may also name spells or conditions, which are a part of their own below.
+      if (!namesOthers(row)) continue;
+    }
+    if (!defense && defenseUnread(row)) {
+      out.blank.push(key);
+      continue;
+    }
     const on = onOf(row);
     const spoken = row.type === "modifier" ? row.appliesTo !== "opponent" : WARD_SUBJECTS.includes(row.appliesTo ?? "");
-    if (!on || !spoken || !admitted(row, on, actorType)) {
+    if (!on || !spoken || !admitted(row, on)) {
       out.lines.push(keyed);
       continue;
     }
@@ -255,7 +299,7 @@ export function modParts(rows, { level = null, actorType = "character", itemId =
     }
     out.parts.push(made.part);
     ends(row);
-    if (row.lasts === "duration") out.lasting = true;
+    if (lastsOnClock(row)) out.lasting = true;
   }
   return out;
 }
@@ -295,7 +339,7 @@ export function ownSaveRows(rows, { level = null, label = "", cite = "" } = {}) 
  * `rollMods`, or null with no parts. It holds no status and no change, and is
  * timed by `duration` only where the cast is timed and its rows last.
  *
- * @param {{castId: string, casterUuid: string}} card
+ * @param {{castId: string, casterUuid: string, invocationLevel?: number, casterLevel?: {value: number}}} card
  * @param {object[]} parts  from `modParts`
  * @param {object} o
  * @param {{uuid: string, name: string, img?: string, id?: string|null, cite?: string}} o.spell  read from the spell document, never the card
@@ -316,6 +360,7 @@ export function modRecordData(card, parts, { spell, startTime, item = null, sour
     castId: card.castId,
     role: "recipient",
     invocationLevel: card.invocationLevel,
+    casterLevel: card.casterLevel?.value,
     item: item ?? undefined,
     resist,
     sourceAlignment: sourceAlignment || undefined,

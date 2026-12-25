@@ -3,9 +3,9 @@
 
 .acks-extras-classes-sheet .acks-extras-classes-header {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   align-items: center;
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--acks-sp-2);
 }
 
 .acks-extras-classes-sheet .acks-extras-classes-header .profile-img {
@@ -18,27 +18,18 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-classes-sheet .acks-extras-classes-source {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
   align-items: center;
 }
 
 .acks-extras-classes-sheet .acks-extras-classes-source label {
   font-size: var(--acks-fs-label);
-  opacity: 0.8;
-}
-
-/* The tab bar is Foundry's own `nav.tabs` and wraps rather than clips: eight
-   tabs at a raised type size do not fit one line of a narrow window, and a tab
-   off the edge is a tab that does not exist. Core's `flex-flow: row nowrap`
-   sits in a cascade layer, so this unlayered rule wins whatever the
-   specificity; scoped to the sheet, it leaves every other bar alone. */
-.acks-extras-classes-sheet nav.tabs {
-  flex-wrap: wrap;
+  color: var(--acks-ink-soft);
 }
 
 /* ONE scroll owner, and it is the BODY: the header and the tab strip stay
@@ -49,11 +40,6 @@
    scroll (the module scroll contract) then never engages, because nothing
    inside it overflows. Both axes scroll here: a row wider than the window
    at a raised type size gets a scrollbar, not an amputated delete control. */
-.acks-extras-classes-sheet .window-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
 
 .acks-extras-classes-root {
   flex: 1 1 auto;
@@ -64,7 +50,7 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 /* The class sheet's builder pane is a part of its own, a sibling of the body: it
@@ -74,14 +60,14 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding-right: 0.25em;
+  padding-right: var(--acks-sp-2);
 }
 
 .acks-extras-classes-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding-right: 0.25em;
+  padding-right: var(--acks-sp-2);
 }
 
 .acks-extras-classes-root.acks-extras-classes-body:not(:has(> .tab.active)) {
@@ -98,21 +84,11 @@
   color: var(--acks-ink-soft);
   font-size: var(--acks-fs-body);
   line-height: var(--acks-lh-snug);
-  margin: 2px 0;
+  margin: var(--acks-sp-1) 0;
 }
 
 .acks-extras-classes-table {
   width: 100%;
-  border-collapse: collapse;
-}
-
-.acks-extras-classes-table th {
-  font-size: var(--acks-fs-label);
-  text-align: left;
-}
-
-.acks-extras-classes-table td {
-  padding: 1px 2px;
 }
 
 .acks-extras-classes-table input[type="number"] {
@@ -128,7 +104,7 @@
    so the rungs read as belonging to it. */
 .acks-extras-classes-table--rungs {
   width: auto;
-  margin-left: 1em;
+  margin-left: var(--acks-sp-5);
 }
 
 .acks-extras-classes-table--rungs input[type="text"] {
@@ -143,13 +119,13 @@
 .acks-extras-classes-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25em;
+  gap: var(--acks-sp-2);
   align-items: center;
-  margin: 2px 0;
+  margin: var(--acks-sp-1) 0;
 }
 
 .acks-extras-classes-row input[type="text"] {
-  flex: 1 1 6em;
+  flex: 1 1 10em;
   min-width: 4em;
 }
 
@@ -171,7 +147,7 @@
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--acks-sp-2);
   white-space: nowrap;
 }
 
@@ -180,9 +156,9 @@
    list declares its own column template; the caption row reuses it. */
 .acks-extras-classes-grid {
   display: grid;
-  gap: 0.25em;
+  gap: var(--acks-sp-2);
   align-items: center;
-  margin: 2px 0;
+  margin: var(--acks-sp-1) 0;
 }
 
 .acks-extras-classes-grid > input,
@@ -194,20 +170,19 @@
 .acks-extras-classes-grid > label.checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--acks-sp-2);
   white-space: nowrap;
 }
 
 .acks-extras-classes-caps {
-  margin-top: 0.4em;
+  align-items: end;
+  margin-top: var(--acks-sp-3);
 }
 
 .acks-extras-classes-caps > span {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 
 /* Trailing columns are fixed widths, never auto: the caption row above a
@@ -219,7 +194,7 @@
 }
 
 .acks-extras-classes-grid--tplability {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 3.5em minmax(0, 1fr) 4em 1.6em;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 3.5em minmax(0, 1fr) 4em 1.6em;
 }
 
 .acks-extras-classes-grid--tplitem {
@@ -247,7 +222,7 @@
 .acks-extras-classes-award-body {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25em;
+  gap: var(--acks-sp-2);
   align-items: center;
   min-width: 0;
 }
@@ -272,13 +247,13 @@
   flex: 1 1 100%;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25em;
+  gap: var(--acks-sp-2);
   align-items: center;
 }
 
 .acks-extras-classes-ctls {
   display: inline-flex;
-  gap: 0.25em;
+  gap: var(--acks-sp-2);
 }
 
 /* Name first, reference second. The name is what a Judge reads and is a link
@@ -288,12 +263,13 @@
 .acks-extras-classes-refbox {
   display: inline-flex;
   align-items: center;
-  gap: 0.25em;
+  gap: var(--acks-sp-2);
   min-width: 0;
 }
 
 .acks-extras-classes-refbox--inline {
   display: flex;
+  flex-wrap: wrap;
 }
 
 .acks-extras-classes-refbox--inline > .acks-extras-classes-ref {
@@ -328,11 +304,15 @@ a.acks-extras-classes-refname {
 .acks-extras-classes-grid > input.acks-extras-classes-ref,
 .acks-extras-classes-refbox--inline > input.acks-extras-classes-ref,
 .acks-extras-classes-award-body > input.acks-extras-classes-ref {
-  flex: 0 1 8em;
-  width: 8em;
+  flex: 0 1 10em;
+  width: 10em;
   min-width: 4em;
   font-size: var(--acks-fs-label);
-  opacity: 0.8;
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-classes-rung > input.acks-extras-classes-ref {
+  min-width: 9em;
 }
 
 .acks-extras-classes-row > input.acks-extras-classes-ref:focus,
@@ -345,57 +325,21 @@ a.acks-extras-classes-refname {
   opacity: 1;
 }
 
-/* Add and remove are buttons, so the keyboard reaches them and a screen
-   reader hears their label; the chrome is stripped so they render as the
-   glyphs they were. Hidden when the sheet is not editable — the action they
-   fire would be refused. A compound remove (a ladder, a template, a group)
-   wears the danger ink. */
-.acks-extras-classes-ctl {
-  flex: 0 0 auto;
-  width: 1.6em;
-  height: 1.6em;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0.75;
-}
-
-.acks-extras-classes-ctl:hover,
-.acks-extras-classes-ctl:focus-visible {
-  opacity: 1;
-  color: var(--acks-spot);
-}
-
-.acks-extras-classes-ctl--danger:hover,
-.acks-extras-classes-ctl--danger:focus-visible {
-  color: var(--acks-danger-ink);
-}
-
-.acks-extras-classes-root:not(.acks-extras-classes-editable) .acks-extras-classes-ctl,
-.acks-extras-classes-builder-part:not(.acks-extras-classes-editable) .acks-extras-classes-ctl {
+.acks-extras-classes-root:not(.acks-extras-classes-editable) .acks-extras-ctl,
+.acks-extras-classes-builder-part:not(.acks-extras-classes-editable) .acks-extras-ctl {
   display: none;
-}
-
-legend > .acks-extras-classes-ctl {
-  vertical-align: middle;
-  margin-left: 0.25em;
 }
 
 .acks-extras-classes-rungs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25em;
-  margin-left: 1em;
+  gap: var(--acks-sp-2);
+  margin-left: var(--acks-sp-5);
 }
 
 .acks-extras-classes-rung {
   display: inline-flex;
-  gap: 2px;
+  gap: var(--acks-sp-1);
   align-items: center;
   max-width: 100%;
 }
@@ -407,9 +351,9 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.25em;
-  padding: 0 0.4em;
-  margin: 1px;
+  gap: var(--acks-sp-2);
+  padding: 0 var(--acks-sp-3);
+  margin: var(--acks-sp-1);
   border: var(--acks-border-soft);
   border-radius: 0.5em;
   font-size: var(--acks-fs-label);
@@ -437,7 +381,7 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-pick,
 .acks-extras-classes-levelup {
   flex: 0;
-  margin-left: 0.25rem;
+  margin-left: var(--acks-sp-2);
   cursor: pointer;
 }
 
@@ -449,17 +393,17 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   align-items: center;
-  padding: 2px 4px;
-  margin: 2px 0;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  margin: var(--acks-sp-1) 0;
   border: var(--acks-border-soft);
   border-radius: 3px;
 }
 
 .acks-extras-classes-tradition {
   display: flex;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
   align-items: center;
 }
 
@@ -470,13 +414,13 @@ legend > .acks-extras-classes-ctl {
 
 .acks-extras-classes-slotgroup {
   display: inline-flex;
-  gap: 2px;
+  gap: var(--acks-sp-1);
   align-items: center;
 }
 
 .acks-extras-classes-slotgroup > label {
   font-size: var(--acks-fs-fine);
-  opacity: 0.7;
+  color: var(--acks-ink-soft);
 }
 
 .acks-extras-classes-pip {
@@ -490,7 +434,7 @@ legend > .acks-extras-classes-ctl {
 
 .acks-extras-classes-pip.spent {
   background: var(--acks-spot);
-  opacity: 0.45;
+  opacity: var(--acks-extras-off-mark);
 }
 
 .acks-extras-classes-rest {
@@ -498,16 +442,19 @@ legend > .acks-extras-classes-ctl {
   cursor: pointer;
 }
 
+.acks-extras-classes-regain {
+  cursor: pointer;
+}
+
 .acks-extras-classes-pool {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-classes-ptbtn {
   cursor: pointer;
-  font-size: 0.8em;
-  opacity: 0.8;
+  font-size: var(--acks-extras-fs-row);
 }
 
 .acks-extras-classes-ptbtn:hover {
@@ -546,17 +493,17 @@ legend > .acks-extras-classes-ctl {
   min-block-size: 2.2em;
   padding: var(--acks-sp-2);
   border: var(--acks-border-hair);
-  background: color-mix(in srgb, var(--acks-burgundy) 12%, var(--acks-paper-pure));
+  background: var(--acks-extras-magic-tint);
   font: inherit;
   font-size: var(--acks-fs-body);
-  color: color-mix(in srgb, var(--acks-spot) 55%, var(--acks-ink) 45%);
+  color: var(--acks-extras-magic-ink);
   cursor: pointer;
 }
 
 .acks-extras-classes-powerdisc[aria-expanded="true"] {
-  background: var(--acks-burgundy);
-  border-color: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  background: var(--acks-extras-on-fill);
+  border-color: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-classes-powerdisc:focus-visible {
@@ -569,7 +516,7 @@ legend > .acks-extras-classes-ctl {
   inset-block-start: -0.4em;
   inset-inline-end: -0.4em;
   min-inline-size: 1.4em;
-  padding: 0 0.3em;
+  padding: 0 var(--acks-sp-2);
   border: var(--acks-rule-hair) solid var(--acks-paper-pure);
   background: var(--acks-spot);
   color: var(--acks-paper-pure);
@@ -608,9 +555,9 @@ legend > .acks-extras-classes-ctl {
 }
 
 .acks-extras-classes-powerpill[aria-pressed="true"] {
-  background: var(--acks-burgundy);
-  border-color: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 /* The pressed pill carries a lozenge, so the state does not rest on colour. */
@@ -691,7 +638,7 @@ legend > .acks-extras-classes-ctl {
 }
 
 .acks-extras-classes-powerrow.is-off > :not(button) {
-  opacity: 0.55;
+  color: var(--acks-ink-faint);
 }
 
 .acks-extras-classes-powerart {
@@ -731,14 +678,14 @@ legend > .acks-extras-classes-ctl {
 
 .acks-extras-classes-powerfig {
   padding: var(--acks-sp-1) var(--acks-sp-3);
-  border: var(--acks-rule-hair) solid color-mix(in srgb, var(--acks-burgundy) 45%, var(--acks-ink) 55%);
+  border: var(--acks-rule-hair) solid var(--acks-extras-magic);
   cursor: help;
 }
 
 .acks-extras-classes-powerfig.is-spent {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
 }
 
 .acks-extras-classes-powerempty {
@@ -749,34 +696,28 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-cattabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 10px;
-  padding: 2px 4px;
-  margin-bottom: 4px;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  margin-bottom: var(--acks-sp-2);
   border-bottom: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-classes-cattabs a {
   cursor: pointer;
-  opacity: 0.7;
 }
 
 .acks-extras-classes-cattabs a.active {
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
   opacity: 1;
-  font-weight: bold;
-  text-decoration: underline;
 }
 
 /* The apply-diff table inside the confirm dialog. */
 .acks-extras-classes-diff {
   width: 100%;
   border-collapse: collapse;
-}
-
-.acks-extras-classes-diff td,
-.acks-extras-classes-diff th {
-  padding: 2px 6px;
-  text-align: left;
 }
 
 .acks-extras-classes-diff tr.acks-extras-classes-hand-edited td {
@@ -813,12 +754,22 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-chargen,
 .acks-extras-classes-tplbox,
 .acks-extras-classes-picks,
-.acks-extras-classes-rules {
+.acks-extras-classes-rules,
+.acks-extras-classes-adjust {
   margin-top: var(--acks-sp-3);
 }
 
 .acks-extras-classes-rules {
   margin: 0 0 var(--acks-sp-3);
+}
+
+/* The column is narrow and a menu's own words say what it does, so a row's name stands above its controls. */
+.acks-extras-classes-adjust .form-group {
+  flex-wrap: wrap;
+}
+
+.acks-extras-classes-adjust .form-group > :is(label, .form-fields) {
+  flex: 0 0 100%;
 }
 
 /* The sum, average and spread of the roll. Hidden rather than removed — core
@@ -830,21 +781,22 @@ legend > .acks-extras-classes-ctl {
 /* A die the campaign's rule does not allow is shown spent rather than removed:
    what a method costs you is part of learning it. */
 .acks-extras-classes-statgen button.acks-extras-classes-spent {
-  opacity: 0.35;
+  color: var(--acks-ink-faint);
   text-decoration: line-through;
 }
 
 .acks-extras-classes-chargen select,
 .acks-extras-classes-tplbox select,
 .acks-extras-classes-picks select,
-.acks-extras-classes-rules select {
+.acks-extras-classes-rules select,
+.acks-extras-classes-adjust select {
   width: 100%;
   font-family: var(--acks-font-ui);
   color: var(--acks-ink);
   background: var(--acks-paper-pure);
   border: var(--acks-border-soft);
   border-radius: var(--acks-radius);
-  padding: 4px 6px;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
 }
 
 /* The rule that governs the choice above it, and the warning that a template
@@ -862,20 +814,21 @@ legend > .acks-extras-classes-ctl {
 .acks-ui .acks-extras-classes-tplbox .hint,
 .acks-ui .acks-extras-classes-picks .hint,
 .acks-ui .acks-extras-classes-rules .hint,
+.acks-ui .acks-extras-classes-adjust .hint,
 .acks-ui .acks-extras-classes-col .hint,
 .acks-ui .acks-extras-classes-levelup-body .hint {
   color: var(--acks-ink-soft);
   font-size: var(--acks-fs-body);
   line-height: var(--acks-lh-snug);
-  margin: 3px 0 0;
+  margin: var(--acks-sp-1) 0 0;
 }
 
 .acks-extras-classes-chargen label.checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--acks-sp-2);
   font-size: var(--acks-fs-label);
-  margin-top: 3px;
+  margin-top: var(--acks-sp-1);
 }
 
 /* Clearing a roll sits with the dice that made it, at the same weight as the
@@ -904,7 +857,7 @@ legend > .acks-extras-classes-ctl {
    replaces the automatic minimum that would otherwise refuse to shrink. */
 .acks-extras-classes-statgen .form-fields {
   flex-wrap: nowrap;
-  gap: 3px;
+  gap: var(--acks-sp-1);
 }
 
 /* A score row is label + fields, and core lets the group wrap. The labels are
@@ -930,7 +883,7 @@ legend > .acks-extras-classes-ctl {
 }
 
 .acks-extras-classes-statgen .form-fields > .acks-extras-classes-reset {
-  padding-inline: 0.25rem;
+  padding-inline: var(--acks-sp-2);
 }
 
 /* The dice button that opens the generator announces itself by blinking, and
@@ -940,28 +893,6 @@ legend > .acks-extras-classes-ctl {
    settles after a few passes and the button stays where it was. */
 .acks-extras-classes-charsheet button.blink {
   animation-iteration-count: 3;
-}
-
-/* The character sheet on a short display. The sheet class belongs to the
-   system, and core leaves `.window-content` `overflow: hidden` with the active
-   tab unbounded — so on a window shorter than the content, the tab is
-   amputated with no scrollbar to say anything is missing.
-
-   The tab becomes the scroller rather than `.window-content`, so the header and
-   the tab strip stay put while only the pane under them moves. Header and strip
-   are pinned at their natural height because a flex child shrinks by default,
-   and the scrolling child needs its min-height floor released or it refuses to
-   shrink at all. Scoped to this module's own marker class, which is added only
-   to a character sheet its owner can edit. */
-.acks-extras-classes-charsheet > .window-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.acks-extras-classes-charsheet > .window-content > .sheet-header,
-.acks-extras-classes-charsheet > .window-content > .sheet-tabs {
-  flex: 0 0 auto;
 }
 
 .acks-extras-classes-charsheet > .window-content > .tab.active {
@@ -993,17 +924,6 @@ legend > .acks-extras-classes-ctl {
   overflow: visible;
 }
 
-/* The window is made resizable so a Judge can see the whole build at once
-   (scripts/classes/stat-page.mjs). Core's `.application .window-content` is
-   `overflow: hidden`, so dragging it larger would otherwise reveal nothing and
-   dragging it smaller would clip the Save button off the bottom. The content
-   scrolls instead — and a flex column's scrolling child needs its min-height
-   floor released or it refuses to shrink. */
-.acks-extras-classes-statgen > .window-content {
-  overflow: auto;
-  min-height: 0;
-}
-
 /* A checkbox under a control is a second row of the same group, not a second
    label competing for the label column. `.form-group` is a wrapping flex row,
    so a full-width child asks for a whole basis rather than a grid span. */
@@ -1011,7 +931,7 @@ legend > .acks-extras-classes-ctl {
   flex: 0 0 100%;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-classes-statgen .acks-extras-classes-chargen .hint {
@@ -1024,12 +944,12 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-root {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras-classes-tabpane {
   flex-direction: column;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras-classes-tabpane.active {
@@ -1040,7 +960,7 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-checks {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 0.8rem;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
   align-items: center;
 }
 
@@ -1048,7 +968,7 @@ legend > .acks-extras-classes-ctl {
    are the lines that say the build does not add up. */
 .acks-extras-classes-issues {
   list-style: none;
-  margin: 0.2rem 0;
+  margin: var(--acks-sp-2) 0;
   padding: 0;
   font-size: var(--acks-fs-label);
   color: var(--acks-danger-ink);
@@ -1057,11 +977,12 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-issues > li::before {
   content: "!";
   font-weight: bold;
-  margin-right: 0.4rem;
+  margin-right: var(--acks-sp-3);
 }
 
 /* One letter — the a/b of a fighting value — so the field is one letter wide. */
 .acks-extras-classes-subinput {
+  flex: none;
   width: 2.5rem;
   text-align: center;
 }
@@ -1069,15 +990,15 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-classes-ladder {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-classes-template-edit,
 .acks-extras-classes-tradition-edit {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  margin-top: 0.3rem;
+  gap: var(--acks-sp-2);
+  margin-top: var(--acks-sp-2);
 }
 
 /* Sending a character back through the generator replaces what they own, so
@@ -1085,7 +1006,7 @@ legend > .acks-extras-classes-ctl {
    the same weight the diff table gives a hand edit it is about to overwrite. */
 .acks-extras-classes-reopen {
   flex: 0;
-  margin-left: 0.25rem;
+  margin-left: var(--acks-sp-2);
   cursor: pointer;
   color: var(--acks-warning-ink);
 }
@@ -1125,27 +1046,20 @@ legend > .acks-extras-classes-ctl {
   font-style: italic;
 }
 
-/* Same contract as every other window this module opens: the content scrolls
-   rather than being amputated by core's `overflow: hidden`. */
-.acks-extras-classes-assign > .window-content {
-  overflow: auto;
-  min-height: 0;
-}
-
 /* Paths — a class's groups of mutually exclusive options. One block per group,
    its options listed under it, so a `templates` group reads as the same kind of
    thing as a region or a caste rather than a separate mechanism. */
 .acks-extras-classes-path-group {
   border: 1px solid var(--acks-rule-color-soft);
   border-radius: 3px;
-  padding: 0.4rem 0.5rem;
-  margin-block-end: 0.5rem;
+  padding: var(--acks-sp-3) var(--acks-sp-4);
+  margin-block-end: var(--acks-sp-4);
 }
 
 .acks-extras-classes-path-options {
   list-style: none;
-  margin: 0.25rem 0 0;
-  padding-inline-start: 0.75rem;
+  margin: var(--acks-sp-2) 0 0;
+  padding-inline-start: var(--acks-sp-5);
 }
 
 .acks-extras-classes-path-options li {
@@ -1156,8 +1070,8 @@ legend > .acks-extras-classes-ctl {
    training it grants on the next. */
 .acks-extras-classes-path-option {
   border-inline-start: 2px solid var(--acks-rule-color-soft);
-  padding-inline-start: 0.5rem;
-  margin-block: 0.35rem;
+  padding-inline-start: var(--acks-sp-4);
+  margin-block: var(--acks-sp-3);
 }
 
 /* An option's training: three fields of very different appetite. The weapon
@@ -1166,8 +1080,8 @@ legend > .acks-extras-classes-ctl {
    line and the two lists show four characters each. */
 .acks-extras-classes-path-training {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.5fr);
-  gap: 0.25rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr);
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-classes-path-training > * {
@@ -1179,21 +1093,21 @@ legend > .acks-extras-classes-ctl {
    lib-follower-card.css); only the frame and the button reset live here, so
    the toggles cannot drift from the read-only strips they mirror. */
 .acks-extras-classes-modifiers {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--acks-sp-4);
 }
 
 .acks-extras-classes-modifiers__title {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.15rem 0.25rem;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-1) var(--acks-sp-2);
   border-bottom: var(--acks-border-soft);
   font-weight: bold;
 }
 
 .acks-extras-classes-modifiers__source {
   font-weight: normal;
-  opacity: 0.75;
+  color: var(--acks-ink-soft);
 }
 
 .acks-extras-classes-modifiers__disabled {
@@ -1203,7 +1117,7 @@ legend > .acks-extras-classes-ctl {
 }
 
 .acks-extras-classes-modifiers .acks-lib-build {
-  padding: 0.35rem 0.25rem 0.2rem;
+  padding: var(--acks-sp-3) var(--acks-sp-2) var(--acks-sp-2);
 }
 
 /* A toggle pill is a button; strip the UA chrome so it renders as the pill it
@@ -1223,9 +1137,9 @@ legend > .acks-extras-classes-ctl {
 }
 
 .acks-extras-classes-modifiers__hint {
-  margin: 0.15rem 0.25rem 0;
+  margin: var(--acks-sp-1) var(--acks-sp-2) 0;
   font-size: var(--acks-fs-fine);
-  opacity: 0.7;
+  color: var(--acks-ink-soft);
 }
 
 /* A pick the character has not made yet: an owned row that is a question, not
@@ -1241,19 +1155,18 @@ legend > .acks-extras-classes-ctl {
 .acks-extras-legacy__body {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-extras-legacy__totals {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: var(--acks-sp-6);
   font-weight: bold;
 }
 
 .acks-extras-legacy__ledger {
   width: 100%;
-  font-size: var(--acks-fs-fine);
 }
 
 .acks-extras-legacy__ledger td {
@@ -1298,7 +1211,7 @@ button.acks-extras-classes-handpip {
 
 .acks-extras-classes-handpip.is-spent {
   background: var(--acks-spot);
-  opacity: 0.45;
+  opacity: var(--acks-extras-off-mark);
 }
 
 button.acks-extras-classes-handpip:focus-visible,
@@ -1320,7 +1233,8 @@ button.acks-extras-classes-handpip:focus-visible,
 }
 
 /* A chosen repertoire holding more spells than its places reads in the warning ink; nothing refuses the excess. */
-.acks-extras-classes-slotrow > .is-warn {
+.acks-extras-classes-slotrow > .is-warn,
+.acks-extras-classes-warn {
   color: var(--acks-warning-ink);
 }
 
@@ -1337,6 +1251,42 @@ button.acks-extras-classes-handpip:focus-visible,
 
 .acks-extras-frame__row.is-spell > .acks-extras-frame__row-text {
   flex: 1 1 12em;
+}
+
+/* A spell's signature reads as speech: soft where it is the caster's, full ink where the spell has its own. */
+.acks-extras-frame__row-line.is-signature {
+  font-style: italic;
+}
+
+.acks-extras-frame__row-line.is-signature.is-own {
+  color: var(--acks-ink);
+}
+
+/* The caster's look takes the width; the order it is recognised as stands beside it and wraps under when narrow. */
+.acks-extras-classes-signature {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-classes-signature-field {
+  display: flex;
+  flex: 1 1 12em;
+  flex-direction: column;
+}
+
+.acks-extras-classes-signature-field:first-child {
+  flex-grow: 2;
+}
+
+.acks-extras-classes-signature textarea {
+  resize: vertical;
+}
+
+.acks-extras-frame__row.is-spell > .acks-extras-classes-signature-own:not([hidden]) {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
 }
 
 /* The reason a spell's Cast is stopped or warned stands on a line of its own under the row. */

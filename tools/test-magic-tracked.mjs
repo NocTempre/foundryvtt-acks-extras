@@ -9,20 +9,12 @@
  * Usage: node tools/test-magic-tracked.mjs
  */
 import assert from "node:assert/strict";
+import { passed as n, testAsync as ta } from "./suite.mjs";
+import { sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
-globalThis.Roll = class {
-  constructor(formula) {
-    this.formula = formula;
-  }
-
-  async evaluate() {
-    this.total = 7;
-    this.result = "3 + 4";
-    return this;
-  }
-};
+globalThis.Roll = sevens("3 + 4");
 
 const { rowsOf, rowNeedsThrow, hasReversedRows } = await import("../scripts/magic/cast-rows.mjs");
 const { isModRow } = await import("../scripts/magic/cast-mods.mjs");
@@ -31,18 +23,6 @@ const { castCardView, castCardContent } = await import("../scripts/magic/cast-ca
 const { castSpellRun } = await import("../scripts/magic/cast-spell.mjs");
 const { describeSpellEffect } = await import("../scripts/magic/describe.mjs");
 const { castDuration, NONE } = await import("../scripts/magic/cast-duration.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const NO_TWIN = { byCookbookId: () => null, fromUuidSync: () => null };
 const TIMED = { shape: "fixed", value: 3, unit: "rounds" };
@@ -177,18 +157,16 @@ await ta("a ward row counts as a mod row: a section of the card and no line, and
   assert.deepEqual([mixed.card.order, mixed.card.lines.length, mixed.calls.records.length], [["guard"], 1, 1], "beside a tracked row it is still one record");
 });
 
-await ta("a dispel row with no delivery is a line, not a throw row: no section, no Throw press, no apply press", async () => {
+await ta("a dispel row that acts at once is a section with an Apply press and no Throw press, and leaves no caster record", async () => {
   const dispel = track("dispel", { appliesTo: "target", lasts: "instant" });
   assert.equal(dispel.delivery, undefined);
   assert.equal(rowNeedsThrow(dispel), false);
   assert.equal(rowNeedsThrow({ ...dispel, delivery: "melee" }), false, "only a damage row ever throws");
   const { calls, card } = await cast(spell([dispel]));
-  assert.equal(card.lines.length, 1);
-  assert.deepEqual(card.rows, {});
-  assert.equal(calls.records.length, 0);
+  assert.deepEqual([card.order, card.lines, calls.records.length], [[dispel.key], [], 0]);
   const view = castCardView(card, { isGM: true, canPress: true }, (key) => key);
-  assert.deepEqual([view.sections, view.buttons], [[], []], "nothing to throw and nothing to apply");
-  assert.equal(view.footnote, card.lines[0]);
+  assert.notDeepEqual(view.sections, []);
+  assert.partialDeepStrictEqual(view.buttons, [{ action: "magicCastApplyTargets" }], "nothing to throw, and the presser's targets to take");
 });
 
 // A light row's cast puts its light on the caster's record, the one the cast already writes.

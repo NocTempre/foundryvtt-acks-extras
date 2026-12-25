@@ -3,7 +3,6 @@
  * tables acks-extras declares. Invented cells throughout, shaped like the
  * printed ones; no book value is reproduced.
  */
-import assert from "node:assert";
 import {
   assembleExpedition,
   assembleTravelTables,
@@ -19,9 +18,7 @@ import {
 import { parseTargetPlus, parseThrowTarget } from "../../scripts/importer/binding-parse.mjs";
 import { EXPEDITION_KEYS, EXPEDITION_TABLE, TRAVEL_DOC } from "../../scripts/lib/movement-scales.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 /* --- the cell parsers ---------------------------------------------------- */
 check("a fraction cell parses", parseMultiplier("×3/4") === 0.75);

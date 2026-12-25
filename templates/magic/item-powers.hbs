@@ -1,0 +1,52 @@
+{{!-- A magic item's powers, the group at the end of its sheet's Details tab
+      (`magic/item-power-sheet.mjs`). The controls name their press in
+      `data-item-power` and their field in `data-field`, since the host sheet
+      has no such actions; no input carries a name, so the sheet's own submit
+      never sends one. --}}
+<section class="acks-extras-item-powers acks-extras-gear-rows" role="group" aria-label="{{localize 'ACKS-MAGIC.itemPower.title'}}">
+  <div class="acks-extras-gear-rows__head">
+    <h3 class="acks-extras-gear-rows__title">{{localize 'ACKS-MAGIC.itemPower.title'}}</h3>
+    {{#if editable}}
+    <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-item-power="add"><i class="fa-solid fa-plus" inert></i> {{localize 'ACKS-MAGIC.itemPower.add'}}</button>
+    {{/if}}
+  </div>
+  {{#each powers}}
+  <div class="acks-extras-item-powers__power" data-power="{{key}}">
+    <div class="acks-extras-gear-rows__row"{{#if @root.editable}} data-spell-drop data-tooltip="{{localize 'ACKS-MAGIC.itemPower.dropTip'}}"{{/if}}>
+      <span class="acks-extras-gear-rows__name">{{name}}</span>
+      <span class="acks-spacer"></span>
+      {{#if @root.usable}}
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-item-power="use" aria-label="{{useLabel}}" data-tooltip="{{localize 'ACKS-MAGIC.itemPower.useTip'}}">{{localize 'ACKS-MAGIC.itemPower.use'}}</button>
+      {{/if}}
+      {{#if @root.editable}}
+      <button type="button" class="acks-extras-ctl" data-item-power="edit" aria-label="{{editLabel}}" data-tooltip="{{localize 'ACKS-MAGIC.itemPower.editTip'}}"><i class="fa-solid fa-pen" inert></i></button>
+      <button type="button" class="acks-extras-ctl" data-item-power="remove" aria-label="{{removeLabel}}" data-tooltip><i class="fa-solid fa-xmark" inert></i></button>
+      {{/if}}
+    </div>
+    {{#if @root.editable}}
+    <details>
+      <summary>{{localize 'ACKS-MAGIC.itemPower.details'}}</summary>
+      <div class="acks-extras-item-powers__fields">
+        {{#each fields}}
+        {{#if choices}}
+        <label class="acks-extras-item-powers__field" data-tooltip-text="{{tip}}"><span>{{label}}</span>
+          <select class="acks-input acks-input--line" data-field="{{path}}">{{selectOptions choices selected=value}}</select></label>
+        {{else if check}}
+        <label class="acks-extras-item-powers__field" data-tooltip-text="{{tip}}"><span>{{label}}</span>
+          <input type="checkbox" data-field="{{path}}" {{checked value}}></label>
+        {{else if number}}
+        <label class="acks-extras-item-powers__field" data-tooltip-text="{{tip}}"><span>{{label}}</span>
+          <input class="acks-input acks-input--line acks-nums" type="number" data-field="{{path}}" value="{{value}}"></label>
+        {{else}}
+        <label class="acks-extras-item-powers__field" data-tooltip-text="{{tip}}"><span>{{label}}</span>
+          <input class="acks-input acks-input--line" type="text" data-field="{{path}}" value="{{value}}"></label>
+        {{/if}}
+        {{/each}}
+      </div>
+    </details>
+    {{/if}}
+  </div>
+  {{else}}
+  <p class="acks-extras-gear-rows__hint">{{localize 'ACKS-MAGIC.itemPower.none'}}</p>
+  {{/each}}
+</section>

@@ -44,7 +44,7 @@
    design system's base.css; chat cards stay on Foundry's chat scale). */
 .acks-extras.throw-dialog .throw-dialog-body,
 .acks-extras.posting-dialog .posting-dialog-body {
-  padding: 0.5rem;
+  padding: var(--acks-sp-4);
   font-size: var(--acks-fs-body);
 
   /* Both bodies are open-ended lists — a throw carries as many modifier rows as
@@ -58,8 +58,8 @@
 :is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0.25rem 0;
+  gap: var(--acks-sp-4);
+  margin: var(--acks-sp-2) 0;
 }
 
 :is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier label {
@@ -69,8 +69,8 @@
 }
 
 :is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier .hint-icon {
-  opacity: 0.55;
-  font-size: 0.85em;
+  color: var(--acks-ink-soft);
+  font-size: var(--acks-fs-label);
 }
 
 :is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier .mod-value {
@@ -95,27 +95,27 @@
 }
 
 :is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier.locked label {
-  opacity: 0.8;
+  color: var(--acks-ink-faint);
 }
 
 :is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .throw-total {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 1.05em;
+  gap: var(--acks-sp-4);
+  font-size: var(--acks-fs-body);
 }
 
 :is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .throw-total .gm-unlock {
   margin-left: auto;
-  opacity: 0.6;
+  opacity: var(--acks-extras-off-mark);
 }
 
 :is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .secret-badge {
-  margin-left: 0.5rem;
-  padding: 0 0.4em;
+  margin-left: var(--acks-sp-4);
+  padding: 0 var(--acks-sp-3);
   border: var(--acks-border-soft);
   border-radius: var(--acks-radius);
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
 }
 
 /* Secondary prose is muted with the INK token, never opacity — these bodies
@@ -135,25 +135,25 @@
 .acks-henchmen-card {
   border: var(--acks-border-soft);
   border-radius: var(--acks-radius);
-  padding: 0.35rem 0.5rem;
+  padding: var(--acks-sp-3) var(--acks-sp-4);
 }
 
 .acks-henchmen-card .card-header h3 {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--acks-sp-2);
   border-bottom: var(--acks-border-soft);
-  font-size: 1.05em;
+  font-size: var(--acks-fs-body);
 }
 
 .acks-henchmen-card .roll-line {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-henchmen-card .mod-parts {
-  margin: 0.25rem 0;
-  padding: 0 0 0 1rem;
-  font-size: 0.9em;
+  margin: var(--acks-sp-2) 0;
+  padding: 0 0 0 var(--acks-sp-6);
+  font-size: var(--acks-fs-label);
 }
 
 .acks-henchmen-card .mod-parts li {
@@ -165,15 +165,15 @@
    palette rather than a fixed wash, so the block still recesses on a dark seat —
    a black overlay there lightens nothing and the callout reads as a hole. */
 .acks-henchmen-card .outcome {
-  margin-top: 0.25rem;
-  padding: 0.25rem 0.4rem;
+  margin-top: var(--acks-sp-2);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   border-left: var(--acks-rule-heavy) solid var(--acks-rule-color);
   background: var(--acks-tint);
 }
 
 /* The words the book prints for a result sit under its name and wrap in the card. */
 .acks-henchmen-card .result-text {
-  margin: 0.15rem 0 0;
+  margin: var(--acks-sp-1) 0 0;
   font-size: var(--acks-fs-label);
   line-height: 1.35;
 }
@@ -184,17 +184,12 @@
 
 /* ------------------------------ location sheet ------------------------------ */
 .acks-extras.acks-extras-location-sheet .location-sheet-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  overflow-y: auto;
-  height: 100%;
+  row-gap: var(--acks-sp-3);
 }
 
 .acks-extras.acks-extras-location-sheet .location-header {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--acks-sp-5);
   align-items: center;
 }
 
@@ -212,7 +207,7 @@
 
 .acks-extras.acks-extras-location-sheet input.location-name {
   width: 100%;
-  font-size: 1.4em;
+  font-size: var(--acks-extras-fs-title);
   font-weight: var(--acks-weight-bold);
   border: none;
   background: transparent;
@@ -222,8 +217,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.25rem;
+  gap: var(--acks-sp-4);
+  margin-top: var(--acks-sp-2);
 }
 
 /* .market-class-badge now rides acks-design's .acks-tag (applied in the template). */
@@ -231,15 +226,15 @@
 .acks-extras.acks-extras-location-sheet details.section {
   border: var(--acks-border-soft);
   border-radius: var(--acks-radius);
-  padding: 0.25rem 0.5rem;
-  margin-block: 0.25rem;
+  padding: var(--acks-sp-2) var(--acks-sp-4);
+  margin-block: var(--acks-sp-2);
 }
 
 .acks-extras.acks-extras-location-sheet details.section > summary {
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
 
   /* A section head inside the sheet, not a title above it: the banner face is
      the one cut for uppercase running heads, and the caps tracking is what
@@ -254,9 +249,12 @@
 
 .acks-extras.acks-extras-location-sheet .inline-add {
   margin-left: auto;
+}
+
+.acks-extras.acks-extras-location-sheet .inline-add:not(.acks-extras-ctl) {
   width: auto;
   line-height: 1.4;
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
 }
 
 /* A section's add control, directly under its summary. The row is what puts it
@@ -264,14 +262,14 @@
 .acks-extras.acks-extras-location-sheet .section-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.25rem;
-  margin-block: 0.15rem;
+  gap: var(--acks-sp-2);
+  margin-block: var(--acks-sp-1);
 }
 
 .acks-extras.acks-extras-location-sheet .grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.25rem 1rem;
+  gap: var(--acks-sp-2) var(--acks-sp-6);
 }
 
 /* Tables are styled by acks-design's .acks-table component (applied in the template). */
@@ -279,24 +277,24 @@
 .acks-extras.acks-extras-location-sheet tr.inactive,
 .acks-extras.acks-extras-location-sheet tr.status-withdrawn,
 .acks-extras.acks-extras-location-sheet tr.status-refused {
-  opacity: 0.55;
+  color: var(--acks-ink-faint);
 }
 
 .acks-extras.acks-extras-location-sheet tr.status-slandered {
-  opacity: 0.55;
+  color: var(--acks-ink-faint);
   text-decoration: line-through;
 }
 
 .acks-extras.acks-extras-location-sheet tr.status-hired {
-  opacity: 0.7;
+  color: var(--acks-ink-faint);
   font-style: italic;
 }
 
 .acks-extras.acks-extras-location-sheet .candidate-filter {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin: 0.25rem 0 0.4rem;
+  gap: var(--acks-sp-3);
+  margin: var(--acks-sp-2) 0 var(--acks-sp-3);
 }
 
 .acks-extras.acks-extras-location-sheet .candidate-filter input {
@@ -304,23 +302,33 @@
 }
 
 .acks-extras.acks-extras-location-sheet .bucket-header {
-  margin: 0.5rem 0 0.15rem;
+  margin: var(--acks-sp-4) 0 var(--acks-sp-1);
   border-bottom: var(--acks-border-soft);
 }
 
-.acks-extras.acks-extras-location-sheet .candidates-table th[data-sortable] {
-  cursor: pointer;
-  user-select: none;
+.acks-extras.acks-extras-location-sheet .acks-extras-sort {
+  width: 100%;
+  height: auto;
+  min-height: var(--acks-extras-win-press);
+  justify-content: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  color: inherit;
 }
 
-.acks-extras.acks-extras-location-sheet .candidates-table th[data-sort-dir="asc"]::after {
+.acks-extras.acks-extras-location-sheet th[aria-sort="ascending"] > .acks-extras-sort::after {
   content: " ▲";
-  font-size: 0.75em;
+  font-size: var(--acks-extras-fs-small);
 }
 
-.acks-extras.acks-extras-location-sheet .candidates-table th[data-sort-dir="desc"]::after {
+.acks-extras.acks-extras-location-sheet th[aria-sort="descending"] > .acks-extras-sort::after {
   content: " ▼";
-  font-size: 0.75em;
+  font-size: var(--acks-extras-fs-small);
 }
 
 .acks-extras.acks-extras-location-sheet .special-portrait {
@@ -336,15 +344,15 @@
 }
 
 .acks-extras.acks-extras-location-sheet .row-actions a {
-  margin: 0 0.15rem;
+  margin: 0 var(--acks-sp-1);
 }
 
 .acks-extras.acks-extras-location-sheet .slander-row,
 .acks-extras.acks-extras-location-sheet .demographic-row {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
   align-items: center;
-  margin: 0.15rem 0;
+  margin: var(--acks-sp-1) 0;
 }
 
 .acks-extras.acks-extras-location-sheet .demographic-row select {
@@ -360,15 +368,15 @@
 .acks-extras.acks-extras-location-sheet .acks-extras-blocked-classes .block-label {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-extras.acks-extras-location-sheet .demographics-block .block-label {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   font-weight: var(--acks-weight-bold);
-  margin-top: 0.35rem;
+  margin-top: var(--acks-sp-3);
 }
 
 /* ------------------------------ roster app ------------------------------ */
@@ -376,13 +384,6 @@
 /* The roster is drawn with the lib frame's vocabulary (rules, rows, chips,
    pills, bars, controls); what follows is the roster's own geometry. The
    frame's root floor is a sheet's; a roster of rows needs less. */
-.acks-extras-roster-app.acks-extras-frame {
-  min-width: 480px;
-}
-
-.acks-extras-roster-app .window-content {
-  font-size: var(--acks-fs-body);
-}
 
 .acks-extras-roster {
   padding: var(--acks-sp-4) var(--acks-sp-5) var(--acks-sp-5);
@@ -415,7 +416,7 @@
     "detail detail detail detail detail detail";
   align-items: center;
   column-gap: var(--acks-sp-4);
-  padding-block: calc(5px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-2);
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
@@ -441,6 +442,7 @@
 .acks-extras-roster__who {
   grid-area: who;
   display: flex;
+  height: auto;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--acks-sp-1);
@@ -459,7 +461,7 @@
   gap: var(--acks-sp-2);
   max-width: 100%;
   font-family: var(--acks-font-ui);
-  font-size: calc(13px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-ink);
   white-space: nowrap;
@@ -468,7 +470,7 @@
 }
 
 .acks-extras-roster__chev {
-  font-size: calc(9px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   color: var(--acks-ink-faint);
 }
 
@@ -493,7 +495,7 @@
 
 .acks-extras-roster__k {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(8px * var(--acks-extras-k));
+  font-size: var(--acks-fs-micro);
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
   color: var(--acks-ink-soft);
@@ -501,7 +503,7 @@
 
 .acks-extras-roster__v {
   font-family: var(--acks-font-ui);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
 }
 
@@ -514,7 +516,7 @@
   font-weight: var(--acks-weight-body);
 }
 
-.acks-extras-roster__row > .acks-extras-frame__ctls {
+.acks-extras-roster__row > .acks-extras-ctls {
   grid-area: ctls;
 }
 
@@ -576,7 +578,7 @@
 }
 
 .acks-extras-service__sub {
-  padding-inline-start: calc(22px * var(--acks-extras-k));
+  padding-inline-start: var(--acks-sp-7);
 }
 
 .acks-extras-service__sub > .acks-extras-frame__row-line {
@@ -626,14 +628,10 @@
   font-weight: var(--acks-weight-bold);
 }
 
-/* The star is the ONLY mark that says "your search turned this one up", so it
-   has to clear the 3:1 mark floor on every ground this table draws — plain,
-   striped AND hovered — in both themes. No gilt does: --acks-gold is
-   theme-invariant and fails on paper, and --acks-gold-deep drops to 2.87:1 on
-   the hover ground (--acks-tint-2) on a dark seat. So the star carries no hue
-   of its own and takes the row's ink, which clears every ground with margin.
-   Nothing is lost: the glyph appears on no other row, so its PRESENCE is the
-   signal — the colour never was. */
+/* The star is the only mark that says "your search turned this one up", so it
+   takes the row's own ink, which clears the 3:1 mark floor on every ground
+   this table draws in both themes. The glyph appears on no other row: its
+   presence is the signal, not its colour. */
 .acks-extras.acks-extras-location-sheet tr.search-hit .fa-star {
   color: var(--acks-spot);
 }
@@ -648,7 +646,7 @@
 .acks-henchmen-hire-group .hg-lines {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto minmax(0, auto);
-  gap: 0 0.5rem;
+  gap: 0 var(--acks-sp-4);
 }
 
 .acks-henchmen-hire-group .hg-lines > * {
@@ -663,13 +661,13 @@
 }
 
 .acks-henchmen-hire-group .hg-head {
-  margin-top: 0.25rem;
+  margin-top: var(--acks-sp-2);
   font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-bold);
 }
 
 .acks-henchmen-hire-group .hg-line {
-  padding: 0.25rem 0.1rem;
+  padding: var(--acks-sp-2) var(--acks-sp-1);
   border-bottom: var(--acks-border-soft);
 }
 
@@ -682,7 +680,7 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-henchmen-hire-group .hg-add,
@@ -710,7 +708,7 @@
 .acks-henchmen-hire-group .hg-stepper {
   display: flex;
   align-items: center;
-  gap: 0.15rem;
+  gap: var(--acks-sp-1);
 }
 
 .acks-henchmen-hire-group .hg-stepper input[type="number"] {
@@ -756,8 +754,8 @@
 .acks-henchmen-hire-group .hg-company {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  margin-top: 0.6rem;
+  gap: var(--acks-sp-2);
+  margin-top: var(--acks-sp-4);
 }
 
 .acks-henchmen-hire-group .hg-officer select {
@@ -768,14 +766,14 @@
 .acks-henchmen-hire-group .hg-company {
   flex-flow: row wrap;
   align-items: center;
-  gap: 0.4rem 0.8rem;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
 }
 
 .acks-henchmen-hire-group .hg-company-row {
   display: flex;
   flex: 1 1 14rem;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-henchmen-hire-group .hg-company-row[hidden] {
@@ -801,7 +799,7 @@
 .acks-henchmen-train .tr-stepper {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
 }
 
 .acks-henchmen-train .tr-stepper input[type="number"] {
@@ -823,4 +821,40 @@
 
 .acks-henchmen-train .tr-note {
   color: var(--acks-danger-ink);
+}
+
+/* ------------------------------ living expenses ------------------------------ */
+
+/* The section under the purse (templates/henchmen/living-section.hbs): a line of figures over a two-tone bar, paid then due. */
+.acks-extras-living {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-1) var(--acks-sp-3);
+  padding-block: var(--acks-sp-2);
+}
+
+.acks-extras-frame__bar.acks-extras-living__bar {
+  height: calc(9px * var(--acks-extras-k));
+}
+
+.acks-extras-living__bar > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--acks-extras-bar-fill);
+  stroke: var(--acks-extras-bar-edge);
+}
+
+.acks-extras-living__bar .is-due {
+  fill: var(--acks-warning);
+}
+
+.acks-extras-living__list {
+  margin-block: var(--acks-sp-2);
+}
+
+.acks-extras-living__list .acks-extras-frame__row-line {
+  display: block;
 }

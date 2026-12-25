@@ -22,6 +22,7 @@ import { MODULE_ID, ABILITY_TYPE } from "./constants.mjs";
 import { rollsOf, keyOf, rollAbility, defaultKeyOf, setDefaultKey, nextKeyAfter, throwText, throwProvenance } from "./ability-rolls.mjs";
 import { elementOf, escape as esc } from "../lib/util.mjs";
 import { notifyFault } from "../lib/notify.mjs";
+import { asksBoard } from "../lib/throw-dialog.mjs";
 
 /** Marks a tag in the strip as one of an ability's throws (carries its key). */
 export const THROW_TAG_CLASS = "acks-extras-abilities-throw";
@@ -55,11 +56,15 @@ function bindActions(root, actor) {
   if (root.dataset[BOUND]) return;
   root.dataset[BOUND] = "1";
 
-  root.addEventListener("click", async (event) => {
+  /**
+   * A right click asks for the throw's board; on the cycle control it does nothing.
+   * @param {MouseEvent & {target: HTMLElement}} event
+   */
+  const press = async (event) => {
     const tag = event.target.closest(`.${THROW_TAG_CLASS}[data-acks-throw]`);
     const fav = event.target.closest(`.${FAV_CLASS}[data-acks-throw]`);
     const cycle = event.target.closest(`.${CYCLE_CLASS}`);
-    const hit = tag ?? fav ?? cycle;
+    const hit = tag ?? fav ?? (asksBoard(event) ? null : cycle);
     if (!hit) return;
 
     const item = abilityOf(hit, actor);
@@ -78,7 +83,9 @@ function bindActions(root, actor) {
       console.error(`${MODULE_ID} | rolling an ability throw failed`, error);
       notifyFault("error", game.i18n.localize("ACKS-ABILITIES.roll.failed"));
     }
-  });
+  };
+  root.addEventListener("click", press);
+  root.addEventListener("contextmenu", press);
 }
 
 /* -------------------------------------------- */

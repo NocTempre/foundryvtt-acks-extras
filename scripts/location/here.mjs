@@ -19,7 +19,7 @@
 import { LOCATION_TYPE } from "./constants.mjs";
 import { partyPoint } from "../formation/zones.mjs";
 import { isDeployed, isGroundPile } from "../lib/place.mjs";
-import { tokenSize } from "../lib/token-centre.mjs";
+import { settled, tokenSize } from "../lib/token-centre.mjs";
 
 /**
  * Does this token's actor stand on the map AS a place: a location, or a
@@ -40,10 +40,11 @@ export const standsAsPlace = (actor) => !isGroundPile(actor) && (actor?.type ===
 function footprintReaches(token, point, scene) {
   const pad = scene.grid.size;
   const { w, h } = tokenSize(token, scene);
-  const x0 = token.x - pad;
-  const y0 = token.y - pad;
-  const x1 = token.x + w + pad;
-  const y1 = token.y + h + pad;
+  const { x, y } = settled(token);
+  const x0 = x - pad;
+  const y0 = y - pad;
+  const x1 = x + w + pad;
+  const y1 = y + h + pad;
   return point.x >= x0 && point.x <= x1 && point.y >= y0 && point.y <= y1;
 }
 

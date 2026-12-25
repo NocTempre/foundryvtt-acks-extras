@@ -1,0 +1,1 @@
+- **A hireling who goes without food or becomes Enervated suffers a calamity by itself**, with the card for the Judge's loyalty roll, and a hireling downed in the last month ticks the casualties row when another is asked to obey (character sheet → **Followers** → **Obedience**; RR 166-167).

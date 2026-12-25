@@ -6,10 +6,8 @@ Re-issued 2026-11-14.
 
 `ACKS-INFLUENCE.unaudited.badge` tells the reader that some mechanics were
 classified from book text automatically and never checked against the page,
-and offers them unticked. That is honest, but it is a permanent banner in a
-shipped surface. Either the classifications get audited and the badge retires,
-or the badge becomes the documented steady state and says so deliberately.
-It is currently neither.
+and offers them unticked. A row's senior review takes its badge off
+(`docs/importer/PIPELINE.md`); the rows without one are what is left.
 
 ## 3. What the morale pages left behind
 

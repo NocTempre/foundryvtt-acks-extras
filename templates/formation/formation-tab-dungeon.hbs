@@ -19,11 +19,11 @@
       {{!-- A Judge's Turn and Round spend the clock; a member-owner's ask the Judge, drawn with the speech bubble. --}}
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="advanceTurn"
               data-tooltip="{{#if isGM}}{{localize 'ACKS-FORMATION.app.advanceTurnHint'}}{{else}}{{localize 'ACKS-LOCATION.sceneSearch.screen.button.askSpendTip'}}{{/if}}">
-        {{#if isGM}}<i class="fa-solid fa-hourglass-half" inert></i>{{else}}<svg class="acks-extras-party-sheet__head-ask" viewBox="0 0 12 12" aria-hidden="true" inert><path d="M1 2h10v6H5L2 10V8H1z"/></svg>{{/if}} {{localize "ACKS-FORMATION.app.advanceTurn"}}
+        {{#if isGM}}<i class="fa-solid fa-hourglass-half acks-extras-gi--hourglass" inert></i>{{else}}<i class="fa-solid fa-comment" inert></i>{{/if}} {{localize "ACKS-FORMATION.app.advanceTurn"}}
       </button>
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="advanceRound"
               data-tooltip="{{#if isGM}}{{localize 'ACKS-FORMATION.app.advanceRoundHint'}}{{else}}{{localize 'ACKS-LOCATION.sceneSearch.screen.button.askRoundTip'}}{{/if}}">
-        {{#if isGM}}<i class="fa-solid fa-hourglass-start" inert></i>{{else}}<svg class="acks-extras-party-sheet__head-ask" viewBox="0 0 12 12" aria-hidden="true" inert><path d="M1 2h10v6H5L2 10V8H1z"/></svg>{{/if}} {{localize "ACKS-FORMATION.app.advanceRound"}}
+        {{#if isGM}}<i class="fa-solid fa-hourglass-start" inert></i>{{else}}<i class="fa-solid fa-comment" inert></i>{{/if}} {{localize "ACKS-FORMATION.app.advanceRound"}}
       </button>
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="restTurn"
               data-tooltip="{{localize 'ACKS-FORMATION.app.restTurnHint'}}">
@@ -46,7 +46,7 @@
       {{#if canTrapbreak}}
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="openTrapbreak"
               data-tooltip="{{localize 'ACKS-FORMATION.traps.breakHint'}}">
-        <i class="fa-solid fa-screwdriver-wrench" inert></i> {{localize "ACKS-FORMATION.traps.breakTitle"}}
+        <i class="fa-solid fa-hammer acks-extras-gi--wolf-trap" inert></i> {{localize "ACKS-FORMATION.traps.breakTitle"}}
       </button>
       {{/if}}
       {{#if frame.heads.mode.asks}}<p class="acks-extras-party-sheet__head-asks">{{frame.heads.mode.asks}}</p>{{/if}}
@@ -55,6 +55,7 @@
   </header>
 
   {{> "modules/acks-extras/templates/formation/formation-strip.hbs"}}
+  {{> "modules/acks-extras/templates/formation/formation-base.hbs"}}
 
   {{!-- The Turn plan: what each member spends the stationary turn on. A row
         with no entry keeps watch; the seats that may choose for a member get

@@ -40,7 +40,7 @@
           {{#each place.options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
         </select>
         {{#if place.parentUuid}}
-          <button type="button" class="acks-extras-vehicle-icon" data-action="openPlace" data-uuid="{{place.parentUuid}}" aria-label="{{localize 'ACKS-VEHICLES.place.openParent'}}"
+          <button type="button" class="acks-extras-ctl" data-action="openPlace" data-uuid="{{place.parentUuid}}" aria-label="{{localize 'ACKS-VEHICLES.place.openParent'}}"
              data-tooltip="{{localize 'ACKS-VEHICLES.place.openParent'}}"><i class="fa-solid fa-arrow-up-right-from-square" inert></i></button>
         {{/if}}
       </div>
@@ -50,7 +50,7 @@
     <div class="acks-extras-vehicle-place-actions">
       {{#if place.deployed}}
         <button type="button" data-action="strike" data-tooltip="{{localize 'ACKS-VEHICLES.place.strikeHint'}}">
-          <i class="fa-solid fa-truck-ramp-box" inert></i> {{localize "ACKS-VEHICLES.place.strike"}}
+          <i class="fa-solid fa-boxes-stacked" inert></i> {{localize "ACKS-VEHICLES.place.strike"}}
         </button>
       {{else}}
         <button type="button" data-action="deploy" data-tooltip="{{localize 'ACKS-VEHICLES.place.deployHint'}}">

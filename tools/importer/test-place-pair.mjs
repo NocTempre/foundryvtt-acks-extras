@@ -11,23 +11,13 @@
  * Every book, id, name and paragraph here is invented (books `ea` earlier, `lb`
  * later); no printed word or number appears.
  */
-import assert from "node:assert/strict";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { blockDigest, bookText, bookTextBlock, insertBookTextAfter, keepParagraphs, sumKey, swapBookText } from "../../scripts/importer/prose.mjs";
 import { withBlockSums } from "../../scripts/importer/refresh.mjs";
 import { poiLocationData } from "../../scripts/importer/poi-binding.mjs";
 import { answersFor, bindPatch, claimIds, nameClaim, nameOwner, placePairs, rowBlockPatch, takeoverPatch } from "../../scripts/importer/place-pair.mjs";
 import { blockSum, decides } from "../../scripts/importer/held-edits.mjs";
-
-let pass = 0;
-const ok = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepEqual(got, want, label);
-  pass++;
-};
+import { holds as ok, passed as pass, same as eq } from "../suite.mjs";
 
 /** Stored data with an update payload written over it, dotted keys and all. */
 function applied(source, patch) {
@@ -205,7 +195,7 @@ eq("one equal to the page is stamped, holding nothing", [sameRun.edits, sameRun.
 // What the editor does to a block without changing a word: attribute order, an
 // anchor's href dropped, a reflowed line, a non-breaking space.
 const reserialized = (block) =>
-  block.replace(/<div class="([^"]*)" data-acks-entry="([^"]*)">/, '<div data-acks-entry="$2" class="$1">\n').replaceAll(' href="#"', "").replaceAll("</p>", "</p>\n").replace("Later opening.", "Later&nbsp;opening.");
+  block.replace(/<div data-acks-entry="([^"]*)" class="([^"]*)">/, '<div class="$2" data-acks-entry="$1">\n').replaceAll(' href="#"', "").replaceAll("</p>", "</p>\n").replace("Later opening.", "Later&nbsp;opening.");
 const reflowed = reserialized(lBlock);
 ok("the fixture's markup differs from the block but reads the same", reflowed !== lBlock && blockDigest(reflowed) === blockDigest(lBlock));
 const reflowedPlace = applied(shared, { "system.notes": swapBookText(shared.system.notes, L.id, reflowed) });

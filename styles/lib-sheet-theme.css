@@ -22,7 +22,7 @@
  * NO RULE HERE BRANCHES ON THE SEAT'S COLOUR SCHEME, and none may. Every token
  * this file spends already carries both values, so one declaration serves both
  * seats: `--acks-field` is a white well on paper and a recessed dark well on
- * leather, `--acks-neutral` is the grey page and the dark panel, `--acks-ink`
+ * leather, `--acks-paper` is the page and the dark panel, `--acks-ink`
  * inverts. A `:not(.theme-dark)` gate here would also silently break the seat
  * that needs it most: Foundry v14 lets `colorScheme.applications` differ from
  * `colorScheme.interface`, and stamps `.themed.theme-dark` on the APPLICATION
@@ -78,7 +78,7 @@ body.acks-lib-sheet-theme .mortal-wounds-dialog :is(select, input) {
 /* --- Room for the ACKS controls. -----------------------------------------
    The design system's fields are roomier than core's, and core sizes its
    attribute grid around core's own field metrics — so the same grid needs
-   ~90px more than core's default width asks for, and clips its last column
+   ~140px more than core's default width asks for, and clips its last column
    without it. The window is what gives: widening it costs nothing, where
    withholding the control styling costs the sheet its ACKS character. A
    minimum rather than a width, so a player who drags it wider keeps that.
@@ -91,7 +91,47 @@ body.acks-lib-sheet-theme .mortal-wounds-dialog :is(select, input) {
    does NOT also carry a bare `.actor`, so a selector written that way is
    inert. --- */
 body.acks-lib-sheet-theme .acks.sheet.actor-v2.acks-ui {
-  min-width: 900px;
+  min-width: 950px;
+}
+
+/* The system pins these lists' height, and the dress's padding would push the word out of it. */
+body.acks-lib-sheet-theme .acks.sheet:is(.actor-v2, .item-v2).acks-ui select {
+  padding-block: 0;
+}
+
+/* --- The system's own windows, given a scroller. ------------------------- */
+
+/* The character sheet on a short display. The sheet class belongs to the
+   system, and core leaves `.window-content` `overflow: hidden` with the active
+   tab unbounded — so on a window shorter than the content, the tab is
+   amputated with no scrollbar to say anything is missing.
+
+   The tab becomes the scroller rather than `.window-content`, so the header and
+   the tab strip stay put while only the pane under them moves. Header and strip
+   are pinned at their natural height because a flex child shrinks by default,
+   and the scrolling child needs its min-height floor released or it refuses to
+   shrink at all. Scoped to this module's own marker class, which is added only
+   to a character sheet its owner can edit. */
+.acks-extras-classes-charsheet > .window-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.acks-extras-classes-charsheet > .window-content > .sheet-header,
+.acks-extras-classes-charsheet > .window-content > .sheet-tabs {
+  flex: 0 0 auto;
+}
+
+/* The window is made resizable so a Judge can see the whole build at once
+   (scripts/classes/stat-page.mjs). Core's `.application .window-content` is
+   `overflow: hidden`, so dragging it larger would otherwise reveal nothing and
+   dragging it smaller would clip the Save button off the bottom. The content
+   scrolls instead — and a flex column's scrolling child needs its min-height
+   floor released or it refuses to shrink. */
+.acks-extras-classes-statgen > .window-content {
+  overflow: auto;
+  min-height: 0;
 }
 
 /* --- Type scale: the whole sheet rides --acks-fs-base. -------------------
@@ -137,51 +177,61 @@ body.acks-lib-sheet-theme .acks2 fieldset legend {
 body.acks-lib-sheet-theme .window-header,
 body.acks-lib-sheet-theme .application .window-header,
 body.acks-lib-sheet-theme .acks.sheet.actor .window-header {
-  background: var(--acks-banner);
+  background: var(--acks-extras-head-fill);
 }
 
 body.acks-lib-sheet-theme .acks.sheet.actor .panel .panel-title,
 body.acks-lib-sheet-theme .acks.dialog.party-sheet .header {
-  color: var(--acks-on-burgundy);
-  background: var(--acks-banner);
+  color: var(--acks-extras-head-ink);
+  background: var(--acks-extras-head-fill);
 }
 
 body.acks-lib-sheet-theme .acks.sheet.actor .sheet-body .inventory .item-titles,
 body.acks-lib-sheet-theme .acks.chat-block .chat-header,
 body.acks-lib-sheet-theme .favorite-title {
-  background: var(--acks-banner);
-  color: var(--acks-on-burgundy);
+  background: var(--acks-extras-head-fill);
+  color: var(--acks-extras-head-ink);
 }
 
 body.acks-lib-sheet-theme .acks.sheet.actor .sheet-body .attributes .attribute .attribute-name {
-  color: var(--acks-on-burgundy);
-  background: var(--acks-banner);
+  color: var(--acks-extras-head-ink);
+  background: var(--acks-extras-head-fill);
   font-family: var(--acks-font-banner);
   font-variant: small-caps;
   letter-spacing: 0.05em;
 }
 
 body.acks-lib-sheet-theme .acks.chat-block .chat-header .chat-title h2 {
-  color: var(--acks-on-burgundy);
+  color: var(--acks-extras-head-ink);
+}
+
+/* The system holds a card's title to one line and cuts what is left over; this face is wider than the one it was measured in. */
+body.acks-lib-sheet-theme .acks.chat-block .chat-header,
+body.acks-lib-sheet-theme .acks.chat-block .chat-header .chat-title,
+body.acks-lib-sheet-theme .acks.chat-block .chat-header .chat-title h2 {
+  height: auto;
+  min-width: 0;
+  overflow: visible;
+  white-space: normal;
+  line-height: var(--acks-lh-snug);
 }
 
 /* Active sheet tab reads as the selected banner. */
 body.acks-lib-sheet-theme .acks.sheet.actor .sheet-tabs .item.active,
 body.acks-lib-sheet-theme .acks.sheet.item .sheet-tabs .item.active {
-  background: var(--acks-banner);
-  color: var(--acks-on-burgundy);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
-/* --- Sheet ground: the printed page. --acks-neutral is the grey stock on a
-   light seat and the dark panel on a dark one, so this is one rule, not two. */
+/* --- Sheet ground: the paper every other window stands on. --- */
 body.acks-lib-sheet-theme .acks.sheet.actor,
 body.acks-lib-sheet-theme .acks.sheet.actor .window-content {
-  background: var(--acks-neutral);
+  background: var(--acks-paper);
 }
 
 body.acks-lib-sheet-theme .sheet.acks.actor-v2 .window-content,
 body.acks-lib-sheet-theme .sheet.acks.item-v2 .window-content {
-  background: var(--acks-neutral);
+  background: var(--acks-paper);
   color: var(--acks-ink);
 }
 
@@ -215,7 +265,7 @@ body.acks-lib-sheet-theme .sheet.acks.item-v2 .window-content {
    are classes, so widening the root did not move it. A module rule that must
    win here still needs a fifth class-level component and says so where it is
    written. */
-body.acks-lib-sheet-theme :is(.acks, .acks-ui) .window-content input:not([type="checkbox"]) {
+body.acks-lib-sheet-theme :is(.acks, .acks-ui) .window-content input:not([type="checkbox"], [type="radio"]) {
   background: var(--acks-field);
   border: var(--acks-border-ink);
   border-radius: var(--acks-radius);
@@ -225,8 +275,8 @@ body.acks-lib-sheet-theme :is(.acks, .acks-ui) .window-content input:not([type="
 /* Hover and focus are drawn in the INK role, not the surface role: a
    surface-dark burgundy here is what audited at 1.46:1 against a dark ground.
    --acks-spot lifts to rose there. */
-body.acks-lib-sheet-theme :is(.acks, .acks-ui) .window-content input:not([type="checkbox"]):hover:not(:disabled),
-body.acks-lib-sheet-theme :is(.acks, .acks-ui) .window-content input:not([type="checkbox"]):focus:not(:disabled) {
+body.acks-lib-sheet-theme :is(.acks, .acks-ui) .window-content input:not([type="checkbox"], [type="radio"]):hover:not(:disabled),
+body.acks-lib-sheet-theme :is(.acks, .acks-ui) .window-content input:not([type="checkbox"], [type="radio"]):focus:not(:disabled) {
   box-shadow: 0 0 3px var(--acks-focus-color);
   border-color: var(--acks-focus-color);
 }
@@ -252,9 +302,9 @@ body.acks-lib-sheet-theme .acks.sheet.actor.character .sheet-body .health input:
 /* --- One-off colors routed into the sheet palette. --- */
 body.acks-lib-sheet-theme .acks.sheet.actor .sheet-body .inventory .item-list .item-summary .tag-list .tag,
 body.acks-lib-sheet-theme .acks.sheet.item .sheet-header .tag-list .tag {
-  background: var(--acks-burgundy);
+  background: var(--acks-extras-badge-fill);
   border-color: var(--acks-burgundy-ink);
-  color: var(--acks-on-burgundy);
+  color: var(--acks-extras-badge-ink);
 }
 
 body.acks-lib-sheet-theme .acks.sheet.actor.character .encumbrance {
@@ -262,7 +312,8 @@ body.acks-lib-sheet-theme .acks.sheet.actor.character .encumbrance {
 }
 
 body.acks-lib-sheet-theme .acks.sheet.actor.character .encumbrance .encumbrance-bar {
-  background: rgb(from var(--acks-burgundy) r g b / 75%);
+  background: rgb(from var(--acks-extras-bar-fill) r g b / 75%);
+  box-shadow: inset -2px 0 var(--acks-extras-bar-edge);
 }
 
 /* --- Movement speeds: the one narrow-input family core sized too tight. ---
@@ -278,5 +329,11 @@ body.acks-lib-sheet-theme .sheet.acks.actor-v2 [name^="system.movementacks."] {
 }
 
 body.acks-lib-sheet-theme .sheet.acks.actor-v2 .encumbrance-fill {
-  background-color: rgb(from var(--acks-burgundy) r g b / 80%);
+  background-color: rgb(from var(--acks-extras-bar-fill) r g b / 80%);
+  box-shadow: inset -2px 0 var(--acks-extras-bar-edge);
+}
+
+/* A strip packed for more tabs than the system draws (lib.css hides the names). */
+.acks-extras-tabs-compact nav.tabs {
+  justify-content: flex-start;
 }

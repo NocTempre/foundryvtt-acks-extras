@@ -9,24 +9,27 @@
  * The packages contain licensed book text. They are written OUTSIDE the repo
  * (the out dir is required and must not be inside it) and are never committed
  * — same rule as every other authoring-side dump. Requires
- * C:\Proj\acks-reference; never CI.
+ * the reference PDFs (`tools/local-paths.mjs`); never CI.
  *
- * Usage: node tools/audit-dump.mjs <book> <outDir> [id ...]
+ * Usage: node tools/importer/audit-dump.mjs <book> <outDir> [id ...]
  *        (no ids: every ability entry of that book, unaudited first)
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { openBook, pageItems, detectColumns, colOf } from "../../scripts/importer/extract.mjs";
+import { openBook, pageItems, colOf } from "../../scripts/importer/extract.mjs";
+import { detectColumns } from "./page-anchors.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const COOKBOOK = path.join(HERE, "..", "..", "cookbook");
-import { FILES } from "./reference-lib.mjs";
+import { COMMUNITY_FILES, FILES } from "./reference-lib.mjs";
+
+const BOOKS = { ...FILES, ...COMMUNITY_FILES };
 
 const [bookArg, outDirArg, ...idArgs] = process.argv.slice(2);
-if (!bookArg || !outDirArg || !FILES[bookArg]) {
-  console.error(`usage: node tools/audit-dump.mjs <${Object.keys(FILES).join("|")}> <outDir> [id ...]`);
+if (!bookArg || !outDirArg || !BOOKS[bookArg]) {
+  console.error(`usage: node tools/importer/audit-dump.mjs <${Object.keys(BOOKS).join("|")}> <outDir> [id ...]`);
   process.exit(1);
 }
 const outDir = path.resolve(outDirArg);
@@ -142,7 +145,8 @@ async function main() {
         .sort(([, [, a]], [, [, b]]) => (a.audited ? 1 : 0) - (b.audited ? 1 : 0))
         .map(([id]) => id);
 
-  const { doc } = await openBook(fs.readFileSync(FILES[bookArg]), { book: bookArg });
+  /** @type {{doc: {numPages: number}}} */
+  const { doc } = await openBook(fs.readFileSync(BOOKS[bookArg]), { book: bookArg });
   const pageCache = new Map();
   const pageOf = async (p) => {
     if (!pageCache.has(p)) {
@@ -168,7 +172,7 @@ async function main() {
     }
     const res = await executeEntry(doc, cb, registers, id);
     // The entry's own pages plus the following one, because a column can flow.
-    const pages = [...new Set([...(entry.pages ?? []), Math.max(...(entry.pages ?? [0])) + 1])];
+    const pages = [...new Set([...(entry.pages ?? []), Math.max(...(entry.pages ?? [0])) + 1])].filter((n) => n <= doc.numPages);
     const pkg = {
       id,
       name: entry.name,

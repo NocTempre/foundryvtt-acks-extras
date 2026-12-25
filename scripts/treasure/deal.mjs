@@ -1,4 +1,4 @@
-/* global game, canvas, fromUuid, ui */
+/* global game, canvas, CONFIG, fromUuid, ui */
 /**
  * Dealing treasure letters into a staged pot: the Foundry side of
  * `deal-logic.mjs`. It reads the selected tokens as monster groups, and deals
@@ -9,6 +9,7 @@
  * monster sheet and the scene control open a pot staged with monster rows
  * (`newDealPot`).
  */
+import { dealGroup, sheetHoards } from "./printed-hoards.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { heldCostAdd, heldVariations, isLibraryVariation, masterworkFigure } from "../equipment/printed-layers.mjs";
 import { keyOfItem, rowsSettled } from "../equipment/weapon-rows.mjs";
@@ -17,11 +18,20 @@ import { isMagical } from "../lib/item-model.mjs";
 import { isWorldCopy, libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
 import * as services from "../lib/services.mjs";
 import { citeOf, getDoc, hasDoc } from "../lib/tables.mjs";
-import { MAGIC_ITEM_DOC } from "../magic-items/constants.mjs";
+import { LANG_PREFIX as ITEM_LANG, MAGIC_ITEM_DOC } from "../magic-items/constants.mjs";
+import { contentHtml, contentRows } from "../magic-items/contents-words.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { LANG, MAGIC_ITEM_ROLL_CONTRACT, MODULE_ID } from "./constants.mjs";
 import { dealKey, dealLines, dealMessages, groupMonsters, monsterRows, runLetterDeal } from "./deal-logic.mjs";
-import { dealHoard } from "./hoard.mjs";
+import { letterOf } from "./search-logic.mjs";
+import { dealHoard, goldTruths } from "./hoard.mjs";
+import { changeLines } from "../lib/throw-dialog.mjs";
+import { renderRollCard } from "../lib/roll-card.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
+import { gpText } from "../lib/figure-text.mjs";
+import { savedDeal } from "./deal-board.mjs";
+import { dealRecord } from "./deal-record.mjs";
+import { rollerFrom } from "./hoard-logic.mjs";
 import { magicItemSets } from "../magic-items/rules.mjs";
 import { refuseNull } from "./rules.mjs";
 import { armsBases, armsColumns, derivedApparentOf, holdsMagicPlaceholder, isArmsBaseRow, rollMagicTruths } from "./magic-deal-logic.mjs";
@@ -29,6 +39,7 @@ import { addTruths, markDealt, newPot, openPot, postTableLine, potOf, truthsFrom
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
+const itemLoc = makeLoc(ITEM_LANG);
 
 /**
  * The selected monster and animal tokens (a character or any other actor type is
@@ -46,23 +57,36 @@ export function selectedMonsterGroups() {
       return {
         actorId,
         name: (actorId && game.actors?.get(actorId)?.name) || token.name || "",
-        letter: token.actor?.system?.details?.treasure?.type ?? null,
+        ...sheetHoards(token.actor),
       };
     }),
   );
 }
 
 /**
- * A new pot in staging with one monster row per kind in `groups`, one hoard each,
- * nothing rolled. Without a kind it is the By hand pot
+ * A new pot in staging with the monster rows of each kind in `groups`, nothing
+ * rolled. Without a kind it is the By hand pot
  * `newPot()` makes, for a seat that may create Cards.
  * @param {Array<{actorId: string|null, name: string, count: number, letter: string|null}>} [groups]
  *   `groupMonsters`' rows; the selected tokens' by default
- * @returns {Promise<Cards|null>}
+ * @param {string} [name] the pot's own name, the plain one by default
+ * @returns {Promise<Cards.Stored|null>}
  */
-export function newDealPot(groups = selectedMonsterGroups()) {
+export function newDealPot(groups = selectedMonsterGroups(), name = "") {
   const rows = monsterRows(groups);
-  return newPot(rows.length ? { deal: { monsters: rows } } : {});
+  return newPot({ name, ...(rows.length ? { deal: { monsters: rows } } : {}) });
+}
+
+/**
+ * A staged pot with one hoard of a letter listed to deal. The hoards and
+ * further types a creature's own sheet states are listed where the letter is its own.
+ * @param {{name: string, what: string, letter: string, creature?: unknown}} found
+ * @returns {Promise<Cards.Stored|null>}
+ */
+export function offerHoard({ name, what, letter, creature = null }) {
+  const own = creature ? dealGroup(creature) : null;
+  const group = own?.letter === letterOf(letter) ? { ...own, actorId: game.actors.get(own.actorId)?.id ?? null } : { actorId: null, name: what, count: 1, letter };
+  return newDealPot([group], name);
 }
 
 /**
@@ -70,29 +94,68 @@ export function newDealPot(groups = selectedMonsterGroups()) {
  * warning. Judge-only. The warning stands unless the pot's "Met in their lair"
  * toggle is set: `confirmLair(warning)` is awaited and the deal runs only on
  * `true`; with no `confirmLair` the deal refuses `lairUnconfirmed` and stages
- * nothing. The pot's deal toggles are honoured; the truths are staged face down.
+ * nothing. The pot's deal toggles are honoured; the truths are staged face down,
+ * and the Judges are sent the record of every throw.
  * @param {Cards} pile the staged pot
  * @param {object} args
  * @param {Array<string|{letter: string|null}>} args.letters one entry per hoard to deal
  * @param {"classic"|"heroic"|"gritty"} [args.style]
  * @param {boolean} [args.special]
  * @param {(warning: {letters: string[]}) => (boolean|Promise<boolean>)} [args.confirmLair]
+ * @param {{[letter: string]: import("./deal-terms.mjs").DealEdit[]}|null} [args.edits] a Judge's figures for this deal; the ones the pot keeps by default
  * @returns {Promise<{ok: boolean, reason?: string, dealt?: object[], staged?: string[]}>}
  */
-export async function dealLettersIntoPot(pile, { letters, style, special, confirmLair, roller } = {}) {
+export async function dealLettersIntoPot(pile, { letters, style = "classic", special, confirmLair, edits = null, roller } = {}) {
   const pot = pile ? potOf(pile) : null;
   const outcome = await runLetterDeal({
     isGM: Boolean(game.user?.isGM),
     pot,
     letters,
     confirmLair,
-    deal: ({ letter, toggles }) => dealHoard({ letter, style, toggles, special }),
+    deal: ({ letter, toggles }) => dealHoard({ letter, style, toggles, special, edits: edits ? edits[letter] : savedDeal(pile, style, letter) }),
     rollMagic: magicRollerFor({ pot, style, roller }),
     stage: (truths) => addTruths(pile, truths),
   });
   // The list that was dealt is recorded, so a Table-mode Open does not roll it again.
   if (outcome.ok && outcome.staged.length) await markDealt(pile, dealKey({ hand: letters.map((l) => ({ letter: typeof l === "string" ? l : l?.letter })) }));
+  if (outcome.ok) await postDealRecord(pile, outcome.dealt);
   return outcome;
+}
+
+/**
+ * The Judges' card of a deal: every throw behind it, hoard by hoard. A deal that threw nothing posts none.
+ * @param {{name: string}} pile
+ * @param {object[]} dealt the hoards as `runLetterDeal` answers them
+ */
+export async function postDealRecord(pile, dealt) {
+  const { sections, lines } = dealRecord(dealt, { loc, number: gpText, changeLines, contentRows: (contents) => contentRows(contents, itemLoc) });
+  if (!sections.length) return;
+  await postToJudges({ content: renderRollCard({ title: loc("audit.title", { name: pile.name }), sections, lines, labels: { name: loc("record.what"), result: loc("record.found") } }) });
+}
+
+/**
+ * A new staged pot of what a company brought home: its gold, and `times` hoards
+ * of a letter with nothing but their magic items kept. Judge-only.
+ * @param {{name: string, gp: number, letter: string, times: number}} found
+ * @returns {Promise<Cards.Stored|null>}
+ */
+export async function stageFound({ name, gp, letter, times }) {
+  if (!game.user.isGM) return null;
+  const pile = await newPot({ name });
+  if (!pile) return null;
+  const pot = /** @type {{deal: {style: "classic"|"heroic"|"gritty", toggles: object}}} */ (potOf(pile));
+  const { style, toggles } = pot.deal;
+  const truths = await goldTruths(gp);
+  for (let owed = letter ? times : 0; owed > 0; owed -= 1) {
+    const hoard = await dealHoard({ letter, style, toggles });
+    const magic = await magicRollerFor({ pot, style })({ letter, truths: hoard.truths.filter((truth) => truth.tableRef) });
+    truths.push(...magic.truths);
+    const errors = [...hoard.errors, ...magic.errors];
+    const said = errors.length > 0 ? dealMessages({ ok: true, dealt: [{ letter, cards: magic.truths.length, errors }], staged: [] }) : [];
+    for (const m of said) (m.fault ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
+  }
+  await addTruths(pile, truths);
+  return pile;
 }
 
 /**
@@ -149,7 +212,7 @@ export async function dealStagedPot(pile, _sender, { lair }) {
  * @param {object} args
  * @param {object|null} args.pot the pot's normalized flag, whose `deal.armsSetting` is the arms column
  * @param {"classic"|"heroic"|"gritty"} [args.style]
- * @param {(expr: string) => {total: number, sides: number}|Promise<{total: number, sides: number}>} [args.roller] dice for the walk; core's by default
+ * @param {import("./magic-deal-logic.mjs").Die} [args.roller] dice for the walk; core's by default
  * @returns {(args: {letter: string, truths: object[]}) => Promise<{truths: object[], errors: object[], audit: object[]}>}
  */
 export const magicRollerFor = ({ pot, style, roller } = {}) => ({ letter, truths }) => rollMagicCards({ letter, truths, style, roller, armsSetting: pot?.deal.armsSetting ?? "" });
@@ -163,7 +226,7 @@ export const magicRollerFor = ({ pot, style, roller } = {}) => ({ letter, truths
  * hold no magic placeholder come back as they were, and the library is not read.
  * @param {object} args
  * @param {string} args.letter
- * @param {object[]} args.truths the letter's truths
+ * @param {import("./hoard-map.mjs").Truth[] | null | undefined} args.truths the letter's truths
  * @param {"classic"|"heroic"|"gritty"} [args.style] the deal's style; classic by default, as the hoard is
  * @param {(expr: string) => {total: number, sides: number}|Promise<{total: number, sides: number}>} [args.roller] dice for the walk; core's by default
  * @param {string} [args.armsSetting] the pot's arms column; blank rolls no type, so only a row that names its base is priced
@@ -185,12 +248,17 @@ const rollWithTables = magicItemSets.roll.command(async ({ letter, truths, style
     style,
     where: `${letter}.magic`,
     lists: (await acksExtras.magicItems?.starts?.()) ?? null,
+    die: roller ?? rollerFrom(() => CONFIG.Dice.randomUniform()),
     roll: typeof provider?.roll === "function" ? (args) => provider.roll({ ...args, roller }) : null,
     resolve: async (uuid) => {
       const item = await fromUuid(uuid);
       return item ? truthsFromItem(item) : null;
     },
     armsSetting,
+    write: (/** @type {import("../magic-items/contents-logic.mjs").Contents} */ contents, /** @type {number} */ at) => {
+      const part = contents.parts[at];
+      return { html: contentHtml(contents, at, itemLoc), spells: part?.kind === "scroll" ? part.spells.filter((spell) => spell.uuid) : [] };
+    },
     ...arms,
   });
 }, { refuse: refuseNull });

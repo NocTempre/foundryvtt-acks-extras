@@ -78,11 +78,13 @@ export const FLAG_SIZE_STAMP = "sizeStamp";
 
 /**
  * Flag key under `flags["acks-extras"]` on an Active Effect that ends when its
- * bearer does something (`ends-on.mjs`): a list of causes, `damage` and
- * `attack`. Named here because the feature that writes the record and the
+ * bearer does something (`ends-on.mjs`): a list of its causes. Named here because the feature that writes the record and the
  * tracker's loss hooks that end it both name it.
  */
 export const FLAG_ENDS_ON = "endsOn";
+
+/** Flag key under `flags["acks-extras"]` on an Active Effect a cast left behind. Named here because lib's tracker leaves such a record to its spell. */
+export const FLAG_SPELL_EFFECT = "spellEffect";
 
 /**
  * Flag key under `flags["acks-extras"]` on the group that holds a room's occupants: the
@@ -159,7 +161,7 @@ const NAMESPACE = "acksExtras";
 
 /**
  * Hooks the template generator fires. `RESOLVED` carries `{resolved,
- * template, type, choices}` once a generation's patches, items and flags are
+ * template, type, choices, menuPicks}` once a generation's patches, items and flags are
  * merged and before the actor is written, so a feature may add what a
  * generated creature carries — the magic feature draws a repertoire onto a
  * slot block there — by mutating `resolved` in place.
@@ -185,9 +187,9 @@ export const STATES_LOST_HOOK = `${NAMESPACE}.statesLost`;
 export const TURN_BEGAN_HOOK = `${NAMESPACE}.turnBegan`;
 
 /**
- * Fired with `(combat, combatantId, {round})` on the primary GM's client when
- * the tracker leaves a combatant whose turn began, `round` being the round that
- * turn ended in: the round advanced or the turn moved forward. The tracker re-sorting after an initiative roll and the Judge
+ * Fired with `(combat, combatantId, {round, path})` on the primary GM's client when
+ * the tracker leaves a combatant whose turn began, `path` being its token's
+ * movement in that turn and `round` the round that turn ended in: the round advanced or the turn moved forward. The tracker re-sorting after an initiative roll and the Judge
  * stepping back end nothing. Records that end at that turn's end are already
  * lifted when it fires.
  */
@@ -278,5 +280,23 @@ export const FLAG_FUSE = "fuse";
  */
 export const FLAG_DISGUISE = "disguise";
 
+/** Item flag key under `flags["acks-extras"]`: `true` on a luck token, spent for one throw again (`character-sheet/fate.mjs`). */
+export const FLAG_LUCK = "luckToken";
+
 /** Item flag key under `flags["acks-extras"]` of a consumable's drink figures: `{healDice, saveKind, condition, successHealDice, swigDice, ownKind}`, each figure a reference or a stated value (`swig-logic.mjs` `readDrink`). */
 export const FLAG_DRINK = "drink";
+
+/** The status of a creature moving at its running speed (RR p. 293). */
+export const STATUS_RUNNING = `${MODULE_ID}.running`;
+
+/** The status of a creature another has fastened onto to drain or dissolve it (MM p. 45); it moves and acts as before. */
+export const STATUS_LATCHED = `${MODULE_ID}.latched`;
+
+/** The status of a creature swallowed whole (MM p. 21). */
+export const STATUS_SWALLOWED = `${MODULE_ID}.swallowed`;
+
+/** The status of a creature that carries nonlethal damage (RR p. 301); its stacks are how much. */
+export const STATUS_NONLETHAL = `${MODULE_ID}.nonlethal`;
+
+/** The status of a creature that carries temporary hit points, the first that damage takes (RR p. 250); its stacks are how many. */
+export const STATUS_TEMPORARY = `${MODULE_ID}.temporary`;

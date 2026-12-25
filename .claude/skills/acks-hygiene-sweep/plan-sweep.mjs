@@ -15,7 +15,8 @@
  *   node plan-sweep.mjs --check         coverage audit only: report source files
  *                                       no cluster owns, then exit
  *   node plan-sweep.mjs --state <dir>   override the audit dir
- *                                       (default C:/Proj/acks-rules/hygiene-audit)
+ *                                       (default `hygiene-audit` on the rules shelf,
+ *                                       tools/local-paths.mjs)
  *
  * stdout is a single JSON object — the `args` value for the Workflow call.
  * Human-readable notes go to stderr so stdout stays machine-parseable.
@@ -30,9 +31,10 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
+import { localPath } from "../../../tools/local-paths.mjs";
 
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
-const DEFAULT_AUDIT_DIR = "C:/Proj/acks-rules/hygiene-audit";
+const DEFAULT_AUDIT_DIR = localPath("rules", "hygiene-audit").replaceAll("\\", "/");
 
 const argv = process.argv.slice(2);
 const FULL = argv.includes("--full");
@@ -60,7 +62,7 @@ if (!["sonnet", "haiku", "opus", "root"].includes(agentModel)) {
 const note = (msg) => console.error(msg);
 
 const catalog = JSON.parse(fs.readFileSync(path.join(HERE, "clusters.json"), "utf8"));
-const REPOS = catalog.repos;
+const REPOS = Object.fromEntries(Object.entries(catalog.repos).map(([name, root]) => [name, path.resolve(HERE, root).replaceAll("\\", "/")]));
 const CLUSTERS = catalog.clusters;
 
 const taxonomy = JSON.parse(fs.readFileSync(path.join(HERE, "categories.json"), "utf8"));

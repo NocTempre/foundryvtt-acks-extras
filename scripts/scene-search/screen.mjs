@@ -1,4 +1,4 @@
-/* global game, foundry, ui */
+/* global game, foundry, fromUuidSync */
 /**
  * The scene screen: one window per party that shows a scene search, drawn from
  * `screen-logic.mjs`'s model for the seat that opened it. A Judge sees every
@@ -7,38 +7,50 @@
  * no state of the search: every write goes through the session api and every
  * change to the party, its place or its pot draws the window again.
  *
- * Assigning is a picker on the rail (a member's button, with the reason where
- * the member may not) or a drag of a member tile onto an entry; both end in
- * `assignSceneCheck`, which a player's seat declares to the Judge for their own
- * characters only.
+ * One member is looking at a time (`#looker`): their checks are lit and the rest
+ * say why not. A press assigns them, and so does a drag of any member's tile
+ * onto an entry or a check; both end in `assignSceneCheck`, which a player's seat
+ * declares to the Judge for their own characters only.
  *
- * On the Judge's seat a third column, left of the entries, is the keying aside:
- * pressing an entry's name selects it, and the aside draws the keying rail
- * (`keying.mjs`, the partial the place sheet's Things here tab shares) for that
- * entry. A player's seat has no aside and its names are text.
+ * On the Judge's seat pressing an entry's name opens it in the right column, in
+ * place of what was found: what still waits there, a body's parts, and the
+ * keying rail (`keying.mjs`, the partial the place sheet's Things here tab
+ * shares). A player's names are text.
  *
  * The window scrolls at its columns; `.window-content` scrolls only where the
  * window is too short for the board's floor (`styles/scene-search.css`).
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { isVisible, layerState } from "./scene-logic.mjs";
 import { formationSets } from "../formation/rules.mjs";
-import { PicksMixin } from "../lib/picks.mjs";
+import { PicksMixin, spendPicks } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { executeForOthers, registerHandler } from "../lib/sockets.mjs";
-import { atTypeScale, docOf } from "../lib/util.mjs";
+import { enrichFor } from "../lib/secrets.mjs";
+import { pressBody } from "../monsters/body-press.mjs";
+import { bodyActorOf } from "../treasure/search-logic.mjs";
+import { askBoard, askThrows, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
+import { writeOnChange } from "../lib/press-safe-change.mjs";
+import { countKey, docOf, escape as esc, numOrNull } from "../lib/util.mjs";
 import { SETTING_FORMATIONS, getFormation, getMemberActor, getPartyActor, realMembers } from "../formation/formation-model.mjs";
 import { resolvePlanTurn } from "../formation/turn-plan.mjs";
 import { THING_KINDS } from "../lib/place-things-logic.mjs";
-import { TEXTURE, textureArt } from "../treasure/card-art.mjs";
+import { capabilityLabel } from "../abilities/ability-sheet.mjs";
+import { cardView, isFound } from "../treasure/pot-logic.mjs";
 import { isPot, viewOf } from "../treasure/pot.mjs";
 import { bodySheetExists, openBodySheet } from "../treasure/search.mjs";
-import { askScenePress, assignSceneCheck, endSceneSearch, readSceneSearch, sceneAssignments, sceneOptions, showSceneSearch, unassignSceneCheck } from "./api.mjs";
+import { askScenePress, assignSceneCheck, endSceneSearch, hideInScene, moveSceneLot, readSceneSearch, sceneAssignments, sceneOptions, showSceneSearch, unassignSceneCheck } from "./api.mjs";
+import { sceneThrowRows, setSceneCheck } from "./activities.mjs";
+import { findsByFinder, haulByEntry } from "./finds.mjs";
+import { questionsOf, tellParts } from "./parts-known.mjs";
+import { drawVenom } from "./venom.mjs";
+import { harvestPart, moveBody, moveChance, partKinds, partRefusals, partsAsTaken, partsKnown, seatParts, setScenePart, venomOf } from "./harvest.mjs";
 import { resolveSceneRound } from "./round.mjs";
-import { CHECK } from "./constants.mjs";
+import { LAYER, REFUSAL } from "./constants.mjs";
 import { KEYING_RAIL_ACTIONS, KEYING_TEMPLATES, bindKeyingRail, railFor } from "./keying.mjs";
-import { placeOfSession, plateNamesOf, readSession, refImageOf } from "./session.mjs";
+import { placeOfSession, plateNamesOf, readSession, readWorld, refImageOf, writeEntryState } from "./session.mjs";
 import { ROOT, buildScreen, firstOpenLayer, memberDragData, memberDropOf } from "./screen-logic.mjs";
 import { ROLL_FLAG, sceneReasonText } from "./words.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -51,19 +63,37 @@ const SHOWN_ACTION = "sceneSearchShown";
 /** The window id every scene screen takes before its party's id is added. */
 const WINDOW_ROOT = "acks-extras-scene-search";
 
-/** The window id of one party's scene screen: one screen per party, however often it is opened. */
+/** @typedef {import("./constants.mjs").SceneEntry} SceneEntry */
+/** @typedef {import("./constants.mjs").SceneParty} SceneParty */
+/** @typedef {import("../treasure/pot-logic.mjs").PotView} PotView */
+
+/** @type {(partyId: string) => string} The window id of one party's scene screen: one screen per party, however often it is opened. */
 export const screenWindowId = (partyId) => `${WINDOW_ROOT}-${partyId}`;
 
-/** A word from the screen's lang file, formatted where it carries data. */
+/** @type {(key: string, data?: Record<string, unknown>) => string} A word from the screen's lang file, formatted where it carries data. */
 const say = (key, data = {}) => game.i18n.format(key, data);
 
-/** The figures a Judge's whispered card carries for one throw, or null where the card is gone or holds none. */
+/**
+ * The figures a Judge's whispered card carries for one throw, or null where the card is gone or holds none.
+ * @param {string} cardId
+ * @returns {{total?: number, target?: number|null}|null}
+ */
 function throwOf(cardId) {
-  const figures = game.messages?.get(cardId)?.getFlag?.(MODULE_ID, ROLL_FLAG);
+  const figures = game.messages.get(cardId)?.getFlag(MODULE_ID, ROLL_FLAG);
   return figures && typeof figures === "object" ? figures : null;
 }
 
-/** A pot's view by its uuid, or null where the uuid names no pot. */
+/**
+ * The lots of a pot nobody has found.
+ * @param {PotView|null} view
+ */
+const unfoundOf = (view) => (view?.cards ?? []).filter((card) => card.truth.lot && !isFound(card));
+
+/**
+ * A pot's view by its uuid, or null where the uuid names no pot.
+ * @param {string|null|undefined} uuid
+ * @returns {PotView|null}
+ */
 function potViewOf(uuid) {
   const pile = docOf(uuid);
   return isPot(pile) ? viewOf(pile) : null;
@@ -74,6 +104,7 @@ function potViewOf(uuid) {
  * player's seat by the Judge showing the scene.
  */
 export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(ApplicationV2)))) {
+  /** @type {string} */
   #partyId;
 
   /**
@@ -86,10 +117,19 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
   #press = new PressFocus();
 
   /**
-   * The rail whose assign picker is open, `{key, layer}`, or null.
-   * @type {{key: string, layer: string} | null}
+   * The member the checks are lit for, by actor id; the first this seat may assign until one is picked.
+   * @type {string | null}
    */
-  #picking = null;
+  #looker = null;
+
+  /**
+   * The looked-through entries this seat opened again, by key.
+   * @type {string[]}
+   */
+  #reopened = [];
+
+  /** Whether the list of what happened stands open. */
+  #logOpen = false;
 
   constructor(options = {}) {
     super({ ...options, id: options.id ?? screenWindowId(options.partyId) });
@@ -102,18 +142,30 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     // `.window-content` the scroller, which is no part, so the part's retained
     // scroll position below would stop working on a window that draws again on
     // every change to the search.
-    classes: ["acks-ui", "acks-extras", "acks-extras-scene-search"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scene-search", "acks-extras-scroll", "acks-extras-flush", "acks-extras-win--wide", "acks-extras-win--tall"],
     window: { title: `${ROOT}title`, icon: "fa-solid fa-magnifying-glass" },
-    // The canvas figures; `_initializeApplicationOptions` scales them to the seat's type size.
-    position: { width: 1180, height: 760 },
     actions: {
       // The presses that read the party's figures (a turn's resolve, a round's throws, the assign's refusals) and the rail's writes are entries of its set, refused while it loads.
-      ...formationSets.party.actions({ spend: SceneSearchScreen.#onSpend, round: SceneSearchScreen.#onRound, assign: SceneSearchScreen.#onAssign, ...KEYING_RAIL_ACTIONS }),
+      ...formationSets.party.actions({
+        sceneTurn: rollAction(SceneSearchScreen.#onSpend),
+        sceneRound: rollAction(SceneSearchScreen.#onRound),
+        assign: SceneSearchScreen.#onAssign,
+        setState: SceneSearchScreen.#onSetState,
+        harvestByHand: SceneSearchScreen.#onHarvestByHand,
+        moveBody: rollAction(SceneSearchScreen.#onMoveBody),
+        workBody: rollAction(SceneSearchScreen.#onWorkBody),
+        drawVenom: rollAction(SceneSearchScreen.#onDrawVenom),
+        tellParts: rollAction(SceneSearchScreen.#onTellParts),
+        ...KEYING_RAIL_ACTIONS,
+      }),
+      askTurn: SceneSearchScreen.#onAsk,
+      askRound: SceneSearchScreen.#onAsk,
       show: SceneSearchScreen.#onShow,
       end: SceneSearchScreen.#onEnd,
       openPot: SceneSearchScreen.#onOpenPot,
-      pick: SceneSearchScreen.#onPick,
-      cancelPick: SceneSearchScreen.#onCancelPick,
+      look: SceneSearchScreen.#onLook,
+      again: SceneSearchScreen.#onAgain,
+      reveal: SceneSearchScreen.#onReveal,
       unassign: SceneSearchScreen.#onUnassign,
       select: SceneSearchScreen.#onSelect,
       openSheet: SceneSearchScreen.#onOpenSheet,
@@ -123,27 +175,36 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
   static PARTS = {
     body: {
       template: `modules/${MODULE_ID}/templates/scene-search/screen.hbs`,
-      templates: KEYING_TEMPLATES,
-      scrollable: [".acks-extras-ss-entries", ".acks-extras-ss-aside", ".acks-extras-keying-aside"],
+      templates: [...KEYING_TEMPLATES, `modules/${MODULE_ID}/templates/scene-search/screen-aside.hbs`],
+      scrollable: [".acks-extras-ss-entries", ".acks-extras-ss-aside"],
     },
   };
 
-  /** The party's formation, fresh from the world setting. */
-  get formation() {
-    return getFormation(this.#partyId);
+  /** The window's name, with the place it is searching. @override */
+  get title() {
+    const place = this.formation ? placeOfSession(readSession(this.formation)) : null;
+    return place ? say(`${ROOT}titleAt`, { place: place.name }) : super.title;
   }
 
-  /** Open at the canvas size for the seat's type size; core clamps the result to the viewport. */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    if (opts.position?.height) opts.position.height = atTypeScale(opts.position.height);
-    return opts;
+  /**
+   * The party's formation, fresh from the world setting.
+   * @returns {import("./constants.mjs").SceneParty|null}
+   */
+  get formation() {
+    return getFormation(this.#partyId);
   }
 
   /** The place the keying rail writes to: the session's. */
   keyingPlace() {
     return this.formation ? placeOfSession(readSession(this.formation)) : null;
+  }
+
+  /**
+   * Whoever is looking.
+   * @returns {Actor.Stored|null}
+   */
+  #lookerActor() {
+    return this.#looker ? (game.actors.get(this.#looker) ?? null) : null;
   }
 
   /** The members as this seat reads them: every real member, each marked owned where this user owns the character. */
@@ -157,23 +218,47 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
       : [];
   }
 
-  /** What the open picker lists: each member this seat may assign, with the reason where the member may not attempt the check. */
-  #pickerFor(members, entries) {
-    const picking = this.#picking;
-    if (!picking) return null;
-    const searched = entries.find((e) => e.key === picking.key)?.layers[picking.layer]?.check === CHECK.SEARCH;
-    const rows = members
-      .filter((m) => m.owned)
-      .map((m) => {
-        const options = sceneOptions({ partyId: this.#partyId, actorId: m.actorId }).find((o) => o.key === picking.key);
-        const layer = options?.layers.find((l) => l.layer === picking.layer);
-        const refusal = layer?.refusal ?? null;
-        const unimported = refusal === "scene:notImported";
-        // A blank figure points at the page it is read from: the search's own, or the proficiency's page its member's ability cites.
-        const tip = !unimported ? "" : searched ? say(`${ROOT}assign.notImportedTip`) : layer?.data?.cite ? say(`${ROOT}assign.notImportedSkillTip`, { cite: layer.data.cite }) : "";
-        return { actorId: m.actorId, name: m.name, blocked: Boolean(refusal), refusal: refusal ? sceneReasonText(refusal, m.name) : "", tip };
-      });
-    return { ...picking, rows };
+  /**
+   * The Judge's column for the entry opened in it: what waits there, a body's parts and the keying rail, or null with none open.
+   * @param {SceneEntry[]} entries
+   * @param {Map<string, string>} names
+   * @param {PotView|null} potView
+   */
+  async #asideFor(entries, names, potView) {
+    const entry = entries.find((e) => e.key === this.#selected);
+    if (!entry) return null;
+    const waiting = unfoundOf(potView);
+    const lots = (readSession(this.formation)?.lots ?? [])
+      .filter((lot) => lot.thing === entry.key)
+      .flatMap((lot) => waiting.filter((card) => card.truth.lot === lot.key).map((card) => ({ lot, name: cardView(card, { isGM: true }).name })))
+      .map(({ lot, name }) => ({
+        key: lot.key,
+        name,
+        places: entries.flatMap((e) => Object.values(LAYER).map((layer) => ({ value: `${layer}|${e.key}`, label: say(`${ROOT}aside.place`, { name: names.get(e.key) ?? "", how: say(`${ROOT}how.${layer}`) }), selected: e.key === lot.thing && layer === lot.layer }))),
+      }));
+    const parts = seatParts(entry, { isGM: true });
+    const kinds = [{ key: "", label: say(`${ROOT}part.noKind`) }, ...partKinds()];
+    /** @type {(part: import("./harvest-logic.mjs").Part, field: "anyone"|"ruined"|"done") => object} */
+    const flag = (part, field) => ({ field, on: part[field], label: say(`${ROOT}part.${field}Flag`), tip: field === "ruined" && part.ruinedBy ? part.ruinedBy : say(`${ROOT}part.${field}Tip`) });
+    return {
+      key: entry.key,
+      name: names.get(entry.key) ?? "",
+      lots,
+      body: entry.source === "body" ? { venom: venomOf(entry) !== null, moves: moveChance(0) !== null && parts.some((part) => !part.body && !part.done) } : null,
+      parts: parts.length
+        ? {
+            known: partsKnown(entry),
+            asks: questionsOf(parts),
+            rows: parts.map((part) => ({
+              ...part,
+              kinds: kinds.map(({ key, label }) => ({ value: key, label, selected: key === part.kind })),
+              flags: [flag(part, "anyone"), flag(part, "ruined"), flag(part, "done")],
+              requires: part.requires.length ? say(`${ROOT}part.requires`, { list: part.requires.join("; ") }) : "",
+            })),
+          }
+        : null,
+      rail: entry.source === "body" ? null : await railFor(entries, entry.key, this),
+    };
   }
 
   /** @override */
@@ -198,29 +283,59 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     const read = context.open ? readSceneSearch(this.#partyId) : null;
     if (!read) return context;
     const members = this.#members();
-    const entries = read.entries;
+    const isGM = game.user.isGM;
+    const { entries } = read;
+    const names = plateNamesOf(entries);
+    const potView = potViewOf(read.session.potUuid);
+    const lookers = members.filter((m) => isGM || m.owned);
+    if (lookers.every((m) => m.actorId !== this.#looker)) this.#looker = lookers[0]?.actorId ?? null;
+    if (entries.every((e) => e.key !== this.#selected)) this.#selected = null;
+    const looker = this.#lookerActor();
+    const parts = new Map(entries.map((entry) => [entry.key, partsAsTaken(seatParts(entry, { isGM }), looker)]).filter(([, list]) => list.length));
+    const barred = new Map(looker ? entries.filter((e) => parts.has(e.key)).map((e) => [e.key, partRefusals(e, looker)]) : []);
     const model = buildScreen({
-      isGM: game.user.isGM,
+      isGM,
       read,
       assignments: await sceneAssignments(this.#partyId),
       members,
-      names: plateNamesOf(entries),
-      potView: potViewOf(read.session.potUuid),
+      names,
       turn: this.formation?.clock?.turnsTotal ?? null,
-      picker: this.#pickerFor(members, entries),
-      refOf: (key) => ({ img: refImageOf(entries.find((e) => e.key === key) ?? {}) }),
+      lookerId: this.#looker,
+      options: new Map(lookers.map((m) => [m.actorId, sceneOptions({ partyId: this.#partyId, actorId: m.actorId })])),
+      // A blank figure points at the page it is read from: the search's own, or the proficiency's page its member's ability cites.
+      reason: (refusal, name, data) => {
+        if (refusal !== REFUSAL.NOT_IMPORTED) return sceneReasonText(refusal, name);
+        return data?.cite ? say(`${ROOT}assign.notImportedSkillTip`, { cite: data.cite }) : say(`${ROOT}assign.notImportedTip`);
+      },
+      parts,
+      partReason: (key, partId) => {
+        const refusal = barred.get(key)?.get(partId);
+        if (!refusal) return "";
+        return refusal === REFUSAL.NOT_IMPORTED ? say(`${ROOT}part.notImported`) : sceneReasonText(refusal, looker.name);
+      },
+      reopened: this.#reopened,
+      selected: this.#selected,
+      finds: findsByFinder(potView, { isGM }).map((group) => ({ ...group, rows: group.rows.map((row) => ({ name: row.name, state: row.taken ? say("ACKS-LOCATION.sceneSearch.found.taken", { name: row.taken }) : say("ACKS-LOCATION.sceneSearch.found.toShare") })) })),
+      haul: haulByEntry(potView),
+      unfound: isGM ? unfoundOf(potView).length : 0,
+      refOf: (key) => {
+        const entry = entries.find((e) => e.key === key);
+        return { img: entry ? refImageOf(entry) : null };
+      },
       throwOf,
       sheetOf: (key) => bodySheetExists(entries.find((e) => e.key === key)?.ref),
+      skillWord: (token) => capabilityLabel(token, this) ?? "",
       t: say,
     });
-    // The Judge's seat alone has the rail; an entry gone from the scene closes it.
-    const isGM = game.user.isGM;
-    if (entries.every((e) => !(e.key === this.#selected))) {
-      this.#selected = null;
-    }
-    const cards = isGM ? (model.cards ?? []).map((card) => ({ ...card, selected: card.key === this.#selected })) : model.cards;
-    // The grime reads through the art seam: with nothing imported there is none, and a card is a plain slab.
-    return Object.assign(context, model, { cards, rail: isGM ? await railFor(entries, this.#selected, this) : null, open: true, texture: textureArt(TEXTURE.grime, 1) });
+    /** @type {Actor|null} */
+    const place = this.keyingPlace();
+    const notes = isGM ? place?.system.gmNotes : "";
+    return Object.assign(context, model, {
+      aside: isGM ? await this.#asideFor(entries, names, potView) : null,
+      gmNotes: place && notes ? await enrichFor(place, notes) : "",
+      logOpen: this.#logOpen,
+      open: true,
+    });
   }
 
   /**
@@ -282,7 +397,18 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
-    if (game.user.isGM) bindKeyingRail(this);
+    if (game.user.isGM) {
+      bindKeyingRail(this);
+      const aside = element.querySelector(".acks-extras-ss-aside");
+      if (aside) {
+        writeOnChange(aside, (control) => {
+          void this.#writeAside(control);
+        });
+      }
+    }
+    element.querySelector("[data-log]")?.addEventListener("toggle", (event) => {
+      this.#logOpen = event.currentTarget.open;
+    });
     for (const tile of element.querySelectorAll("[data-member-drag]")) {
       tile.addEventListener("dragstart", (event) => {
         event.dataTransfer?.setData("text/plain", memberDragData(tile.dataset.actorId));
@@ -298,7 +424,10 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
         event.preventDefault();
         event.stopPropagation();
         const actorId = memberDropOf(event.dataTransfer?.getData("text/plain") ?? "");
-        if (actorId) void this.#dropOn(actorId, zone.dataset.dropEntry, zone.dataset.dropLayer ?? null);
+        /** @type {DOMStringMap} */
+        const { dropEntry = "", dropLayer = null, dropOption = "" } = zone.dataset;
+        if (actorId) void this.#dropOn(actorId, dropOption || dropEntry, dropLayer);
+        else if (game.user.isGM) void this.#hideDrop(event, dropEntry, dropLayer);
       });
     }
   }
@@ -313,21 +442,30 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     }
   }
 
-  /** Tell the seat why a call was refused, in the sentence the reason has; a refusal with no words says nothing. */
+  /**
+   * Tell the seat why a call was refused, in the sentence the reason has; a refusal with no words says nothing.
+   * @param {{ok: boolean, reason?: string}} answer
+   * @param {string} [name]
+   */
   #note(answer, name = "") {
-    if (answer?.ok !== false) return;
-    const text = sceneReasonText(answer.reason, name);
+    if (answer.ok) return;
+    const text = sceneReasonText(answer.reason ?? "", name);
     if (text) notifyGuidance("warn", text);
   }
 
-  /** A member dropped on an entry: on a rail, that check; on the card, the first check the member may attempt. */
+  /**
+   * A member dropped on an entry: on a rail, that check; on the card, the first check the member may attempt.
+   * @param {string} actorId
+   * @param {string} entryKey
+   * @param {string|null} layer
+   */
   async #dropOn(actorId, entryKey, layer) {
     if (formationSets.party.loading()) {
       notifyGuidance("warn", game.i18n.localize("ACKS-LIB.rules.stillLoading"));
       return;
     }
     await formationSets.party.load();
-    const name = game.actors?.get(actorId)?.name ?? "";
+    const name = game.actors.get(actorId)?.name ?? "";
     const check = layer ?? firstOpenLayer(sceneOptions({ partyId: this.#partyId, actorId }).find((o) => o.key === entryKey));
     if (!check) {
       notifyGuidance("warn", sceneReasonText("scene:notOffered", name));
@@ -337,40 +475,109 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     this.render();
   }
 
+  /**
+   * An item dropped on an entry is hidden there: at the check it was dropped on, else at the methodical one.
+   * @param {DragEvent} event
+   * @param {string} thing
+   * @param {string|null} layer
+   */
+  async #hideDrop(event, thing, layer) {
+    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+    const item = data?.type === "Item" && data.uuid ? await foundry.utils.fromUuid(data.uuid) : null;
+    if (!item) return;
+    this.#note(await hideInScene({ partyId: this.#partyId, item, thing, layer: layer ?? LAYER.METHODICAL }));
+    this.render();
+  }
+
+  /**
+   * A field of the Judge's column changed: a lot moved to another check, or a part's setting. The keying rail writes its own.
+   * @param {HTMLInputElement} control
+   */
+  async #writeAside(control) {
+    const { lot, partField } = control.dataset;
+    if (!lot && !partField) return;
+    if (lot) {
+      const [layer = "", thing = ""] = control.value.split("|", 2);
+      this.#note(await moveSceneLot({ partyId: this.#partyId, lot, thing, layer }));
+    } else {
+      const partId = /** @type {HTMLElement|null} */ (control.closest("[data-part]"))?.dataset.part ?? "";
+      this.#note(await setScenePart({ formation: this.formation, key: this.#selected, partId, field: partField, value: control.type === "checkbox" ? control.checked : control.value }));
+    }
+    spendPicks(this.element, [control.dataset.pick]);
+    this.render();
+  }
+
   /** The Judge shows the scene to the table: the players' seats open this screen. */
   static async #onShow() {
     this.#note(await showSceneSearch(this.#partyId));
     this.render();
   }
 
-  /** End the search for every seat, after a confirm: the pot and the finds already given out stay as they are. Only a yes ends it. */
+  /** End the search for every seat, once the seat has read what is left: the pot and the finds already given out stay as they are. */
   static async #onEnd() {
-    const yes = await foundry.applications.api.DialogV2.confirm({
+    const read = readSceneSearch(this.#partyId);
+    if (!read) return;
+    const names = plateNamesOf(read.entries);
+    const left = read.entries.filter((e) => isVisible(e) && Object.values(LAYER).every((name) => !layerState(e, name).done));
+    const view = potViewOf(read.session.potUuid);
+    const unfound = game.user.isGM ? unfoundOf(view).length : 0;
+    const lines = [
+      left.length ? say(countKey(`${ROOT}end.left`, left.length), { n: left.length, names: left.map((e) => names.get(e.key)).join(", ") }) : say(`${ROOT}end.nothingLeft`),
+      ...(unfound ? [say(countKey(`${ROOT}end.unfound`, unfound), { n: unfound })] : []),
+      say(`${ROOT}end.confirmBody`),
+    ];
+    const answer = await foundry.applications.api.DialogV2.confirm({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: game.i18n.localize(`${ROOT}end.confirmTitle`) },
-      content: `<p>${game.i18n.localize(`${ROOT}end.confirmBody`)}</p>`,
+      content: `${lines.map((line) => `<p>${esc(line)}</p>`).join("")}<label class="checkbox"><input type="checkbox" name="post" checked> ${esc(say(`${ROOT}end.post`))}</label>`,
+      yes: { label: `${ROOT}end.button`, callback: (_event, button) => ({ post: button.form.elements.post.checked }) },
+      no: { label: `${ROOT}end.keep` },
     });
-    if (yes !== true) return;
-    this.#note(await endSceneSearch(this.#partyId));
+    if (!answer || typeof answer !== "object") return;
+    this.#note(await endSceneSearch(this.#partyId, answer));
     this.render();
   }
 
-  /** The Round press: on the Judge's seat the hasty checks assigned resolve; on a player's it asks the Judge. */
-  static async #onRound() {
-    const formation = this.formation;
+  /**
+   * The figures the Judge changed for the checks a press would throw: none on a click, the board's on a right click, null where the board was closed.
+   * @param {Event} event
+   * @param {string} title
+   * @param {(assigned: {layer: string, remaining?: number}) => boolean} due
+   */
+  async #askEdits(event, title, due) {
+    const rows = sceneThrowRows(this.formation, (await sceneAssignments(this.#partyId)).filter((a) => !a.resolved && due(a)));
+    return askThrows({ title: say(title), rows, event });
+  }
+
+  /** The Round press: the hasty checks assigned resolve. A right click opens their throws first. */
+  static async #onRound(event) {
+    /** @type {SceneParty|null} */
+    const { formation } = this;
     if (!formation) return;
-    if (!game.user.isGM) return this.#note(await askScenePress({ partyId: this.#partyId, press: "round" }));
-    await resolveSceneRound(formation);
+    const edits = await this.#askEdits(event, `${ROOT}throws.round`, (a) => a.layer === LAYER.HASTY);
+    if (!edits) return;
+    await resolveSceneRound(formation, edits);
     this.render();
   }
 
-  /** Spend a turn: on the Judge's seat the party's turn plan resolves, as the Dungeon tab's Advance turn does; on a player's it asks the Judge. */
-  static async #onSpend() {
-    const formation = this.formation;
+  /** Spend a turn: the party's turn plan resolves, as the Dungeon tab's Advance turn does. A right click opens the throws of the checks this turn finishes. */
+  static async #onSpend(event) {
+    /** @type {SceneParty|null} */
+    const { formation } = this;
     if (!formation) return;
-    if (!game.user.isGM) return this.#note(await askScenePress({ partyId: this.#partyId, press: "turn" }));
-    await resolvePlanTurn(formation);
+    const edits = await this.#askEdits(event, `${ROOT}throws.turn`, (a) => a.layer === LAYER.METHODICAL && (a.remaining ?? 1) <= 1);
+    if (!edits) return;
+    await resolvePlanTurn(formation, { edits });
     this.render();
+  }
+
+  /**
+   * A player's press of either: it asks the Judge.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onAsk(_event, target) {
+    this.#note(await askScenePress({ partyId: this.#partyId, press: target.dataset.action === "askTurn" ? "turn" : "round" }));
   }
 
   /** Open the pot's own window. */
@@ -381,48 +588,155 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
 
   /**
    * Open the sheet of the actor a body entry stands for, where the seat may view
-   * it. The card is itself a `select` target, so the press stops here and selects
-   * nothing. A body whose actor is gone, or one the seat may not view, opens nothing.
+   * it. A body whose actor is gone, or one the seat may not view, opens nothing.
    */
-  static #onOpenSheet(event, target) {
-    event?.stopPropagation?.();
+  static #onOpenSheet(_event, target) {
     const entry = readSceneSearch(this.#partyId)?.entries.find((e) => e.key === target.dataset.key);
     if (entry?.kind === THING_KINDS.BODY && bodySheetExists(entry.ref)) openBodySheet(entry.ref);
   }
 
-  /** Open an entry's keying rail on the Judge's seat. */
+  /**
+   * Open an entry in the Judge's column, or close it where it is open.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
   static #onSelect(_event, target) {
     if (!game.user.isGM) return;
-    this.#selected = target.dataset.key || null;
+    const { key } = target.dataset;
+    this.#selected = this.#selected === key ? null : key;
     this.render();
   }
 
-  /** Open the assign picker on a rail, or close it where it is already open there. */
-  static #onPick(_event, target) {
-    const { entry, layer } = target.dataset;
-    this.#picking = this.#picking?.key === entry && this.#picking.layer === layer ? null : { key: entry, layer };
+  /**
+   * Light the checks for another member.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static #onLook(_event, target) {
+    this.#looker = target.dataset.actorId;
     this.render();
   }
 
-  /** Close the picker. */
-  static #onCancelPick() {
-    this.#picking = null;
+  /**
+   * Open a looked-through entry again.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static #onAgain(_event, target) {
+    this.#reopened.push(target.dataset.key ?? "");
     this.render();
   }
 
-  /** Assign the member a picker button names to the rail it is open on. A button for a member who may not attempt the check does nothing: its reason is on the row. */
+  /**
+   * Show a hidden entry to the table by hand.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onReveal(_event, target) {
+    /** @type {SceneParty|null} */
+    const { formation } = this;
+    const entry = formation ? readWorld(formation)?.entries.find((e) => e.key === target.dataset.key) : null;
+    if (formation && entry) await writeEntryState(formation, entry, { shown: true });
+    this.render();
+  }
+
+  /**
+   * Set a check by the Judge's hand; a find is credited to whoever is looking.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onSetState(_event, target) {
+    const { key, layer, to } = target.dataset;
+    this.#note(await setSceneCheck({ formation: this.formation, key, layer, to, actor: this.#lookerActor() }));
+    this.render();
+  }
+
+  /**
+   * Take a part off a body by the Judge's hand, with no turn spent.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onHarvestByHand(_event, target) {
+    this.#note(await harvestPart({ formation: this.formation, option: target.dataset.option, actor: this.#lookerActor(), byHand: true }));
+    this.render();
+  }
+
+  /**
+   * Carry the picked body as far as its field says; a right click opens the chance it comes to.
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   */
+  static async #onMoveBody(event, target) {
+    const box = /** @type {HTMLInputElement|null|undefined} */ (target.closest("fieldset")?.querySelector("[data-move-feet]"));
+    let chance = moveChance(numOrNull(box?.value) ?? 0);
+    if (chance === null) return;
+    if (asksBoard(event)) {
+      chance = await askBoard({
+        title: say(`${ROOT}part.move`),
+        content: `<div class="form-group"><label for="move-chance">${esc(say(`${ROOT}part.moveChance`))}</label><input type="number" id="move-chance" name="chance" min="0" max="100" step="1" value="${chance}"></div>`,
+        read: (valueOf) => numOrNull(valueOf("chance")) ?? 0,
+      });
+      if (chance === null) return;
+    }
+    this.#note(await moveBody({ formation: this.formation, key: this.#selected, chance }));
+    this.render();
+  }
+
+  /**
+   * Throw for what the member looking can tell of the picked body's parts; a right click opens the throw.
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   */
+  static async #onTellParts(event, target) {
+    const formation = /** @type {import("./constants.mjs").SceneParty} */ (this.formation);
+    const looker = /** @type {string|null} */ (this.#looker);
+    const entry = readWorld(formation)?.entries.find((e) => e.key === this.#selected);
+    if (!entry) return;
+    await tellParts({ formation, entry, actor: game.actors.get(looker ?? "") ?? null, asked: target.dataset.asked === "components" ? "components" : "worth" }, event);
+  }
+
+  /**
+   * Throw to draw the picked body's venom with the member looking; a right click opens the throw.
+   * @param {PointerEvent} event
+   */
+  static async #onDrawVenom(event) {
+    const formation = /** @type {import("./constants.mjs").SceneParty} */ (this.formation);
+    const looker = /** @type {string|null} */ (this.#looker);
+    const entry = readWorld(formation)?.entries.find((e) => e.key === this.#selected);
+    if (entry) await drawVenom({ formation, entry, actor: game.actors.get(looker ?? "") ?? null }, event);
+  }
+
+  /**
+   * Work out what the picked body is worth (the Spoils tab's own press).
+   * @param {PointerEvent} event
+   */
+  static async #onWorkBody(event) {
+    const entry = readWorld(this.formation)?.entries.find((e) => e.key === this.#selected);
+    const actor = entry ? bodyActorOf(entry.ref, fromUuidSync) : null;
+    if (!actor) return;
+    await pressBody(actor, event);
+    this.render();
+  }
+
+  /**
+   * Assign whoever is looking to the check or part a button names.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
   static async #onAssign(_event, target) {
-    if (target.dataset.blocked === "true") return;
-    const { actorId, entry, layer } = target.dataset;
-    const name = game.actors?.get(actorId)?.name ?? "";
-    this.#picking = null;
-    this.#note(await assignSceneCheck({ partyId: this.#partyId, actorId, layer, entryKey: entry }), name);
+    const { entry, layer } = target.dataset;
+    const actorId = this.#looker;
+    this.#note(await assignSceneCheck({ partyId: this.#partyId, actorId, layer, entryKey: entry }), game.actors.get(actorId)?.name ?? "");
     this.render();
   }
 
-  /** Take a member off the check a chip shows. */
+  /**
+   * Take a member off the check a chip shows.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
   static async #onUnassign(_event, target) {
-    const name = game.actors?.get(target.dataset.actorId)?.name ?? "";
+    const name = game.actors.get(target.dataset.actorId)?.name ?? "";
     this.#note(await unassignSceneCheck({ partyId: this.#partyId, actorId: target.dataset.actorId }), name);
     this.render();
   }
@@ -435,12 +749,12 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
  */
 export function openSceneScreen(partyId) {
   const open = foundry.applications.instances.get(screenWindowId(partyId));
-  if (open) {
-    open.render({ force: true });
+  if (open instanceof SceneSearchScreen) {
+    void open.render({ force: true });
     return open;
   }
   const screen = new SceneSearchScreen({ partyId });
-  screen.render({ force: true });
+  void screen.render({ force: true });
   return screen;
 }
 

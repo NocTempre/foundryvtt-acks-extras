@@ -32,24 +32,38 @@ const LANG_PREFIX = "ACKS-FORMATION.frame";
 const loc = makeLoc(LANG_PREFIX);
 const DASH = "—";
 
-/** The mode tab's template, by travel mode. The part id is `mode` in all three. */
+/** The mode tab's template, by travel mode. The part id is `mode` in all of them. */
 export const MODE_TEMPLATES = Object.freeze({
   delve: "formation-tab-dungeon.hbs",
   journey: "formation-tab-wilderness.hbs",
   settlement: "formation-tab-city.hbs",
+  sea: "formation-tab-sea.hbs",
 });
+
+/**
+ * Which mode tab a party gets: its travel mode's, or the At sea tab on a
+ * journey made aboard a vessel. What else a journey reads stays the journey's.
+ * @param {unknown} mode
+ * @param {boolean} atSea
+ * @returns {string}
+ */
+export const modeTabOf = (mode, atSea) => (mode === "journey" && atSea ? "sea" : String(mode));
 
 /**
  * Every tab the frame can show, in row order; `judge` is a GM seat's only and
  * `camp` is there only while a camp stands (`campTabStands`).
  */
-export const TAB_IDS = Object.freeze(["mode", "order", "kit", "sightings", "camp", "judge"]);
+export const TAB_IDS = Object.freeze(["mode", "order", "skills", "standing", "kit", "sightings", "camp", "judge"]);
 
-/** The mode tab's label and its head glyph, by travel mode. */
+/**
+ * The mode tab's label and its head glyph, by travel mode.
+ * @type {Readonly<Record<string, {label: string, icon: string}>>}
+ */
 const MODE_TAB = Object.freeze({
   delve: { label: "ACKS-FORMATION.tab.dungeon", icon: "fa-solid fa-dungeon" },
   journey: { label: "ACKS-FORMATION.tab.wilderness", icon: "fa-solid fa-mountain-sun" },
   settlement: { label: "ACKS-FORMATION.tab.city", icon: "fa-solid fa-city" },
+  sea: { label: "ACKS-FORMATION.tab.sea", icon: "fa-solid fa-sailboat" },
 });
 
 /** The order tab's label by travel mode: the same roster, named for where it walks. */
@@ -82,24 +96,26 @@ export function framePartIds({ isGM, hasFormation, camp = false }) {
 
 /**
  * The tab row for a mode and a seat: `{id, label, icon?, cssClass?}` in order.
- * The mode tab reads Dungeon, Wilderness or City and the order tab Order, Train
+ * The mode tab reads Dungeon, Wilderness, City or At sea and the order tab Order, Train
  * or Company; the Camp tab stands while `camp` is true; the Judge tab is
  * dashed (`is-judge`) and a GM seat's only. The Sightings tab carries `count`,
  * the entries the seat's feed draws, where there are any.
- * @param {{mode: string, isGM: boolean, camp?: boolean, sightings?: number}} seat
+ * @param {{mode: string, isGM: boolean, atSea?: boolean, camp?: boolean, sightings?: number}} seat
  * @returns {Array<{id: string, label: string, count?: number, icon?: string, cssClass?: string}>}
  */
-export function frameTabs({ mode, isGM, camp = false, sightings = 0 }) {
+export function frameTabs({ mode, isGM, atSea = false, camp = false, sightings = 0 }) {
   const m = modeOf(mode);
   const tabs = [
-    { id: "mode", label: game.i18n.localize(MODE_TAB[m].label) },
+    { id: "mode", label: game.i18n.localize(MODE_TAB[modeTabOf(m, atSea)]?.label ?? "") },
     { id: "order", label: game.i18n.localize(ORDER_TAB[m]) },
+    { id: "skills", label: game.i18n.localize("ACKS-FORMATION.tab.skills") },
+    { id: "standing", label: game.i18n.localize("ACKS-FORMATION.tab.standing") },
     { id: "kit", label: game.i18n.localize("ACKS-FORMATION.tab.kit") },
     { id: "sightings", label: game.i18n.localize("ACKS-FORMATION.tab.sightings"), ...(sightings > 0 ? { count: sightings } : {}) },
   ];
   if (camp) tabs.push({ id: "camp", label: game.i18n.localize("ACKS-FORMATION.tab.camp") });
   if (isGM) {
-    tabs.push({ id: "judge", label: game.i18n.localize("ACKS-FORMATION.tab.judge"), icon: "fa-solid fa-user-secret", cssClass: "is-judge" });
+    tabs.push({ id: "judge", label: game.i18n.localize("ACKS-FORMATION.tab.judge"), icon: "fa-solid fa-gavel", cssClass: "is-judge" });
   }
   return tabs;
 }
@@ -196,7 +212,7 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
   const hurt = hurtCount(hitPoints);
   const hp = railCell({
     key: "hp",
-    icon: "fa-solid fa-heart-pulse",
+    icon: "fa-solid fa-heart",
     name: loc("figure.hp"),
     reading: hurt ? loc("figure.hurt", { n: hurt }) : loc("figure.noneHurt"),
     sub: hurt ? loc("figure.hurt", { n: hurt }) : DASH,
@@ -305,22 +321,33 @@ function lightReading(view, { mode, clockTime }) {
 }
 
 /**
+ * A control's tooltip with the line that says a right click opens its throw's override board.
+ * @param {string} title
+ * @returns {string}
+ */
+const withBoard = (title) => `${title} · ${game.i18n.localize("ACKS-LIB.throwDialog.boardTip")}`;
+
+/**
  * The saves rail, a seat that owns a member: one cell per save, then the Magical
  * toggle they read. A press rolls for the members the seat owns, so a seat that
  * is not the Judge's says so in the cell's tooltip.
  */
 function saveCells(view, { seat, magical }) {
   if (!seat.ownsMember) return [];
-  const saves = (view.saves ?? []).map((save) => ({
-    key: `save-${save.key}`,
-    action: "partySave",
-    save: save.key,
-    icon: SAVE_ICONS[saveKindOf(save.key)] ?? "fa-solid fa-shield-halved",
-    short: loc(`saveShort.${save.key}`),
-    title: seat.isGM ? save.tooltip : game.i18n.format("ACKS-FORMATION.app.saveTooltipOwned", { save: save.label }),
-    keyLabel: save.label,
-    cls: "",
-  }));
+  const saves = (view.saves ?? []).map((save) => {
+    const title = /** @type {string} */ (seat.isGM ? save.tooltip : game.i18n.format("ACKS-FORMATION.app.saveTooltipOwned", { save: save.label }));
+    return {
+      key: `save-${save.key}`,
+      action: "partySave",
+      save: save.key,
+      icon: SAVE_ICONS[saveKindOf(save.key)] ?? "fa-solid fa-shield-halved",
+      short: loc(`saveShort.${save.key}`),
+      title,
+      tip: withBoard(title),
+      keyLabel: save.label,
+      cls: "",
+    };
+  });
   const state = magical ? loc("magical.on") : loc("magical.off");
   saves.push({
     key: "magical",
@@ -337,7 +364,7 @@ function saveCells(view, { seat, magical }) {
 }
 
 /**
- * The quick tools: the encounter throw, the party checks, a search, the pause
+ * The quick tools: the encounter throw, the way to the Skills tab, a search, the pause
  * and the experience, each drawn where the seat can press it and left out
  * where it cannot (a dead cell is never drawn). The Judge's seat has all five
  * in every mode, and the throw and the search press the mode's own action. The
@@ -349,11 +376,11 @@ function toolCells(view, { seat }) {
   const journey = modeOf(view.strip?.mode) === "journey";
   const paused = Boolean(view.strip?.paused);
   const tools = [
-    seat.isGM && { key: "encounter", action: journey ? "travelEncounterThrow" : "encounterNow", icon: "fa-solid fa-dice-d6", title: journey ? loc("tool.encounterJourney") : loc("tool.encounter") },
-    seat.ownsMember && { key: "checks", action: "partyChecks", icon: "fa-solid fa-ear-listen", title: loc("tool.checks") },
+    seat.isGM && { key: "encounter", action: journey ? "travelEncounterThrow" : "encounterNow", icon: "fa-solid fa-dice-d6", title: journey ? loc("tool.encounterJourney") : loc("tool.encounter"), tip: withBoard(journey ? loc("tool.encounterJourney") : loc("tool.encounter")) },
+    seat.ownsMember && { key: "checks", action: "goTab", tab: "skills", icon: "fa-solid fa-ear-listen", title: loc("tool.checks") },
     journey
-      ? seat.isGM && { key: "search", action: "searchHour", icon: "fa-solid fa-magnifying-glass", title: loc("tool.searchHour") }
-      : seat.ownsMember && { key: "search", action: "partyCheck", check: "searchMethodical", icon: "fa-solid fa-magnifying-glass", title: loc("tool.searchTurn") },
+      ? seat.isGM && { key: "search", action: "searchHour", icon: "fa-solid fa-magnifying-glass", title: loc("tool.searchHour"), tip: withBoard(loc("tool.searchHour")) }
+      : seat.ownsMember && { key: "search", action: "partyCheck", check: "searchMethodical", icon: "fa-solid fa-magnifying-glass", title: loc("tool.searchTurn"), tip: withBoard(loc("tool.searchTurn")) },
     seat.isGM && { key: "pause", action: "togglePause", icon: paused ? "fa-solid fa-play" : "fa-solid fa-pause", title: paused ? loc("tool.resume") : loc("tool.pause"), toggle: true, on: paused, cls: paused ? "is-on" : "" },
     seat.ownsEveryMember && { key: "xp", action: "dealXp", icon: "fa-solid fa-star", title: loc("tool.xp") },
   ];
@@ -392,7 +419,7 @@ function readingOf(view, { seat, headcount, clockTime }) {
     { text: journey ? game.i18n.format("ACKS-FORMATION.travel.dayN", { n: dayOf(strip) }) : null, from: "day" },
     { text: journey && strip.hex?.label ? loc("overline.hex", { hex: strip.hex.label }) : null, from: "hex" },
     { text: (journey ? strip.clock?.time : "") || clockTime || null, from: "clock" },
-    { text: journey ? selected(travel.weather?.seasons)?.label : null, from: "season" },
+    { text: journey ? travel.weather?.seasonName : null, from: "season" },
   ].filter((p) => p.text);
   const overline = pieces.map((p) => p.text).join(" · ");
   const overlineTip = pieces.map((p) => loc("overline.tip", { text: p.text, from: loc(`overline.from.${p.from}`) })).join(" · ");
@@ -457,12 +484,15 @@ function headsOf(view, { headcount, seat = {} }) {
     },
     settlement: { title: loc("head.city", { turns }), sub: loc("head.citySub"), tip: loc("head.cityTip", { turns }), asks },
   }[mode];
+  const sea = /** @type {{sub: string}|null|undefined} */ (view.travel?.sea);
   return {
-    mode: { icon: MODE_TAB[mode].icon, ...modeHead },
+    mode: { icon: MODE_TAB[modeTabOf(mode, Boolean(sea))]?.icon, ...modeHead, ...(sea ? { title: game.i18n.localize("ACKS-FORMATION.tab.sea"), sub: sea.sub } : {}) },
     order: { icon: "fa-solid fa-people-line", title: loc("head.order", { heads: headcount, frontage: view.frontage ?? 1 }), sub: loc("head.orderSub"), tip: `${headsParts(view, headcount)} · ${loc("head.orderTip", { frontage: view.frontage ?? 1 })}` },
-    sightings: { icon: "fa-solid fa-binoculars", title: loc("head.sightings"), sub: loc("head.sightingsSub") },
+    skills: { icon: "fa-solid fa-dice-d20", title: loc("head.skills"), sub: loc("head.skillsSub") },
+    standing: { icon: "fa-solid fa-handshake", title: loc("head.standing"), sub: loc("head.standingSub") },
+    sightings: { icon: "fa-solid fa-eye acks-extras-gi--hunter-eyes", title: loc("head.sightings"), sub: loc("head.sightingsSub") },
     camp: { icon: "fa-solid fa-campground", title: loc("head.camp"), sub: loc("head.campSub") },
-    judge: { icon: "fa-solid fa-user-secret", title: loc("head.judge"), sub: loc("head.judgeSub"), ...judgeState(view.travel) },
+    judge: { icon: "fa-solid fa-gavel", title: loc("head.judge"), sub: loc("head.judgeSub"), ...judgeState(view.travel) },
   };
 }
 

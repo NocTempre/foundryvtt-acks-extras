@@ -16,7 +16,7 @@
  * IP posture as its siblings: prints labels and coordinates, never passages;
  * reads the LOCAL-ONLY reference library, never CI, stdout only.
  *
- * Usage: node tools/dev-award-scan.mjs [classKeySubstring]
+ * Usage: node tools/importer/dev-award-scan.mjs [classKeySubstring]
  */
 import fs from "node:fs";
 import path from "node:path";

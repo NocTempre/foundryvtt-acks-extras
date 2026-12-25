@@ -21,7 +21,8 @@
  * contained: `claims` is logged and passed over, `run` is logged.
  *
  * The registry, the wrapper and the door are `patches/claimant-seam.mjs`'s.
- * Nobody else wraps `use`. See docs/lib/DECISIONS.md, "The item carrier".
+ * Nobody else wraps `use`. See docs/lib/DECISIONS.md, "A reach is a core
+ * Region, and an item that acts runs through a carrier beside the cast engine".
  */
 import { createClaimantSeam } from "./claimant-seam.mjs";
 
@@ -32,6 +33,7 @@ const seam = createClaimantSeam({
   noun: "use",
   verb: "run",
   door: "system",
+  withReady: true,
 });
 
 /**
@@ -41,6 +43,8 @@ const seam = createClaimantSeam({
  * @param {string} claimant.key Names the claimant; unique per feature.
  * @param {(item: Item, options: object) => boolean} claimant.claims Synchronous
  *   test; the first to answer exactly `true` wins, any other answer declines.
+ * @param {(item: Item, options: object) => unknown} [claimant.ready] Awaited before any
+ *   `claims` is asked, for the tables this one reads.
  * @param {(item: Item, options: object, system: () => Promise<boolean>) => unknown} claimant.run
  *   Runs the use, awaited. `system()` runs the system's own use once.
  */

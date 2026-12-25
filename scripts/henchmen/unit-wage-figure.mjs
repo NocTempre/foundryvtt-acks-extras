@@ -29,7 +29,7 @@ import { henchmenSets } from "./rules.mjs";
 
 /**
  * What a stack's wage reads of a stack: its service kind and the label of its template.
- * @typedef {{service?: {type?: string, veteran?: boolean, special?: string | null} | null, template?: {label?: string} | null}} WageStack
+ * @typedef {{service?: {type?: string, veteran?: boolean, special?: string | null, wageTyped?: number | null} | null, template?: {label?: string} | null}} WageStack
  */
 
 /** The beastman tables a stack's wage falls back on, as `troopWage` takes them, with the pages the row's tip names. */
@@ -55,14 +55,27 @@ export const unitWageTables = () => {
  * troop and an elite marine (`service.veteran`, `service.special`) are billed by
  * their own figure alone (`serviceFigures`): one not read bills nothing, never the
  * regular wage in its place. `read` hands the beastman tables, read once for the
- * whole bill.
+ * whole bill. A wage a hand typed on the stack (`service.wageTyped`) stands over
+ * all of them, with what the tables answer beside it as `worked`.
  */
 /**
  * @param {WageStack} stack
  * @param {() => {troops?: object[], figures?: object, cite?: string | null, eliteCite?: string | null}} read
- * @returns {{each: number | null, troop?: TroopLine}}
+ * @returns {{each: number | null, troop?: TroopLine, worked?: number | null}}
  */
 export function bodyWageFigure(stack, read) {
+  const worked = workedWage(stack, read);
+  const typed = stack.service?.wageTyped;
+  return Number.isFinite(typed) ? { ...worked, each: Number(typed), worked: worked.each } : worked;
+}
+
+/**
+ * What the tables answer for one body of `stack`, whatever a hand typed.
+ * @param {WageStack} stack
+ * @param {() => {troops?: object[], figures?: object, cite?: string | null, eliteCite?: string | null}} read
+ * @returns {{each: number | null, troop?: TroopLine}}
+ */
+function workedWage(stack, read) {
   const type = stack.service?.type;
   const tables = read();
   const found = troopWage(stack, tables);
@@ -89,7 +102,7 @@ const storedFigure = (card, stack) => {
  * @param {Actor} card the group card holding the stack
  * @param {object} stack
  * @param {() => object} [read] the beastman tables, memoised by a caller reading many stacks
- * @returns {{each: number|null, troop?: TroopLine}|null}
+ * @returns {{each: number|null, troop?: TroopLine, worked?: number|null}|null}
  */
 export function stackWage(card, stack, read = unitWageTables) {
   return storedFigure(card, stack) ?? peeking(() => bodyWageFigure(stack, read));

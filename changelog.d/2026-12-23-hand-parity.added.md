@@ -1,0 +1,3 @@
+- An animal's species and price can be set by hand (Actors sidebar tab → open an animal → Animal tab).
+- A kit lists the items an import could not find, and the list can be edited (Items sidebar tab → open a bundle offered as a kit → Kit → Items still to add).
+- The race a class's languages come from can be set by hand (Items sidebar tab → open a class → Awards tab → Languages).

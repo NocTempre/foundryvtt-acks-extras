@@ -9,7 +9,7 @@
   <span class="acks-tag acks-tag--{{tag.variant}}"{{#if tag.tip}} data-tooltip-text="{{tag.tip}}"{{/if}}>{{tag.label}}</span>
   <span class="acks-extras-run__line">
     {{#if use}}{{use}}{{/if}}
-    {{#if reach}}{{#if use}} · {{/if}}{{#if reach.engaged}}<span data-tooltip-text="{{reach.tip}}">{{reach.label}}</span>{{else}}{{reach.label}} {{#if reach.blank}}<span class="acks-extras-run__blank" data-tooltip-text="{{reach.tip}}" aria-label="{{localize 'ACKS-LIB.itemRun.strip.blank'}} {{reach.cite}}"><i class="fa-solid fa-book" inert></i></span>{{else}}<span class="acks-nums" data-tooltip-text="{{reach.tip}}">{{reach.feet}}′</span>{{/if}}{{#if reach.cite}} <span class="acks-extras-run__cite">{{reach.cite}}</span>{{/if}}{{/if}}{{/if}}
+    {{#if reach}}{{#if use}} · {{/if}}{{#if reach.engaged}}<span data-tooltip-text="{{reach.tip}}">{{reach.label}}</span>{{else}}{{reach.label}} {{#if reach.blank}}<span data-cited="{{reach.cite}}" class="acks-extras-run__blank" data-tooltip-text="{{reach.tip}}" aria-label="{{localize 'ACKS-LIB.itemRun.strip.blank'}} {{reach.cite}}"><i class="fa-solid fa-book" inert></i></span>{{else}}<span class="acks-nums" data-tooltip-text="{{reach.tip}}">{{reach.feet}}′</span>{{/if}}{{#if reach.cite}} <span data-cited="{{reach.cite}}" class="acks-extras-run__cite">{{reach.cite}}</span>{{/if}}{{/if}}{{/if}}
     {{#if count}} · <span class="acks-nums" data-tooltip-text="{{count.tip}}">{{count.label}}</span>{{/if}}
     {{#if ring}} · <span data-tooltip-text="{{ring.tip}}">{{ring.label}}</span>{{/if}}
     {{#if nothing}} · {{nothing}}{{/if}}

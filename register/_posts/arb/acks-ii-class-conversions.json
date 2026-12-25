@@ -142,8 +142,8 @@
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
-        {"block":2,"label":"keyAttributes","reads":[{"c":0,"as":"text"}]},
-        {"block":3,"label":"requirements","reads":[{"c":0,"as":"text","n":3},{"c":0,"as":"number"},{"c":1,"as":"alignment"}]},
+        {"block":2,"label":"keyAttributes","reads":[{"c":0,"as":"lowestAttribute"}]},
+        {"block":3,"label":"requirements","reads":[{"c":0,"as":"anyAttribute"},{"c":0,"as":"number"},{"c":1,"as":"alignment"}]},
         {"block":4,"label":"weapons","reads":[{"c":0,"as":"weapon"},{"c":1,"as":"weapon"},{"c":2,"as":"weapon"},{"c":3,"as":"weapon"},{"c":4,"as":"weapon"},{"c":5,"as":"weapon"},{"c":6,"as":"weapon"},{"c":7,"as":"weapon"},{"c":8,"as":"weapon"}]},
         {"block":5,"label":"armor","reads":[{"c":0,"as":"armor"},{"c":1,"as":"armor"}]},
         {"block":6,"label":"damageBonus","reads":[{"c":0,"as":"damage"},{"c":0,"as":"damage"}]},

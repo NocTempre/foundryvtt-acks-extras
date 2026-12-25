@@ -9,6 +9,7 @@
  * Usage: node tools/test-reach-glyph.mjs
  */
 import assert from "node:assert/strict";
+import { passed, testAsync as t } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 globalThis.foundry = {
@@ -22,13 +23,6 @@ globalThis.CONST = { REGION_VISIBILITY: V, TOKEN_DISPOSITIONS: { FRIENDLY: 1, HO
 
 const logic = await import("../scripts/lib/reach-glyph-logic.mjs");
 const strip = await import("../scripts/lib/item-run-strip.mjs");
-
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
 
 /** A `behaviorsUnder` pair on a Region of the given visibility. */
 const pair = (id, visibility) => ({ region: { id, visibility }, behavior: { id: `b-${id}` } });

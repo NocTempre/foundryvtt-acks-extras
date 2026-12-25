@@ -1,8 +1,7 @@
 /**
  * The Construction panel's decisions, on plain data — which chips a toggle
  * strip shows, in what state, and what one click on a chip writes. No Foundry
- * in reach: `construction.mjs` reads the item and binds the writes, and this
- * is what `tools/test-item-sheet.mjs` asserts.
+ * in reach: `construction.mjs` reads the item and binds the writes.
  *
  * A strip shows EVERY option, always, and colours the ones that apply. Three
  * states, because a declaration outranks an inference and the sheet has to

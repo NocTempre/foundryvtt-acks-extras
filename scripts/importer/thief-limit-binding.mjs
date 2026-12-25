@@ -18,10 +18,17 @@ import { MODULE_ID } from "./constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { ensure } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
+import { storedForm } from "../lib/stored-form.mjs";
 import { armourLimitsTableFigure, isSkillId, limitsSkill, withImportedLimit } from "../equipment/armour-limits.mjs";
 
 /** Whether two effect lists are the same rows in the same order. */
 const sameEffects = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
+
+/** @type {(effects: object[]) => unknown} an ability's effect rows as its sheet stores them */
+const asStored = (effects) => {
+  const { flags } = storedForm({ type: ITEM_TYPE.ability, flags: { [MODULE_ID]: { extras: { effects } } } });
+  return flags[MODULE_ID].extras.effects;
+};
 
 /** The imported skill abilities among `items`: ability type, a `def.skill.*` cookbook id. */
 const importedSkills = (items) =>
@@ -45,7 +52,7 @@ export async function applyThiefLimitImport() {
     report.skills++;
     const restricted = limitsSkill(item.name, limits);
     const extras = item.getFlag(MODULE_ID, "extras") ?? {};
-    const next = withImportedLimit(extras.effects, restricted);
+    const next = asStored(withImportedLimit(extras.effects, restricted));
     if (sameEffects(extras.effects, next)) continue;
     await item.update({ [`flags.${MODULE_ID}.extras.effects`]: next });
     if (restricted) report.stamped++;

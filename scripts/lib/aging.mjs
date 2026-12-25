@@ -19,6 +19,7 @@
 import { optTable } from "./tables.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { raceOfCharacter } from "./actor-read.mjs";
+import { holdsAbility } from "./capabilities.mjs";
 import { ageDeltas } from "../importer/transforms/age-adjustments.mjs";
 
 /** The five age categories in the order the table prints them. */
@@ -32,7 +33,7 @@ export const AGING_DOC = "influence";
 
 /** @typedef {Record<string, [number|string, number|string]|null|undefined>} AgingRow One race's `characterAging` row: a band's years as stored (an override may hold text). */
 
-/** @typedef {{flags?: object, system?: {details?: {age?: unknown}}} | null | undefined} AgingActor An actor as aging reads it. */
+/** @typedef {{flags?: object, system?: {details?: {age?: unknown}}, items?: Iterable<import("./library.mjs").LibraryDoc>} | null | undefined} AgingActor An actor as aging reads it. */
 
 /**
  * The first year of each category in a race's row, NaN for a category the race has none of.
@@ -247,11 +248,13 @@ function agingTable(tableId) {
 
 /**
  * The race an aging read uses: the character's own race (`raceOfCharacter`:
- * the vitals' race, else the registered reader's), else human.
+ * the vitals' race, else the registered reader's), else human. One with Elven
+ * Bloodline (RR p. 110) ages as an elf does.
  * @param {AgingActor} actor
  * @returns {string}
  */
 export function agingRaceOf(actor) {
+  if (holdsAbility(actor, "kw:elvenbloodline", /^elven bloodline$/iu)) return "elf";
   return raceOfCharacter(actor) ?? "human";
 }
 

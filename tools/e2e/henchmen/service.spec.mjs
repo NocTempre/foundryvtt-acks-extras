@@ -8,20 +8,24 @@
  * the figure it shows. Every document here is the test's own and is swept at
  * its end.
  */
-import { test, expect, live, label, openSheet, tab, dialog, opens, shut, sidebarTab, blocked, tagOf } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, tab, dialog, opens, shut, sidebarTab, blocked, tagOf, tipPages, tipWords } from "../fixtures.mjs";
 
 live(import.meta.url);
 
+/** @typedef {{ id: string, uuid: string, name: string }} Doc a document as the ledger answers it */
+/** @typedef {{ create: (kind: string, data: object, options?: { parent?: string }) => Promise<Doc>, track: (uuid: string, kind: string) => void }} Ledger */
+/** @type {(key: string, data?: Record<string, unknown>) => string} */
 const H = (key, data) => label(`ACKS-HENCHMEN.${key}`, data);
+/** @type {(text: string) => string} */
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 /** What an imported share's tooltip says, with the page it names left open: the world's page is read, not typed. */
 const IMPORTED = escape(H("service.tip.shareImported", { page: "@P@" })).replace("@P@", () => ".+?");
 
-/** The Share row's tooltip as a pattern: the treasure part and the experience part, each a pattern of its own. */
+/** @type {(treasure: string, xp: string) => RegExp} The Share row's tooltip as a pattern: the treasure part and the experience part, each a pattern of its own. */
 const split = (treasure, xp) => new RegExp(`^${escape(H("service.tip.shareSplit", { treasure: "@T@", xp: "@X@" })).replace("@T@", () => treasure).replace("@X@", () => xp)}$`, "u");
 
-/** The Share row of a Service panel in `sheet`, found by its second line. */
+/** @type {(sheet: import("@playwright/test").Locator) => import("@playwright/test").Locator} The Share row of a Service panel in `sheet`, found by its second line. */
 const shareRow = (sheet) => sheet.getByText(H("service.shareLine"), { exact: true }).locator("xpath=../..");
 
 /** The row's tooltip carriers: a share that is shown carries it on its figure alone. Blocks where the world has no imported share to read. */
@@ -32,7 +36,12 @@ async function carrierOf(row) {
   return carriers;
 }
 
-/** An employer, and the Roster open from its Followers tab. */
+/**
+ * An employer, and the Roster open from its Followers tab.
+ * @param {import("@playwright/test").Page} judge
+ * @param {Ledger} ledger
+ * @param {string} tag
+ */
 async function roster(judge, ledger, tag) {
   const employer = await ledger.create("Actor", { name: `Service employer ${tag}`, type: "character" });
   const sheet = await openSheet(judge, employer.uuid);
@@ -86,8 +95,8 @@ test("a monster's Share row names the imported treasure share and the imported e
 
 test("the Roster's limit note carries the tooltip of the figure it shows", { annotation: { type: "replaces", description: "test-service-share-tip" } }, async ({ judge, ledger }) => {
   const { sheet, roster: win } = await roster(judge, ledger, tagOf());
-  const tipped = (key) => win.locator(`[data-tooltip=${JSON.stringify(H(key))}]`);
-  const [counted, gap] = [tipped("roster.limitHint"), tipped("roster.limitPage")];
+  const counted = win.locator(`[data-tooltip=${JSON.stringify(tipWords(H("roster.limitHint")))}]`);
+  const gap = win.locator(`[data-pages=${JSON.stringify(tipPages(H("roster.limitPage")))}]:not([data-tooltip])`);
   await expect(counted.or(gap)).toBeVisible();
 
   // A counted limit reads its figures and says what they are; where the world has imported no base the note says none is counted, under the page's own reference.

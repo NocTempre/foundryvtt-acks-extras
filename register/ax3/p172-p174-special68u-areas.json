@@ -1,0 +1,191 @@
+[
+  {
+    "id": "ax3.special68u",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 68u",
+    "anchor": {
+      "hash": "47qo3f"
+    },
+    "pages": [
+      172
+    ],
+    "meta": {
+      "parent": "ax3.poi68"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 172,
+          "x0": 300,
+          "x1": 358,
+          "y0": 225,
+          "y1": 236
+        }
+      ]
+    },
+    "occupantRefs": {"0": null}
+  },
+  {
+    "id": "ax3.special68u-1",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 68u 1",
+    "anchor": {
+      "hash": "1qhzzcy",
+      "as": "runin"
+    },
+    "pages": [
+      172
+    ],
+    "meta": {
+      "space": "ax3.special68u",
+      "parent": "ax3.special68u"
+    },
+    "occupantRefs": {"0": null}
+  },
+  {
+    "id": "ax3.special68u-2",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 68u 2",
+    "anchor": {
+      "hash": "he0geh",
+      "as": "runin"
+    },
+    "pages": [
+      172,
+      173
+    ],
+    "meta": {
+      "space": "ax3.special68u",
+      "parent": "ax3.special68u"
+    }
+  },
+  {
+    "id": "ax3.special68u-3",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 68u 3",
+    "anchor": {
+      "hash": "jaixgs",
+      "as": "runin"
+    },
+    "pages": [
+      173
+    ],
+    "meta": {
+      "space": "ax3.special68u",
+      "parent": "ax3.special68u"
+    }
+  },
+  {
+    "id": "ax3.special68u-4",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 68u 4",
+    "anchor": {
+      "hash": "1kkyond",
+      "as": "runin"
+    },
+    "pages": [
+      173
+    ],
+    "meta": {
+      "space": "ax3.special68u",
+      "parent": "ax3.special68u"
+    }
+  },
+  {
+    "id": "ax3.special68u-5",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 68u 5",
+    "anchor": {
+      "hash": "1est731",
+      "as": "runin"
+    },
+    "pages": [
+      173
+    ],
+    "meta": {
+      "space": "ax3.special68u",
+      "parent": "ax3.special68u"
+    }
+  },
+  {"id": "ax3.special68u-6", "kind": "kind.location", "book": "ax3", "name": "Special Location 68u 6", "anchor": {"hash": "16uriqn", "as": "runin"}, "pages": [173, 174], "meta": {"space": "ax3.special68u", "parent": "ax3.special68u"}, "things": [
+      {"kind": "container", "name": [548, 556], "holds": [{"coin": "ep", "at": [558, 563]}]},
+      {"kind": "container", "name": [569, 577], "holds": [{"coin": "gp", "at": [579, 584]}]},
+      {"kind": "container", "name": [590, 598], "holds": [{"coin": "gp", "at": [600, 605]}]},
+      {"kind": "container", "name": [611, 619], "holds": [{"coin": "pp", "at": [621, 626]}]},
+      {"kind": "container", "name": [422, 440], "holds": [{"good": [645, 655], "cost": {"gp": [657, 660]}}, {"good": [667, 680], "cost": {"gp": [682, 687]}}, {"good": [692, 732], "cost": {"gp": [734, 739]}}, {"good": [746, 777], "cost": {"gp": [779, 785]}}, {"good": [794, 817], "at": [790, 793], "cost": {"gp": [819, 822]}}, {"good": [834, 854], "cost": {"gp": [856, 861]}}, {"good": [872, 936], "cost": {"gp": [938, 943]}}]}
+    ]},
+  {
+    "id": "ax3.special68u-7",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 68u 7",
+    "anchor": {
+      "hash": "1oa0jfw",
+      "as": "runin"
+    },
+    "pages": [
+      174
+    ],
+    "meta": {
+      "space": "ax3.special68u",
+      "parent": "ax3.special68u"
+    }
+  },
+  {
+    "id": "ax3.special68u-8",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 68u 8",
+    "anchor": {
+      "hash": "10qe4ae",
+      "as": "runin"
+    },
+    "pages": [
+      174
+    ],
+    "meta": {
+      "space": "ax3.special68u",
+      "parent": "ax3.special68u"
+    }
+  },
+  {
+    "id": "ax3.special68u-9",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 68u 9",
+    "anchor": {
+      "hash": "v2px9e",
+      "as": "runin"
+    },
+    "pages": [
+      174
+    ],
+    "meta": {
+      "space": "ax3.special68u",
+      "parent": "ax3.special68u"
+    }
+  },
+  {
+    "id": "ax3.special68u-10",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 68u 10",
+    "anchor": {
+      "hash": "pl4hio",
+      "as": "runin"
+    },
+    "pages": [
+      174
+    ],
+    "meta": {
+      "space": "ax3.special68u",
+      "parent": "ax3.special68u"
+    }
+  }
+]

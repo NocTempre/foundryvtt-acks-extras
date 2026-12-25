@@ -35,6 +35,8 @@
  * See docs/lib/DECISIONS.md, "One owner of the cast seam: lib".
  */
 import { endBusy } from "../busy-mark.mjs";
+import { notifyGuidance } from "../notify.mjs";
+import { asksBoard } from "../throw-dialog.mjs";
 import { createClaimantSeam } from "./claimant-seam.mjs";
 
 /** @typedef {(item: Item, options: object) => boolean | void | Promise<boolean | void>} CastGate */
@@ -46,6 +48,27 @@ import { createClaimantSeam } from "./claimant-seam.mjs";
  */
 let unclaimedGate = null;
 
+/**
+ * Whether a cast with no board was pressed for one: a right click, which must not
+ * spend the spell. The presser is told a click casts it.
+ * @param {unknown} options  the cast's options; `event` is the press
+ * @returns {boolean}
+ */
+export function refusesBoard(options) {
+  if (options === null || typeof options !== "object" || !asksBoard(Reflect.get(options, "event"))) return false;
+  notifyGuidance("info", game.i18n.localize("ACKS-LIB.throwDialog.noBoard"));
+  return true;
+}
+
+/** @typedef {(item: Item, options: {tradition?: string | null} | undefined, key: string | null) => unknown} SpentListener */
+
+/**
+ * What is told of every spent cast, or null.
+ *
+ * @type {SpentListener | null}
+ */
+let spentListener = null;
+
 const seam = createClaimantSeam({
   name: "spell-use",
   addName: "addSpellUseClaimant",
@@ -54,7 +77,8 @@ const seam = createClaimantSeam({
   verb: "cast",
   door: "spend",
   withReady: true,
-  unclaimed: (item, options) => unclaimedGate?.(item, options),
+  unclaimed: (item, options) => (refusesBoard(options) ? false : unclaimedGate?.(item, options)),
+  ran: (item, options, key) => spentListener?.(item, options, key),
   settled() {
     if (this.uuid) endBusy(this.uuid);
   },
@@ -91,6 +115,15 @@ export const addSpellUseClaimant = seam.add;
  */
 export function setUnclaimedCastGate(gate) {
   unclaimedGate = typeof gate === "function" ? gate : null;
+}
+
+/**
+ * Set what is told once the system's `_useSpell` has run for a cast, with the key
+ * of the claimant that spent it (null for none). One listener; a later call replaces it.
+ * @param {SpentListener | null} listener
+ */
+export function setSpentListener(listener) {
+  spentListener = listener;
 }
 
 /**

@@ -1,0 +1,36 @@
+{{!-- The reserve fund and funerals a player carries between characters, and their entries, as a window part (scripts/classes/legacy.mjs). --}}
+<div class="acks-extras-legacy__body">
+  <fieldset>
+    <legend>{{localize "ACKS-CLASSES.legacy.fund"}}</legend>
+    <div class="acks-extras-legacy__totals">
+      <span data-tooltip="ACKS-CLASSES.tip.fund">{{localize "ACKS-CLASSES.legacy.fundTotal" xp=fund}}</span>
+      <span data-tooltip="ACKS-CLASSES.tip.funerals">{{localize "ACKS-CLASSES.legacy.funeralTotal" xp=funerals}}</span>
+    </div>
+    {{#if entries.length}}
+    <table class="acks-table acks-table--compact acks-extras-legacy__ledger">
+      <thead><tr>
+        <th>{{localize "ACKS-CLASSES.legacy.col.kind"}}</th>
+        <th>{{localize "ACKS-CLASSES.legacy.col.character"}}</th>
+        <th>{{localize "ACKS-CLASSES.legacy.col.gp"}}</th>
+        <th>{{localize "ACKS-CLASSES.legacy.col.xp"}}</th>
+        <th>{{localize "ACKS-CLASSES.legacy.col.note"}}</th>
+        {{#if @root.canLedger}}<th aria-label="{{localize 'ACKS-CLASSES.legacy.delete'}}"></th>{{/if}}
+      </tr></thead>
+      <tbody>
+      {{#each entries}}
+        <tr>
+          <td>{{kindLabel}}</td>
+          <td>{{actorName}}</td>
+          <td>{{#if gp}}{{gp}}{{else}}—{{/if}}</td>
+          <td data-tooltip="ACKS-CLASSES.tip.entryXp">{{xp}}{{#if claimed}} <span class="hint">{{localize "ACKS-CLASSES.legacy.claimedBy" name=claimed}}</span>{{/if}}</td>
+          <td>{{note}}</td>
+          {{#if @root.canLedger}}<td><button type="button" class="acks-extras-ctl acks-extras-ctl--danger fa-solid fa-trash" data-action="deleteEntry" data-entry-id="{{id}}" aria-label="{{localize 'ACKS-CLASSES.legacy.delete'}}" data-tooltip="{{localize 'ACKS-CLASSES.legacy.delete'}}"></button></td>{{/if}}
+        </tr>
+      {{/each}}
+      </tbody>
+    </table>
+    {{else}}
+    <p class="hint">{{localize "ACKS-CLASSES.legacy.empty"}}</p>
+    {{/if}}
+  </fieldset>
+</div>

@@ -1,0 +1,1 @@
+- The **Missing Rules Tables** window lists the rules tables this world does not have, and **Create** makes one empty and opens it for editing. Open it from Settings tab → Game Settings → ACKS II — Extras → **Missing Rules Tables**, or from the window controls of Compendium Packs tab → ACKS Extras — Rules Tables.

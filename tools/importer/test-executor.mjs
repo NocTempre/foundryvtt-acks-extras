@@ -13,7 +13,7 @@
  *
  * Offline and Foundry-free; no reference library needed.
  *
- * Usage: node tools/test-executor.mjs
+ * Usage: node tools/importer/test-executor.mjs
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -26,13 +26,8 @@ import { axAsideBoxes, compileRollTable, displayHeadByHash, gridBandParas, rollT
 import { pageItems } from "../../scripts/importer/extract.mjs";
 import { openRange } from "../../scripts/importer/importing/adventure-maps.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
+import { passed as n, test as t, testAsync as ta } from "../suite.mjs";
 
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 const paras = (...lines) => lines.map((text) => ({ text }));
 
 /* ------------------------------------------------------------------ */
@@ -579,11 +574,6 @@ const readRows = async (pages, paras) => {
   const node = await executeEntry(null, cookbook, {}, "qq.table", { pageCache: new Map(Object.entries(pages).map(([p, pd]) => [Number(p), pd])) });
   return node.fields.rows;
 };
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 await ta("a header read under a key names nothing when it is not a title", async () => {
   const words = "QQ throw once for each";
@@ -1055,7 +1045,7 @@ t("every register gate ships its kind alone and reads its armour rung off the pa
   };
   walk(root);
   const lightly = gated.filter((g) => g.spec.gate.kind === "lightlyEquipped");
-  assert.equal(lightly.length, 6, "the six rows that gate on the armour worn and the load carried");
+  assert.equal(lightly.length, 9, "the nine rows that gate on the armour worn and the load carried");
   assert.deepEqual(gated.filter((g) => g.spec.gate.armourMax !== undefined).map((g) => g.id), [], "no register gate states a rung");
   const clauses = [
     "She is wearing medium armour, very light armour, or no armour, and carrying 5 stones or less encumbrance.",

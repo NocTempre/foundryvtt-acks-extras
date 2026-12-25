@@ -9,6 +9,7 @@
  * asks for (one to begin with) however many tokens stand for it: a treasure type
  * is the lair's hoard, and a lair is not multiplied by the bodies in it. `deal.mjs` is the Foundry side.
  */
+import { otherRows } from "./printed-hoards.mjs";
 import { MODE, PHASE, REFUSAL } from "./constants.mjs";
 import { MAGIC_ERROR, armsField } from "./magic-deal-logic.mjs";
 import { normalizePot } from "./pot-logic.mjs";
@@ -42,10 +43,10 @@ export function lairWarning({ letters, metInLair } = {}) {
  * row; a token with no actor id is a kind of its own name. A row's letter is the
  * first the group's tokens carry (null where none does, and the row is still
  * listed so the UI can grey it). Rows keep the order each kind first appears in.
- * @param {Array<{actorId?: string|null, name?: string, letter?: string|null}>} tokens
+ * @param {Array<{actorId?: string|null, name?: string, letter?: string|null, hoards?: number, others?: object[]}>} tokens
  *   the adapter's plain read: the base actor's id and name, and the letter read
  *   from the token's own actor (an unlinked token's data may differ from its base)
- * @returns {Array<{actorId: string|null, name: string, count: number, letter: string|null}>}
+ * @returns {Array<{actorId: string|null, name: string, count: number, letter: string|null, hoards?: number, others?: object[]}>}
  */
 export function groupMonsters(tokens) {
   const groups = new Map();
@@ -54,13 +55,15 @@ export function groupMonsters(tokens) {
     const actorId = typeof token.actorId === "string" && token.actorId ? token.actorId : null;
     const name = String(token.name ?? "");
     const key = actorId ? `id:${actorId}` : `name:${name}`;
-    const row = groups.get(key) ?? { actorId, name, count: 0, letter: null };
+    const row = groups.get(key) ?? { actorId, name, count: 0, letter: null, ...(token.hoards > 1 ? { hoards: token.hoards } : {}), ...(token.others?.length ? { others: token.others } : {}) };
     row.count++;
     row.letter ??= letterOf(token.letter);
     groups.set(key, row);
   }
   return [...groups.values()];
 }
+
+/** @typedef {{truths: object[], errors: object[], cite: string|null, audit?: object[], changes?: object[]}} LetterDeal one letter, dealt */
 
 /**
  * Deal a list of letters into a staged pot, behind the lair warning.
@@ -77,14 +80,14 @@ export function groupMonsters(tokens) {
  * @param {object} args.pot the pot's normalized flag
  * @param {Array<string|{letter: string|null}>} args.letters
  * @param {(warning: {letters: string[]}) => (boolean|Promise<boolean>)} [args.confirmLair]
- * @param {(args: {letter: string, toggles: object}) => Promise<{truths: object[], errors: object[], cite: string|null, audit?: object[]}>} args.deal
+ * @param {(args: {letter: string, toggles: object}) => Promise<LetterDeal>} args.deal
  *   one letter dealt (`dealHoard`, with the style and special choice already bound)
  * @param {(args: {letter: string, truths: object[]}) => Promise<{truths: object[], errors: object[], audit: object[]}>} [args.rollMagic]
  *   rolls the magic placeholders of one letter's truths (`magic-deal-logic.mjs`
  *   `rollMagicTruths`, bound); its errors and audit rows join the letter's, and
  *   without it the placeholders are staged as dealt
  * @param {(truths: object[]) => Promise<string[]>} args.stage puts truths in the pot, returning the new card ids
- * @returns {Promise<{ok: true, dealt: Array<{letter: string, cards: number, errors: object[], cite: string|null, audit?: object[]}>, staged: string[]}|{ok: false, reason: string}>}
+ * @returns {Promise<{ok: true, dealt: Array<{letter: string, cards: number, errors: object[], cite: string|null, audit?: object[], changes?: object[]}>, staged: string[]}|{ok: false, reason: string}>}
  *   a letter's `audit` is the deal's throws and the magic rolls' steps, and is present only where there are rows
  */
 export async function runLetterDeal({ isGM, pot, letters, confirmLair, deal, rollMagic, stage }) {
@@ -97,13 +100,13 @@ export async function runLetterDeal({ isGM, pot, letters, confirmLair, deal, rol
     if (typeof confirmLair !== "function") return { ok: false, reason: DEAL_REFUSAL.lairUnconfirmed };
     if ((await confirmLair(warning)) !== true) return { ok: false, reason: DEAL_REFUSAL.lairDeclined };
   }
+  /** @type {(Omit<LetterDeal, "truths"> & {letter: string, cards: number})[]} */
   const dealt = [];
   const truths = [];
   for (const letter of list) {
     const result = await deal({ letter, toggles: pot.deal?.toggles ?? {} });
-    let cards = result.truths;
-    let errors = result.errors;
-    let audit = result.audit ?? [];
+    const { cite, changes = [] } = result;
+    let { truths: cards, errors, audit = [] } = result;
     if (typeof rollMagic === "function") {
       const magic = await rollMagic({ letter, truths: cards });
       cards = magic.truths;
@@ -111,7 +114,7 @@ export async function runLetterDeal({ isGM, pot, letters, confirmLair, deal, rol
       audit = [...audit, ...magic.audit];
     }
     truths.push(...cards);
-    dealt.push({ letter, cards: cards.length, errors, cite: result.cite, ...(audit.length ? { audit } : {}) });
+    dealt.push({ letter, cards: cards.length, errors, cite, ...(audit.length > 0 ? { audit } : {}), ...(changes.length > 0 ? { changes } : {}) });
   }
   const staged = truths.length ? await stage(truths) : [];
   return { ok: true, dealt, staged };
@@ -119,22 +122,27 @@ export async function runLetterDeal({ isGM, pot, letters, confirmLair, deal, rol
 
 /**
  * The staged monster rows for a list of kinds: each row as the pot stores it,
- * one hoard to deal. A kind whose sheet carries no letter is kept, so the list
+ * the hoards its sheet states to deal (one where it states none), then a row for
+ * each further type the sheet lists. A kind whose sheet carries no letter is kept, so the list
  * can show it and the Judge can remove it, and it deals nothing.
- * @param {Array<{actorId?: string|null, name?: string, count?: number, letter?: string|null}>} groups
+ * @param {Array<{actorId?: string|null, name?: string, count?: number, letter?: string|null, hoards?: number, others?: object[]}>} groups
  *   `groupMonsters`' rows
  * @returns {Array<{actorId: string|null, name: string, count: number, letter: string|null, hoards: number}>}
  */
 export function monsterRows(groups) {
-  return (Array.isArray(groups) ? groups : [])
-    .filter(Boolean)
-    .map((g) => ({
-      actorId: g.actorId ?? null,
-      name: String(g.name ?? ""),
-      count: Math.max(1, Math.floor(Number(g.count) || 1)),
-      letter: letterOf(g.letter),
-      hoards: 1,
-    }));
+  return (Array.isArray(groups) ? groups : []).filter(Boolean).flatMap((g) => {
+    const name = String(g.name ?? "");
+    return [
+      {
+        actorId: g.actorId ?? null,
+        name,
+        count: Math.max(1, Math.floor(Number(g.count) || 1)),
+        letter: letterOf(g.letter),
+        hoards: g.hoards ?? 1,
+      },
+      ...otherRows(name, g.others),
+    ];
+  });
 }
 
 /**

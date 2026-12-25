@@ -1,12 +1,13 @@
 /**
  * Offline tests for the faction line of a group's sheet (scripts/lib/group-faction.mjs):
  * the view the template reads, and the four presses (join, make its own, leave, open)
- * over mocked documents and a mocked picker. The writes they reach are
- * tools/test-org.mjs's. Every name in here is invented.
+ * over mocked documents and a mocked picker. Every name in here is invented.
  *
  * Run: node tools/test-group-faction.mjs
  */
 import assert from "node:assert/strict";
+import { queue as t, runQueued } from "./suite.mjs";
+import { Coll } from "./foundry-mock.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -46,11 +47,6 @@ globalThis.canvas = {};
 globalThis.ui = { notifications: { warn: (m) => said.push(["warn", m]), info: (m) => said.push(["info", m]) } };
 
 const world = new Map();
-class Coll extends Map {
-  [Symbol.iterator]() {
-    return this.values();
-  }
-}
 const actors = new Coll();
 const KNOWN = new Set(["ACKS-LIB.org.refused.notOwner", "ACKS-LIB.org.refused.noFaction", "ACKS-LIB.org.refused.failed.join", "ACKS-LIB.org.refused.failed.leave"]);
 globalThis.game = {
@@ -126,9 +122,6 @@ const reset = () => {
   picker.choice = null;
   fire("deleteActor", {});
 };
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
 
 /* -------------------------------------------- */
 /*  The view                                     */
@@ -353,15 +346,4 @@ t("make its own makes the card and says so; leave undoes it and says so; open op
   assert.equal(gesture.pressOpen(war), false, "no card lists it now");
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    await fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.stack?.split("\n").slice(0, 4).join("\n      ") ?? error.message}`);
-  }
-}
-console.log(`\ntest-group-faction: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-group-faction");

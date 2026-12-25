@@ -1,0 +1,186 @@
+{{!-- The Hijinks tab: the syndicate and its limits, each hijink from order to lying low, and who waits for trial. Its fields carry data-syndicate, which hijinks-board.mjs writes. --}}
+<details class="section" open>
+  <summary>{{localize "ACKS-FACTIONS.hijinks.base"}}</summary>
+  {{#if hijinks.blank}}<p class="acks-extras-faction-hint">{{hijinks.blank}}</p>{{/if}}
+  <div class="syndicate-fields">
+    <label data-tooltip-text="{{hijinks.tip.marketClass}}"><span>{{localize "ACKS-FACTIONS.hijinks.field.marketClass"}}</span>
+      <select data-syndicate="base.marketClass" {{hijinks.lock}}>
+        {{#each hijinks.classOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.hijinks.tip.hideoutGp"><span>{{localize "ACKS-FACTIONS.hijinks.field.hideoutGp"}}</span>
+      <input type="number" data-syndicate="base.hideoutGp" min="0" step="any" value="{{hijinks.base.hideoutGp}}" {{hijinks.lock}}>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.hijinks.tip.treasuryGp"><span>{{localize "ACKS-FACTIONS.hijinks.field.treasuryGp"}}</span>
+      <input type="number" data-syndicate="base.treasuryGp" step="any" value="{{hijinks.base.treasuryGp}}" {{hijinks.lock}}>
+    </label>
+    <p data-tooltip="ACKS-FACTIONS.hijinks.tip.members"><span>{{localize "ACKS-FACTIONS.hijinks.field.members"}}</span> <strong>{{hijinks.members}}</strong></p>
+    <p data-tooltip="ACKS-FACTIONS.hijinks.tip.level"><span>{{localize "ACKS-FACTIONS.hijinks.field.level"}}</span> <strong>{{hijinks.level}}</strong></p>
+  </div>
+  {{#if editable}}
+  <div class="faction-control-pick">
+    <button type="button" class="acks-btn acks-btn--secondary" data-action="syndicateTribute" data-tooltip="ACKS-FACTIONS.hijinks.tip.tribute"><i class="fas fa-coins" inert></i> {{localize "ACKS-FACTIONS.hijinks.tribute"}}</button>
+    <span class="acks-extras-faction-hint">{{hijinks.tribute}}</span>
+  </div>
+  {{/if}}
+</details>
+
+<details class="section" open>
+  <summary>{{localize "ACKS-FACTIONS.hijinks.list"}} ({{hijinks.rows.length}})</summary>
+  {{#each hijinks.rows}}
+  <article class="syndicate-hijink" data-id="{{id}}" aria-label="{{name}}">
+    <header>
+      <h4 data-tooltip-text="{{outcome}}">{{name}}</h4>
+      <span class="acks-tag">{{phaseLabel}}</span>
+      <span class="acks-extras-faction-hint">{{note}}</span>
+      {{#if @root.editable}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="hijinkDelete" data-tooltip="ACKS-FACTIONS.hijinks.tip.delete" aria-label="{{localize 'ACKS-FACTIONS.hijinks.tip.delete'}}"><i class="fas fa-trash" inert></i></button>{{/if}}
+    </header>
+    <div class="syndicate-fields">
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.phase"><span>{{localize "ACKS-FACTIONS.hijinks.field.phase"}}</span>
+        <select data-syndicate="hijinks.phase" {{@root.hijinks.lock}}>{{#each phaseOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.spent"><span>{{localize "ACKS-FACTIONS.hijinks.field.spent"}}</span>
+        <input type="number" data-syndicate="hijinks.spent" min="0" step="1" value="{{spent}}" {{@root.hijinks.lock}}>
+      </label>
+      {{#if @root.isGM}}
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.days"><span>{{localize "ACKS-FACTIONS.hijinks.field.days"}}</span>
+        <input type="number" data-syndicate="hijinks.days" min="0" step="1" value="{{days}}" {{@root.hijinks.lock}}>
+      </label>
+      {{/if}}
+      {{#if victim}}
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.victimLevel"><span>{{localize "ACKS-FACTIONS.hijinks.field.victimLevel"}}</span>
+        <input type="number" data-syndicate="hijinks.victimLevel" min="0" step="1" value="{{victimLevel}}" {{@root.hijinks.lock}}>
+      </label>
+      {{/if}}
+      {{#if haul}}
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.extra"><span>{{localize "ACKS-FACTIONS.hijinks.field.extra"}}</span>
+        <input type="number" data-syndicate="hijinks.extra" min="0" step="1" value="{{extra}}" {{@root.hijinks.lock}}>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.particular"><span>{{localize "ACKS-FACTIONS.hijinks.field.particular"}}</span>
+        <input type="checkbox" data-syndicate="hijinks.particular" {{checked particular}} {{@root.hijinks.lock}}>
+      </label>
+      {{/if}}
+      {{#if mayHaste}}
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.hasty"><span>{{localize "ACKS-FACTIONS.hijinks.field.hasty"}}</span>
+        <input type="checkbox" data-syndicate="hijinks.hasty" {{checked hasty}} {{@root.hijinks.lock}}>
+      </label>
+      {{/if}}
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.hot"><span>{{localize "ACKS-FACTIONS.hijinks.field.hot"}}</span>
+        <select data-syndicate="hijinks.hot" {{@root.hijinks.lock}}>{{#each hotOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.modifier"><span>{{localize "ACKS-FACTIONS.hijinks.field.modifier"}}</span>
+        <input type="number" data-syndicate="hijinks.modifier" step="1" value="{{modifier}}" {{@root.hijinks.lock}}>
+      </label>
+      {{#if pays}}
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.takingsGp"><span>{{localize "ACKS-FACTIONS.hijinks.field.takingsGp"}}</span>
+        <input type="number" data-syndicate="hijinks.takingsGp" step="any" value="{{takingsGp}}" {{@root.hijinks.lock}}>
+      </label>
+      {{/if}}
+    </div>
+    {{#if crew}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr><th>{{localize "ACKS-FACTIONS.hijinks.crew.who"}}</th><th>{{localize "ACKS-FACTIONS.hijinks.crew.level"}}</th><th>{{localize "ACKS-FACTIONS.hijinks.crew.target"}}</th><th></th></tr></thead>
+      <tbody>
+        {{#each crew}}
+        <tr data-index="{{index}}">
+          <td>{{#if uuid}}<a data-action="openDoc" data-uuid="{{uuid}}">{{name}}</a>{{else}}{{name}}{{/if}}</td>
+          <td><input type="number" data-syndicate="crew.level" min="0" step="1" value="{{level}}" data-tooltip="ACKS-FACTIONS.hijinks.tip.crewLevel" aria-label="{{localize 'ACKS-FACTIONS.hijinks.crew.level'}}" {{@root.hijinks.lock}}></td>
+          <td><input type="number" data-syndicate="crew.target" step="1" value="{{target}}" placeholder="{{worked}}" data-tooltip-text="{{source}}" aria-label="{{localize 'ACKS-FACTIONS.hijinks.crew.target'}}" {{@root.hijinks.lock}}></td>
+          <td class="row-actions">{{#if @root.editable}}<button type="button" class="acks-extras-ctl" data-action="hijinkCrewDrop" data-tooltip="ACKS-FACTIONS.hijinks.tip.crewDrop" aria-label="{{localize 'ACKS-FACTIONS.hijinks.tip.crewDrop'}}"><i class="fas fa-xmark" inert></i></button>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    {{#if @root.editable}}
+    <div class="faction-control-pick">
+      <label>{{localize "ACKS-FACTIONS.hijinks.crew.pick"}}
+        <select data-pick="crew-{{id}}">{{#each @root.hijinks.memberOptions}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
+      </label>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="hijinkCrewAdd"><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.hijinks.crew.add"}}</button>
+      {{#if mayBegin}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="hijinkBegin" data-tooltip="ACKS-FACTIONS.hijinks.tip.begin"><i class="fas fa-play" inert></i> {{localize "ACKS-FACTIONS.hijinks.begin"}}</button>{{/if}}
+      {{#if mayThrow}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="hijinkThrow" data-tooltip="ACKS-FACTIONS.hijinks.tip.throw"><i class="fas fa-dice-d20" inert></i> {{localize "ACKS-FACTIONS.hijinks.throw"}}</button>{{/if}}
+    </div>
+    {{/if}}
+  </article>
+  {{else}}
+  <p class="acks-empty">{{localize "ACKS-FACTIONS.hijinks.none"}}</p>
+  {{/each}}
+  {{#if editable}}
+  <div class="faction-control-pick">
+    <label>{{localize "ACKS-FACTIONS.hijinks.order"}}
+      <select data-pick="hijinkKind">{{#each hijinks.kindOptions}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
+    </label>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="hijinkOrder"><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.hijinks.orderOne"}}</button>
+  </div>
+  {{/if}}
+</details>
+
+<details class="section" open>
+  <summary>{{localize "ACKS-FACTIONS.hijinks.trial.list"}} ({{hijinks.arrests.length}})</summary>
+  {{#each hijinks.arrests}}
+  <article class="syndicate-hijink" data-arrest="{{id}}" aria-label="{{name}}">
+    <header>
+      <h4>{{name}}</h4>
+      <span class="acks-extras-faction-hint">{{note}}</span>
+      {{#if @root.editable}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="arrestDelete" data-tooltip="ACKS-FACTIONS.hijinks.tip.arrestDelete" aria-label="{{localize 'ACKS-FACTIONS.hijinks.tip.arrestDelete'}}"><i class="fas fa-trash" inert></i></button>{{/if}}
+    </header>
+    <div class="syndicate-fields">
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.crime"><span>{{localize "ACKS-FACTIONS.hijinks.field.crime"}}</span>
+        <select data-syndicate="arrests.crime" {{@root.hijinks.lock}}>{{#each crimeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.held"><span>{{localize "ACKS-FACTIONS.hijinks.field.held"}}</span>
+        <input type="number" data-syndicate="arrests.days" min="0" step="1" value="{{days}}" {{@root.hijinks.lock}}>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.priors"><span>{{localize "ACKS-FACTIONS.hijinks.field.priors"}}</span>
+        <input type="number" data-syndicate="arrests.priors" min="0" step="1" value="{{priors}}" {{@root.hijinks.lock}}>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.lawyer"><span>{{localize "ACKS-FACTIONS.hijinks.field.lawyer"}}</span>
+        <select data-syndicate="arrests.lawyer" {{@root.hijinks.lock}}>{{#each lawyerOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.bribe"><span>{{localize "ACKS-FACTIONS.hijinks.field.bribe"}}</span>
+        <select data-syndicate="arrests.bribe" {{@root.hijinks.lock}}>{{#each bribeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      {{#each markOptions}}
+      <label data-tooltip-text="{{tip}}"><span>{{label}}</span>
+        <input type="checkbox" data-syndicate="arrests.{{key}}" {{checked on}} {{@root.hijinks.lock}}>
+      </label>
+      {{/each}}
+      <label data-tooltip="ACKS-FACTIONS.hijinks.tip.trialModifier"><span>{{localize "ACKS-FACTIONS.hijinks.field.modifier"}}</span>
+        <input type="number" data-syndicate="arrests.modifier" step="1" value="{{modifier}}" {{@root.hijinks.lock}}>
+      </label>
+    </div>
+    <label class="syndicate-sentence">{{localize "ACKS-FACTIONS.hijinks.field.sentence"}}
+      <input type="text" data-syndicate="arrests.sentence" value="{{sentence}}" {{@root.hijinks.lock}}>
+    </label>
+    {{#if @root.editable}}
+    <div class="faction-control-pick">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="arrestTrial" data-tooltip-text="{{trialTip}}"><i class="fas fa-dice" inert></i> {{localize "ACKS-FACTIONS.hijinks.trial.stand"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="arrestPlead" data-tooltip="ACKS-FACTIONS.hijinks.tip.plead">{{localize "ACKS-FACTIONS.hijinks.trial.plead"}}</button>
+    </div>
+    {{/if}}
+  </article>
+  {{else}}
+  <p class="acks-empty">{{localize "ACKS-FACTIONS.hijinks.trial.none"}}</p>
+  {{/each}}
+</details>
+
+<details class="section">
+  <summary>{{localize "ACKS-FACTIONS.hijinks.takeover.title"}}</summary>
+  <div class="syndicate-fields">
+    <label data-tooltip="ACKS-FACTIONS.hijinks.tip.formerLevel"><span>{{localize "ACKS-FACTIONS.hijinks.field.formerLevel"}}</span>
+      <input type="number" data-syndicate="base.formerLevel" min="0" step="1" value="{{hijinks.base.formerLevel}}" {{hijinks.lock}}>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.hijinks.tip.formerCha"><span>{{localize "ACKS-FACTIONS.hijinks.field.formerCha"}}</span>
+      <input type="number" data-syndicate="base.formerCha" step="1" value="{{hijinks.base.formerCha}}" {{hijinks.lock}}>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.hijinks.tip.takeoverModifier"><span>{{localize "ACKS-FACTIONS.hijinks.field.modifier"}}</span>
+      <input type="number" data-syndicate="base.takeoverModifier" step="1" value="{{hijinks.base.takeoverModifier}}" {{hijinks.lock}}>
+    </label>
+  </div>
+  {{#if editable}}
+  <div class="faction-control-pick">
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="syndicateTakeover" data-tooltip="ACKS-FACTIONS.hijinks.tip.takeover"><i class="fas fa-dice" inert></i> {{localize "ACKS-FACTIONS.hijinks.takeover.roll"}}</button>
+  </div>
+  {{/if}}
+</details>

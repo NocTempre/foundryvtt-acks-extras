@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * The class builder document: the budget's figures and the magic types as keyed values, the four ladders (hit dice, fighting, thievery and tradeoffs) as rows, and the page's armour limits.
+ * The class builder document: the budget's figures and the magic types as keyed values, the ladders (hit dice, fighting, thievery, tradeoffs, power trades and strongholds) as rows, and the page's armour limits.
  * @type {import("../catalog.mjs").DocCatalog}
  */
 const catalog = {
@@ -12,6 +12,8 @@ const catalog = {
     thievery: { shape: "ladder", columns: ["value:integer", "skills:integer", "cost:integer"] },
     magicTypes: { shape: "jsonMap" },
     tradeoffs: { shape: "ladder", columns: ["key:string", "label:string", "powersGained:integer", "xpDelta:integer", "xpDeltaMinFighting:integer"] },
+    powerTrades: { shape: "ladder", columns: ["key:string", "spend:json", "gain:json"] },
+    strongholds: { shape: "ladder", columns: ["key:string", "label:string", "minimum:integer", "followers:string", "needs:json"] },
     thiefLimits: { shape: "record", columns: ["forbidden:string", "noShield:string", "skills:string"] },
   },
 };

@@ -24,6 +24,7 @@ import { dismount, mountActor, riderOf } from "../lib/mount.mjs";
 import { borneBy6, capacity6, load6 } from "../lib/capacity.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import { resolveActorSync } from "../lib/storage.mjs";
+import { isEngine } from "../vehicles/engine.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { canEnter } from "../vehicles/vehicle-speed.mjs";
 import { deploymentOf } from "../vehicles/deploy.mjs";
@@ -111,7 +112,7 @@ export function carrierPool() {
   for (const actor of game.actors.contents) {
     const vehicle = actor.type === VEHICLE_TYPE;
     if (!vehicle && !actor.system?.animal?.mountable) continue;
-    if (isGroupActor(actor)) continue;
+    if (isGroupActor(actor) || isEngine(actor)) continue;
     pool.push({ actor, vehicle, owners: new Set(playersOf(actor).map((u) => u.id)) });
   }
   return pool;

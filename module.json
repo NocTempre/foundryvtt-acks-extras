@@ -21,7 +21,10 @@
     "styles/lib.css",
     "vendor/acks-design/acks-design.css",
     "styles/lib-sheet-theme.css",
+    "styles/lib-journal.css",
     "styles/lib-frame.css",
+    "styles/lib-parts.css",
+    "styles/lib-icons.css",
     "styles/lib-follower-card.css",
     "styles/lib-org-chart.css",
     "styles/lib-bucket.css",
@@ -37,6 +40,7 @@
     "styles/henchmen.css",
     "styles/importer.css",
     "styles/influence.css",
+    "styles/judge-screen.css",
     "styles/location.css",
     "styles/magic.css",
     "styles/magic-gnosis.css",
@@ -101,7 +105,8 @@
       "district": {},
       "encounterZone": {},
       "trapZone": {},
-      "aura": {}
+      "aura": {},
+      "powerPlace": {}
     },
     "Item": {
       "attitude": {},
@@ -116,12 +121,22 @@
           "description"
         ]
       },
+      "magicType": {
+        "htmlFields": [
+          "description"
+        ]
+      },
       "trap": {
         "htmlFields": [
           "description"
         ]
       },
       "hazard": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "door": {
         "htmlFields": [
           "description"
         ]
@@ -140,7 +155,20 @@
         "htmlFields": [
           "notes"
         ]
+      },
+      "tradeRoute": {
+        "htmlFields": [
+          "notes"
+        ]
+      },
+      "venture": {
+        "htmlFields": [
+          "notes"
+        ]
       }
+    },
+    "JournalEntryPage": {
+      "ledger": {}
     }
   },
   "packs": [

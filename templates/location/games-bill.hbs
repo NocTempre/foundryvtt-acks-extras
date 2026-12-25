@@ -1,0 +1,45 @@
+{{!-- The bill of the games window (scripts/location/apps/games-window.mjs): the next contest between
+      its two fighters. The place's pictures stand beside it as scenery until a fighter brings a portrait; with neither a figure stands there. --}}
+<section class="acks-extras-games-bill"{{#if next}} data-bout="{{next.id}}"{{/if}}>
+  <div class="acks-extras-games-fighter">
+    {{#if left.img}}<img src="{{left.img}}" alt=""{{#if left.at}} data-at="{{left.at}}"{{/if}}>{{else}}<i class="fa-solid {{left.figure}}" inert></i>{{/if}}
+  </div>
+  <div class="acks-extras-games-poster"{{#if games.paper}} data-acks-theme="light"{{/if}}>
+    {{#if games.paper}}<img class="acks-extras-games-paper" src="{{games.paper}}" alt="">{{/if}}
+    {{#if games.mark}}<img class="acks-extras-games-mark" src="{{games.mark}}" alt="">{{/if}}
+    {{#if games.line}}<p class="acks-extras-games-line">{{games.line}}</p>{{/if}}
+    <h2>{{heading}}</h2>
+    {{#if next}}
+    <h3>{{next.sides.a.name}}</h3>
+    {{#if next.sides.a.record}}<p class="acks-extras-games-record">{{next.sides.a.record}}</p>{{/if}}
+    {{#if next.sides.b.name}}
+    <p class="acks-extras-games-against">{{localize "ACKS-LOCATION.games.against"}}</p>
+    <h3>{{next.sides.b.name}}</h3>
+    {{#if next.sides.b.record}}<p class="acks-extras-games-record">{{next.sides.b.record}}</p>{{/if}}
+    {{/if}}
+    <p class="acks-extras-games-kind">{{next.kind}}{{#if next.prizeText}}<br>{{next.prizeText}}{{/if}}</p>
+    <p class="acks-extras-games-odds{{#unless next.priced}} is-none{{/unless}}" data-tooltip="ACKS-LOCATION.games.oddsHint">{{next.odds}}</p>
+    <div class="acks-extras-games-acts">
+      {{#if next.won}}<span class="acks-tag">{{next.won}}</span>
+      {{else if judge}}
+      <button type="button" class="acks-btn acks-btn--roll" data-action="decideBout" data-tooltip="ACKS-LOCATION.games.decideTip"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.games.decideBout"}}</button>
+      {{else if next.priced}}
+      <button type="button" class="acks-btn" data-action="betOn"><i class="fa-solid fa-coins" inert></i> {{localize "ACKS-LOCATION.games.bet"}}</button>
+      {{/if}}
+      {{#if judge}}
+      <div class="acks-extras-ctls">
+        {{#if next.priced}}{{#unless next.won}}<button type="button" class="acks-extras-ctl" data-action="betOn" data-tooltip="ACKS-LOCATION.games.betFor" aria-label="{{localize 'ACKS-LOCATION.games.betFor'}}"><i class="fa-solid fa-coins" inert></i></button>{{/unless}}{{/if}}
+        <button type="button" class="acks-extras-ctl" data-action="editBout" data-tooltip="ACKS-LOCATION.games.editBout" aria-label="{{localize 'ACKS-LOCATION.games.editBout'}}"><i class="fa-solid fa-pen" inert></i></button>
+        <button type="button" class="acks-extras-ctl" data-action="dropBout" data-tooltip="ACKS-LOCATION.games.takeOff" aria-label="{{localize 'ACKS-LOCATION.games.takeOff'}}"><i class="fa-solid fa-xmark" inert></i></button>
+      </div>
+      {{/if}}
+      {{#if next.stakes}}<p>{{next.stakes}}</p>{{/if}}
+    </div>
+    {{else}}
+    <p class="acks-extras-games-kind">{{localize "ACKS-LOCATION.games.none"}}</p>
+    {{/if}}
+  </div>
+  <div class="acks-extras-games-fighter">
+    {{#if right.img}}<img src="{{right.img}}" alt=""{{#if right.at}} data-at="{{right.at}}"{{/if}}>{{else}}<i class="fa-solid {{right.figure}}" inert></i>{{/if}}
+  </div>
+</section>

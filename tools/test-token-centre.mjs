@@ -7,9 +7,7 @@
 import assert from "node:assert/strict";
 import { brightestLightReaching } from "../scripts/lib/light.mjs";
 import { centreOffset, tokenCentre, tokenCorner } from "../scripts/lib/token-centre.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const square = { grid: { size: 100, sizeX: 100, sizeY: 100 } };
 const hex = { grid: { size: 100, sizeX: 100, sizeY: 87 } };

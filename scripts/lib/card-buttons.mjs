@@ -24,18 +24,24 @@ const FAILED = "a chat card button failed";
  * @typedef {object} CardOptions
  * @property {boolean} [busy]  default true: disables the button while the press runs, then enables it again unless `spent` says the press used it up; with false the button is only disabled once `spent` says so
  * @property {(result: unknown) => unknown} [spent]  whether a press's result used the button up
+ * @property {boolean} [board]  a right click runs the press too, which reads the board's ask from its event (`throw-dialog.mjs` `asksBoard`)
  * @property {string} [failed]  the line logged after the module id when the press throws, which also enables a button the press held
  */
 
 /**
- * Bind one button's click.
+ * Bind one button's click, and its right click with `board`.
  * @param {CardButton} button
  * @param {CardPress} run
  * @param {CardOptions} [options]
  */
-export function bindCardButton(button, run, { busy = true, spent = () => false, failed = FAILED } = {}) {
-  button.addEventListener("click", (event) => {
+export function bindCardButton(button, run, { busy = true, spent = () => false, board = false, failed = FAILED } = {}) {
+  /**
+   * @param {Event} event
+   * @returns {Promise<void>}
+   */
+  const press = (event) => {
     event.preventDefault();
+    if (board) event.stopPropagation();
     if (busy) button.disabled = true;
     return new Promise((resolve) => {
       resolve(run(button, event));
@@ -48,7 +54,8 @@ export function bindCardButton(button, run, { busy = true, spent = () => false, 
         console.error(`${MODULE_ID} | ${failed}`, error);
         if (busy) button.disabled = false;
       });
-  });
+  };
+  for (const type of board ? ["click", "contextmenu"] : ["click"]) button.addEventListener(type, press);
 }
 
 /**

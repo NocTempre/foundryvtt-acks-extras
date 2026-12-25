@@ -11,28 +11,10 @@
  * Run: node tools/test-market-write-chain.mjs
  */
 import assert from "node:assert";
-import { Semaphore } from "./semaphore-mock.mjs";
+import { marketFoundry, statedTables } from "./foundry-mock.mjs";
 
-class Field {
-  constructor(options = {}) {
-    this.options = options;
-  }
-}
 const clone = (v) => structuredClone(v);
-globalThis.foundry = {
-  abstract: { TypeDataModel: class {}, DataModel: class {} },
-  data: { fields: new Proxy({}, { get: () => Field }) },
-  utils: {
-    Semaphore,
-    deepClone: clone,
-    randomID: () => "rid",
-    escapeHTML: (s) => String(s),
-    mergeObject: (a, b) => Object.assign(a, b),
-    getProperty: () => undefined,
-    setProperty() {},
-  },
-  applications: { api: { HandlebarsApplicationMixin: (c) => c, ApplicationV2: class {}, DialogV2: class {} }, handlebars: { renderTemplate: async () => "" }, sheets: { ItemSheetV2: class {}, ActorSheetV2: class {} } },
-};
+globalThis.foundry = marketFoundry();
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 
 const GM = { id: "gm", isGM: true };
@@ -62,14 +44,7 @@ globalThis.ChatMessage = { create: async (m) => void cards.push(m), getSpeaker: 
 const TABLES = { "construction.wageAndConstructionRates": { rows: [{ worker: "smith", ratePerDay: "5gp", wagePerMonth: "30gp" }] } };
 globalThis.acksExtras = {
   lib: {
-    tables: {
-      hasDoc: (doc) => Object.keys(TABLES).some((k) => k.startsWith(`${doc}.`)),
-      getTable: (doc, id) => {
-        const t = TABLES[`${doc}.${id}`];
-        if (!t) throw new Error(`no table ${doc}.${id}`);
-        return t;
-      },
-    },
+    tables: statedTables(TABLES),
     money: { transferCoin: async () => ({ ok: true }) },
   },
 };
@@ -229,8 +204,6 @@ const DISPATCH = {
   performItemSearch: [(loc) => imports.performItemSearch(loc, { buyerUuid: buyer.uuid, itemName: "Rope", qty: 1 }), "marketsSearch"],
   performSearchCancel: [(loc) => imports.performSearchCancel(loc, { searchId: "F0000001" }), "marketsSearchCancel"],
 };
-const savedUser = game.user;
-const savedUsers = game.users;
 const emitted = [];
 /** The active GM, whose window answers a query with nothing. */
 const judge = { id: "judge", active: true, query: async (name, data) => (emitted.push({ name, payload: data.payload }), undefined) };
@@ -278,8 +251,6 @@ await section("no GM connected", async () => {
   assert.strictEqual(result?.ok, true, "the owner writes here");
   assert.deepStrictEqual(owned.system.market.goods.searches.map((o) => o.id), ["L0000001"], "and the search landed");
 });
-game.user = savedUser;
-game.users = savedUsers;
 
 if (failures.length) {
   for (const f of failures) console.error(`FAIL ${f}`);

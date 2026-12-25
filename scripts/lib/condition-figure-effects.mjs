@@ -14,8 +14,7 @@
  * figures after.
  *
  * A table is in hand (`inHand`) when the rules compendium's index holds it
- * (`packHoldsTable`) and the registry holds it (`held`): either alone answers
- * true from a table an older import left in the `importedTables` setting. Where
+ * (`packHoldsTable`) and the registry holds it (`held`). Where
  * the compendium no longer holds it (Remove ALL imports), the table-write pass
  * strips every stored figure; a table the compendium holds but the load did not
  * bring writes nothing and strips nothing. Nothing is written at load (the

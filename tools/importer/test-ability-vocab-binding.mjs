@@ -8,7 +8,6 @@
  * `nounList` take, on invented sentences with invented anchors, so the rules
  * under test (commas, "and", "or", the cut) are the importer's own.
  */
-import assert from "node:assert";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import * as services from "../../scripts/lib/services.mjs";
 import { PRIORITY, getDoc, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
@@ -19,16 +18,7 @@ import {
   ABILITY_VOCAB_DOC_ID, FAMILY_LISTS, MAX_LABEL_WORDS, PRODUCES, applyAbilityVocabImport,
   assembleFamily, assembleSelectionVocab, pickLabel,
 } from "../../scripts/importer/ability-vocab-binding.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
+import { holds as check, passed as pass, same as eq } from "../suite.mjs";
 
 /** One line per item, stacked down a single column, read through the real extractor. */
 const page = (lines) => lines.map((str, i) => ({ x: 100, y: 100 + i * 12, str }));

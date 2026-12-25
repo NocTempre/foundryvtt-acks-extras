@@ -3,11 +3,12 @@
  * creatures a keyed place holds that no stat line in its own text gives.
  */
 import { occupantRow } from "../../lib/place.mjs";
+import { variantByStamp } from "../../lib/template-variants.mjs";
 import { importedActor } from "./target.mjs";
 
 /**
  * A hidden roster row for each id in `entry.meta.roster` the library holds
- * (its own document, never a world copy), in the list's order. A row carries
+ * (its own document or a template's variant, never a world copy), in the list's order. A row carries
  * the default quantity and no notes: it says who is there, and nothing about
  * how many. An actor `rows` already holds, or an earlier id gave, is not
  * added twice. Each row counts on `tally.rostered`; an id nothing answers
@@ -23,7 +24,7 @@ export async function rosterLinkRows(entry, rows, tally) {
   const seen = new Set(rows.map((row) => row.uuid));
   const out = [];
   for (const id of entry?.meta?.roster ?? []) {
-    const actor = await importedActor(id, { copies: false });
+    const actor = (await importedActor(id, { copies: false })) ?? (await variantByStamp(id));
     if (!actor) {
       tally.rosterWaiting = (tally.rosterWaiting ?? 0) + 1;
       continue;

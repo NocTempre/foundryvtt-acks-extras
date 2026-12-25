@@ -23,8 +23,10 @@
  *   sections (`{title, titleTooltip?, rows}`, already localized; a row may carry
  *   `press`, the name of a press the card draws for a seat that owns the caster),
  *   and `section` is accepted as the one.
+ * - `stores(ctx, answer)`: whether the answer puts the spell away instead of
+ *   casting it. Such a cast asks for no target, creature or door, and ends at `perform`.
  * - `lost(ctx, declaration)` and `revert(ctx, undo)`.
- * - `buckets(ctx)`: `[{key, policy, initial}]`, the inventory buckets the cast
+ * - `buckets(ctx, answer)`: `[{key, policy, initial}]`, the inventory buckets the cast
  *   asks for; the answer carries them as `buckets`. `initial` is the list a bucket
  *   opens holding (`[{uuid, qty?, fit?}]`) until the seat changes it. A `policy`
  *   is lib's (`lib/bucket.mjs`), with these members of the cast's own, each over
@@ -49,12 +51,12 @@
  * source, roll, now, resolve}` (`resolve(uuid)` reads a document synchronously); a ctx whose `source` is not `spell` is never given a
  * procedure.
  */
-import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
-import { traditionFor } from "./cast-capacity.mjs";
+import { MODULE_ID } from "./constants.mjs";
+import { traditionOfItem } from "./cast-capacity.mjs";
 import { usableSpecs, coerceData } from "../lib/field-spec.mjs";
 
 /** The members a procedure may carry. */
-export const PROCEDURE_MEMBERS = Object.freeze(["fields", "band", "verdicts", "castingTime", "perform", "lost", "revert", "buckets"]);
+export const PROCEDURE_MEMBERS = Object.freeze(["fields", "band", "verdicts", "castingTime", "perform", "stores", "lost", "revert", "buckets"]);
 
 /** The answer's reserved key for the inventory buckets; no field spec and no control named `procedure.<key>` may take it. */
 export const BUCKETS_KEY = "buckets";
@@ -128,19 +130,18 @@ export function procedureFor(ctx) {
  * The kind of the registered procedure a spell's tradition has, or null. The
  * claimants read it synchronously: `classFor(actor)` is the class item of the
  * spell's holder (the classes feature's `classForActor`, injected), and the
- * tradition is the one that cast the spell (`traditionFor`).
+ * tradition is the one that casts the spell (`traditionOfItem`).
  *
  * @param {object} item  a spell item
  * @param {((actor: object) => object|null)|null} classFor
+ * @param {string|null} [prefer]  the key of the tradition the cast was pressed under
  * @returns {string|null}
  */
-export function spellProcedureKind(item, classFor) {
+export function spellProcedureKind(item, classFor, prefer = null) {
   if (!registry.size || typeof classFor !== "function" || !item?.parent) return null;
   return guard("claim", () => {
     const classItem = classFor(item.parent) ?? null;
-    const extras = item.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {};
-    const found = traditionFor(classItem?.system?.casting, { extras, lvl: item.system?.lvl, class: item.system?.class, cookbook: item.flags?.[MODULE_ID]?.cookbook?.id });
-    const kind = found?.tradition?.kind;
+    const kind = traditionOfItem(item, classItem, prefer)?.kind;
     return kind && registry.has(kind) ? kind : null;
   }, null);
 }
@@ -229,7 +230,7 @@ export async function withoutMissing(answer, holds) {
  */
 export function bucketStates(procedure, ctx, held = {}) {
   if (!procedure?.buckets) return [];
-  const asked = guard("buckets", () => procedure.buckets(ctx), []);
+  const asked = guard("buckets", () => procedure.buckets(ctx, held), []);
   const stored = normalizeBuckets(held?.[BUCKETS_KEY]);
   const pickedBy = held?.[PICKED_KEY] && typeof held[PICKED_KEY] === "object" ? held[PICKED_KEY] : {};
   const reads = typeof ctx?.resolve === "function";
@@ -328,6 +329,14 @@ export function procedureVerdicts(procedure, ctx, answer) {
   const found = guard("verdicts", () => procedure.verdicts(ctx, answer), []);
   return (Array.isArray(found) ? found : []).filter((v) => v && typeof v.key === "string" && v.key).map(findingOf);
 }
+
+/**
+ * Whether the answer puts the spell away instead of casting it.
+ * @param {{stores?: (ctx: object, answer: object) => boolean}|null} procedure
+ * @param {object} ctx
+ * @param {object} answer
+ */
+export const procedureStores = (procedure, ctx, answer) => Boolean(procedure?.stores && guard("stores", () => procedure.stores(ctx, answer), false));
 
 /** The casting time of a cast: the procedure's, else `own`, the spell's. */
 export function procedureTime(procedure, ctx, answer, own = null) {

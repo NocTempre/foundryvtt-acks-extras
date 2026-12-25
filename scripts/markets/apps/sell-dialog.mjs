@@ -7,11 +7,12 @@
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { performSell, salePlan, demandStepsFor, categoryOf, availabilityFor } from "../engine/trade.mjs";
 import { refusalText, availabilityText } from "../engine/refusal.mjs";
-import { toGp, typedFigure } from "../rules/pricing.mjs";
+import { toGp } from "../rules/pricing.mjs";
 import { costSeenBy } from "../../equipment/properties.mjs";
 import { magicKnowledge, stackCountOf } from "../../lib/item-model.mjs";
 import { offersCount } from "../../lib/storage-logic.mjs";
 import { askMarketForm } from "./market-form.mjs";
+import { termsFields, termsTyped } from "./terms-fields.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { marketSets } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
@@ -38,6 +39,7 @@ function saleContext(location, seller, item) {
     isGM: game.user.isGM,
     item: { name: item.name, img: item.img, costGp },
     previewGp: toGp(plan.unitCp),
+    terms: termsFields(seller, plan.missing ? null : toGp(plan.unitCp), `${LANG}.terms.unitTip`),
     basis: game.i18n.localize(`${LANG}.sale.basis.${undetected ? "base" : plan.basis}`),
     stackable: offersCount(itemData),
     carried: stackCountOf(itemData) || 1,
@@ -48,20 +50,20 @@ function saleContext(location, seller, item) {
 /** Ask how many of `seller`'s embedded `item` to sell at `location`, and sell them on the answer. */
 export async function openSellDialog(location, seller, item) {
   await Promise.all([ensureMarketClass(location), marketSets.trade.load()]);
+  const context = saleContext(location, seller, item);
   const data = await askMarketForm({
     title: game.i18n.format(`${LANG}.sale.title`, { name: item.name, location: location.name }),
     template: `modules/${MODULE_ID}/templates/markets/sell-dialog.hbs`,
-    context: saleContext(location, seller, item),
+    context,
     label: game.i18n.localize(`${LANG}.sale.submit`),
-    icon: "fas fa-hand-holding-dollar",
+    icon: "fas fa-coins acks-extras-gi--coins",
   });
   if (!data) return;
   const result = await performSell(location, {
     sellerUuid: seller.uuid,
     itemId: item.id,
     qty: Number(data.qty) || 1,
-    merchantRanks: Number(data.merchantRanks) || 0,
-    merchantCha: typedFigure(data.merchantCha),
+    ...(await termsTyped(data, context.terms, seller)),
     resolutionId: foundry.utils.randomID(),
   });
   if (result?.error) {

@@ -25,13 +25,14 @@
  * slots. A section's new powers come out as ability documents the class's
  * awards reference.
  *
- * An open read in a key attribute or requirement line, and any such clause the
- * class data cannot hold, leaves that field blank and goes to `builder.notes`
- * as printed. A reference row's omitted `racialPowers` leaves the race out of
+ * An open read in a key attribute line leaves the field blank and the line goes
+ * to `builder.notes` as printed. A requirement clause the class data cannot hold
+ * (an alignment) takes no row, and the whole line goes to `builder.notes`. A reference row's omitted `racialPowers` leaves the race out of
  * the class: its race token is not built from.
  */
 import { CLASS_TYPE } from "../../classes/constants.mjs";
-import { derivePlan, deriveTradition, effectiveMagicValue, pointsSpent, racialStacking, valueRow } from "../../classes/builder-logic.mjs";
+import { derivePlan, deriveTradition, pointsSpent, valueRow } from "../../classes/builder-logic.mjs";
+import { effectiveMagicValue, racialStacking } from "../../classes/builder-powers.mjs";
 import { trainingIsBlank } from "../../classes/training-logic.mjs";
 import { ARMOR_LADDER } from "../../equipment/config.mjs";
 import { MODULE_ID } from "../constants.mjs";
@@ -267,9 +268,12 @@ export function communityClass({ row, rows, records, slug, world }) {
 
   const keyAttributes = [];
   const keyRecords = of("keyAttributes");
-  if (keyRecords.every((r) => !r.open && VOCAB.attribute[foldLabel(r.value)])) {
+  /** @typedef {{as: string, value: string}} Named */
+  /** @type {(record: Named) => string | undefined} */
+  const keyOf = ({ as, value }) => /** @type {Record<string, Record<string, string>>} */ (VOCAB)[as]?.[foldLabel(value)];
+  if (keyRecords.every((r) => !r.open && keyOf(r))) {
     mark(keyRecords, "bound");
-    for (const r of keyRecords) keyAttributes.push(VOCAB.attribute[foldLabel(r.value)]);
+    for (const r of keyRecords) keyAttributes.push(keyOf(r));
   } else {
     mark(keyRecords, "reported");
     say("key attributes", keyRecords);
@@ -279,18 +283,20 @@ export function communityClass({ row, rows, records, slug, world }) {
   const requirementRecords = of("requirements");
   const clauses = clausesOf(requirementRecords).map((clause) => {
     if (clause.length === 1 && clause[0].as === "nothing") return { clause, rows: [] };
-    const attr = clause.find((r) => r.as === "attribute" || r.as === "allAttributes");
+    const attr = clause.find((r) => r.as === "attribute" || r.as === "allAttributes" || r.as === "anyAttribute");
     const min = clause.find((r) => r.as === "minimum" || r.as === "number");
     const held = clause.length === 2 && attr && min && clause.every((r) => !r.open);
     if (!held) return { clause, rows: null };
-    const keys = attr.as === "allAttributes" ? Object.values(VOCAB.attribute) : [VOCAB.attribute[foldLabel(attr.value)]];
+    /** @type {Named} */
+    const named = attr;
+    const keys = named.as === "allAttributes" ? Object.values(VOCAB.attribute) : [keyOf(named)];
     return { clause, rows: keys.filter(Boolean).map((k) => ({ attr: k, min: figureOf(min.value) })) };
   });
-  if (clauses.every((c) => c.rows)) {
-    mark(requirementRecords, "bound");
-    for (const c of clauses) requirements.push(...c.rows);
-  } else {
-    mark(requirementRecords, "reported");
+  for (const { clause, rows: held } of clauses) {
+    mark(clause, held ? "bound" : "reported");
+    requirements.push(...(held ?? []));
+  }
+  if (clauses.some((c) => !c.rows)) {
     say("requirements", requirementRecords);
     report.dropped.push("requirements");
   }

@@ -47,7 +47,7 @@ const isFigure = (token) => /^[+\-−–]?\d/.test(token);
 /** Number words a count is printed as, by `printKey`. */
 const NUMBER_WORDS = byPrintKey({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 });
 
-/** A scar tier's words, by `printKey`. One printing prints its own variant of the middle tier's word (`docs/importer/ERRATA.md`, `wounds-printing`). */
+/** A scar tier's words, by `printKey`. One printing prints its own variant of the middle tier's word (`docs/importer/ERRATA.md`, `rr-p522-scar-word`). */
 export const SCAR_WORDS = byPrintKey({ minor: "minor", notable: "notable", noticeable: "notable", gruesome: "gruesome" });
 
 /** The kinds of attack a modifier names, by `printKey`. */
@@ -69,8 +69,10 @@ const JOINERS = new Set([printKey("and"), printKey("or")]);
  * The number a figure token prints: a whole figure (sign kept, `%` dropped), a
  * fraction as its quotient, a die as its notation; a number word reads through
  * `NUMBER_WORDS`. Null for anything else.
+ * @param {unknown} token
+ * @returns {string|number|null}
  */
-function readFigure(token) {
+export function readFigure(token) {
   if (typeof token !== "string") return null;
   const t = token.replaceAll(/[−–]/g, "-").replace(/%$/, "").replaceAll(",", "");
   if (/^[+-]?\d+d\d+$/.test(t)) return t.replace(/^\+/, "");

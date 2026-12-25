@@ -14,6 +14,7 @@
  * measurement flag and the strip follow it live is the recipe's.
  */
 import assert from "node:assert/strict";
+import { passed, testAsync as test } from "./suite.mjs";
 
 globalThis.game = {
   actors: new Map(),
@@ -28,18 +29,6 @@ const { mappersOf, mappingOf } = await import("../scripts/formation/mapping.mjs"
 const model = await import("../scripts/formation/formation-model.mjs");
 const light = await import("../scripts/lib/light.mjs");
 const tables = await import("../scripts/lib/tables.mjs");
-
-let passed = 0;
-const test = async (name, fn) => {
-  try {
-    await fn();
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-  passed++;
-  console.log(`ok   ${name}`);
-};
 
 /* ------------------------------------------------------------------ */
 /*  The verdicts                                                        */

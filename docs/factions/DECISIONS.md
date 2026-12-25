@@ -27,3 +27,73 @@ the hide toggles answer a player with the sheet's `judgeOnly` warning.
 and hidden holding come through the write as they were, and a new row the owner adds is never hidden.
 
 **Rejected.** A new "faction curator" permission: Foundry's own grant already says who may write the faction.
+
+## 2026-12-24 — A syndicate works its hijinks from a tab of its own sheet
+
+**Chosen by the session, not ruled by the owner.** The owner asked for the missing procedures to be built and to
+work; how is the session's. A syndicate is a faction, so the hideout, the hijinks, the arrests and the change in
+management (RR 360-369) are fields of the faction, on a Hijinks tab that a syndicate or a guild always shows and
+any other body shows once it holds a hijink.
+
+- **Coin goes through one treasury field**, which stays editable: fees, takings, fines, lawyers, bribes and tribute.
+- **A throw may be pressed any day.** The days left undone count against it, as the page has it; nothing is refused.
+- **Only the Judge is shown the days needed.** The crew does not know how long the work will take.
+- **A die in the caught band catches even one who succeeded**, and one caught takes along all who failed.
+- **"Still sought" is worked out** from an earlier hijink the hand is lying low for, unless it is set by hand.
+- **Tribute counts members given no hijink this month**, and the unnamed ones by the strength table's levels.
+- **A change in management is rolled once for each row of the strength table**, not once for each person in it.
+- **With no book imported the fifteen hijinks can still be ordered**, and every figure is typed.
+
+**Rejected.** A sheet or sub-type of its own for a syndicate: the faction already holds its members, seat and
+strength. Turning the coin into items on the boss: a boss who is nobody's character has none.
+
+## 2026-12-24 — A senate is an organisation, and votes from a tab of its sheet
+
+**Chosen by the session, not ruled by the owner.** The owner asked for the missing procedures to be built and to
+work; how is the session's. A senate is a faction of its own Kind with a Senate tab (RR 355-359), which names the
+domain it sits for. The ruler, their morale, proficiencies and alignment are read from that domain.
+
+- **Where neither side holds a majority of the seats, nothing is decided**: the policy is not approved, and acting on it
+  puts nothing in dispute. The page (RR 357) names no result; the owner picked "No decision" from a card.
+- **The army's loyalty is picked, not measured**: the module does not know which troops stand near the senate.
+- **Votes and aims stay with the Judge** until a senator is ticked as shown to players. The card of a vote goes out
+  in the chat mode its roller picked, so a Judge who wants the parts kept secret picks a whisper.
+- **A ruler who defies the senate is a state a hand sets.** The module cannot see what the ruler does.
+- **A bribe stays until it is cleared**: the page gives no term for it.
+- **Giving the senate up** sets the morale penalty on the realm's own domain through the month's calamity field,
+  and names who is asked for loyalty; the rolls are buttons.
+
+**Rejected.** Votes as rows of the realm's domain: a domain has no members, and the faction already holds people
+who may be senators.
+
+## 2026-12-25 — A member row says what the person is there, and an import fills the ties a page states
+
+**Chosen by the session, not ruled by the owner.** He asked for the factions of the settlement book in full.
+
+- **A member has a title and a count**, both typed on the sheet, and an import writes nothing the sheet cannot.
+- **A tie the page states without a feeling is neutral**, with the printed sentence as its note. The stance is the
+  Judge's to change.
+- **A council is a senate** with its seats and camps. Votes and levels the page does not print stay blank.
+- **By-hand walks score a build and set no limit** (`tools/e2e/factions/by-hand.mjs`): the owner asked for them "as
+  a usability metric".
+
+## 2026-12-25 — A faction opens on its front page and its window wears its color
+
+The owner: "As in instead of the ACK II maroon, the color language switches to the faction", and of the standing rule
+that allows it, "Can I add it? YES".
+
+**Chosen by the session, not ruled by the owner.**
+
+- **The front page stands in two columns with its settings on tabs beside it**, Ground and Identity, after the owner on
+  another page's drawing: "Too much vertical stacking, not using enough tabs to organize etc".
+- **One property carries the color**, `--acks-extras-house`, on the window's root. The design system's own names are
+  derived from it in one place, so no part of the sheet knows of it. Colors with a meaning are not touched.
+- **The picked color is kept as picked and worn at a depth the paper can carry**: a pale one does not cost the window
+  its contrast.
+- **An import gives a word, never a value.** The word names one of the module's inks, each held to the distance
+  floors. No yellow and no black passes them, so a faction the book paints so stays in the module's color.
+- **A faction has aims**: what it wants, when it comes up, the page, and whether players see it. An import fills them
+  only when it makes the faction.
+- **Emblem is the actor's own picture.** A banner is picked by hand; an import sets none.
+- **Magic has a violet of its own**, so a faction's window does not repaint it, and the inks keep their distance from it.
+- **Dialogs opened from the sheet keep the module's color.**

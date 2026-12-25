@@ -48,10 +48,10 @@
             {{/each}}
             {{#if @root.rolled}}
             <td class="controls flexrow">
-                <button class="inline-control icon fa-solid fa-lock{{#unless result.drawn}}-open{{/unless}}"
+                <button class="acks-extras-ctl fa-solid fa-lock{{#unless result.drawn}}-open{{/unless}}"
                         data-action="lockResult"
                         data-tooltip aria-label="{{localize "TABLE.ACTIONS.ToggleDrawn"}}"></button>
-                <button class="inline-control icon fa-solid fa-up-from-bracket" data-action="drawSpecificResult"
+                <button class="acks-extras-ctl fa-solid fa-up-from-bracket" data-action="drawSpecificResult"
                         data-tooltip aria-label="{{localize "TABLE.ACTIONS.DrawSpecificResult"}}"></button>
             </td>
             {{/if}}

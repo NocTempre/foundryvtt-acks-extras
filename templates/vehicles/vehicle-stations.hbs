@@ -1,0 +1,30 @@
+{{! Each group of stations: who holds them, the hands with no sheet, and the seats still empty. Every group is a drop target. }}
+{{#each stations}}
+<div class="acks-extras-vehicle-station{{#if short}} is-short{{/if}}" data-station="{{dropStation}}">
+  <div class="acks-extras-vehicle-station-head">
+    <span class="acks-extras-vehicle-station-label">{{label}}</span>
+    <span class="acks-extras-vehicle-station-count" data-tooltip="{{#if (eq role 'draft')}}ACKS-VEHICLES.tip.pull{{else}}ACKS-VEHICLES.tip.seats{{/if}}">{{count}}</span>
+    {{#if effectiveNote}}<span class="hint">{{effectiveNote}}</span>{{/if}}
+  </div>
+  <div class="acks-extras-vehicle-station-cells">
+    {{#each named}}
+      {{> "modules/acks-extras/templates/lib/station-chip.hbs"}}
+    {{/each}}
+    {{#if stepperName}}
+      <span class="acks-extras-vehicle-station-unnamed">
+        <input type="number" name="{{stepperName}}" min="0" step="1" value="{{unnamed}}"
+               aria-label="{{label}} — {{localize 'ACKS-VEHICLES.station.unnamed'}}"
+               {{#unless @root.editable}}disabled{{/unless}}>
+        <span class="hint">{{localize "ACKS-VEHICLES.station.unnamed"}}</span>
+      </span>
+    {{else if unnamedNote}}
+      <span class="acks-extras-vehicle-station-unnamed"><span class="hint">{{unnamed}} {{unnamedNote}}</span></span>
+    {{/if}}
+    {{#each empties}}
+      <span class="acks-extras-vehicle-station-empty"
+            data-tooltip="{{localize 'ACKS-VEHICLES.station.emptySeat'}}">+</span>
+    {{/each}}
+  </div>
+  {{#if consequence}}<p class="acks-extras-vehicle-station-note">{{consequence}}</p>{{/if}}
+</div>
+{{/each}}

@@ -8,6 +8,7 @@
  * Run: node tools/test-group-move.mjs
  */
 import assert from "node:assert/strict";
+import { queue as t, runQueued } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -105,9 +106,6 @@ const keys = (stack) => stack.roster.map((m) => m.key);
 /* -------------------------------------------- */
 /*  Scenarios                                   */
 /* -------------------------------------------- */
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
 
 t("the same base matches; a shared label and a missing base do not", () => {
   const here = [stackOf("a", "Actor.other", 1), stackOf("b", "Actor.base", 1)];
@@ -371,15 +369,4 @@ t("removing a group's first stack reseeds from the next, and removing another do
   assert.equal(alone.mirrored, null, "an emptied group keeps what it showed");
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    await fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-group-move: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-group-move");

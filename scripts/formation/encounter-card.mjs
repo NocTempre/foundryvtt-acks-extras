@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuid, Hooks */
+/* global game, foundry, Hooks */
 /**
  * The encounter throw on the table: runs the chain for a journeying
  * formation, resolves a drawn creature against the world and the imported
@@ -24,44 +24,56 @@
  */
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { MODULE_ID, TEMPLATE_TYPE } from "../lib/constants.mjs";
+import { getMonsterExtras } from "../lib/senses.mjs";
 import * as services from "../lib/services.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
+import { renderRollCard } from "../lib/roll-card.mjs";
 import { makeLoc, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
-import { htmlText } from "../lib/secrets.mjs";
-import { creatureFamily, creatureResolver, linkCreatureNames, resolveCreature } from "./creature-link.mjs";
+import { creatureFamily, creatureResolver, resolveCreature, standInOf } from "./creature-link.mjs";
 import { TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
 import { uniform } from "../lib/dice-random.mjs";
 import { citeOf, optTable } from "../lib/tables.mjs";
+import { loadVariantCreatures } from "../lib/template-variants.mjs";
+import { tableTip } from "./figure-tip.mjs";
 import { DELVE_ENCOUNTER_DOC, importedEncounterCadence } from "./constants.mjs";
 import { travelOf, trueTravelOf, storedTravelOf, DAY_KINDS } from "./travel.mjs";
+import { roadUsed, wideCost } from "./wide-march.mjs";
 import {
+  ENCOUNTERS_DOC,
   ENCOUNTER_OUTCOMES,
   ENCOUNTER_TERRAINS,
   detection,
   die,
-  evasionModifiers,
   evasionTarget,
   flattenTerrainDraw,
   headEquivalents,
-  runEncounter,
+  headsByKind,
   visibilityMax,
+  sightLoss,
 } from "./encounters.mjs";
+import { encounterSight } from "./night-sight.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
 import { SECONDS_PER_HOUR, turnSeconds as importedTurnSeconds } from "../lib/time-unit.mjs";
 import { cadenceOf } from "./march.mjs";
-import { conditionsOf } from "./weather.mjs";
+import { WEATHER_DOC, conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { markTerrainEncounter } from "./poi.mjs";
 import { isHexScene } from "../battlemap/terrain-paint.mjs";
 import { sceneMilesPerCell } from "../lib/distance-units.mjs";
 import { clockReading } from "../lib/world-time.mjs";
-import { getMemberActor, getPartyScene, patchFormation } from "./formation-model.mjs";
+import { cellBodies, getMemberActor, getPartyScene, patchFormation, realMembers } from "./formation-model.mjs";
+import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
+import { holdsAbility } from "./ability-bridge.mjs";
 import { mountOf } from "../lib/mount.mjs";
-import { drawQuietly, postToJudges } from "../lib/roll-audience.mjs";
-import { journeyZones } from "./encounter-zone.mjs";
+import { outcomeLabel } from "./encounter-keys.mjs";
+import { askJourney, throwJourney } from "./encounter-journey.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
+import { journeyGround, journeyZones } from "./encounter-zone.mjs";
 import { addSighting } from "./sightings.mjs";
+import { meetOnJourney } from "./encounter-lines.mjs";
+import { findButtons } from "./terrain-finds.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -98,8 +110,9 @@ const kindLabel = (kind) => {
  * answers the label, and is null otherwise.
  */
 function creatureFace(creature) {
-  const table = creature.table ?? null;
-  const actor = creatureResolver({ table })(creature.name);
+  /** @type {{name: string, table?: string|null}} */
+  const { name: label, table = null } = creature;
+  const actor = creatureResolver({ standIn: (name) => standInOf(name, table) })(label);
   if (actor) return { actor, link: `@UUID[${actor.uuid}]{${creature.name}}`, note: null };
   const family = creatureFamily(creature.name, { table });
   if (family.length) return { actor: null, link: `${creature.name}: ${family.map((r) => `@UUID[${r.uuid}]{${r.name}}`).join(" / ")}`, note: null };
@@ -110,7 +123,8 @@ function creatureFace(creature) {
  * A terrain draw as flat card lines, in resolution order:
  * `{ depth, text, roll, die, name, link, kind }`. `depth` is the nesting
  * depth capped for the CSS class; `trap` is the equivalent trap a hazard row
- * names, or null; `kind` is the line's type (roll,
+ * names, or null; `button` applies the result (`terrain-finds.mjs`), where it
+ * has one; `kind` is the line's type (roll,
  * discarded, rerolled, follow, lookup, either, creature, exhausted). A node
  * gives its own line, then its sub-table rolls, lookups, share-split and
  * creature one level in; a creature name resolves through
@@ -119,6 +133,7 @@ function creatureFace(creature) {
  */
 export function terrainDrawLines(draw) {
   const lines = [];
+  const buttons = findButtons(draw);
   const at = (depth, line) => lines.push({ roll: null, die: null, name: null, link: null, trap: null, ...line, depth: Math.min(depth, MAX_DEPTH) });
   for (const { depth, node } of flattenTerrainDraw(draw)) {
     if (node.exhausted) {
@@ -134,6 +149,7 @@ export function terrainDrawLines(draw) {
       die: 12,
       name: node.name,
       kind: node.setAside ?? "roll",
+      button: buttons.get(node),
     });
     if (node.setAside) continue;
     for (const f of (node.follow ?? []).filter((x) => x.ok)) {
@@ -170,27 +186,50 @@ export function terrainDrawLines(draw) {
   return lines;
 }
 
-/** The party's head count for visibility and evasion: men, mounted double. */
-function partyHeads(formation) {
-  let men = 0;
-  let mounted = 0;
-  for (const member of formation.members ?? []) {
-    if (member?.blank || !member?.actorId) continue;
-    const actor = getMemberActor(member);
-    if (!actor) continue;
-    men += 1;
-    if (mountOf(actor)) {
-      men -= 1;
-      mounted += 1;
-    }
-  }
-  return { men, mounted };
+/**
+ * The marching order as `headsByKind` counts it: a row for each member with the
+ * party. A mount someone rides has none, since its rider is counted as mounted.
+ * @param {object} formation
+ */
+function headRows(formation) {
+  const members = realMembers(formation);
+  const ridden = new Set(members.map((/** @type {object} */ member) => mountOf(getMemberActor(member))?.id).filter(Boolean));
+  return members.flatMap((/** @type {{left?: boolean}} */ member) => {
+    const actor = member.left ? null : getMemberActor(member);
+    if (!actor || actor.type === VEHICLE_TYPE || ridden.has(actor.id)) return [];
+    return [{
+      name: actor.name,
+      bodies: cellBodies(member),
+      mounted: Boolean(mountOf(actor)),
+      size: isMonsterChassis(actor) ? sizeOf(actor) : null,
+      trackless: holdsAbility(actor, "kw:passingWithoutTrace", /^passing without trace$/iu),
+    }];
+  });
 }
 
 /**
- * Run one throw for a journeying formation and post its card. `night` keys
- * the settled-country column shift (a rest through the dark) and reads each
- * zone's target after dark where it states one, the activity is
+ * A creature's size category, or null where none is set.
+ * @param {unknown} actor
+ * @returns {string | null}
+ */
+function sizeOf(actor) {
+  const size = getMonsterExtras(/** @type {object | null} */ (actor))?.size;
+  return typeof size === "string" ? size : null;
+}
+
+/**
+ * How many men one of the drawn creature counts as to an onlooker, by its size category; one where no row answers.
+ * @param {unknown} actor
+ */
+function creatureHeads(actor) {
+  return headEquivalents(headsByKind([{ bodies: 1, mounted: false, size: sizeOf(actor), trackless: false }]));
+}
+
+/**
+ * Run one throw for a journeying formation and post its card. `night` names a
+ * throw made after dark: it reads each zone's target after dark where it states
+ * one, and shifts the settled-country column for any throw but a rest's
+ * (JJ p. 42 shifts it for travel). The activity is
  * the cadence line the card cites, and `hex` (`{label}`) names the hex the
  * throw was made in. The country is the party's true position's
  * (`trueTravelOf`), and so are the zones that supply the throw's target and
@@ -203,24 +242,43 @@ function partyHeads(formation) {
  * feed files the throw under where that is not the open one (the day End day
  * closed). Resolves the chain,
  * with the card's ChatMessage as `chain.message`.
+ *
+ * Where the zone or the scene is marked "No roll" nothing is thrown: a `manual`
+ * throw says who marked it and answers `{noRoll: true}`, any other answers null.
+ * `over` is the board's answer for this one throw (`askJourneyEncounter`).
  */
-export const postEncounterThrow = formationSets.encounters.command(async (formation, { activity = "travel", night = false, hex = null, nights = 0, rng = uniform, day = null } = {}) => {
-  const t = trueTravelOf(formation);
-  const terrain = encounterTerrainOf(t);
+export const postEncounterThrow = formationSets.encounters.command(async (formation, { activity = "travel", night = false, hex = null, nights = 0, rng = uniform, day = null, manual = false, over = null } = {}) => {
+  const travel = trueTravelOf(formation);
   const zones = journeyZones(formation, { night });
-  const chain = runEncounter({
-    territory: t.territory,
-    road: t.road !== "none",
-    night,
-    terrain,
-    restingOrKnownRoute: t.day?.kind === "camp" || activity === "rest",
-    zone: { target: zones.fields.encounterTarget, table: Boolean(zones.fields.tableUuid), die: importedEncounterCadence().die },
+  const inTheDark = night && activity !== "rest";
+  const thrown = await throwJourney(formation, { layers: zones.layers, manual, over }, {
+    ...countryOf(formation, travel),
+    night: inTheDark,
+    restingOrKnownRoute: travel.day?.kind === "camp" || activity === "rest" || travel.following === "knownRoute",
+    target: zones.fields.encounterTarget,
+    die: importedEncounterCadence().die,
     rng,
   });
-  const zoneDraw = chain.zoneDraw ? await drawZoneTable(zones) : null;
-  chain.message = await postEncounterCard(formation, chain, { terrain, activity, night, hex, travel: t, zones, zoneDraw, nights, rng, day });
+  if (!thrown) return manual ? { noRoll: true } : null;
+  const { chain, zoneDraw, terrain } = thrown;
+  chain.message = await postEncounterCard(formation, chain, { terrain, activity, night, hex, travel, zones, zoneDraw, nights, rng, day });
   return chain;
 }, { refuse: refuseQuiet });
+
+/** The country a journeying party stands in, as the encounter throw reads it. */
+const countryOf = (formation, travel) => ({
+  terrain: encounterTerrainOf(travel),
+  territory: travel.territory,
+  road: roadUsed(formation, travel.road) !== "none" || travel.following === "river",
+});
+
+/**
+ * The board of a journey's encounter throw, opened on what the throw would read.
+ * @param {import("./encounter-journey.mjs").Party} formation
+ * @returns {Promise<import("./encounter-board.mjs").EncounterOverride | null>} null when nothing is to be rolled
+ */
+export const askJourneyEncounter = (formation) =>
+  askJourney(formation, journeyZones(formation).layers, countryOf(formation, trueTravelOf(formation)), getPartyScene(formation));
 
 /**
  * Where in its period an encounter falls, as card lines `{key, n, of?}` for
@@ -288,32 +346,6 @@ function zoneThrowView(zone, zones) {
 }
 
 /**
- * The composed zone table drawn without a post of its own: `{table, total,
- * rows}`, each row `{text, link}` (a link where the row is a document or names a
- * creature, `linkCreatureNames`), or `{missing: true, zone}` naming the
- * region whose table no longer resolves.
- */
-async function drawZoneTable(zones) {
-  const zone = zones.sources.tableUuid?.region?.name ?? "";
-  let table = null;
-  try {
-    table = (await fromUuid(zones.fields.tableUuid)) ?? null;
-  } catch (error) {
-    console.warn(`${MODULE_ID} | encounter zone table ${zones.fields.tableUuid} could not be read`, error);
-  }
-  if (typeof table?.draw !== "function") return { missing: true, zone };
-  const drawn = await drawQuietly(table);
-  const rows = (drawn?.results ?? []).map((r) => {
-    const named = String(r.name ?? "").trim() || htmlText(r.description);
-    const text = named || loc("travel.enc.zoneRowBlank");
-    // A row that names a creature the world or library holds links it inside the printed sentence.
-    const link = r.documentUuid ? `@UUID[${r.documentUuid}]{${text}}` : (named ? linkCreatureNames(text) : null);
-    return { text, link };
-  });
-  return { table: table.name ?? "", total: drawn?.roll?.total ?? null, rows };
-}
-
-/**
  * The chain as one whispered card. `zones` is `journeyZones`'s answer, named
  * on a line of its own; `zoneDraw` is what the zone's table drew, or names the
  * zone whose table is gone.
@@ -336,22 +368,27 @@ async function drawZoneTable(zones) {
 export const postEncounterCard = formationSets.encounters.command(async (formation, chain, {
   terrain, activity, night, hex = null, travel, zones = null, zoneDraw = null, nights = 0, rng = uniform, day = null,
 } = {}) => {
+  await loadVariantCreatures();
   const outcomeKey = chain.outcome ?? chain.territory?.outcome ?? "none";
   const creature = chain.creature?.ok ? chain.creature : null;
   const face = creature ? creatureFace(creature) : null;
   const actor = face?.actor ?? null;
   const t = travel ?? travelOf(formation);
 
-  const heads = partyHeads(formation);
-  const size = headEquivalents(heads);
-  const evasion = terrain ? evasionTarget({ terrain, partySize: size }) : { ok: false };
-  const mods = terrain ? evasionModifiers({ terrain }) : { parts: [] };
+  const rows = headRows(formation);
+  const size = headEquivalents(headsByKind(rows));
+  const chased = Math.max(1, headEquivalents(headsByKind(rows, { trackless: false })));
+  const evasion = terrain ? evasionTarget({ terrain, partySize: chased }) : { ok: false };
   const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
-  const visible = visibilityMax({ light: "daylight", heads: size, weather: fx.visibility });
-  // Who saw whom, from the distance this very card prints. Light stays daylight
-  // after dark; the night figures need a moon the module cannot read.
-  const sight = terrain && chain.distance?.ok
-    ? detection({ partyTerrain: terrain, partyHeads: size, light: "daylight", weather: fx.visibility, partyRoll: chain.distance, rng })
+  const seen = encounterSight(formation, t, { night, resting: activity === "rest" });
+  const cut = seen.lit ? 0 : sightLoss(terrain);
+  const ground = journeyGround(formation);
+  const sky = ground.sight === 1 ? fx.visibility : { ...fx.visibility, factor: (numOrNull(fx.visibility.factor) ?? 1) * ground.sight };
+  const distance = chain.distance?.ok ? { ...chain.distance, feet: Math.round(chain.distance.feet * ground.sight) } : null;
+  const visible = seen.line(visibilityMax({ light: seen.light, heads: size, weather: sky, terrain }), size);
+  // Who saw whom, from the distance this very card prints.
+  const sight = terrain && distance
+    ? detection({ partyTerrain: terrain, partyHeads: size, monsterHeads: creatureHeads(actor), light: seen.light, partyLit: seen.lit, weather: sky, partyRoll: distance, rng })
     : null;
   const isNone = outcomeKey === "none";
   // A throw the registry could not answer leaves the card at its first lines.
@@ -362,6 +399,8 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
     const value = throwPenalty(fx, kind);
     if (value) effects.push({ label: loc(`travel.enc.effects.${kind}`), value: signed(value) });
   }
+  const unwary = wideCost(formation, t.ground, "surprise");
+  if (unwary !== null) effects.push({ label: loc("travel.enc.effects.wide"), value: signed(unwary) });
   if (fx.dust) {
     effects.push({
       label: loc("travel.enc.effects.dust"),
@@ -397,19 +436,33 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
     marked = Boolean(note);
   }
 
+  const lines = isNone || missingThrow ? null : await meetOnJourney(formation, actor, zoneDraw?.results);
+
+  // A civilised draw names no monster table.
+  const drawnFrom = /** @type {{table?: string} | null} */ (creature)?.table;
   const view = {
     activity: loc(`travel.enc.activity.${activity}`),
     hexLabel: hex?.label || null,
     night,
     terrain: terrain ? game.i18n.localize(ENCOUNTER_TERRAINS[terrain].label) : null,
     noTerrain: !terrain,
-    rolls: (chain.territory?.rolls ?? []).map((r) => ({
-      column: loc(`travel.enc.column.${r.column}`),
+    rolls: (chain.territory?.rolls ?? []).map((/** @type {{column: string | null, name?: string, roll: number, outcome: string}} */ r) => ({
+      column: r.column ? loc(`travel.enc.column.${r.column}`) : r.name,
       roll: r.roll,
       outcome: game.i18n.localize(ENCOUNTER_OUTCOMES[r.outcome]?.label ?? ENCOUNTER_OUTCOMES.none.label),
     })),
+    tips: {
+      territory: tableTip(ENCOUNTERS_DOC, ["territory"]),
+      rarity: tableTip(ENCOUNTERS_DOC, ["rarity"]),
+      creature: tableTip(ENCOUNTERS_DOC, [drawnFrom ? `monsters.${drawnFrom}` : "civilized"]),
+      terrain: tableTip(ENCOUNTERS_DOC, ["terrainEncounters", "terrainSubTables"]),
+      distance: tableTip(ENCOUNTERS_DOC, ["distance"]),
+      sight: tableTip(ENCOUNTERS_DOC, ["visibility", "terrainSight"], [loc("travel.enc.tip.sight")]),
+      effects: tableTip(WEATHER_DOC, ["conditionEffects"], [loc("travel.enc.tip.sky")]),
+      evasion: tableTip(ENCOUNTERS_DOC, ["evasion"], [loc("travel.enc.tip.evasion")]),
+    },
     missingThrow,
-    outcome: game.i18n.localize(ENCOUNTER_OUTCOMES[outcomeKey]?.label ?? ENCOUNTER_OUTCOMES.none.label),
+    outcome: game.i18n.localize(outcomeLabel(outcomeKey)),
     isNone,
     downgraded: chain.downgraded ? game.i18n.localize(ENCOUNTER_OUTCOMES[chain.downgraded]?.label ?? "") : null,
     rarity: chain.rarity?.ok ? { roll: chain.rarity.roll, label: loc(`travel.enc.rarity.${chain.rarity.rarity}`) } : null,
@@ -418,18 +471,20 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
       : null,
     terrainLines: terrainDrawLines(chain.terrainEncounter),
     noRow: [chain.distance].some((step) => step && !step.ok && step.noRow),
-    distance: chain.distance?.ok
-      ? { feet: chain.distance.feet, dice: chain.distance.dice, mult: chain.distance.mult }
-      : null,
+    distance: distance ? { feet: distance.feet, dice: distance.dice, mult: distance.mult } : null,
+    sightGround: ground.sight === 1 ? null : { factor: fractionLabel(ground.sight), name: ground.sightName },
     visible,
+    sightCut: visible && cut > 0 ? loc("travel.enc.sightCut", { percent: cut }) : "",
+    nightUnset: seen.unset,
+    asleep: seen.asleep.join(", "),
     sight: Boolean(sight?.ok),
     start: sight?.ok ? sight.feet : null,
-    startCapped: Boolean(sight?.ok) && chain.distance?.ok && sight.feet !== chain.distance.feet,
+    startCapped: Boolean(sight?.ok) && sight.feet !== distance.feet,
     partySees: sight?.ok ? sight.partySees : null,
     monstersSee: sight?.ok ? sight.monstersSee : null,
-    partySize: size,
+    partySize: chased,
     evasion: evasion.ok ? evasion.target : null,
-    evasionMods: (mods.parts ?? []).map((p) => ({ label: loc(`travel.enc.mod.${p.key}`), value: p.value > 0 ? `+${p.value}` : `${p.value}` })),
+    evade: Boolean(terrain && chain.distance),
     zone: (zones?.regions ?? []).map((r) => r?.name).filter(Boolean).join(", ") || null,
     zoneThrow: chain.zone ? zoneThrowView(chain.zone, zones) : null,
     zoneDraw: zoneDraw && !zoneDraw.missing ? zoneDraw : null,
@@ -437,7 +492,9 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
     effects,
     when,
     marked,
+    met: lines?.view,
     // The creature's uuid, where it is one the Group generator stands up (a monster, an animal or a template).
+    variant: actor?.variant ?? "",
     standUp: actor && (isMonsterChassis(actor) || actor.type === TEMPLATE_TYPE) ? actor.uuid : "",
   };
 
@@ -452,6 +509,7 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
     content,
     flags: {
       [MODULE_ID]: {
+        ...lines?.flags,
         encounter: {
           formationId: formation.id,
           hex: hex?.label ?? null,
@@ -460,19 +518,22 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
           terrain: terrain || null,
           outcome: missingThrow ? null : outcomeKey,
           creature: creature?.name ?? null,
-          distance: chain.distance?.ok ? chain.distance.feet : null,
+          distance: distance?.feet ?? null,
           start: view.start,
           partySees: view.partySees,
           monstersSee: view.monstersSee,
-          light: "daylight",
+          light: seen.light,
           evasion: view.evasion,
+          partySize: chased,
+          trackless: rows.filter((row) => row.trackless).map((row) => row.name),
+          creatureUuid: actor?.uuid ?? null,
           when: whenLines,
         },
       },
     },
   });
   if (!missingThrow) {
-    const seen = await addSighting(formation, { kind: "encounter", summary: "encounter", data: { night: Boolean(night) }, day });
+    const told = await addSighting(formation, { kind: "encounter", summary: "encounter", data: { night: Boolean(night) }, day });
     if (!isNone) {
       await addSighting(formation, {
         kind: "encounter",
@@ -482,13 +543,14 @@ export const postEncounterCard = formationSets.encounters.command(async (formati
         day,
         data: {
           result: outcomeKey,
-          outcomeLabel: ENCOUNTER_OUTCOMES[outcomeKey]?.label ?? null,
+          outcomeLabel: outcomeLabel(outcomeKey),
           creature: creature?.name ?? null,
-          distance: chain.distance?.ok ? chain.distance.feet : null,
+          distance: distance?.feet ?? null,
           start: view.start,
           partySees: view.partySees,
           night: Boolean(night),
-          publicId: seen?.id ?? null,
+          met: lines?.met ?? null,
+          publicId: told?.id ?? null,
           resolved: null,
         },
       });
@@ -513,7 +575,7 @@ export function installEncounterCardActions() {
         button.closest("p")?.remove();
         continue;
       }
-      bindCardButton(button, () => open({ source: button.dataset.creature, context: button.dataset.context }), { busy: false, failed: "the Group generator did not open" });
+      bindCardButton(button, () => open({ source: button.dataset.creature, variant: button.dataset.variant, context: button.dataset.context }), { busy: false, failed: "the Group generator did not open" });
     }
   });
 }
@@ -568,6 +630,16 @@ export async function rollDayEncounters(formation, entry, opts = {}) {
   return rollDayWithTables(formation, entry, opts);
 }
 
+/**
+ * Tell the Judges a rest's throws were left out, and by which zone.
+ * @param {{name: string}} formation
+ * @param {string} zone
+ */
+const postHaven = (formation, zone) => postToJudges({
+  speaker: { alias: loc("travel.enc.speaker") },
+  content: renderRollCard({ title: loc("travel.enc.haven"), subtitle: formation.name, sections: [], lines: [loc("travel.enc.havenLine", { zone })] }),
+});
+
 /** The day's owed throws with the encounter chain's tables in hand: entered only for a party that journeyed with throws on, so a day that owes none loads none. */
 const rollDayWithTables = formationSets.encounters.command(async (formation, entry, { rng = uniform } = {}) => {
   const t = trueTravelOf(formation);
@@ -582,14 +654,18 @@ const rollDayWithTables = formationSets.encounters.command(async (formation, ent
   const freq = optTable(TRAVEL_DOC, "encounterFrequency");
   const cell = (activity) => freq?.[activity]?.[t.territory];
 
-  if (dayThrows) {
+  // A hidden camp is found by nobody, so what its rest owes is not thrown (JJ p. 64).
+  const { haven } = journeyGround(formation);
+  if (haven) await postHaven(formation, haven);
+
+  if (dayThrows && (travelled || !haven)) {
     for (let n = 0; n < dayThrows; n++) await postEncounterThrow(formation, { activity: travelled ? "travel" : "rest", rng, day: closedDay });
-  } else if (freq) {
+  } else if (freq && !dayThrows) {
     for (const slot of entry?.activities ?? []) {
       if (slot === "hunt" && cell("hunting")) await postEncounterThrow(formation, { activity: "hunt", rng, day: closedDay });
       if (slot === "search" && cell("searching")) await postEncounterThrow(formation, { activity: "search", rng, day: closedDay });
     }
-    if (!travelled) {
+    if (!travelled && !haven) {
       const day = cell("restingDay");
       if (day?.kind === "perPeriod") await postEncounterThrow(formation, { activity: "rest", rng, day: closedDay });
     }
@@ -611,6 +687,7 @@ const rollDayWithTables = formationSets.encounters.command(async (formation, ent
     }
   }
 
+  if (haven) return;
   if (nightThrows) {
     for (let n = 0; n < nightThrows; n++) await postEncounterThrow(formation, { activity: "rest", night: true, rng, day: closedDay });
   } else if (freq) {

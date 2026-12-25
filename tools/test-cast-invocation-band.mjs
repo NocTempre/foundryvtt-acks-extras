@@ -16,6 +16,9 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
+import { CountedApplication } from "./app-mock.mjs";
+import { sevens } from "./foundry-mock.mjs";
 
 const notices = [];
 const dragConfigs = [];
@@ -28,33 +31,7 @@ globalThis.foundry = {
     handlebars: { loadTemplates: async (list) => void loaded.push(...list) },
     api: {
       HandlebarsApplicationMixin: (Base) => class extends Base {},
-      ApplicationV2: class {
-        static instances = [];
-        constructor(options = {}) {
-          this.options = { ...this.constructor.DEFAULT_OPTIONS, ...options };
-          this.rendered = 0;
-          this.closed = false;
-          this.element = { nodeType: 1, querySelector: () => null, querySelectorAll: () => [] };
-          this.constructor.instances.push(this);
-        }
-
-        async _prepareContext() {
-          return {};
-        }
-
-        async render() {
-          if (!this.rendered) await this._onFirstRender({}, {});
-          this.rendered++;
-          this.last = await this._prepareContext({});
-          this._onRender({}, {});
-        }
-
-        async close() {
-          if (this.closed) return;
-          this.closed = true;
-          this._onClose({});
-        }
-      },
+      ApplicationV2: CountedApplication,
     },
     ux: {
       DragDrop: { implementation: class { constructor(config) { dragConfigs.push(config); } bind() {} } },
@@ -68,17 +45,7 @@ globalThis.game = {
   user: { id: "u1", isGM: false, targets: new Set() },
 };
 globalThis.CONFIG = { ChatMessage: { modes: {} }, statusEffects: [] };
-globalThis.Roll = class {
-  constructor(formula) {
-    this.formula = formula;
-  }
-
-  async evaluate() {
-    this.total = 7;
-    this.result = "7";
-    return this;
-  }
-};
+globalThis.Roll = sevens();
 const docs = new Map();
 globalThis.fromUuid = async (uuid) => docs.get(uuid) ?? null;
 globalThis.fromUuidSync = (uuid) => docs.get(uuid) ?? null;
@@ -92,17 +59,6 @@ const { castSpellRun } = await import("../scripts/magic/cast-spell.mjs");
 const { traditionCapLadder } = await import("../scripts/classes/casting.mjs");
 const { entriesFromAnswer } = await import("../scripts/lib/bucket.mjs");
 
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /* ------------------------------------------------------------------ */

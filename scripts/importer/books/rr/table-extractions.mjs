@@ -3,15 +3,27 @@
  * paces a proficient climber moves at, read from the exploration chapter's
  * climbing, crawling and balancing paragraphs (RR pp. 269-270), and the door
  * figures of the chapter's Doors section (RR pp. 266-267): the door grid and
- * the bash paragraph. Geometry and anchors only; every size, share and row is
+ * the bash paragraph, the rounds a character may run (RR p. 263), and how far a
+ * sound carries (RR pp. 142, 266); and for the `travel` document the width of a
+ * marching order (RR p. 273) and a sure-footed beast's pace (RR p. 147). Geometry and anchors only; every size, share and row is
  * read from the Judge's own copy at import (docs/importer/PIPELINE.md), and
  * `formation-binding.mjs` parses the windows into the engine figures.
  *
  * The document's other Revised Rulebook extractions wait in the shared
  * `table-extractions.mjs`, whose `source.pages` covers every page but the door
- * grid's, so this folder's `pages` adds that one. A file here never imports
+ * grid's and the running paragraph's, so this folder's `pages` adds those two. A file here never imports
  * another book's folder or `table-extractions.mjs`.
  */
+
+/**
+ * How one environment's cell of the earshot grid is cut: the reach without a throw, the unit it leaves, then the
+ * same for the reach with one.
+ * @param {string} env
+ */
+const earshotCell = (env) => ({
+  at: "(?<=\\d)(?:\\s*[’'′]|\\s+(?=[a-z]))|(?<=[Aa])\\s+(?=/)|\\s*/\\s*",
+  parts: [{ key: `${env}Auto`, pattern: "num" }, { key: `${env}AutoFar` }, { key: `${env}Heard`, pattern: "num" }, { key: `${env}HeardFar` }],
+});
 
 /**
  * The Revised Rulebook's contribution, `{docId: {pages, tables}}`: three
@@ -19,9 +31,104 @@
  * column, and the door grid with the bash paragraph's windows.
  */
 export const tableExtractions = {
-  formation: {
-    pages: "RR 266",
+  travel: {
+    pages: "RR 17, 147, 273",
     tables: {
+      // What a sure-footed beast makes of mountains (RR p. 147), for `transforms/march.mjs`.
+      sureFootProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 147,
+        locate: "multiplier in mountain hexes",
+        locateBare: true,
+        column: { xMin: 325, xMax: 592 },
+        values: [
+          { key: "top", findRe: "multiplier\\s*in\\s*mountain\\s*hexes\\s*is\\s*[×x]?", take: "int", span: 5 },
+          { key: "under", findRe: "multiplier\\s*in\\s*mountain\\s*hexes\\s*is\\s*[×x]?\\s*\\d+\\s*/", take: "int", span: 5 },
+        ],
+      },
+      // What a combat speed is of a running speed (RR p. 17).
+      runPaceProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 17,
+        locate: "Movement Speeds table",
+        values: [{ key: "times", findRe: "\\(\\s*speed\\s*/\\s*(\\d+)\\s*\\)\\s*feet\\s*per\\s*round", group: 1, take: "int" }],
+      },
+      // The width a marching order may have in the wild and what a wider one costs (RR p. 273), for `transforms/march.mjs`.
+      wideMarchProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 273,
+        locate: "without penalty. Wider formations",
+        locateBare: true,
+        column: { xMin: 40, xMax: 325 },
+        values: [
+          { key: "freeFeet", findRe: "wilderness\\s*formation\\s*can\\s*be\\s*up\\s*to", take: "int", span: 8 },
+          { key: "speedTop", findRe: "formations\\s*also\\s*suffer\\s*an?", take: "int", span: 6 },
+          { key: "speedUnder", findRe: "formations\\s*also\\s*suffer\\s*an?\\s*\\d+\\s*/", take: "int", span: 6 },
+          { key: "surprise", findRe: "speed\\s*multiplier\\s*,?", take: "signedInt", span: 8 },
+          { key: "evade", findRe: "penalty\\s*to\\s*surprise\\s*,?\\s*and", take: "signedInt", span: 8 },
+        ],
+      },
+    },
+  },
+  formation: {
+    pages: "RR 142, 263, 266",
+    tables: {
+      // How far each kind of sound carries (RR p. 266), for `transforms/earshot.mjs`: a row for each kind, and
+      // for each environment the reach it is heard at without a throw and with one. A reach in miles
+      // leaves its unit in the cell after it, one in feet leaves that cell empty.
+      earshotGrid: {
+        shape: "gridRows",
+        book: "rr",
+        printedPage: 266,
+        locate: "Earshot by Sound and Environment",
+        locateBare: true,
+        column: { xMin: 40, xMax: 592, yMin: 106, yMax: 165 },
+        labelMaxX: 245,
+        rowTol: 5,
+        smallCaps: 2,
+        labelGap: 1,
+        joinGap: 1,
+        rows: Array.from({ length: 8 }, (_, i) => ({ key: `sound${i + 1}`, labelRe: ".", labelPattern: "labelText", optional: true })),
+        cellColumns: [
+          { key: "quiet", x: 250, w: 90, row: true, split: earshotCell("quiet") },
+          { key: "normal", x: 345, w: 95, row: true, split: earshotCell("normal") },
+          { key: "loud", x: 450, w: 90, row: true, split: earshotCell("loud") },
+        ],
+      },
+      // What a closed door and a stone wall count for against a sound's reach (RR p. 266).
+      earshotWallProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 266,
+        locate: "When measuring earshot",
+        locateBare: true,
+        column: { xMin: 40, xMax: 325 },
+        values: [
+          { key: "door", findRe: "wall\\s*between\\s*the\\s*listener\\s*and\\s*source\\s*as", take: "int", span: 8 },
+          { key: "stone", findRe: "of\\s*stone\\s*wall\\s*as", take: "int", span: 8 },
+        ],
+      },
+      // What earplugs worn loosely leave of a sound's reach (RR p. 142).
+      earplugProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 142,
+        locate: "Earplugs:",
+        column: { xMin: 295, xMax: 592 },
+        values: [{ key: "share", findRe: "to\\s*reduce\\s*earshot\\s*by", take: "fractionWord", span: 16 }],
+      },
+      // The rounds a character runs before the save against being winded (RR p. 263), for `transforms/run-rounds.mjs`.
+      runningProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 263,
+        locate: "Speed and Distance",
+        column: { xMin: 315, xMax: 592 },
+        values: [{ key: "rounds", find: "after running for", take: "window", span: 12 }],
+      },
       // The door grid (RR p. 266): one row per door or portal, the printed
       // label and the notes cell kept whole. The grid's armour class and
       // structural hit points columns are bound to nothing, since no reader
@@ -91,6 +198,16 @@ export const tableExtractions = {
           { key: "pace", find: "climbing proficiency can take a", take: "window", span: 130 },
           { key: "base", find: "an adventurer can climb at", take: "window", span: 30 },
         ],
+      },
+      // The share of the attempted distance a climber falls from (RR p. 269).
+      climbFallProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 269,
+        locate: "When an adventurer falls, he immediately",
+        locateBare: true,
+        column: { xMin: 60, xMax: 320 },
+        values: [{ key: "share", find: "plummets a distance equal to", take: "fractionWord", span: 16 }],
       },
       crawlPaceProse: {
         shape: "proseValues",
@@ -177,6 +294,23 @@ export const tableExtractions = {
         values: [
           { key: "band", find: "throw fails on an unmodified", take: "window", span: 12 },
           { key: "margin", find: "or by", take: "window", span: 14 },
+        ],
+      },
+    },
+  },
+  // How much dense country shortens sight (RR 273), for `transforms/terrain-sight.mjs`.
+  encounters: {
+    pages: "RR 273",
+    tables: {
+      terrainSightProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 273,
+        locate: "Visibility in the Wild",
+        column: { xMin: 320, xMax: 592 },
+        values: [
+          { key: "dense", findRe: "scrubby\\s+swamp\\s+reduce\\s+visibility\\s+by\\s+(\\d+)\\s*%", group: 1, take: "int" },
+          { key: "densest", findRe: "jungle\\s+reduce\\s+visibility\\s+by\\s+(\\d+)\\s*%", group: 1, take: "int" },
         ],
       },
     },

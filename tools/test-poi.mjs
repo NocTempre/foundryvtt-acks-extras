@@ -20,9 +20,7 @@ import {
   promotedPlaceData, revealOutcome, ringsTouch, terrainMarkData, transientNoteData, transientOf,
 } from "../scripts/formation/poi-logic.mjs";
 import { hopRefusal } from "../scripts/formation/poi.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 /* ---------------- ringsTouch ---------------- */
 

@@ -6,13 +6,13 @@
  * header (lib `moveBandIntoHeader`). One art row stands above every tab: the
  * chips naming the ruler and the liege, the classification and alignment
  * tags, and the rails of the land and of the month (domain-frame.mjs decides
- * them). Under it the six tabs are pills — Overview, Territory, Holdings,
- * Ledger, Realm and Notes — each a part of its own that scrolls at its root,
+ * them). Under it the tabs are pills — Overview, Territory, Holdings, Ledger,
+ * Encounters for the Judge alone, Realm and Notes — each a part of its own that scrolls at its root,
  * so each keeps its place across the re-render every edit makes.
  *
  * The sheet is as editable as Foundry says the seat may make it: an owner
  * edits and anyone else reads. What the Judge keeps from a seat that is not the
- * Judge's is what that seat is not shown: the Judge's notes, a hidden holding,
+ * Judge's is what that seat is not shown: the Judge's notes, the monsters that come, a hidden holding,
  * the Hidden and Revealed columns, and a land value not revealed. The writers
  * that must check every other domain — the liege and the holdings — or that
  * make a document — a vassal row promoted to a domain, a settlement founded —
@@ -32,15 +32,23 @@ import {
   MODULE_ID, LANG_PREFIX, DOMAIN_TYPE, CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, REVENUE_LINES,
 } from "../constants.mjs";
 import { askOne, pickOne as askPick } from "../../lib/ask.mjs";
-import { ROW_LISTS, alignRowsById, hexCountOf, keepCandidates, keepPaintedRow, rowsOf } from "../domain-logic.mjs";
+import { ROW_LISTS, alignRowsById, hexCountOf, keepCandidates, keepPaintedRow } from "../domain-logic.mjs";
 import { DOMAIN_FLAG, territoryOf } from "../domain-map.mjs";
 import { buildDomainFrame, shownFigure } from "../domain-frame.mjs";
 import {
-  allDomains, familiesOf, foundSettlement, hold, isDomain, ledgerFor, liegeNameOf, promoteVassal, rulerNameOf, seenVassalsOf, setLiege, shelfRealmReady, wouldCycle,
+  allDomains, familiesOf, foundSettlement, hold, isDomain, liegeNameOf, promoteVassal, rulerNameOf, seenVassalsOf, setLiege, shelfRealmReady, wouldCycle,
 } from "../domains.mjs";
-import { keepUnrenderedFields, rowListUpdate } from "../../lib/sheet-rows.mjs";
+import { COURT_ACTIONS } from "../court.mjs";
+import { monthSet, workedLedger } from "../month.mjs";
+import { FAVOR_ACTIONS, bondRows } from "./favor-board.mjs";
+import { LAND_ACTIONS, landView } from "./land-board.mjs";
+import { INCURSION_ACTIONS, incursionView } from "./incursion-board.mjs";
+import { MONTH_ACTIONS, monthView } from "./month-board.mjs";
+import { REALM_ACTIONS, realmMonthView } from "./realm-board.mjs";
+import { PLAN_ACTIONS, realmPlanView } from "./realm-plan-board.mjs";
+import { keepUnrenderedFields, rowListUpdate, rowsOf } from "../../lib/sheet-rows.mjs";
 import { isLocation, isMarkerActor } from "../../lib/place.mjs";
-import { atTypeScale, docOf, escape, makeLoc, refOf } from "../../lib/util.mjs";
+import { docOf, escape, makeLoc, refOf } from "../../lib/util.mjs";
 import { isGoods } from "../../lib/item-model.mjs";
 import { refuseGoods } from "../../lib/bundles.mjs";
 import { moveBandIntoHeader } from "../../lib/header-band.mjs";
@@ -79,6 +87,8 @@ const ROW_DEFAULTS = {
   vassalRows: () => ({ id: foundry.utils.randomID() }),
   favors: () => ({ id: foundry.utils.randomID() }),
   duties: () => ({ id: foundry.utils.randomID() }),
+  arrivals: () => ({ id: foundry.utils.randomID() }),
+  encounters: () => ({ id: foundry.utils.randomID(), at: game.time.worldTime }),
   otherRevenue: () => ({ id: foundry.utils.randomID() }),
   otherExpenses: () => ({ id: foundry.utils.randomID() }),
 };
@@ -114,8 +124,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // `.window-content`. ApplicationV2 restores scroll per part, and a sheet
     // whose fields submit on change re-renders on every edit; the scroller
     // lives in styles/domains.css.
-    classes: ["acks-ui", "acks-extras", "acks-extras-domain-sheet"],
-    position: { width: 780, height: 720 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-domain-sheet", "acks-extras-scroll", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--tall"],
     window: { resizable: true },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {
@@ -132,6 +141,13 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       releaseVassal: DomainSheet.#onReleaseVassal,
       promoteVassal: DomainSheet.#onPromoteVassal,
       foundSettlement: DomainSheet.#onFoundSettlement,
+      ...MONTH_ACTIONS,
+      ...LAND_ACTIONS,
+      ...FAVOR_ACTIONS,
+      ...INCURSION_ACTIONS,
+      ...COURT_ACTIONS,
+      ...REALM_ACTIONS,
+      ...PLAN_ACTIONS,
     },
   };
 
@@ -144,7 +160,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     territory: { template: `${T}/domain-tab-territory.hbs`, scrollable: [""] },
     holdings: { template: `${T}/domain-tab-holdings.hbs`, scrollable: [""] },
     ledger: { template: `${T}/domain-tab-ledger.hbs`, templates: [`${T}/domain-lines.hbs`], scrollable: [""] },
-    realm: { template: `${T}/domain-tab-realm.hbs`, templates: [`${T}/domain-bonds.hbs`], scrollable: [""] },
+    encounters: { template: `${T}/domain-tab-encounters.hbs`, scrollable: [""] },
+    realm: { template: `${T}/domain-tab-realm.hbs`, templates: [`${T}/domain-bonds.hbs`, `${T}/domain-realm-plan.hbs`], scrollable: [""] },
     notes: { template: `${T}/domain-tab-notes.hbs`, scrollable: [""] },
   };
 
@@ -155,6 +172,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         { id: "territory", icon: "fa-solid fa-map" },
         { id: "holdings", icon: "fa-solid fa-city" },
         { id: "ledger", icon: "fa-solid fa-coins" },
+        { id: "encounters", icon: "fa-solid fa-dragon" },
         { id: "realm", icon: "fa-solid fa-sitemap" },
         { id: "notes", icon: "fa-solid fa-book" },
       ],
@@ -163,23 +181,14 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     },
   };
 
-  /**
-   * Open at the width for the seat's type size. `DEFAULT_OPTIONS` is
-   * evaluated before settings exist, so the scale is applied at construction;
-   * core clamps the result to the viewport.
-   */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    return opts;
-  }
-
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const actor = this.actor;
     // A shelf domain reads its vassals and held places as documents, not index rows.
     await shelfRealmReady(actor);
+    // The unset ledger lines are worked out from the imported tables.
+    await monthSet.load();
     const sys = actor.system;
     const isGM = game.user.isGM;
     context.actor = actor;
@@ -191,6 +200,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.canCreate = context.canEdit && game.user.can("ACTOR_CREATE");
     context.lock = context.canEdit ? "" : "disabled";
     context.tabs = this._prepareTabs("primary");
+    // What roams the domain is the Judge's to know.
+    if (!isGM) delete context.tabs.encounters;
     for (const [id, tab] of Object.entries(context.tabs)) tab.label = loc(`sheet.tab.${id}`);
 
     // --- who rules it, and under whom -----------------------------------
@@ -214,7 +225,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const territory = territoryOf(actor);
     const hexCount = hexCountOf(territory);
     const families = familiesOf(actor);
-    const ledger = ledgerFor(actor);
+    const ledger = workedLedger(actor);
     const partialNote = loc("sheet.partial", { unset: ledger.unset, unknown: ledger.unknown });
     context.families = families;
     context.hexCount = hexCount;
@@ -288,6 +299,13 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       partial: ledger.partial,
       partialNote,
     };
+    context.month = monthView(actor);
+    context.land = landView(actor);
+    if (isGM) {
+      context.incursion = await incursionView(actor);
+      context.realmMonth = realmMonthView(actor);
+      context.realmPlan = await realmPlanView(actor);
+    }
 
     // --- the realm -----------------------------------------------------------
     context.vassalDomains = seenVassalsOf(actor).map((d) => {
@@ -311,8 +329,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       domainClasses: classChecks(row.domainHexes),
       realmClasses: classChecks(row.realmHexes),
     }));
-    context.favors = rowsOf(sys.favors).map((row, index) => ({ ...row, index }));
-    context.duties = rowsOf(sys.duties).map((row, index) => ({ ...row, index }));
+    context.favors = bondRows(sys.favors);
+    context.duties = bondRows(sys.duties);
 
     const enrich = (html) => enrichFor(actor, html);
     context.notesHTML = await enrich(sys.notes);
@@ -464,7 +482,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onPickRuler() {
     if (!this.isEditable) return;
     const options = (game.actors?.contents ?? [])
-      .filter((a) => RULER_TYPES.has(a.type) && !isMarkerActor(a) && a.testUserPermission(game.user, "LIMITED"))
+      .filter((a) => RULER_TYPES.has(a.type) && !isMarkerActor(a) && a.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED)
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((a) => ({ value: a.uuid, label: a.name }));
     const uuid = await pickOne({ title: loc("frame.pickRuler"), label: loc("field.ruler"), options });

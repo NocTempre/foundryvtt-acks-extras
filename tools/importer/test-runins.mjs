@@ -6,14 +6,8 @@
  * Foundry-free and book-free: every paragraph below is invented, because what
  * is under test is where one run-in ends and the next begins.
  */
-import assert from "node:assert";
 import { extractProseValues } from "../../scripts/importer/table-extract.mjs";
-
-let pass = 0;
-const check = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { holds as check, passed as pass } from "../suite.mjs";
 
 /** A one-column page of runs, one per line, top to bottom. */
 const pageOf = (...lines) => lines.map((str, i) => ({ str, x: 40, y: 100 + i * 12, w: str.length * 5, h: 9 }));

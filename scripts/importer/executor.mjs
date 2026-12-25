@@ -11,9 +11,12 @@
  *
  * Runs identically in the browser (Foundry binding) and Node (verify harness).
  */
+import { splitQualifier } from "./proficiency-qualifier.mjs";
+import { readAttacks } from "./transforms/attack-records.mjs";
+import { mergeDefenses } from "./transforms/defense-bands.mjs";
 import { pageItems, pageArtInfo, SPOIL_RE } from "./extract.mjs";
 import { verifyDoc } from "./book-handle.mjs";
-import { rowsByY, applyCellPattern, slugLabel, takeProse, joinRuns as joinCellRuns } from "./table-extract.mjs";
+import { rowsByY, applyCellPattern, slugLabel, joinRuns as joinCellRuns } from "./table-extract.mjs";
 import { opensWithNumber } from "./printed-name.mjs";
 import { scenarioRoutines } from "./statline-attacks.mjs";
 import { levelFraction, DAMAGE_TYPES, SAVE_CATEGORIES, TARGET_FILTERS, TIME_UNITS } from "../lib/vocab.mjs";
@@ -22,6 +25,7 @@ import { printedFrequencyText } from "../lib/magic-vocab.mjs";
 import { foldName } from "../lib/name-match.mjs";
 import { ceilingOf } from "../equipment/armour-limits.mjs";
 import { SIZES } from "../monsters/config.mjs";
+import { LIMIT_PERIODS } from "../magic/item-power.mjs";
 import { effectsOriginOf } from "./effects-origin.mjs";
 import { alternativesHeld } from "./character-binding.mjs";
 
@@ -173,9 +177,23 @@ export function joinContinuation(prev, next) {
 const OWNER_LIST = /\s*\[\s*[A-Z][A-Za-z'’’.\- ]*(?:,\s*[A-Z][A-Za-z'’’.\- ]*)*(?:;[^\]]*)?\s*\]\s*$/;
 const stripOwnerList = (text) => String(text ?? "").replace(OWNER_LIST, "").trim();
 
-/** "2 1/2" -> 2.5, "1/2" -> 0.5, "3" -> 3; null when no number reads. */
+/**
+ * "2 1/2" -> 2.5, "1/2" -> 0.5, "3" -> 3, and a minus before any of them turns the whole of it; null when no number reads.
+ * @param {string | null | undefined} tok
+ * @returns {number | null}
+ */
 function parseCount(tok) {
-  const t = String(tok ?? "").trim();
+  const t = (tok ?? "").trim();
+  const size = plainCount(t.replace(/^[-–−]\s*/u, ""));
+  return size !== null && /^[-–−]/u.test(t) ? -size : size;
+}
+
+/**
+ * A count with no sign, as `parseCount` reads it.
+ * @param {string} t
+ * @returns {number | null}
+ */
+function plainCount(t) {
   const mixed = t.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
   if (mixed) return +mixed[1] + +mixed[2] / +mixed[3];
   const frac = t.match(/^(\d+)\s*\/\s*(\d+)$/);
@@ -235,12 +253,6 @@ export function lookup(registers, tableName, token, misses) {
 }
 
 const DICE_RE = /\d*d\d+(?:[×xX]\d+)?(?:[+-]\d+)?/;
-// A damage segment is real when it has dice, a flat number, or is a "by weapon"
-// placeholder.
-const isDamageSeg = (s) => {
-  const c = clean(s);
-  return DICE_RE.test(c) || /^\d+$/.test(c) || /weapon/i.test(c);
-};
 
 /** Split on commas at parenthesis depth 0 ("a (b, c), d" -> ["a (b, c)", "d"]). */
 function splitTop(s) {
@@ -265,8 +277,6 @@ function splitTop(s) {
 /*  Attack model (frozen, shared with compiler) */
 /* -------------------------------------------- */
 
-const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-
 // Natural-weapon stems (bit->bite): fixed vocabulary, frozen with the schema.
 // Ordered so a more specific stem wins (stinger before sting).
 const NW_STEMS = [
@@ -284,87 +294,6 @@ export function stemNw(name) {
   return null;
 }
 
-/** Split a string on top-level " or " / " OR " (not inside parentheses). */
-function splitOr(s) {
-  const str = s ?? "";
-  const parts = [];
-  let depth = 0;
-  let cur = "";
-  for (let i = 0; i < str.length; i++) {
-    const ch = str[i];
-    if (ch === "(") depth++;
-    else if (ch === ")") depth = Math.max(0, depth - 1);
-    if (depth === 0 && /\bor\b/i.test(str.slice(i, i + 4)) && str.slice(i, i + 4).toLowerCase() === " or ") {
-      parts.push(cur);
-      cur = "";
-      i += 3;
-      continue;
-    }
-    cur += ch;
-  }
-  if (cur.trim()) parts.push(cur);
-  return parts.map((p) => p.trim()).filter(Boolean);
-}
-
-/** Parse one routine (an attack count with its parenthesised counted-name list and throw target; MM pp. 80, 152, 207) -> { count, throw, names:[{name,nw}] }. */
-function parseRoutine(text) {
-  const t = (text ?? "").trim();
-  const m = /^(\d+)?\s*(?:\(([^)]*)\))?/.exec(t);
-  const count = m?.[1] ? parseInt(m[1], 10) : null;
-  const inner = (m?.[2] ?? t.replace(/^\d+\s*/, "")).trim();
-  const throwM = /(-?\d+)\+/.exec(inner);
-  const partsText = inner.replace(/-?\d+\+\s*$/, "").trim();
-  const names = [];
-  for (let token of partsText.split(",")) {
-    token = token.trim().replace(/-?\d+\+\s*$/, "").trim();
-    if (!token) continue;
-    const counted = /^(\d+)\s+(.+)$/.exec(token);
-    const pushName = (nm) => names.push({ name: cap(nm), nw: stemNw(nm) });
-    if (counted) for (let k = 0; k < Math.min(parseInt(counted[1], 10), 8); k++) pushName(counted[2]);
-    else pushName(token);
-  }
-  return { count, throw: throwM ? parseInt(throwM[1], 10) : null, names };
-}
-
-/**
- * Structured attack model: Attacks and Damage fields each split on top-level
- * " or " into aligned MODES (alternatives like "1 weapon OR 2 claws + bite").
- * Within a mode, damage segments zip 1:1 with expanded attack names. Returns
- * `modes` and `flatDamage` (all damage segs in mode order, which the compiler
- * uses to align glyph colours with the runtime's enumeration). Shared by the
- * compiler and the executor.
- */
-export function attackModel(attacksText, damageRaw) {
-  const damageGroups = splitOr(damageRaw);
-  // A bare-number attack part ("1 or 2 (<routine>)") coalesces into the routine
-  // that follows it: it is a count range, not a mode. The damage "or"-groups
-  // decide how many modes exist.
-  const routineStrs = [];
-  let alt = null;
-  for (const part of splitOr(attacksText)) {
-    if (/^\d+$/.test(part.trim())) {
-      alt = parseInt(part, 10);
-      continue;
-    }
-    routineStrs.push({ text: part, alt });
-    alt = null;
-  }
-  if (!routineStrs.length) routineStrs.push({ text: alt != null ? String(alt) : attacksText ?? "", alt: null });
-  const n = Math.max(damageGroups.length, routineStrs.length, 1);
-  const modes = [];
-  const flatDamage = [];
-  for (let i = 0; i < n; i++) {
-    const r = routineStrs[i] ?? routineStrs[routineStrs.length - 1];
-    const routine = parseRoutine(r.text);
-    if (r.alt != null) routine.altCount = r.alt;
-    const dmgGroup = damageGroups[i] ?? damageGroups[damageGroups.length - 1] ?? "";
-    const dmgSegs = dmgGroup.split("/").map((s) => s.trim()).filter(isDamageSeg);
-    for (const d of dmgSegs) flatDamage.push(d);
-    modes.push({ ...routine, dmgSegs });
-  }
-  return { modes, flatDamage };
-}
-
 /* -------------------------------------------- */
 /*  Defense scan (frozen, vocabulary-driven)    */
 /* -------------------------------------------- */
@@ -378,11 +307,6 @@ const DAMAGE_WORDS = {
   fire: "fire", flame: "fire", luminous: "luminous", slashing: "slashing",
   piercing: "piercing", poison: "poisonous", poisonous: "poisonous", seismic: "seismic",
 };
-// A defense clause ends at the sentence end or the next defence verb / contrast
-// word, so one clause's flags never leak into the next.
-const DEF_BOUNDARY =
-  "(?=[.;]|\\b(?:but|however|except|while|though|although|whereas)\\b|\\b(?:resistant|resistance|vulnerable|susceptible)\\b|\\bhave full effect\\b|$)";
-
 /**
  * Proportions the books write as WORDS, so a locator can read them (a bonus
  * scaled by a fraction of class level, RR pp. 60, 113, carries no digit).
@@ -404,8 +328,12 @@ const WORD_NUMERALS = {
   five: 5,
   six: 6,
   ten: 10,
+  "single": 1,
+  "once": 1,
   twice: 2,
+  "thrice": 3,
   double: 2,
+  "doubled": 2,
 };
 
 /**
@@ -413,9 +341,13 @@ const WORD_NUMERALS = {
  * `articles` an indefinite article reads as one; a locator asks for that only
  * where its own page wording counts by "a" or "an", so no other locator reads
  * one into a figure.
+ * @param {unknown} raw
+ * @param {boolean} [allowFraction]
+ * @param {{articles?: boolean}} [options]
+ * @returns {number}
  */
 function readNumber(raw, allowFraction, { articles = false } = {}) {
-  const s = String(raw ?? "").trim().toLowerCase();
+  const s = String(/** @type {string|number} */ (raw) ?? "").trim().toLowerCase();
   if (articles && /^an?$/.test(s)) return 1;
   const word = WORD_NUMERALS[s.replace(/\s+/g, " ")];
   if (word != null) return allowFraction ? word : Math.round(word);
@@ -528,6 +460,8 @@ export const LOCATABLE_FIELDS = Object.freeze({
   casterLevelDelta: "integer",
   choose: "integer",
   times: "integer",
+  // How long a printed frequency keeps a spent use out, in the row's `waitUnit`.
+  "wait": "integer",
   // The total at which a rider fires.
   kickerAt: "integer",
   // Roll-outcome triggers (the lib's `outcome`, RR pp. 386, 425; JJ p. 259): the
@@ -535,6 +469,8 @@ export const LOCATABLE_FIELDS = Object.freeze({
   // word-numeral table.
   naturalMax: "integer",
   belowFraction: "number",
+  // The share of a creature's Hit Dice from which another is safe from what it does.
+  "spares": "number",
   // A gate's figures (the lib's `gate`, lib/typed-modifiers.mjs): its load, and
   // the clause naming the armour rung, which `ceilingOf` maps to the ladder key.
   "gate.loadMax": "number",
@@ -552,6 +488,9 @@ export const LOCATABLE_FIELDS = Object.freeze({
   // written as the `atLevelNum` / `atLevelDen` pair (nothing at a whole level).
   atLevel: "levelFraction",
   max: "levelValue",
+  // What a spell row's roll adds, and the most it adds.
+  "rollBonus": "levelValue",
+  "rollBonusMax": "levelValue",
   // The invocation levels a spell row applies at, both inclusive
   // (`rowInInvocationRange`); a level a page prints is a printed value.
   invocationFrom: "integer",
@@ -561,6 +500,11 @@ export const LOCATABLE_FIELDS = Object.freeze({
   rounds: "dice",
   exemptSizeFrom: "sizeKey",
   exemptSizeOver: "sizeKey",
+  // The Hit Dice a row alone reaches, how long one with a lasting of its own stands, and what its amount is multiplied by against its kinds.
+  "hdCap": "levelValue",
+  "hdBelow": "levelValue",
+  "lastsFor.value": "integer",
+  "timesVs.times": "number",
   // A spell's own SpellExtras fields.
   "save.category": "saveCategory",
   "save.modifier": "levelValue",
@@ -570,6 +514,7 @@ export const LOCATABLE_FIELDS = Object.freeze({
   "target.countStep.per": "levelValue",
   "target.countStep.every": "integer",
   "target.range": "levelValue",
+  "target.hdPool": "levelValue",
   "target.hdCap": "levelValue",
   "target.hdBelow": "levelValue",
   "target.area.size": "levelValue",
@@ -580,6 +525,16 @@ export const LOCATABLE_FIELDS = Object.freeze({
   "lightBands.daylight": "integer",
   "lightBands.bright": "integer",
   "lightBands.dim": "integer",
+  // A magic item's power: its uses in a period, what it rests, what a use costs,
+  // what it adds to the caster level, and the longest it lasts.
+  "limit.count": "integer",
+  "limit.per": "period",
+  "limit.cooldown.count": "integer",
+  "limit.cooldown.per": "period",
+  "cost": "integer",
+  "bonus": "integer",
+  "cap.dice": "amount",
+  "cap.unit": "timeUnit",
 });
 
 /**
@@ -678,30 +633,67 @@ export function locateDuration(loc, text) {
   return amount > 0 && Object.hasOwn(TIME_UNITS, unit) ? { amount, unit } : null;
 }
 
+/**
+ * A figure that grows by a step for so many levels, as the `perLevel` value that gives it at
+ * every level, rounded down. `everyGroup` captures the levels to a step. With `atGroup` the
+ * figure is the one printed for that level and `stepGroup` captures the step; without it the
+ * figure is itself the step, first gained at the end of the first span.
+ *
+ * @param {{as?: string, everyGroup?: number, atGroup?: number, stepGroup?: number}} loc
+ * @param {RegExpExecArray} m
+ * @param {number} figure
+ * @returns {{kind: string, base: number, per: number, round: string}|null|undefined} null where a figure of it is unread, nothing for a locator that names no step
+ */
+function steppedValue(loc, m, figure) {
+  if (loc.as === "perRank") return { kind: "perLevel", on: "rank", base: figure * (loc.perSign ?? 1), per: figure * (loc.perSign ?? 1) };
+  if (loc.as !== "perLevel" || !loc.everyGroup) return undefined;
+  const read = (/** @type {number} */ group) => readNumber(m[group], true, { articles: true });
+  const every = read(loc.everyGroup);
+  const step = loc.stepGroup ? read(loc.stepGroup) : figure;
+  const at = loc.atGroup ? read(loc.atGroup) : every;
+  if (![every, step, at].every(Number.isFinite) || every <= 0 || at <= 0) return null;
+  const per = step / every;
+  return { kind: "perLevel", base: figure - (at - 1) * per, per, round: "down" };
+}
+
 /** What a locator answers when its pattern finds nothing, or finds something its field cannot hold. */
 const MISS = Symbol("miss");
 
 /** A dice expression: terms of `NdM` or a whole number, joined by + or -, with a die among them. */
 const DICE_TERMS = /^(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/;
 
-/** A captured dice expression with its spaces removed, or MISS when it is no dice formula. */
-function readDice(raw) {
-  const t = String(raw ?? "").toLowerCase().replace(/\s+/g, "");
-  return DICE_TERMS.test(t) && /d\d/.test(t) ? t : MISS;
+/** A captured dice expression with its spaces removed, or MISS when it is no dice formula. A plain figure is one only where the locator says the page prints it so (`whole`). */
+function readDice(/** @type {string} */ raw, /** @type {boolean} */ whole = false) {
+  const t = raw.toLowerCase().replace(/\s+/g, "");
+  return DICE_TERMS.test(t) && (whole || /d\d/.test(t)) ? t : MISS;
 }
 
 /**
- * The key of the vocabulary member a captured word names, by key or by label,
+ * Whether one of a member's printed `names` has these letters.
+ *
+ * @param {{names?: string[]}} member
+ * @param {string} form
+ * @returns {boolean}
+ */
+const namesForm = (member, form) => (member.names ?? []).some((name) => name.replaceAll(/[^a-z]/gu, "") === form);
+
+/**
+ * The key of the vocabulary member a captured word names, by key or by name,
  * singular or plural; null when none, or when the member is in `skip`. A key
- * and a label are compared by their letters alone, so a hyphenated id names the
+ * and a name are compared by their letters alone, so a hyphenated id names the
  * words it is made of.
+ *
+ * @param {Record<string, {names?: string[]}>} vocab
+ * @param {string|number|undefined} word
+ * @param {string[]} [skip]
+ * @returns {string|null}
  */
 function memberOf(vocab, word, skip = []) {
   const w = String(word ?? "").toLowerCase().replace(/[^a-z]/g, "");
   if (!w) return null;
   for (const form of [w, w.replace(/s$/, "")]) {
     const hit = Object.entries(vocab).find(
-      ([key, v]) => !skip.includes(key) && (key.toLowerCase().replace(/[^a-z]/g, "") === form || String(v.label ?? "").toLowerCase().replace(/[^a-z]/g, "") === form),
+      ([key, v]) => !skip.includes(key) && (key.toLowerCase().replace(/[^a-z]/g, "") === form || namesForm(v, form)),
     );
     if (hit) return hit[0];
   }
@@ -735,12 +727,24 @@ function conditionKeysIn(raw) {
 }
 
 /**
+ * A count or a dice expression as printed, in the text a dice field holds.
+ * @param {string} raw
+ * @param {boolean} articles  whether an article counts as one
+ * @returns {string|typeof MISS}
+ */
+function amountOf(raw, articles) {
+  const dice = readDice(raw);
+  const n = dice === MISS ? readNumber(raw, false, { articles }) : NaN;
+  return Number.isFinite(n) ? String(n) : dice;
+}
+
+/**
  * Read one matched locator into the value its field holds: a number, a
  * LevelValue, a dice string, a one-member damage set, a save category, a list
  * of filter keys or condition keys, a rung or the mark's `true`. MISS when the
  * match holds nothing that field can use.
  */
-function locateField(loc, kind, m) {
+function locateField(/** @type {{[key: string]: unknown, whole?: boolean, articles?: boolean, as?: string, wholeLevel?: boolean, below?: boolean}} */ loc, kind, m) {
   // A ladder reads every capture group at once, before the single-value path.
   if (kind === "levelValue" && loc.on) {
     const breakpoints = ladderFrom(m, { pairs: loc.pairs, steps: loc.steps, accumulate: loc.accumulate === true, articles: loc.articles === true });
@@ -758,12 +762,19 @@ function locateField(loc, kind, m) {
     return parts.length && parts.every(Number.isFinite) ? parts.reduce((a, b) => a + b, 0) : MISS;
   }
   const raw = String(m[loc.group ?? 1] ?? m[0]);
+  const articles = loc.articles === true;
   if (kind === "armourRung") return ceilingOf(raw) ?? MISS; // a rung is a word; a clause naming none reads none
-  if (kind === "dice") return readDice(raw);
+  if (kind === "dice") return readDice(raw, loc.whole === true);
+  // A limit's period is keyed in the singular, a lasting's unit in the plural.
+  if (kind === "period") return memberOf(Object.fromEntries(LIMIT_PERIODS.map((key) => [key, {}])), raw) ?? MISS;
+  if (kind === "timeUnit") return memberOf(TIME_UNITS, `${raw.trim()}s`) ?? MISS;
+  if (kind === "amount") return amountOf(raw, articles);
   if (kind === "sizeKey") return memberOf(SIZES, raw) ?? MISS;
   if (kind === "damageType") {
-    const key = memberOf(DAMAGE_TYPES, raw, ["varies"]);
-    return key ? [key] : MISS;
+    // The page prints one type as an adjective whose key ends in "al".
+    const typeOf = (/** @type {string} */ word) => memberOf(DAMAGE_TYPES, word, ["varies"]) ?? memberOf(DAMAGE_TYPES, `${word}al`, ["varies"]);
+    const words = raw.trim().split(/\s+/u).map(typeOf);
+    return words.every(Boolean) ? [...new Set(words)] : MISS;
   }
   if (kind === "saveCategory") return memberOf(SAVE_CATEGORIES, raw, ["none"]) ?? MISS;
   // A proportion of class level, as the scan reads one: a word or a figure the
@@ -777,9 +788,11 @@ function locateField(loc, kind, m) {
     const keys = [...new Set(raw.split(/[^A-Za-z]+/).map((w) => memberOf(TARGET_FILTERS, w)).filter(Boolean))];
     return keys.length ? keys : MISS;
   }
+  // A dice expression that adds the caster's level itself prints no figure: its rate is one a level.
+  if (kind === "levelValue" && loc.as === "perLevel" && loc.wholeLevel === true) return { kind: "perLevel", base: 1, per: 1 };
   // The punctuation strip keeps the decimal point for every field but an
   // integer one; `value` may be a fraction of class level (RR pp. 41, 60; JJ p. 311).
-  const n = readNumber(raw, kind !== "integer", { articles: loc.articles === true });
+  const n = readNumber(raw, kind !== "integer", { articles });
   if (!Number.isFinite(n)) return MISS;
   // A rate printed apart from the base is read from its own group; `perSign`
   // is the direction the page's verb states (-1 for "reduces").
@@ -789,7 +802,10 @@ function locateField(loc, kind, m) {
     if (!Number.isFinite(rate)) return MISS;
     per = (loc.perSign === -1 ? -1 : 1) * Math.abs(rate);
   }
-  if (kind !== "levelValue") return n;
+  // `below` reads the bound a rung ends at off the next rung's heading: one under the figure captured.
+  if (kind !== "levelValue") return kind === "integer" && loc.below === true ? n - 1 : n;
+  const stepped = steppedValue(loc, m, n);
+  if (stepped !== undefined) return stepped ?? MISS;
   return loc.as === "perLevel"
     ? // The located number is both the first-level value and the rate;
       // an explicit `per` overrides the rate.
@@ -820,6 +836,11 @@ function locateField(loc, kind, m) {
  *          N·level). `per` overrides the rate; `round` ("up"|"down") states
  *          the page's rounding. `perGroup` reads the rate from that capture
  *          group instead, signed by `perSign` (-1 where the verb lowers it).
+ *          `everyGroup` reads the levels to one step instead (`steppedValue`).
+ *          `wholeLevel` is for a figure the page adds as the caster level itself: one a level.
+ *   { "as": "perRank", "pattern": "(-\\d+) penalty" }
+ *        -> the located number once for every copy of the ability held,
+ *          signed by `perSign` where the page's verb states the direction.
  *   { "into": "gate.loadMax", "pattern": "carrying (\\d+) stone" }
  *        -> one level of nesting: a gate's figure, beside the gate's kind the
  *          extraction ships.
@@ -859,6 +880,9 @@ function locateField(loc, kind, m) {
  * and the fields missed are listed in the row's `unread`. Without it a miss
  * drops the row, as above. `onMiss` never reaches the result.
  *
+ * A spec's `within` lists the description sections its locators read, in place of
+ * the whole text; it never reaches the result.
+ *
  * A spec's `each` (`{pattern, flags?, group?}`) makes it a template for a
  * printed option list: one row per match of the pattern, in page order, keyed
  * `<key><n>` with `pickOption` `<n>` (the match's 1-based place), its `from`
@@ -867,10 +891,10 @@ function locateField(loc, kind, m) {
  * skips a word none answers to; an option that names no condition is dropped.
  */
 export function materializeEffects(specs, paras) {
-  const text = (paras ?? []).map((p) => (typeof p === "string" ? p : p.text)).join(" ");
   const out = [];
   for (const spec of specs ?? []) {
-    const { from, onMiss, each, ...effect } = spec ?? {};
+    const { from, onMiss, each, within: sections, ...effect } = spec ?? {};
+    const text = textWithin(paras, sections);
     const blank = onMiss === "blank";
     // The clause locators never ride into the world: they are read here or not at all.
     const clauses = CLAUSE_FIELDS.map((field) => [field, effect[`${field}From`]]);
@@ -898,8 +922,20 @@ export function materializeEffects(specs, paras) {
   return out;
 }
 
+/**
+ * The text of the paragraphs a spec reads: those of the sections it names, else all of them.
+ * @param {unknown} paras strings, or paragraphs of `{text, section}`
+ * @param {unknown} sections
+ * @returns {string}
+ */
+function textWithin(paras, sections) {
+  const all = /** @type {(string | {text?: string, section?: string})[]} */ (paras ?? []);
+  const read = Array.isArray(sections) ? all.filter((p) => typeof p !== "string" && sections.includes(p.section)) : all;
+  return read.map((p) => (typeof p === "string" ? p : p.text)).join(" ");
+}
+
 /** Every match of an `each` locator in `text`, in page order; none when it names no pattern, is malformed or the page is blank. */
-function eachMatches(each, text) {
+function eachMatches(/** @type {{pattern?: string, flags?: string}|null|undefined} */ each, /** @type {string} */ text) {
   if (!each?.pattern || !text) return [];
   const flags = each.flags ?? "i";
   try {
@@ -1472,140 +1508,6 @@ export function effectScan(paras, registers) {
 }
 
 /**
- * Scan a monster's OWN description prose for immunity / resistance /
- * susceptibility statements, matching a SHIPPED vocabulary (damage words and
- * the `defenseEffect` register). Returns `{immunities?, resistances?,
- * susceptibilities?}`, each `{damage, effects, mundane, extraordinary}`, or null
- * when nothing reads. An immunity or resistance that turns on the damage's
- * quality also carries `silverFlaw` when the text says silver counts as
- * extraordinary; a susceptibility carries `factor` and `save` when the text
- * prints them, and neither key otherwise. Exported so authoring tools can
- * preview the same result.
- */
-export function defenseScan(paras, registers) {
-  const text = (paras ?? []).map((p) => (typeof p === "string" ? p : p.text)).join(" ");
-  if (!text) return null;
-  const effVocab = Object.entries(registers?.tables?.defenseEffect ?? {}); // [surface, {key}]
-  const bucket = () => ({ damage: [], effects: [], mundane: false, extraordinary: false });
-  const scan = (verbRe) => {
-    const b = bucket();
-    for (const m of text.matchAll(verbRe)) {
-      const clause = m[1].toLowerCase();
-      for (const [word, key] of Object.entries(DAMAGE_WORDS)) {
-        if (new RegExp(`\\b${word}\\b`).test(clause) && !b.damage.includes(key)) b.damage.push(key);
-      }
-      for (const [surface, row] of effVocab) {
-        const re = new RegExp(`\\b${surface.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&")}\\b`);
-        if (re.test(clause) && !b.effects.includes(row.key)) b.effects.push(row.key);
-      }
-      if (/\b(mundane|ordinary|non-?magical)\b/.test(clause)) b.mundane = true;
-      if (/\b(extraordinary|magical? weapons?)\b/.test(clause)) b.extraordinary = true;
-    }
-    return b;
-  };
-  // "can only be harmed/hit by extraordinary/magic" == immune to mundane damage.
-  const out = {};
-  const imm = scan(new RegExp(`(?:immun(?:e|ity) to|unaffected by|not affected by|cannot be) (.+?)${DEF_BOUNDARY}`, "gi"));
-  if (/only be (?:harmed|hit|struck|damaged) by (?:extraordinary|magic)/i.test(text)) imm.mundane = true;
-  const res = scan(new RegExp(`(?:resistan(?:t|ce) to|takes? half (?:damage )?from) (.+?)${DEF_BOUNDARY}`, "gi"));
-  const sus = scan(new RegExp(`(?:susceptible|vulnerable|especially vulnerable) to (.+?)${DEF_BOUNDARY}`, "gi"));
-  const any = (b) => b.damage.length || b.effects.length || b.mundane || b.extraordinary;
-  // The silver flaw is a sentence of its own, so it is read off the whole text
-  // and set on the defenses it can change: those that turn on the damage's quality.
-  if (hasSilverFlaw(text)) for (const b of [imm, res]) if (b.mundane || b.extraordinary) b.silverFlaw = true;
-  Object.assign(sus, susceptibilityFigures(text));
-  if (any(imm)) out.immunities = imm;
-  if (any(res)) out.resistances = res;
-  if (any(sus)) out.susceptibilities = sus;
-  return Object.keys(out).length ? out : null;
-}
-
-/** The sentences of a prose run, a stop followed by a space ending each. */
-const sentencesOf = (text) => String(text).split(/(?<=[.!?])\s+/);
-
-/** A figure's window as the takes read it: lowercased, with the typographic minuses a page prints as a hyphen. */
-const takeWindow = (s) => s.replace(/[−–—]/g, "-").toLowerCase();
-
-/**
- * Does the creature's own text say a silver weapon's damage counts as
- * extraordinary (RR ch. 6, "Damage Type Immunity and Resistance")? One sentence
- * names silver beside a weapon or damage and says it is extraordinary or
- * counts as magical; a sentence that only lists silver or magic among what a
- * defense covers does not say so.
- */
-function hasSilverFlaw(text) {
-  const silverWeapon = /\bsilver(?:ed)?\b[^.]{0,40}\b(?:weapons?|damage)\b|\b(?:weapons?|damage)\b[^.]{0,40}\bsilver(?:ed)?\b/;
-  const counted = /\bextraordinary\b|\b(?:as if|as though|as|are|is|considered|counts?|treated)\s+(?:(?:they|it|them)\s+(?:were|was|are|is)\s+)?(?:being\s+)?magic(?:al)?\b/;
-  return sentencesOf(text).some((s) => {
-    const w = takeWindow(s);
-    return silverWeapon.test(w) && counted.test(w);
-  });
-}
-
-/**
- * A susceptibility's own figures from the creature's text: `factor`, the
- * multiple of damage it takes, and `save`, the signed modifier to its saving
- * throw. They are read from the sentence that names the susceptibility and the
- * one after it, each by the take an extraction would use (`times`, `signed`) and
- * each only beside its cue: a sentence about damage the creature takes for
- * `factor`, one about its saves for `save`. A figure not read is not returned.
- *
- * @returns {{factor?: number, save?: number}}
- */
-function susceptibilityFigures(text) {
-  const out = {};
-  const sentences = sentencesOf(text);
-  const named = /\b(?:susceptible|vulnerable|especially vulnerable) to\b/i;
-  sentences.forEach((s, i) => {
-    if (!named.test(s)) return;
-    for (const near of sentences.slice(i, i + 2)) {
-      const w = takeWindow(near);
-      if (out.factor == null && /\b(?:damage|dice)\b/.test(w) && /\b(?:suffers?|takes?|taking|sustains?|receives?|dealt)\b/.test(w)) {
-        const n = takeProse(w, "times");
-        if (Number.isFinite(n) && n > 0) out.factor = n;
-      }
-      if (out.save == null && /\bsav(?:e|es|ing)\b/.test(w)) {
-        const n = takeProse(w, "signed");
-        if (Number.isFinite(n)) out.save = n;
-      }
-    }
-  });
-  return out;
-}
-
-/**
- * Union two defense objects (a creature's own prose scan first, then the
- * type-inherent ACKS rule). Sets and flags union; a note joins; a figure is the
- * first object's, so the creature's own `factor` and `save` win.
- */
-export function mergeDefenses(a, b) {
-  if (!a) return b ?? null;
-  if (!b) return a;
-  const out = {};
-  for (const cat of ["immunities", "resistances", "susceptibilities"]) {
-    const x = a[cat];
-    const y = b[cat];
-    if (!x && !y) continue;
-    out[cat] = {
-      damage: [...new Set([...(x?.damage ?? []), ...(y?.damage ?? [])])],
-      effects: [...new Set([...(x?.effects ?? []), ...(y?.effects ?? [])])],
-      mundane: !!(x?.mundane || y?.mundane),
-      extraordinary: !!(x?.extraordinary || y?.extraordinary),
-    };
-    const conditions = [...new Set([...(x?.conditions ?? []), ...(y?.conditions ?? [])])];
-    if (conditions.length) out[cat].conditions = conditions;
-    if (x?.silverFlaw || y?.silverFlaw) out[cat].silverFlaw = true;
-    const note = [x?.note, y?.note].filter(Boolean).join("; ");
-    if (note) out[cat].note = note;
-    for (const key of ["factor", "save"]) {
-      const figure = x?.[key] ?? y?.[key];
-      if (figure != null) out[cat][key] = figure;
-    }
-  }
-  return out;
-}
-
-/**
  * `countWord` pattern: a count printed as a digit or as an English word. The
  * first digit run or vocabulary word in the box wins; a hyphenated compound
  * sums its parts when every part is a word of the vocabulary
@@ -1659,6 +1561,22 @@ export function readFactor(text) {
   return found ? found.v : null;
 }
 
+/**
+ * The row of a list entry that prints a qualifier beside its name ("<name> <n>+
+ * (<which>)", "<name> <rank> (<which>)"): the name's own row with its `target`
+ * and the qualifier as `note`. Null where the entry prints none, or its name
+ * holds no row that points at a definition.
+ * @returns {object|null}
+ */
+function qualifiedRow(registers, table, token) {
+  const read = splitQualifier(token);
+  const row = read && registers?.tables?.[table]?.[read.name];
+  if (!row?.ref) return null;
+  /** @type {object} */
+  const named = { text: read.name, ...row, note: read.note, ...(read.target === null ? {} : { target: read.target }) };
+  return named;
+}
+
 /** Fixed pattern library (frozen with the schema). */
 function applyPattern(raw, instr, registers, misses) {
   let text = clean(raw);
@@ -1705,13 +1623,16 @@ function applyPattern(raw, instr, registers, misses) {
       return m ? parseInt(m[1], 10) : null;
     }
     case "refList":
+      // `from` is where the list starts in a cell that opens on other words.
+      if (instr.from) text = text.slice(instr.from);
       if (!text || /^none/i.test(text)) return [];
       return splitTop(text).map((t) => {
         // Shipped config: strip a trailing roll target ("<name> <n>+" -> token
         // "<name>", target n) before the exact-match lookup.
         const roll = instr.stripRoll ? /\s*(\d+)\+\s*$/.exec(t) : null;
         const token = roll ? t.slice(0, roll.index).trim() : t;
-        const row = lookup(registers, instr.table, token, misses);
+        const qualified = instr.stripRoll ? qualifiedRow(registers, instr.table, token) : null;
+        const row = qualified ?? lookup(registers, instr.table, token, misses);
         return roll ? { ...row, target: parseInt(roll[1], 10) } : row;
       });
     case "parenSplit": {
@@ -2212,7 +2133,8 @@ async function execInstruction(instr, ctx) {
         const prev = paras[paras.length - 1];
         const sameBlock = para.detail === true && prev?.detail === true && prev.section === para.section;
         if (prev && (!para.section || sameBlock) && (para.continues || (/^[a-z]/.test(text) && !/[.!?:;"”’)\]]$/.test(prev.text)))) {
-          prev.text = `${prev.text} ${text}`;
+          // `glue`: the turn broke a word, whose hyphen goes.
+          prev.text = para.glue ? `${prev.text.replace(/\s*-$/u, "")}${text}` : `${prev.text} ${text}`;
           continue;
         }
         paras.push({
@@ -2282,46 +2204,35 @@ async function execInstruction(instr, ctx) {
       claim(dRuns, ctx.field);
       const attacksText = clean(joinRuns(aRuns, instr.fixes?.attacks, instr.dropText?.attacks));
       const damageRaw = joinRuns(dRuns, instr.fixes?.damage, instr.dropText?.damage); // glyphs preserved
-      // Parse both fields into aligned MODES. `attacksOverride` is a normalized
-      // routine string for a format the generic parser mishandles; damage still
-      // extracts live. Quality per segment comes from the shipped colour
-      // annotation, indexed by global segment position (flatDamage order); the
-      // runtime never reads colours.
-      const { modes } = attackModel(instr.attacksOverride ?? attacksText, damageRaw);
+      // The routines come from the entry's statement (`attack-records.mjs`): a part
+      // that does not read at its place leaves the routines out, never a guess.
+      const cells = { attacks: attacksText, damage: damageRaw };
+      const { modes, problems } = readAttacks(instr.modes, cells);
+      if (problems.length) misses.push({ field: ctx.field, error: `attacks: ${problems.join("; ")}` });
+      // Quality per strike comes from the shipped colour annotation, in the order
+      // the strikes are stated; the runtime never reads colours.
       const colors = instr.colors
         ? instr.colors.map((c) => (c ? (registers?.tables?.[instr.colorTable]?.[c] ?? null) : null))
         : null;
-      const damageTypeOf = (seg) => {
-        for (const ch of seg) {
-          if (registers?.tables?.[instr.glyphTable]?.[ch]) {
-            const dt = { text: ch, ...registers.tables[instr.glyphTable][ch] };
-            return dt.ref || dt.key ? dt : null;
-          }
-        }
-        return null;
+      const typeOf = (glyph) => {
+        const row = glyph ? registers?.tables?.[instr.glyphTable]?.[glyph] : null;
+        return row?.ref || row?.key ? { text: glyph, ...row } : null;
       };
-      let gi = 0; // global damage-segment index, matches compiler flatDamage/colors
-      const outModes = modes.map((mode) => ({
-        count: mode.count,
+      let gi = 0; // strikes so far, which the colours are listed by
+      const outModes = problems.length ? [] : modes.map((mode) => ({
         throw: mode.throw,
-        segments: mode.dmgSegs.map((seg, j) => {
-          const ne = mode.names[j] ?? mode.names[mode.names.length - 1];
-          const quality = colors?.[gi] ?? null;
-          gi++;
-          return {
-            // A name that still ends in a ladder of slash-joined throws keeps only its words.
-            name: ne?.name?.replace(/(?:\s*-?\d+\+\s*\/?)+$/, "").trim() || null,
-            naturalWeapon: ne?.nw ?? null,
-            damage: DICE_RE.exec(clean(seg))?.[0] ?? clean(seg),
-            damageType: damageTypeOf(seg),
-            quality, // "extraordinary" | "mundane" | null
-          };
-        }),
+        segments: mode.segments.map(({ glyph, ...segment }) => ({
+          ...segment,
+          damageType: typeOf(glyph),
+          quality: colors?.[gi++] ?? null, // "extraordinary" | "mundane" | null
+        })),
       }));
       return {
-        text: [attacksText, clean(damageRaw)].filter(Boolean).join(" — "),
+        // One of two forms prints its own part of each cell (`line`).
+        text: [attacksText.slice(...(instr.line?.attacks ?? [])), clean(damageRaw.slice(...(instr.line?.damage ?? [])))].filter(Boolean).join(" — "),
         throw: outModes.find((mode) => mode.throw != null)?.throw ?? null,
         alternatives: outModes.length > 1, // modes are OR-alternatives, GM picks
+        cells,
         modes: outModes,
       };
     }
@@ -2559,23 +2470,18 @@ export async function executeEntry(doc, bookCookbook, registers, entryId, opts =
     }
   }
 
-  // Defenses = the per-entry prose scan (this seat's own description + shipped
-  // vocabulary) unioned with the creature's type-inherent defenses (authored
-  // once on the type node); nothing about a specific creature's defenses is
-  // baked on the entry. `effectsText` is page text the effects extraction's
+  // `effectsText` is page text the effects extraction's
   // locators read beside the description; it is not the entry's prose, so it
   // leaves the result here, read or not.
   const effectsText = Array.isArray(fields.effectsText) ? fields.effectsText : [];
   delete fields.effectsText;
   // A monster's encounter, lair and notes sections describe its prepared lair
   // and the Judge's use of it, often with other creatures' stat lines, so they
-  // never feed the creature's own defenses, effects, rolls or derived values.
+  // never feed the creature's own effects, rolls or derived values.
   const mechanics = entry.kind === "kind.monster"
     ? (fields.description ?? []).filter((p) => !UNSCANNED_MONSTER_SECTIONS.has(p.section))
     : fields.description;
   if (mechanics?.length) {
-    const scanned = defenseScan(mechanics, registers);
-    if (scanned) fields.defenses = scanned;
     // Structured effects: classified from this seat's prose against the shipped
     // vocabulary, unless authored specs exist for the entry, in which case the
     // extraction replaces the scan outright (as for rolls) and the two never
@@ -2624,7 +2530,7 @@ export async function executeEntry(doc, bookCookbook, registers, entryId, opts =
         m = null; // a malformed shipped pattern never throws at the table
       }
       if (!m) continue;
-      const value = spec.as === "count" ? parseCount(m[1] ?? m[0]) : parseInt(String(m[1] ?? m[0]).replace(/[^\d-]/g, ""), 10);
+      const value = spec.as === "count" ? parseCount(m[1] ?? m[0]) : parseInt((m[1] ?? m[0]).replace(/[^\d-]/g, ""), 10);
       if (value != null && !Number.isNaN(value)) fields[key] = value;
     }
   }

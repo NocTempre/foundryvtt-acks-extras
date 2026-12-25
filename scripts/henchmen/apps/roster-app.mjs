@@ -29,7 +29,7 @@ import {
   wageBill,
 } from "../engine/events.mjs";
 import { PENALTY_KINDS, penaltyDelta, penaltyReason, blankLoyaltyCite } from "../rules/loyalty.mjs";
-import { ROSTER_FILTERS, bucketOf, keepsLoyalty, loyaltyParts, slotOf, filterRows, filterCounts } from "../rules/service.mjs";
+import { ROSTER_FILTERS, bucketOf, isHenchman, loyaltyParts, slotOf, filterRows, filterCounts } from "../rules/service.mjs";
 import { ledgerRows, eventRows, termsFor, clockFor, clockLine, wageLineKey } from "../service-view.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
@@ -60,6 +60,12 @@ const ROW_EVENTS = 8;
 
 /** The window listing an employer's merged hireling roster. */
 export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+  /** The drop zones' one handler, bound again to the nodes of each render. */
+  #dragDrop = new foundry.applications.ux.DragDrop.implementation({
+    dropSelector: "[data-roster-drop]",
+    callbacks: { drop: this.#onDrop.bind(this) },
+  });
+
   constructor({ employer, ...options } = {}) {
     super(options);
     this.employer = employer;
@@ -80,8 +86,8 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
 
   static DEFAULT_OPTIONS = {
     id: "acks-henchmen-roster-{id}",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", FRAME_CLASS, "roster-app", "acks-extras-roster-app"],
-    position: { width: 760, height: "auto" },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", FRAME_CLASS, "roster-app", "acks-extras-roster-app", "acks-extras-win--board"],
+    position: { height: "auto" },
     window: { resizable: true },
     actions: {
       filter: RosterApp.#onFilter,
@@ -175,10 +181,7 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
     if (partId !== "body" || !this.#editable) return;
-    new foundry.applications.ux.DragDrop.implementation({
-      dropSelector: "[data-roster-drop]",
-      callbacks: { drop: this.#onDrop.bind(this) },
-    }).bind(element);
+    this.#dragDrop.bind(element);
   }
 
   /** Whether this seat may act on the roster: the Judge, or the employer's owner. */
@@ -282,7 +285,7 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     const retainer = adapter.getRetainer(actor);
     const category = retainer.category || "henchman";
-    const henchman = keepsLoyalty(category);
+    const henchman = isHenchman(category);
     const isMonster = actor.type === ACTOR_TYPE.monster;
     const pending = Boolean(record.special?.pendingCalamity);
     const open = this.#ui.open.has(actor.id);
@@ -305,16 +308,14 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
     if (terms.signingOwed > 0) tags.push({ label: loc("owedTag"), owed: true, title: loc("owedTitle", { gp: terms.signingOwed }) });
 
     // A blank score shows nothing and points at the page that prints it.
-    const loyalty = henchman
-      ? {
-          value: parts.total === null ? "" : signed(parts.total),
-          title:
-            (parts.total === null
-              ? blankLoyaltyCite()
-              : loc("loyaltyBreakdown", { start: parts.start, permanents: parts.permanents, cha: parts.cha, effects: parts.powers }))
-            + (pending ? ` · ${loc("pending")}` : ""),
-        }
-      : { value: "—", title: loc("noLoyalty") };
+    const loyalty = {
+      value: parts.total === null ? "" : signed(parts.total),
+      title:
+        (parts.total === null
+          ? blankLoyaltyCite()
+          : loc("loyaltyBreakdown", { start: parts.start, permanents: parts.permanents, cha: parts.cha, effects: parts.powers }))
+        + (pending ? ` · ${loc("pending")}` : ""),
+    };
     const wage = terms.wageUnset
       ? { value: loc("wageUnset"), unset: true, tone: null, due: false, title: loc("wageUnsetHint") }
       : {

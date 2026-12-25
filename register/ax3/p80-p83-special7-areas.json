@@ -12,7 +12,8 @@
     ],
     "meta": {
       "parent": "ax3.poi7"
-    }
+    },
+    "assists": { "excludeBoxes": [{ "page": 80, "x0": 300, "x1": 356, "y0": 273, "y1": 284 }] }
   },
   {"id":"ax3.special7-1","kind":"kind.location","book":"ax3","name":"Special Location 7 1","anchor":{"number":"1.","as":"runin"},"pages":[80],"meta":{"space":"ax3.special7","parent":"ax3.special7"}},
   {"id":"ax3.special7-2","kind":"kind.location","book":"ax3","name":"Special Location 7 2","anchor":{"number":"2.","as":"runin"},"pages":[80],"meta":{"space":"ax3.special7","parent":"ax3.special7"}},

@@ -31,12 +31,12 @@
     {{#if crossing.canSetup}}
     <span class="acks-extras-crossing-head-actions">
       {{#if crossing.canThrowAll}}
-      <button type="button" data-action="crossingThrowAll" aria-label="{{localize 'ACKS-FORMATION.crossing.throwAllHint'}}" data-tooltip="">
+      <button type="button" class="acks-btn--roll" data-action="crossingThrowAll" aria-label="{{localize 'ACKS-FORMATION.crossing.throwAllHint'}}" data-tooltip="{{localize 'ACKS-FORMATION.crossing.throwAllHint'}}. {{localize 'ACKS-LIB.throwDialog.boardTip'}}">
         <i class="fa-solid fa-dice-d20" inert></i> {{localize "ACKS-FORMATION.crossing.throwAll"}}
       </button>
       {{/if}}
       <button type="button" data-action="crossingEnd" aria-label="{{localize 'ACKS-FORMATION.crossing.endHint'}}" data-tooltip="">
-        <i class="fa-solid fa-flag-checkered" inert></i> {{localize "ACKS-FORMATION.crossing.end"}}
+        <i class="fa-solid fa-flag" inert></i> {{localize "ACKS-FORMATION.crossing.end"}}
       </button>
     </span>
     {{/if}}
@@ -183,7 +183,7 @@
       </select>
     </label>
     {{#if crossing.rope.hook.canThrow}}
-    <button type="button" data-action="crossingHook" aria-label="{{localize 'ACKS-FORMATION.crossing.hook.throwHint'}}" data-tooltip="">
+    <button type="button" class="acks-btn--roll" data-action="crossingHook" aria-label="{{localize 'ACKS-FORMATION.crossing.hook.throwHint'}}" data-tooltip="{{localize 'ACKS-FORMATION.crossing.hook.throwHint'}}. {{localize 'ACKS-LIB.throwDialog.boardTip'}}">
       <i class="fa-solid fa-anchor" inert></i> {{crossing.rope.hook.label}}
     </button>
     {{/if}}
@@ -244,8 +244,8 @@
     <li class="acks-extras-crossing-row" data-state="{{this.state}}" data-press-home="{{this.actorId}}" tabindex="-1">
       <span class="acks-extras-crossing-name">{{this.name}}{{#if this.yours}} <span class="acks-extras-crossing-yours">{{localize "ACKS-FORMATION.crossing.swim.yours"}}</span>{{/if}}{{#if this.holdsLabel}} <span class="acks-extras-crossing-badge" data-tooltip-text="{{this.badgeTip}}">{{this.holdsLabel}}</span>{{/if}}</span>
       {{#if this.can}}
-      <button type="button" data-action="crossingThrow" data-actor-id="{{this.actorId}}"
-              aria-label="{{localize 'ACKS-FORMATION.crossing.throwFor' name=this.name}}" data-tooltip="">
+      <button type="button" class="acks-btn--roll" data-action="crossingThrow" data-actor-id="{{this.actorId}}"
+              aria-label="{{localize 'ACKS-FORMATION.crossing.throwFor' name=this.name}}" data-tooltip="{{localize 'ACKS-FORMATION.crossing.throwFor' name=this.name}}. {{localize 'ACKS-LIB.throwDialog.boardTip'}}">
         <i class="fa-solid fa-dice-d20" inert></i> {{#if this.warn}}{{localize "ACKS-FORMATION.crossing.throwAnyway"}}{{else}}{{localize "ACKS-FORMATION.crossing.throw"}}{{/if}}
       </button>
       {{/if}}
@@ -285,7 +285,7 @@
         {{#if this.canHaul}}
         <button type="button" data-action="crossingHaul" data-actor-id="{{this.actorId}}"
                 aria-label="{{localize 'ACKS-FORMATION.crossing.swim.haulFor' name=this.name}}" data-tooltip="">
-          <i class="fa-solid fa-life-ring" inert></i> {{localize "ACKS-FORMATION.crossing.swim.haul"}}
+          <i class="fa-solid fa-hands acks-extras-gi--rope-coil" inert></i> {{localize "ACKS-FORMATION.crossing.swim.haul"}}
         </button>
         {{/if}}
       </span>
@@ -298,8 +298,8 @@
     <li class="acks-extras-crossing-row" data-state="{{this.state}}" data-press-home="{{this.actorId}}" tabindex="-1">
       <span class="acks-extras-crossing-name">{{this.name}}{{#if this.yours}} <span class="acks-extras-crossing-yours">{{localize "ACKS-FORMATION.crossing.swim.yours"}}</span>{{/if}}{{#if this.holdsLabel}} <span class="acks-extras-crossing-badge" data-tooltip-text="{{this.badgeTip}}">{{this.holdsLabel}}</span>{{/if}}</span>
       {{#if this.can}}
-      <button type="button" data-action="crossingThrow" data-actor-id="{{this.actorId}}"
-              aria-label="{{localize 'ACKS-FORMATION.crossing.throwFor' name=this.name}}" data-tooltip="">
+      <button type="button" class="acks-btn--roll" data-action="crossingThrow" data-actor-id="{{this.actorId}}"
+              aria-label="{{localize 'ACKS-FORMATION.crossing.throwFor' name=this.name}}" data-tooltip="{{localize 'ACKS-FORMATION.crossing.throwFor' name=this.name}}. {{localize 'ACKS-LIB.throwDialog.boardTip'}}">
         <i class="fa-solid fa-dice-d20" inert></i> {{#if this.warn}}{{localize "ACKS-FORMATION.crossing.throwAnyway"}}{{else}}{{localize "ACKS-FORMATION.crossing.throw"}}{{/if}}
       </button>
       {{/if}}
@@ -323,7 +323,7 @@
         <span class="acks-nums" data-tooltip-text="{{this.escape.tip}}">{{this.escape.text}}{{#if this.escape.penalty}} · {{this.escape.penalty}}{{/if}}</span>
         {{#with this.escape.wiggle}}
         {{#if this.can}}
-        <button type="button" data-action="crossingEscape" data-step="{{this.step}}" data-actor-id="{{this.actorId}}"
+        <button type="button" class="acks-btn--roll" data-action="crossingEscape" data-step="{{this.step}}" data-actor-id="{{this.actorId}}"
                 aria-label="{{this.aria}}" data-tooltip-text="{{this.tip}}">
           <i class="fa-solid fa-arrow-left" inert></i> {{this.label}}
         </button>
@@ -333,7 +333,7 @@
         {{/with}}
         {{#with this.escape.push}}
         {{#if this.can}}
-        <button type="button" data-action="crossingEscape" data-step="{{this.step}}" data-actor-id="{{this.actorId}}"
+        <button type="button" class="acks-btn--roll" data-action="crossingEscape" data-step="{{this.step}}" data-actor-id="{{this.actorId}}"
                 aria-label="{{this.aria}}" data-tooltip-text="{{this.tip}}">
           <i class="fa-solid fa-arrow-right" inert></i> {{this.label}}
         </button>
@@ -352,14 +352,14 @@
     <li class="acks-extras-crossing-row" data-verdict="{{this.verdict}}" data-state="{{this.state}}" data-press-home="{{this.actorId}}" tabindex="-1">
       <span class="acks-extras-crossing-name">{{this.name}}{{#if this.holdsAcrobatics}} <span class="acks-extras-crossing-badge">{{localize "ACKS-FORMATION.crossing.holdsAcrobatics"}}</span>{{/if}}</span>
       {{#if this.attempt.can}}
-      <button type="button" data-action="crossingAttempt" data-actor-id="{{this.actorId}}"
-              aria-label="{{this.attempt.aria}}" data-tooltip="">
+      <button type="button" class="acks-btn--roll" data-action="crossingAttempt" data-actor-id="{{this.actorId}}"
+              aria-label="{{this.attempt.aria}}" data-tooltip="{{this.attempt.aria}}. {{localize 'ACKS-LIB.throwDialog.boardTip'}}">
         <i class="fa-solid fa-person-running" inert></i> {{this.attempt.label}}
       </button>
       {{/if}}
       {{#if this.climb.can}}
-      <button type="button" data-action="crossingClimbUp" data-actor-id="{{this.actorId}}"
-              aria-label="{{this.climb.aria}}" data-tooltip="">
+      <button type="button" class="acks-btn--roll" data-action="crossingClimbUp" data-actor-id="{{this.actorId}}"
+              aria-label="{{this.climb.aria}}" data-tooltip="{{this.climb.aria}}. {{localize 'ACKS-LIB.throwDialog.boardTip'}}">
         <i class="fa-solid fa-hand" inert></i> {{this.climb.label}}
       </button>
       {{/if}}
@@ -391,7 +391,7 @@
       <span class="acks-extras-crossing-landing" data-landing="{{this.actorId}}">
         <span class="acks-extras-crossing-verdict" data-tooltip-text="{{this.landing.tip}}">{{this.landing.label}}</span>
         {{#if this.landing.canRoll}}
-        <button type="button" data-action="crossingLand" data-actor-id="{{this.actorId}}"
+        <button type="button" class="acks-btn--roll" data-action="crossingLand" data-actor-id="{{this.actorId}}"
                 aria-label="{{this.landing.rollAria}}" data-tooltip="">
           <i class="fa-solid fa-dice-d20" inert></i> {{this.landing.rollLabel}}
         </button>
@@ -420,8 +420,8 @@
     <li class="acks-extras-crossing-row" data-state="{{this.state}}" data-press-home="{{this.actorId}}" tabindex="-1">
       <span class="acks-extras-crossing-name">{{this.name}}{{#each this.tags}} <span class="acks-extras-crossing-badge">{{this.label}}</span>{{/each}}</span>
       {{#if this.can}}
-      <button type="button" data-action="crossingThrow" data-actor-id="{{this.actorId}}"
-              aria-label="{{localize 'ACKS-FORMATION.crossing.throwFor' name=this.name}}" data-tooltip="">
+      <button type="button" class="acks-btn--roll" data-action="crossingThrow" data-actor-id="{{this.actorId}}"
+              aria-label="{{localize 'ACKS-FORMATION.crossing.throwFor' name=this.name}}" data-tooltip="{{localize 'ACKS-FORMATION.crossing.throwFor' name=this.name}}. {{localize 'ACKS-LIB.throwDialog.boardTip'}}">
         <i class="fa-solid fa-dice-d20" inert></i> {{#if this.warn}}{{localize "ACKS-FORMATION.crossing.throwAnyway"}}{{else}}{{localize "ACKS-FORMATION.crossing.throw"}}{{/if}}
       </button>
       {{/if}}
@@ -502,7 +502,7 @@
       <span class="acks-extras-crossing-chip" data-tooltip-text="{{this.balance.tip}}">{{this.balance.dueLabel}}</span>
       {{/if}}
       {{#if this.balance.canSave}}
-      <button type="button" data-action="crossingBalance" data-actor-id="{{this.actorId}}"
+      <button type="button" class="acks-btn--roll" data-action="crossingBalance" data-actor-id="{{this.actorId}}"
               aria-label="{{this.balance.saveAria}}" data-tooltip-text="{{this.balance.tip}}">
         <i class="fa-solid fa-dice-d20" inert></i> {{this.balance.saveLabel}}
       </button>

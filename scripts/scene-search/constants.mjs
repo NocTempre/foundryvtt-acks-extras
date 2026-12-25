@@ -6,6 +6,21 @@
  */
 import { THING_KINDS } from "../lib/place-things-logic.mjs";
 
+/** @typedef {{lots: string[], clue: string|null, reveal: string[]}} SceneYields */
+/** @typedef {{check: string, capability: string|null, anyone: boolean, tools: string[], turns: number|null, yields: SceneYields}} SceneLayer  One authored check. */
+/** @typedef {{done: boolean, by: string[], found: boolean, failed: Record<string, number>, progress: number}} LayerState  What became of a check. */
+/** @typedef {{shown?: boolean, layers?: Record<string, Partial<LayerState>>, revealed?: string[], partsKnown?: boolean, dealt?: string[], parts?: Record<string, import("./harvest-logic.mjs").PartEdit>}} EntryState */
+/** @typedef {{id: string, key: string, source: string, kind: string, ref: string|null, hidden: boolean, hint: string|null, point: {x: number, y: number}|null, params: Record<string, unknown>, layers: Record<string, SceneLayer>, state: EntryState, more?: string[], moreRemains?: boolean}} SceneEntry  Anything there is to look into. */
+/** @typedef {{key: string, thing: string, layer: string, cardId?: string|null}} SceneLot */
+/** @typedef {{thing: string, layer?: string, letters?: string[], truths?: object[], owners?: unknown[]}} Source  What one entry hides, before it is dealt. */
+/** @typedef {{actorId: string|null, key: string, layer: string, code: string|null, clue: string|null, more: string[], card?: string, hand?: boolean}} LogRow */
+/** @typedef {{id: string, ref: string|null, state: EntryState}} SceneBody */
+/** @typedef {{sceneId: string|null, placeUuid: string, recordMessageId: string|null, potUuid: string|null, shown: boolean, bodies: SceneBody[], states: Record<string, EntryState>, lots: SceneLot[], log: LogRow[]}} SceneSession */
+/** @typedef {{session: SceneSession, place: Actor, entries: SceneEntry[]}} SceneWorld */
+/** @typedef {{id: string, name: string, clock?: {turnsTotal?: number}, members?: Array<{actorId: string, roles?: string[]}>}} SceneParty  The party's formation, as a scene reads it. */
+/** @typedef {{actorId: string|null, name: string, key: string, at: string}} Finder  Who found a lot, and where. */
+/** @typedef {{ok: true}|{ok: false, reason: string}} Answer */
+
 /** The prefix of every code and refusal this feature answers in. */
 export const SCENE = "scene:";
 
@@ -46,6 +61,7 @@ export const CODE = Object.freeze({
 
 /** Why a check cannot be assigned. */
 export const REFUSAL = Object.freeze({
+  LOCKED: `${SCENE}locked`,
   HASTY_LOCKED: `${SCENE}hastyLocked`,
   OUT_OF_REACH: `${SCENE}outOfReach`,
   TOOL_MISSING: `${SCENE}toolMissing`,
@@ -53,6 +69,9 @@ export const REFUSAL = Object.freeze({
   SKILL_UNNAMED: `${SCENE}skillUnnamed`,
   NOT_IMPORTED: `${SCENE}notImported`,
   ALREADY_FOUND: `${SCENE}alreadyFound`,
+  PART_RUINED: `${SCENE}partRuined`,
+  PART_UNTRAINED: `${SCENE}partUntrained`,
+  PART_TOOLS: `${SCENE}partTools`,
 });
 
 /**
@@ -73,7 +92,12 @@ export const KIND_DEFAULTS = Object.freeze({
   [THING_KINDS.FLOOR]: { hasty: CHECK.SEARCH, methodical: CHECK.SEARCH },
 });
 
-/** The default authored layer of a kind at one of the two checks: yields nothing, asks nothing. */
+/**
+ * The default authored layer of a kind at one of the two checks: yields nothing, asks nothing.
+ * @param {string} kind
+ * @param {string} name
+ * @returns {SceneLayer}
+ */
 export function defaultLayer(kind, name) {
   const check = KIND_DEFAULTS[kind]?.[name] ?? (name === LAYER.HASTY ? CHECK.INSPECT : CHECK.SEARCH);
   return { check, capability: null, anyone: false, tools: [], turns: null, yields: { lots: [], clue: null, reveal: [] } };
@@ -84,6 +108,9 @@ export const SESSION_FLAG = "sceneSearch";
 
 /** The two turn-plan activities a check is assigned through; the key says which layer it rolls. */
 export const ACTIVITY = Object.freeze({ HASTY: "sceneHasty", METHODICAL: "sceneMethodical" });
+
+/** The turn-plan activity a body's part is harvested through, and the word that stands where a check's layer does. */
+export const HARVEST = Object.freeze({ ACTIVITY: "sceneHarvest", LAYER: "harvest" });
 
 /** The layer each activity key resolves. */
 export const LAYER_OF_ACTIVITY = Object.freeze({ [ACTIVITY.HASTY]: LAYER.HASTY, [ACTIVITY.METHODICAL]: LAYER.METHODICAL });
@@ -109,4 +136,5 @@ export const WAYS_REFUSAL = Object.freeze({
   NO_PARTY_HERE: `${SCENE}noPartyHere`,
   NO_PLACE_HERE: `${SCENE}noPlaceHere`,
   CARD_SPENT: `${SCENE}cardSpent`,
+  NOT_CHOSEN: `${SCENE}notChosen`,
 });

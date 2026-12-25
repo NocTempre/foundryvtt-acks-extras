@@ -6,22 +6,12 @@
  * Every figure here is invented. Run: node tools/test-quick-effects.mjs
  */
 import assert from "node:assert/strict";
+import { passed as pass, testAsync as check } from "./suite.mjs";
 
 globalThis.acksExtras = {};
 globalThis.game = { i18n: { localize: (k) => k, format: (k, d = {}) => `${k}|${JSON.stringify(d)}` } };
 
 const { quickEffectPlan, quickEffectStatus, startQuickEffect, refreshQuickEffect, QUICK_FLAG, QUICK_EFFECT_ACTIONS } = await import("../scripts/abilities/quick-effects.mjs");
-
-let pass = 0;
-const check = async (label, fn) => {
-  try {
-    await fn();
-    pass++;
-  } catch (error) {
-    console.error(`FAIL ${label}`);
-    throw error;
-  }
-};
 
 /** An ability copy on a character, whose embedded effects are an array the mock writes into. */
 function setup(effects, { level = 1, type = "character", name = "Steady" } = {}) {
@@ -88,7 +78,7 @@ await check("a one-save row writes that save's target, lowered", async () => {
 });
 await check("rows with no field, another reader, no value or no owner offer nothing", async () => {
   assert.equal(quickEffectPlan(setup([{ type: "modifier", target: "reaction", value: flat(1) }]).item, 0), null);
-  assert.equal(quickEffectPlan(setup([{ type: "modifier", target: "speed", value: flat(1) }]).item, 0), null);
+  assert.equal(quickEffectPlan(setup([{ type: "modifier", target: "hp", value: flat(1) }]).item, 0), null);
   assert.equal(quickEffectPlan(setup([{ type: "modifier", target: "ac", value: { kind: "progression", table: "x" } }]).item, 0), null);
   assert.equal(quickEffectPlan(setup([{ type: "throw", value: flat(1) }]).item, 0), null);
   const loose = setup([{ type: "modifier", target: "ac", value: flat(1) }]).item;

@@ -9,7 +9,7 @@
  * is ours; green is ORDER, a red test before it having restarted the worker.
  * `E2E_WORLD_CMD` is the world-switch command
  * template (`{host}`, `{mode}` clean|test, `{extras}` on|off, `{ref}`), held by
- * the machine's TEST_ENVIRONMENT.md, "The clean world"; `CORE_REPO` names core's checkout.
+ * the machine's TEST_ENVIRONMENT.md, "The clean world"; core's checkout is `core` in `tools/local-paths.mjs`.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -17,6 +17,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { localPath } from "../local-paths.mjs";
 import { blocked, hostDir, ROOT } from "./env.mjs";
 
 /** The core ref whose specs run by default: the release the nodes serve. */
@@ -30,8 +31,8 @@ const BY_DESIGN = { "core/status-effects > the token HUD offers the ACKS Conditi
 /** Where the exports are unpacked, inside this tree so `@playwright/test` resolves to this tree's copy. Ignored by git. */
 const EXPORTS = path.join(ROOT, "aia-tmp", "core-e2e");
 
-/** Core's checkout: `CORE_REPO`, else the family's usual place. Read through git objects only. */
-const coreRepo = () => process.env.CORE_REPO || "C:/Proj/foundryvtt-acks-core";
+/** Core's checkout, read through git objects only. */
+const coreRepo = () => localPath("core");
 const git = (...args) => execFileSync("git", ["-C", coreRepo(), ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
 /** The commit a core ref names. Throws where the checkout does not hold it. */

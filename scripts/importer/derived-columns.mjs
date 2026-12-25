@@ -10,7 +10,6 @@
  */
 import { isRecord } from "../lib/sheet-rows.mjs";
 import { PATTERN_TYPES, TAKE_TYPES, cellPatternOf } from "./cell-types.mjs";
-import { Uncoded } from "./derived-uncoded.mjs";
 import { keyOf, rowOf, rowsOf, textOf } from "./derived-spec.mjs";
 
 /** @typedef {import("./cell-types.mjs").ValueType} ValueType */
@@ -66,7 +65,7 @@ function unite(key, a, b) {
   throw new Error(`derived catalog: column "${key}" is read as ${a} and as ${b}`);
 }
 
-/** The columns of one table, with the nesting and the stated values its rows need to come back as the table's JSON. */
+/** The columns of one table, with the nesting its rows need to come back as the table's JSON. */
 export class Collected {
   /** @type {Map<string, Kind>} */
   columns = new Map();
@@ -76,9 +75,6 @@ export class Collected {
 
   /** @type {Record<string, Record<string, string[]>>} flat column → the path inside the record it came from, by record key */
   nest = {};
-
-  /** @type {Record<string, Row>} the values a row spec states that no column holds, by row key */
-  statics = {};
 
   /**
    * Adds the columns a value of `type` fills at `path`: a record's fields join with `_`.
@@ -103,26 +99,6 @@ export class Collected {
   }
 
   /**
-   * Records a value a row spec states, which no column holds.
-   * @param {string} rowKey
-   * @param {string} field
-   * @param {unknown} value
-   */
-  state(rowKey, field, value) {
-    this.statics[rowKey] = { ...this.statics[rowKey], [field]: value };
-  }
-
-  /**
-   * Takes in the columns another extraction of the same table collected.
-   * @param {Collected} other
-   */
-  join(other) {
-    for (const [key, type] of other.columns) this.columns.set(key, unite(key, this.columns.get(key), type));
-    this.nest = { ...this.nest, ...other.nest };
-    this.pairs.push(...other.pairs);
-  }
-
-  /**
    * The item columns of each list column, as the catalog names them.
    * @returns {{items?: Record<string, ColumnSpec[]>}} nothing where no column is a list
    */
@@ -135,15 +111,16 @@ export class Collected {
 }
 
 /**
- * The type a literal a row spec sets is, or undefined where it is structure no column holds.
+ * The type a literal a row spec sets is; throws where it is structure no column holds.
  * @param {unknown} value
- * @returns {Scalar | undefined}
+ * @param {string} where
+ * @returns {Scalar}
  */
-function literalType(value) {
+function literalType(value, where) {
   if (typeof value === "boolean") return "boolean";
   if (typeof value === "string") return "string";
   if (typeof value === "number") return Number.isInteger(value) ? "integer" : "number";
-  return undefined;
+  throw new Error(`derived catalog: ${where} sets structure no column holds`);
 }
 
 /**
@@ -153,7 +130,7 @@ function literalType(value) {
  * @param {string} where
  * @returns {ValueType}
  */
-export function declared(map, name, where) {
+function declared(map, name, where) {
   const type = map[name];
   if (type === undefined) throw new Error(`derived catalog: ${where} reads "${name}", which declares no type`);
   return type;
@@ -204,14 +181,16 @@ function specColumns(into, spec, extraction, where) {
     const key = keyOf(column, where);
     if (column["row"]) into.add([key], type);
     else if (cellsKey) into.add([cellsKey, key], type);
+    const figure = textOf(column, "figure", where);
+    if (figure) into.add([figure], "number");
+    const times = textOf(column, "times", where);
+    if (times) into.add([times], "boolean");
   }
   const label = textOf(spec, "labelPattern", where);
   if (label) for (const [field, type] of Object.entries(labelFields(label, where))) into.add([field], type);
-  for (const [key, value] of Object.entries(rowOf(spec, "set") ?? {})) {
-    const type = literalType(value);
-    if (type) into.add([key], type);
-    else into.state(keyOf(spec, where), key, value);
-  }
+  const numbers = textOf(spec, "numbersKey", where);
+  if (numbers) into.add([numbers], "string");
+  for (const [key, value] of Object.entries(rowOf(spec, "set") ?? {})) into.add([key], literalType(value, where));
 }
 
 /**
@@ -221,11 +200,9 @@ function specColumns(into, spec, extraction, where) {
  * @param {string} where
  */
 export function gridColumns(into, extraction, where) {
-  if (extraction["cellKeys"] && !extraction["cellColumns"]) throw new Uncoded("stated", where);
   for (const spec of rowsOf(extraction, "rows")) specColumns(into, spec, extraction, where);
   const mark = textOf(extraction, "markKey", where);
   if (mark) into.add([mark], "boolean");
-  if (extraction["keyByLabel"]) into.add(["label"], "string");
 }
 
 /**

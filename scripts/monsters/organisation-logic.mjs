@@ -54,6 +54,12 @@ export function protoKey(spec) {
   return JSON.stringify(o);
 }
 
+/** The prototype of a library creature: its own document, or the variant its template makes. */
+const entryProto = ({ uuid = "", variant = "" }) => (variant ? { kind: "cell", template: uuid, variant } : { kind: "entry", uuid });
+
+/** The prototype an outside reference resolved to, or null. */
+const outsideProto = (found) => (found.status === REFERENCE.resolved ? entryProto(found.entry) : null);
+
 /**
  * The troop or trait a die picks for a variant: a die over the bands the table
  * holds for that variant (the die the bands imply), the row whose band holds the
@@ -166,7 +172,7 @@ export function splitShares({ org = {}, rules = {} } = {}) {
  * @param {string} [args.leaderSource] `table` for the leader table's grade; blank for the variant's own leaders
  * @param {"page"|"table"} [args.villageSource]
  * @param {object} [args.org] `importedOrganisation()`
- * @param {{name: string, uuid: string}[]} [args.library] the library's index, for outside references
+ * @param {{name: string, uuid: string, label?: string, variant?: string}[]} [args.library] the creatures the library holds, a template's variants among them, for outside references
  * @param {object} [args.choices] the Judge's choices where the page is silent (the evaluator's, and `traitBeast`: a creature word)
  * @param {{trait?: string, shareKind?: string, troop?: string}} [args.inherit] what an ancestor's roll already fixed for the unit: a trait key (blank for none), the share the unit took, and the troop its special unit rolled
  * @param {(role: string) => number|null} [args.hdOf] a leader's Hit Dice, for a chance per Hit Die
@@ -204,7 +210,7 @@ export function planOrganisationRoll({
     if (!resolved.has(k)) {
       const r = resolveOutside(word, library);
       resolved.set(k, r);
-      if (r.status !== REFERENCE.resolved) findings.push({ what: "reference", status: r.status, word, why, candidates: r.candidates.map((c) => c.uuid ?? c.name) });
+      if (r.status !== REFERENCE.resolved) findings.push({ what: "reference", status: r.status, word, why, candidates: r.candidates.map((c) => (c.variant ? c.name : c.uuid ?? c.name)) });
     }
     return resolved.get(k);
   };
@@ -247,7 +253,7 @@ export function planOrganisationRoll({
     const cell = troopKey ? readMountCell(troopRuleOf(troopKey), variant) : null;
     if (!cell) return null;
     const r = outside(cell.word, "mount");
-    const proto = r.status === REFERENCE.resolved ? { kind: "entry", uuid: r.entry.uuid ?? "" } : { kind: "label", label: cell.word };
+    const proto = outsideProto(r) ?? { kind: "label", label: cell.word };
     return { rides: cell.rides, proto: protoOf(proto) };
   };
 
@@ -259,12 +265,12 @@ export function planOrganisationRoll({
     const src = p.source ?? {};
     let proto;
     if (p.role === "body") proto = protoOf(cellProto("", troop, { role: "", partKey: p.part }));
-    else if (src.uuid) proto = protoOf({ kind: "entry", uuid: src.uuid });
+    else if (src.uuid) proto = protoOf(entryProto({ uuid: src.uuid, variant: src.templateCell }));
     // A cell the template lacks would mint under whatever the Role axis falls back to, so the part stands as its label instead.
     else if (src.templateCell && hasCell(src.templateCell)) proto = protoOf(cellProto(src.templateCell, troop, { partKey: p.part }));
     else if (src.name && p.role !== "captive") {
       const r = outside(src.name, p.part);
-      proto = protoOf(r.status === REFERENCE.resolved ? { kind: "entry", uuid: r.entry.uuid ?? "" } : { kind: "label", label: src.name });
+      proto = protoOf(outsideProto(r) ?? { kind: "label", label: src.name });
     } else proto = protoOf({ kind: "label", label: src.name || p.label || p.part });
     const spec = prototypes[proto];
     // A mount or beast part names its creature by a link; with none it is the labelled stack, listed once however many units it applies to.
@@ -291,12 +297,13 @@ export function planOrganisationRoll({
       const cell = l.source?.templateCell ?? "";
       const leaderTroop = troop || troopAbove(en);
       for (let i = 0; i < Math.max(0, l.count); i++) {
-        const bonus = l.moraleWhileAlive;
+        const { part, cite, moraleWhileAlive: bonus, fixedHp } = /** @type {{part: string, cite: string, moraleWhileAlive: number | null, fixedHp: number | null}} */ (l);
         const inRange = Number.isInteger(bonus) && clampOfficerMoraleBonus(bonus) === bonus;
-        if (bonus != null && !inRange) findings.push({ what: "morale", part: l.part, figure: bonus });
+        if (bonus != null && !inRange) findings.push({ what: "morale", part, figure: bonus });
         node.officers.push({
-          proto: protoOf(cellProto(cell, leaderTroop, { grade: leaderSource === "table" ? "table" : "", partKey: l.part })),
-          part: l.part, cite: l.cite, role: roleOfCell(cell), troop: leaderTroop, moraleBonus: inRange ? bonus : null,
+          proto: protoOf(cellProto(cell, leaderTroop, { grade: leaderSource === "table" ? "table" : "", partKey: part })),
+          part, cite, role: roleOfCell(cell), troop: leaderTroop, moraleBonus: inRange ? bonus : null,
+          ...(fixedHp ? { fixedHp } : {}),
         });
       }
     }
@@ -337,7 +344,7 @@ export function planOrganisationRoll({
       const r = outside(word, "traitBeast");
       const total = rollFormula(traitRow.figures.beastDice, rng);
       const count = total ?? 0;
-      const proto = protoOf(r.status === REFERENCE.resolved ? { kind: "entry", uuid: r.entry.uuid ?? "" } : { kind: "label", label: word });
+      const proto = protoOf(outsideProto(r) ?? { kind: "label", label: word });
       const camp = village ? null : nodes.find((n) => n.camp) ?? null;
       const stack = { proto, label: word, count, role: "guard", gen: { part: `trait-${trait}`, cite: traitRow.cite ?? "", ...(total !== null ? { formula: String(traitRow.figures.beastDice) } : {}) } };
       if (camp) camp.stacks.push(stack);

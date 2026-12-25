@@ -56,12 +56,22 @@
             </span>
             {{#if deal.picking}}
               <div class="acks-extras-treasure__picker" id="{{@root.partId}}-picker">
+                {{#with deal.match}}
+                  <label data-cited="{{cite}}" class="acks-extras-treasure__match" data-tooltip-text="{{cite}}">{{localize "ACKS-TREASURE.match.xp"}}<input class="acks-input" type="number" min="0" step="1" data-deal-match="xp" value="{{xp}}"></label>
+                  <label data-cited="{{cite}}" class="acks-extras-treasure__match" data-tooltip-text="{{cite}}">{{localize "ACKS-TREASURE.match.ratio"}}<input class="acks-input" type="number" min="0" step="any" data-deal-match="ratio" value="{{ratio}}"></label>
+                  {{#if types.length}}
+                    <span data-cited="{{cite}}" class="acks-extras-treasure__hint" data-tooltip-text="{{cite}}">{{aimText}}</span>
+                    {{#each types}}
+                      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="dealPick" data-letter="{{letter}}">{{label}}</button>
+                    {{/each}}
+                  {{/if}}
+                {{/with}}
                 <div class="acks-extras-treasure__picker-grid" role="group" aria-label="{{localize 'ACKS-TREASURE.deal.pickGroup'}}">
                   {{#each deal.types}}
                     <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary{{#if listed}} is-listed{{/if}}" data-action="dealPick" data-letter="{{letter}}" aria-label="{{label}}" data-tooltip-text="{{tip}}">{{letter}}</button>
                   {{/each}}
                 </div>
-                <button type="button" class="acks-btn acks-btn--sm" data-action="dealPicker">{{localize "ACKS-TREASURE.deal.pickDone"}}</button>
+                <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="dealPicker">{{localize "ACKS-TREASURE.deal.pickDone"}}</button>
               </div>
             {{/if}}
           </div>
@@ -77,13 +87,13 @@
           <span class="acks-extras-treasure__hint">{{modeHint}}</span>
         </div>
         {{#if deal}}
-          <button type="button" class="acks-btn acks-btn--roll" data-action="dealRun" data-tooltip-text="{{deal.dealTip}}"{{#if noJudge}} disabled aria-describedby="{{@root.partId}}-nogm"{{/if}}>{{deal.runText}}</button>
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="dealRun" data-board="{{deal.board}}" data-tooltip-text="{{deal.dealTip}}"{{#if noJudge}} disabled aria-describedby="{{@root.partId}}-nogm"{{/if}}>{{deal.runText}}</button>
           {{#if deal.warning}}
             <div class="acks-callout acks-callout--warning acks-extras-treasure__warning" role="alert" data-deal-warning data-tooltip-text="{{deal.warning.tip}}">
               <span><span class="acks-callout-label">{{localize "ACKS-TREASURE.deal.warn.label"}}</span>{{deal.warning.body}}</span>
               <div class="acks-btn-group">
                 <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="dealCancel">{{localize "COMMON.Cancel"}}</button>
-                <button type="button" class="acks-btn acks-btn--sm" data-action="dealConfirm">{{localize "ACKS-TREASURE.deal.warn.confirm"}}</button>
+                <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="dealConfirm">{{localize "ACKS-TREASURE.deal.warn.confirm"}}</button>
               </div>
             </div>
           {{/if}}
@@ -97,7 +107,7 @@
             <span><span class="acks-callout-label">{{localize "ACKS-TREASURE.deal.warn.label"}}</span>{{offer.warning.body}}</span>
             <div class="acks-btn-group">
               <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="offerCancel">{{localize "COMMON.Cancel"}}</button>
-              <button type="button" class="acks-btn acks-btn--sm" data-action="offerConfirm">{{localize "ACKS-TREASURE.judge.openAnyway"}}</button>
+              <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="offerConfirm">{{localize "ACKS-TREASURE.judge.openAnyway"}}</button>
             </div>
           </div>
         {{/if}}
@@ -142,13 +152,14 @@
                 <span class="acks-extras-treasure-card__note">{{worthText}}</span>
                 <span class="acks-extras-treasure-card__note">{{weightText}}</span>
                 <span class="acks-extras-treasure-card__note">{{stateText}}</span>
+                {{#if foundText}}<span class="acks-extras-treasure-card__note">{{foundText}}</span>{{/if}}
               </div>
               <div class="acks-extras-treasure-card__foot">
                 {{#if claimed}}
                   <span class="acks-extras-treasure-card__by">{{localize "ACKS-TREASURE.card.to" name=claimedByName}}</span>
                 {{else}}
                   {{#if canFlip}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="flip" data-card-id="{{id}}" aria-label="{{backLabel}}">{{localize "ACKS-TREASURE.card.turn"}}</button>{{/if}}
-                  {{#if canTake}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="take" data-card-id="{{id}}">{{localize "ACKS-TREASURE.card.take"}}</button>{{/if}}
+                  {{#if canTake}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="take" data-card-id="{{id}}"{{#if takeTip}} data-tooltip-text="{{takeTip}}"{{/if}}>{{takeText}}</button>{{/if}}
                   {{#if ../staging}}<button type="button" class="acks-btn acks-btn--sm acks-btn--quiet" data-action="removeCard" data-card-id="{{id}}" aria-label="{{removeLabel}}">{{localize "ACKS-TREASURE.card.remove"}}</button>{{/if}}
                 {{/if}}
               </div>
@@ -188,13 +199,14 @@
                     <span class="acks-extras-treasure-card__name">{{name}}</span>
                     <span class="acks-extras-treasure-card__note">{{worthText}}</span>
                     <span class="acks-extras-treasure-card__note">{{weightText}}</span>
+                    {{#if foundText}}<span class="acks-extras-treasure-card__note">{{foundText}}</span>{{/if}}
                     {{#if aura}}<span class="acks-tag acks-tag--ghost">{{localize "ACKS-TREASURE.card.aura"}}</span>{{/if}}
                   </div>
                   <div class="acks-extras-treasure-card__foot">
                     {{#if claimed}}
                       <span class="acks-extras-treasure-card__by">{{localize "ACKS-TREASURE.card.to" name=claimedByName}}</span>
                     {{else if canTake}}
-                      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="take" data-card-id="{{id}}">{{localize "ACKS-TREASURE.card.take"}}</button>
+                      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="take" data-card-id="{{id}}"{{#if takeTip}} data-tooltip-text="{{takeTip}}"{{/if}}>{{takeText}}</button>
                     {{/if}}
                   </div>
                 </div>
@@ -252,12 +264,13 @@
           </div>
         {{/if}}
         {{#if party.members.length}}
-          <span class="acks-extras-caption" id="{{@root.partId}}-party">{{localize "ACKS-TREASURE.party.title"}}</span>
+          <span class="acks-extras-caption" id="{{@root.partId}}-party">{{localize "ACKS-TREASURE.party.whoTakes"}}</span>
           <ul class="acks-extras-treasure__members" aria-labelledby="{{@root.partId}}-party">
             {{#each party.members}}
-              <li class="acks-extras-treasure__member{{#unless drop}} is-closed{{/unless}}"{{#if drop}} data-member-drop="1" data-actor-uuid="{{uuid}}"{{/if}}>
+              <li class="acks-extras-treasure__member acks-extras-pick{{#if picked}} is-on{{/if}}{{#unless drop}} is-closed{{/unless}}"{{#if drop}} data-member-drop="1" data-actor-uuid="{{uuid}}"{{/if}}>
                 <div class="acks-extras-treasure__member-head">
-                  <span class="acks-extras-treasure__member-name">{{name}}</span>
+                  {{#if mayTake}}<button type="button" class="acks-extras-treasure__member-name acks-extras-treasure__member-pick" data-action="pickTaker" data-actor-uuid="{{uuid}}" aria-current="{{#if picked}}true{{else}}false{{/if}}" data-tooltip="ACKS-TREASURE.party.pickTip">{{name}}</button>
+                  {{else}}<span class="acks-extras-treasure__member-name">{{name}}</span>{{/if}}
                   <span class="acks-extras-treasure__member-speed" data-tooltip-text="{{speedTip}}">{{speedText}}</span>
                 </div>
                 <div class="acks-extras-treasure__bar-track" aria-hidden="true"><div class="acks-extras-treasure__bar-fill{{#if over}} is-over{{/if}}" style="--load: {{pct}}%"></div></div>

@@ -368,7 +368,6 @@ async function refresh({ restamp = false } = {}) {
   await ensure(CALENDAR_DOC, [CALENDAR_TABLE]);
   let next = null;
   if (packHoldsTable(CALENDAR_DOC, CALENDAR_TABLE)) {
-    // The registry's layer may also carry a table an older import left in the `importedTables` setting; only the compendium's counts.
     if (!held(CALENDAR_DOC, [CALENDAR_TABLE])) return false; // the load did not bring it: a cache made from that blank would stand for an empty table
     const table = getLayer(CALENDAR_DOC, PRIORITY.WORLD)?.tables?.[CALENDAR_TABLE];
     next = table ? importedCalendarOf(table, { description: citeOf(CALENDAR_DOC, CALENDAR_TABLE) }) : null;

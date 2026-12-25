@@ -10,43 +10,11 @@
  * Run: node tools/test-roster-pace.mjs
  */
 import assert from "node:assert/strict";
-import { Semaphore } from "./semaphore-mock.mjs";
-
-const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
-class FieldStub {}
+import { clone, partyFoundry } from "./foundry-mock.mjs";
+import { passed, testRound } from "./suite.mjs";
 
 globalThis.Hooks = { callAll() {}, on: () => 0, once() {}, off() {} };
-globalThis.foundry = {
-  utils: {
-    Semaphore,
-    randomID: (() => { let n = 0; return () => `rnd${++n}`; })(),
-    deepClone: clone,
-    escapeHTML: (s) => String(s),
-    hasProperty: () => false,
-    getProperty: (o, p) => p.split(".").reduce((a, k) => a?.[k], o),
-    isEmpty: (v) => v == null || (typeof v === "object" && !Object.keys(v).length),
-    mergeObject: (a, b) => Object.assign(a, b),
-  },
-  abstract: { TypeDataModel: class {}, DataModel: class {} },
-  data: {
-    operators: { ForcedDeletion: class {}, ForcedReplacement: class {} },
-    fields: new Proxy({}, { get: () => FieldStub }),
-    regionBehaviors: { RegionBehaviorType: class {} },
-  },
-  applications: {
-    api: {
-      ApplicationV2: class {},
-      HandlebarsApplicationMixin: (Base) => class extends Base {},
-      DialogV2: { wait: async () => null, confirm: async () => false, prompt: async () => null },
-    },
-    sheets: { ActorSheetV2: class {}, ItemSheetV2: class {} },
-    apps: { DocumentSheetConfig: { registerSheet() {} }, FilePicker: { implementation: class {} } },
-    handlebars: { loadTemplates: () => [], renderTemplate: async () => "" },
-    ux: { DragDrop: { implementation: class {} }, TextEditor: { implementation: {} } },
-    instances: new Map(),
-  },
-  documents: { collections: { Items: { registerSheet() {} } } },
-};
+globalThis.foundry = partyFoundry({ utils: { randomID: (() => { let n = 0; return () => `rnd${++n}`; })() } });
 
 /** Core's movement calculation as a stand-in: invented steps, read off the stub the way core reads its actor. */
 const stoneSeen = [];
@@ -75,7 +43,7 @@ globalThis.fromUuidSync = () => null;
 globalThis.canvas = { scene: null, tokens: { controlled: [] } };
 
 const sceneMap = new Map();
-const settings = { formations: {}, travelEncounters: true, advanceWorldTime: true, dawnHour: 6, duskHour: 18, travelLogCap: 120 };
+const settings = { formations: {}, travelEncounters: true, advanceWorldTime: true, dawnHour: 6, duskHour: 18 };
 const actors = new Map();
 globalThis.game = {
   settings: {
@@ -166,15 +134,11 @@ function party(members) {
   return id;
 }
 
-const checks = [];
-const t = async (name, fn) => {
+const t = testRound(() => {
   actors.clear();
   settings.formations = {};
   stoneSeen.length = 0;
-  await fn();
-  checks.push(name);
-  console.log(`ok   ${name}`);
-};
+});
 
 await t("pace is an optional member the roster provides", () => {
   assert.equal(typeof roster.pace, "function");
@@ -515,4 +479,4 @@ await t("a seat that is no GM ejects nothing", async () => {
   assert.equal(scene.created.length, 0);
 });
 
-console.log(`\n${checks.length} checks passed`);
+console.log(`\n${passed} checks passed`);

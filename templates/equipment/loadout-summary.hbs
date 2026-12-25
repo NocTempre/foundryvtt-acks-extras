@@ -1,11 +1,11 @@
 <div class="acks-equipment-loadout">
   <h3>{{localize "ACKS-EQUIPMENT.loadout.title" name=actorName}}</h3>
   <p>
-    {{localize "ACKS-EQUIPMENT.loadout.hands"}}: <strong>{{loadout.handsUsed}}/{{loadout.handBudget}}</strong>
+    {{localize "ACKS-EQUIPMENT.loadout.hands"}}: <strong data-tooltip="ACKS-CHARACTER.tip.hands">{{loadout.handsUsed}}/{{loadout.handBudget}}</strong>
     · {{localize "ACKS-EQUIPMENT.loadout.style"}}: <strong>{{styleLabel}}</strong>
     {{#if loadout.styleProficient}}<span class="ok">({{localize "ACKS-EQUIPMENT.loadout.proficient"}})</span>{{else}}<span class="advisory">({{localize "ACKS-EQUIPMENT.loadout.untrained"}})</span>{{/if}}
   </p>
-  <table>
+  <table class="acks-table acks-table--compact">
     <thead><tr><th>{{localize "ACKS-EQUIPMENT.loadout.colWeapon"}}</th><th>{{localize "ACKS-EQUIPMENT.loadout.colSize"}}</th><th>{{localize "ACKS-EQUIPMENT.loadout.colHands"}}</th><th>{{localize "ACKS-EQUIPMENT.loadout.colWield"}}</th></tr></thead>
     <tbody>
       {{#each weapons}}

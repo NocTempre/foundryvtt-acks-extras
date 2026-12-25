@@ -10,19 +10,13 @@
  * Usage: node tools/test-item-run-hud.mjs
  */
 import assert from "node:assert/strict";
+import { passed, test as t } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key }, users: [], user: { isGM: false } };
 
 const { itemRunHudControls, HUD_FALLBACK_IMG } = await import("../scripts/lib/item-run-hud.mjs");
 const { SPENDING_KINDS } = await import("../scripts/lib/item-run-logic.mjs");
-
-let passed = 0;
-const t = (name, fn) => {
-  fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
 
 const SACK = "icons/default/sack.webp";
 const OWN = "icons/own/picture.webp";

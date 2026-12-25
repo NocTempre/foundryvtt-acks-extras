@@ -49,7 +49,12 @@ const {
 } = await import("../scripts/factions/standing-logic.mjs");
 const { applyHunt, freshSettlement } = await import("../scripts/formation/settlement.mjs");
 const { pushFactionModifiers } = await import("../scripts/factions/influence-listener.mjs");
-const { marketClassShift } = await import("../scripts/factions/standing.mjs");
+const { addHolding, groundHolder, marketClassShift, setGroundHolder, subjectsOfActor, subjectsOfFormation } = await import("../scripts/factions/standing.mjs");
+const { FACTION_TYPE, NOBODY } = await import("../scripts/factions/constants.mjs");
+const { LOCATION_TYPE } = await import("../scripts/location/constants.mjs");
+const { groundBeside, groundsOf, installFactionWalls } = await import("../scripts/battlemap/faction-walls.mjs");
+const { installWallTintPatch } = await import("../scripts/lib/patches/wall-tint.mjs");
+const { registerAutomations } = await import("../scripts/lib/automations.mjs");
 const { getSocialRank } = await import("../scripts/henchmen/facts.mjs");
 const { computeDefaults } = await import("../scripts/influence/actor-data.mjs");
 const { overrideRarity, rollMonthlyPool } = await import("../scripts/henchmen/rules/availability.mjs");
@@ -207,6 +212,30 @@ assert.deepEqual(factionRecord(null).relations, []);
   assert.equal(outside.huntRegion, "");
   assert.equal(outside.huntedBy, "");
   assert.equal(applyHunt(fresh, {}), fresh, "no quarter from no quarter is nothing");
+}
+
+// --- whose rows a speaker answers for --------------------------------------------
+{
+  const lodge = { uuid: "Actor.guild", type: "acks-extras.faction", system: { hasMember: (uuid) => uuid === "Actor.b" } };
+  const march = { actorId: "party", members: [{ actorId: "a" }, { actorId: "b" }] };
+  /** @type {unknown} */
+  const stub = game;
+  const world = /** @type {Record<string, unknown>} */ (stub);
+  const before = { ...world };
+  Object.assign(world, { actors: [lodge], settings: { get: () => ({ f1: march }) } });
+  const deeds = [
+    { subject: { scope: "party", uuid: "Actor.party" }, value: 1 },
+    { subject: { scope: "character", uuid: "Actor.b" }, value: -3 },
+    { subject: { scope: "faction", uuid: "Actor.guild" }, value: -10 },
+  ];
+  /** @param {string} id */
+  const held = (id) => sumStanding(deeds, subjectsOfActor({ id, uuid: `Actor.${id}` }));
+  assert.equal(held("a"), 1, "a speaker takes the party's rows and none of another member's or their guild's");
+  assert.equal(held("b"), -12, "the member takes the party's rows, their own and their guild's");
+  assert.equal(held("party"), 1, "the party's own document answers for no single member");
+  assert.equal(held("c"), 0, "one who marches in no party takes no party's rows");
+  assert.equal(sumStanding(deeds, subjectsOfFormation(march)), -12, "a hunt still looks for the party and every member");
+  Object.assign(world, before);
 }
 
 // --- the reaction listener -------------------------------------------------------
@@ -580,6 +609,169 @@ standingStep = 0;
 
   globalThis.game = priorGame;
   globalThis.fromUuidSync = priorLookup;
+}
+
+// --- whose ground a place is, and the colour of its walls ----------------------
+{
+  /** @type {unknown} */
+  const priorGame = globalThis.game;
+  let switched = true;
+  /** @typedef {{uuid: string, name: string}} Row */
+  /** @typedef {Row & {type: string, getFlag?: (scope: string, key: string) => string | undefined}} Actor */
+  const faction = (/** @type {string} */ id, /** @type {string | null} */ color, /** @type {Row[]} */ holdings, seat = "") => {
+    /** @type {{color: string | null, holdings: Row[], seatUuid: string, controlsRegion: () => boolean, holdsPlace: (uuid: string) => boolean}} */
+    const system = { color, holdings, controlsRegion: () => false, seatUuid: seat, holdsPlace: (uuid) => seat === uuid || system.holdings.some((h) => h.uuid === uuid) };
+    return {
+      documentName: "Actor", uuid: `Actor.${id}`, name: id, type: FACTION_TYPE, system, isOwner: true,
+      update: (/** @type {{"system.holdings": Row[]}} */ change) => Promise.resolve(Object.assign(system, { holdings: change["system.holdings"] })),
+    };
+  };
+  const place = (/** @type {string} */ id, parentUuid = "") => {
+    /** @type {Map<string, string>} */
+    const flags = new Map();
+    return { documentName: "Actor", uuid: `Actor.${id}`, name: id, type: LOCATION_TYPE, isOwner: true, system: { parentUuid }, getFlag: (/** @type {string} */ _m, /** @type {string} */ k) => flags.get(k), setFlag: (/** @type {string} */ _m, /** @type {string} */ k, /** @type {string} */ v) => Promise.resolve(flags.set(k, v)), unsetFlag: (/** @type {string} */ _m, /** @type {string} */ k) => Promise.resolve(flags.delete(k)) };
+  };
+  const area = place("area");
+  const room = place("room", area.uuid);
+  const other = place("other");
+  const seated = place("seated");
+  const mill = faction("mill", "#1f3f73", [{ uuid: area.uuid, name: "area" }]);
+  const quay = faction("quay", null, [{ uuid: other.uuid, name: "other" }], seated.uuid);
+  /** @type {Actor[]} */
+  const world = [area, room, other, seated, mill, quay];
+  const user = { isGM: true };
+  globalThis.game = {
+    user, i18n: { localize: (/** @type {string} */ key) => key }, actors: { contents: world, filter: (/** @type {(actor: Actor) => boolean} */ fn) => world.filter(fn), get: (/** @type {string} */ id) => world.find((a) => a.uuid === `Actor.${id}`), [Symbol.iterator]: () => world[Symbol.iterator]() },
+    settings: { register: () => undefined, get: (/** @type {string} */ _m, /** @type {string} */ key) => (key === "colorFactionWalls" ? switched : undefined) },
+  };
+  globalThis.fromUuidSync = (/** @type {string} */ uuid) => world.find((a) => a.uuid === uuid) ?? null;
+
+  assert.equal(groundHolder(area)?.name, "mill", "a holding is what the socket shows");
+  assert.equal(groundHolder(room), null, "what a room is inside of is not in its own socket");
+  assert.equal(groundHolder(seated)?.name, "quay", "a seat is ground too");
+  assert.equal(groundHolder(null), null);
+
+  // Two rooms of the area, one of the other faction's, and open ground: squares of 100, side by side.
+  const square = (/** @type {string} */ id, /** @type {number} */ x, /** @type {Row} */ at) => ({
+    id, uuid: `Scene.s.Region.${id}`, area: 10_000, behaviors: [], shapes: [], flags: { "acks-extras": { location: at.uuid } }, getFlag: (/** @type {string} */ _m, /** @type {string} */ k) => (k === "location" ? at.uuid : undefined),
+    includedInLevel: (/** @type {string} */ level) => level === "ground",
+    polygonTree: Object.assign([{ isHole: false, points: [x, 0, x + 100, 0, x + 100, 100, x, 100] }], { testPoint: (/** @type {{x: number, y: number}} */ p) => p.x >= x && p.x <= x + 100 && p.y >= 0 && p.y <= 100 }),
+  });
+  const regions = [square("a", 0, room), square("b", 100, area), square("c", 200, other)];
+  const held = groundsOf(regions);
+  const wall = (/** @type {number[]} */ ...c) => ({ c, levels: ["ground"] });
+  /** @type {(w: {c: number[], levels: string[]}) => string | null} */
+  const named = (w) => /** @type {{faction: Row | null} | null} */ (groundBeside(w, held, 100))?.faction?.name ?? null;
+  assert.equal(held.length, 3, "a room answers by the area it is inside of");
+  assert.equal(named(wall(0, 0, 0, 100)), "mill", "a wall with ground on one side");
+  assert.equal(named(wall(100, 0, 100, 100)), "mill", "a wall inside one faction's ground");
+  assert.equal(named(wall(200, 0, 200, 100)), null, "a wall two factions share is neither's");
+  assert.equal(named(wall(200, 0, 300, 0)), "quay", "the other faction's own wall");
+  assert.equal(named(wall(0, 0, 300, 0)), null, "one long wall past both");
+  assert.equal(named(wall(600, 0, 600, 100)), null, "nobody's ground");
+  assert.equal(named(wall(0, 0, 0, 0)), null, "a wall of no length");
+  assert.equal(named({ c: [0, 0, 0, 100], levels: ["cellar"] }), null, "another level's ground is not beside it");
+  assert.equal(named({ c: [0, 0, 0, 100], levels: [] }), "mill", "a wall on every level");
+  assert.equal(groundBeside(wall(200, 0, 300, 0), held, 100)?.color, null, "a faction with no colour gives none");
+
+  /** The colour core's drawing is told, for a wall of the drawn scene. */
+  /** @type {(wall: Wall) => unknown} */
+  let tint = (_wall) => null;
+  const core = "core";
+  class Wall {
+    constructor(/** @type {string} */ category, /** @type {object} */ document) {
+      this.document = { ...document, getWallCategory: () => category };
+    }
+
+    _getWallColor() {
+      return core;
+    }
+  }
+  const scene = { regions, grid: { size: 100 } };
+  let redraws = 0;
+  globalThis.canvas = { ready: true, scene, walls: { setAllRenderFlags: () => (redraws += 1) } };
+  globalThis.foundry.canvas = { placeables: { Wall } };
+  globalThis.foundry.utils.debounce = (/** @type {() => void} */ fn) => fn;
+  globalThis.libWrapper = {
+    register: (/** @type {string} */ _m, /** @type {string} */ _t, /** @type {(this: Wall, wrapped: () => unknown) => unknown} */ fn) => {
+      tint = (w) => fn.call(w, () => w._getWallColor());
+    },
+  };
+  registerAutomations();
+  installWallTintPatch();
+  /** @type {Map<string, (actor: Actor) => void>} */
+  const listeners = new Map();
+  const changed = (/** @type {Actor} */ actor) => listeners.get("updateActor")?.(actor);
+  /** @type {unknown} */
+  const priorHooks = globalThis.Hooks;
+  globalThis.Hooks = { on: (/** @type {string} */ name, /** @type {(actor: Actor) => void} */ fn) => listeners.set(name, fn) };
+  installFactionWalls();
+  const own = (category = "normal", c = [0, 0, 0, 100]) => tint(new Wall(category, { c, levels: ["ground"], parent: scene }));
+  assert.equal(own(), 0x3D_73_CB, "the faction's colour, light enough for a black map");
+  for (const kind of ["door", "secret", "window", "terrain"]) assert.equal(own(kind), core, `a ${kind} keeps core's colour`);
+  mill.system.color = "#ffffff";
+  changed(mill);
+  assert.equal(own(), 0xFF_FF_FF, "a new colour shows with nothing written on the wall");
+  assert.equal(redraws, 1, "and the walls are drawn again");
+  switched = false;
+  assert.equal(own(), core, "switched off");
+  switched = true;
+  user.isGM = false;
+  assert.equal(own(), core, "a player");
+  user.isGM = true;
+
+  await setGroundHolder(area, quay);
+  assert.deepEqual([groundHolder(area)?.name, mill.system.holdings], ["quay", []], "the faction dropped in takes the place from the one that was there");
+  await addHolding(mill, area);
+  assert.equal(groundHolder(area)?.name, "quay", "what the Judge dropped in stays when an import adds the first one's holding again");
+  await setGroundHolder(room, mill);
+  changed(mill);
+  assert.deepEqual([own(), own("normal", [100, 0, 200, 0])], [0xFF_FF_FF, core], "a room's own socket comes before its area's");
+  await setGroundHolder(room, null);
+  changed(mill);
+  assert.deepEqual([groundHolder(room), own()], [null, core], "emptied, it is its area's again, whose faction has no colour");
+  await setGroundHolder(area, mill);
+  await setGroundHolder(room, NOBODY);
+  changed(room);
+  assert.deepEqual([own(), own("normal", [100, 0, 200, 0]), own("normal", [100, 0, 100, 100])], [core, 0xFF_FF_FF, 0xFF_FF_FF], "a room said to be nobody's stands out of its area");
+  await setGroundHolder(room, null);
+  changed(room);
+  assert.equal(own(), 0xFF_FF_FF, "and an emptied one is the area's");
+  await setGroundHolder(seated, mill);
+  assert.deepEqual([groundHolder(seated)?.name, quay.system.seatUuid], ["mill", seated.uuid], "a seat is left where it is, and the holder comes first");
+
+  globalThis.Hooks = priorHooks;
+  globalThis.game = priorGame;
+  delete globalThis.fromUuidSync;
+  delete globalThis.canvas;
+}
+
+// --- the front page -------------------------------------------------------------
+{
+  const { FRONT_ACTIONS, frontView } = await import("../scripts/factions/apps/front-page.mjs");
+  const covert = { text: "The council in the dark", when: "", page: "", hidden: true };
+  const known = { text: "A lamp on every corner", when: "", page: "", hidden: false };
+  const faction = { documentName: "Actor", uuid: "Actor.lamps", type: FACTION_TYPE, name: "Lamps", isOwner: true, system: { aims: [covert, known] }, toObject: () => ({ system: { aims: [...faction.system.aims] } }), update: (/** @type {{ "system.aims": object[] }} */ changes) => Promise.resolve(Object.assign(faction.system, { aims: changes["system.aims"] })) };
+  const members = [{ uuid: "Actor.head", title: "First lamp" }, { uuid: "Actor.clerk", title: "Clerk" }, { uuid: "Actor.crew", title: "" }];
+  const drawn = { leaderUuid: "Actor.head", members, standing: [1, 2, 3, 4, 5, 6].map((time) => ({ subject: { scope: "all" }, value: 1, source: "favour", time })) };
+  const texts = () => frontView(faction, drawn).aims.map((aim) => aim.text);
+  const sit = (/** @type {boolean} */ isGM) => Reflect.set(globalThis.game, "user", { isGM });
+  sit(true);
+  const view = frontView(faction, drawn);
+  assert.deepEqual([view.leading.uuid, view.people.map(({ uuid }) => uuid)], ["Actor.head", ["Actor.clerk"]], "the leader, then whoever has a title");
+  assert.deepEqual(view.between.map(({ time }) => time), [6, 5, 4, 3, 2], "the newest five rows of the ledger");
+  assert.deepEqual(texts(), [covert.text, known.text], "the Judge reads every aim");
+  sit(false);
+  assert.deepEqual(frontView(faction, drawn).aims.map((aim) => [aim.text, aim.index]), [[known.text, 1]], "a player reads the open ones, each by its place in the stored list");
+  const press = (/** @type {"raiseAim" | "removeAim"} */ action, /** @type {number} */ at) => FRONT_ACTIONS[action].call({ actor: faction, isEditable: true }, {}, { closest: () => ({ dataset: { index: String(at) } }) });
+  await press("removeAim", 0);
+  assert.equal(faction.system.aims.length, 2, "a player's press on a hidden aim changes nothing");
+  sit(true);
+  await press("raiseAim", 1);
+  assert.deepEqual(texts(), [known.text, covert.text], "an aim moved up");
+  await press("removeAim", 1);
+  assert.deepEqual(texts(), [known.text], "and one deleted");
+  sit(true);
 }
 
 console.log("test-factions: all checks passed");

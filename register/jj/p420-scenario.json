@@ -156,6 +156,8 @@
   },
   {
     "id": "jj.scenario4-1",
+    "occupantsInText": [{ "ref": "jj.scenario4-npc1", "count": [80, 83] }],
+    "things": [{ "kind": "exit", "name": [171, 186], "hidden": true }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 4 1",
@@ -175,6 +177,7 @@
   },
   {
     "id": "jj.scenario4-2",
+    "things": [{ "kind": "fixture", "name": [219, 224], "holds": [{ "good": [251, 264], "cost": { "gp": [271, 274] } }] }, { "kind": "fixture", "name": [279, 284], "holds": [{ "good": [306, 321], "cost": { "gp": [328, 332] } }, { "good": [342, 364], "cost": { "gp": [381, 385] } }] }, { "kind": "container", "name": [390, 395], "holds": [{ "good": [422, 432], "cost": { "gp": [439, 443] } }, { "good": [455, 478] }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 4 2",
@@ -196,6 +199,7 @@
   },
   {
     "id": "jj.scenario4-3",
+    "things": [{ "kind": "floor", "name": [46, 54], "holds": [{ "good": [88, 107], "cost": { "gp": [124, 127] }, "weight": { "at": [141, 143], "unit": [144, 149] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 4 3",
@@ -233,6 +237,7 @@
   },
   {
     "id": "jj.scenario4-5",
+    "occupantsInText": [{ "ref": "jj.scenario4-npc1", "count": [339, 340] }, { "ref": "jj.scenario4-npc1", "count": [339, 340] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 4 5",
@@ -256,7 +261,7 @@
     "book": "jj",
     "name": "Scenario 4 6",
     "pages": [420],
-    "meta": { "space": "jj.scenario4", "group": "Scenario 4", "roster": ["jj.scenario4-npc2"] },
+    "meta": { "space": "jj.scenario4", "group": "Scenario 4" },
     "ocr": {
       "name": { "op": "heading", "box": { "x0": 462, "x1": 895, "y0": 509, "y1": 538 }, "number": "6" },
       "description": {
@@ -268,8 +273,11 @@
       }
     }
   },
+  { "id": "jj.scenario4-6-ra", "occupantsInText": [{ "ref": "jj.scenario4-npc2", "count": [113, 114] }], "kind": "kind.location", "book": "jj", "name": "Scenario 4 6 A", "pages": [420], "meta": { "space": "jj.scenario4", "parent": "jj.scenario4-6", "group": "Scenario 4", "room": "A", "roster": ["jj.scenario4-npc2"] } },
+  { "id": "jj.scenario4-6-rb", "occupantsInText": [{ "ref": "jj.scenario4-npc2", "count": [113, 114] }], "kind": "kind.location", "book": "jj", "name": "Scenario 4 6 B", "pages": [420], "meta": { "space": "jj.scenario4", "parent": "jj.scenario4-6", "group": "Scenario 4", "room": "B", "roster": ["jj.scenario4-npc2"] } },
   {
     "id": "jj.scenario4-7",
+    "things": [{ "kind": "exit", "name": [110, 121], "hidden": true }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 4 7",
@@ -288,6 +296,7 @@
   },
   {
     "id": "jj.scenario4-8",
+    "things": [{ "kind": "fixture", "name": [93, 100], "holds": [{ "good": [244, 262], "cost": { "gp": [225, 231] } }] }, { "kind": "exit", "name": [343, 354], "hidden": true }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 4 8",
@@ -307,6 +316,7 @@
   },
   {
     "id": "jj.scenario4-9",
+    "things": [{ "kind": "fixture", "name": [791, 810], "holds": [{ "good": [851, 875], "cost": { "gp": [882, 888] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 4 9",
@@ -373,6 +383,31 @@
     "ocr": {
       "name": { "op": "heading", "box": { "x0": 911, "x1": 1346, "y0": 584, "y1": 597 }, "hash": "m911vk", "fixes": { "keepPrefix": { "0": 6 } } },
       "statline": { "op": "value", "pattern": "statline", "box": { "x0": 911, "x1": 1346, "y0": 584, "y1": 751 }, "fixes": { "stripPrefix": { "0": 8 } } }
+    }
+  },
+  {
+    "id": "jj.scenario4-table1",
+    "kind": "kind.rolltable",
+    "book": "jj",
+    "name": "Scenario 4 Table 1",
+    "pages": [420],
+    "meta": {
+      "group": "Scenario 4"
+    },
+    "ocr": {
+      "name": {
+        "op": "heading",
+        "box": { "x0": 895, "x1": 1356, "y0": 269, "y1": 290 },
+        "hash": "fwu2np"
+      },
+      "rows": {
+        "op": "text",
+        "paras": [
+          { "section": "r1", "box": { "x0": 948, "x1": 1356, "y0": 313, "y1": 352 } },
+          { "section": "r2", "box": { "x0": 948, "x1": 1356, "y0": 352, "y1": 390 } },
+          { "section": "r3", "box": { "x0": 948, "x1": 1356, "y0": 390, "y1": 428 } }
+        ]
+      }
     }
   }
 ]

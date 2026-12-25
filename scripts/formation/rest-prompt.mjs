@@ -18,6 +18,7 @@
  * `plan` request with `actorIds`. A Judge's press is made on the active Judge's
  * client, asked by user when the pressing Judge is another one.
  */
+import { atBase } from "./base-logic.mjs";
 import { FORMATION_DOC, MODULE_ID, REST_PROMPT_FLAG, SETTING_REST_REQUIRED, restDueFor, restInterval } from "./constants.mjs";
 import { atRestChanged } from "./at-rest.mjs";
 import { SETTING_FORMATIONS, getFormation, getFormations, getMemberActor, hasEndurance, isDown, realMembers } from "./formation-model.mjs";
@@ -30,7 +31,7 @@ import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../lib/rules/render-memo.mjs";
 import { citeOf, onTablesChanged, peeking } from "../lib/tables.mjs";
 import { executeAsGM, registerHandler, writerElsewhere } from "../lib/sockets.mjs";
-import { atTypeScale, makeLoc } from "../lib/util.mjs";
+import { makeLoc } from "../lib/util.mjs";
 import { TABLES_UNLOADED, formationSets } from "./rules.mjs";
 import { ROW_STATES, judgeStartsTicked, promptWanted, restPromptKey, restRowState, seatKind } from "./rest-prompt-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -75,6 +76,7 @@ function promptRows(formation, user = game.user) {
   const judge = user.isGM;
   const rows = [];
   for (const member of realMembers(formation)) {
+    if (atBase(member)) continue;
     const actor = getMemberActor(member);
     if (!actor) continue;
     if (!judge && !actor.testUserPermission(user, "OWNER")) continue;
@@ -155,10 +157,8 @@ export class RestPromptApp extends RulesMixin(HandlebarsApplicationMixin(Applica
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-rest-prompt-window"],
+    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-rest-prompt-window", "acks-extras-flush", "acks-extras-win--prompt"],
     window: { title: "ACKS-FORMATION.restPrompt.windowTitle", icon: "fa-solid fa-campfire" },
-    // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
-    position: { width: 440 },
     actions: {
       ...formationSets.party.actions({ rest: RestPromptApp.#onRest, restTurn: RestPromptApp.#onRestTurn }),
       dismiss: RestPromptApp.#onDismiss,
@@ -193,13 +193,6 @@ export class RestPromptApp extends RulesMixin(HandlebarsApplicationMixin(Applica
   /** @override */
   get title() {
     return loc("title", { party: this.formation?.name ?? "" });
-  }
-
-  /** @override */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    return opts;
   }
 
   /** Draw again once a burst of writes has settled. */

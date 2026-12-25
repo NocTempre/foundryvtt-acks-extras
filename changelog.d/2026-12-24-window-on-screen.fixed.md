@@ -1,0 +1,1 @@
+- **A window that grows stays on the screen.** A sheet opened low on the screen grew past its bottom edge when a taller tab was picked, and the buttons there could not be reached without dragging the window up. Every window of this module now moves up as it grows, and scrolls inside once it is as tall as the screen allows. Pick the Equipment tab on a character sheet to see it.

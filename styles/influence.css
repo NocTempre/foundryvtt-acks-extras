@@ -19,7 +19,7 @@
 .acks-influence-dialog .influence-body {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
 
   /* Snap to content by default; scroll only when the window is manually shrunk. */
   max-height: 100%;
@@ -34,7 +34,7 @@
 
 .acks-influence-dialog fieldset {
   border-radius: var(--acks-radius);
-  padding: 0.3rem 0.4rem;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   margin: 0;
 }
 
@@ -43,8 +43,8 @@
   font-variant: var(--acks-caps-variant, small-caps);
   font-weight: bold;
   letter-spacing: var(--acks-tracking-caps);
-  font-size: 0.85em;
-  padding: 0 0.3rem;
+  font-size: var(--acks-fs-label);
+  padding: 0 var(--acks-sp-2);
 }
 
 /* Parties + attitude tracker */
@@ -52,14 +52,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-influence-dialog .influence-party {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.05rem;
+  gap: var(--acks-sp-1);
   flex: 0 0 58px;
 }
 
@@ -75,14 +75,14 @@
 }
 
 .acks-influence-dialog .influence-portrait.no-target {
-  opacity: 0.45;
+  opacity: var(--acks-extras-off-mark);
   filter: grayscale(0.6);
 }
 
 .acks-influence-dialog .influence-party-name {
   font-weight: bold;
   text-align: center;
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
   max-width: 66px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -90,7 +90,7 @@
 }
 
 .acks-influence-dialog .influence-party-role {
-  font-size: 0.7em;
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, bold);
   text-transform: var(--acks-caps);
   letter-spacing: var(--acks-tracking-caps);
@@ -116,49 +116,6 @@
   flex: 1 1 auto;
 }
 
-.acks-influence-dialog .influence-ladder-rungs {
-  display: flex;
-  gap: var(--acks-sp-1);
-}
-
-/* An unselected rung is a shaded chip on the paper, so its ink is stated
-   rather than inherited: the tint follows the theme and the text has to
-   follow it. */
-.acks-influence-dialog .influence-rung {
-  flex: 1 1 0;
-  padding: 0.25rem 0.15rem;
-  border: var(--acks-border-soft);
-  border-radius: var(--acks-radius);
-  background: var(--acks-tint);
-  color: var(--acks-ink);
-  font-size: 0.78em;
-  cursor: pointer;
-  line-height: 1.05;
-}
-
-/* The selected rung is a band: burgundy in the SURFACE role, reversed
-   lettering, and no lift — the books set no shadow behind a filled band. */
-.acks-influence-dialog .influence-rung.active {
-  background: var(--acks-burgundy);
-  border-color: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
-  font-weight: bold;
-  box-shadow: var(--acks-shadow);
-}
-
-/* Hover is drawn OUTSIDE the chip. The band already spends both the fill and
-   the keyline, so a hover that reuses either of them leaves the selected rung
-   with no feedback; an offset outline sits on the paper beyond the border and
-   reads on the tinted chip and the filled band alike. This rule must FOLLOW the
-   selected-rung rule above: the two weigh the same, so source order decides
-   which border-color lands. Outline is painted, not laid out, so the ladder
-   does not reflow on hover. */
-.acks-influence-dialog .influence-rung:hover {
-  border-color: var(--acks-focus-color);
-  outline: var(--acks-rule-hair) solid var(--acks-focus-color);
-  outline-offset: var(--acks-rule-hair);
-}
-
 .acks-influence-dialog .influence-ladder-hint {
   text-align: center;
   margin-top: var(--acks-sp-1);
@@ -171,7 +128,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-influence-dialog .influence-reset {
@@ -180,49 +137,49 @@
 }
 
 .acks-influence-dialog .influence-auto-legend {
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
 
 /* The wand glyph already says "this value was derived, not typed", so the badge
    is a mark in the spot colour rather than a hue of its own. */
 .acks-influence-dialog .influence-auto-badge {
-  margin-left: 0.25rem;
+  margin-left: var(--acks-sp-2);
   color: var(--acks-spot);
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
 }
 
 /* An Active Effect is contributing here: a state icon — but an icon drawn as
    TYPE, so it takes the -ink token like any other mark that has to be read on
    the panel ground. The plain token fills bars and buttons. */
 .acks-influence-dialog .influence-effect-badge {
-  margin-left: 0.25rem;
+  margin-left: var(--acks-sp-2);
   color: var(--acks-success-ink);
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
 }
 
 /* An unverified machine draft. Warning rather than danger: the mechanic is
    probably right and is genuinely offered — it just has not been read against
    the page, so it must not look like a settled ruling. */
 .acks-influence-dialog .influence-unaudited-badge {
-  margin-left: 0.25rem;
+  margin-left: var(--acks-sp-2);
   color: var(--acks-warning-ink);
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
 }
 
 /* A proficiency held with no figure on its item. Soft ink, not a warning: the
    field works, it is only the Judge's to fill. */
 .acks-influence-dialog .influence-unread-badge {
-  margin-left: 0.25rem;
+  margin-left: var(--acks-sp-2);
   color: var(--acks-ink-soft);
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
 }
 
 /* Modifier groups — control on the left, label fills the rest. */
 .acks-influence-dialog .influence-groups {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.1rem 0.6rem;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
 }
 
 .acks-influence-dialog .influence-group {
@@ -232,9 +189,9 @@
 .acks-influence-dialog .influence-mod {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
   margin: 0;
-  font-size: 0.75em;
+  font-size: var(--acks-extras-fs-small);
   line-height: 1.15;
 }
 
@@ -248,7 +205,7 @@
 .acks-influence-dialog .influence-mod-field {
   display: flex;
   align-items: center;
-  gap: 0.15rem;
+  gap: var(--acks-sp-1);
   flex: 0 0 4.5rem;
   width: 4.5rem;
 }
@@ -278,7 +235,7 @@
 .acks-influence-dialog .influence-mod.influence-mod-wide {
   flex-direction: column-reverse;
   align-items: stretch;
-  gap: 0.15rem;
+  gap: var(--acks-sp-1);
 }
 
 .acks-influence-dialog .influence-mod-wide .influence-mod-field {
@@ -302,15 +259,15 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: var(--acks-sp-1);
 }
 
 .acks-influence-dialog .influence-external-mod {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.75em;
+  gap: var(--acks-sp-4);
+  font-size: var(--acks-extras-fs-small);
   line-height: 1.15;
 }
 
@@ -337,9 +294,9 @@
 
 .acks-influence-attitude-sheet .attitude-header {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   align-items: center;
-  margin-bottom: 0.4rem;
+  margin-bottom: var(--acks-sp-3);
 }
 
 .acks-influence-attitude-sheet .attitude-portrait {
@@ -364,7 +321,7 @@
    unbounded blank area on this narrow sheet. Boxed in INK, not the spot colour:
    a field you write in belongs to the sheet register, not the page rule. */
 .acks-influence-attitude-sheet .acks-influence-attitude-notes {
-  padding: 0.25rem;
+  padding: var(--acks-sp-2);
   border: var(--acks-border-ink);
   border-radius: var(--acks-radius);
 }
@@ -387,13 +344,13 @@
 .acks-influence-dialog .influence-footer {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   flex-wrap: nowrap;
 }
 
 .acks-influence-dialog .influence-footer .influence-time-note {
   margin-right: auto;
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
 
@@ -422,8 +379,8 @@
 .acks-influence.chat-card {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.35rem 0.15rem;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-3) var(--acks-sp-1);
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-body);
 }
@@ -436,14 +393,14 @@
 }
 
 .acks-influence.chat-card .influence-chat-parties {
-  font-size: 0.9em;
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
 
 .acks-influence.chat-card .influence-chat-roll {
   display: flex;
   align-items: baseline;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
   flex-wrap: wrap;
 }
 
@@ -454,7 +411,7 @@
 
 .acks-influence.chat-card .influence-chat-formula,
 .acks-influence.chat-card .influence-chat-dice {
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
 
@@ -469,9 +426,9 @@
    a tinted callout and the glyph a spot-colour mark. */
 .acks-influence.chat-card .influence-chat-bewitched {
   display: flex;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
   align-items: baseline;
-  padding: 0.3rem 0.4rem;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   border-radius: var(--acks-radius);
   background: var(--acks-tint);
   border: var(--acks-border-soft);
@@ -483,7 +440,7 @@
 
 .acks-influence.chat-card .influence-chat-bribe {
   display: flex;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
   align-items: baseline;
 }
 
@@ -491,13 +448,13 @@
    mark drawn in it has to clear the floor on both grounds from one value, and
    only the deep step does. */
 .acks-influence.chat-card .influence-chat-bribe i {
-  color: var(--acks-gold-deep);
+  color: var(--acks-extras-given-ink);
 }
 
 .acks-influence.chat-card .influence-chat-notes {
-  margin: 0.25rem 0 0;
-  padding-left: 1rem;
-  font-size: 0.85em;
+  margin: var(--acks-sp-2) 0 0;
+  padding-left: var(--acks-sp-6);
+  font-size: var(--acks-fs-label);
 }
 
 .acks-influence.chat-card .influence-chat-notes li {
@@ -506,18 +463,18 @@
 
 .acks-influence.chat-card .influence-chat-mods summary {
   cursor: pointer;
-  font-size: 0.9em;
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
 
 .acks-influence.chat-card .influence-chat-mods ul {
-  margin: 0.25rem 0 0;
-  padding-left: 0.5rem;
+  margin: var(--acks-sp-2) 0 0;
+  padding-left: var(--acks-sp-4);
   list-style: none;
 }
 
 .acks-influence.chat-card .influence-chat-mods li {
-  font-size: 0.9em;
+  font-size: var(--acks-fs-label);
   line-height: 1.35;
 }
 
@@ -529,12 +486,12 @@
 }
 
 .acks-influence.chat-card .influence-chat-mods-none {
-  font-size: 0.85em;
+  font-size: var(--acks-fs-label);
 }
 
 /* Summary row */
 .acks-influence-dialog .influence-summary .influence-subtotal:disabled {
-  opacity: 0.8;
+  color: var(--acks-ink-faint);
 }
 
 /* External modes (hiring / loyalty pages hosted for consumer features) */
@@ -542,7 +499,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1em;
+  font-size: var(--acks-fs-banner);
 }
 
 .acks-influence-mode-result {
@@ -556,9 +513,9 @@
 }
 
 .acks-influence-mode-result .acks-influence-mod-parts {
-  margin: 0.25rem 0;
-  padding-left: 1rem;
-  font-size: 0.9em;
+  margin: var(--acks-sp-2) 0;
+  padding-left: var(--acks-sp-6);
+  font-size: var(--acks-fs-label);
 }
 
 .acks-influence-mode-result .acks-influence-mod-parts li {
@@ -569,8 +526,8 @@
 /* The outcome line is a callout: tinted panel behind a heavy rule on the
    leading edge, which is how the books flag a boxed aside. */
 .acks-influence-mode-result .acks-influence-outcome {
-  margin-top: 0.25rem;
-  padding: 0.25rem 0.4rem;
+  margin-top: var(--acks-sp-2);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   border-left: var(--acks-rule-heavy) solid var(--acks-rule-color);
   background: var(--acks-tint);
 }
@@ -578,7 +535,7 @@
 /* The words a page prints for a result sit under its name and wrap in the card. */
 .acks-influence-mode-result .acks-influence-result-text,
 .acks-influence.chat-card .influence-chat-result-text {
-  margin: 0.15rem 0 0.25rem;
+  margin: var(--acks-sp-1) 0 var(--acks-sp-2);
   font-size: var(--acks-fs-label);
   line-height: 1.35;
 }
@@ -592,20 +549,147 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-influence-parties-line {
-  margin: 0.1rem 0;
+  margin: var(--acks-sp-1) 0;
   font-size: var(--acks-fs-label);
 }
 
 .acks-influence-card-content {
-  margin-top: 0.3rem;
+  margin-top: var(--acks-sp-2);
 }
 
 .acks-influence-mode-result .acks-influence-mod-cite,
 .acks-influence.chat-card .acks-influence-mod-cite {
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
+}
+
+/* Who thinks what of a character: a row, and the lines under it when it is open. */
+.acks-extras-regard {
+  flex-wrap: wrap;
+}
+
+.acks-extras-regard__face {
+  flex: none;
+  width: calc(34px * var(--acks-extras-k));
+  height: calc(34px * var(--acks-extras-k));
+  min-height: 0;
+  padding: 0;
+  border: var(--acks-rule-hair) solid var(--acks-ink);
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.acks-extras-regard__face:hover {
+  border-color: var(--acks-spot);
+}
+
+.acks-extras-regard__face > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+.acks-extras-regard__scales {
+  display: grid;
+  flex: 0 1 calc(430px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-regard__score {
+  display: grid;
+  grid-template-columns: calc(92px * var(--acks-extras-k)) 1fr;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  font-family: var(--acks-font-ui);
+  font-size: var(--acks-fs-fine);
+}
+
+.acks-extras-regard__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-1);
+}
+
+.acks-extras-regard__tags:empty {
+  display: none;
+}
+
+.acks-extras-regard__power {
+  border-color: var(--acks-extras-given-line);
+  background: var(--acks-extras-given-fill);
+  color: var(--acks-extras-given-ink);
+}
+
+/* What only the Judge knows is dashed, as the Judge's tab is. */
+.acks-extras-regard__hidden {
+  border-style: dashed;
+}
+
+.acks-extras-regard__lesson {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  font-family: var(--acks-font-ui);
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-regard__lesson > .acks-bar {
+  flex: 1;
+  block-size: var(--acks-sp-3);
+}
+
+.acks-extras-regard__lines {
+  display: grid;
+  flex: 1 0 100%;
+  gap: var(--acks-sp-2);
+  padding-inline-start: var(--acks-sp-9);
+}
+
+.acks-extras-regard__lines--flush {
+  padding-inline-start: 0;
+  margin-block-end: var(--acks-sp-3);
+}
+
+.acks-extras-regard__line {
+  display: flex;
+  gap: var(--acks-sp-4);
+  align-items: center;
+  font-family: var(--acks-font-ui);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-regard__repaid {
+  color: var(--acks-ink-soft);
+  text-decoration: line-through;
+}
+
+.acks-extras-regard__why {
+  flex: 1;
+}
+
+.acks-extras-regard__day {
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-regard__foot {
+  display: flex;
+  flex: 1 0 100%;
+  gap: var(--acks-sp-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.acks-extras-regard__bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--acks-spot);
 }

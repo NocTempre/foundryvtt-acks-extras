@@ -9,13 +9,7 @@ import assert from "node:assert/strict";
 import { besideHeads, calloutRuns } from "./compile-cookbook.mjs";
 import { joinRuns, runsIn } from "../../scripts/importer/executor.mjs";
 import { parseStatBlock } from "../../scripts/magic/spell-logic.mjs";
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, test as t } from "../suite.mjs";
 
 const run = (str, x, y, h = 10) => ({ str, x, y, h, w: str.length * 4, alias: "f1" });
 const COLS = [54, 324];

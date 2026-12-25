@@ -1,0 +1,108 @@
+// @ts-check
+/**
+ * A place's games on both seats: a contest a Judge adds by hand stands on the
+ * bill, a player bets on it from their character's purse, the Judge's press
+ * decides it once and pays the bet, and a right click names the winner. The
+ * day's card is rolled from the lists' tables. Every document is the test's own.
+ */
+import * as fixtures from "../fixtures.mjs";
+
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{ id: string, uuid: string, name: string }} Made */
+/** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Made> }} Ledger */
+/** @typedef {{ judge: Page, player: Page, ledger: Ledger }} Seats */
+/** @typedef {{ toBe: (want: unknown) => Promise<void>, toHaveLength: (want: number) => Promise<void> }} Asked */
+/**
+ * @typedef {object} Helpers
+ * @property {(url: string) => void} live
+ * @property {() => string} tagOf
+ * @property {(key: string, data?: Record<string, unknown>) => string} label
+ * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
+ * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
+ * @property {(page: Page, text: string) => Promise<Locator>} card
+ * @property {(page: Page, uuid: string, at: string) => Asked} stored
+ */
+const { expect } = fixtures;
+const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, opens, card, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+
+live(import.meta.url);
+
+const OBSERVER = 2;
+const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
+/** @type {(key: string, data?: Record<string, unknown>) => string} */
+const L = (key, data) => label(`ACKS-LOCATION.games.${key}`, data);
+const bout = (/** @type {object} */ figures) => ({ id: "reedbout00000001", kind: "To a fall", a: { name: "Reed" }, b: { name: "Sedge" }, oddsA: 3, oddsB: 1, value: 60, prize: null, fix: 0, winner: "", ...figures });
+
+/**
+ * A place that holds games, on this seat's screen.
+ * @param {Page} page
+ * @param {Made} place
+ */
+async function games(page, place) {
+  const sheet = await openSheet(page, place.uuid);
+  return opens(sheet.locator('[data-action="openGames"]'));
+}
+
+test("a Judge adds a contest by hand and its odds follow its fighters' figures", NEW, async ({ judge, ledger }) => {
+  const place = await ledger.create("Actor", { name: `Reed green ${tagOf()}`, type: "acks-extras.location", system: { games: { heading: "Wrestling" } } });
+  const win = await games(judge, place);
+  await expect(win.locator("h2")).toHaveText("Wrestling");
+  await expect(win.locator('[data-action="decideBout"]')).toHaveCount(0);
+  const board = await opens(win.locator('[data-action="addBout"]'));
+  await board.locator('input[name="a"]').fill("Reed");
+  await board.locator('input[name="b"]').fill("Sedge");
+  await expect(board.locator("[data-use-odds]")).toBeDisabled();
+  for (const [side, hp] of [["a", "40"], ["b", "20"]]) for (const [key, value] of [["hp", hp], ["ac", "4"], ["hit", "10"], ["damage", "5"], ["init", "0"]]) await board.locator(`input[name="${side}.${key}"]`).fill(String(value));
+  await expect(board.locator("[data-worked]")).toHaveText(L("worked", { a: 4, b: 1 }));
+  await board.locator("[data-use-odds]").click();
+  await board.getByRole("button", { name: L("keep") }).click();
+  await expect(win.getByText(L("odds", { a: 4, b: 1 }), { exact: true })).toBeVisible();
+  await stored(judge, place.uuid, "system.games.card.0.oddsA").toBe(4);
+});
+
+test("a player's bet leaves the purse, and the Judge's word pays it once", NEW, async ({ judge, player, ledger }) => {
+  const tag = tagOf();
+  const place = await ledger.create("Actor", { name: `Reed pit ${tag}`, type: "acks-extras.location", ownership: { default: OBSERVER }, system: { games: { heading: "The pit", card: [bout({})] } } });
+  const hero = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character", ownership: { default: 3 } });
+  const purse = await ledger.create("Item", { name: "Gold Pieces", type: "money", system: { coppervalue: 100, quantity: 100 } }, { parent: hero.uuid });
+  const theirs = await games(player, place);
+  await expect(theirs.locator('[data-action="decideBout"], [data-action="editBout"]')).toHaveCount(0);
+  await theirs.locator('[data-action="betOn"]').click();
+  const board = player.getByRole("dialog").last();
+  await expect(board).toBeVisible();
+  if (await board.locator('input[name="stake"]').count() === 0) {
+    await board.getByRole("combobox").selectOption({ label: hero.name });
+    await board.locator("footer button").first().click();
+  }
+  const stake = player.locator('input[name="stake"]');
+  await stake.fill("30");
+  await expect(player.locator("[data-back]")).toHaveText(L("backLine", { back: "40", stake: "30" }));
+  await player.getByRole("button", { name: L("bet"), exact: true }).last().click();
+  await stored(judge, purse.uuid, "system.quantity").toBe(70);
+  await stored(judge, place.uuid, "system.games.bets").toHaveLength(1);
+
+  const win = await games(judge, place);
+  const ruling = await opens(win.locator('[data-action="decideBout"]'), "right");
+  await ruling.locator('select[name="winner"]').selectOption("a");
+  await ruling.getByRole("button", { name: label("ACKS-LIB.throwDialog.once") }).click();
+  await stored(judge, place.uuid, "system.games.card.0.winner").toBe("a");
+  await stored(judge, purse.uuid, "system.quantity").toBe(110);
+  await expect(await card(player, L("wins", { name: "Reed", other: "Sedge" }))).toBeVisible();
+  await expect(win.locator('[data-action="decideBout"]')).toHaveCount(0);
+  await expect(theirs.getByText(L("wonBy", { name: "Reed" }))).toBeVisible();
+});
+
+test("the day's card is rolled from the list's table", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const table = await ledger.create("RollTable", { name: `Reed bouts ${tag}`, formula: "1d1", replacement: true, results: [{ type: "text", description: "Bulls", range: [1, 1] }] });
+  const list = { id: "reedlist00000001", name: "To the death", share: 1, prize: 20, tableUuid: table.uuid };
+  const row = { id: "reedrow000000001", list: list.id, at: 1, a: [{ count: 2, name: "bulls" }], b: [{ count: 1, name: "Reed" }], oddsA: 1, oddsB: 2, value: 200 };
+  const place = await ledger.create("Actor", { name: `Reed ring ${tag}`, type: "acks-extras.location", system: { games: { heading: "The ring", lists: [list], rows: [row], count: "3" } } });
+  const win = await games(judge, place);
+  await win.locator('[data-action="rollGames"]').click();
+  await stored(judge, place.uuid, "system.games.card").toHaveLength(3);
+  await expect(win.locator("h3").first()).toHaveText("2 bulls");
+  await expect(win.getByText(L("odds", { a: 1, b: 2 }), { exact: true })).toBeVisible();
+});

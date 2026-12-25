@@ -43,10 +43,11 @@ export async function rejoin(page) {
   await page.evaluate(() => { globalThis.__acksSeen = new Set(game.messages.keys()); });
 }
 
-/** One read of a page: census (who leads its seat), timings (the goods turn's), activeGM, transport, visibility, linked (a token's uuid), count or splits (of the row `[uuid, id]`), or stall (hold the page `arg` ms). */
+/** One read of a page: census (who leads its seat), timings (the goods turn's), activeGM, transport, visibility, linked (a token's uuid), count or splits (of the row `[uuid, id]`), written (a line of a book, `arg`, as an import writes it), or stall (hold the page `arg` ms). */
 export const look = (page, what, arg) => page.evaluate(async ([what, arg]) => {
   if (what === "census") return (await import("/modules/acks-extras/scripts/lib/automation-client.mjs")).automationCensus();
   if (what === "timings") return (await import("/modules/acks-extras/scripts/lib/goods-turn.mjs")).TURN_TIMINGS ?? null;
+  if (what === "written") return import("/modules/acks-extras/scripts/importer/prose.mjs").then((/** @type {typeof import("../../scripts/importer/prose.mjs")} */ prose) => prose.bookText([String(arg)], "MM p.1", { id: "test.refs", book: "ax1" }));
   if (what === "activeGM") return game.users.activeGM?.id ?? null;
   if (what === "transport") return [game.socket.io.engine?.transport?.name, game.socket.io.opts?.transports];
   if (what === "visibility") return document.visibilityState;
@@ -105,3 +106,18 @@ export async function person(ledger, name, { gp = null, owners = {} } = {}) {
 }
 /** A tag of the test's own, so a name of an earlier run is never this one's. */
 export const tagOf = () => Math.random().toString(36).slice(2, 8);
+/** @type {(page: import("@playwright/test").Page) => Promise<string>} Hand Foundry's error hook an error naming the server and the world, as a hook that throws is handed and logged nowhere; the module's version. */
+export const probeError = (page) => page.evaluate(() => {
+  const { game: world, Hooks: hooks } = /** @type {{ game: { world: { title: string }, modules: Map<string, { version: string }> }, Hooks: { callAll: (...args: unknown[]) => unknown } }} */ (/** @type {unknown} */ (globalThis));
+  hooks.callAll("error", "smoke", new Error(`smoke probe at ${location.origin}/game in ${world.world.title}`), {});
+  return world.modules.get("acks-extras")?.version ?? "";
+});
+/** @type {(page: import("@playwright/test").Page, press: () => Promise<unknown>) => Promise<void>} `press` opens the site's report page in a tab, answered here so the walk needs no internet and closed again. */
+export async function opensReportPage(page, press) {
+  const context = page.context();
+  await context.route("https://noctempre.github.io/**", (route) => route.fulfill({ contentType: "text/html", body: "" }));
+  const [opened] = await Promise.all([context.waitForEvent("page"), press()]);
+  await expect(opened).toHaveURL("https://noctempre.github.io/foundryvtt-acks-extras/start/report-a-bug/");
+  await opened.close();
+  await page.bringToFront();
+}

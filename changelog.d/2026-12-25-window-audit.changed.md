@@ -1,0 +1,1 @@
+- Every window of the module now takes its type sizes and the space between its parts from one list, so they change together (try Settings tab → Game Settings → Core → Font Size). Long explanations no longer run the full width of a wide window. Words that were faded to show they were quiet or off are now a darker grey you can read.

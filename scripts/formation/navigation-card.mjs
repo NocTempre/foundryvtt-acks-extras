@@ -17,11 +17,14 @@
  * being lost are written where the episode turns aware or ends
  * (`lost-episode.mjs`).
  */
-import { makeLoc, elementOf } from "../lib/util.mjs";
+import { makeLoc, elementOf, escape as esc } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
-import { getFormation } from "./formation-model.mjs";
-import { recordNavigationThrow, rollLandNavigation, travelOf } from "./travel.mjs";
+import { getFormation, getPartyActor } from "./formation-model.mjs";
+import { NAVIGATION_THROW, landNavigationSpec, navigationModifier, recordNavigationThrow, rollLandNavigation, travelOf } from "./travel.mjs";
+import { askThrow } from "../lib/throw-dialog.mjs";
+import { signed } from "../lib/frame-model.mjs";
+import { isParty } from "./party-record.mjs";
 import { beginEpisode } from "./lost-episode.mjs";
 import { confirmDiscovery } from "./lost-dialog.mjs";
 import { addSighting } from "./sightings.mjs";
@@ -63,6 +66,37 @@ export async function beginFromCard(formation, { begin = beginEpisode } = {}) {
   return begin(formation, { day: t.dayCount, anchor: here, trueOffset: here });
 }
 
+/** @typedef {{throws: boolean, target?: number|null, terrain?: string, competence?: {bonus?: number, navigation?: boolean, pathfinding?: boolean}, weather?: number, flight?: number}} NavigationSpec */
+
+/**
+ * What a navigation throw is priced on, a line each: the ground, who knows the way, the sky.
+ * @param {NavigationSpec} spec
+ */
+function navigationLines(spec) {
+  const lines = [loc("nav.terrain", { terrain: spec.terrain })];
+  const c = spec.competence ?? {};
+  if (c.navigation || c.pathfinding) lines.push(loc(c.navigation && c.pathfinding ? "nav.both" : "nav.one"));
+  if (spec.weather) lines.push(loc("nav.weather", { value: spec.weather > 0 ? `+${spec.weather}` : `${spec.weather}` }));
+  if (spec.flight) lines.push(loc("nav.flight", { value: signed(spec.flight) }));
+  return lines;
+}
+
+/**
+ * The Judge's override board for the navigation throw, a saved change kept on the party.
+ * With no throw owed, or no target imported, it asks nothing.
+ * @param {unknown} formation
+ * @param {unknown} [event]
+ * @param {{flight?: number|null}} [options] `flight` the modifier of the throw an evasion ends on
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdit|null>} null when the board was closed or saved
+ */
+export async function askNavigation(formation, event = null, { flight = null } = {}) {
+  if (!isParty(formation)) return {};
+  /** @type {NavigationSpec} */
+  const spec = landNavigationSpec(formation, { flight });
+  if (!spec.throws || spec.target == null) return {};
+  return askThrow({ title: loc("nav.title"), name: formation.name, source: navigationLines(spec).join(" "), modifier: navigationModifier(spec), target: spec.target, holder: getPartyActor(formation), id: NAVIGATION_THROW, event });
+}
+
 /**
  * Roll the day's navigation, record it, act on a failure, and whisper the
  * result.
@@ -70,7 +104,8 @@ export async function beginFromCard(formation, { begin = beginEpisode } = {}) {
  * `by` names who threw (`NAVIGATION_BY`): the day's first step off a road, or
  * the Judge's Throw now. `day` is the key the throw counts for, the record's
  * own today where none is handed in. `begin` is the episode opener a failure
- * calls, `beginEpisode`'s shape. Nothing is rolled, recorded or posted where
+ * calls, `beginEpisode`'s shape. `edit` is what a hand changed before the throw
+ * (`askNavigation`). Nothing is rolled, recorded or posted where
  * no throw is owed — a party on a road or beside a river does not get lost. A
  * throw whose target was never imported is recorded as one that could not be
  * made, and posts no card.
@@ -79,8 +114,8 @@ export async function beginFromCard(formation, { begin = beginEpisode } = {}) {
  *   `entry` is the record's row, null where nothing was thrown; `opened` and
  *   `refused` say what a failure did about the episode
  */
-export async function postNavigationThrow(formation, { by = "step", begin = beginEpisode, day = null } = {}) {
-  const result = await rollLandNavigation(formation);
+export async function postNavigationThrow(formation, { by = "step", begin = beginEpisode, day = null, edit = null } = {}) {
+  const result = await rollLandNavigation(formation, edit);
   if (!result.throws) return { result, entry: null, opened: false, refused: false };
 
   const t = travelOf(formation);
@@ -98,15 +133,9 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
     refused = !began;
   }
 
-  const rows = [];
-  rows.push(`<li>${loc("nav.terrain", { terrain: result.terrain })}</li>`);
-  const c = result.competence ?? {};
-  if (c.navigation || c.pathfinding) {
-    rows.push(`<li>${loc(c.navigation && c.pathfinding ? "nav.both" : "nav.one")}</li>`);
-  }
-  if (result.weather) {
-    rows.push(`<li>${loc("nav.weather", { value: result.weather > 0 ? `+${result.weather}` : `${result.weather}` })}</li>`);
-  }
+  const rows = navigationLines(result).map((line) => `<li>${line}</li>`);
+  if (result.changed) rows.push(`<li>${result.changed}</li>`);
+  rows.push(`<li>${esc(String(result.trace))}</li>`);
   rows.push(`<li>${loc("nav.result", { total: result.total, target: result.target })}</li>`);
   if (result.botched) rows.push(`<li><strong>${loc("nav.botched")}</strong></li>`);
   else if (!result.edgeRead) rows.push(`<li>${loc("nav.noBand", { page: loc("nav.page") })}</li>`);
@@ -156,6 +185,36 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
 }
 
 /**
+ * Roll the navigation throw a party makes where its flight ends (RR p. 285) and
+ * whisper it. It is not the day's throw, so nothing is recorded, and a party
+ * that fails knows it is lost: the card offers the lost episode and its discovery.
+ * @param {unknown} formation
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdit} edit
+ * @param {number} flight the modifier a flight puts on the throw
+ * @returns {Promise<{success: boolean}|null>} null, with a warning, where no target is imported
+ */
+export async function postFlightNavigation(formation, edit, flight) {
+  if (!isParty(formation)) return null;
+  const result = await rollLandNavigation(formation, edit, { flight });
+  if (!result.rolled) {
+    notifyGuidance("warn", loc("nav.noTarget"));
+    return null;
+  }
+  const buttons = result.success ? "" : `<div class="acks-extras-nav-actions">${
+    cardButton("acks-extras-nav-begin", formation.id, "fa-solid fa-compass-drafting", loc("nav.begin"))
+  }${cardButton("acks-extras-nav-realise", formation.id, "fa-solid fa-eye", loc("nav.realise"))}</div>`;
+  const rows = [...navigationLines(result), result.changed, esc(String(result.trace)), loc("nav.result", { total: result.total, target: result.target })];
+  const decided = naturalDecidedLine(result);
+  await postToJudges({
+    speaker: { alias: loc("nav.speaker") },
+    content: `<div class="acks-extras-nav-card"><h3>${loc("nav.title")}</h3><ul>${rows.filter(Boolean).map((row) => `<li>${row}</li>`).join("")}</ul>${
+      decided ? `<p class="hint">${decided}</p>` : ""
+    }<p class="acks-extras-nav-verdict">${loc(result.success ? "nav.flightKept" : "nav.flightLost")}</p>${buttons}</div>`,
+  });
+  return { success: result.success };
+}
+
+/**
  * Bind the navigation card's buttons on render: Begin opens the episode at
  * the belief (`beginFromCard`) while no episode is open, and They realise
  * they are lost asks `confirmDiscovery` while one is astray. GM only, because
@@ -167,11 +226,12 @@ export function installNavigationCardActions() {
     const root = elementOf(html);
     if (!root || !game.user?.isGM) return;
     const onFormation = (run) => (button) => {
+      /** @type {unknown} */
       const formation = getFormation(button.dataset.formationId);
       return formation ? run(formation) : null;
     };
     bindCardButtons(root, {
-      ".acks-extras-nav-begin": onFormation((formation) => beginFromCard(formation)),
+      ".acks-extras-nav-begin, [data-action='acks-extras-nav-begin']": onFormation((formation) => beginFromCard(formation)),
       ".acks-extras-nav-realise": onFormation((formation) => (travelOf(formation).lost.active ? confirmDiscovery(formation) : null)),
     }, { busy: false, spent: Boolean, failed: "navigation card action failed" });
   });

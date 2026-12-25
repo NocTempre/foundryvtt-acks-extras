@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect } from "@playwright/test";
 import { ROOT } from "./env.mjs";
+import { markOwn, ownPages, pageRefs, withoutRefs } from "../../scripts/importer/page-refs.mjs";
 
 let lang;
 /** The module's own words, flat keys and the few nested ones alike. */
@@ -20,11 +21,31 @@ export function label(key, data = {}) {
   return text.replaceAll(/\{(\w+)\}/gu, (whole, name) => data[name] ?? whole);
 }
 
-/** Open the sheet of the document at `uuid` and answer its window. */
+/** @type {(words: unknown) => string[]} */
+const strings = (words) => (typeof words === "string" ? [words] : Object.values(words ?? {}).flatMap(strings));
+
+/** Where the module's own strings name a page, as the page links read them. */
+const OWN_PAGES = ownPages(strings(langFile()));
+
+/** @type {(text: string) => string} A tooltip's text as a drawn window holds it: its pages stand as links under the group instead. */
+export const tipWords = (text) => withoutRefs(markOwn(text, OWN_PAGES));
+
+/** @type {(text: string) => string} The pages a text names, as `data-pages` holds them on the figure whose tooltip named them. */
+export const tipPages = (text) => pageRefs(text).map((ref) => ref.name).join("; ");
+
+/** @type {(win: import("@playwright/test").Locator) => Promise<string[]>} Every tooltip of a window that still names a page, a key of the module's read as its words. */
+export const tipsNamingPages = async (win) => {
+  const tips = await win.locator("[data-tooltip], [data-tooltip-text]").evaluateAll((all) => all.map((el) => el.getAttribute("data-tooltip-text") ?? el.getAttribute("data-tooltip") ?? ""));
+  return tips.map((tip) => (/^ACKS-[\w.-]+$/u.test(tip) ? label(tip) : tip)).filter((tip) => tipPages(tip) !== "");
+};
+
+/** @type {(page: import("@playwright/test").Page, uuid: string) => Promise<import("@playwright/test").Locator>} Open the sheet of the document at `uuid` and answer its window. */
 export async function openSheet(page, uuid) {
   const id = await page.evaluate(async (ref) => {
     const doc = await fromUuid(ref);
     await doc.sheet.render({ force: true });
+    // One open already stays behind the windows opened since.
+    doc.sheet.bringToFront();
     return doc.sheet.id;
   }, uuid);
   const win = page.locator(`[id="${id}"]`);
@@ -32,16 +53,19 @@ export async function openSheet(page, uuid) {
   return win;
 }
 
-const frames = (page) => page.locator(".application:has(> .window-header)");
+export const frames = (page) => page.locator(".application:has(> .window-header)");
 
-/** Press `control` and answer the window it opens: the one frame more on its page. */
-export async function opens(control) {
+/** @type {(control: import("@playwright/test").Locator, button?: "left" | "right") => Promise<import("@playwright/test").Locator>} Press `control`, with the right button where asked, and answer the window it opens: the one frame its page did not hold before. Told by the frame and not by a count, since an answered window leaves its page a moment after the press. */
+export async function opens(control, button = "left") {
   const page = control.page();
-  const before = await frames(page).count();
+  await frames(page).evaluateAll((all) => {
+    for (const el of all) el.dataset.e2eSeen = "";
+  });
   // One window builds a large list and holds the page for about fifteen seconds.
-  await control.click({ timeout: 60_000 });
-  await expect(frames(page)).toHaveCount(before + 1, { timeout: 60_000 });
-  return page.locator(`[id="${await frames(page).last().getAttribute("id")}"]`);
+  await control.click({ button, timeout: 60_000 });
+  const opened = page.locator(".application:has(> .window-header):not([data-e2e-seen])");
+  await expect(opened).toHaveCount(1, { timeout: 60_000 });
+  return page.locator(`[id="${await opened.getAttribute("id")}"]`);
 }
 
 /** Close a window by its header: windows overlap, and an overlapped control cannot be pressed. */
@@ -50,7 +74,7 @@ export async function shut(win) {
   await expect(win).toHaveCount(0);
 }
 
-/** The buttons of the module's settings menus, as Game Settings lists them under the module's tab. */
+/** @type {(page: import("@playwright/test").Page) => Promise<import("@playwright/test").Locator>} The buttons of the module's settings menus, as Game Settings lists them under the module's tab. */
 export async function settingsMenus(page) {
   await (await sidebarTab(page, "settings")).locator('[data-app="configure"]').click();
   await page.locator('nav [data-tab="acks-extras"]').first().click();
@@ -82,9 +106,22 @@ export function sheetTypes() {
   return [["Actor", "character"], ["Actor", "monster"], ["Item", "item"], ["Item", "spell"], ["Item", "ability"], ...own];
 }
 
-/** Press a window's tab. */
+/**
+ * Press a window's tab, its group first where the window groups its tabs down the side, until the window shows it. A sheet draws
+ * its column of groups just after it opens and hides its tabs with it, so one look at the window can fall between the two.
+ * @param {import("@playwright/test").Locator} win
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
 export async function tab(win, id) {
-  await win.locator(`[data-action="tab"][data-tab="${id}"]`).first().click();
+  const at = win.locator(`[data-action="tab"][data-tab="${id}"]`).first();
+  const group = win.locator(`[data-action="openTabGroup"][data-tabs~="${id}"]`);
+  const press = { timeout: 5000 };
+  await expect(async () => {
+    if ((await group.count()) > 0 && (await group.getAttribute("aria-pressed", press)) !== "true") await group.click(press);
+    if (await at.isVisible()) await at.click(press);
+    await expect(at).toHaveClass(/(?:^|\s)active(?:\s|$)/u, { timeout: 500 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /** Press the sidebar's tab `id` and answer that tab's panel. */
@@ -92,6 +129,28 @@ export async function sidebarTab(page, id) {
   await page.locator(`#sidebar-tabs [data-tab="${id}"]`).click();
   return page.locator(`#${id}`);
 }
+
+/** @typedef {{ game: { time: { worldTime: number, advance: (by: number) => Promise<number> } }, acksExtras: { lib: { worldTime: { nextMonthStart: (at: number) => number, secondsPerDay: () => number, clockReading: () => { hour: number, hoursPerDay: number, secondsPerHour: number } | null } } } }} Clock the game clock and the module's reading of the world calendar's months */
+
+/** @type {(page: import("@playwright/test").Page, n: number) => Promise<void>} Move the game clock to the start of the world calendar's next month, `n` times over. */
+export const advanceMonths = (page, n) => page.evaluate(async (months) => {
+  const { game, acksExtras } = /** @type {Clock} */ (/** @type {unknown} */ (globalThis));
+  for (let i = 0; i < months; i++) await game.time.advance(acksExtras.lib.worldTime.nextMonthStart(game.time.worldTime) - game.time.worldTime);
+}, n);
+
+/** @type {(page: import("@playwright/test").Page) => Promise<void>} Move the game clock one day of the world calendar on, as the party sheet's **+1 day** does. */
+export const advanceDay = (page) => page.evaluate(async () => {
+  const { game, acksExtras } = /** @type {Clock} */ (/** @type {unknown} */ (globalThis));
+  await game.time.advance(acksExtras.lib.worldTime.secondsPerDay());
+});
+
+/** @type {(page: import("@playwright/test").Page, hour: number) => Promise<void>} Move the game clock on to the next time the world calendar reads `hour`. */
+export const advanceToHour = (page, hour) => page.evaluate(async (want) => {
+  const { game, acksExtras } = /** @type {Clock} */ (/** @type {unknown} */ (globalThis));
+  const now = acksExtras.lib.worldTime.clockReading();
+  if (!now) throw new Error("the world keeps no clock");
+  await game.time.advance(((want - now.hour + now.hoursPerDay) % now.hoursPerDay) * now.secondsPerHour);
+}, hour);
 
 /** The open dialog that shows `text`. Foundry gives a dialog no accessible name, so it is found by what it says. */
 export function dialog(page, text) {
@@ -112,7 +171,7 @@ export const coreLabel = (page, key) => page.evaluate((k) => game.i18n.localize(
  * and answer once its canvas holds the scene's tokens and the menu is gone: the
  * menu closes with an animation after the view, and a press on the canvas
  * while it is still closing only closes it. A scene the canvas already shows
- * is answered at once: core's menu offers no View for it, and opens a first scene by itself.
+ * is answered at once: core's menu offers no View for it.
  */
 export async function viewScene(page, sceneId) {
   if (await page.waitForFunction(() => !canvas.loading) && await page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId])) return;
@@ -155,6 +214,30 @@ export function stored(page, uuid, at) {
   return expect.poll(() => page.evaluate(async ([ref, key]) => foundry.utils.getProperty((await fromUuid(ref))?._source ?? {}, key) ?? null, [uuid, at]));
 }
 
+/** @type {(page: import("@playwright/test").Page, uuid: string) => Promise<string>} Everything stored of a document, its embedded ones included, to compare with itself later. */
+export const wholeOf = (page, uuid) => page.evaluate(async (ref) => {
+  const { fromUuid: read } = /** @type {{fromUuid: (uuid: string) => Promise<{toObject: () => object}>}} */ (/** @type {unknown} */ (globalThis));
+  return JSON.stringify((await read(ref)).toObject());
+}, uuid);
+
+/** @type {(page: import("@playwright/test").Page, uuid: string) => Promise<void>} Delete a document, as a Judge at another window would while this one goes on. */
+export const removeDoc = (page, uuid) => page.evaluate(async (ref) => {
+  const { fromUuid: read } = /** @type {{fromUuid: (uuid: string) => Promise<{delete: () => Promise<unknown>}>}} */ (/** @type {unknown} */ (globalThis));
+  await (await read(ref)).delete();
+}, uuid);
+
+/** @type {(page: import("@playwright/test").Page, uuid: string, data: object) => Promise<boolean>} Whether this seat's own write to a document is refused. */
+export const refusedWrite = (page, uuid, data) => page.evaluate(async ([ref, change]) => {
+  const { fromUuid: read } = /** @type {{fromUuid: (uuid: string) => Promise<{update: (data: object) => Promise<unknown>}>}} */ (/** @type {unknown} */ (globalThis));
+  return (await read(ref)).update(change).then(() => false, () => true);
+}, /** @type {[string, object]} */ ([uuid, data]));
+
+/** @type {(page: import("@playwright/test").Page, uuid: string, to: { x: number, y: number }) => Promise<void>} Walk a token to a point of its scene, whether or not this seat views it. */
+export const walkToken = (page, uuid, to) => page.evaluate(async ([ref, at]) => {
+  const { fromUuid: read } = /** @type {{fromUuid: (uuid: string) => Promise<{update: (data: object) => Promise<unknown>}>}} */ (/** @type {unknown} */ (globalThis));
+  await (await read(ref)).update(at);
+}, /** @type {[string, { x: number, y: number }]} */ ([uuid, to]));
+
 /** The rows of `indexRows` and `actorRows`, for the documents named `documentName`. */
 const typeRows = (page, documentName, type, fields) => page.evaluate(async ([name, kind, paths]) => {
   const row = (src, uuid, pack) => ({ uuid, name: src.name, pack, at: Object.fromEntries(paths.map((p) => [p, foundry.utils.getProperty(src, p) ?? null])) });
@@ -173,7 +256,7 @@ const typeRows = (page, documentName, type, fields) => page.evaluate(async ([nam
  */
 export const indexRows = (page, type, fields = []) => typeRows(page, "Item", type, fields);
 
-/** Every Actor of `type` the world holds, in its Actors directory and in each world Actor pack, as `indexRows` gives Items. */
+/** @type {(page: import("@playwright/test").Page, type: string, fields?: string[]) => Promise<{ uuid: string, name: string, pack: string | null, at: Record<string, unknown> }[]>} Every Actor of `type` the world holds, in its Actors directory and in each world Actor pack, as `indexRows` gives Items. */
 export const actorRows = (page, type, fields = []) => typeRows(page, "Actor", type, fields);
 
 /** @typedef {{ uuid: string, documentName: string, name?: string, content?: string }} Named a world document, as `tagged` reads one */
@@ -192,7 +275,7 @@ export function storedSetting(page, scope, key) {
   return expect.poll(() => page.evaluate(([s, k]) => JSON.parse(JSON.stringify(game.settings.get(s, k) ?? null)), [scope, key]));
 }
 
-/** Store `value` in a setting from this seat, a state a test starts from that no window of ours sets, and answer what it held so a `finally` puts it back. */
+/** @type {(page: import("@playwright/test").Page, scope: string, key: string, value: unknown) => Promise<unknown>} Store `value` in a setting from this seat, a state a test starts from that no window of ours sets, and answer what it held so a `finally` puts it back. */
 export const putSetting = (page, scope, key, value) => page.evaluate(async ([s, k, v]) => { const was = game.settings.get(s, k); await game.settings.set(s, k, v); return was; }, [scope, key, value]);
 
 /**
@@ -208,8 +291,9 @@ export function statusRegistry(page) {
   });
 }
 
-/** The client point at the centre of a token on the viewed scene, for a real pointer press on it. */
+/** @type {(page: import("@playwright/test").Page, tokenId: string) => Promise<{ x: number, y: number }>} The client point at the centre of a token on the viewed scene, for a real pointer press on it. */
 export async function tokenPoint(page, tokenId) {
+  /** @type {{ x: number, y: number }} */
   const spot = await page.evaluate((id) => {
     const box = (canvas.app.canvas ?? canvas.app.view).getBoundingClientRect();
     const at = canvas.stage.worldTransform.apply(canvas.tokens.get(id).center);
@@ -220,7 +304,7 @@ export async function tokenPoint(page, tokenId) {
   return spot;
 }
 
-/** What the coin an actor carries is worth, in copper. */
+/** @type {(page: import("@playwright/test").Page, uuid: string) => Promise<number>} What the coin an actor carries is worth, in copper. */
 export function coin(page, uuid) {
   return page.evaluate(async (ref) => (await fromUuid(ref)).itemTypes.money
     .reduce((sum, item) => sum + Number(item.system.quantity) * Number(item.system.coppervalue), 0), uuid);
@@ -232,4 +316,58 @@ export async function rig(page, uniform) {
     globalThis.__acksUniform ??= CONFIG.Dice.randomUniform;
     CONFIG.Dice.randomUniform = () => u;
   }, uniform);
+}
+
+/** @type {(page: import("@playwright/test").Page, uuid: string) => Promise<void>} Put a character on the system's own sheet, as **This Sheet** in its Configure Sheet window does. */
+export async function systemSheet(page, uuid) {
+  await page.evaluate(async (ref) => {
+    /** @typedef {{ setFlag: (scope: string, key: string, value: string) => Promise<unknown> }} Flagged */
+    const { CONFIG, fromUuid } = /** @type {{ CONFIG: { Actor: { sheetClasses: { character: Record<string, unknown> } } }, fromUuid: (at: string) => Promise<Flagged> }} */ (/** @type {unknown} */ (globalThis));
+    const own = Object.keys(CONFIG.Actor.sheetClasses.character).find((id) => id.startsWith("acks."));
+    if (!own) throw new Error("the system registers no character sheet");
+    await (await fromUuid(ref)).setFlag("core", "sheetClass", own);
+  }, uuid);
+}
+
+/** @type {(page: import("@playwright/test").Page, layer: "walls" | "tokens", id: string) => Promise<void>} Go to a scene control's layer and select the one thing there, as a press on it does. */
+export async function select(page, layer, id) {
+  await page.evaluate(([at, one]) => {
+    /** @typedef {{ activate: () => void, get: (id: string) => { control: (how: { releaseOthers: boolean }) => void } | undefined }} Layer */
+    const { canvas } = /** @type {{ canvas: Record<string, Layer> }} */ (/** @type {unknown} */ (globalThis));
+    canvas[at ?? ""]?.activate();
+    canvas[at ?? ""]?.get(one ?? "")?.control({ releaseOthers: true });
+  }, [layer, id]);
+}
+
+/** @type {(win: import("@playwright/test").Locator) => Promise<void>} Turn a rollable table's sheet to its edit view, where it opened on the other. */
+export async function editView(win) {
+  const summary = win.locator('[data-action="tab"][data-tab="summary"]');
+  if (!(await summary.count())) await win.locator('[data-action="changeMode"]').click();
+  await expect(summary).toBeVisible();
+}
+
+/** @type {(sheet: import("@playwright/test").Locator, classUuid: string, band?: string) => Promise<void>} Bind the character of an open sheet to a class through its Choose class window, with the starting package whose band starts at `band` where one is named. */
+export async function chooseClass(sheet, classUuid, band) {
+  await tab(sheet, "class");
+  const picker = await opens(sheet.locator('[data-action="classPick"]'));
+  await picker.getByLabel(label("ACKS-CLASSES.pick.showAll")).check();
+  await picker.locator('select[name="acks-class"]').selectOption(classUuid);
+  if (band) await picker.locator('select[name="acks-template"]').selectOption(band);
+  await picker.getByRole("button", { name: label("ACKS-CLASSES.pick.apply"), exact: true }).click();
+  await expect(picker).toHaveCount(0);
+}
+
+/** @type {(page: import("@playwright/test").Page, uuid: string, name: string) => Promise<string>} The uuid of the item of this name an actor holds, once it does. */
+export async function heldItem(page, uuid, name) {
+  /** @type {{ name: string, uuid: string }[]} */
+  let held = [];
+  // Polled by name, so a miss prints what the actor holds instead.
+  await expect.poll(async () => {
+    held = await page.evaluate(async ([ref]) => {
+      const { fromUuid } = /** @type {{ fromUuid: (at: string) => Promise<{ items: Iterable<{ name: string, uuid: string }> }> }} */ (/** @type {unknown} */ (globalThis));
+      return [...(await fromUuid(ref ?? "")).items].map((item) => ({ name: item.name, uuid: item.uuid }));
+    }, [uuid]);
+    return held.map((item) => item.name);
+  }).toContain(name);
+  return held.find((item) => item.name === name)?.uuid ?? "";
 }

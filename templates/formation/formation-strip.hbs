@@ -7,28 +7,28 @@
   {{#if strip.isJourney}}
   {{! ---- The journey: miles, the day's budget, the hex, the clock ---- }}
   <div class="stats acks-extras-strip-stats">
-    <div class="stat" data-tooltip="{{strip.speed.partsLine}}">
+    <div class="stat" data-tooltip-text="{{strip.speed.partsLine}}">
       <span class="stat-label">{{localize "ACKS-FORMATION.strip.milesPerHour"}}</span>
       <span class="value">{{#if strip.speed.milesPerHour includeZero=true}}{{strip.speed.milesPerHour}}{{else}}—{{/if}}</span>
       <span class="sub">{{#if strip.speed.milesPerDay includeZero=true}}{{strip.speed.milesPerDay}} {{localize "ACKS-FORMATION.strip.milesPerDay"}}{{/if}}</span>
     </div>
-    <div class="stat {{#if strip.spent}}quiet{{/if}}">
-      <span class="stat-label">{{localize "ACKS-FORMATION.strip.walked"}}</span>
+    <div class="stat {{#if strip.spent}}quiet{{/if}}" data-tooltip="ACKS-FORMATION.tip.walked">
+      <span class="stat-label">{{#if strip.atSea}}{{localize "ACKS-FORMATION.strip.sailed"}}{{else}}{{localize "ACKS-FORMATION.strip.walked"}}{{/if}}</span>
       <span class="value">{{strip.walked.miles}} {{localize "ACKS-FORMATION.travel.milesShort"}}</span>
       <span class="sub">{{#if strip.speed.milesPerHour includeZero=true}}{{strip.walked.hours}} h{{#if strip.budget.priced}} {{localize "ACKS-FORMATION.strip.ofBudget" hours=strip.budget.hours miles=strip.budget.miles}}{{/if}}{{/if}}</span>
     </div>
     <div class="stat">
       <span class="stat-label">{{localize "ACKS-FORMATION.travel.hex"}}</span>
       <span class="value">{{#if strip.hex.label}}{{strip.hex.label}}{{else}}—{{/if}}{{#if isGM}}{{#if travel.lost.active}} <i class="fa-solid fa-compass acks-extras-formation-travel-lost" data-tooltip="{{localize 'ACKS-FORMATION.travel.lostHint'}}"></i>{{/if}}{{/if}}</span>
-      <span class="sub">{{localize "ACKS-FORMATION.travel.enteredToday" n=strip.hex.entered}}</span>
+      <span class="sub" data-tooltip="ACKS-FORMATION.tip.entered">{{localize "ACKS-FORMATION.travel.enteredToday" n=strip.hex.entered}}</span>
     </div>
     <div class="stat">
       <span class="stat-label">{{localize "ACKS-FORMATION.strip.nextThrow"}}</span>
-      <span class="value">{{strip.cadence.next}}</span>
+      <span class="value"{{#if strip.cadence.next}} data-tooltip="ACKS-FORMATION.tip.nextThrow"{{/if}}>{{strip.cadence.next}}</span>
     </div>
     <div class="stat">
       <span class="stat-label">{{localize "ACKS-FORMATION.strip.clock"}}</span>
-      <span class="value">{{#if strip.clock.time}}{{strip.clock.time}}{{else}}—{{/if}}</span>
+      <span class="value" data-tooltip="{{#if strip.clock.overridden}}ACKS-FORMATION.tip.clockSet{{else}}ACKS-FORMATION.tip.clock{{/if}}">{{#if strip.clock.time}}{{strip.clock.time}}{{else}}—{{/if}}</span>
       <span class="sub">
         <i class="fa-solid {{#if strip.clock.dark}}fa-moon{{else}}fa-sun{{/if}}"></i>
         {{#if strip.clock.hoursToDusk includeZero=true}}{{localize "ACKS-FORMATION.strip.toDusk" hours=strip.clock.hoursToDusk}}{{/if}}
@@ -36,7 +36,7 @@
         {{#if strip.clock.overridden}}· {{strip.clock.hourLabel}}{{/if}}
       </span>
     </div>
-    <div class="stat {{#if strip.supplies.short}}bad{{/if}}">
+    <div class="stat {{#if strip.supplies.short}}bad{{/if}}"{{#if strip.supplies.known}} data-tooltip-text="{{strip.supplies.tip}}" data-tooltip-class="acks-extras-camp-tip"{{/if}}>
       <span class="stat-label">{{localize "ACKS-FORMATION.strip.supplies"}}</span>
       <span class="value">{{#if strip.supplies.known}}{{strip.supplies.foodDays}}{{else}}—{{/if}}</span>
       {{#if strip.supplies.known}}<span class="sub">{{localize "ACKS-FORMATION.strip.foodDays" days=strip.supplies.foodDays}} · {{localize "ACKS-FORMATION.strip.waterDays" days=strip.supplies.waterDays}}</span>{{/if}}
@@ -71,7 +71,7 @@
     </div>
   </div>
   {{#if strip.supplies.known}}
-  <p class="hint acks-extras-strip-supplies {{#if strip.supplies.short}}acks-extras-formation-camp-short{{/if}}">
+  <p class="hint acks-extras-strip-supplies {{#if strip.supplies.short}}acks-extras-formation-camp-short{{/if}}" data-tooltip-text="{{strip.supplies.tip}}" data-tooltip-class="acks-extras-camp-tip">
     {{localize "ACKS-FORMATION.strip.supplies"}}: {{localize "ACKS-FORMATION.strip.foodDays" days=strip.supplies.foodDays}} · {{localize "ACKS-FORMATION.strip.waterDays" days=strip.supplies.waterDays}}
   </p>
   {{/if}}
@@ -80,15 +80,15 @@
   <div class="acks-extras-strip-city">
     <p class="acks-extras-formation-travel-readout">
       {{#unless strip.settlement.blocksUnpriced}}
-        <strong>{{strip.settlement.rateBlocks}}</strong> {{localize "ACKS-FORMATION.settlement.blocks"}}
+        <strong data-tooltip-text="{{strip.settlement.rateTip}}">{{strip.settlement.rateBlocks}}</strong> {{localize "ACKS-FORMATION.settlement.blocks"}}
         {{#if strip.settlement.straggling}}
           · <span class="acks-extras-formation-settlement-straggle"
-                  data-tooltip="{{localize 'ACKS-FORMATION.settlement.stragglingHeadcount' headcount=strip.settlement.headcount}}">{{localize "ACKS-FORMATION.settlement.straggling"}}</span>
+                  data-tooltip-text="{{localize 'ACKS-FORMATION.settlement.stragglingHeadcount' headcount=strip.settlement.headcount}}">{{localize "ACKS-FORMATION.settlement.straggling"}}</span>
         {{/if}}
       {{/unless}}
     </p>
     <p class="acks-extras-formation-settlement-progress">
-      {{localize "ACKS-FORMATION.settlement.progress" blocks=strip.settlement.blocks turns=strip.settlement.turns}}
+      <span data-tooltip="ACKS-FORMATION.tip.progress">{{localize "ACKS-FORMATION.settlement.progress" blocks=strip.settlement.blocks turns=strip.settlement.turns}}</span>
       {{#if strip.settlement.lost}}
       <span class="acks-extras-formation-settlement-astray">{{localize "ACKS-FORMATION.settlement.astray"}}</span>
       {{/if}}

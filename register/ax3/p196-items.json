@@ -1,0 +1,9 @@
+[
+  {"id":"ax3.item1","kind":"kind.adventureItem","book":"ax3","name":"Item 1","anchor":{"hash":"jrjz8b","as":"runin"},"pages":[196], "meta": {"slot": "none", "magic": true}, "statedFigures": {"cost": {"gp": [938, 943]}}},
+  {"id":"ax3.item2","kind":"kind.adventureItem","book":"ax3","name":"Item 2","anchor":{"hash":"163rxzm","as":"runin"},"pages":[196], "meta": {"slot": "none", "magic": true}, "statedFigures": {"cost": {"gp": [266, 269]}}},
+  {"id":"ax3.item3","kind":"kind.adventureItem","book":"ax3","name":"Item 3","anchor":{"hash":"kz8w7g","as":"runin"},"pages":[196], "meta": {"slot": "none", "magic": true}, "statedFigures": {"cost": {"gp": [553, 556]}}},
+  {"id":"ax3.item4","kind":"kind.adventureItem","book":"ax3","name":"Item 4","anchor":{"hash":"13oysoe","as":"runin"},"pages":[196], "meta": {"slot": "none", "magic": true}, "statedFigures": {"cost": {"gp": [542, 545]}}},
+  {"id":"ax3.item5","kind":"kind.adventureItem","book":"ax3","name":"Item 5","anchor":{"hash":"g9ongb","as":"runin"},"pages":[196], "meta": {"slot": "none", "magic": true}, "statedFigures": {"cost": {"gp": [357, 360]}}},
+  {"id":"ax3.item6","kind":"kind.adventureItem","book":"ax3","name":"Item 6","anchor":{"hash":"17nr251","as":"runin"},"pages":[196], "meta": {"slot": "offHand", "magic": true}, "statedFigures": {"cost": {"gp": [753, 759]}}},
+  {"id":"ax3.item7","kind":"kind.adventureItem","book":"ax3","name":"Item 7","anchor":{"hash":"s38vlr","as":"runin"},"pages":[196], "meta": {"slot": "mainHand", "magic": true}, "statedFigures": {"cost": {"gp": [351, 357]}}}
+]

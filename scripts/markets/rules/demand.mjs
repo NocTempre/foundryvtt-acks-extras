@@ -4,21 +4,18 @@
  *
  * A market keeps its demand in layers per merchandise category: the `base`
  * (`goods.demand`, what the generator or a book wrote), the `derived` layer
- * (`goods.demandDerived`, reserved for trade-route equalisation), and the
+ * (`goods.demandDerived`, that base evened out along trade routes), and the
  * Judge's `override` pins (`goods.demandOverrides`). `trueDemand` is the ONE
  * function that reads them; nothing else reaches into a layer to price
  * anything.
  *
  * Every figure the procedure applies (the environment and racial columns, the
- * land-revenue counts) is passed in from the Judge's imported data. Only the
+ * land-revenue counts, Step A's dice) is passed in from the Judge's imported data. Only the
  * shape is here: which columns apply, that a fraction is dropped after the
- * environment, the order of the steps, and the dice expressions.
+ * environment, and the order of the steps.
  *
  * Pure: no Foundry globals, importable from Node.
  */
-
-/** Step A's roll, one per merchandise type. */
-export const STEP_A_ROLL = "1d3-1d3";
 
 /** The dice a random merchandise pick rolls on each of the two tables. */
 export const RANDOM_GOOD_DIE = 100;

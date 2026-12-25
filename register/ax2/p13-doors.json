@@ -1,0 +1,83 @@
+[
+  {
+    "id": "ax2.door1",
+    "kind": "kind.door",
+    "book": "ax2",
+    "name": "Door 1",
+    "anchor": {
+      "hash": "1d1euzz",
+      "as": "runin"
+    },
+    "pages": [
+      13
+    ],
+    "statedDoor": {
+      "force": [
+        229,
+        231
+      ],
+      "single": [
+        343,
+        348
+      ],
+      "double": [
+        343,
+        348
+      ],
+      "adds": true
+    }
+  },
+  {
+    "id": "ax2.door2",
+    "kind": "kind.door",
+    "book": "ax2",
+    "name": "Door 2",
+    "anchor": {
+      "hash": "12vc4xt",
+      "as": "runin"
+    },
+    "pages": [
+      13
+    ],
+    "statedDoor": {
+      "force": [
+        654,
+        655
+      ],
+      "single": [
+        735,
+        738
+      ],
+      "double": [
+        759,
+        762
+      ],
+      "open": [
+        836,
+        837
+      ],
+      "adds": true
+    }
+  },
+  {
+    "id": "ax2.door3",
+    "kind": "kind.door",
+    "book": "ax2",
+    "name": "Door 3",
+    "anchor": {
+      "hash": "ietrxx",
+      "as": "runin"
+    },
+    "pages": [
+      13
+    ],
+    "statedDoor": {
+      "open": [
+        849,
+        851
+      ],
+      "alone": true,
+      "grid": 6
+    }
+  }
+]

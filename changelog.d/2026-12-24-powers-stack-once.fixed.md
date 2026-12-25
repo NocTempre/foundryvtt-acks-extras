@@ -1,0 +1,1 @@
+- **Glamorous Aura and Mystic Aura no longer add up.** A character with both (JJ 317) now gets one of the two bonuses, on the Influence page (Influence button on a character sheet) and in the throw to hire a creature. Friend of Birds and Beasts also offers its extra henchman when the character has Beast Friendship too. Import the powers from the Judges Journal again to get this.

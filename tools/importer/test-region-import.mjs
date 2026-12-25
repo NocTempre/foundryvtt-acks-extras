@@ -34,57 +34,14 @@ import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { mergedTally } from "../../scripts/importer/refresh.mjs";
 import { MAP_BOOKS } from "../../scripts/importer/transforms/region-scene.mjs";
 import { KEYED_BOOKS } from "../../scripts/importer/transforms/region-places.mjs";
+import { Coll } from "./coll-mock.mjs";
+import { getFlag, id16, MockFolder, MockPack, noticesTo } from "./world-mock.mjs";
+import { failed, softHolds as ok, softSame as check } from "../suite.mjs";
 
-let failed = 0;
-const check = (name, got, want) => {
-  const g = JSON.stringify(got);
-  const w = JSON.stringify(want);
-  if (g !== w) {
-    console.error(`FAIL ${name}\n  got:  ${g}\n  want: ${w}`);
-    failed++;
-  }
-};
-const ok = (name, cond, detail = "") => {
-  if (!cond) {
-    console.error(`FAIL ${name}${detail ? ` — ${detail}` : ""}`);
-    failed++;
-  }
-};
 const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
 
 /* --- Collection-shaped mocks ------------------------------------------------------------- */
 
-/** Foundry's Collection: a Map whose iteration yields values. */
-class Coll extends Map {
-  * [Symbol.iterator]() {
-    yield* this.values();
-  }
-
-  find(fn) {
-    for (const v of this.values()) if (fn(v)) return v;
-    return undefined;
-  }
-
-  filter(fn) {
-    return [...this.values()].filter(fn);
-  }
-
-  some(fn) {
-    return [...this.values()].some(fn);
-  }
-
-  map(fn) {
-    return [...this.values()].map(fn);
-  }
-}
-
-let serial = 0;
-/** A 16-character invented id. */
-const id16 = (tag) => `${tag}${String(++serial)}`.padEnd(16, "0").slice(0, 16);
-
-const getFlag = function (scope, key) {
-  return this.flags?.[scope]?.[key];
-};
 const setPath = (obj, path, value) => {
   const keys = path.split(".");
   let at = obj;
@@ -348,44 +305,6 @@ class MockActor {
   }
 }
 
-class MockPack {
-  constructor(collection, type, label) {
-    this.collection = collection;
-    this.documentName = type;
-    this.metadata = { packageType: "world", label, type };
-    this.docs = new Coll();
-    this.folders = new Coll();
-  }
-
-  put(doc) {
-    this.docs.set(doc.id, doc);
-  }
-
-  get index() {
-    return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
-  }
-
-  async getIndex() {
-    return this.index;
-  }
-
-  async getDocument(id) {
-    return this.docs.get(id) ?? null;
-  }
-
-  async getDocuments({ _id__in: ids } = {}) {
-    return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
-  }
-
-  has(id) {
-    return this.docs.has(id);
-  }
-
-  get(id) {
-    return this.docs.get(id);
-  }
-}
-
 const table = (cbId) => {
   const id = id16("tb");
   return { id, uuid: `RollTable.${id}`, flags: { [MODULE_ID]: { cookbook: { id: cbId } } }, results: [{ range: [1, 6] }], formula: "1d6", getFlag };
@@ -616,13 +535,8 @@ function pdf(figures) {
 
 const notices = [];
 const ACTOR_PACK = "world.zz-actors";
-globalThis.ui = {
-  notifications: {
-    info: (m) => notices.push(["info", m]),
-    warn: (m) => notices.push(["warn", m]),
-    error: (m) => notices.push(["error", m]),
-  },
-};
+globalThis.ui = noticesTo(notices);
+globalThis.Folder = MockFolder;
 /** The shelf a Judge's book (the two market books) files its places on. */
 const JUDGE_ACTOR_PACK = "world.judge-actors";
 const packs = new Coll([
@@ -644,13 +558,6 @@ globalThis.game = {
 };
 globalThis.Scene = MockScene;
 globalThis.Actor = MockActor;
-globalThis.Folder = {
-  async create(data, { pack } = {}) {
-    const folder = { ...data, id: id16("fo"), uuid: `Folder.${serial}`, folder: data.folder ? { id: data.folder } : null };
-    (pack ? game.packs.get(pack).folders : game.folders).set(folder.id, folder);
-    return folder;
-  },
-};
 const resolve = (uuid) => {
   const [type, id] = String(uuid ?? "").split(".", 2);
   return { RollTable: game.tables, Actor: game.actors, Scene: game.scenes }[type]?.get(id) ?? null;
@@ -909,7 +816,7 @@ await MockActor.create({ name: "zz", type: LOCATION_TYPE, system: { notes: "", p
   check("a map the world lacks is counted on the shelf and none is made", [early.held, early.shelved, early.refused, game.scenes.size], [0, 1, 0, 0]);
   let threw = null;
   await cookbookImportJournals().catch((error) => (threw = error));
-  ok("region rows are no journal pages", !threw && notices.at(-1)?.[1]?.includes("no journal pages"), String(threw ?? notices.at(-1)?.[1]));
+  ok("region rows are no journal pages", !threw && notices.at(-1)?.[1]?.includes("notice.noJournals"), String(threw ?? notices.at(-1)?.[1]));
   const said = notices.length;
   const quiet = await cookbookImportJournals({ quiet: true });
   const scoped = await cookbookImportJournals({ books: ["zz"] });

@@ -313,5 +313,380 @@
       ],
       "note": "The first level's plan and the later book's region map, both ways. The later book's site is this level."
     }
+  },
+  {
+    "id": "ax1.link22",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 22",
+    "pages": [6, 11],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 225.1, "x1": 285.4, "y0": 181.5, "y1": 198.5 }, "place": "ax1.fort9", "note": "The drawn building at key 9, all of it, so any side leads in; the links of its doors share it, so it offers each." },
+        { "scene": "ax1.fort9Map", "box": { "x0": 54.5, "x1": 283.5, "y0": 64.2, "y1": 71.5 }, "place": "ax1.fort9", "note": "The ground along the north side, where every bay has a door." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link23",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 23",
+    "pages": [6, 11],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 225.1, "x1": 285.4, "y0": 181.5, "y1": 198.5 }, "place": "ax1.fort9" },
+        { "scene": "ax1.fort9Map", "box": { "x0": 54.5, "x1": 283.5, "y0": 128.2, "y1": 134.6 }, "place": "ax1.fort9", "note": "The ground along the south side, where every bay has a door." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link24",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 24",
+    "pages": [6, 11],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 225.1, "x1": 285.4, "y0": 211.5, "y1": 228.5 }, "place": "ax1.fort10", "note": "The drawn building at key 10, all of it, so any side leads in; the links of its doors share it, so it offers each." },
+        { "scene": "ax1.fort10Map", "box": { "x0": 54.5, "x1": 283.5, "y0": 64.2, "y1": 71.5 }, "place": "ax1.fort10", "note": "The ground along the north side, where every bay has a door." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link25",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 25",
+    "pages": [6, 11],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 225.1, "x1": 285.4, "y0": 211.5, "y1": 228.5 }, "place": "ax1.fort10" },
+        { "scene": "ax1.fort10Map", "box": { "x0": 54.5, "x1": 283.5, "y0": 128.2, "y1": 134.6 }, "place": "ax1.fort10", "note": "The ground along the south side, where every bay has a door." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link26",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 26",
+    "pages": [6, 12],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 228, "x1": 250.4, "y0": 234.8, "y1": 259.1 }, "place": "ax1.fort11", "note": "The drawn building at key 11, all of it, so any side leads in; the links of its doors share it, so it offers each." },
+        { "scene": "ax1.fort11Map", "box": { "x0": 28.5, "x1": 40, "y0": 542.6, "y1": 563.2 }, "place": "ax1.fort11", "note": "The ground outside the west double doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link27",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 27",
+    "pages": [6, 12],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 228, "x1": 250.4, "y0": 234.8, "y1": 259.1 }, "place": "ax1.fort11" },
+        { "scene": "ax1.fort11Map", "box": { "x0": 354, "x1": 370.9, "y0": 542.6, "y1": 563.2 }, "place": "ax1.fort11", "note": "The ground outside the east double doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link28",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 28",
+    "pages": [6, 12],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 228, "x1": 250.4, "y0": 234.8, "y1": 259.1 }, "place": "ax1.fort11" },
+        { "scene": "ax1.fort11Map", "box": { "x0": 84, "x1": 104, "y0": 387.2, "y1": 396.5 }, "place": "ax1.fort11", "note": "The ground outside the north side's west double doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link29",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 29",
+    "pages": [6, 12],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 228, "x1": 250.4, "y0": 234.8, "y1": 259.1 }, "place": "ax1.fort11" },
+        { "scene": "ax1.fort11Map", "box": { "x0": 289.7, "x1": 310.3, "y0": 387.2, "y1": 396.5 }, "place": "ax1.fort11", "note": "The ground outside the north side's east double doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link30",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 30",
+    "pages": [6, 12],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 228, "x1": 250.4, "y0": 234.8, "y1": 259.1 }, "place": "ax1.fort11" },
+        { "scene": "ax1.fort11Map", "box": { "x0": 84, "x1": 104, "y0": 712, "y1": 728 }, "place": "ax1.fort11", "note": "The ground outside the south side's west double doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link31",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 31",
+    "pages": [6, 12],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 228, "x1": 250.4, "y0": 234.8, "y1": 259.1 }, "place": "ax1.fort11" },
+        { "scene": "ax1.fort11Map", "box": { "x0": 289.7, "x1": 310.3, "y0": 712, "y1": 728 }, "place": "ax1.fort11", "note": "The ground outside the south side's east double doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link32",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 32",
+    "pages": [6, 14],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 257.1, "x1": 300.4, "y0": 234.8, "y1": 245.1 }, "place": "ax1.fort14", "note": "The drawn building at key 14, all of it, so any side leads in." },
+        { "scene": "ax1.fort14Map", "box": { "x0": 361, "x1": 526, "y0": 113.5, "y1": 120.4 }, "place": "ax1.fort14", "note": "The ground along the south side, where every row has its door." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link33",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 33",
+    "pages": [6, 14],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 313.8, "x1": 355.4, "y0": 234.8, "y1": 245.1 }, "place": "ax1.fort15-17", "note": "The drawn building at key 15, all of it, so any side leads in." },
+        { "scene": "ax1.fort15-17Map", "box": { "x0": 361, "x1": 526, "y0": 113.5, "y1": 120.4 }, "place": "ax1.fort15-17", "note": "The ground along the south side, where every row has its door; the links of the three blocks share it, so it offers each." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link34",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 34",
+    "pages": [6, 14],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 257.1, "x1": 295.5, "y0": 248.5, "y1": 259.1 }, "place": "ax1.fort15-17", "note": "The drawn building at key 16, all of it, so any side leads in." },
+        { "scene": "ax1.fort15-17Map", "box": { "x0": 361, "x1": 526, "y0": 113.5, "y1": 120.4 }, "place": "ax1.fort15-17" }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link35",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 35",
+    "pages": [6, 14],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 320.5, "x1": 355.4, "y0": 248.5, "y1": 259.1 }, "place": "ax1.fort15-17", "note": "The drawn building at key 17, all of it, so any side leads in." },
+        { "scene": "ax1.fort15-17Map", "box": { "x0": 361, "x1": 526, "y0": 113.5, "y1": 120.4 }, "place": "ax1.fort15-17" }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link36",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 36",
+    "pages": [6, 15],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 292.8, "x1": 320.4, "y0": 186.5, "y1": 223.5 }, "place": "ax1.fort18", "note": "The drawn building at key 18, all of it, so any side leads in." },
+        { "scene": "ax1.fort18Map", "box": { "x0": 139.2, "x1": 186.5, "y0": 334.3, "y1": 350.1 }, "place": "ax1.fort18", "note": "Inside the open front in the north wall, the building's one way in; the plan stops at the wall." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link37",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 37",
+    "pages": [6, 16],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 328.1, "x1": 352.4, "y0": 191.8, "y1": 218.5 }, "place": "ax1.fort19", "note": "The drawn building at key 19, all of it, so any side leads in; the links of its doors share it, so it offers each." },
+        { "scene": "ax1.fort19Map", "box": { "x0": 541, "x1": 555.6, "y0": 203, "y1": 240 }, "place": "ax1.fort19a", "note": "The ground outside the east double doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link38",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 38",
+    "pages": [6, 16],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 328.1, "x1": 352.4, "y0": 191.8, "y1": 218.5 }, "place": "ax1.fort19" },
+        { "scene": "ax1.fort19Map", "box": { "x0": 501, "x1": 518, "y0": 373.5, "y1": 385.5 }, "place": "ax1.fort19q", "note": "The ground outside the door in the south wall." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link39",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 39",
+    "pages": [6, 22],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 361.1, "x1": 375.4, "y0": 191.8, "y1": 218.1 }, "place": "ax1.fort20", "note": "The drawn building at key 20, all of it, so any side leads in." },
+        { "scene": "ax1.fort20Map", "box": { "x0": 347.4, "x1": 361.5, "y0": 224.7, "y1": 262.4 }, "place": "ax1.fort20", "note": "The ground outside the west double doors, the building's one way in." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link40",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 40",
+    "pages": [6, 24],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 59.4, "x1": 77.8, "y0": 208.1, "y1": 232.1 }, "place": "ax1.fort23", "note": "The drawn building at key 23, all of it, so any side leads in; the links of its doors share it, so it offers each." },
+        { "scene": "ax1.fort23Map", "box": { "x0": 421, "x1": 453, "y0": 78.5, "y1": 88 }, "place": "ax1.fort23a", "note": "The ground outside the north double doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link41",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 41",
+    "pages": [6, 24],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 59.4, "x1": 77.8, "y0": 208.1, "y1": 232.1 }, "place": "ax1.fort23" },
+        { "scene": "ax1.fort23Map", "box": { "x0": 474, "x1": 536, "y0": 78.5, "y1": 88 }, "place": "ax1.fort23c", "note": "The ground outside the sliding doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link42",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 42",
+    "pages": [6, 24],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 59.4, "x1": 77.8, "y0": 208.1, "y1": 232.1 }, "place": "ax1.fort23" },
+        { "scene": "ax1.fort23Map", "box": { "x0": 342, "x1": 358, "y0": 201, "y1": 215 }, "place": "ax1.fort23b", "note": "The ground outside the stall door." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link43",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 43",
+    "pages": [6, 24],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 59.4, "x1": 77.8, "y0": 208.1, "y1": 232.1 }, "place": "ax1.fort23" },
+        { "scene": "ax1.fort23Map", "box": { "x0": 377, "x1": 393, "y0": 398.5, "y1": 409.5 }, "place": "ax1.fort23l", "note": "The ground outside the door in the south wall." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link44",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 44",
+    "pages": [6, 26],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 33.1, "x1": 55.8, "y0": 207.5, "y1": 231.5 }, "place": "ax1.fort24", "note": "The drawn building at key 24, all of it, so any side leads in; the links of its doors share it, so it offers each." },
+        { "scene": "ax1.fort24Map", "box": { "x0": 412.5, "x1": 455.8, "y0": 77, "y1": 89 }, "place": "ax1.fort24a", "note": "The ground outside the north double doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link45",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 45",
+    "pages": [6, 26],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 33.1, "x1": 55.8, "y0": 207.5, "y1": 231.5 }, "place": "ax1.fort24" },
+        { "scene": "ax1.fort24Map", "box": { "x0": 313, "x1": 326, "y0": 190, "y1": 218 }, "place": "ax1.fort24b", "note": "The ground outside the west double doors." }
+      ]
+    }
+  },
+  {
+    "id": "ax1.link46",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 46",
+    "pages": [6, 26],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fortMap", "box": { "x0": 33.1, "x1": 55.8, "y0": 207.5, "y1": 231.5 }, "place": "ax1.fort24" },
+        { "scene": "ax1.fort24Map", "box": { "x0": 205, "x1": 238, "y0": 299, "y1": 313 }, "place": "ax1.fort24f", "note": "The ground outside the double doors on its north side." }
+      ]
+    }
   }
 ]

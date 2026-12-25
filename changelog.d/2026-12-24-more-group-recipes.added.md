@@ -1,0 +1,1 @@
+- **More creatures import with their groups and leaders.** Centaurs, tritons, nomads, gnomes and halflings carry the parts of their warbands and villages, and trolls, ogres, lizardmen, centaurs and tritons more of their leaders' figures (Actors sidebar tab → the monster's sheet → Ecology tab → **Organisation…**). Import them again, or repair them.

@@ -1,0 +1,1 @@
+- **A place can be stocked before anyone looks.** On a location's sheet, **Things here** tab, press a thing and drop items, tables or hoards under **What it holds**. During a search, drop an item on an entry to hide it there, or move what is waiting from the right column.

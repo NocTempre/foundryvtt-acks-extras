@@ -15,12 +15,12 @@ import { TERRITORY_KEYS } from "../formation/country-keys.mjs";
 /** The country's six keys: what the map, the scene default and the Judge each answer. */
 export const COUNTRY_KEYS = Object.freeze(["ground", "encounterTerrain", "territory", "climate", "road", "following"]);
 
-/** The grounds whose rivers read the desert-and-jungle table rather than the land one. */
-const DESERT_OR_JUNGLE = Object.freeze(["desert", "jungle"]);
+/** The grounds whose rivers are a pick of their own (JJ 43); every other reads the land one. */
+const RIVER_OF = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({ desert: "riverDesert", jungle: "riverDesertJungle" }));
 
-/** The river table for the ground a water line runs through. */
-export function riverTableFor(ground) {
-  return DESERT_OR_JUNGLE.includes(ground) ? "riverDesertJungle" : "riverLand";
+/** The river pick for the ground a water line runs through. */
+export function riverTableFor(/** @type {string} */ ground) {
+  return RIVER_OF[ground] ?? "riverLand";
 }
 
 /**

@@ -19,6 +19,8 @@ import { failBandOf } from "./research-outcome-live.mjs";
 import { levelOf, intBonusOf } from "./research-project-live.mjs";
 import { actorAlignment, creatureKinds, racesReady } from "../lib/actor-read.mjs";
 import { creatureValue, characterValue } from "../lib/bucket-value.mjs";
+import { askThrow, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
+import { xpAwardOf } from "../lib/monster-xp.mjs";
 import { explodedD20, rollThrow } from "../lib/throws.mjs";
 import { summonerOf } from "../lib/summons-logic.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
@@ -43,12 +45,6 @@ export async function casterFacts(actor) {
   return { uuid: actor.uuid, name: actor.name, img: actor.img ?? "", alignment: actorAlignment(actor), divine: castsDivine(actor), level: levelOf(actor.uuid), intBonus: intBonusOf(actor.uuid) };
 }
 
-/** A creature's XP award, null where it is not read: the default zero is not an award. */
-const xpOf = (actor) => {
-  const xp = Number(actor?.system?.details?.xp);
-  return Number.isFinite(xp) && xp > 0 ? xp : null;
-};
-
 /**
  * One victim as the model reads it, from the document its bucket row names (an actor or a token), or null where the
  * world no longer holds it. `young` is the Judge's mark, which bars the XP award (`creatureValue`'s `bars`).
@@ -64,7 +60,7 @@ export async function victimFacts(uuid, { young = false } = {}) {
     ? characterValue(levelOf(actor.uuid), { cite })
     : creatureValue(actor, {
         isComponent: (item) => Boolean(item?.flags?.[MODULE_ID]?.component),
-        xpOf,
+        xpOf: xpAwardOf,
         bars: { isAnimal: (a) => a.type === ANIMAL_TYPE || creatureKinds(a).has("animal"), isSummoned: (a) => Boolean(summonerOf(a)), isYoung: () => young },
         cite,
       });
@@ -168,7 +164,12 @@ export function registerSacrifice() {
   void import("../lib/sockets.mjs").then(({ registerHandler }) => registerHandler(SACRIFICE_HANDLER, sacrificeHandler));
 }
 
-/** The result as one card through lib's roll card, posted in the poster's chat message mode. */
+/**
+ * The result as one card through lib's roll card, posted in the poster's chat message mode.
+ * @param {Awaited<ReturnType<typeof performSacrifice>>} result
+ * @param {{rows: Array<{uuid: string, name: string}>, throw: {int: number|null, modifier: number, changed?: string}}} plan
+ * @param {{caster: {uuid: string, name: string}, tables: {prose?: {cite?: string}|null, ladder?: {cite?: string}|null}}} by
+ */
 export async function postCard(result, plan, { caster, tables }) {
   const { renderRollCard } = await import("../lib/roll-card.mjs");
   const actor = resolve(caster.uuid);
@@ -192,6 +193,7 @@ export async function postCard(result, plan, { caster, tables }) {
         targetTooltip: loc("card.throwTip", { cite: tables.ladder?.cite ?? "" }),
         detail: plan.throw.int !== null ? loc("card.int", { n: signed(plan.throw.int) }) : "",
         tooltipText: loc("card.dieTip", { die: result.die, modifier: signed(plan.throw.modifier) }),
+        changed: plan.throw.changed ?? "",
         outcome: result.success ? loc("card.success") : loc("card.failure"),
         emphasis: result.success ? "success" : "failure",
       };
@@ -204,7 +206,8 @@ export async function postCard(result, plan, { caster, tables }) {
 export function actDeps(caster, tables) {
   return {
     roll: async () => {
-      const { roll, natural, total } = await rollThrow({ formula: explodedD20(SACRIFICE_DIE) });
+      // The modifier typed on the board is in the plan (`changedThrow`), which `throwResult` adds to this die.
+      const { roll, natural, total } = await rollThrow({ formula: explodedD20(SACRIFICE_DIE), asked: null });
       return { die: natural ?? total, rolled: total, roll };
     },
     band: () => failBandOf(caster.uuid),
@@ -222,14 +225,40 @@ export function actDeps(caster, tables) {
  * is made on what the world holds now. Answers `performSacrifice`'s result.
  * @param {Actor} actor the caster
  * @param {{list: object[], site: boolean, power: boolean, victims: object}} state the window's state
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdit|null} [edit] what a hand changed before the die (`askSacrifice`)
  */
-export async function sacrifice(actor, state) {
+export async function sacrifice(actor, state, edit = null) {
   const caster = await casterFacts(actor);
   const tables = tablesNow();
   const victims = await victimsOf(state.list, state);
   const plan = planOf({ caster, victims, state, tables, judge: game.user.isGM === true, loc });
-  return performSacrifice(plan, actDeps(caster, tables), { tables });
+  return performSacrifice({ ...plan, throw: changedThrow(plan.throw, actor, edit) }, actDeps(caster, tables), { tables });
 }
+
+/** The id a saved change to the sacrifice's throw is kept under on the caster. */
+const SACRIFICE_THROW = "sacrifice";
+
+/**
+ * The sacrifice's throw with the caster's saved change, then what a hand changed on the board.
+ * @template {{modifier: number, target: number|null}} Throw
+ * @param {Throw} thrown
+ * @param {Actor} actor
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdit|null} edit
+ */
+function changedThrow(thrown, actor, edit) {
+  const { modifier, target, changed } = editedThrow(thrown, edit, savedChange(actor, SACRIFICE_THROW));
+  return { ...thrown, modifier, target, changed };
+}
+
+/**
+ * The override board of the sacrifice's throw.
+ * @param {Actor} actor the caster
+ * @param {{throw: {modifier: number, target: number|null}}} plan the window's plan (`planOf`)
+ * @param {unknown} event the press
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdit|null>} null when the board was closed or saved
+ */
+export const askSacrifice = (actor, plan, event) =>
+  askThrow({ title: loc("card.title"), name: actor.name, modifier: plan.throw.modifier, target: plan.throw.target, holder: actor, id: SACRIFICE_THROW, event });
 
 /** The API, `acksExtras.magic.sacrifice`: open the window for a caster. */
 export const sacrificeApi = {

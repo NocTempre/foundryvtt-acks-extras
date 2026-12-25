@@ -340,7 +340,7 @@ export function installWallLayerRow(app, element, { flag, rowClass, resolve, spe
   const layer = resolve(wall);
   const { label, hint, blockingHint, fields } = spec(layer);
   const row = document.createElement("div");
-  row.className = `form-group ${rowClass}`;
+  row.className = `form-group acks-extras-wall-row ${rowClass}`;
   row.innerHTML = `<label>${esc(label)}</label>
     <div class="form-fields">
       ${fields.map((field, i) => layerFieldMarkup(field, layer, i > 0)).join("\n      ")}

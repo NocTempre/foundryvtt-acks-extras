@@ -7,6 +7,7 @@
 import { acksExtras } from "../namespace.mjs";
 import { MODULE_ID, LANG_PREFIX, FLAG_BATTLEMAP, CONTROL_GROUP, TOOL_OFF } from "./constants.mjs";
 import { openAssistant } from "./assistant-app.mjs";
+import { sceneTableRow, setupField } from "./encounter-rows.mjs";
 import {
   installTokenAutoScale,
   autoScaleEnabled,
@@ -68,11 +69,12 @@ import {
   roadWallsOf,
   wallRoad,
 } from "./roads.mjs";
+import { installFactionWalls } from "./faction-walls.mjs";
 import { installRoadMarkers } from "./road-markers.mjs";
 import { installSceneNavigation, sessionFollowsScene } from "./scene-nav.mjs";
 import { installMapModes, mapModes, mapView, openMapModes, registerMapMode, registerMapViewSetting, setMapView } from "./map-modes.mjs";
 import { derivedRoutesOf, nodePoint, routesOf, stepBetweenHexes } from "./hex-routes.mjs";
-import { elementOf, escape as esc } from "../lib/util.mjs";
+import { elementOf } from "../lib/util.mjs";
 import { battlemapSets } from "./rules.mjs";
 import { sceneIdRow } from "./scene-id.mjs";
 
@@ -89,6 +91,7 @@ Hooks.once("init", () => {
   registerWaterHooks();
   installWaterControls();
   installRoadMarkers();
+  installFactionWalls();
   registerMapViewSetting();
   installMapModes();
   installSceneNavigation();
@@ -212,7 +215,7 @@ Hooks.once("ready", () => {
 /** Icon per capture mode, in the order `CAPTURE_MODES` lists them. */
 const MODE_ICONS = {
   square: "fa-solid fa-vector-square",
-  corners: "fa-solid fa-crosshairs",
+  corners: "fa-solid fa-bullseye-arrow acks-extras-gi--archery-target",
   scale: "fa-solid fa-ruler-horizontal",
   eraser: "fa-solid fa-xmark",
 };
@@ -325,7 +328,7 @@ export function installSceneControls() {
     tools["route-alley"] = {
       name: "route-alley",
       title: game.i18n.localize(`${LANG_PREFIX}.routes.alley`),
-      icon: "fa-solid fa-road-barrier",
+      icon: "fa-solid fa-fence acks-extras-gi--stakes-fence",
       order: CAPTURE_MODES.length + 2 + ROAD_SURFACES.length,
       button: true,
       onChange: () => armAlleyPreset(),
@@ -336,7 +339,7 @@ export function installSceneControls() {
       tools[`water-${kind}`] = {
         name: `water-${kind}`,
         title: game.i18n.localize(`${LANG_PREFIX}.water.preset.${kind}`),
-        icon: kind === "coast" ? "fa-solid fa-umbrella-beach" : "fa-solid fa-water",
+        icon: kind === "coast" ? "fa-solid fa-island-tropical acks-extras-gi--palm-tree" : "fa-solid fa-water",
         order: CAPTURE_MODES.length + 4 + ROAD_SURFACES.length + i,
         button: true,
         // ONE handler, as for the road presets.
@@ -413,8 +416,8 @@ export function installSceneControls() {
 /**
  * A second door in scene config: open the assistant, toggle the scene's
  * autoScale gate (whether tokens placed here are auto-sized to the scale), and
- * — on a city map only — say how big a block is drawn here and which incident
- * list is the city's own (`incidentsRow`).
+ * — on a city map only — say how big a block is drawn here. The map's own
+ * encounter table follows it (`sceneTableRow`).
  */
 function installSceneConfigRow() {
   Hooks.on("renderSceneConfig", (app, element) => {
@@ -463,42 +466,6 @@ function installSceneConfigRow() {
     group.querySelector(".acks-extras-battlemap-open").addEventListener("click", () => {
       void openAssistant(scene);
     });
-    if (city) group.after(incidentsRow(scene));
+    group.after(sceneTableRow(scene));
   });
-}
-
-/** The form name a battlemap flag field is submitted under, the path core's own Save writes it to. */
-const setupField = (key) => `flags.${MODULE_ID}.${FLAG_BATTLEMAP}.${key}`;
-
-/**
- * The city's own incident list, on a city map: the table, what it adds
- * after dark, and the band it hands to the district the party is in. Every
- * control is named for its flag, so the scene config's own Save writes them;
- * a blank figure submits null, which `sceneIncidents` reads as silent.
- */
-function incidentsRow(scene) {
-  const say = (key) => game.i18n.localize(`${LANG_PREFIX}.sceneConfig.${key}`);
-  const held = scene.getFlag(MODULE_ID, FLAG_BATTLEMAP)?.incidents ?? {};
-  const figure = (v) => (Number.isFinite(Number(v)) && Number(v) !== 0 ? Number(v) : "");
-  const row = document.createElement("div");
-  row.className = "form-group acks-extras-battlemap-row acks-extras-battlemap-incidents";
-  row.innerHTML = `
-    <label>${say("incidents")}</label>
-    <div class="form-fields">
-      <document-tags name="${setupField("incidents.tableUuid")}" type="RollTable" single
-                     placeholder="${esc(say("incidentTablePlaceholder"))}"
-                     value="${esc(held.tableUuid ?? "")}"></document-tags>
-      <label class="acks-extras-battlemap-figure">
-        ${say("incidentAfterDark")}
-        <input type="number" step="1" name="${setupField("incidents.afterDark")}" value="${figure(held.afterDark)}">
-      </label>
-      <label class="acks-extras-battlemap-figure">
-        ${say("incidentBand")}
-        <input type="number" min="1" step="1" name="${setupField("incidents.bandFrom")}" value="${figure(held.bandFrom)}">
-      </label>
-      <input type="number" min="1" step="1" name="${setupField("incidents.bandTo")}"
-             aria-label="${esc(say("incidentBandTo"))}" value="${figure(held.bandTo)}">
-    </div>
-    <p class="hint">${say("incidentsHint")}</p>`;
-  return row;
 }

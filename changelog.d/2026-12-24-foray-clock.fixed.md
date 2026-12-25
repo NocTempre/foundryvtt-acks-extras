@@ -1,0 +1,1 @@
+- **A location's Forays tab follows the clock.** "Restock" now appears in a window left open while the days pass. "NPC adventurers" on a party's Judge tab shows a spinner until the party is made.

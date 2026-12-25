@@ -39,7 +39,7 @@
   {{#if empty}}
   <p class="acks-extras-occupants-words">{{localize "ACKS-LOCATION.place.occupantsEmpty"}}</p>
   {{else}}
-  <table class="acks-extras-occupants-table">
+  <table class="acks-table acks-table--compact acks-extras-occupants-table">
     <thead>
       <tr>
         <th class="tick"></th>
@@ -58,7 +58,7 @@
         <td class="who"><b>{{this.name}}</b>{{#if this.sub}}<span class="acks-extras-occupants-sub">{{this.sub}}</span>{{/if}}</td>
         <td class="count">
           {{#if this.showCount}}
-          <input type="number" min="0" max="{{this.max}}" value="{{this.count}}" data-field="count" aria-label="{{localize 'ACKS-LOCATION.out.count'}}" data-tooltip="{{this.countTip}}" {{disabled this.disabled}}>
+          <input type="number" min="0" max="{{this.max}}" name="count-{{this.key}}" value="{{this.count}}" data-field="count" aria-label="{{localize 'ACKS-LOCATION.out.count'}}" data-tooltip="{{this.countTip}}" {{disabled this.disabled}}>
           {{#if this.dice}}
           <button type="button" class="acks-extras-occupants-die" data-action="rollCount" data-formula="{{this.dice}}" aria-label="{{localize 'ACKS-LOCATION.out.roll'}}" data-tooltip="{{localize 'ACKS-LOCATION.out.roll'}}"><i class="fa-solid fa-dice-d6" aria-hidden="true" inert></i></button>
           {{/if}}
@@ -66,7 +66,7 @@
         </td>
         <td class="hp">
           {{#if this.showHp}}
-          <input type="text" value="{{this.hp}}" data-field="hp" placeholder="{{localize 'ACKS-LOCATION.out.hpBlank'}}" aria-label="{{localize 'ACKS-LOCATION.out.hp'}}" data-tooltip="{{@root.hint}}">
+          <input type="text" name="hp-{{this.key}}" value="{{this.hp}}" data-field="hp" placeholder="{{localize 'ACKS-LOCATION.out.hpBlank'}}" aria-label="{{localize 'ACKS-LOCATION.out.hp'}}" data-tooltip="{{@root.hint}}">
           {{/if}}
         </td>
         <td class="status">{{this.status}}</td>

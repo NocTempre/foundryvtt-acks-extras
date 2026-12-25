@@ -6,19 +6,27 @@
  * matches no word and names no book. A figure the cells do not hold as a number
  * is left out, so no word reaches a numeric field.
  */
+import { cellText } from "../cell-text.mjs";
+import { unitNamed } from "../placed-values.mjs";
+import { firstToken } from "../printed-name.mjs";
+import { withExpedition } from "./expedition-speeds.mjs";
 import { SIZES, MOVEMENT_TYPES } from "../../monsters/config.mjs";
+import { SENSE_TYPES } from "../../lib/vocab.mjs";
 
-/** The stone figure at the head of a mass text: a whole, a decimal, a fraction, or a whole and a fraction; null where none. */
-const STONE_FIGURE = /(\d[\d,]*(?:\.\d+)?)(?:\s*\/\s*(\d+)|\s+(\d+)\s*\/\s*(\d+))?/;
+/** A word's letters alone, in lower case, so a break or a capital in the cell does not matter. */
+export const letters = (text) => String(text).toLowerCase().replaceAll(/[^a-z]/gu, "");
+
+/** The figure a mass text states: a whole, a decimal, a fraction, a whole and a fraction, or a range. */
+const STONE_FIGURE = /(\d[\d,]*(?:\.\d+)?)(?:\s*\/\s*(\d+)|\s+(\d+)\s*\/\s*(\d+))?(?:\s*[-–]\s*[\d,]+)?/;
 
 /**
  * The stone a mass text states, exactly: a whole and a fraction add, a bare fraction is that share of
  * a stone, and a range reads its first figure. Null where the text names no stone figure.
  */
 export function stoneOf(text) {
-  const t = String(text ?? "").toLowerCase();
+  const t = String(text ?? "");
   const m = STONE_FIGURE.exec(t);
-  if (!m || !t.slice(m.index + m[0].length).includes("st")) return null;
+  if (!m || unitNamed(firstToken(t.slice(m.index + m[0].length))) !== "stone") return null;
   const whole = Number(m[1].replaceAll(",", ""));
   const v = m[2] ? whole / Number(m[2]) : m[3] ? whole + Number(m[3]) / Number(m[4]) : whole;
   return Number.isFinite(v) ? Math.round(v * 1e4) / 1e4 : null;
@@ -67,11 +75,14 @@ const speedOf = (cell) => {
  * surface) is the creature's land movement when it prints none, and is dropped
  * otherwise, so a speed is never filed under a word the sheet has no mode for.
  * `base` is null where a land speed is printed: the scalar binder reads that one.
+ * A row carries the `expedition` miles the block names for its mode, and the
+ * land row the figure a block prints for no mode.
  *
- * @param {object} stats the staged cells
- * @returns {{speeds: Array<{type: string, combat: number, run: number, hover: boolean}>, base: number|null}}
+ * @param {object|undefined} stats the staged cells
+ * @returns {{speeds: Array<{type: string, combat: number, run: number, hover: boolean, expedition?: number}>, base: number|null}}
  */
 export function blockSpeeds(stats) {
+  /** @type {{type: string, combat: number, run: number, hover: boolean}[]} */
   const rows = [];
   let loose = null;
   for (const [key, cell] of Object.entries(stats ?? {})) {
@@ -84,17 +95,44 @@ export function blockSpeeds(stats) {
   }
   const printsLand = rows.some((r) => r.type === "land");
   if (loose && !printsLand) rows.unshift({ type: "land", ...loose, hover: false });
-  return { speeds: rows, base: loose && !printsLand ? loose.run : null };
+  return { speeds: withExpedition(rows, stats), base: loose && !printsLand ? loose.run : null };
 }
 
 /**
+ * The senses the "other senses" cell names, one row for each with the range printed after it. A word that is no sense
+ * the sheet has is dropped, and a cell that names none gives nothing.
+ * @param {unknown} stats the staged cells
+ * @returns {{otherSenses?: {type: string, range: number | null, note: string}[]}}
+ */
+function blockSenses(stats) {
+  const { otherSenses: cell } = /** @type {{otherSenses?: string | {text?: string}}} */ (stats);
+  const text = (typeof cell === "string" ? cell : cell?.text) ?? "";
+  const rows = [...text.matchAll(/[^,]+/gu)].flatMap(([part]) => {
+    const words = letters(part.replace(/\(.*/u, ""));
+    const type = words && Object.entries(SENSE_TYPES).find(([, { label }]) => letters(label) === words)?.[0];
+    return type ? [{ type, range: Number(/\d+/u.exec(part)?.[0] ?? 0) || null, note: "" }] : [];
+  });
+  return rows.length ? { otherSenses: rows } : {};
+}
+
+/** The bracketed note of a load cell, whose own load is the most the creature carries. */
+const BRACKETED = /(?<=\()[^)]*/u;
+
+/**
  * The creature's load: the normal and the maximum, each only where the cell
- * holds a number (a printed "not applicable" leaves it blank).
+ * holds a figure in stone, which may be a share of one (a printed "not
+ * applicable" leaves it blank). A normal load that prints the maximum beside it
+ * gives both.
+ * @param {{normalLoad?: unknown, maxLoad?: unknown}|undefined} stats the staged cells
  */
 export function blockLoad(stats) {
-  const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const num = (v) => {
+    if (typeof v === "string") return stoneOf(v);
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  };
   const normal = num(stats?.normalLoad);
-  const capacity = num(stats?.maxLoad);
+  const beside = stoneOf(BRACKETED.exec(cellText(stats?.normalLoad))?.[0]);
+  const capacity = num(stats?.maxLoad) ?? beside;
   return normal === null && capacity === null ? null : { ...(normal !== null ? { normal } : {}), ...(capacity !== null ? { capacity } : {}) };
 }
 
@@ -134,6 +172,8 @@ export function blockFigures(stats) {
 
   const { speeds, base } = blockSpeeds(s);
   if (speeds.length) extras.speeds = speeds;
+
+  Object.assign(extras, blockSenses(s));
 
   return { extras, base };
 }

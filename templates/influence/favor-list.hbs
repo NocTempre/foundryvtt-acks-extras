@@ -1,0 +1,9 @@
+{{!-- The favors of one stored relationship: `favorView`'s rows, each pressed
+      repaid or open again by a seat that may write the item. The nearest
+      `data-item-id` names the relationship. --}}
+{{#each favors.rows}}
+<div class="acks-extras-regard__line" data-favor="{{index}}">
+  <b class="{{#if repaid}}acks-extras-regard__repaid{{/if}}">{{label}}</b><span class="acks-extras-regard__why{{#if repaid}} acks-extras-regard__repaid{{/if}}">{{reason}}</span><span class="acks-extras-regard__day">{{day}}</span>
+  {{#if ../canWrite}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="favorSettle">{{#if repaid}}{{localize "ACKS-INFLUENCE.favor.reopen"}}{{else}}{{localize "ACKS-INFLUENCE.favor.repaid"}}{{/if}}</button>{{#if ../canStrike}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="favorStrike" aria-label="{{localize 'ACKS.Delete'}}" data-tooltip-text="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}{{/if}}
+</div>
+{{/each}}

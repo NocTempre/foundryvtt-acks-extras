@@ -1,0 +1,72 @@
+<section class="standard-form acks-extras-hazard-body">
+
+  <div class="acks-extras-hazard-head">
+    <img class="acks-extras-hazard-img" src="{{item.img}}" alt="{{item.name}}" data-edit="img" data-action="editImage"
+         data-tooltip="" aria-label="{{localize 'ACKS-FORMATION.HAZARD.imageHint'}}">
+    <div class="acks-extras-hazard-fields">
+      <div class="form-group">
+        <label for="{{@root.partId}}-name">{{localize 'ACKS-FORMATION.HAZARD.field.name'}}</label>
+        <input type="text" id="{{@root.partId}}-name" name="name" value="{{item.name}}" {{#unless editable}}disabled{{/unless}}>
+      </div>
+      <div class="form-group">
+        <label for="{{@root.partId}}-open">{{localize 'ACKS-FORMATION.DOOR.field.openChance'}}</label>
+        <input type="number" id="{{@root.partId}}-open" name="system.openChance" value="{{system.openChance}}" min="0" max="100" step="1" {{#unless editable}}disabled{{/unless}}>
+        <p class="hint">{{localize 'ACKS-FORMATION.DOOR.hint.openChance'}}</p>
+      </div>
+    </div>
+  </div>
+
+  <fieldset>
+    <legend>{{localize 'ACKS-FORMATION.DOOR.legend.force'}}</legend>
+    <div class="form-group">
+      <label for="{{@root.partId}}-force">{{localize 'ACKS-FORMATION.DOOR.field.forceMod'}}</label>
+      <input type="number" id="{{@root.partId}}-force" name="system.forceMod" value="{{system.forceMod}}" step="1" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-FORMATION.DOOR.hint.forceMod'}}</p>
+    </div>
+    <div class="form-group">
+      <label for="{{@root.partId}}-single">{{localize 'ACKS-FORMATION.DOOR.field.helpersSingle'}}</label>
+      <input type="number" id="{{@root.partId}}-single" name="system.helpers.single" value="{{system.helpers.single}}" min="0" step="1" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-FORMATION.DOOR.hint.helpersSingle'}}</p>
+    </div>
+    <div class="form-group">
+      <label for="{{@root.partId}}-double">{{localize 'ACKS-FORMATION.DOOR.field.helpersDouble'}}</label>
+      <input type="number" id="{{@root.partId}}-double" name="system.helpers.double" value="{{system.helpers.double}}" min="0" step="1" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-FORMATION.DOOR.hint.helpersDouble'}}</p>
+    </div>
+    <div class="form-group">
+      <label for="{{@root.partId}}-add">{{localize 'ACKS-FORMATION.DOOR.field.helpersAdd'}}</label>
+      <input type="checkbox" id="{{@root.partId}}-add" name="system.helpersAdd" {{checked system.helpersAdd}} {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-FORMATION.DOOR.hint.helpersAdd'}}</p>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize 'ACKS-FORMATION.DOOR.legend.batter'}}</legend>
+    <div class="form-group">
+      <label for="{{@root.partId}}-count">{{localize 'ACKS-FORMATION.DOOR.field.batterCount'}}</label>
+      <div class="form-fields">
+        <input type="number" id="{{@root.partId}}-count" name="system.batter.count" value="{{system.batter.count}}" min="0" step="1" {{#unless editable}}disabled{{/unless}}>
+        <select name="system.batter.unit" aria-label="{{localize 'ACKS-FORMATION.DOOR.field.batterUnit'}}" {{#unless editable}}disabled{{/unless}}>
+          {{#each units}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="{{@root.partId}}-tool">{{localize 'ACKS-FORMATION.DOOR.field.batterTool'}}</label>
+      <input type="text" id="{{@root.partId}}-tool" name="system.batter.tool" value="{{system.batter.tool}}" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-FORMATION.DOOR.hint.batter'}}</p>
+    </div>
+  </fieldset>
+
+  <div class="form-group stacked">
+    <label>{{localize 'ACKS-FORMATION.HAZARD.field.description'}}</label>
+    {{!-- The only control named system.description; read-only falls through to the enriched text, since a prose-mirror has no `disabled`. --}}
+    {{#if editable}}
+    <prose-mirror class="acks-extras-hazard-description content-sized" name="system.description" value="{{system.description}}" toggled
+                  data-document-uuid="{{item.uuid}}" style="--min-height: 4em;">{{{descriptionHTML}}}</prose-mirror>
+    {{else}}
+    <div class="acks-extras-hazard-description">{{{descriptionHTML}}}</div>
+    {{/if}}
+  </div>
+
+</section>

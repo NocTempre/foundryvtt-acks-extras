@@ -7,7 +7,7 @@ reports + assist proposals. It fixes nothing directly.
 ---
 
 You are auditing ACKS cookbook extraction quality for Monstrous Manual pages
-**{A}-{B}**. Work only in `C:\Proj\foundryvtt-acks-extras`. The shipped pipeline compiled
+**{A}-{B}**. Work only in this repository. The shipped pipeline compiled
 these entries and structural verification passed — your job is CORRECTNESS:
 finding the per-page peculiarities structure checks can't see.
 
@@ -23,10 +23,9 @@ finding the per-page peculiarities structure checks can't see.
 
 ## Defenses (immunities / resistances / susceptibilities)
 
-These are NOT baked per creature. The executor scans each monster's OWN prose
-(from the seat's book) against a shipped vocabulary — the damage-type keys plus
-`register/_refs/defenseEffect.json` — and unions in the creature's TYPE-inherent
-defenses (an ACKS type rule authored once on the type node, cited). Rules:
+A row states where each word stands in its own description (`defenseCells`, read
+by `transforms/defense-bands.mjs`), and the executor adds the creature's
+TYPE-inherent defenses (an ACKS type rule authored once on the type node, cited). Rules:
 
 - Work from what ACKS PRINTS: the creature's own entry AND ACKS system rules
   (e.g. the MM creature-type definitions, which state type-wide immunities).
@@ -37,10 +36,8 @@ defenses (an ACKS type rule authored once on the type node, cited). Rules:
   node in `_refs/creatureType.json` (with a `note` citing the page), never
   per creature. Only 4 MM types have inherent immunities (construct, undead,
   plant, ooze) — confirmed by reading each type's printed sentence.
-- Your only defense job: when a page STATES a defense using an effect WORD not
-  in the vocabulary, propose it as a `registerTokens` entry
-  `{ "registry": "defenseEffect", "token": "<word>" }`.
-- Never author which immunities a specific creature has.
+- When a page states a defense its row does not, or a row reads one the page
+  does not state, propose the row's `defenseCells`.
 - A genuinely UNIQUE defense the book describes in a sentence that no enum
   captures is out of scope for now (the "special defense" pointer mechanism is
   not built — see docs; do NOT flag it as GM-remembers). Only report such a

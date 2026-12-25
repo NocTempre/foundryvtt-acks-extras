@@ -11,18 +11,13 @@
  * own tree, a commit tool's clone at the change's base, the clone that gates a
  * topic's landing, and a topic's own checkout.
  */
-import assert from "node:assert";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { recordGate } from "./book-checks.mjs";
 import { COMPILER_ENTRY, FORCE_ENV, PROSE_STOPS_ENTRY, PROSE_STOPS_READS, baseOf, changedSince, compileInputsMoved, decide, isCompileInput, pathRule, proseStopsInputsMoved, specifiersOf, walkImports } from "./cookbook-inputs.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-inputs-test-"));
 const REDIRECTS = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_PREFIX"];
@@ -42,7 +37,11 @@ const put = (root, rel, text) => {
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, text);
 };
-const env = {};
+const env = { ACKS_MAIN_TREE: path.join(tmp, "record") };
+/** @type {(root: string, sha: string, ...notRun: string[]) => void} Records a commit as gated, with the checks that did not run in it. */
+const gated = (root, sha, ...notRun) => {
+  recordGate(env.ACKS_MAIN_TREE, git(root, "rev-parse", `${sha}^{tree}`), notRun.map((name) => ({ check: name, why: "no book" })));
+};
 const moved = (root) => compileInputsMoved(root, env);
 
 try {
@@ -106,6 +105,10 @@ try {
 
   check("the walk finds the compiler and every transitive module", walkImports(main, COMPILER_ENTRY).files.join() === [COMPILER_ENTRY, "tools/importer/helper.mjs", "scripts/mod/b.mjs", "scripts/mod/c.mjs"].sort().join());
   check("main's tree measures against its own tip", baseOf(main) === tip);
+  check("a base with no gate on record runs the full check", !moved(main).skip);
+  gated(main, tip, "cookbook drift");
+  check("so does one gated without the books", !moved(main).skip);
+  gated(main, tip);
   check("a clean tree skips", moved(main).skip === true);
 
   // What git reports, through the path rules above: each kind of difference once.
@@ -194,6 +197,7 @@ try {
 
   // A commit already on main measures against itself: the gate before its landing is the one that checked it.
   git(main, "merge", "-q", "--ff-only", "topic/x");
+  gated(main, topicTip);
   check("a commit already on main is its own base", baseOf(main) === topicTip && moved(main).skip === true);
 
   // --- the prose-stops check: its own entry, a narrower path rule, the same base and variable ---
@@ -231,7 +235,8 @@ try {
   git(prose, "add", "-A");
   git(prose, "commit", "-q", "-m", "base");
   const proseTip = git(prose, "rev-parse", "HEAD");
-  const proseMoved = (e = env) => proseStopsInputsMoved(prose, e);
+  gated(prose, proseTip, "cookbook drift");
+  const proseMoved = (e = {}) => proseStopsInputsMoved(prose, { ...env, ...e });
 
   check("prose stops' walk is its own, not the compiler's", walkImports(prose, PROSE_STOPS_ENTRY).files.join() === [PROSE_STOPS_ENTRY, "tools/importer/reading.mjs", "scripts/mod/g.mjs", "tools/importer/cookbook-inputs.mjs"].sort().join());
   check("an untouched tree skips prose stops", proseMoved().skip === true && proseMoved().base === proseTip);

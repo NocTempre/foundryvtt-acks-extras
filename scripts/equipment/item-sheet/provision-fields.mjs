@@ -6,7 +6,7 @@
  * `provisionView` shapes what the Details tab shows from the ONE supply reader
  * (`provisionOf`), so the sheet and the camp read an item the same way;
  * `foldProvisionForm` turns the form's controls into the flag write. The
- * flag is `flags["acks-extras"].provision = {kind, perUnit, left}`; a blank
+ * flag is `flags["acks-extras"].provision = {kind, perUnit, left, fresh}`; a blank
  * control leaves its key out, and a blank form leaves no flag at all. The days
  * eaten are their own flag, `flags["acks-extras"].uses`, which the camp's day and
  * Use… write, and a blank field leaves it unset.
@@ -15,6 +15,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { unset } from "../../lib/util.mjs";
 import { provisionOf, pageDays, figureOf, sizeFigure, isFoundWater } from "../../formation/provisions.mjs";
+import { freshOptions, freshSaid } from "../../formation/fresh-food.mjs";
 
 /** The kinds the Provides control sets; an empty value is "as it reads". */
 const DECLARED_KINDS = Object.freeze(["food", "water", "none"]);
@@ -23,7 +24,7 @@ const DECLARED_KINDS = Object.freeze(["food", "water", "none"]);
 const GAME_KIND = "hunt";
 
 /** The flag's keys the form writes. */
-const FIELDS = Object.freeze(["kind", "perUnit", "left"]);
+const FIELDS = Object.freeze(["kind", "perUnit", "left", "fresh"]);
 
 /** A figure as the sheet prints it: at most three decimals, no trailing zeros. */
 const shown = (n) => String(Math.round(n * 1000) / 1000);
@@ -43,7 +44,7 @@ const storedOf = (item) => item?.getFlag?.(MODULE_ID, "provision") ?? item?.flag
  * @returns {{offered: boolean, options: {value: string, label: string, on: boolean}[],
  *   perUnit: number|"", placeholder: string, tip: string, showLeft: boolean,
  *   left: number|"", leftPlaceholder: string, leftTip: string, showEaten: boolean,
- *   eaten: number|"", eatenTip: string, readsAs: string}}
+ *   eaten: number|"", eatenTip: string, fresh: {value: string, label: string, on: boolean}[], readsAs: string}}
  */
 export function provisionView(item, t) {
   const stored = storedOf(item) ?? {};
@@ -104,6 +105,7 @@ export function provisionView(item, t) {
     showEaten,
     eaten: eaten !== null && eaten > 0 ? eaten : "",
     eatenTip: showEaten ? t("itemSheet.provision.eatenHint") : "",
+    fresh: freshOptions(item, t),
     readsAs,
   };
 }
@@ -139,6 +141,7 @@ export function foldProvisionForm(data, stored) {
   if (perUnit !== null) next.perUnit = perUnit;
   const left = figureOf(pick("left"));
   if (left !== null && left >= 0) next.left = left;
+  Object.assign(next, freshSaid(pick("fresh")));
 
   const stale = FIELDS.filter((key) => key in held && !(key in next));
   if (!Object.keys(next).length) {

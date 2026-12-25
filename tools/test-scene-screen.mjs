@@ -1,36 +1,26 @@
 /**
  * The scene screen's view model on plain data: what each seat is shown of the
- * entries, the log and the haul tray, the counts and the press line, the rail
- * rows and who is assigned, the drag a member tile carries, and the names an
+ * entries, the log, the counts and the presses, the check rows lit for whoever
+ * is looking, a body's parts and who is assigned, the drag a member tile carries, and the names an
  * entry and a plan option answer to. Every name, clue and figure here is this
  * file's own invention.
  */
-import assert from "node:assert/strict";
 import { THING_KINDS } from "../scripts/lib/place-things-logic.mjs";
-import { CODE, LAYER } from "../scripts/scene-search/constants.mjs";
+import { CODE } from "../scripts/scene-search/constants.mjs";
 import { playerLog, sessionEntries } from "../scripts/scene-search/session-logic.mjs";
 import { sceneView } from "../scripts/scene-search/scene-logic.mjs";
 import { plateNames } from "../scripts/scene-search/plate-logic.mjs";
-import { KIND_ROOT, ROOT, buildScreen, entryStatus, findsOf, firstOpenLayer, judgeNotes, logLineOf, memberDragData, memberDropOf, pressOf, pressText, tellOf, trayOf } from "../scripts/scene-search/screen-logic.mjs";
-import { normalizeTruth } from "../scripts/treasure/pot-logic.mjs";
+import { KIND_ROOT, ROOT, beyondParty, buildScreen, entryStatus, findsOf, firstOpenLayer, judgeNotes, logLineOf, memberDragData, memberDropOf, pressOf, tellOf } from "../scripts/scene-search/screen-logic.mjs";
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
-
-/** Words: the key under the screen's prefix, then its data, so a case reads the exact wording it asserts. */
+/** @type {(key: string, data?: Record<string, unknown>) => string} Words: the key under the screen's prefix, then its data, so a case reads the exact wording it asserts. */
 const t = (key, data = {}) => {
   const bare = key.startsWith(ROOT) ? key.slice(ROOT.length) : key;
-  const tail = Object.entries(data).map(([k, v]) => `${k}=${v}`).join(",");
+  const tail = Object.entries(data).map(([k, v]) => `${k}=${String(v)}`).join(",");
   return tail ? `${bare}[${tail}]` : bare;
 };
 
+/** @type {(id: string, kind: string, over?: object) => {id: string, kind: string}} */
 const base = (id, kind, over = {}) => ({ id, kind, ref: null, hidden: false, hint: null, point: null, params: {}, layers: {}, state: {}, ...over });
 const LIST = [
   base("fresco", THING_KINDS.FIXTURE, { hint: "Cold air at its edge", layers: { hasty: { check: "inspect", yields: { clue: "A procession" } }, methodical: { check: "search", yields: { reveal: ["thing:door"] } } } }),
@@ -53,8 +43,9 @@ const readOf = (isGM, list = LIST, over = {}) => {
 };
 const build = (isGM, over = {}, listOver = {}) => {
   const read = readOf(isGM, listOver.list ?? LIST, over.read ?? {});
-  return buildScreen({ isGM, read, assignments: [], members: MEMBERS, names: names(read.entries), potView: null, turn: 14, t, ...over, read });
+  return buildScreen({ isGM, read, assignments: [], members: MEMBERS, names: names(read.entries), turn: 14, t, ...over, read });
 };
+/** @type {(model: {cards: Array<{key: string, name: string, [field: string]: unknown}>}, key: string) => {name: string, [field: string]: unknown}} */
 const card = (model, key) => model.cards.find((c) => c.key === key);
 
 /* ---------------- who sees what ---------------- */
@@ -95,7 +86,7 @@ const card = (model, key) => model.cards.find((c) => c.key === key);
   // A body the fight dealt (not a place's thing) reads the same, keyed to its own entry.
   const fought = { ...session, bodies: [{ id: "c1", ref: "Actor.a2", name: "Mossback", hidden: false, hint: null, point: null, state: {}, layers: {} }] };
   const read = { session: fought, place: { uuid: "Actor.p", name: "The hall" }, entries: sceneView(sessionEntries({ things: [], session: fought }), { isGM: true }), log: [] };
-  const seen = buildScreen({ isGM: true, read, assignments: [], members: MEMBERS, names: names(read.entries), potView: null, sheetOf: (key) => key === "body:c1", t });
+  const seen = buildScreen({ isGM: true, read, assignments: [], members: MEMBERS, names: names(read.entries), sheetOf: (key) => key === "body:c1", t });
   eq(card(seen, "body:c1").sheet.gone, false, "a body from the fight's record carries the control and asks the resolver by its entry key");
 }
 
@@ -103,9 +94,9 @@ const card = (model, key) => model.cards.find((c) => c.key === key);
 {
   const hold = { ...session, shown: false };
   const read = { session: hold, place: { name: "The hall" }, entries: [], log: [] };
-  const model = buildScreen({ isGM: false, read, assignments: [], members: MEMBERS, names: new Map(), potView: null, t });
+  const model = buildScreen({ isGM: false, read, assignments: [], members: MEMBERS, names: new Map(), t });
   eq([model.waiting, model.cards], [true, undefined], "a player's screen has nothing to read until the scene is shown");
-  const judge = buildScreen({ isGM: true, read: { ...read, entries: readOf(true).entries }, assignments: [], members: MEMBERS, names: names(readOf(true).entries), potView: null, t });
+  const judge = buildScreen({ isGM: true, read: { ...read, entries: readOf(true).entries }, assignments: [], members: MEMBERS, names: names(readOf(true).entries), t });
   eq([judge.waiting, judge.header.shown, judge.header.showState], [false, false, "shown.no"], "the Judge's screen draws and says it is not yet shown");
   eq(build(true).header.showState, "shown.yes", "and says so once it is");
 }
@@ -120,7 +111,7 @@ const card = (model, key) => model.cards.find((c) => c.key === key);
 
   const found = fresco(done("hasty", { found: true }));
   const view = sceneView([found, ...entriesOf().filter((e) => e.key !== "thing:fresco")], { isGM: false }).find((e) => e.key === "thing:fresco");
-  eq(findsOf(view, t), ["finds.clue[clue=A procession]"], "a found clue is listed under the plate");
+  eq(findsOf(view, undefined, t), ["finds.clue[clue=A procession]"], "a found clue is listed under the plate");
   eq(tellOf(view, [], t), "Cold air at its edge", "the Judge's own line is the tell while something more remains");
   eq(tellOf({ ...view, hint: null }, [{ key: "thing:fresco", code: CODE.VAGUE }], t), "tell.vague", "with no line written, a vague answer reads as the vague words");
   eq(tellOf({ ...view, hint: null }, [], t), "tell.generic", "and otherwise the generic words");
@@ -129,85 +120,79 @@ const card = (model, key) => model.cards.find((c) => c.key === key);
   eq(tellOf(untouched, [], t), "", "but nothing is said at an entry nobody has checked");
 
   const missed = fresco(done("hasty"));
-  eq(findsOf(sceneView([missed], { isGM: true })[0], t), ["finds.nothing"], "a layer checked in vain reads Found nothing");
+  eq(findsOf(sceneView([missed], { isGM: true })[0], undefined, t), ["finds.nothing"], "a layer checked in vain reads Found nothing");
 
   const chest = entriesOf().find((e) => e.key === "thing:chest");
   const chestFound = { ...chest, state: { layers: { methodical: { done: true, found: true } } } };
-  eq(findsOf(sceneView([chestFound], { isGM: false })[0], t), ["finds.items.other[n=2]", "finds.complete"], "a found lot layer counts its lots, and says nothing more is here");
+  const chestView = sceneView([chestFound], { isGM: false })[0];
+  eq(findsOf(chestView, { n: 2, who: ["Sela"] }, t), ["finds.itemsBy.other[n=2,who=Sela]", "finds.complete"], "the items found there are counted and credited, and nothing more is said to be here");
+  eq(findsOf(chestView, { n: 1, who: [] }, t)[0], "finds.items.one[n=1,who=]", "with nobody credited, the count stands alone");
 }
 
-/* ---------------- rows, chips, assigning, the bar ---------------- */
+/* ---------------- who is looking, the rows, chips and the bar ---------------- */
 {
-  const read = readOf(true, LIST, {});
-  read.entries = read.entries.map((e) => (e.key === "thing:floor" ? { ...e, state: { layers: { hasty: { done: true, found: false, failed: { m2: 1 } } } } } : e));
-  const model = buildScreen({
-    isGM: true,
-    read,
-    assignments: [
-      { actorId: "m1", layer: "hasty", entryKey: "thing:fresco", remaining: 1, resolved: false },
-      { actorId: "m2", layer: "methodical", entryKey: "thing:chest", remaining: 3, resolved: false },
-      { actorId: "m1", layer: "hasty", entryKey: "thing:floor2", remaining: 1, resolved: true },
-    ],
-    members: MEMBERS,
-    names: names(read.entries),
-    potView: null,
-    turn: 3,
-    picker: { key: "thing:fresco", layer: "methodical", rows: [{ actorId: "m1", name: "Sela", refusal: "" }] },
-    t,
-  });
-  const fresco = card(model, "thing:fresco");
-  eq(fresco.rows.map((r) => [r.layer, r.cost, r.chips.map((c) => c.name), r.canAssign]), [["hasty", "row.cost.round", ["Sela"], true], ["methodical", "row.cost.turn.one[n=1]", [], true]], "a card has the two rails, hastily then methodically, each with its cost and who is assigned");
-  eq(fresco.rows[1].picker.title, "assign.pickerFor[entry=thing-kind-fixture,check=layer.methodical]".replace("thing-kind-fixture", fresco.name), "the open picker sits on the rail it was opened on");
-  eq([fresco.rows[0].picker], [null], "and on no other");
-  const chest = card(model, "thing:chest");
-  eq([chest.rows[1].cost, chest.rows[1].bar, chest.rows[1].chips[0].name], ["row.cost.turn.other[n=3]", 0, "Tobin"], "a multi-turn check shows its turns and a bar at the share done");
-  const going = buildScreen({ isGM: true, read, assignments: [{ actorId: "m2", layer: "methodical", entryKey: "thing:chest", remaining: 1, resolved: false }], members: MEMBERS, names: names(read.entries), potView: null, t });
-  eq(card(going, "thing:chest").rows[1].bar, 67, "with two of three turns spent the bar reads two thirds");
-  const floor = card(model, "thing:floor");
-  eq(floor.rows[0].chips, [{ actorId: "m2", name: "Tobin", struck: true, removable: false, tip: "chip.struck[name=Tobin]" }], "a character the hasty lock holds out stands struck on the rail");
+  const read = readOf(true);
+  const opt = (key, hasty, methodical, data) => ({ key, layers: [{ layer: "hasty", refusal: hasty, data }, { layer: "methodical", refusal: methodical }] });
+  const options = new Map([
+    ["m1", [opt("thing:fresco", null, null), opt("thing:chest", "scene:x", null), opt("thing:floor", null, null), opt("thing:floor2", null, null)]],
+    ["m2", [opt("thing:fresco", "scene:locked", null), opt("thing:chest", "scene:x", null)]],
+  ]);
+  const assignments = [
+    { actorId: "m1", layer: "hasty", entryKey: "thing:fresco", remaining: 1, resolved: false },
+    { actorId: "m2", layer: "methodical", entryKey: "thing:chest", remaining: 1, resolved: false },
+    { actorId: "m1", layer: "hasty", entryKey: "thing:floor2", remaining: 1, resolved: true },
+  ];
+  const reason = (refusal, name) => `${name}:${refusal}`;
+  const model = build(true, { read, assignments, options, lookerId: "m1", reason });
+  const [fresco, chest] = [card(model, "thing:fresco"), card(model, "thing:chest")];
+  eq(fresco.rows.map((r) => [r.layer, r.label, r.sub, r.chips.map((c) => c.name), r.assign, r.barred]), [
+    ["hasty", "check.inspect.hasty", "row.cost.round", ["Sela"], "", false],
+    ["methodical", "check.search.methodical", "row.cost.turn.one[n=1]", [], "assign.button[name=Sela]", false],
+  ], "a card has its two checks with their cost, and lights the one whoever is looking may still be given");
+  eq([chest.rows[0].sub, chest.rows[0].barred, chest.rows[0].assign], ["row.cost.round. Sela:scene:x", true, ""], "a check they may not make is greyed and says why");
+  eq([chest.rows[1].sub, chest.rows[1].bar, chest.rows[1].barTip, chest.rows[1].chips[0].name], ["row.cost.turn.other[n=3]", 67, "row.barTip[done=2,total=3]", "Tobin"], "a check of several turns shows a bar at the share done");
   eq(card(model, "thing:floor2").rows[0].chips, [], "an entry resolved this turn lists no chip");
-  eq(model.members.map((m) => [m.name, m.at, m.draggable]), [["Sela", `member.at[entry=${fresco.name},how=how.hasty]`, true], ["Tobin", `member.at[entry=${chest.name},how=how.methodical]`, true]], "the party says where each member is assigned");
-  const player = buildScreen({ ...{ isGM: false, read: readOf(false), assignments: [], members: MEMBERS, names: names(readOf(false).entries), potView: null, t } });
-  eq(player.members.map((m) => m.draggable), [true, false], "a player drags only their own character");
-  eq(player.cards[0].rows[0].chips, [], "and sees no chip where nobody is assigned");
-  ok(floor.rows[1].canAssign, "a check not yet found can be assigned");
-  eq(fresco.rows[0].chips[0].tip, `chip.unassign[name=Sela,entry=${fresco.name},check=layer.hasty]`, "a chip the seat may remove carries its own label");
-  eq([chest.rows[1].costTip, fresco.rows[0].costTip, chest.rows[1].barTip], ["row.tip.turn[n=3]", "row.tip.round", "row.barTip[done=0,total=3]"], "each rail figure carries a tooltip naming where it comes from");
-  const foundRead = readOf(true);
-  foundRead.entries = foundRead.entries.map((e) => (e.key === "thing:floor" ? { ...e, state: { layers: { hasty: { done: true, found: true } } } } : e));
-  eq(card(buildScreen({ isGM: true, read: foundRead, assignments: [], members: MEMBERS, names: names(foundRead.entries), potView: null, t }), "thing:floor").rows[0].canAssign, false, "a found check offers no assigning");
+  eq(fresco.rows[0].chips[0].tip, `chip.unassign[name=Sela,entry=${fresco.name},check=check.inspect.hasty]`, "a chip the seat may remove carries its own label");
+  eq(fresco.rows[0].states.map((s) => [s.to, s.on]), [["unchecked", true], ["nothing", false], ["found", false]], "the Judge sets a check's state by hand, the standing one marked");
+  eq(model.members.map((m) => [m.name, m.at, m.on]), [["Sela", `member.at[entry=${fresco.name},how=how.hasty]`, true], ["Tobin", `member.at[entry=${chest.name},how=how.methodical]`, false]], "the party says where each member is assigned and who is looking");
+  eq([model.round, model.spend], ["button.round.one[n=1]", "button.spend.one[n=1]"], "each press says how many checks it resolves");
+  const other = build(true, { read, options, lookerId: "m2", reason });
+  eq([card(other, "thing:fresco").rows[0].sub, card(other, "thing:fresco").rows[0].assign], ["row.cost.round. Tobin:scene:locked", ""], "another looker lights other checks");
+  const player = build(false, { lookerId: "m1", options });
+  eq([player.members.map((m) => m.mayLook), player.round, player.spend], [[true, false], "button.askRound.other[n=0]", "button.askSpend.other[n=0]"], "a player looks with their own character only, and their presses ask");
+  ok(player.cards.every((c) => c.rows.every((r) => r.states.length === 0)) && player.needs.length === 0, "and is drawn no hand control and no Judge's warning");
+  const none = new Map(MEMBERS.map((m) => [m.actorId, [opt("thing:chest", "scene:x", "scene:x")]]));
+  eq(beyondParty(read.entries, none).map((e) => e.key), ["thing:chest"], "what nobody in the party may look for is named to the Judge");
+  eq(beyondParty(read.entries, options), [], "and nothing is where one of them may");
+  const state = (extra) => ({ read: { entries: read.entries.map((e) => (e.key === "thing:chest" ? { ...e, state: { layers: { hasty: { done: true }, methodical: { done: true, found: true, by: ["m1"] } } }, moreRemains: false } : e)) }, lookerId: "m1", options, ...extra });
+  const over = build(true, state({}));
+  eq([over.done.map((d) => d.key), card(over, "thing:chest")], [["thing:chest"], undefined], "an entry with nothing left leaves the board for the looked-through list");
+  const again = card(build(true, state({ reopened: ["thing:chest"] })), "thing:chest").rows[1];
+  eq([again.sub, again.assign, again.barred], ["result.foundBy[who=Sela]", "", true], "opened again it says who found it, and a found check offers no assigning");
 }
 
-/* ---------------- counts and the press ---------------- */
+/* ---------------- a body's parts ---------------- */
 {
-  const model = build(true);
-  eq([model.found, model.untouched, model.foundText, model.untouchedText], [0, 4, "count.found.other[n=0]", "count.untouched.other[n=4]"], "with nothing found, the visible entries are untouched (the hidden one is not counted)");
-  eq(pressOf([{ layer: "hasty", resolved: false }, { layer: "hasty", resolved: true }, { layer: "methodical", resolved: false }]), { round: 1, turn: 1 }, "a press counts what is assigned and not yet resolved");
-  eq(pressText({ round: 2, turn: 1 }, t), "press.round.other[n=2] press.turn.one[n=1]", "the press line says what a Round and a Turn would resolve");
-  eq(pressText({ round: 0, turn: 0 }, t), "press.none", "and that nothing is assigned");
+  const list = [base("slain", THING_KINDS.BODY)];
+  const part = (id, over = {}) => ({ id, name: `Part ${id}`, value: 5, turns: 2, done: false, ruined: false, ...over });
+  const parts = new Map([["thing:slain", [part("a"), part("b", { turns: null }), part("c", { done: true })]]]);
+  const seen = (isGM) => card(build(isGM, { parts, lookerId: "m1", partReason: (_key, id) => (id === "b" ? "why" : "") }, { list }), "thing:slain");
+  eq(seen(true).parts.map((p) => [p.name, p.sub, p.over, p.assign, p.byHand]), [
+    ["Part a", "row.cost.turn.other[n=2]. part.worth[gp=5]", "", "part.assign[name=Sela]", "part.byHand[part=Part a]"],
+    ["Part b", "part.worth[gp=5]. why", "", "", "part.byHand[part=Part b]"],
+    ["Part c", "row.cost.turn.other[n=2]. part.worth[gp=5]", "part.taken", "", ""],
+  ], "each part says its turns and worth, who may take it, why not, and that it is gone");
+  eq([seen(false).parts[0].sub, seen(false).parts[0].byHand], ["row.cost.turn.other[n=2]", ""], "a player reads no worth and has no hand control");
+  eq(seen(true).rows[0].label, "check.pockets", "a body's hasty check turns out its pockets");
+}
+
+/* ---------------- counts and the presses ---------------- */
+{
+  const model = build(true, { unfound: 3 });
+  eq([model.openText, model.unfoundText], ["count.open.other[n=4]", "count.unfound.other[n=3]"], "the bar counts what is left to look into, the hidden entry apart, and tells the Judge what is unfound");
+  eq(build(false, { unfound: 3 }).unfoundText, "", "a player is never told how much is unfound");
+  eq(pressOf([{ layer: "hasty", resolved: false }, { layer: "hasty", resolved: true }, { layer: "methodical", resolved: false }, { layer: "harvest", resolved: false }]), { round: 1, turn: 2 }, "a press counts what is assigned and not yet resolved, a harvest among a turn's");
   eq([model.turnText, build(true, { turn: null }).turnText], ["turn.label[n=14]", ""], "the party's turn count prints where the clock is known");
-}
-
-/* ---------------- the haul tray ---------------- */
-{
-  const truthOf = (label, extra = {}) => normalizeTruth({ pool: "item", label, weight6: 1, ...extra });
-  const view = {
-    id: "pot",
-    pot: { order: ["c1", "c2", "c3"] },
-    cards: [
-      { id: "c1", face: null, value: 1, truth: truthOf("A", { found: true }) },
-      { id: "c2", face: null, value: 2, truth: truthOf("B", { found: false }) },
-      { id: "c3", face: null, value: 0, truth: truthOf("C", { pool: "magic", magical: true, found: true }) },
-    ],
-  };
-  eq(trayOf(view, { isGM: true }).map((x) => [x.id, x.found]), [["c1", true], ["c2", false], ["c3", true]], "a Judge's tray holds every lot, the unfound ones marked");
-  eq(trayOf(view, { isGM: false }).map((x) => x.id), ["c1", "c3"], "a player's tray holds the found lots only");
-  eq(trayOf(view, { isGM: false }).find((x) => x.id === "c3").poolKey, "item", "an unidentified magic lot reads as an item to a player");
-  eq(trayOf(view, { isGM: true }).find((x) => x.id === "c3").poolKey, "magic", "and as magic to the Judge");
-  eq(trayOf(null), [], "no pot, no tiles");
-  const model = build(false, { potView: view });
-  eq([model.tray.length, model.found, model.potOpen], [2, 2, true], "the count a player reads is the found lots");
-  ok(!JSON.stringify(model.tray).includes("c2"), "and the unfound lot's card id is nowhere in a player's model");
 }
 
 /* ---------------- the log ---------------- */

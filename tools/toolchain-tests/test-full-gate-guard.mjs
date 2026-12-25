@@ -67,8 +67,8 @@ for (const command of [
   "node tools/run-tests.mjs --rules",
   "node tools\\validate.mjs",
   "node tools\\run-tests.mjs",
-  "node C:\\Proj\\foundryvtt-acks-extras\\tools\\validate.mjs",
-  'node "C:\\Proj\\foundryvtt-acks-extras\\tools\\run-tests.mjs"',
+  "node C:\\work\\foundryvtt-acks-extras\\tools\\validate.mjs",
+  'node "C:\\work\\foundryvtt-acks-extras\\tools\\run-tests.mjs"',
   "node /c/Proj/foundryvtt-acks-extras/tools/validate.mjs",
   "node --max-old-space-size=4096 tools/validate.mjs",
 ]) denies(command);
@@ -98,7 +98,7 @@ for (const command of [
 ]) denies(command);
 
 // --- the PowerShell tool ---
-for (const command of ["npm test", "& npm run validate", "cd C:\\Proj\\x; npm test", "node tools\\validate.mjs", "$env:CI = '1'; npm test", "npm.cmd test"]) denies(command, { tool_name: "PowerShell" });
+for (const command of ["npm test", "& npm run validate", "cd C:\\work\\x; npm test", "node tools\\validate.mjs", "$env:CI = '1'; npm test", "npm.cmd test"]) denies(command, { tool_name: "PowerShell" });
 passes("node tools\\test-foo.mjs", { tool_name: "PowerShell" });
 passes("npm run build:packs", { tool_name: "PowerShell" });
 passes("npm test # full-gate-ok: release walk", { tool_name: "PowerShell" });
@@ -124,7 +124,7 @@ for (const command of [
   "node tools/build-packs.mjs",
   "node .claude/skills/acks-commit/commit-own-hunks.mjs land",
   "node .claude/skills/acks-branch/branch.mjs land x",
-  "node C:\\Proj\\foundryvtt-acks-extras\\tools\\test-foo.mjs",
+  "node C:\\work\\foundryvtt-acks-extras\\tools\\test-foo.mjs",
   "npm run build:packs",
   "npm run test:treeish",
   "npm install",

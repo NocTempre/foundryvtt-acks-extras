@@ -1,0 +1,1 @@
+- **Lockpicking Expertise changes when a pick breaks in the lock** (character sheet → **Equipment** → a locked container → **Pick the lock**, or a door's window). Its own figure for a hasty pick stands in place of the skill's, and a methodical pick by an expert never jams the lock (RR 113).

@@ -1,0 +1,1 @@
+- **Expose to a disease reads its table on the first press** (party sheet → **Judge** tab → **Expose to a disease**). Until something else had loaded the encounter tables, it said that no disease comes up and posted no card.

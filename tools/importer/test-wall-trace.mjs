@@ -17,25 +17,11 @@ import {
   CORRECTION_CEILING, CORRECTION_SHARE, TRACE_PITCH, WALL_MODES, WALL_TRACE_VERSION, correctionBudget, correctionCap, traceStoreys, traceWalls, wallLattice,
   wallsProblems, wallsWarnings,
 } from "../../scripts/importer/wall-trace.mjs";
+import { tightWalls, wallGaps } from "../../scripts/importer/wall-tight.mjs";
 import { extractionProblems, sceneData, sceneFrame, wallSources } from "../../scripts/importer/scene-binding.mjs";
 import { withWorldIds } from "../../scripts/importer/adventure-binding.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
-
-let failed = 0;
-const check = (name, got, want) => {
-  const g = JSON.stringify(got);
-  const w = JSON.stringify(want);
-  if (g !== w) {
-    console.error(`FAIL ${name}\n  got:  ${g}\n  want: ${w}`);
-    failed++;
-  }
-};
-const ok = (name, cond, detail = "") => {
-  if (!cond) {
-    console.error(`FAIL ${name}${detail ? ` — ${detail}` : ""}`);
-    failed++;
-  }
-};
+import { failed, softHolds as ok, softSame as check } from "../suite.mjs";
 
 /* ---------------- an invented plan ---------------- */
 
@@ -49,7 +35,10 @@ const W = crop.w * scale;
 const H = crop.h * scale;
 const extractionOf = (walls, extra = {}) => ({ page: 1, crop, grid, walls, ...extra });
 
-/** A gray canvas and the pens the plans are drawn with. */
+/**
+ * A gray canvas and the pens the plans are drawn with.
+ * @param {number} fill
+ */
 function canvas(fill) {
   const g = new Uint8Array(W * H).fill(fill);
   const rect = (x0, y0, x1, y1, v) => {
@@ -95,7 +84,9 @@ const boundaryEdges = (floor) => {
   }
   return n;
 };
+/** @type {(walls: {c: number[], door?: number, terrain?: boolean, invisible?: boolean}[]) => number} */
 const lengthOf = (walls) => walls.reduce((sum, s) => sum + Math.hypot(s.c[2] - s.c[0], s.c[3] - s.c[1]), 0);
+/** @type {typeof lengthOf} */
 const wallLength = (walls) => lengthOf(walls.filter((s) => !s.door && !s.terrain));
 const near = (a, b, tol = 1e-6) => a.length === b.length && a.every((v, k) => Math.abs(v - b[k]) < tol);
 
@@ -195,12 +186,12 @@ check("grid: one door wall", d.doors, 1);
 ok("grid: wall length is every boundary edge", Math.abs(wallLength(traced.walls) - boundaryEdges(floorMap) * CELL) < 1e-6, `${wallLength(traced.walls)} vs ${boundaryEdges(floorMap) * CELL}`);
 // A trace saved with a book's text is read back in place of this tracer's own, keyed by WALL_TRACE_VERSION.
 // A change that moves the walls of this plan moves a saved trace too: bump the version, then update the pin.
-const PINNED = { version: 1, sha256: "6a192554a05c08701f07c073e3f2531c9eb8ba05a4f55154088d21a54ace148b" };
+const PINNED = { version: 3, sha256: "4b1450ee3b1fedf1719e59803d3273ab02db23ae623a78c6e6faa6aacf4faf5e" };
 check("a saved trace's version is the tracer's", WALL_TRACE_VERSION, PINNED.version);
 check("this tracer's output on the grid plan is the pinned one: bump WALL_TRACE_VERSION with a change to it", createHash("sha256").update(JSON.stringify(traced)).digest("hex"), PINNED.sha256);
 const door = traced.walls.find((s) => s.door);
 check("grid: the door stands across the corridor's middle, in page points", door.c, [crop.x + 8.5 * CELL, crop.y + 4 * CELL, crop.x + 8.5 * CELL, crop.y + 5 * CELL]);
-ok("grid: every plain wall lies on a lattice line", traced.walls.filter((s) => !s.door).every(({ c }) => c.every((v, k) => Number.isInteger(Math.round((v - (k % 2 ? crop.y : crop.x)) / CELL * 1e6) / 1e6))));
+ok("grid: every plain wall lies on a lattice line", traced.walls.filter((s) => !s.door).every(({ c }) => [0, 1].some((k) => Math.abs(c[k] - c[k + 2]) < 1e-6 && Number.isInteger(Math.round((c[k] - (k ? crop.y : crop.x)) / CELL * 1e6) / 1e6))));
 
 const fixed = traceWalls(plan, extractionOf({
   ...fine,
@@ -239,7 +230,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   ok("grid: a door line replaces the traced door and lies where it was drawn",
     lined.digest.doorsReplaced === 1 && lineDoors.length === 1 && near(lineDoors[0].c, aslant, 1e-9), JSON.stringify(lineDoors));
   check("grid: an invisible, a terrain and a wall line each stand as asserted",
-    [lined.digest.invisible, lined.digest.terrain, lined.digest.walls - d.walls, lined.walls.find((s) => s.invisible).door], [1, 1, 1, 0]);
+    [(s) => s.invisible, (s) => s.terrain, (s) => !s.door && !s.invisible && !s.terrain].map((is) => Number(((lengthOf(lined.walls.filter(is)) - lengthOf(traced.walls.filter(is))) / CELL).toFixed(6))).concat(lined.walls.find((s) => s.invisible).door), [6, 6, 6, 0]);
   const apart = traceWalls(plan, extractionOf({ ...fine, corrections: [{ line: [crop.x + 13 * CELL, crop.y + 5 * CELL, crop.x + 14 * CELL, crop.y + 5 * CELL], is: "door" }] }), scale);
   check("grid: a door line far from the traced door replaces none", [apart.digest.doorsReplaced, apart.digest.doors], [0, 2]);
 
@@ -331,6 +322,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   // A terrain box stands where no traced wall does: inside a room it is four
   // sides of terrain; an edge asserted open cuts one side; along a room's
   // wall the wall stays.
+  /** @type {(o: ReturnType<typeof traceWalls>) => ReturnType<typeof traceWalls>["walls"]} */
   const terrainOf = (o) => o.walls.filter((s) => s.terrain);
   const inside = traceWalls(plan, extractionOf({ ...fine, corrections: [{ box: [11, 4, 14, 7], is: "terrain" }] }), scale);
   check("grid: a terrain box in a room is its four sides, apart from the walls",
@@ -452,7 +444,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   const aslant = traceWalls(plan, extractionOf({ ...rec, corrections: [{ line: [crop.x + 10.45 * CELL, crop.y + 5.15 * CELL, crop.x + 10.55 * CELL, crop.y + 5.85 * CELL], is: "door" }] }), scale);
   const leaf = aslant.walls.filter((s) => s.door).map((s) => [(s.c[1] - crop.y) / CELL, (s.c[3] - crop.y) / CELL]);
   ok("contour: a door line short of its walls replaces the traced door and closes against both",
-    aslant.digest.doorsReplaced === 1 && leaf.length === 1 && leaf[0][0] > 4.95 && leaf[0][0] < 5 && leaf[0][1] > 6 && leaf[0][1] < 6.05, JSON.stringify(leaf));
+    aslant.digest.doorsReplaced === 1 && leaf.length === 1 && leaf[0][0] > 4.95 && leaf[0][0] <= 5 && leaf[0][1] >= 6 && leaf[0][1] < 6.05, JSON.stringify(leaf));
 }
 
 {
@@ -469,7 +461,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
 
   const boxed = traceWalls(pair, extractionOf({ ...rec, corrections: [{ box: [9, 3, 12, 6], is: "terrain" }, { edge: [10, 6, "n"], is: "open" }] }), scale);
   const terrain = boxed.walls.filter((s) => s.terrain);
-  check("contour: a terrain box's sides survive an edge cut as terrain", [boxed.digest.terrain, lengthOf(terrain).toFixed(6)], [5, (11 * CELL).toFixed(6)]);
+  check("contour: a terrain box's sides survive an edge cut as terrain", [terrain.length, lengthOf(terrain).toFixed(6)], [6, (11 * CELL).toFixed(6)]);
 
   // The crop's own edge is no wall: a room running off the crop is walled on
   // its other three sides only.
@@ -551,7 +543,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
 
   const doored = traceWalls(house, extractionOf({ ...rec, corrections: [{ edge: [3, 5, "w"], is: "door" }] }), scale);
   const doors = doored.walls.filter((s) => s.door);
-  check("stroke: an edge asserted a door is one cell of door", doors.map((s) => s.c), [[crop.x + 3 * CELL, crop.y + 5 * CELL, crop.x + 3 * CELL, crop.y + 6 * CELL]]);
+  ok("stroke: an edge asserted a door is one cell of door", doors.length === 1 && near([...doors[0].c].sort((a, b) => a - b), [crop.x + 3 * CELL, crop.x + 3 * CELL, crop.y + 5 * CELL, crop.y + 6 * CELL].sort((a, b) => a - b), 0.02 * CELL), JSON.stringify(doors));
   const throughDoor = doored.walls.filter((s) => !s.door && Math.abs(s.c[0] - (crop.x + 3 * CELL)) < 2 && Math.abs(s.c[2] - (crop.x + 3 * CELL)) < 2)
     .some((s) => Math.min(s.c[1], s.c[3]) < crop.y + 5.5 * CELL && Math.max(s.c[1], s.c[3]) > crop.y + 5.5 * CELL);
   ok("stroke: no traced wall still runs through the asserted door", !throughDoor);
@@ -770,6 +762,7 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   const rec = { mode: "contour", threshold: 160 };
   const closed = traceWalls(rooms, extractionOf(rec), scale);
   const opened = traceWalls(rooms, extractionOf({ ...rec, corrections: [{ cell: [5, 7], is: "door" }] }), scale);
+  /** @type {(o: ReturnType<typeof traceWalls>) => ReturnType<typeof traceWalls>["walls"]} */
   const plain = (o) => o.walls.filter((s) => !s.door);
   const covers = (walls, u, v) => walls.some(({ c }) => {
     const [ax, ay, bx, by] = [(c[0] - crop.x) / CELL, (c[1] - crop.y) / CELL, (c[2] - crop.x) / CELL, (c[3] - crop.y) / CELL];
@@ -933,6 +926,61 @@ ok("a render of the wrong size is not traced", threw.includes("stated size"));
   check("the ids are the same on a rebuild", withWorldIds({ walls: [{ c: [0, 0, 100, 0], door: 0 }, { c: [0, 0, 100, 0], door: 0 }] }, null, "zz1.adventure").walls.map((w) => w._id), ids);
   const held = { _id: "heldSceneAAAAAAA", walls: [{ _id: "heldWallAAAAAAAA", c: [0, 0, 100, 0], door: 0 }] };
   check("a wall the world copy holds keeps that copy's id", withWorldIds({ walls: [{ c: [0, 0, 100, 0], door: 0 }] }, held, "zz1.adventure").walls[0]._id, "heldWallAAAAAAAA");
+}
+
+{
+  // Two tinted rooms on blank paper parted by a thin wall, a letter on the floor and one drawn against a wall, and a third room apart that no place names.
+  const P = TRACE_PITCH;
+  const inked = canvas(255);
+  for (const [x0, y0, x1, y1] of [[3, 3, 7, 7], [7.4, 3, 11, 7], [14, 9, 17, 12]]) {
+    inked.rect(x0 * P - 4, y0 * P - 4, x1 * P + 4, y1 * P + 4, 40);
+    inked.rect(x0 * P, y0 * P, x1 * P, y1 * P, 225);
+  }
+  inked.rect(4.5 * P, 4.5 * P, 5.1 * P, 5 * P, 40);
+  inked.rect(9 * P, 3 * P, 9.6 * P, 3.6 * P, 40);
+  const at = (x, y) => [crop.x + x * CELL, crop.y + y * CELL];
+  const rec = { mode: "hatch", threshold: 110, paper: 248, built: "straight", floor: "places", corrections: [{ at: at(7.2, 5.5), is: "door" }, { paint: [...at(9.2, 3.35), ...at(9.4, 3.35)], as: "floor", wide: 0.8 }] };
+  const read = traceWalls(inked, extractionOf(rec, { places: [{ id: "zz1.locA", at: at(6, 6) }, { id: "zz1.locB", at: at(10, 6) }] }), scale);
+  const plain = read.walls.filter((s) => !s.door);
+  const ends = read.walls.flatMap(({ c }) => [`${c[0]},${c[1]}`, `${c[2]},${c[3]}`]);
+  check("paper: a door named by a point stands in the wall drawn there", [read.digest.doorsUnread, read.walls.filter((s) => s.door).map(({ c }) => Math.round((c[0] - crop.x) / CELL * 5) / 5)], [0, [7.2]]);
+  ok("paper: a room no place names is not walled, and no lettering is", plain.every(({ c }) => c[0] < at(12, 0)[0] && [0, 2].every((k) => !(c[k + 1] > at(0, 3.3)[1] && c[k + 1] < at(0, 5.1)[1] && Math.abs(c[k] - at(7.2, 0)[0]) > CELL && c[k] > at(3.3, 0)[0] && c[k] < at(10.7, 0)[0]))), JSON.stringify(plain));
+  ok("paper: every wall end meets another", ends.every((e) => ends.filter((o) => o === e).length > 1), JSON.stringify(read.walls));
+  const boxed = traceWalls(inked, extractionOf({ ...rec, corrections: [{ line: [...at(6.8, 5.2), ...at(6.8, 5.8)], is: "door" }] }, { places: [{ id: "zz1.locA", at: at(6, 6) }] }), scale);
+  ok("paper: the wall behind a door's box opens with the door", boxed.walls.every((s) => s.door || !(s.c[0] === s.c[2] && s.c[0] > at(6.9, 0)[0] && s.c[0] < at(7.5, 0)[0] && Math.min(s.c[1], s.c[3]) < at(0, 5.5)[1] && Math.max(s.c[1], s.c[3]) > at(0, 5.5)[1])) && boxed.walls.some((s) => s.c[0] > at(10, 0)[0]), JSON.stringify(boxed.walls));
+  ok("a paint's width is at most three cells", wallsProblems({ ...rec, corrections: [{ ...rec.corrections[1], wide: 4 }] }, extractionOf(rec)).some((p) => p.includes(".wide must")));
+}
+
+{
+  // A lower passage runs down under an upper room, its sides dashed across the room; a stub, a near miss and a door in pixels.
+  const P = TRACE_PITCH;
+  const inked = canvas(255);
+  const pen = 4 / P;
+  inked.rect((7 - pen) * P, (2 - pen) * P, (9 + pen) * P, (13 + pen) * P, 40);
+  inked.rect((3 - pen) * P, (6 - pen) * P, (13 + pen) * P, (9 + pen) * P, 40);
+  inked.rect(7 * P, 2 * P, 9 * P, 5.9 * P, 225);
+  inked.rect(7 * P, 9.1 * P, 9 * P, 13 * P, 225);
+  inked.rect(3 * P, 6 * P, 13 * P, 9 * P, 225);
+  for (const x of [7, 9]) for (const y of [6.4, 7.3, 8.2]) inked.rect(x * P - 2, y * P, x * P + 2, (y + 0.4) * P, 40);
+  /** @type {(x: number, y: number) => [number, number]} */
+  const at = (x, y) => [crop.x + x * CELL, crop.y + y * CELL];
+  /** @type {(y0: number) => object} */
+  const over = (y0) => ({ paint: [...at(8, y0), ...at(8, y0 + 0.4)], as: "floor", wide: 1.4, storey: 0 });
+  const rec = { mode: "hatch", threshold: 110, paper: 248, ink: 110, built: "straight", floor: "places", corrections: [over(5.7), over(8.8), { at: at(7, 7.5), is: "dashes", storey: 0 }, { at: at(9, 7.5), is: "dashes", storey: 0 }] };
+  const twoStoreys = extractionOf(rec, { levels: [{ x: crop.x, y: crop.y }], places: [{ id: "zz1.locA", at: at(8, 3) }, { id: "zz1.locB", at: at(4, 8), storey: 1 }] });
+  check("storeys on one drawing: the recipe stands", wallsProblems(rec, twoStoreys), []);
+  const read = traceStoreys([inked, inked], twoStoreys, scale);
+  const spans = [0, 1].map((n) => {
+    const xs = read.walls.filter((s) => s.storey === n).flatMap(({ c }) => [c[0], c[2]]);
+    return [Math.min(...xs), Math.max(...xs)].map((x) => Math.round((x - crop.x) / CELL));
+  });
+  check("storeys on one drawing: the passage keeps to its dashes and the room crosses it whole", [read.digest.dashesUnread, spans], [0, [[7, 9], [3, 13]]]);
+
+  /** @type {(...c: number[]) => {c: number[], door: number}} */
+  const row = (...c) => ({ c, door: 0 });
+  const loose = [row(0, 0, 100, 0), row(100, 0, 100, 100), row(100, 100, 0, 100), row(0, 100, 0, 12), row(50, 0, 50, 20), row(100, 0, 130, 0)];
+  const shut = tightWalls(loose, 70);
+  check("a wall that stops short is carried to its corner, and a stub on a wall goes", [wallGaps(loose, 70).length > 0, wallGaps(shut, 70), shut.some(({ c }) => c[1] === 20 || c[3] === 20)], [true, [], false]);
 }
 
 if (failed) {

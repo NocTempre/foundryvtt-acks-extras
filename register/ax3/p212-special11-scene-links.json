@@ -8,10 +8,85 @@
     "link": {
       "mode": "teleport",
       "ends": [
-        { "scene": "ax3.special11Plan", "box": { "x0": 358, "x1": 395, "y0": 646, "y1": 672 }, "place": "ax3.special11-5", "note": "The stairwell's flights on the ground plan." },
+        { "scene": "ax3.special11Plan", "box": { "x0": 358, "x1": 395, "y0": 660, "y1": 672 }, "place": "ax3.special11-5", "note": "The stairwell's upward flight on the ground plan." },
         { "scene": "ax3.special11Plan1", "box": { "x0": 76, "x1": 117, "y0": 561, "y1": 585.5 }, "place": "ax3.special11-6", "note": "The stairwell's flights on the upper plan." }
       ],
       "note": "The stair between the two floors, both ways."
+    }
+  },
+  {
+    "id": "ax3.link5",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 5",
+    "pages": [212, 213],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax3.special11Plan", "box": { "x0": 369.5, "x1": 392, "y0": 646.5, "y1": 659.5 }, "place": "ax3.special11-5", "note": "The stairwell's downward flight on the ground plan." },
+        { "scene": "ax3.special11uPlan", "box": { "x0": 215, "x1": 231, "y0": 213, "y1": 221 }, "place": "ax3.special11u-1", "note": "The flight on the basement plan." }
+      ],
+      "note": "The stair to the basement, both ways."
+    }
+  },
+  {
+    "id": "ax3.link6",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 6",
+    "pages": [215, 216],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax3.special25Plan", "box": { "x0": 366.5, "x1": 391, "y0": 586, "y1": 606 }, "place": "ax3.special25-4", "note": "The flight on the ground plan." },
+        { "scene": "ax3.special25uPlan", "box": { "x0": 443, "x1": 474.5, "y0": 267.5, "y1": 282 }, "place": "ax3.special25u-4", "note": "The flight on the basement plan." }
+      ],
+      "note": "The stair to the basement, both ways."
+    }
+  },
+  {
+    "id": "ax3.link7",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 7",
+    "pages": [217],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax3.special36Plan", "box": { "x0": 143.5, "x1": 167, "y0": 174.5, "y1": 199 }, "place": "ax3.special36-17", "note": "The upper of the two flights on the ground plan." },
+        { "scene": "ax3.special36uPlan", "box": { "x0": 173.5, "x1": 186, "y0": 500.5, "y1": 512 }, "place": "ax3.special36u-1", "note": "The upper of the two flights on the catacomb plan." }
+      ],
+      "note": "One of two stairs to the catacombs, both ways. Both plans lie the same way round."
+    }
+  },
+  {
+    "id": "ax3.link8",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 8",
+    "pages": [217],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax3.special36Plan", "box": { "x0": 143.5, "x1": 167, "y0": 223.5, "y1": 249 }, "place": "ax3.special36-17", "note": "The lower of the two flights on the ground plan." },
+        { "scene": "ax3.special36uPlan", "box": { "x0": 173.5, "x1": 186, "y0": 524, "y1": 535 }, "place": "ax3.special36u-1", "note": "The lower of the two flights on the catacomb plan." }
+      ],
+      "note": "The other stair to the catacombs, both ways."
+    }
+  },
+  {
+    "id": "ax3.link9",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 9",
+    "pages": [218, 219],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax3.special50f1Plan", "box": { "x0": 61, "x1": 80.5, "y0": 506, "y1": 522.5 }, "place": "ax3.special50f1-7", "note": "The flight on the first floor's plan." },
+        { "scene": "ax3.special50uPlan", "box": { "x0": 173.5, "x1": 188, "y0": 583, "y1": 597 }, "place": "ax3.special50u-15", "note": "The flight on the basement plan." }
+      ],
+      "note": "The stair to the basement, both ways."
     }
   }
 ]

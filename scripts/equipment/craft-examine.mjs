@@ -14,6 +14,7 @@
 import { LANG } from "./constants.mjs";
 import { familyOf } from "./variations.mjs";
 import { variationItemsOf, revealVariation, isVariationItem } from "./variation-items.mjs";
+import { noticeCard } from "../lib/roll-card.mjs";
 import { abilitiesNamed, rankOf } from "../lib/capabilities.mjs";
 import { capabilityForId, slug } from "../lib/vocab.mjs";
 import { isPhysical, isCurrency } from "../lib/item-model.mjs";
@@ -131,7 +132,7 @@ const namesOf = (variations) => variations.map((v) => esc(v.name)).join(", ");
 /** One notice into the chat, whispered to the Judges and to the owners of the item and of the examiner. */
 function whisper(item, actor, text) {
   const to = new Set([...judgesAndOwners(item.actor), ...judgesAndOwners(actor)]);
-  return ChatMessage.create({ content: `<p>${text}</p>`, whisper: [...to], speaker: ChatMessage.getSpeaker({ actor }) });
+  return ChatMessage.create({ content: noticeCard("examined", `<p>${text}</p>`), whisper: [...to], speaker: ChatMessage.getSpeaker({ actor }) });
 }
 
 /**

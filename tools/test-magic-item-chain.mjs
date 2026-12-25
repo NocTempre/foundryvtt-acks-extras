@@ -6,12 +6,8 @@
  * only where the band names one, a tail is rolled again on a die of its own, and
  * a table that cannot be rolled ends the walk with the steps so far.
  */
-import assert from "node:assert";
 import { MAX_HOPS, armsTypeOf, listAt, walkChain } from "../scripts/magic-items/chain-logic.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
-const eq = (label, got, want) => { assert.deepStrictEqual(got, want, label); pass++; };
+import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 /** A roller that answers the given totals in order, with the sides of the die it was asked for. */
 const rig = (...totals) => {

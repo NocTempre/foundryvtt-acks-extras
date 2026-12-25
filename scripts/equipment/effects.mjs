@@ -385,20 +385,17 @@ async function writeUnlessRaced(write, overtaken) {
  * Create/update/delete the managed loadout Active Effect to match the computed
  * changes. No-ops when unchanged. Only runs where the user may modify the actor;
  * otherwise a GM client handles it (see module.mjs primary-GM routing).
+ * With `last`, an effect standing ahead of another is made again, so it ends behind them all.
  * @returns {Promise<void>}
  */
-export async function syncLoadoutEffect(actor, loadout) {
+export async function syncLoadoutEffect(actor, loadout, { last = false } = {}) {
   if (!actor?.isOwner) return;
   const { changes, parts } = buildLoadoutParts(actor, loadout);
-  let existing = findLoadoutEffect(actor);
-
-  if (!changes.length) {
-    if (existing) {
-      const id = existing.id;
-      await writeUnlessRaced(() => existing.delete(managedDelete()), () => !actor.effects.has(id));
-    }
-    return;
-  }
+  const standing = findLoadoutEffect(actor);
+  const removed = Boolean(standing) && (!changes.length || (last && actor.effects.contents[actor.effects.size - 1] !== standing));
+  if (removed) await writeUnlessRaced(() => standing.delete(managedDelete()), () => !actor.effects.has(standing.id));
+  if (!changes.length) return;
+  let existing = removed ? null : standing;
 
   const desired = {
     name: LOADOUT_EFFECT_NAME,

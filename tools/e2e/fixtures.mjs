@@ -15,11 +15,15 @@ import { blocked, E2E, machine, ROOT } from "./env.mjs";
 import { langFile } from "./helpers.mjs";
 import { fixtureLedger } from "./ledger.mjs";
 import { openSeat } from "./seat.mjs";
+import { fightsFirst } from "./fights-first.mjs";
+import { floated } from "./shot.mjs";
 
 export { blocked } from "./env.mjs";
 export * from "./helpers.mjs";
 export * from "./clients.mjs";
 export { walkGuide } from "./guide.mjs";
+export { bookGaps, playAdventure } from "./adventure.mjs";
+export { buildByHand, countEffort, effortOf, systemOf } from "./by-hand.mjs";
 export { expect };
 
 /** Logged errors and warnings that are not a failure, by their exact text. */
@@ -27,13 +31,16 @@ const ALLOWED = new Set();
 /** A seat's load, with the time its page is given to settle. */
 const SEAT_MS = 300_000;
 
-/** Put a page as a test finds it: no window open, no token controlled, the scene navigation collapsed (its open list covers the canvas's top left), true dice, and the cards that stand counted as seen. */
+/** Put a page as a test finds it: no window open, no token controlled, the scene navigation collapsed (its open list covers the canvas's top left), the sidebar's folders shut, true dice, and the cards that stand counted as seen. */
 const reset = (page) => page.evaluate(async () => {
   const windows = [...foundry.applications.instances.values()].filter((app) => app.hasFrame);
   for (const app of [...windows, ...Object.values(ui.windows)]) try { await app.close({ animate: false }); } catch { /* one that refuses stays, and the test says so */ }
   ui.notifications.clear();
   canvas.tokens?.releaseAll();
   document.querySelector('#scene-navigation.expanded [data-action="toggleExpand"]')?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  const { compendium, actors, items, journal, scenes, tables } = /** @type {{ ui: Record<string, { rendered: boolean, collapseAll: () => void }> }} */ (/** @type {unknown} */ (globalThis)).ui;
+  for (const directory of [compendium, actors, items, journal, scenes, tables]) if (directory.rendered) directory.collapseAll(); // A player's page never draws some of them, and core throws there.
+  foundry.canvas.interaction.MouseInteractionManager.LONG_PRESS_DURATION_MS = 60_000;
   if (globalThis.__acksUniform) CONFIG.Dice.randomUniform = globalThis.__acksUniform;
   globalThis.__acksSeen = new Set(game.messages.keys());
 });
@@ -47,6 +54,55 @@ const faults = (page) => page.evaluate((roots) => {
   const dialogs = document.querySelectorAll("dialog[open]").length;
   return [...[...raw].map((k) => `raw key ${k}`), ...(dialogs ? [`${dialogs} dialog(s) left open`] : [])];
 }, [...new Set(Object.keys(langFile()).map((k) => k.split(".", 1)[0]).filter((k) => /^[A-Z]+-[A-Z]+$/u.test(k)))]);
+
+/**
+ * The tables of the test's own cards that a chat message cannot show whole: one that runs past the message, and each word broken inside itself.
+ * @param {import("@playwright/test").Page} page
+ * @returns {Promise<string[]>}
+ */
+const cramped = (page) => page.evaluate(() => {
+  const { __acksSeen: seen } = /** @type {{ __acksSeen?: Set<string | undefined> }} */ (/** @type {unknown} */ (globalThis));
+  const cards = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("#chat [data-message-id]"))].filter((el) => !seen?.has(el.dataset["messageId"]));
+  /** @type {string[]} */
+  const wrong = [];
+  for (const table of cards.flatMap((card) => [...card.querySelectorAll("table")])) {
+    const room = table.closest(".acks-chat-body, .message-content");
+    if (!room || table.getClientRects().length === 0) continue;
+    if (table.getBoundingClientRect().right > room.getBoundingClientRect().right + 1) wrong.push(`a card's table runs past its message: ${table.textContent.slice(0, 80)}`);
+    const texts = document.createTreeWalker(table, globalThis.NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (texts.nextNode()) {
+      const node = /** @type {Text} */ (texts.currentNode);
+      for (const { 0: word, index } of node.data.matchAll(/[\p{L}\p{N}]+/gu)) {
+        range.setStart(node, index);
+        range.setEnd(node, index + word.length);
+        const lines = new Set([...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.top)));
+        if (lines.size > 1) wrong.push(`a card's table breaks the word ${word}`);
+      }
+    }
+  }
+  return wrong;
+});
+
+/**
+ * A pointer move in steps takes one step a frame, each past core's 10 px drag resistance: core drops the moves that reach a canvas within
+ * one frame. The first step is 2 px, still on a window's corner, which core holds on to only from a move over it. `reset` lengthens core's long press, which ends a drag that a slow canvas has not begun within half a second.
+ * @param {import("@playwright/test").Page} page
+ */
+function paceDrags(page) {
+  const move = page.mouse.move.bind(page.mouse);
+  let at = { x: 0, y: 0 };
+  page.mouse.move = async (x, y, { steps = 1 } = {}) => {
+    const from = at;
+    at = { x, y };
+    const far = Math.hypot(x - from.x, y - from.y);
+    const paces = Math.min(steps, Math.max(1, Math.floor(far / 12)));
+    for (const part of [...(steps > 1 && far > 2 ? [2 / far] : []), ...Array.from({ length: paces }, (_, i) => (i + 1) / paces)]) {
+      await move(from.x + (x - from.x) * part, from.y + (y - from.y) * part);
+      if (steps > 1) await page.evaluate(() => new Promise(requestAnimationFrame));
+    }
+  };
+}
 
 /** The seats a worker holds, opened as they are asked for. */
 class Seats {
@@ -67,6 +123,7 @@ class Seats {
       const who = { judge: { user: machine().judge }, player: { user: machine().player }, judge2: { role: "ASSISTANT" } }[name];
       const seat = await openSeat(this.#browser, { name, ...who });
       this.open.set(name, seat);
+      paceDrags(seat.page);
       await reset(seat.page);
       if (name === "judge") await this.#checkJudge(seat.page);
     }
@@ -88,6 +145,28 @@ class Seats {
   }
 }
 
+/**
+ * Wait until no actor, item or effect has been written and no token has moved or changed its look for a second, for ten seconds at most: a sheet's change goes on writing after what a test
+ * reads has landed (a load, a coin's fold, a month's stock), and a write to a document the sweep has deleted, or a frame of a deleted token's animation, is an error in the test after.
+ * @param {import("@playwright/test").Page} page
+ */
+const quiet = (page) => page.evaluate(() => new Promise((done) => {
+  const hooks = ["Actor", "Item", "ActiveEffect"].flatMap((name) => ["create", "update", "delete"].map((act) => `${act}${name}`));
+  let last = Date.now();
+  const began = last;
+  const heard = hooks.map((name) => [name, Hooks.on(name, () => {
+    last = Date.now();
+  })]);
+  const timer = setInterval(() => {
+    const { canvas } = /** @type {{ canvas: { tokens?: { placeables: { animationContexts: Map<string, unknown> }[] } | null } }} */ (/** @type {unknown} */ (globalThis));
+    if (canvas.tokens?.placeables.some((token) => token.animationContexts.size > 0)) last = Date.now();
+    if (Date.now() - last < 1000 && Date.now() - began < 10_000) return;
+    clearInterval(timer);
+    for (const [name, id] of heard) Hooks.off(name, id);
+    done(null);
+  }, 100);
+}));
+
 const seat = (name) => [async ({ seats }, use) => use(await seats.page(name)), { timeout: SEAT_MS }];
 
 export const test = /** @type {import("@playwright/test").TestType<import("./guide.mjs").Seats, object>} */ (/** @type {unknown} */ (base.extend({
@@ -104,17 +183,17 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
     const began = new Map([...seats.open].map(([name, seat]) => [name, seat.console.mark()]));
     await use();
     const wrong = [];
-    for (const { name, page, errors, console: ring } of seats.open.values()) {
+    for (const { name, page, errors, console: ring } of /** @type {{ name: string, page: import("@playwright/test").Page, errors: string[], console: Awaited<ReturnType<typeof openSeat>>["console"] }[]} */ ([...seats.open.values()])) {
       const logged = errors.splice(0).filter((text) => !ALLOWED.has(text));
       // A console warning fails a test as an error does: Foundry logs `ui.notifications` warnings there too.
       const warned = ring.since(began.get(name) ?? 0).filter((e) => e.type === "warning" && !ALLOWED.has(e.text)).map((e) => e.text);
-      wrong.push(...[...logged.map((text) => `error: ${text}`), ...warned.map((text) => `warning: ${text}`), ...await faults(page)].map((text) => `${name}: ${text}`));
+      wrong.push(...[...logged.map((text) => `error: ${text}`), ...warned.map((text) => `warning: ${text}`), ...await faults(page), ...await cramped(page)].map((text) => `${name}: ${text}`));
     }
     // A test that ends other than expected, runs as a draft or leaves something wrong carries each seat's console since it began.
     const dump = testInfo.status !== testInfo.expectedStatus || process.env.E2E_DRAFT || wrong.length > 0;
     const dumps = dump ? [...seats.open].map(([name, seat]) => [name, seat.console, seat.console.since(began.get(name) ?? 0)]).filter(([, , entries]) => entries.length) : [];
     for (const [name, ring, entries] of dumps) await testInfo.attach(`console-${name}`, { body: ring.format(entries), contentType: "text/plain" });
-    expect(wrong, "errors, warnings, raw keys and dialogs the test left").toEqual([]);
+    expect(wrong, "errors, warnings, raw keys, cramped card tables and dialogs the test left").toEqual([]);
   }, { auto: true }],
 
   /** The Judge's page. */
@@ -130,7 +209,9 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
    */
   ledger: async (/** @type {{judge: import("@playwright/test").Page, seats: {open: Map<string, {page: import("@playwright/test").Page}>}}} */ { judge, seats }, use) => {
     const made = fixtureLedger(judge.evaluate.bind(judge), { own: machine().own });
-    const ledger = { ...made, sweepTracked: (/** @type {object} */ options) => Promise.all([...seats.open.values()].map(({ page }) => page.waitForFunction(() => !document.querySelector("#chat-notifications .chat-log :is(.spacer, .message[hidden])")))).then(() => made.sweepTracked(options)) };
+    // Until nothing the last act began is left: a chat card drawing in, a sheet's writes, then the words those writes float over a token.
+    const settle = () => Promise.all([...seats.open.values()].map(({ page }) => page.waitForFunction(() => !document.querySelector("#chat-notifications .chat-log :is(.spacer, .message[hidden])")).then(() => quiet(judge)).then(() => floated(page))));
+    const ledger = { ...made, sweepTracked: fightsFirst(made, settle) };
     const readBack = async (doc, data) => {
       const bad = await judge.evaluate(async ([uuid, system]) => {
         const stored = (await fromUuid(uuid))._source.system;
@@ -150,6 +231,10 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
       },
     });
     const unkept = ledger.tracked().filter((e) => !e.marker).map((e) => e.uuid);
+    // Each one's windows go first: a sheet closed by its document's deletion still sends what its form held.
+    await judge.evaluate(async (gone) => {
+      for (const app of [...foundry.applications.instances.values()]) if (gone.includes(app.document?.uuid)) await app.close({ animate: false });
+    }, unkept);
     if (unkept.length) expect((await ledger.sweepTracked({ only: unkept })).failed, "fixtures that would not go").toEqual([]);
   },
 })));

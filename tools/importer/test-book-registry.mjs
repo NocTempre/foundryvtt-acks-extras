@@ -1,11 +1,8 @@
 /** The registry split: what the module offers (`BOOKS`) against what it knows (`REGISTRY`). No PDFs, no Foundry. */
-import assert from "node:assert";
 import fs from "node:fs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { BOOKS, REGISTRY, bookIsJudges, bookLine, bookOfCite, citeFor, fingerprintProblems, fingerprintWarning, offeredBookFiles, parseCite, registryBookOf } from "../../scripts/importer/books.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const KEPT = ["cat", "mm", "rr", "jj", "ax1", "scg"];
 
@@ -79,15 +76,16 @@ for (const id of Object.keys(REGISTRY)) {
 
 // A citation names the printed folio, so it is composed by `citeFor` alone: an
 // importer that interpolates a table's page into "<short> p. <page>" cites the
-// PDF page, past the folio by the book's offset.
+// PDF page, past the folio by the book's offset, and one that hands `citeFor` a
+// folio takes the offset off twice.
 {
   const { readFileSync, readdirSync } = await import("node:fs");
   const { dirname, join } = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "scripts", "importer");
-  const raw = /\.short \?\? "[A-Za-z0-9]+"\} p\. \$\{/;
+  const raw = /\.short \?\? "[A-Za-z0-9]+"\} p\. \$\{|citeFor\([^;\n]*\.cite\b/;
   const offenders = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(".mjs") && raw.test(readFileSync(join(dir, f), "utf8")));
-  check(`no importer file composes a citation from a raw page (${offenders.join(", ") || "none"})`, offenders.length === 0);
+  check(`no importer file composes a citation from a raw page or hands citeFor a folio (${offenders.join(", ") || "none"})`, offenders.length === 0);
   check("a citation names the folio, not the PDF page", citeFor("rr", 10) === `${REGISTRY.rr.short} p.${10 - (REGISTRY.rr.printedOffset ?? 0)}`);
 }
 

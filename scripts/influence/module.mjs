@@ -1,12 +1,14 @@
 /* global Hooks, game, foundry, canvas, CONFIG */
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
 import { registerHandler } from "../lib/sockets.mjs";
+import { registerYieldedMenu } from "./yielded.mjs";
 import InfluenceApp from "./influence-app.mjs";
 import { collectModifiers } from "./modifier-hook.mjs";
 import AttitudeData from "./attitude-data.mjs";
 import AttitudeSheet from "./attitude-sheet.mjs";
 import {
-  INFLUENCE_ATTITUDE_LABELS,
+  ATTITUDE_TYPE,
+  attitudeLabels,
   MODULE_ID,
   REACTION_CHANGE_KEY,
   LOYALTY_CHANGE_KEY,
@@ -29,12 +31,18 @@ import * as services from "../lib/services.mjs";
 import { expectTables } from "../lib/tables.mjs";
 import { MORALE_ROLL_CONTRACT } from "../lib/patches/morale-roll.mjs";
 import { MORALE_DOC } from "./printed.mjs";
+import { CHECKS_TABLE } from "./morale-fight.mjs";
+import { SETTING_REMINDER, installMoraleReminder } from "./morale-reminder.mjs";
+import { REACTION_ROLL_CONTRACT } from "../lib/patches/reaction-roll.mjs";
+import { installFearInFight } from "./fear-in-fight.mjs";
+import { installFriendlyHire } from "./friendly-hire.mjs";
+import { installAttemptTime } from "./attempt-time.mjs";
+import { reactionPress } from "./reaction-press.mjs";
+import { influenceSets } from "./rules.mjs";
 import { elementOf } from "../lib/util.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { SHEET_CLASS } from "../character-sheet/constants.mjs";
-
-const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
 
 /**
  * Open the influence roller for a given actor (or standalone if none).
@@ -64,11 +72,21 @@ const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
  *   synchronous, the render is core's and is async.
  */
 function openInfluenceApp(actor = null, options = {}) {
+  return influencePage(actor, options).render(true);
+}
+
+/**
+ * The page `openInfluenceApp` shows, built and not drawn.
+ * @param {unknown} actor
+ * @param {{targetActor?: unknown, mode?: string, modifiers?: unknown[]}} options
+ * @returns {InfluenceApp}
+ */
+function influencePage(actor, options) {
   const targetActor = openingTarget(actor, options.targetActor);
   const callerModifiers = options.modifiers ?? [];
   const modifiers = collectModifiers({ actor, targetActor, mode: options.mode ?? null, callerModifiers });
   const followTarget = !options.targetActor;
-  return new InfluenceApp({ actor, ...options, targetActor, modifiers, callerModifiers, followTarget }).render(true);
+  return new InfluenceApp({ actor, ...options, targetActor, modifiers, callerModifiers, followTarget });
 }
 
 /** One conditions entry as the wording of its row. */
@@ -96,13 +114,22 @@ Hooks.on(HOOKS.INFLUENCE_MODIFIERS, ({ actor, targetActor, mode, modifiers }) =>
 registerHandler("resolveHiddenRoll", (payload) => InfluenceApp.resolveExternal(payload));
 
 Hooks.once("init", () => {
+  registerYieldedMenu();
   // World settings for the racial layer (docs/influence/DECISIONS.md,
   // "Racial and cross-species reactions ship strict-RAW").
   game.settings.register(MODULE_ID, "enableBtaCaste", {
     name: "ACKS-INFLUENCE.settings.btaCaste.name",
     hint: "ACKS-INFLUENCE.settings.btaCaste.hint",
     scope: "world",
-    config: true,
+    config: false,
+    type: Boolean,
+    default: true,
+  });
+  game.settings.register(MODULE_ID, SETTING_REMINDER, {
+    name: "ACKS-INFLUENCE.settings.moraleReminder.name",
+    hint: "ACKS-INFLUENCE.settings.moraleReminder.hint",
+    scope: "world",
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -118,12 +145,13 @@ Hooks.once("init", () => {
   // Public API for macros / other modules. Set this FIRST so nothing below can
   // prevent it from being assigned.
   const api = {
-    apiVersion: 11, // 11: the hiring page reads its bands and penalties from the `influence` ruledata document, draws a held power's row only when the roller holds it, and takes the opener's own power rows through `ctx.offeredModifiers`
+    apiVersion: 12, // 12: `roll` makes a page's throw as it opens, with nobody at its controls. 11: the hiring page reads its bands and penalties from the `influence` ruledata document, draws a held power's row only when the roller holds it, and takes the opener's own power rows through `ctx.offeredModifiers`
     // Synchronous: a listener's own throw is already caught inside
     // openInfluenceApp, but a constructor throw must reach the caller
     // unaltered. See docs/influence/DECISIONS.md, "Opening the roller stays
     // synchronous so a constructor throw reaches the caller".
     open: (actor, options) => openInfluenceApp(actor, options),
+    roll: (/** @type {Actor.Implementation | null} */ actor, /** @type {Parameters<typeof influencePage>[1]} */ options) => influenceSets.roller.command(() => influencePage(actor, options).rollAsFilled())(),
     InfluenceApp,
     // Racial & cross-species helpers (docs/influence/DECISIONS.md, "Racial
     // and cross-species reactions ship strict-RAW"):
@@ -157,7 +185,7 @@ Hooks.once("init", () => {
   // The printed tables the morale, hiring, loyalty and tone pages read,
   // declared so the import names them while a Judge's books have not
   // supplied them.
-  expectTables(MORALE_DOC, ["monsterMorale", "hirelingObedience", "hirelingObedienceText"]);
+  expectTables(MORALE_DOC, ["monsterMorale", CHECKS_TABLE, "hirelingObedience", "hirelingObedienceText"]);
   expectTables(INFLUENCE_DOC, [
     "hiringOffer", "apparentLevel", "hirelingLoyalty", "irrefusableOffer", "bribeTiers", "mysticAura", "characterAging", "ageAdjustments", "agingRule",
     "loyaltyChanges", "bribeCrime", "attemptTime", "bribeCost",
@@ -169,9 +197,15 @@ Hooks.once("init", () => {
 
   // Every sheet's Morale button (lib's `morale-roll` contract): the creature
   // is the page's subject, and nobody stands opposite it.
-  services.register(MORALE_ROLL_CONTRACT, {
-    open: (actor) => openInfluenceApp(null, { mode: "morale", targetActor: actor }),
-  });
+  /** @type {import("./morale-reminder.mjs").MoralePress} */
+  const open = (actor) => openInfluenceApp(null, { mode: "morale", targetActor: actor });
+  services.register(MORALE_ROLL_CONTRACT, { open });
+  services.register(REACTION_ROLL_CONTRACT, reactionPress(influencePage));
+  installFearInFight();
+  installFriendlyHire();
+  installAttemptTime();
+  // The page is filled as it is built, so its tables are in hand first.
+  installMoraleReminder({ open, roll: (actor) => influenceSets.roller.command(() => influencePage(null, { mode: "morale", targetActor: actor }).rollAsFilled())() });
 
   // Register the stored-attitude Item subtype + its sheet.
   CONFIG.Item.dataModels[ATTITUDE_TYPE] = AttitudeData;
@@ -192,6 +226,7 @@ Hooks.once("init", () => {
       `modules/${MODULE_ID}/templates/influence/influence-result.hbs`,
       `modules/${MODULE_ID}/templates/influence/mode-result.hbs`,
       `modules/${MODULE_ID}/templates/influence/attitude-item.hbs`,
+      ...["favor-list", "regard-reasons", "regard-lesson"].map((name) => `modules/${MODULE_ID}/templates/influence/${name}.hbs`),
     ]);
   } catch (error) {
     console.warn(`${MODULE_ID} | template preload skipped`, error);
@@ -306,7 +341,7 @@ function injectRelationships(app, element) {
     const ul = document.createElement("ul");
     ul.className = "item-list unlist";
     for (const item of items) {
-      const attKey = INFLUENCE_ATTITUDE_LABELS.diplomacy[item.system.attitude] ?? "";
+      const attKey = attitudeLabels(item.system)[item.system.attitude] ?? "";
       const li = document.createElement("li");
       li.className = "item";
       li.dataset.itemId = item.id;

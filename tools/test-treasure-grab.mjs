@@ -7,23 +7,13 @@
  *
  * Run: node tools/test-treasure-grab.mjs
  */
-import assert from "node:assert/strict";
 import { PHASE, REFUSAL } from "../scripts/treasure/constants.mjs";
 import { grabLots, ownsAnyMember, planGrabStart, resolveParty, slowestSpeed, speedOfRank, splitCoin, valueGpsOf } from "../scripts/treasure/grab-pot.mjs";
 import { goodsWeights6, normalizePot, normalizeTruth } from "../scripts/treasure/pot-logic.mjs";
 import { createRelay } from "../scripts/treasure/pot-relay.mjs";
 import { createCardDrop } from "../scripts/treasure/sheet-drop.mjs";
 import { sumWeight6 } from "../scripts/lib/item-model.mjs";
-
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
-const ok = (c, msg) => {
-  assert.ok(c, msg);
-  checks++;
-};
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 const GM = { id: "gm", isGM: true };
 const ANNA = { id: "anna", isGM: false };

@@ -17,7 +17,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { rollFormula } from "./encounter-recipe.mjs";
 import { REFERENCE, resolveOutside } from "./outside-reference.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
-import { partKind, readEcologyRecipeWithSentences, sentencesOf, unitsIn } from "../importer/ecology-recipe.mjs";
+import { partKind, partSentences } from "../importer/ecology-recipe.mjs";
 import { CITE_CLASS, readableText, stampedBlocks } from "../importer/prose.mjs";
 import { REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
 import { axesOf } from "../lib/template-logic.mjs";
@@ -350,9 +350,19 @@ export function resetAll(readCopy) {
 const fallbackId = () => Array.from({ length: 16 }, () => "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[Math.floor(Math.random() * 62)]).join("");
 
 /**
+ * The unit words a recipe's parts hold that a sentence names, singular or plural.
+ * @type {(sentence: string, recipe: {when?: {units?: string[]}}[]) => string[]}
+ */
+function unitsNamed(sentence, recipe) {
+  const words = new Set(sentence.toLowerCase().split(/[^\p{L}-]+/u));
+  const units = new Set(recipe.flatMap((p) => p?.when?.units ?? []));
+  return [...units].filter((unit) => words.has(unit) || words.has(`${unit}s`));
+}
+
+/**
  * The recipe with a Judge's part added: key `_<id>`, origin blank, every figure
  * blank and the role unchosen. Started from a sentence it takes only the unit
- * words that sentence names (`unitsIn`, the reader's own locator words) and the
+ * words of the recipe that sentence names (`unitsNamed`) and the
  * page reference the caller gives; its label is blank, for the Judge to type,
  * since nothing printed names it. No sentence is stored with the part.
  * @param {object[]} recipe
@@ -364,7 +374,7 @@ export function addPart(recipe, { state = "", sentence = null, newId = fallbackI
   const list = Array.isArray(recipe) ? recipe : [];
   let key = `_${newId()}`;
   while (list.some((p) => p?.key === key)) key = `_${newId()}`;
-  const part = shapePart({ key, when: { state, units: sentence ? unitsIn(sentence.text) : [] }, cite: sentence?.cite ?? "" });
+  const part = shapePart({ key, when: { state, units: sentence ? unitsNamed(sentence.text, list) : [] }, cite: sentence?.cite ?? "" });
   return { recipe: [...list.map((p) => structuredClone(p)), part], key };
 }
 
@@ -393,45 +403,60 @@ export function storedParagraphs(html) {
 }
 
 /**
- * The reader (`readEcologyRecipeWithSentences`) run again over the stored prose.
- * @param {{combat?: string, ecology?: string, encounter?: object|null, variant?: string, cite?: string}} args
- *   `combat` and `ecology` are the stored description fields (HTML)
- * @returns {{parts: object[], sentences: object, paragraphs: {combat: string[], ecology: string[]}}}
+ * Sentences of a paragraph, split where a full stop meets a capital or a bracket.
+ * @type {(paragraph: string) => string[]}
  */
-export function readStored({ combat = "", ecology = "", encounter = null, variant = "", cite = "" } = {}) {
-  const paragraphs = { combat: storedParagraphs(combat), ecology: storedParagraphs(ecology) };
-  return { ...readEcologyRecipeWithSentences({ ...paragraphs, encounter, variant, cite }), paragraphs };
+const sentencesOf = (paragraph) => paragraph.split(/(?<=[.!?])\s+(?=[\p{Lu}(])/u).filter(Boolean);
+
+/** @typedef {{field: string, paragraph: number, sentence: number, text: string, at: number, to: number}} StoredSentence `at` and `to` are its places in the field's paragraphs joined by one space */
+
+/**
+ * Every sentence of a field's paragraphs, in reading order.
+ * @type {(field: string, paragraphs: string[]) => StoredSentence[]}
+ */
+function sentencesIn(field, paragraphs) {
+  const whole = paragraphs.join(" ");
+  let from = 0;
+  return paragraphs.flatMap((paragraph, pi) => sentencesOf(paragraph).map((sentence, si) => {
+    const at = whole.indexOf(sentence, from);
+    from = at + sentence.length;
+    return { field, paragraph: pi, sentence: si, text: sentence, at, to: from };
+  }));
 }
 
 /**
  * Every sentence of the stored prose, in reading order, with the keys of the
- * recipe's parts that read it (none: an unread sentence). `text` is the
- * caller's own paragraph, passed in from the world; nothing is held here.
+ * recipe's parts that were read from it (none: an unread sentence). Where the
+ * stored text no longer reads as the entry states it, no sentence is marked.
  *
- * @param {{combat?: string[], ecology?: string[]}} paragraphs `readStored`'s `paragraphs`
- * @param {object[]} recipe the recipe being edited: only its parts' keys are marked
- * @param {Object<string, {field: string, paragraph: number, sentence: number}[]>} readSentences `readStored`'s `sentences`
+ * @param {{combat?: string, ecology?: string}} stored the stored description fields (HTML)
+ * @param {{key?: string}[]} recipe the recipe being edited: only its parts' keys are marked
+ * @param {import("../importer/ecology-recipe.mjs").PartCells[]} [cells] the creature's cookbook entry's `recipeCells`
  * @returns {{field: string, paragraph: number, sentence: number, text: string, keys: string[]}[]}
  */
-export function sentenceMarks(paragraphs, recipe, readSentences) {
+export function sentenceMarks({ combat = "", ecology = "" }, recipe, cells = []) {
   const have = new Set((Array.isArray(recipe) ? recipe : []).map((p) => p?.key));
-  const out = [];
-  for (const field of ["combat", "ecology"]) {
-    (paragraphs?.[field] ?? []).forEach((paragraph, pi) => {
-      sentencesOf(paragraph).forEach((sentence, si) => {
-        const keys = Object.entries(readSentences ?? {})
-          .filter(([key, reads]) => have.has(key) && reads.some((r) => r.field === field && r.paragraph === pi && r.sentence === si))
-          .map(([key]) => key);
-        out.push({ field, paragraph: pi, sentence: si, text: sentence, keys });
-      });
-    });
-  }
-  return out;
+  /** @type {{[field: string]: string[]}} */
+  const paragraphs = { combat: storedParagraphs(combat), ecology: storedParagraphs(ecology) };
+  /** @type {{[field: string]: StoredSentence[]}} */
+  const sentences = Object.fromEntries(Object.entries(paragraphs).map(([field, list]) => [field, sentencesIn(field, list)]));
+  const from = partSentences(cells, sentences, (field) => (paragraphs[field] ?? []).join(" "));
+  return Object.values(sentences).flatMap((list) => list.map(({ at: _at, to: _to, ...sentence }, index) => ({
+    ...sentence,
+    keys: Object.entries(from).filter(([key, held]) => have.has(key) && held.some((h) => h.field === sentence.field && h.index === index)).map(([key]) => key),
+  })));
 }
 
 /* -------------------------------------------- */
 /*  Mount and beast links                        */
 /* -------------------------------------------- */
+
+/**
+ * Whether a link's variant is this library row's.
+ * @param {unknown} source
+ * @param {{variant?: string}} row
+ */
+const namesVariant = (source, { variant = "" }) => (/** @type {{templateCell?: string}} */ (source).templateCell ?? "") === variant;
 
 /**
  * What a mount or beast part links, and what the library offers for it. The
@@ -448,7 +473,7 @@ export function sentenceMarks(paragraphs, recipe, readSentences) {
 export function mountBeastLink(part, entries) {
   const stored = text(part?.source?.uuid).trim();
   if (stored) {
-    const entry = (entries ?? []).find((e) => e?.uuid === stored);
+    const entry = (entries ?? []).find((e) => e?.uuid === stored && namesVariant(part.source, e));
     return { linked: { uuid: stored, name: entry?.name ?? text(part.source.name), stored: true }, candidates: [], status: REFERENCE.resolved };
   }
   const word = text(part?.source?.name).trim() || text(part?.label).trim();
@@ -459,11 +484,11 @@ export function mountBeastLink(part, entries) {
 
 /**
  * The `changes` that link a part to a library entry: its uuid and the entry's
- * name as the printed word, no Role cell, for `savePart`.
- * @param {{uuid: string, name: string}} entry
+ * name as the printed word, and the variant where it is a template's, for `savePart`.
+ * @param {{uuid: string, name: string, variant?: string}} entry
  * @returns {object}
  */
-export const linkChanges = (entry) => ({ source: { uuid: entry.uuid, name: entry.name, templateCell: "", stat: "" } });
+export const linkChanges = (entry) => ({ source: { uuid: entry.uuid, name: entry.name, templateCell: entry.variant ?? "", stat: "" } });
 
 /* -------------------------------------------- */
 /*  Which document an entry point writes         */

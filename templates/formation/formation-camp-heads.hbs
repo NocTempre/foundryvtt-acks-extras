@@ -25,7 +25,7 @@
   {{#if heads.disabled}}<p class="hint">{{localize "ACKS-FORMATION.request.noGM"}}</p>{{/if}}
   {{/if}}
   <div class="acks-extras-formation-camp-heads-scroll">
-    <table class="acks-extras-formation-camp-heads-table">
+    <table class="acks-table acks-table--compact acks-extras-formation-camp-heads-table">
       <thead>
         <tr>
           <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.name"}}</th>
@@ -35,6 +35,7 @@
           <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.armour"}}</th>
           <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.noSleep"}}</th>
           <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.steal"}}</th>
+          {{#if heads.healers}}<th scope="col" data-tooltip="ACKS-FORMATION.camp.heads.healer.tip">{{localize "ACKS-FORMATION.camp.heads.col.healer"}}</th>{{/if}}
           <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.dawn"}}</th>
         </tr>
       </thead>
@@ -57,13 +58,18 @@
                      {{#if heads.disabled}}disabled{{/if}} aria-label="{{localize 'ACKS-FORMATION.camp.heads.of.noSleep' name=name}}"></td>
           <td><input type="checkbox" {{checked steal}} data-pick="head-{{actorId}}-steal" data-head-for="{{actorId}}" data-head-field="steal"
                      {{#if heads.disabled}}disabled{{/if}} aria-label="{{localize 'ACKS-FORMATION.camp.heads.of.steal' name=name}}"></td>
+          {{#if heads.healers}}<td>{{#if healer}}<select data-pick="head-{{actorId}}-healer" data-head-for="{{actorId}}" data-head-field="healer"
+                     {{#if heads.disabled}}disabled{{/if}} aria-label="{{localize 'ACKS-FORMATION.camp.heads.of.healer' name=name}}">
+            {{#each healer.options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>{{/if}}</td>{{/if}}
           {{else}}
-          <td>{{hours}}</td>
+          <td data-tooltip="ACKS-FORMATION.camp.heads.hoursTip">{{hours}}</td>
           <td>{{#if fire}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</td>
           <td>{{#if wet}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</td>
           <td>{{#if armour}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</td>
           <td>{{#if noSleep}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</td>
           <td>{{#if steal}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</td>
+          {{#if heads.healers}}<td>{{healer.label}}</td>{{/if}}
           {{/if}}
           <td class="acks-extras-formation-camp-heads-dawn is-{{dawn.state}}">
             <span{{#if dawn.tip}} data-tooltip-text="{{dawn.tip}}"{{/if}}>{{dawn.label}}</span>

@@ -1,0 +1,85 @@
+[
+  {
+    "id": "ax3.special28u",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 28u",
+    "anchor": {
+      "hash": "1pqbig2"
+    },
+    "pages": [
+      125,
+      126
+    ],
+    "meta": {
+      "parent": "ax3.poi28U"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 126,
+          "x0": 30,
+          "x1": 90,
+          "y0": 212,
+          "y1": 223
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.special28u-1",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 28u 1",
+    "anchor": {
+      "hash": "17i5qet",
+      "as": "runin"
+    },
+    "pages": [
+      126
+    ],
+    "meta": {
+      "space": "ax3.special28u",
+      "parent": "ax3.special28u"
+    },
+    "occupantRefs": {"0": "mm.lizardman"}
+  },
+  {"id": "ax3.special28u-2", "kind": "kind.location", "book": "ax3", "name": "Special Location 28u 2", "anchor": {"hash": "gjsnjz", "as": "runin"}, "pages": [126], "meta": {"space": "ax3.special28u", "parent": "ax3.special28u"}, "things": [
+      {"kind": "container", "name": [279, 282], "hidden": true, "holds": [{"coin": "cp", "at": [288, 290]}, {"good": [296, 302], "at": [294, 295], "cost": {"gp": [304, 306]}}, {"good": [322, 332], "cost": {"gp": [334, 336]}}]}
+    ],
+    "occupantRefs": {"0": null}},
+  {
+    "id": "ax3.special28u-3",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 28u 3",
+    "anchor": {
+      "hash": "1omj2id",
+      "as": "runin"
+    },
+    "pages": [
+      126
+    ],
+    "meta": {
+      "space": "ax3.special28u",
+      "parent": "ax3.special28u"
+    }
+  },
+  {
+    "id": "ax3.special28u-4",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 28u 4",
+    "anchor": {
+      "hash": "10yxlzz",
+      "as": "runin"
+    },
+    "pages": [
+      126
+    ],
+    "meta": {
+      "space": "ax3.special28u",
+      "parent": "ax3.special28u"
+    }
+  }
+]

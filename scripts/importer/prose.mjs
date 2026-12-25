@@ -10,13 +10,15 @@
  *
  *  - **The text is escaped, never parsed.** Extracted PDF text is plain text
  *    that happens to be about to live in an HTML field; an angle bracket in a
- *    printed formula is a character, not a tag.
+ *    printed formula is a character, not a tag. A printed page reference is
+ *    the one thing read in it, and becomes a link (`linkedText`).
  *  - **The wrapper is stamped** (`data-acks-entry`). That is what lets a later
  *    pass tell text this module wrote from text a Judge wrote over it, so a
  *    re-import replaces its own work and never someone else's.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { blockSum } from "./held-edits.mjs";
+import { printedRefs } from "./printed-refs.mjs";
 
 /** The wrapper an import stamps around materialized book text. */
 export const BOOK_TEXT_CLASS = "acks-extras-importer-book-text";
@@ -47,6 +49,45 @@ export const escapeText = (value) =>
  */
 const escapeAttr = (value) => escapeText(value).replaceAll('"', "&quot;");
 
+/** The entry a page link stands for, on the link: pressed once that entry is imported, it opens the document. */
+export const REF_ENTRY_ATTR = "data-entry";
+
+/** @typedef {(ref: import("./printed-refs.mjs").PrintedRef, words: string) => (import("./importing/ref-targets.mjs").RefTarget | null)} RefFinder */
+
+const refs = { find: /** @type {RefFinder} */ (() => null) };
+
+/**
+ * Hand over what finds the entry a printed reference points at (`refTarget`).
+ * @param {RefFinder} find
+ */
+export function installRefTargets(find) {
+  refs.find = find;
+}
+
+/**
+ * A text's HTML with every page reference printed in it a link: to the
+ * imported thing its words name on that page, else to the page of the Judge's
+ * own PDF. The words stay as printed.
+ * @param {string} text
+ * @param {string} book register book id the text was read from
+ * @param {{row?: string, escape?: (text: string) => string}} [options] `row` is the table row the text stands in, whose words name the thing; `escape` is how the text is written into HTML
+ * @returns {string}
+ */
+export function linkedText(text, book, { row = "", escape = escapeText } = {}) {
+  let html = "";
+  let at = 0;
+  for (const ref of printedRefs(text, book)) {
+    const target = refs.find(ref, `${row} ${ref.words}`.trim());
+    const said = escape(text.slice(ref.start, ref.end));
+    html += escape(text.slice(at, ref.start));
+    html += target?.uuid
+      ? `<a class="content-link" draggable="true" data-link="" data-uuid="${escapeAttr(target.uuid)}" data-type="${target.type}">${said}</a>`
+      : `<a href="#" data-book="${ref.book}" data-page="${ref.page}"${target ? ` ${REF_ENTRY_ATTR}="${escapeAttr(target.entry)}"` : ""} class="${CITE_LINK_CLASS}">${said}</a>`;
+    at = ref.end;
+  }
+  return html + escape(text.slice(at));
+}
+
 /**
  * Materialized book text: the paragraphs, then the page reference.
  *
@@ -68,13 +109,21 @@ export function bookText(paragraphs, cite, { id = "", book = "", page = null, ur
   const body = (paragraphs ?? [])
     .map((text) => String(text ?? "").trim())
     .filter(Boolean)
-    .map((text) => `<p>${escapeText(text)}</p>`)
+    .map((text) => `<p>${linkedText(text, book)}</p>`)
     .join("");
   const reference = citeLine(cite, book, page, url);
   const tail = reference && credit ? `${reference}<p class="${CITE_CLASS}">${credit}</p>` : reference;
-  if (!body && !tail) return "";
-  return `<div class="${BOOK_TEXT_CLASS}" data-acks-entry="${escapeAttr(id)}">${body}${tail}</div>`;
+  return stampedHtml(`${body}${tail}`, id);
 }
+
+/**
+ * HTML the module wrote for an entry, in the stamped wrapper that marks it as
+ * the import's own. Empty HTML stays empty.
+ * @param {string} html
+ * @param {string} id entry id stamped on the wrapper
+ * @returns {string}
+ */
+export const stampedHtml = (html, id) => (html ? `<div data-acks-entry="${escapeAttr(id)}" class="${BOOK_TEXT_CLASS}">${html}</div>` : "");
 
 /**
  * A credit line's HTML: the module's own words, escaped, with each `{key}` in
@@ -105,7 +154,7 @@ function citeLine(cite, book, page, url = "") {
   const n = Number(page);
   const inner
     = book && Number.isInteger(n) && n > 0
-      ? `<a class="${CITE_LINK_CLASS}" href="#" data-book="${escapeAttr(book)}" data-page="${n}">${escapeText(reference)}</a>`
+      ? `<a href="#" data-book="${escapeAttr(book)}" data-page="${n}" class="${CITE_LINK_CLASS}">${escapeText(reference)}</a>`
       : url
         ? `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeText(reference)}</a>`
         : escapeText(reference);
@@ -124,16 +173,15 @@ function citeLine(cite, book, page, url = "") {
  * @returns {string} HTML for a journal page, or "" when there is neither
  */
 export function bookTable(columns, rows, cite, { id = "", book = "", page = null } = {}) {
-  const cell = (tag, text) => `<${tag}>${escapeText(String(text ?? "").trim())}</${tag}>`;
+  const cell = (tag, text, row = "") => `<${tag}>${linkedText(String(text ?? "").trim(), String(book), { row })}</${tag}>`;
   const body = (rows ?? [])
     .filter((r) => Array.isArray(r) && r.some((c) => String(c ?? "").trim()))
-    .map((r) => `<tr>${r.map((c) => cell("td", c)).join("")}</tr>`)
+    .map((r) => `<tr>${r.map((c) => cell("td", c, r.join(" "))).join("")}</tr>`)
     .join("");
   const head = (columns ?? []).length ? `<thead><tr>${columns.map((c) => cell("th", c)).join("")}</tr></thead>` : "";
   const table = body ? `<table class="${BOOK_TABLE_CLASS}">${head}<tbody>${body}</tbody></table>` : "";
   const tail = citeLine(cite, book, page);
-  if (!table && !tail) return "";
-  return `<div class="${BOOK_TEXT_CLASS}" data-acks-entry="${escapeAttr(id)}">${table}${tail}</div>`;
+  return stampedHtml([table, tail].join(""), String(id));
 }
 
 /**

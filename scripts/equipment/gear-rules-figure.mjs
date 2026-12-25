@@ -1,11 +1,11 @@
 // @ts-check
 /**
  * The gear rules as an instance figure: each character and monster actor stores,
- * at `flags["acks-extras"].gearRules`, the eight `equipment` tables and the
+ * at `flags["acks-extras"].gearRules`, the twelve `equipment` tables and the
  * class builder's armour limits (`thiefLimits`) its readers need: the shield
  * forms, the dual weapon style, the heavy helmet, the unarmed strike's die, the
  * weapon-switch costs, the sizes Weapon Finesse takes, the non-proficient
- * package and the limits, each with the page it was read from. The figure
+ * package, what gear adds to a throw, what aiming by a mirror does, what garlic does, the save wolfsbane asks for and the limits, each with the page it was read from. The figure
  * keeper (`lib/rules/figure-keeper.mjs`) stamps a new actor in its own create
  * and recomputes every actor when one of the tables is written. `module.mjs`
  * imports this file for that registration alone.
@@ -24,6 +24,7 @@ import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { citeOf, isOverridden, optTable } from "../lib/tables.mjs";
 import { ACCESS_COSTS, ACTOR_TYPE, carryOwner } from "../lib/vocab.mjs";
 import { numOrNull } from "../lib/util.mjs";
+import { SAVE_KINDS } from "../lib/conditions.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
 import { ABSENT } from "../lib/rules/stored-figure.mjs";
 import { instanceFigure, storedFigure } from "../lib/rules/instance-figure.mjs";
@@ -34,7 +35,7 @@ import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 export const GEAR_FIGURE = "gearRules";
 
 /** The figure's version: raised when the stamp holds something it did not, so the keeper recomputes every actor's. */
-const GEAR_FIGURE_VERSION = 5;
+const GEAR_FIGURE_VERSION = 8;
 
 /**
  * The tables of the `equipment` document the figure stores, by what each is.
@@ -50,6 +51,10 @@ export const GEAR_TABLES = Object.freeze({
   finesse: "weaponFinesse",
   penalty: "nonProficientUse",
   attackThrow: "zeroLevelAttackThrow",
+  aids: "gearAids",
+  mirror: "mirrorAim",
+  garlic: "garlicWard",
+  wolfsbane: "wolfsbaneStrike",
 });
 
 /** The raw table of the class-builder document the armour limits are read from. */
@@ -62,6 +67,8 @@ export const SWITCH_STEPS = Object.freeze(["sheatheDraw", "sheathe", "drop", "pi
 
 /** @typedef {{surprise: number | null, listening: number | null, mortalWounds: number | null}} HelmFigures */
 
+/** @typedef {{gear: string, helps: string, bonus: number}} GearAid what a piece of gear, known by the words in its name, adds to the throws `helps` names */
+
 /**
  * What the stamp holds.
  * @typedef {object} GearRules
@@ -72,6 +79,10 @@ export const SWITCH_STEPS = Object.freeze(["sheatheDraw", "sheathe", "drop", "pi
  * @property {Record<string, string | null>} switch each step's `ACCESS_COSTS` id
  * @property {string[]} finesseSizes
  * @property {{penalty: number | null, attackThrow: number | null}} nonProficient
+ * @property {GearAid[]} aids
+ * @property {number | null} mirror what aiming by a mirror does to an attack throw
+ * @property {number | null} garlic what garlic does to a vampire's attack throw
+ * @property {{save: string | null, rounds: number | null}} wolfsbane the save a lycanthrope struck with wolfsbane makes, a key of `SAVE_KINDS`, and the rounds it then flees
  * @property {Record<string, unknown> | null} thiefLimits the merged armour limits table of the class builder, parsed by `armour-limits.mjs`
  * @property {Record<string, string | null>} cites the page each table was read from, by table id
  */
@@ -108,6 +119,25 @@ export function asUnarmedDie(text) {
 }
 
 /**
+ * `value` as a saving throw's key, or null.
+ * @param {unknown} value
+ * @returns {string | null}
+ */
+function saveKey(value) {
+  return SAVE_KINDS.find((kind) => kind === value) ?? null;
+}
+
+/**
+ * What wolfsbane does, off its table's row or the stamp.
+ * @param {unknown} row
+ * @returns {GearRules["wolfsbane"]}
+ */
+function wolfsbaneOf(row) {
+  const said = isRecord(row) ? row : {};
+  return { save: saveKey(said["save"]), rounds: numOrNull(said["rounds"]) };
+}
+
+/**
  * One figure of a table as a finite number, `Number`'s reading of what it holds, else null.
  * @param {string} table
  * @param {string} key
@@ -124,6 +154,18 @@ function finiteOf(table, key) {
  * @returns {string[]}
  */
 const wordsOf = (list) => (Array.isArray(list) ? /** @type {unknown[]} */ (list).flatMap((word) => (typeof word === "string" && word !== "" ? [word] : [])) : []);
+
+/**
+ * The rows of the gear aids that name a piece, a throw and a figure.
+ * @param {unknown} rows
+ * @returns {GearAid[]}
+ */
+const aidsOf = (rows) => (Array.isArray(rows) ? /** @type {unknown[]} */ (rows) : []).flatMap((row) => {
+  if (!isRecord(row)) return [];
+  const { gear, helps } = row;
+  const bonus = numOrNull(row["bonus"]);
+  return typeof gear === "string" && gear !== "" && typeof helps === "string" && bonus !== null ? [{ gear, helps, bonus }] : [];
+});
 
 /**
  * The parsers, one per member: each reads its table from the registry and answers what `GearRules` holds for it.
@@ -151,6 +193,10 @@ const PARSERS = {
   },
   finesseSizes: () => wordsOf(rowOf(GEAR_TABLES.finesse)["sizes"]),
   nonProficient: () => ({ penalty: finiteOf(GEAR_TABLES.penalty, "zeroLevelPenalty"), attackThrow: finiteOf(GEAR_TABLES.attackThrow, "attackThrow") }),
+  aids: () => aidsOf(rowOf(GEAR_TABLES.aids)["rows"]),
+  mirror: () => numOrNull(rowOf(GEAR_TABLES.mirror)["attack"]),
+  garlic: () => numOrNull(rowOf(GEAR_TABLES.garlic)["attack"]),
+  wolfsbane: () => wolfsbaneOf(rowOf(GEAR_TABLES.wolfsbane)),
   thiefLimits() {
     const table = optTable(BUILDER_DOC_ID, THIEF_LIMITS_TABLE);
     return isRecord(table) ? table : null;
@@ -170,6 +216,10 @@ export function gearRulesTableFigure() {
     switch: PARSERS.switch(),
     finesseSizes: PARSERS.finesseSizes(),
     nonProficient: PARSERS.nonProficient(),
+    aids: PARSERS.aids(),
+    mirror: PARSERS.mirror(),
+    garlic: PARSERS.garlic(),
+    wolfsbane: PARSERS.wolfsbane(),
     thiefLimits: PARSERS.thiefLimits(),
     cites: Object.fromEntries([...ALL_TABLES, THIEF_LIMITS_TABLE].map((table) => [table, isOverridden(docOfTable(table), table) ? null : citeOf(docOfTable(table), table)])),
   };
@@ -223,6 +273,10 @@ const READERS = {
     const row = isRecord(stored) ? stored : {};
     return { penalty: numOrNull(row["penalty"]), attackThrow: numOrNull(row["attackThrow"]) };
   },
+  aids: aidsOf,
+  mirror: numOrNull,
+  garlic: numOrNull,
+  wolfsbane: wolfsbaneOf,
   thiefLimits: (stored) => (isRecord(stored) ? stored : null),
 };
 

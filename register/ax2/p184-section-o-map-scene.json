@@ -1,0 +1,51 @@
+[
+  {
+    "id": "ax2.sectionOMap",
+    "kind": "kind.scene",
+    "book": "ax2",
+    "name": "Section O Map",
+    "pages": [184],
+    "scene": {
+      "note": "The complete map, the only drawing of this area, printed sideways. Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; paint follows the corners drawn dashed.",
+      "crop": { "x": 111, "y": 455, "w": 130, "h": 97 },
+      "place": "ax2.loc",
+      "part": 20,
+      "turn": 3,
+      "travel": "delve",
+      "places": [
+        { "id": "ax2.locO1", "at": [177, 473] },
+        { "id": "ax2.locO2", "at": [134, 503] },
+        { "id": "ax2.locO3", "at": [172, 498] },
+        { "id": "ax2.locO4", "at": [178, 532] },
+        { "id": "ax2.locO5", "at": [222.5, 502] }
+      ],
+      "grid": { "family": "square", "box": { "w": 10.076, "h": 10.05 }, "centre": [176.74, 503.02], "distance": 10, "units": "ft", "pixels": 140 },
+      "doors": [
+        { "type": "ax2.door1", "at": [221.5, 505.1] },
+        { "type": "ax2.door2", "at": [196.0, 517.1] },
+        { "type": "ax2.door1", "at": [157.9, 473.6] }
+      ],
+      "walls": {
+        "mode": "hatch",
+        "threshold": 110,
+        "paper": 248,
+        "ink": 110,
+        "built": "straight",
+        "floor": "places",
+        "corrections": [
+          { "paint": [128, 474, 128, 464.8, 144, 464.8], "as": "rock", "wide": 0.15 },
+          { "paint": [211, 467.8, 229.5, 468.2, 229.5, 484], "as": "rock", "wide": 0.15 },
+          { "paint": [134, 478, 134, 470.5, 145, 470.5], "as": "floor", "wide": 1.1 },
+          { "paint": [172, 471.8, 205, 473.6, 222.5, 474, 222.5, 486], "as": "floor", "wide": 1 },
+          { "paint": [122, 491, 122, 511], "as": "floor", "wide": 0.5 },
+          { "paint": [144.5, 491, 144.5, 511], "as": "floor", "wide": 0.5 },
+          { "line": [190, 466.5, 195, 467], "is": "secret" },
+          { "line": [158.5, 478.2, 166, 478.4], "is": "door" },
+          { "line": [219, 490.5, 226.5, 490.5], "is": "door" },
+          { "line": [176.5, 517, 183.8, 517], "is": "door" },
+          { "paint": [192.6, 466.8, 193.1, 462.2], "as": "floor", "wide": 1.5 }
+        ]
+      }
+    }
+  }
+]

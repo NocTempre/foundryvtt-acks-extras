@@ -21,27 +21,14 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   isOrganisationRow, organisationPlan, organisationData, owedRelations, controlledRegions, isStrengthGridRow, strengthPlan,
-  strengthFromGrid,
+  strengthFromGrid, aimsData, cutText, memberTerms, relationNote, senateData, writtenRows,
 } from "../../scripts/importer/faction-binding.mjs";
+import { differsFromBook } from "../../scripts/importer/clear-unused-logic.mjs";
+import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { districtPlaceId, isDistrictOverview, isPoiEntry } from "../../scripts/importer/poi-binding.mjs";
-import { FACTION_KINDS, FACTION_TYPE, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
+import { FACTION_INKS, FACTION_KINDS, FACTION_TYPE, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
-
-let failed = 0;
-const check = (name, got, want) => {
-  const g = JSON.stringify(got);
-  const w = JSON.stringify(want);
-  if (g !== w) {
-    console.error(`FAIL ${name}\n  got:  ${g}\n  want: ${w}`);
-    failed++;
-  }
-};
-const ok = (name, cond, detail = "") => {
-  if (!cond) {
-    console.error(`FAIL ${name}${detail ? ` — ${detail}` : ""}`);
-    failed++;
-  }
-};
+import { failed, softHolds as ok, softSame as check } from "../suite.mjs";
 
 check("an authored organisation is its kind and its block",
   isOrganisationRow({ kind: "kind.organisation", organisation: { kind: "guild" } }), true);
@@ -63,7 +50,7 @@ const book = {
   "bk.org1": {
     kind: "kind.organisation", name: "Organisation 1",
     organisation: {
-      kind: "watch", seat: "bk.poi4", holdings: ["bk.poi9", "", 7], leader: "bk.warden",
+      kind: "watch", seat: "bk.poi4", holdings: ["bk.poi9", "", 7], unheld: ["bk.poi4", null], ink: "teal", leader: "bk.warden",
       members: ["bk.clerk", { id: "bk.sailor", hidden: true }, { id: "" }, { hidden: true }, null, 7],
       controls: ["bk.millQuarter", "bk.quayQuarter", "bk.millQuarter", "bk.nowhere"],
       relations: [
@@ -87,7 +74,8 @@ check("a kind in the vocabulary is kept", plan1.kind, "watch");
 check("not named after its seat unless the row says so", plan1.namedAfterSeat, false);
 check("the seat is the keyed place", plan1.seat, "bk.poi4");
 check("the seat's quarter is read off the place's group", plan1.seatQuarter, "Mill Quarter");
-check("holdings keep only ids", plan1.holdings, ["bk.poi9"]);
+check("holdings keep only ids", [plan1.holdings, plan1.unheld], [["bk.poi9"], ["bk.poi4"]]);
+check("an ink is a colour of the module's", [plan1.color, organisationPlan("bk", { organisation: { ink: "plaid" } }, book).color], [FACTION_INKS.teal, null]);
 check("the leader is a member, said once and first, and a roster keeps only rows with an id",
   plan1.members, [{ id: "bk.warden", hidden: false }, { id: "bk.clerk", hidden: false }, { id: "bk.sailor", hidden: true }]);
 check("a member is open unless the row conceals them", plan1.members.map((m) => m.hidden), [false, false, true]);
@@ -107,7 +95,7 @@ check("no quarters, no relations", [plan2.controls, plan2.relations, plan2.holdi
 
 const bare = organisationPlan("bk", { kind: "kind.organisation", organisation: {} }, book);
 check("an empty block is an empty plan",
-  bare, { kind: "other", namedAfterSeat: false, seat: "", seatQuarter: "", holdings: [], leader: "", members: [], controls: [], relations: [] });
+  bare, { kind: "other", color: null, namedAfterSeat: false, seat: "", seatQuarter: "", holdings: [], unheld: [], leader: "", members: [], controls: [], relations: [], aims: [], senators: [] });
 check("a missing entry is an empty plan", organisationPlan("bk", undefined).members, []);
 ok("the test's words are the module's", FACTION_KINDS.includes("watch") && !FACTION_KINDS.includes("coven")
 && RELATION_STANCES.includes("hostile") && !RELATION_STANCES.includes("besotted"));
@@ -153,6 +141,34 @@ check("an organisation that was not built is owed nothing",
 check("two planned rows to one organisation are one row",
   owedRelations([], [{ to: "bk.org2", stance: "allied", hidden: false }, { to: "bk.org2", stance: "rival", hidden: false }], factions).length, 1);
 check("nothing planned, nothing owed", owedRelations(undefined, undefined, factions), []);
+
+// --- what a page says of a person, a tie and a seat, by position ----------------
+{
+  const cutOf = (/** @type {string} */ field, /** @type {string} */ text, /** @type {string} */ words, cite = "") => ({ field, at: [text.indexOf(words), text.indexOf(words) + words.length], key: printKey(words), ...(cite ? { cite } : {}) });
+  const tie = "The Wardens guard the Carters. They are paid for it.";
+  const node = { fields: { read1: { ok: true, title: "waRden osRiC", caps: true }, read2: [{ text: tie }], read3: 4, read4: "1d6" } };
+  const title = cutOf("read1", "waRden osRiC", "waRden");
+  const source = cutOf("read2", tie, "The Wardens guard the Carters.", "BK p.9");
+  check("a title set in small capitals is set as a name", memberTerms(node, { title, count: "read3" }), { title: "Warden", quantity: 4 });
+  check("a count that is dice, and a title nobody cut, are blank", memberTerms(node, { count: "read4" }), { title: "", quantity: null });
+  check("an aim is its words, when it comes up and its page, and one the page no longer reads so is left out",
+    aimsData(node, organisationPlan("bk", { organisation: { aims: [{ text: source, when: cutOf("read2", tie, "They are paid for it"), hidden: true }, { text: { ...source, key: "x" } }] } }).aims),
+    [{ text: "The Wardens guard the Carters.", when: "They are paid for it", page: "BK p.9", hidden: true }]);
+  check("words that are not the ones cut are left out", cutText({ fields: { read1: { title: "Bailiff Osric" } } }, title), "");
+  check("a person keeps the cut and the count of the row", organisationPlan("bk", { organisation: { leader: { id: "bk.warden", title, count: "read3" } } }).members,
+    [{ id: "bk.warden", hidden: false, title, count: "read3" }]);
+  check("a tie is noted by its own sentence and page", relationNote(node, { source }, "BK p.4"), "The Wardens guard the Carters. (BK p.9)");
+  check("a tie whose sentence is not read is noted by the page", [relationNote(null, { source }, "BK p.4"), relationNote(node, {}, "BK p.4")], ["BK p.4", "BK p.4"]);
+  const { relations: [written] } = writtenRows({ relations: [{ to: "bk.org3", stance: "allied", hidden: false, source }] }, () => "Carters", "BK p.4");
+  check("Clear Unused knows the import's note from a Judge's", ["The Wardens guard the Carters. (BK p.9)", "BK p.4", "They fell out. (BK p.9)", ""].map(written.note), [true, true, false, false]);
+  const faction = (/** @type {string} */ note) => ({ name: "Wardens", system: { relations: [{ uuid: "x", name: "Carters", stance: "allied", note, hidden: false }] } });
+  const bookSays = { holdings: [], relations: [written] };
+  check("so a tie the import grew is no edit, and one a Judge reworded is", ["BK p.4", "They fell out."].map((n) => differsFromBook("Actor", faction(n), [{ name: "Wardens", system: { relations: [] } }], bookSays)), [false, true]);
+  check("a council seats whoever the page names, by actor where there is one",
+    senateData(node, [{ id: "bk.warden", name: title, party: title }, { id: "", name: title }, { id: "bk.gone" }], (id) => (id === "bk.warden" ? { uuid: "Actor.w", level: 5 } : null)),
+    { senate: { seats: 2 }, senators: [{ id: "seat1", uuid: "Actor.w", level: 5, name: "Warden", party: "Warden" }, { id: "seat2", uuid: "", name: "Warden", party: "" }] });
+  check("and a body that seats nobody has no council", senateData(node, [], () => null), null);
+}
 
 // --- the regions a map hands over ----------------------------------------------
 const regionOf = new Map([["bk.district.mill-quarter", "Scene.s.Region.mill"], ["bk.district.quay-quarter", "Scene.s.Region.quay"]]);

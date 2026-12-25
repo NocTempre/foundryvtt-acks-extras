@@ -12,13 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-
-let passed = 0;
-const ok = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { passed, testAsync as ok } from "./suite.mjs";
 
 globalThis.CONFIG = { Item: { compendiumIndexFields: [] } };
 globalThis.game = { items: [], packs: [] };
@@ -53,7 +47,7 @@ await ok("the stamp field is declared once on the Item index, and only once howe
   assert.deepEqual(globalThis.CONFIG.Item.compendiumIndexFields, []);
   declareLibraryIndexFields();
   declareLibraryIndexFields();
-  assert.deepEqual(globalThis.CONFIG.Item.compendiumIndexFields, [STAMP, `${STAMP.slice(0, -2)}merged`, "flags.acks-extras.templatePart", "flags.acks-extras.extras.aliasOf", "flags.acks-extras.kit"]);
+  assert.deepEqual(globalThis.CONFIG.Item.compendiumIndexFields, [STAMP, `${STAMP.slice(0, -2)}merged`, "flags.acks-extras.templatePart", "flags.acks-extras.extras.aliasOf", "flags.acks-extras.extras.category", "flags.acks-extras.extras.powerValue", "flags.acks-extras.kit", "system.forceMod", "system.helpers", "system.helpersAdd", "system.batter", "system.openChance"]);
 });
 
 await ok("module.mjs declares it at init, beside the plate", () => {

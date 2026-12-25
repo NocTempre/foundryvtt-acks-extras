@@ -10,29 +10,14 @@
  * Usage: node tools/test-cast-kinds.mjs
  */
 import assert from "node:assert/strict";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
+import { FakeItem, sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key }, user: { targets: new Set() } };
 globalThis.Hooks = { once() {}, on() {}, off() {}, callAll() {} };
 globalThis.ui = { notifications: { warn() {}, info() {} } };
-globalThis.Roll = class {
-  constructor(formula) {
-    this.formula = formula;
-  }
-
-  async evaluate() {
-    this.total = 7;
-    this.result = "7";
-    return this;
-  }
-};
-class FakeItem {
-  constructor(data, { parent } = {}) {
-    this.type = data.type;
-    this.parent = parent;
-    this.system = { ...data.system, getDamageFormula() { return this.damage.base.formula; }, getDamageModifiers() { return []; } };
-  }
-}
+globalThis.Roll = sevens();
 globalThis.CONFIG = { Item: { documentClass: FakeItem } };
 
 const kinds = await import("../scripts/magic/cast-kinds.mjs");
@@ -46,18 +31,6 @@ const { keyedRows } = await import("../scripts/magic/cast-rows.mjs");
 const { spellEffectOf } = await import("../scripts/magic/spell-effect.mjs");
 const { pressRecurSave } = await import("../scripts/magic/cast-recur.mjs");
 const { conditionChanges } = await import("./core-conditions-fixture.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /* ------------------------------------------------------------------ */
 /*  Invented world                                                     */
@@ -128,7 +101,7 @@ const keyed = (rows) => keyedRows(rows);
 /* ------------------------------------------------------------------ */
 
 t("every kind of the dispatch has its card place, its opening rule and its save rule in one table, and a type outside it has none", () => {
-  assert.deepEqual(Object.keys(APPLY_KINDS), ["ignite", "conditionGrant", "conditionRemove", "slay", "destroyItem", "illusion", "detect", "light", "dispel", "createObject", "wall", "afflictionDelay", "purify", "seal", "summon"]);
+  assert.deepEqual(Object.keys(APPLY_KINDS), ["ignite", "conditionGrant", "conditionRemove", "slay", "destroyItem", "illusion", "detect", "light", "dispel", "capability", "movement", "sense", "createObject", "wall", "afflictionDelay", "curse", "transform", "purify", "seal", "summon"]);
   const applied = Object.keys(APPLY_KINDS).filter((type) => applyKind(type) !== null);
   assert.deepEqual(applied, Object.keys(APPLY_KINDS).filter((type) => type !== "summon"), "each has its writes, and a summoning takes a step in their place");
   assert.equal(applyKind("summon"), null);
@@ -357,14 +330,27 @@ const cardFor = (rows, entries, over = {}) => ({
   ...over,
 });
 
+/**
+ * Records one write of hit points and answers where it leaves `hp`: at the amount in the mode that sets them, that much lower in any other.
+ * @param {object[]} log
+ * @param {number} hp
+ * @param {{amount: number}} entry
+ * @param {{mode: string}} opts
+ * @returns {object[]}
+ */
+function writeHp(log, hp, entry, opts) {
+  log.push({ amount: entry.amount, ...opts });
+  return [{ ok: true, before: hp, after: opts.mode === "set" ? entry.amount : Math.max(0, hp - entry.amount) }];
+}
+
 /** The writes an apply makes, recorded against a holder whose effects and items answer them. */
 function applyDeps(actor, rows, { hp = 11, over = {} } = {}) {
-  const log = { hp: [], lost: [], made: [], entries: {}, lifts: [], destroyed: [], restored: [], cleared: [], deleted: [] };
+  const log = { hp: [], lost: /** @type {unknown[]} */ ([]), made: [], entries: {}, lifts: [], destroyed: [], restored: [], cleared: [], deleted: [] };
   const hpTarget = { key: "Scene.s.Token.k1", hp: { value: hp, max: 20 } };
   const deps = {
     messageId: "m1",
     resolve: async () => ({ actor, hpTarget }),
-    adjustHp: async (entries, opts) => (log.hp.push({ amount: entries[0].amount, ...opts }), [{ ok: true, before: hp, after: Math.max(0, hp - entries[0].amount) }]),
+    adjustHp: async (entries, ...opts) => writeHp(log.hp, hp, entries[0], ...opts),
     lose: async (a, cause) => (log.lost.push(cause), []),
     createRecords: async (a, datas) => (log.made.push(...datas), datas.map((_, i) => `r${log.made.length + i}`)),
     writeEntry: async (id, entry) => {
@@ -429,7 +415,7 @@ await ta("a slay row takes the hit points to zero in one write with no defense s
   const { deps, log } = applyDeps(actor, [SLAY], { over: { defenses: () => ({ sources: [{ band: "immune", types: ["fire"] }], figures: {} }) } });
   const card = cardFor([SLAY], { t1_fell: { state: "pending" } }, { targets: { t1: { uuid: "Actor.h1", name: "Holder", resist: FAIL } } });
   await applyOnTarget(card, "t1", [{ rowKey: "fell" }], deps);
-  assert.deepEqual(log.hp, [{ amount: 11, mode: "damage", floorAtZero: true }], "the hit points it had, and no defense moved that");
+  assert.deepEqual(log.hp, [{ amount: 0, mode: "set" }], "set to zero, and no defense moved that");
   assert.deepEqual(log.lost, ["save"], "the loss path of a failed save runs first");
   assert.equal(log.made.length, 1);
   assert.deepEqual(log.made[0].statuses, ["dead"]);

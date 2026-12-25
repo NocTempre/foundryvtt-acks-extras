@@ -1,0 +1,1 @@
+- **Favors owed are kept until repaid.** Character sheet → Notes → a person's arrow → Favor writes who owes whom and why. Open favors fill the favors row of the Influence window. A bewitched result now keeps the lasting attitude and marks the other as holding while the character is near.

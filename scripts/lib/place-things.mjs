@@ -76,7 +76,7 @@ export async function updateThingOn(place, id, patch) {
  * @param {Thing[]} list
  * @returns {Promise<Actor.Implementation | undefined>}
  */
-function writeThings(place, list) {
+export function writeThings(place, list) {
   /** @type {Record<string, unknown>} */
   const changes = { [`flags.${MODULE_ID}.${THINGS_FLAG}`]: foundry.data.operators.ForcedReplacement.create(list) };
   return place.update(changes);

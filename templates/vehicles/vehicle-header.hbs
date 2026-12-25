@@ -18,13 +18,18 @@
     </div>
   </div>
   <dl class="acks-extras-vehicle-glance">
-    {{#if isLand}}
-      <div><dt>{{localize "ACKS-VEHICLES.header.pace"}}</dt><dd>{{#if header.pace includeZero=true}}{{header.pace}}'{{/if}}</dd></div>
+    {{#if engine}}
+      <div><dt>{{localize "ACKS-VEHICLES.vessel.shp"}}</dt><dd>{{engine.shpNow}}</dd></div>
+      <div><dt>{{localize "ACKS-VEHICLES.vessel.ac"}}</dt><dd>{{engine.acNow}}</dd></div>
     {{else}}
-      <div><dt>{{localize "ACKS-VEHICLES.speed.sail"}}</dt><dd>{{speed.sail}}'</dd></div>
+    {{#if isLand}}
+      <div><dt>{{localize "ACKS-VEHICLES.header.pace"}}</dt><dd data-tooltip-text="{{speedTips.pace}}">{{#if header.pace includeZero=true}}{{header.pace}}'{{/if}}</dd></div>
+    {{else}}
+      <div><dt>{{localize "ACKS-VEHICLES.speed.sail"}}</dt><dd data-tooltip-text="{{speedTips.sail}}">{{speed.sail}}'</dd></div>
     {{/if}}
     <div class="{{#if header.over}}is-over{{/if}}">
-      <dt>{{localize "ACKS-VEHICLES.header.hold"}}</dt><dd>{{#if header.holdUsed includeZero=true}}{{header.holdUsed}}{{/if}} / {{header.holdCapacity}} st</dd>
+      <dt>{{localize "ACKS-VEHICLES.header.hold"}}</dt><dd data-tooltip-text="{{holdTip}}">{{#if header.holdUsed includeZero=true}}{{header.holdUsed}}{{/if}} / {{header.holdCapacity}} {{localize "ACKS-LIB.unit.stone"}}</dd>
     </div>
+    {{/if}}
   </dl>
 </header>

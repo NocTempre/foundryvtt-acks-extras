@@ -8,6 +8,8 @@
  * Usage: node tools/test-ceremony-state.mjs
  */
 import assert from "node:assert/strict";
+import { ceremonyDoc } from "./foundry-mock.mjs";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
 
 const {
   FLAG_CEREMONY,
@@ -41,31 +43,7 @@ const {
   unrecordCast,
 } = await import("../scripts/magic/ceremony-state.mjs");
 
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-
-/** A document that keeps its flag and counts its writes. */
-const doc = (flag) => {
-  const d = {
-    writes: 0,
-    flags: flag === undefined ? {} : { "acks-extras": { ceremony: flag } },
-    getFlag: (m, k) => d.flags[m]?.[k],
-    setFlag: async (m, k, v) => {
-      d.writes++;
-      (d.flags[m] ??= {})[k] = v;
-    },
-  };
-  return d;
-};
+const doc = ceremonyDoc;
 const implement = (implementLevel, damage, name = "set") => ({ name, flags: { "acks-extras": { ceremony: { implementLevel, damage } } } });
 
 t("the flag key is ceremony", () => assert.equal(FLAG_CEREMONY, "ceremony"));

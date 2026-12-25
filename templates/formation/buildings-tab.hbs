@@ -1,0 +1,55 @@
+{{!-- The Buildings tab of a place with a market (scripts/formation/buildings-tab.mjs
+      `prepareBuildings`), drawn for a Judge alone: the press that meets a
+      building, and a card for each one met. A field writes by its own listener
+      (`data-building-field`, `data-quarter`), so the sheet's submit-on-change
+      never sees it. --}}
+<div class="acks-extras-foray">
+  <header class="acks-extras-foray__head">
+    <h3>{{localize "ACKS-FORMATION.building.heading"}}</h3>
+    <label class="acks-extras-rooms__field" data-tooltip="ACKS-FORMATION.building.field.districtTip">{{localize "ACKS-FORMATION.building.field.district"}}<select class="acks-input" data-quarter="district">{{#each buildings.districts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="buildingMeet" data-tooltip="ACKS-FORMATION.building.meetTip">{{localize "ACKS-FORMATION.building.meet"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="buildingAdd" data-tooltip="ACKS-FORMATION.building.addTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.building.add"}}</button>
+  </header>
+  {{#if buildings.blank}}<p class="hint">{{buildings.blank}}</p>{{/if}}
+  {{#unless buildings.rows.length}}<p class="hint">{{localize "ACKS-FORMATION.building.empty"}}</p>{{/unless}}
+
+  {{#each buildings.rows}}
+  <article class="acks-extras-foray__row" data-building-id="{{id}}" aria-label="{{#if name}}{{name}}{{else}}{{kind}}{{/if}}">
+    <header>
+      <i class="fa-solid fa-house" inert></i>
+      <input type="text" class="acks-input" data-building-field="name" value="{{name}}" placeholder="{{kind}}" aria-label="{{localize 'ACKS-FORMATION.building.field.name'}}">
+      <span class="acks-extras-ctls">
+        <button type="button" class="acks-extras-ctl" data-action="buildingAgain" data-tooltip="ACKS-FORMATION.building.againTip" aria-label="{{localize 'ACKS-FORMATION.building.again'}}"><i class="fa-solid fa-dice" inert></i></button>
+        <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="buildingDelete" data-tooltip="ACKS-FORMATION.building.delete" aria-label="{{localize 'ACKS-FORMATION.building.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+      </span>
+    </header>
+
+    <div class="acks-extras-foray__fields">
+      <label>{{localize "ACKS-FORMATION.building.field.type"}}<select class="acks-input" data-building-field="type">{{#each types}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label>{{localize "ACKS-FORMATION.building.field.size"}}<select class="acks-input" data-building-field="size">{{#each sizes}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label>{{localize "ACKS-FORMATION.building.field.district"}}<select class="acks-input" data-building-field="district">{{#each districts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label data-tooltip="ACKS-FORMATION.building.field.unitsTip">{{localize "ACKS-FORMATION.building.field.units"}}<input type="number" class="acks-input" min="1" step="1" data-building-field="units" value="{{units}}" placeholder="—"></label>
+      {{#if trades}}<label>{{localize "ACKS-FORMATION.building.field.use"}}<select class="acks-input" data-building-field="use">{{#each uses}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
+      <label data-tooltip="ACKS-FORMATION.building.field.wagesTip">{{localize "ACKS-FORMATION.building.field.wages"}}<input type="number" class="acks-input" min="0" step="1" data-building-field="wages" value="{{wages}}" placeholder="—"></label>
+      <label data-tooltip="ACKS-FORMATION.building.field.coinTip">{{localize "ACKS-FORMATION.building.field.coin"}}<input type="number" class="acks-input" min="0" step="1" data-building-field="coin" value="{{coin}}" placeholder="{{#if worked.coin}}{{worked.coin}}{{else}}—{{/if}}"></label>
+      {{#if trades}}
+      <label data-tooltip="ACKS-FORMATION.building.field.timesTip">{{#if ../buildings.byCoin}}{{localize "ACKS-FORMATION.building.field.timesCoin"}}{{else}}{{localize "ACKS-FORMATION.building.field.times"}}{{/if}}<input type="number" class="acks-input" min="0" step="1" data-building-field="times" value="{{times}}" placeholder="—"></label>
+      <label data-tooltip="{{#if ../buildings.byCoin}}ACKS-FORMATION.building.field.worthTipCoin{{else}}ACKS-FORMATION.building.field.worthTip{{/if}}">{{localize "ACKS-FORMATION.building.field.worth"}} {{{worthMark}}}<input type="number" class="acks-input" min="0" step="1" data-building-field="worth" value="{{worth}}" placeholder="{{#if worked.worth}}{{worked.worth}}{{else}}—{{/if}}"></label>
+      {{/if}}
+    </div>
+
+    <div class="acks-extras-buildings__words">
+      {{#if trades}}<label>{{localize "ACKS-FORMATION.building.field.trade"}}<input type="text" class="acks-input" data-building-field="trade" value="{{trade}}" placeholder="—"></label>{{/if}}
+      <label>{{localize "ACKS-FORMATION.building.field.goods"}}<input type="text" class="acks-input" data-building-field="goods" value="{{goods}}" placeholder="—"></label>
+      <label>{{localize "ACKS-FORMATION.building.field.people"}}<textarea class="acks-input" rows="{{lines}}" data-building-field="people" placeholder="—">{{people}}</textarea></label>
+      <label>{{localize "ACKS-FORMATION.building.field.walls"}}<input type="text" class="acks-input" data-building-field="walls" value="{{walls}}" placeholder="—"></label>
+      <label>{{localize "ACKS-FORMATION.building.field.roof"}}<input type="text" class="acks-input" data-building-field="roof" value="{{roof}}" placeholder="—"></label>
+    </div>
+
+    <div class="acks-extras-foray__acts">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="buildingPerson" data-tooltip="ACKS-FORMATION.building.personTip">{{localize "ACKS-FORMATION.building.person"}}</button>
+      {{#if tavern}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="buildingShow" data-tooltip="ACKS-FORMATION.building.showTip">{{localize "ACKS-FORMATION.building.show"}}</button>{{/if}}
+    </div>
+  </article>
+  {{/each}}
+</div>

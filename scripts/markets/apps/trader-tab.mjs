@@ -4,9 +4,10 @@
  * strip and one mount line per hook; markets owns what the tab prepares and
  * every handler behind its buttons).
  *
- * Two sections. Research lists the character's market reports and their
+ * Four views: what waits on the trader and where they are, what they hold, the
+ * month's ledger with their venture (`trader-views.mjs`), and Research. Research lists the character's market reports and their
  * party's, grouped by market, with Open, Give to and Discard. Compare sets two
- * markets' believed demand side by side. Both read reports only: a belief, never
+ * markets' believed demand side by side; both read reports only: a belief, never
  * the market's true demand.
  *
  * The tab shows to a seat that owns a character who is a trader (`isTrader`),
@@ -14,29 +15,26 @@
  * the sheet's header menu (`traderMenuControl`); the Trader chip inside the tab
  * writes the same flag.
  */
-import { MODULE_ID, LANG, ITEM_FLAG, TRADER_FLAG } from "../constants.mjs";
+import { MODULE_ID, LANG, ITEM_FLAG, ROUTE_TYPE, TRADER_FLAG } from "../constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { pickOne } from "../../lib/ask.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
+import { mayRoute, routeItems } from "../engine/steady-routes.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
 import { partyOf, partyMembers } from "../engine/parties.mjs";
 import { merchandiseFor } from "../engine/merchandise.mjs";
 import { objectsOf, allReports, plainReport, performGive, performRetire } from "../engine/trade-objects.mjs";
 import { beliefsFor, compareBeliefs, groupByMarket, heldByParty, isTraderProfile, isAwaiting, dmLabel } from "../rules/reports.mjs";
-import { historyRows, historyNetGp, signedGp } from "../rules/ledger.mjs";
+import { historyNetGp, signedGp } from "../rules/ledger.mjs";
 import { resolveActorSync } from "../../lib/storage.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 import { outcomeLabel, ownsReport, beliefTipText, beliefFigure } from "./report-sheet.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
-
-/** Every market's ledger, as the history reader takes them. */
-export function marketLedgers() {
-  return game.actors
-    .filter((a) => Array.isArray(a.system?.market?.marketLog) && a.system.market.marketLog.length)
-    .map((a) => ({ marketUuid: a.uuid, marketName: a.name, rows: a.system.market.marketLog }));
-}
+import { ventureRecordOf } from "../engine/venture-records.mjs";
+import { bindVentureMonth } from "./venture-month.mjs";
+import { beginVentureFor, traderViews } from "./trader-views.mjs";
 
 /** History rows as a table renders them: the day, the kind's label, the note, the signed gp. */
 export function historyContext(rows) {
@@ -67,7 +65,7 @@ export function isTrader(actor) {
   return isTraderProfile({
     bargains: abilityRank(actor, "Bargaining") > 0,
     abilityNames: [...(actor.items ?? [])].filter((i) => i.type === ITEM_TYPE.ability).map((i) => i.name),
-    hasNetwork: hasEffectFlag(actor, "marketClass"),
+    hasNetwork: hasEffectFlag(actor, "marketClass") || mayRoute(actor) || routeItems(actor).length > 0,
     ownsReport: objectsOf(actor.uuid).length > 0,
     flagged: flaggedTrader(actor),
   });
@@ -117,12 +115,31 @@ function giveTargets(actor) {
 }
 
 /**
+ * The character's steady trade routes as the tab lists them, and whether this
+ * seat may add one: the Judge, or the owner of a character with the power.
+ * @param {Actor} actor
+ * @returns {{type: string, canAdd: boolean, shown: boolean, rows: {id: string, name: string, line: string}[]}}
+ */
+function routesOf(actor) {
+  const rows = routeItems(actor).map((item) => {
+    const [a, b] = [0, 1].map((end) => /** @type {string | undefined} */ (actorOfUuid(item.system.markets[end])?.name) ?? loc("route.unset"));
+    const goods = item.system.goods.filter(Boolean).map((key) => `${goodName(key)}`);
+    return { id: item.id, name: item.name, line: loc("route.line", { a, b, goods: goods.join(", ") || loc("route.unset") }) };
+  });
+  const canAdd = actor.isOwner && (game.user.isGM || mayRoute(actor));
+  return { type: ROUTE_TYPE, canAdd, shown: canAdd || rows.length > 0, rows };
+}
+
+/**
  * Everything the Trade tab renders.
  * @param {Actor} actor
  * @param {object} [state]
- * @param {{a?: string, b?: string}|null} [state.compare]  The two markets picked in Compare.
+ * @param {{a?: string, b?: string}|null} [state._traderCompare]  The two markets picked in Compare.
+ * @param {string} [state._traderView]  Which of the four views is shown.
+ * @param {number} [state._ventureMonth]  The month the ledger shows, by its first second.
  */
-export function buildTraderTab(actor, { compare = null } = {}) {
+export function buildTraderTab(actor, { _traderCompare: compare = null, _traderView: view = "now", _ventureMonth: month } = {}) {
+  const shown = traderViews(actor, view, month);
   const isGM = game.user.isGM;
   const partyId = partyOf(actor).id;
   const who = { partyId, memberUuids: [...partyMembers(partyId).map((a) => a.uuid), actor.uuid] };
@@ -172,12 +189,14 @@ export function buildTraderTab(actor, { compare = null } = {}) {
   const rows = a && b ? compareBeliefs(beliefsAt(a), beliefsAt(b)) : [];
 
   return {
+    ...shown,
     isGM,
     flagged: flaggedTrader(actor),
     hasResearch: groups.length > 0,
+    routes: routesOf(actor),
     groups,
-    // This character's own rows only: what the markets' ledgers say they did.
-    history: historyContext(historyRows(marketLedgers(), { actorUuids: [actor.uuid] })),
+    // This character's own rows of the month shown: what the markets' ledgers say they did.
+    history: historyContext(shown.monthRows ?? []),
     compare: {
       available: markets.length >= 2,
       optionsA: options(a),
@@ -195,7 +214,7 @@ export function buildTraderTab(actor, { compare = null } = {}) {
   };
 }
 
-/** @typedef {{element?: HTMLElement, render: () => unknown, _traderCompare?: Record<string, string>}} TraderSheet A sheet showing the Trade tab, as its pickers read one. */
+/** @typedef {{element?: HTMLElement, actor: Actor, render: () => unknown, _traderCompare?: Record<string, string>, _traderView?: string, _ventureMonth?: number}} TraderSheet A sheet showing the Trade tab, as its pickers read one. */
 
 /**
  * Wire the controls a click action cannot reach: the two Compare pickers store
@@ -206,6 +225,7 @@ export function buildTraderTab(actor, { compare = null } = {}) {
  * @param {TraderSheet} sheet  The character sheet, after a render.
  */
 export function bindTraderTab(sheet) {
+  bindVentureMonth(sheet, ventureRecordOf(sheet.actor.uuid));
   for (const picker of sheet.element?.querySelectorAll("[data-trader-compare]") ?? []) {
     if (picker.dataset.wired) continue;
     picker.dataset.wired = "1";
@@ -267,6 +287,35 @@ export const TRADER_TAB_ACTIONS = {
     if (!item) return;
     if (!(await confirmDelete({ title: loc("trader.discardTitle"), text: loc("trader.discardBody") }))) return;
     reportResult(await performRetire(item), loc("trader.discarded"));
+  },
+
+  /**
+   * Show one of the tab's four views.
+   * @this {TraderSheet}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  traderView(_event, target) {
+    this._traderView = target.dataset.view;
+    this.render();
+  },
+
+  /**
+   * Open the sheet of the market a row is about.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  async traderMarket(_event, target) {
+    (await fromUuid(target.dataset.uuid))?.sheet?.render(true);
+  },
+
+  /**
+   * The Judge begins a venture for this character and their party.
+   * @this {TraderSheet}
+   */
+  async traderVenture() {
+    await beginVentureFor(this.actor);
+    this.render();
   },
 
   /** The Trader chip: the character's owner marks it a trader (or not). */

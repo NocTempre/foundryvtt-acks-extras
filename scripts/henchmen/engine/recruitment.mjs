@@ -806,12 +806,12 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
   const update = { "system.market.postings": [...postings, posting] };
   if (!gmAdd) {
     update["system.market.searchLedger"] = [
-      ...(location.system.searchLedger ?? []).map((l) => l.toObject?.() ?? l),
+      ...(location.system.market?.searchLedger ?? []).map((l) => l.toObject?.() ?? l),
       { time: currentTime, gp: fee.gp, postingId: posting.id, paidByUuid: employer?.uuid ?? "" },
     ];
   }
   // The employer's own search is stamped to them; a GM placement is nobody's dealing.
-  const priorLog = (location.system.marketLog ?? []).map((l) => l.toObject?.() ?? l);
+  const priorLog = (location.system.market?.marketLog ?? []).map((l) => l.toObject?.() ?? l);
   const stamp = { actorUuid: employer?.uuid ?? "" };
   if (replacedCandidates) {
     // directed search: the pool itself was rewritten (replacements)
@@ -917,8 +917,8 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
   let candidates = (sys.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
   let marketRolls = (sys.marketRolls ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
   let networkRolls = (sys.networkRolls ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
-  const ledger = (sys.searchLedger ?? []).map((l) => l.toObject?.() ?? foundry.utils.deepClone(l));
-  let marketLog = (sys.marketLog ?? []).map((l) => l.toObject?.() ?? l);
+  const ledger = (sys.market?.searchLedger ?? []).map((l) => l.toObject?.() ?? foundry.utils.deepClone(l));
+  let marketLog = (sys.market?.marketLog ?? []).map((l) => l.toObject?.() ?? l);
   let changed = false;
   let monthAnchorTime = sys.monthAnchorTime || 0;
   // An anchor of 0 is the clock's start, not "never rolled": the market's own

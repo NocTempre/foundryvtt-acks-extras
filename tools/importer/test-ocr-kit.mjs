@@ -12,13 +12,7 @@ import {
   tokensOf, alignTokens, gapsOf, readTokens, scoreRead, bagCosine, oracleSections, median, histogram, findGutters, proposeBoxes,
   statKeysOf, statBlocks, pixelToPoint, pointToPixel, turnOf, pixelRectToPage, crc32, encodePng, cropRgb, PNG_SIGNATURE,
 } from "./ocr-kit-lib.mjs";
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, test as t } from "../suite.mjs";
 
 /* ------------------------------------------------------------------ scoring */
 

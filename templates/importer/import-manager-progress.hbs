@@ -1,0 +1,9 @@
+{{!-- What is running, and what the last run came to. The jobs are drawn into [data-progress-jobs] as they report (ImportManagerApp #paintProgress), out of the live region: only the one line is announced. --}}
+<div class="acks-extras-importer-manager-progress">
+  {{#if busy}}
+  <p class="acks-extras-importer-manager-busy" aria-live="polite"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> {{busyText}}</p>
+  {{else if finished}}
+  <p class="acks-extras-importer-manager-busy" role="status">{{finished}}</p>
+  {{/if}}
+  <div data-progress-jobs></div>
+</div>

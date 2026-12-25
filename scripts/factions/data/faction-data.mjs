@@ -20,6 +20,8 @@ import { affiliationRows } from "../../lib/org-tree-logic.mjs";
 import { docOf } from "../../lib/util.mjs";
 import { num, str, int, occupantField, unitField } from "../../lib/fields.mjs";
 import { FACTION_KINDS, RELATION_STANCES, STANDING_SOURCES, SUBJECT_SCOPES } from "../constants.mjs";
+import { BRIBES, PHASES } from "../hijinks-logic.mjs";
+import { senateFields } from "./senate-data.mjs";
 import { isWanted, rowsFor, sumStanding } from "../standing-logic.mjs";
 
 const fields = foundry.data.fields;
@@ -41,6 +43,8 @@ function standingField() {
     // World time, in seconds, when the row was written.
     time: int(0),
     source: new fields.StringField({ required: true, initial: "manual", choices: STANDING_SOURCES }),
+    // Whether the row is the Judge's alone: shown and counted on no player's seat.
+    hidden: new fields.BooleanField({ initial: false }),
   });
 }
 
@@ -100,6 +104,73 @@ function strengthField() {
   });
 }
 
+/** A syndicate's own figures: where it works, its hideout and coin, and the boss it was taken from. A blank market class is its seat's. */
+function syndicateField() {
+  return new fields.SchemaField({
+    marketClass: num({ integer: true, min: 1, max: 6 }),
+    hideoutGp: num({ min: 0 }),
+    treasuryGp: num(),
+    // What each month's hijinks brought in, less what they cost, by the month's first second.
+    income: new fields.ArrayField(new fields.SchemaField({ at: int(0), gp: int(0) })),
+    // World time of the last month's tribute.
+    tributeAt: num({ integer: true }),
+    formerLevel: num({ integer: true, min: 0 }),
+    formerCha: int(0),
+    takeoverModifier: int(0),
+  });
+}
+
+/** One hijink from its order to the end of its lying low. `days` and each hand's `lowDays` are the rolled lengths, which the sheet shows the Judge alone. */
+function hijinkField() {
+  return new fields.SchemaField({
+    id: str(),
+    kind: str(),
+    phase: new fields.StringField({ required: true, initial: "ordered", choices: PHASES }),
+    crew: new fields.ArrayField(new fields.SchemaField({
+      uuid: str(),
+      name: str(),
+      level: int(0, { min: 0 }),
+      target: num({ integer: true }),
+      lowDays: num({ integer: true, min: 0 }),
+      // This hand's part of what the hijink took, and the world time it was taken.
+      earnedGp: num({ min: 0 }),
+      earnedAt: num({ integer: true }),
+    })),
+    victimLevel: num({ integer: true, min: 0 }),
+    extra: int(0, { min: 0 }),
+    particular: new fields.BooleanField({ initial: false }),
+    hasty: new fields.BooleanField({ initial: false }),
+    hot: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", "yes", "no"] }),
+    modifier: int(0),
+    // World time the phase opened.
+    since: num({ integer: true }),
+    days: num({ integer: true, min: 0 }),
+    takingsGp: num(),
+  });
+}
+
+/** One perpetrator caught: the charge, the wait for the trial, the defence, and the sentence once there is one. */
+function arrestField() {
+  return new fields.SchemaField({
+    id: str(),
+    uuid: str(),
+    name: str(),
+    level: int(0, { min: 0 }),
+    crime: str(),
+    since: num({ integer: true }),
+    days: num({ integer: true, min: 0 }),
+    priors: int(0, { min: 0 }),
+    lawyer: int(0, { min: 0, max: 3 }),
+    bribe: int(0, { min: 0, max: BRIBES.length - 1 }),
+    briber: new fields.BooleanField({ initial: false }),
+    branded: new fields.BooleanField({ initial: false }),
+    maimed: new fields.BooleanField({ initial: false }),
+    proscribed: new fields.BooleanField({ initial: false }),
+    modifier: int(0),
+    sentence: str(),
+  });
+}
+
 /** The `acks-extras.faction` actor sub-type. */
 export class FactionData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
@@ -109,6 +180,12 @@ export class FactionData extends foundry.abstract.TypeDataModel {
 
       // --- identity ------------------------------------------------------
       kind: new fields.StringField({ required: true, initial: "other", choices: FACTION_KINDS }),
+      // Its one colour, `#rrggbb`; blank until a Judge picks one or a book gives it.
+      color: new fields.ColorField({ required: true, nullable: true, initial: null }),
+      // The picture across the top of its sheet; blank until one is picked.
+      banner: str(),
+      // What it wants, each with when it comes up and the page that says so.
+      aims: new fields.ArrayField(new fields.SchemaField({ text: str(), when: str(), page: str(), hidden: new fields.BooleanField({ initial: false }) })),
       notes: new fields.HTMLField({ required: false, blank: true, initial: "" }),
       // The Judge's own record, rendered only inside the sheet's GM region —
       // the same convention a place's `gmNotes` follows.
@@ -126,8 +203,8 @@ export class FactionData extends foundry.abstract.TypeDataModel {
       leaderUuid: str(),
       // The organisation this one is part of. Cycles are refused at the write.
       parentUuid: str(),
-      // Its members: the roster row a place uses.
-      members: new fields.ArrayField(occupantField()),
+      // Its members: the roster row a place uses, and what each is called here.
+      members: new fields.ArrayField(occupantField({ title: str() })),
       // Its organisation chart: one row per unit, each naming the group that holds
       // its bodies (docs/lib/ORGANISATION.md). `affiliation` reads these with `members`.
       units: new fields.ArrayField(unitField()),
@@ -136,8 +213,18 @@ export class FactionData extends foundry.abstract.TypeDataModel {
       // The scene Regions it controls — quarters drawn as Districts, by uuid.
       controls: new fields.ArrayField(new fields.StringField({ blank: false })),
 
+      // --- a syndicate's work --------------------------------------------
+      syndicate: syndicateField(),
+      hijinks: new fields.ArrayField(hijinkField()),
+      arrests: new fields.ArrayField(arrestField()),
+
+      // --- a senate's votes ----------------------------------------------
+      ...senateFields(),
+
       // --- the ledger ----------------------------------------------------
       standing: new fields.ArrayField(standingField()),
+      // The deeds the Judge watches for, each with the standing it is worth.
+      deeds: new fields.ArrayField(new fields.SchemaField({ value: int(0), text: str() })),
 
       schemaVersion: int(1),
     };

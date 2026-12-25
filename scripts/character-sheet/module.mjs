@@ -16,6 +16,7 @@ import { AcksCharacterSheet, CHARACTER_SHEET_TEMPLATES } from "./sheet.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
 import { snapshotFrame } from "./snapshot.mjs";
 import { buildFrameModel } from "./view-model.mjs";
+import { installFate } from "./fate.mjs";
 import { installSheetPdf, sheetPdfApi } from "./pdf/entry.mjs";
 import { registerAgeEffect } from "./age-effect.mjs";
 import { registerOldAge } from "./old-age.mjs";
@@ -50,6 +51,7 @@ Hooks.once("init", () => {
     pdf: sheetPdfApi,
   };
   installSheetPdf();
+  installFate();
   // The Judge's form pairing each people with a language item, under Game Settings.
   registerHomelandLanguagesMenu();
   // A homeland's label and language are stored on the character when its people is written, and drawn from there.

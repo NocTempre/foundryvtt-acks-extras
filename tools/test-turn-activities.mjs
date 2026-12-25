@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { passed, testAsync as test } from "./suite.mjs";
 
 const target = process.env.TURN_ACTIVITIES_MODULE
   ? pathToFileURL(path.resolve(process.env.TURN_ACTIVITIES_MODULE)).href
@@ -17,17 +18,6 @@ const {
   REST_KEY, TURN_PACES, TURN_REASONS, advanceTurn, cancelForCombat, listTurnActivities, lockActivity,
   offeredActivities, partyRest, registerTurnActivity, resolveDue, turnActivity, unlockActivity,
 } = await import(target);
-
-let passed = 0;
-const test = async (name, fn) => {
-  try {
-    await fn();
-    passed++;
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-};
 
 /** Run a body with some registrations, unregistering them after. */
 async function withRegistry(defs, body) {
@@ -70,7 +60,6 @@ const dig = (over = {}) => ({
 });
 const a = { id: "A" };
 const b = { id: "B" };
-const c = { id: "C" };
 
 /* -------------------------------------------- */
 /*  Registration                                */

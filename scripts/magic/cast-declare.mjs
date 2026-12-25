@@ -32,16 +32,18 @@
  * See docs/magic/DECISIONS.md, "A declaration spends at its confirm and lapses
  * with the caster's next turn".
  */
-import { MODULE_ID, FLAG_SPELL, FLAG_SPELL_EFFECT, DECLARE_FLAG_HANDLER, LOST_ITEM_HANDLER } from "./constants.mjs";
+import { MODULE_ID, FLAG_SPELL_EFFECT, DECLARE_FLAG_HANDLER, LOST_ITEM_HANDLER } from "./constants.mjs";
 import { spellEffectData, spellEffectOf, newCastId } from "./spell-effect.mjs";
 import { invocationFigure } from "./cast-level.mjs";
 import { storedProcedure, runLost, withoutUuid } from "./cast-procedure.mjs";
-import { traditionFor } from "./cast-capacity.mjs";
+import { traditionOfItem } from "./cast-capacity.mjs";
 import { STATES_LOST_HOOK, TURN_ENDED_HOOK } from "../lib/constants.mjs";
 import { liftInFlight } from "../lib/status-effects.mjs";
+import { heldAbility } from "../lib/capabilities.mjs";
 import { hasStock } from "../lib/item-model.mjs";
 import { docOf, isPrimaryGM } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { spellOfUuid } from "./item-spell.mjs";
 
 /** The status the declaration puts on the caster. */
 const CASTING = "casting";
@@ -60,7 +62,7 @@ function storedSummon(v) {
  * `answerStored` writes it into the pending record and `answerFromPending` reads
  * it back as the dialog's answer. `targets` are the token uuids the seat had
  * targeted at its answer, `allocation` the throw split by row key and token uuid,
- * `items` the weapon of each holder by token uuid, `invocationLevel` the whole
+ * `items` the weapon of each holder by token uuid, `amount` what the board added to the amount rolled, `invocationLevel` the whole
  * invocation level chosen (null where none was), `procedure` the answer of the
  * tradition's procedure (its field values, its band's controls and its `buckets`;
  * null where it has none) and `procedureKind` the tradition kind whose procedure
@@ -83,6 +85,7 @@ export const ANSWER_FIELDS = Object.freeze({
   pickKind: (v) => v ?? null,
   items: (v) => v ?? {},
   saveMod: (v) => v === true,
+  amount: (v) => (typeof v === "string" ? v : null),
   targets: (v) => (Array.isArray(v) ? [...v] : []),
   allocation: (v) => v ?? {},
   summon: storedSummon,
@@ -110,6 +113,7 @@ export function answerFromPending(pending) {
     ...stored,
     casterLevel: stored.casterLevel ?? "",
     situational: stored.situational ?? "",
+    amount: stored.amount ?? "",
     procedure: stored.procedure ?? {},
     visibility: pending?.visibility || "public",
     targets: Array.isArray(pending?.targets) ? stored.targets : null,
@@ -406,11 +410,11 @@ export function lostContext(record, base, resolve) {
 
 /** A lost declaration's tradition procedure is told, once for the cast, on the client that saw the loss. */
 async function procedureLost(actor, record) {
-  const spell = fromUuidSync(record.pending.spellUuid);
+  const spell = spellOfUuid(record.pending.spellUuid);
   if (!record.pending.procedureKind || !spell) return;
   const { classForActor } = await import("../classes/registry.mjs");
   const classItem = classForActor(actor) ?? null;
-  const tradition = traditionFor(classItem?.system?.casting, { extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {}, lvl: spell.system?.lvl, class: spell.system?.class, cookbook: spell.flags?.[MODULE_ID]?.cookbook?.id })?.tradition ?? null;
+  const tradition = traditionOfItem(spell, classItem, record.pending.tradition);
   await runLost(
     record,
     lostContext(
@@ -421,13 +425,30 @@ async function procedureLost(actor, record) {
   );
 }
 
+/** @typedef {{pending: {spellUuid: string}}} LostCast */
+
+/**
+ * Tell the seat each lost declaration, and for a caster with Unflappable Casting (RR p. 121) that the round's action is kept.
+ * @param {unknown} caster  the actor
+ * @param {unknown} lost  the lost records, `LostCast[]`
+ * @param {{notify: (level: string, key: string, data: object) => void}} deps
+ */
+function tellLost(caster, lost, deps) {
+  const actor = /** @type {Actor.Implementation} */ (caster);
+  const keeps = heldAbility(actor, "kw:unflappablecasting", /^unflappable casting$/iu);
+  for (const record of /** @type {LostCast[]} */ (lost)) deps.notify("info", keeps ? "declarationLostActs" : "declarationLost", { name: actor.name, spell: spellOfUuid(record.pending.spellUuid)?.name ?? "", ability: keeps?.name ?? "" });
+}
+
 /** Lib's states-lost hook: a lost `casting` loses the declaration. */
 function onLost(actor, ids, cause) {
   const deps = { ...liveDeclareDeps(), findFight: (combatId) => findFight(combatId, actor) };
   onStatesLost(actor, ids, cause, deps)
     .then(async (lost) => {
-      for (const record of lost) deps.notify("info", "declarationLost", { name: actor.name, spell: fromUuidSync(record.pending.spellUuid)?.name ?? "" });
+      tellLost(actor, lost, deps);
       for (const record of lost) await procedureLost(actor, record);
+      if (lost.length === 0) return;
+      const { loseTrinket } = await import("./gnosis-trinket.mjs");
+      for (const record of lost) await loseTrinket(record.pending.spellUuid);
     })
     .catch((error) => console.error(`${MODULE_ID} | a lost declaration could not be recorded`, error));
 }
@@ -455,7 +476,7 @@ function lostByHand(effect) {
   const deps = { ...liveDeclareDeps(), entries: (a) => liveEntries(a).filter(({ record }) => record.castId === castId), findFight: (combatId) => findFight(combatId, actor) };
   onStatesLost(actor, [CASTING], "removed", deps)
     .then((lost) => {
-      for (const record of lost) deps.notify("info", "declarationLost", { name: actor.name, spell: fromUuidSync(record.pending.spellUuid)?.name ?? "" });
+      tellLost(actor, lost, deps);
     })
     .catch((error) => console.error(`${MODULE_ID} | a lost declaration could not be recorded`, error));
 }
@@ -472,7 +493,7 @@ async function onTurnEnded(combat, combatantId, { round }) {
   if (!actor) return;
   const deps = liveDeclareDeps();
   for (const record of staleDeclarations(deps.entries(actor).map((e) => e.record), { combatId: combat.id, round })) {
-    const spell = fromUuidSync(record.pending.spellUuid);
+    const spell = spellOfUuid(record.pending.spellUuid);
     await endDeclaration({ caster: actor, record, combat, combatant, deps });
     deps.notify("info", "declarationStale", { name: actor.name, spell: spell?.name ?? "" });
   }

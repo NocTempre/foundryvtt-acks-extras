@@ -1,0 +1,95 @@
+<section class="tab acks-extras-vehicle-tab {{tab.cssClass}}" data-tab="engine" data-group="primary">
+  {{#if engine}}
+  <fieldset>
+    <legend>{{localize "ACKS-VEHICLES.engine.shootLegend"}}</legend>
+    <div class="acks-extras-frame__gear">
+      <div class="acks-extras-frame__gear-main">
+        <span class="acks-extras-frame__gear-text">
+          <span class="acks-extras-frame__gear-name">{{engine.name}}</span>
+          <span class="acks-extras-frame__gear-line">{{engine.line}}</span>
+        </span>
+        {{#if editable}}
+          <button type="button" class="acks-extras-frame__mini" data-action="shootEngine" data-tooltip="{{localize 'ACKS-VEHICLES.engine.shootHint'}}" aria-label="{{localize 'ACKS-VEHICLES.engine.shoot'}}"><i class="fa-solid fa-dice-d20"></i></button>
+        {{/if}}
+        {{#if engine.jammed}}{{#if editable}}
+          <button type="button" class="acks-btn--sm" data-action="clearJam" data-tooltip="{{localize 'ACKS-VEHICLES.engine.clearJamHint'}}">{{localize "ACKS-VEHICLES.engine.clearJam"}}</button>
+        {{/if}}{{/if}}
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-VEHICLES.engine.crewLegend"}}</legend>
+    {{> "modules/acks-extras/templates/vehicles/vehicle-stations.hbs"}}
+    <div class="form-group">
+      <label for="{{rootId}}-artillerist">{{localize "ACKS-VEHICLES.engine.artillerist"}}</label>
+      <div class="form-fields"><input type="checkbox" id="{{rootId}}-artillerist" name="system.engine.artillerist" {{checked engine.artillerist}}></div>
+      <p class="hint">{{localize (ifThen engine.trained "ACKS-VEHICLES.engine.trained" "ACKS-VEHICLES.engine.artilleristHint")}}</p>
+    </div>
+  </fieldset>
+
+  {{! A blank box takes the imported figure of what it is built as, shown grey. }}
+  <fieldset>
+    <legend>{{localize "ACKS-VEHICLES.engine.figuresLegend"}}</legend>
+    <div class="form-group">
+      <label for="{{rootId}}-type">{{localize "ACKS-VEHICLES.engine.builtAs"}}</label>
+      <div class="form-fields">
+        <select id="{{rootId}}-type" name="system.engine.type">
+          <option value="" {{#unless system.engine.type}}selected{{/unless}}>{{localize "ACKS-VEHICLES.engine.noType"}}</option>
+          {{#each engine.types}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-VEHICLES.vessel.shp"}}</label>
+      <div class="form-fields">
+        <input type="number" name="system.shp.value" value="{{system.shp.value}}" placeholder="{{engine.shp}}"
+               aria-label="{{localize 'ACKS-VEHICLES.vessel.shpValue'}}"> /
+        <input type="number" name="system.shp.max" value="{{system.shp.max}}" placeholder="{{engine.shp}}"
+               aria-label="{{localize 'ACKS-VEHICLES.vessel.shpMax'}}">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="{{rootId}}-ac">{{localize "ACKS-VEHICLES.vessel.ac"}}</label>
+      <div class="form-fields"><input type="number" id="{{rootId}}-ac" name="system.ac" value="{{system.ac}}" placeholder="{{engine.ac}}"></div>
+    </div>
+    <div class="form-group">
+      <label for="{{rootId}}-damageType">{{localize "ACKS-VEHICLES.engine.damageType"}}</label>
+      <div class="form-fields">
+        <select id="{{rootId}}-damageType" name="system.engine.damageType">
+          <option value="" {{#unless system.engine.damageType}}selected{{/unless}}>{{engine.damageAuto}}</option>
+          {{#each engine.damageTypes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="{{rootId}}-shape">{{localize "ACKS-VEHICLES.engine.areaShape"}}</label>
+      <div class="form-fields">
+        <select id="{{rootId}}-shape" name="system.engine.areaShape">
+          <option value="" {{#unless system.engine.areaShape}}selected{{/unless}}>{{engine.shapeAuto}}</option>
+          {{#each engine.shapes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+    {{#each engine.boxes}}
+    <div class="form-group">
+      <label for="{{@root.rootId}}-{{name}}">{{label}}</label>
+      <div class="form-fields">{{#if text}}<input type="text" id="{{@root.rootId}}-{{name}}" name="{{name}}" value="{{value}}" placeholder="{{placeholder}}">{{else}}<input type="number" step="any" min="0" id="{{@root.rootId}}-{{name}}" name="{{name}}" value="{{value}}" placeholder="{{placeholder}}">{{/if}}</div>
+    </div>
+    {{/each}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr><th>{{localize "ACKS-VEHICLES.engine.stepCrew"}}</th><th>{{localize "ACKS-VEHICLES.engine.stepShots"}}</th><th>{{localize "ACKS-VEHICLES.engine.stepRounds"}}</th></tr></thead>
+      <tbody>
+      {{#each engine.steps}}
+      <tr>
+        <td><input type="number" min="0" name="system.engine.steps.{{index}}.crew" value="{{own.crew}}" placeholder="{{crew}}" aria-label="{{localize 'ACKS-VEHICLES.engine.stepCrew'}}"></td>
+        <td><input type="number" min="0" step="any" name="system.engine.steps.{{index}}.shots" value="{{own.shots}}" placeholder="{{shots}}" aria-label="{{localize 'ACKS-VEHICLES.engine.stepShots'}}"></td>
+        <td><input type="number" min="0" step="any" name="system.engine.steps.{{index}}.rounds" value="{{own.rounds}}" placeholder="{{rounds}}" aria-label="{{localize 'ACKS-VEHICLES.engine.stepRounds'}}"></td>
+      </tr>
+      {{/each}}
+      </tbody>
+    </table>
+    <p class="hint">{{localize "ACKS-VEHICLES.engine.figuresHint" cite=engine.cite}}</p>
+  </fieldset>
+  {{/if}}
+</section>

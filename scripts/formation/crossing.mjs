@@ -72,6 +72,7 @@ import { carriersOf } from "./mapper-kit.mjs";
 import { standsAs } from "./deployment.mjs";
 import { WATER, holdsSwimming, ownSwimSpeed, rescueStone, swimmingTerm, waterPenaltySteps } from "./swimming.mjs";
 import { chokepointFeet, contortionismTerm, escapeFeet, holdsContortionism, squeezeBotched } from "./squeezing.mjs";
+import { atBase } from "./base-logic.mjs";
 import { PACE_RATE_TABLE, paceTableOf } from "./climb-pace.mjs";
 import { postBalancePrompt, settlePrompts } from "./crossing-prompt.mjs";
 import { PARTY_CHECKS, citedSource, partText, resolveCheck } from "./party-rolls.mjs";
@@ -86,16 +87,17 @@ import {
 import { setupKeysOf } from "./hazard-logic.mjs";
 import { RIG_KINDS, hookSlips, traverseLoad } from "./rope-logic.mjs";
 import { traverseLoadPerRope } from "./rope-figures.mjs";
-import { belayFall, belayView, finishBelay, ropeView, slipHook } from "./crossing-rope.mjs";
+import { keyOf, keyedThrow, mayEditKeyed } from "./edit-keys.mjs";
+import { belayFall, belayRows, belayView, finishBelay, ropeView, slipHook } from "./crossing-rope.mjs";
 import { abilityMod, enteredScore, hitDiceOrLevel, isMonsterChassis, ladderLevel } from "../lib/actor-read.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
-import { bodyWeight6, capacityStone, characterSpeeds, loadStone, movementBearing } from "../lib/capacity.mjs";
-import { ownSpeeds } from "../lib/movement-scales.mjs";
+import { bodyWeight6, capacityStone, loadStone, movementBearing, speedsOf } from "../lib/capacity.mjs";
 import { conditionSet, forbiddenBy } from "../lib/conditions.mjs";
 import { skipDialogKey } from "../lib/roll-dialog.mjs";
-import { saveSpec } from "../lib/saves.mjs";
-import { autoVerdict, naturalOf, rollThrow } from "../lib/throws.mjs";
+import { readSave, saveSpec } from "../lib/saves.mjs";
+import { askThrow, askThrows, asksBoard, editedThrow, readEdit, savedChange } from "../lib/throw-dialog.mjs";
+import { autoVerdict, naturalDecidedLine, naturalOf, rollThrow } from "../lib/throws.mjs";
 import { HELD_CONDITION_FLAG, heldEffects, holdCondition, releaseCondition } from "../lib/held-condition.mjs";
 import { conditionNameKey, withShift } from "../lib/status-effects.mjs";
 import { citeOf } from "../lib/tables.mjs";
@@ -442,7 +444,7 @@ const partKey = (part) => (part.source === "load" ? "load" : part.key);
 /** The members a crossing lists: real members with an actor, not a stack standing for several bodies. */
 export function crossingMembers(formation) {
   return realMembers(formation)
-    .filter((member) => !isStackMember(member))
+    .filter((member) => !isStackMember(member) && !atBase(member))
     .map((member) => ({ member, actor: getMemberActor(member) }))
     .filter((entry) => entry.actor);
 }
@@ -661,11 +663,11 @@ export function crossingTurn(formation, member) {
 
 /**
  * A member's own speeds: exploration in feet per turn, combat and run in feet per
- * round. A character's are the figures every seat reads (lib's `characterSpeeds`);
+ * round. A character's are the figures every seat reads (lib's `speedsOf`);
  * `lifted`, a body hauled, takes the system's calculation for the stone borne
  * alone. A creature on the monster chassis (a monster, an animal) has no
  * encumbrance for that calculation, a stated load or not, so it moves at its own
- * speeds (lib's `ownSpeeds`). A speed none gives is null.
+ * speeds (`speedsOf` again). A speed none gives is null.
  */
 function memberSpeeds(actor, stone, lifted = false) {
   if (lifted) {
@@ -673,7 +675,7 @@ function memberSpeeds(actor, stone, lifted = false) {
     const bearing = max == null || !Number.isFinite(stone) ? null : movementBearing({ stone, max, mod: actor.system?.movement?.mod });
     return { exploration: bearing?.exploration ?? null, combat: bearing?.combat ?? null, run: bearing?.running ?? null };
   }
-  return isMonsterChassis(actor) ? ownSpeeds(actor) : characterSpeeds(actor);
+  return speedsOf(actor);
 }
 
 /** The speeds a swimmer's row reads: combat and run, from `memberSpeeds`. */
@@ -1326,9 +1328,16 @@ export function jumpPressRefusal(formation, crossing, entry, step) {
 
 /** The rolled distance as a tooltip: the die's face, each part of the distance, then the page. */
 function rolledTooltip(options, face) {
-  const distance = jumpDistance(options);
-  const parts = distance.parts.map((part) => `${loc(`crossing.jumpPart.${part.key}`)} ${part.value}`);
-  return [loc("crossing.tip.face", { face }), ...parts, citeFor("jumping") ?? jumpingRef()].join(" · ");
+  return [loc("crossing.tip.face", { face }), jumpPartsText(options)].join(" · ");
+}
+
+/**
+ * What a jump's distance is made of, and the page.
+ * @returns {string}
+ */
+function jumpPartsText(options) {
+  const parts = jumpDistance(options).parts.map((part) => `${loc(`crossing.jumpPart.${part.key}`)} ${part.value}`);
+  return [...parts, citeFor("jumping") ?? jumpingRef()].join(" · ");
 }
 
 /** The gap as a tooltip: the Judge's figure and the page. */
@@ -1556,20 +1565,112 @@ const catchTip = (term) => [
  * @param {object} o.seen the member's entry
  * @param {object} o.row the row thrown
  * @param {object} o.read `readThrow`'s answer for the first throw
- * @returns {Promise<{roll: object, target: number, term: object, success: boolean}|null>}
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} o.edits what a hand changed (`askCrossing`)
+ * @returns {Promise<{roll: object, target: number, term: object, success: boolean, changed: string}|null>}
  */
-async function catchFall({ seen, row, read }) {
+async function catchFall({ seen, row, read, edits }) {
   if (!read?.ok || read.success || read.outcome?.falls !== true) return null;
-  if (!holdsCatBurglary(seen.actor) || !Number.isFinite(row.plan?.target)) return null;
-  const term = catBurglaryTerm(seen.actor, "catchFall");
-  if (!term || !Number.isFinite(term.bonus)) return null;
-  const target = row.plan.target - term.bonus;
-  const { roll, natural, total } = await rollThrow();
-  return { roll, target, term, success: autoVerdict(natural, { proficient: true }) ?? total >= target };
+  const plan = catchPlan(seen.actor, row);
+  if (!plan) return null;
+  const { asked, target, changed } = keyedThrow(edits, CATCH_THROW, seen.actor, plan);
+  const { roll, natural, total } = await rollThrow({ asked });
+  return { roll, target, term: plan.term, changed, success: autoVerdict(natural, { proficient: true }) ?? total >= target };
+}
+
+/** @typedef {{target: number|null, proficient?: boolean, overRefusal?: boolean}} CrossingPlan What a crossing's throw is made against. */
+
+/** @typedef {{can: boolean, warn?: boolean, state?: string, effective?: string, plan: CrossingPlan|null}} CrossingRow What the board reads of a member's row. */
+
+/** @typedef {{actor: Actor, row: CrossingRow, climb?: CrossingRow}} CrossingSeen A member's entry with the row a throw is made on. */
+
+/**
+ * The target of the throw that catches a fall and its row's term, or null for a member who has none.
+ * @param {Actor} actor
+ * @param {{plan: CrossingPlan|null}} row
+ * @returns {{target: number, term: {bonus: number, label: string}}|null}
+ */
+function catchPlan(actor, row) {
+  const target = row.plan?.target ?? null;
+  if (target === null || !holdsCatBurglary(actor)) return null;
+  /** @type {{bonus: number|null, label: string}|null} */
+  const term = catBurglaryTerm(actor, "catchFall");
+  return term && term.bonus !== null && Number.isFinite(term.bonus) ? { target: target - term.bonus, term: { ...term, bonus: term.bonus } } : null;
+}
+
+/** The id the throw that catches a fall is kept under. */
+const CATCH_THROW = "catchFall";
+
+/**
+ * The id a crossing's own throw is kept under on the member: one for each obstacle, and one for each way out or up.
+ * @param {{kind: string}} crossing
+ * @param {{effective?: string}} row
+ * @param {string|null} [step]
+ */
+const ownThrowId = (crossing, row, step = null) => `crossing-${step ?? row.effective ?? crossing.kind}`;
+
+/**
+ * The row a press throws: a hanging jumper's climb, a squeezer's push, or the member's own. Null where it cannot be thrown.
+ * @param {{kind: string}} crossing
+ * @param {CrossingSeen} seen
+ * @param {string|null} step
+ * @returns {CrossingRow|null}
+ */
+function pressedRow(crossing, seen, step) {
+  if (crossing.kind === JUMP_KIND) return step === "climbUp" && !climbRefusal(seen) ? seen.climb ?? null : null;
+  if (crossing.kind === SQUEEZE_KIND) return /** @type {CrossingRow|null} */ (squeezePress(seen, step).press);
+  return seen.row.can && seen.row.plan ? seen.row : null;
+}
+
+/**
+ * The override board of a crossing's throw, on the seat that pressed: the member's own, the one that would catch
+ * a fall, and the throws of whoever belays them. With no member named it holds every member Throw all throws for.
+ * A press that is refused asks nothing, so the throw's own refusal is what is said.
+ * @param {object} formation
+ * @param {{actorId?: string|null, step?: string|null, event?: unknown}} [o]
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdits|null>} null when the board was closed or saved
+ */
+export async function askCrossing(formation, { actorId = null, step = null, event = null } = {}) {
+  if (!asksBoard(event)) return {};
+  await crossingReadsReady(formation);
+  /** @type {{kind: string}|null} */
+  const crossing = readCrossing(formation);
+  if (!crossing) return {};
+  const may = mayEditKeyed(formation, game.user);
+  /** @type {Map<string, import("../lib/throw-dialog.mjs").ThrowRow>} */
+  const rows = new Map();
+  /** @type {import("./party-record.mjs").Body[]} */
+  const bodies = crossingMembers(formation).filter((e) => !actorId || e.member.actorId === actorId);
+  for (const entry of bodies) {
+    /** @type {CrossingSeen} */
+    const seen = { ...entry, ...rowFor(formation, crossing, entry) };
+    // Throw all passes over whoever is refused or done.
+    if (!actorId && (seen.row.warn || SETTLED.includes(seen.row.state ?? ""))) continue;
+    for (const row of throwRows(formation, crossing, { id: entry.member.actorId, seen, step })) if (may(row.key)) rows.set(row.key, row);
+  }
+  return askThrows({ title: loc("crossing.card.title", { kind: kindLabel(crossing.kind) }), rows: [...rows.values()], event });
+}
+
+/**
+ * The board's rows of one member's press.
+ * @param {object} formation
+ * @param {{kind: string}} crossing
+ * @param {{id: string, seen: CrossingSeen, step: string|null}} press
+ * @returns {import("../lib/throw-dialog.mjs").ThrowRow[]}
+ */
+function throwRows(formation, crossing, { id, seen, step }) {
+  const { actor } = seen;
+  const row = pressedRow(crossing, seen, step);
+  if (!row?.plan) return [];
+  const own = ownThrowId(crossing, seen.row, step);
+  const first = { key: keyOf(own, id), name: actor.name, source: kindLabel(seen.row.effective ?? crossing.kind), modifier: 0, target: row.plan.target, blank: true, holder: actor, id: own };
+  if (crossing.kind === SWIM_KIND || crossing.kind === SQUEEZE_KIND) return [first];
+  const caught = catchPlan(actor, row);
+  const catching = caught ? [{ key: keyOf(CATCH_THROW, id), name: actor.name, source: caught.term.label, modifier: 0, target: caught.target, holder: actor, id: CATCH_THROW }] : [];
+  return [first, ...catching, ...belayRows(formation, crossing, id)];
 }
 
 /** The card for one throw, from what `readThrow`, `stepMember` and `fallFromClimb` answered, and the second throw that caught a fall or failed to (`catchFall`). */
-function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, catching = null, title = "", slipped = false }) {
+function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, catching = null, title = "", slipped = false, changed = "" }) {
   const { actor, row } = entry;
   const figure = usedFigure(entry);
   const target = Number.isFinite(plan.target) ? plan.target : null;
@@ -1587,6 +1688,7 @@ function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, 
   }
   if (slipped) foot.push(loc("crossing.hook.slipped"));
   const caught = catching?.success === true;
+  if (catching?.changed) foot.push(catching.changed);
   if (catching && !caught) foot.push(loc("crossing.card.catchFailed", { total: catching.roll.total, target: catching.target }));
   const missed = !read.success && read.outcome?.text;
   // A lifted fall prints the exemption's parts where the table's fall words would read as a fall that did not happen.
@@ -1604,6 +1706,7 @@ function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, 
         target: target ?? undefined,
         targetTooltip: target === null ? "" : targetTooltip(figure, row.judgeMod, paceOfRow(row), row.judgeModBy, row.traverse),
         detail: read.botch ? loc("crossing.card.botch", { natural }) : "",
+        changed,
         outcome: loc(`crossing.state.${stepped.state}`),
         emphasis: read.success ? "success" : "failure",
       }],
@@ -1636,12 +1739,13 @@ function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, 
  * @param {Function|null} [o.beforeRoll] awaited after the checks, before the die
  * @param {"wiggle"|"push"|null} [o.step] on a squeeze crossing, the way out a stuck member takes; null is the squeezing throw
  * @param {Event|null} [o.event] the press, so the system's skip-dialog key reads from it on a wiggle back's save
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [o.edits] what a hand changed before the die (`askCrossing`)
  * @param {boolean} [o.bill] bill the rounds the throw spent once it has landed; `throwAll` passes false and bills once itself
  * @returns {Promise<{ok: boolean, refused?: string, message?: object, step?: string}>}
  *   `refused` names why nothing was thrown: `notGM`, `closed`, `member`, `jump`,
  *   `busy`, `stale`, `stuck`, `notStuck`, `cancelled` or the row's refusal reason; a refusal that went ahead is no refusal
  */
-export async function throwFor(formation, actorId, { player = false, crossingId = null, beforeRoll = null, step = null, event = null, bill = true } = {}) {
+export async function throwFor(formation, actorId, { player = false, crossingId = null, beforeRoll = null, step = null, event = null, bill = true, edits = {} } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
   await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
@@ -1666,11 +1770,12 @@ export async function throwFor(formation, actorId, { player = false, crossingId 
       notifyGuidance("warn", refusalText(asked.press.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
     }
     await beforeRoll?.();
-    if (squeeze) return await rollSqueeze(formation, crossing, seen, step, { event: saveEvent(event, player) });
-    if (crossing.kind === SWIM_KIND) return await rollSwim(formation, crossing, seen);
+    if (squeeze) return await rollSqueeze(formation, crossing, seen, step, { event: saveEvent(event, player), edits });
+    if (crossing.kind === SWIM_KIND) return await rollSwim(formation, crossing, seen, edits);
     const record = crossing.members?.[actorId] ?? null;
     return await rollStretch(formation, crossing, seen, {
       record,
+      edits,
       fallOf: () => fallFromClimb({ kind: row.effective, covered: record?.covered ?? 0, feet: positive(crossing.length), depth: crossing.depth }),
     });
   });
@@ -1694,22 +1799,26 @@ export async function throwFor(formation, actorId, { player = false, crossingId 
  * @param {object} o
  * @param {object|null} o.record the member's record the step starts from
  * @param {Function} o.fallOf the fall a failed step reports, read only when the member fell
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [o.edits] what a hand changed before the die
+ * @param {string|null} [o.step] the press, where it is not the obstacle's own throw
  * @param {object} [o.row] the row thrown; the entry's own by default
  * @param {string} [o.title] the card's title, in place of the obstacle's
  * @param {boolean} [o.hold] hold the grid's conditions on a member still on the obstacle; false touches none
  * @param {boolean} [o.spend] write the rounds the throw spends with the step; false (the climb up) spends none
  * @returns {Promise<{ok: boolean, refused?: string, message?: object, step?: string, fall?: object|null}>}
  */
-async function rollStretch(formation, crossing, seen, { record, fallOf, row = seen.row, title = "", hold = true, spend = true }) {
+async function rollStretch(formation, crossing, seen, { record, fallOf, row = seen.row, title = "", hold = true, spend = true, edits = {}, step: pressed = null }) {
   const actorId = seen.member.actorId;
-  const { roll, natural } = await rollThrow();
-  const thrown = readThrow({ plan: row.plan, natural, total: roll.total });
-  const catching = await catchFall({ seen, row, read: thrown });
+  const { asked, target, changed } = keyedThrow(edits, ownThrowId(crossing, row, pressed), seen.actor, { target: Number.isFinite(row.plan.target) ? row.plan.target : null });
+  const plan = { ...row.plan, target };
+  const { roll, natural } = await rollThrow({ asked });
+  const thrown = readThrow({ plan, natural, total: roll.total });
+  const catching = await catchFall({ seen, row, read: thrown, edits });
   // A caught fall reads as a miss that covers no ground, as a lifted one does.
   const read = catching?.success ? { ...thrown, outcome: { ...thrown.outcome, falls: false }, ends: false, caught: true } : thrown;
   const thrown0 = stepMember({ member: record, stretches: row.stretches, read, natural, total: roll.total });
   // A climber who fell with a belayer named is caught or not by that throw (`belayFall`), after a Cat Burglary catch has had its chance.
-  const belay = thrown0.state === "fell" && Object.hasOwn(OBSTACLES, crossing.kind) ? await belayFall(formation, crossing, actorId) : null;
+  const belay = thrown0.state === "fell" && Object.hasOwn(OBSTACLES, crossing.kind) ? await belayFall(formation, crossing, actorId, edits) : null;
   const caught = belay?.engaged === true && belay.held;
   const stepped = belay?.engaged
     ? { ...thrown0, state: caught ? STALLED : "fell", last: { ...thrown0.last, belayed: caught }, ...(belay.rope ? { belayFall: belay.rope } : {}) }
@@ -1737,7 +1846,7 @@ async function rollStretch(formation, crossing, seen, { record, fallOf, row = se
     if (wanted.length && readCrossing(formation)?.id !== crossing.id) await syncHeld(bodies, crossing.id, []);
   }
   const message = await postToJudges({
-    content: throwCard({ crossing, entry: { ...seen, row }, plan: row.plan, read, roll, natural, stepped, fall, catching, title, slipped }),
+    content: throwCard({ crossing, entry: { ...seen, row }, plan, read, roll, natural, stepped, fall, catching, title, slipped, changed }),
     speaker: { alias: formation.name },
     rolls: catching ? [roll, catching.roll] : [roll],
   });
@@ -1829,10 +1938,10 @@ async function payCrossing(formationId, crossingId) {
  * the members they do not own are not counted as left. Each throw names the
  * crossing the loop began on, so a crossing replaced meanwhile refuses the rest as stale.
  * @param {object} formation
- * @param {{asUser?: object}} [options]
+ * @param {{asUser?: object, edits?: import("../lib/throw-dialog.mjs").ThrowEdits}} [options] `edits` is what a hand changed (`askCrossing`)
  * @returns {Promise<{thrown: number, left: number, messages: object[]}>}
  */
-export async function throwAll(formation, { asUser = game.user } = {}) {
+export async function throwAll(formation, { asUser = game.user, edits = {} } = {}) {
   await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   const out = { thrown: 0, left: 0, messages: [] };
@@ -1846,7 +1955,7 @@ export async function throwAll(formation, { asUser = game.user } = {}) {
       out.left++;
       continue;
     }
-    const result = await throwFor(formation, entry.member.actorId, { bill: false, player, crossingId: String(crossing.id) });
+    const result = await throwFor(formation, entry.member.actorId, { bill: false, player, crossingId: String(crossing.id), edits });
     if (result.ok) {
       out.thrown++;
       out.messages.push(result.message);
@@ -1943,8 +2052,11 @@ const swimmingRef = () => loc("crossing.ref.swimming");
 /** The line a settled prompt card, and a throw's row, keep: the total against the target and where it leaves the swimmer. */
 export const swimResultLine = ({ total, target, success }) => loc(success ? "crossing.swim.line.afloat" : "crossing.swim.line.sinks", { total, target });
 
-/** The card for one swimmer's throw. */
-function swimCard({ seen, plan, roll, natural, success, released, tip }) {
+/**
+ * The card for one swimmer's throw.
+ * @param {{seen: CrossingSeen & {row: {refusal?: object|null}}, plan: CrossingPlan, roll: {total: number}, natural: number|null, success: boolean, released: string|null, tip: string, changed: string}} o
+ */
+function swimCard({ seen, plan, roll, natural, success, released, tip, changed }) {
   const { actor, row } = seen;
   const foot = [];
   if (plan.overRefusal) foot.push(loc("crossing.card.overRefusal", { reason: refusalText(row.refusal, actor) || loc("crossing.card.overRefusalBare") }));
@@ -1961,6 +2073,7 @@ function swimCard({ seen, plan, roll, natural, success, released, tip }) {
         target: plan.target,
         targetTooltip: tip,
         detail: loc("crossing.card.botch", { natural }),
+        changed,
         outcome: loc(success ? "crossing.result.afloat" : "crossing.result.sinking"),
         emphasis: success ? "success" : "failure",
       }],
@@ -1975,12 +2088,18 @@ function swimCard({ seen, plan, roll, natural, success, released, tip }) {
  * patched while the crossing still stands, drowning held or released, a rescuer's
  * dropped body let go, the card to the Judges and the member's waiting prompt
  * cards settled. The caller has made every check and holds the member's in-flight key.
+ * `edits` is what a hand changed before the die (`askCrossing`).
+ * @param {object} formation
+ * @param {{id: string, kind: string}} crossing
+ * @param {CrossingSeen & {member: {actorId: string}, row: {plan: {target: number}}, turn: {combatId: string, round: number}|null, record: object|null}} seen
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} edits
  */
-async function rollSwim(formation, crossing, seen) {
+async function rollSwim(formation, crossing, seen, edits) {
   const { row } = seen;
   const actorId = seen.member.actorId;
-  const { roll, natural } = await rollThrow();
-  const success = autoVerdict(natural, { proficient: row.plan.proficient }) ?? roll.total >= row.plan.target;
+  const { asked, target, changed } = keyedThrow(edits, ownThrowId(crossing, row), seen.actor, { target: row.plan.target });
+  const { roll, natural } = await rollThrow({ asked });
+  const success = autoVerdict(natural, { proficient: row.plan.proficient }) ?? roll.total >= target;
   const turn = seen.turn && { combatId: seen.turn.combatId, round: seen.turn.round };
   const step = swimThrowStep({ member: seen.record, success, natural, total: roll.total, turn });
   const patches = [{ id: actorId, set: step.set, unset: step.unset }];
@@ -1992,11 +2111,11 @@ async function rollSwim(formation, crossing, seen) {
   // An End that landed between the record's write and the hold released nothing, so what was just held goes too.
   if (wanted.length && readCrossing(formation)?.id !== crossing.id) await syncHeld(bodies, crossing.id, []);
   const message = await postToJudges({
-    content: swimCard({ seen, plan: row.plan, roll, natural, success, released: step.released, tip: swimTargetTip(seen) }),
+    content: swimCard({ seen, plan: { ...row.plan, target }, roll, natural, success, released: step.released, tip: swimTargetTip(seen), changed }),
     speaker: { alias: formation.name },
     rolls: [roll],
   });
-  await settlePrompts(crossing.id, actorId, swimResultLine({ total: roll.total, target: row.plan.target, success }));
+  await settlePrompts(crossing.id, actorId, swimResultLine({ total: roll.total, target, success }));
   return { ok: true, message, step: step.set.state, success };
 }
 
@@ -2517,7 +2636,7 @@ export async function markBalanceDue(formation, actorId, { crossingId = null } =
 }
 
 /** The card for a made or failed balance save: the total against the figure, where it leaves the member, and a failed one's fall, reported and never applied. */
-function balanceCard({ seen, row, roll, natural, success, fall }) {
+function balanceCard({ seen, row, roll, natural, success, decided, fall }) {
   const { actor } = seen;
   const foot = [];
   if (row.warn) foot.push(loc("crossing.card.overRefusal", { reason: refusalText(seen.row.refusal, actor) || loc("crossing.card.overRefusalBare") }));
@@ -2533,6 +2652,7 @@ function balanceCard({ seen, row, roll, natural, success, fall }) {
         target: row.target,
         targetTooltip: balanceTooltip(row),
         detail: loc("crossing.card.botch", { natural }),
+        decided,
         outcome: loc(success ? "crossing.balance.outcome.holds" : "crossing.balance.outcome.falls"),
         emphasis: success ? "success" : "failure",
       }],
@@ -2545,7 +2665,7 @@ function balanceCard({ seen, row, roll, natural, success, fall }) {
  * Roll one member's balance save, from a GM client: the system's own `rollSave`
  * for the Paralysis save, whose dialog and card are the system's, with the Cat
  * Burglary row's term held on the figure the roll reads (`withSaveShift`). The
- * total is read against the figure: a made save puts the save off; a failed one
+ * natural die decides, else the total against the figure: a made save puts the save off; a failed one
  * marks the member fallen, releases what the crossing held on them, and the card
  * to the Judges reports the fall from the crossing's depth with the hit points
  * unchanged. No second throw catches it, but a belayer named for the member is
@@ -2585,8 +2705,8 @@ export async function balanceFor(formation, actorId, { event = null, judge = tru
     const saveKey = BALANCE_SAVE;
     const roll = await withSaveShift(seen.actor, saveKey, -row.bonus, () => seen.actor.rollSave(saveKey, { event }));
     if (!roll) return { ok: false, refused: "cancelled" };
-    const natural = naturalOf(roll);
-    const success = roll.total >= row.target;
+    const { natural, decided, ...read } = readSave(roll, row.target);
+    const success = read.success === true;
     const step = balanceStep({ success, natural, total: roll.total, target: row.target });
     // A member who failed the save and has a belayer named is caught or not by that throw (`belayFall`).
     const belay = success ? null : await belayFall(formation, crossing, actorId);
@@ -2597,7 +2717,7 @@ export async function balanceFor(formation, actorId, { event = null, judge = tru
     if (!success && !caught) await syncHeld(carriersOf(seen.member), crossing.id, []);
     const fall = success || caught ? null : belay?.engaged ? belay.fall : fallFromDepth(crossing.depth);
     const message = await postToJudges({
-      content: balanceCard({ seen, row, roll, natural, success, fall }),
+      content: balanceCard({ seen, row, roll, natural, success, decided, fall }),
       speaker: { alias: formation.name },
     });
     await settlePrompts(crossing.id, actorId, loc("crossing.balance.line", { total: roll.total, target: row.target, outcome: loc(success ? "crossing.balance.outcome.holds" : "crossing.balance.outcome.falls") }));
@@ -2622,17 +2742,21 @@ export function saveEvent(event, player) {
   return typeof key === "string" && key ? { [key]: true } : event;
 }
 
-/** The card for a jump attempt: the distance against the gap, the landing save where one was rolled, and where the jumper stands. */
-function jumpCard({ seen, result, face, save, over }) {
+/**
+ * The card for a jump attempt: the distance against the gap, the landing save where one was rolled, and where the jumper stands.
+ * @param {{seen: {actor: import("./party-record.mjs").Body["actor"], options: Parameters<typeof jumpDistance>[0], landing: unknown, row: {refusal: unknown}}, result: {distance: number, gap: number, clears: boolean, footing?: string|null, slip: number|null, shortBy: number, outcome?: string}, face: number, save: {total: number, target: number|null, passed: boolean}|null, decided: string|null, over: unknown, changed: string}} jump
+ */
+function jumpCard({ seen, result, face, save, decided, over, changed }) {
   const { actor } = seen;
   const rows = [{
     name: actor.name,
     total: result.distance,
-    tooltipText: rolledTooltip(seen.options, face),
     target: result.gap,
     targetTooltip: gapTooltip(),
     targetSuffix: " ft",
     detail: loc("crossing.card.jumpDetail", { face }),
+    trace: jumpPartsText(seen.options),
+    changed,
     outcome: loc(result.clears ? "crossing.result.clears" : "crossing.result.short"),
     emphasis: result.clears ? "success" : "failure",
   }];
@@ -2643,6 +2767,7 @@ function jumpCard({ seen, result, face, save, over }) {
       target: save.target ?? undefined,
       targetTooltip: landingTooltip(seen.landing),
       detail: saveName(seen.landing),
+      decided,
       outcome: loc(save.passed ? "crossing.result.saved" : "crossing.result.failed"),
       emphasis: save.passed ? "success" : "failure",
     });
@@ -2650,7 +2775,7 @@ function jumpCard({ seen, result, face, save, over }) {
   const foot = [];
   if (over) foot.push(loc("crossing.card.overRefusal", { reason: refusalText(seen.row.refusal, actor) || loc("crossing.card.overRefusalBare") }));
   if (result.footing) {
-    foot.push(loc(result.slip !== null ? "crossing.result.slip" : "crossing.result.shortBy", { feet: result.slip !== null ? result.slip : result.shortBy }));
+    foot.push(loc(result.slip !== null ? "crossing.result.slip" : "crossing.result.shortBy", { feet: result.slip ?? result.shortBy }));
     foot.push(`${loc(`crossing.footing.${result.footing}`)}: ${loc(`crossing.landing.outcome.${result.outcome}`)}`);
     const fall = jumpFall(result);
     if (fall) foot.push(fallWords(fall, true));
@@ -2693,11 +2818,13 @@ function jumpCard({ seen, result, face, save, over }) {
  * @param {string|null} [o.crossingId] the crossing id the requester held; null skips the check
  * @param {Function|null} [o.beforeRoll] awaited after the checks, before the die
  * @param {Event|null} [o.event] the press, so the system's skip-dialog key reads from it
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdit|null} [o.edit] what a hand changed before the die (`askJump`)
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [o.edits] the same for a climb up, which a belay may follow (`askCrossing`)
  * @returns {Promise<{ok: boolean, refused?: string, message?: object, step?: string, result?: object}>}
  *   `refused` is `notGM`, `closed`, `stale`, `notJump`, `member`, `noGap`, `noCell`, `busy`, `cancelled`,
  *   `absence`, or the row's refusal reason
  */
-export async function jumpFor(formation, actorId, { step = "attempt", player = false, crossingId = null, beforeRoll = null, event = null } = {}) {
+export async function jumpFor(formation, actorId, { step = "attempt", player = false, crossingId = null, beforeRoll = null, event = null, edit = null, edits = {} } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
   await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
@@ -2709,40 +2836,83 @@ export async function jumpFor(formation, actorId, { step = "attempt", player = f
     await pruneMembers(formation);
     return { ok: false, refused: "member" };
   }
-  if (step !== "attempt" && step !== "climbUp") return { ok: false, refused: "stale" };
+  if (!JUMP_PRESSES.has(step)) return { ok: false, refused: "stale" };
   const seen = { ...entry, ...rowFor(formation, crossing, entry, player ? { judge: false, owns: true } : { judge: true }) };
   const refused = step === "climbUp" ? climbRefusal(seen) : attemptRefusal(seen);
   if (refused) return { ok: false, refused };
   const key = `${crossing.id}:${actorId}`;
-  const over = step === "climbUp" ? seen.climb.warn : seen.row.warn;
+  const { warn: over, refusal } = step === "climbUp" ? seen.climb : seen.row;
   return holdOnce(inFlight, key, { ok: false, refused: "busy" }, async () => {
-    if (over) {
-      const refusal = step === "climbUp" ? seen.climb.refusal : seen.row.refusal;
-      notifyGuidance("warn", refusalText(refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
-    }
+    if (over) notifyGuidance("warn", refusalText(refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
     await beforeRoll?.();
     if (step === "climbUp") {
       const record = { ...seen.record, state: "climbing", covered: 0 };
       return await rollStretch(formation, crossing, seen, {
         record,
         row: seen.climb,
+        step,
+        edits,
         title: loc("crossing.card.climbUp"),
         fallOf: () => fallFromDepth(crossing.depth),
         hold: false,
         spend: false,
       });
     }
-    return await attemptJump(formation, crossing, seen, { event: saveEvent(event, player), over });
+    return await attemptJump(formation, crossing, seen, { event: saveEvent(event, player), over, edit });
   });
 }
 
+/**
+ * The override board of a jump, its added feet and the gap it must clear, on the
+ * seat that pressed; a saved change is kept on the jumper. A refused press, and a landing still waiting on its save (whose
+ * die is thrown), ask nothing.
+ * @param {unknown} formation
+ * @param {string} actorId
+ * @param {unknown} [event]
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdit|null>} `jumpFor`'s `edit`; null when the board was closed or saved
+ */
+export async function askJump(formation, actorId, event = null) {
+  await crossingReadsReady(formation);
+  const crossing = readCrossing(formation);
+  /** @type {import("./party-record.mjs").Body[]} */
+  const bodies = crossing?.kind === JUMP_KIND ? crossingMembers(formation) : [];
+  const entry = bodies.find((e) => e.member.actorId === actorId);
+  if (!entry) return {};
+  const seen = { ...entry, ...rowFor(formation, crossing, entry) };
+  if (attemptRefusal(seen) || (seen.record?.state === LANDING && seen.record.jump)) return {};
+  return askThrow({
+    title: loc("crossing.card.jumpTitle"), name: entry.actor.name, source: jumpPartsText(seen.options),
+    modifier: 0, target: positive(crossing.gap), holder: entry.actor, id: JUMP_THROW, modifierLabel: game.i18n.localize("ACKS-LIB.throwDialog.distance"), event,
+  });
+}
+
+/** The two presses over a gap. */
+const JUMP_PRESSES = new Set(["attempt", "climbUp"]);
+
+/** The id a saved change to a jump is kept under on the jumper. */
+const JUMP_THROW = "jump";
+
+/**
+ * The gap a jump is measured against and what a hand changed. The edit is the
+ * die's: a landing resumed was edited, if at all, when its die was thrown, and keeps the gap of that throw.
+ * @param {unknown} gap the crossing's own
+ * @param {unknown} landing the jump a landing waits on, or nothing where a die is thrown
+ * @param {unknown} edit a `ThrowEdit`, or nothing
+ * @param {unknown} jumper keeps the saved change
+ */
+function jumpEdited(gap, landing, edit, jumper) {
+  const across = positive(gap);
+  const kept = landing && typeof landing === "object" ? positive(Reflect.get(landing, "gap")) : null;
+  return landing ? editedThrow({ target: kept ?? across }) : editedThrow({ target: across }, readEdit(edit), savedChange(jumper, JUMP_THROW));
+}
+
 /** The attempt itself, once `jumpFor` has made its checks and holds the member's key. */
-async function attemptJump(formation, crossing, seen, { event, over }) {
+async function attemptJump(formation, crossing, seen, { event, over, edit }) {
   const { actor } = seen;
   const actorId = seen.member.actorId;
-  const gap = positive(crossing.gap);
   const prior = seen.record;
   const resume = prior?.state === LANDING && prior.jump;
+  const { by, target: gap, changed } = jumpEdited(crossing.gap, resume, edit, actor);
   const throws = Math.max(0, Number(prior?.throws) || 0) + (resume ? 0 : 1);
   const rolls = [];
   let face;
@@ -2751,12 +2921,14 @@ async function attemptJump(formation, crossing, seen, { event, over }) {
   else {
     const die = await new Roll(`1d${jumpFaces()}`).evaluate();
     face = naturalOf(die);
-    distance = jumpAt(seen.options, face);
+    const jumped = jumpAt(seen.options, face);
+    distance = jumped === null ? null : Math.max(0, jumped + by);
     rolls.push(die);
   }
   if (distance === null) return { ok: false, refused: "absence" };
   const clears = distance >= gap;
   let save = null;
+  let rolled = null;
   let slip = null;
   if (clears && seen.landing.needed) {
     const key = seen.landing.save;
@@ -2764,12 +2936,12 @@ async function attemptJump(formation, crossing, seen, { event, over }) {
     const bonus = seen.landing.bonus ?? 0;
     const spec = saveSpec(actor, key, { magical: false }).target;
     const target = spec === null ? null : spec - bonus;
-    const rolled = await withSaveShift(actor, key, -bonus, () => actor.rollSave(key, { event }));
+    rolled = await withSaveShift(actor, key, -bonus, () => actor.rollSave(key, { event }));
     if (!rolled) {
       await writeMemberStep(formation, crossing.id, actorId, { state: LANDING, covered: 0, throws, jump: { face, distance, gap, clears, save: null, slip: null, footing: null } });
       return { ok: false, refused: "cancelled" };
     }
-    save = { total: rolled.total, target, passed: target !== null && rolled.total >= target };
+    save = { total: rolled.total, target, passed: readSave(rolled, target).success === true };
     if (!save.passed) {
       const lost = await new Roll(shortfallDie()).evaluate();
       slip = lost.total;
@@ -2780,7 +2952,7 @@ async function attemptJump(formation, crossing, seen, { event, over }) {
   const jump = { face, distance, gap, clears, save, slip, footing: result.footing };
   if (!(await writeMemberStep(formation, crossing.id, actorId, { state: result.state, covered: 0, throws, jump }))) return { ok: false, refused: "stale" };
   const message = await postToJudges({
-    content: jumpCard({ seen, result, face, save, over }),
+    content: jumpCard({ seen, result, face, save, decided: readSave(rolled, save?.target).decided, over, changed }),
     speaker: { alias: formation.name },
     rolls,
   });
@@ -2858,8 +3030,11 @@ function squeezeOutcome({ step, set, feet }) {
 /** Hold the stored saving-throw figure `delta` higher while `run` rolls the save, so the stone and the failed pushes reach core's own roll and card. */
 const withSaveShift = (actor, key, delta, run) => withShift(actor.system?.saves?.[key], "value", delta, run);
 
-/** The card for one squeeze throw or escape. */
-function squeezeCard({ seen, press, step, roll, natural, set, success, botch, feet, tip }) {
+/**
+ * The card for one squeeze throw or escape.
+ * @param {{seen: {actor: Actor}, press: {plan: CrossingPlan, refusal?: object|null}, target: number, changed: string, step: string|null, roll: {total: number}, natural: number|null, set: object, success: boolean, botch: boolean, feet: number|null, tip: string}} o
+ */
+function squeezeCard({ seen, press, target, changed, step, roll, natural, set, success, botch, feet, tip }) {
   const { actor } = seen;
   const foot = [];
   if (press.plan.overRefusal) foot.push(loc("crossing.card.overRefusal", { reason: refusalText(press.refusal, actor) || loc("crossing.card.overRefusalBare") }));
@@ -2871,9 +3046,11 @@ function squeezeCard({ seen, press, step, roll, natural, set, success, botch, fe
       rows: [{
         name: actor.name,
         total: roll.total,
-        target: press.plan.target,
+        target,
         targetTooltip: tip,
         detail: botch ? loc("crossing.card.botch", { natural }) : "",
+        decided: botch ? null : naturalDecidedLine({ natural, total: roll.total, target, success }),
+        changed,
         outcome: squeezeOutcome({ step, set, feet }),
         emphasis: success ? "success" : "failure",
       }],
@@ -2896,26 +3073,32 @@ function squeezeCard({ seen, press, step, roll, natural, set, success, botch, fe
  * @param {object} crossing the open crossing as read before the roll
  * @param {object} seen the member's entry with its row, read for the pressing seat
  * @param {string|null} step `wiggle`, `push` or null for the squeezing throw
- * @param {{event?: object|null}} [o] `event` is what the system's save dialog reads its skip key from
+ * @param {{event?: object|null, edits?: import("../lib/throw-dialog.mjs").ThrowEdits}} [o] `event` is what the system's save dialog reads its skip key from,
+ *   `edits` what a hand changed before the die (`askCrossing`); the wiggle's own dialog asks for its modifier
  * @returns {Promise<{ok: boolean, refused?: string, message?: object, step?: string, success?: boolean}>}
  */
-async function rollSqueeze(formation, crossing, seen, step, { event = null } = {}) {
+async function rollSqueeze(formation, crossing, seen, step, { event = null, edits = {} } = {}) {
   const { row, actor } = seen;
   const press = step ? row.escape[step] : row;
   const actorId = seen.member.actorId;
   let roll;
+  /** @type {{target: number}} */
+  let { target } = press.plan;
+  let changed = "";
   if (step === "wiggle") {
     const key = WIGGLE_SAVE;
     roll = await withSaveShift(actor, key, press.plan.target - seen.save.base, () => actor.rollSave(key, { event }));
     if (!roll) return { ok: false, refused: "cancelled" };
   } else {
-    ({ roll } = await rollThrow());
+    const thrown = keyedThrow(edits, ownThrowId(crossing, row, step), actor, { target });
+    ({ target, changed } = thrown);
+    ({ roll } = await rollThrow({ asked: thrown.asked }));
   }
   const natural = naturalOf(roll);
   const botch = step ? false : squeezeBotched(natural);
-  // The wiggle is the system's own save and keeps its total; the squeezing throw and the push read the general rule.
-  const auto = step === "wiggle" ? null : autoVerdict(natural, { proficient: press.plan.proficient });
-  const success = !botch && (auto ?? roll.total >= press.plan.target);
+  // The wiggle is a save, which every saver is proficient in.
+  const auto = autoVerdict(natural, { proficient: step === "wiggle" || press.plan.proficient });
+  const success = !botch && (auto ?? roll.total >= target);
   const turn = seen.turn && { combatId: seen.turn.combatId, round: seen.turn.round };
   const feet = escapeFeet();
   const patch = step
@@ -2929,12 +3112,12 @@ async function rollSqueeze(formation, crossing, seen, step, { event = null } = {
   if (wanted.length && readCrossing(formation)?.id !== crossing.id) await syncHeld(bodies, crossing.id, []);
   const tip = step ? escapeTargetTip(seen, step) : squeezeTargetTip(row);
   const message = await postToJudges({
-    content: squeezeCard({ seen, press, step, roll, natural, set: patch.set, success, botch, feet, tip }),
+    content: squeezeCard({ seen, press, target, changed, step, roll, natural, set: patch.set, success, botch, feet, tip }),
     speaker: { alias: formation.name },
     rolls: step === "wiggle" ? [] : [roll],
   });
   const outcome = squeezeOutcome({ step, set: patch.set, feet });
-  await settlePrompts(crossing.id, actorId, squeezeResultLine({ total: roll.total, target: press.plan.target, outcome }));
+  await settlePrompts(crossing.id, actorId, squeezeResultLine({ total: roll.total, target, outcome }));
   return { ok: true, message, step: patch.set.state, success };
 }
 
@@ -2994,7 +3177,7 @@ function squeezeRowView(crossing, entry) {
       warn: own.warn,
       label: own.target === null ? loc(`crossing.squeeze.escape.${name}`) : label,
       aria: loc(`crossing.squeeze.escape.${name}For`, { name: actor.name }),
-      tip: escapeTargetTip(entry, name),
+      tip: name === "push" ? `${escapeTargetTip(entry, name)}. ${game.i18n.localize("ACKS-LIB.throwDialog.boardTip")}` : escapeTargetTip(entry, name),
     };
   };
   const stateTip = stuck

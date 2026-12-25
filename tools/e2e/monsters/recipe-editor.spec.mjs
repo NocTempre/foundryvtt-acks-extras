@@ -11,16 +11,19 @@
  * runs on a world copy of the imported entry, made by dragging it from its pack
  * window onto the Actors directory, and the pack is only read.
  */
-import { test, expect, live, label, coreLabel, openSheet, opens, tab, shut, stored, tagOf, blocked, actorRows, sidebarTab } from "../fixtures.mjs";
+import { test, expect, live, label, coreLabel, openSheet, opens, tab, shut, stored, tagOf, blocked, actorRows, sidebarTab, tipPages } from "../fixtures.mjs";
 
 live(import.meta.url);
 
+/** @typedef {{ id: string, uuid: string, name: string }} Doc a document as the ledger answers it */
+/** @typedef {{ create: (kind: string, data: object, options?: { parent?: string }) => Promise<Doc>, track: (uuid: string, kind: string) => void }} Ledger */
 const OBSERVER = 2;
 const RECIPE = "flags.acks-extras.extras.encounter.recipe";
 const COPY = "flags.acks-extras.cookbook.read.recipe";
 const PROSE = "flags.acks-extras.extras.description.combat";
-/** A string of the recipe editor's own lang section. */
+/** @type {(key: string, data?: Record<string, unknown>) => string} A string of the recipe editor's own lang section. */
 const R = (key, data) => label(`ACKS-MONSTERS.recipe.${key}`, data);
+/** @type {(name: string) => string} */
 const act = (name) => `[data-action="${name}"]`;
 /** What no seat that cannot write is ever offered. */
 const WRITES = ["addPart", "editPart", "donePart", "resetPart", "resetAll", "sentence", "changeLink", "linkEntry"];
@@ -28,7 +31,11 @@ const ROLES = ["body", "unit", "leader", "young", "dependant", "guard", "captive
 /** The edit box's fields: the `name` each carries and the role of the control. */
 const FIELDS = [["label", "textbox"], ["role", "combobox"], ["count", "textbox"], ["chance", "spinbutton"], ["state", "combobox"], ["morale", "spinbutton"], ["cite", "textbox"], ["fixedHp", "spinbutton"]];
 
-/** The monster's full sheet on its Ecology tab, the recipe editor opened from its Organisation control, and both windows. */
+/**
+ * The monster's full sheet on its Ecology tab, the recipe editor opened from its Organisation control, and both windows.
+ * @param {import("@playwright/test").Page} page
+ * @param {{ id: string, uuid: string }} monster
+ */
 async function openEditor(page, monster) {
   const card = await openSheet(page, monster.uuid);
   await card.locator(act("fcOpenFull")).last().click();
@@ -50,7 +57,10 @@ async function type(scope, name, value) {
 /** A monster of the library, as the editor's link search lists it. */
 const creature = (ledger, name) => ledger.create("Actor", { name, type: "monster" });
 
-/** A monster in the world that holds an imported recipe, its copy and its prose, and no part a hand changed; `inPack` takes only an entry of a world pack. */
+/** @typedef {{ key?: string, origin?: string, cite?: string, chance?: number, when?: { state?: string } }} Part */
+/** @typedef {{ id: string, uuid: string, name: string, pack: string | null, recipe: (Part | null)[], copy: (Part | null)[], at: Record<string, unknown> }} Monster */
+
+/** @type {(judge: import("@playwright/test").Page, options?: { inPack?: boolean }) => Promise<Monster>} A monster in the world that holds an imported recipe, its copy and its prose, and no part a hand changed; `inPack` takes only an entry of a world pack. */
 async function imported(judge, { inPack = false } = {}) {
   const found = (await actorRows(judge, "monster", [RECIPE, COPY, PROSE])).find(({ at, pack }) => {
     const [recipe, copy, prose] = [at[RECIPE], at[COPY], at[PROSE]];
@@ -63,6 +73,8 @@ async function imported(judge, { inPack = false } = {}) {
 /**
  * The pack entry `row` opened as a Judge opens it: the Compendium Packs tab, the pack's folders unfolded outermost
  * first, its window opened and searched by the entry's name. Answers the window, left open, and the entry.
+ * @param {import("@playwright/test").Page} judge
+ * @param {{ uuid: string, name: string, pack: string | null }} row
  */
 async function inPack(judge, row) {
   const directory = await sidebarTab(judge, "compendium");
@@ -84,6 +96,10 @@ async function inPack(judge, row) {
  * Actors directory, which writes a world Actor of its own that records the entry as its source. The copy is tracked
  * for the sweep the moment it is found, and must hold what the entry holds (the import's recipe, its copy and its
  * prose), so a change to it never touches the pack. Answers the copy as `imported` does.
+ * @param {import("@playwright/test").Page} judge
+ * @param {Ledger} ledger
+ * @param {Monster} row
+ * @returns {Promise<Monster>}
  */
 async function copyOf(judge, ledger, row) {
   const SOURCE = "_stats.compendiumSource";
@@ -312,7 +328,8 @@ test("a part changed on an imported recipe is marked, counted and put back by Re
   const tip = row.locator("[data-tooltip-text]").first();
   const read = await tip.getAttribute("data-tooltip-text");
   expect(read).not.toMatch(/\{|undefined/u);
-  if (cite) expect(read).toContain(cite);
+  const named = row.locator("[data-pages]").first();
+  if (cite) await expect(named).toHaveAttribute("data-pages", tipPages(cite));
 
   // The prose the import read is drawn sentence by sentence, and a press on a read one opens the part that read it.
   const sentence = editor.locator(`${act("sentence")}:not([data-keys=""])`).first();
@@ -333,7 +350,7 @@ test("a part changed on an imported recipe is marked, counted and put back by Re
   await expect(editor.getByText(head(1))).toBeVisible();
   await expect(editor.locator(act("resetAll"))).toBeVisible();
   await expect(tip).not.toHaveAttribute("data-tooltip-text", read);
-  if (cite) await expect(tip).toHaveAttribute("data-tooltip-text", new RegExp(cite.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "u"));
+  if (cite) await expect(named).toHaveAttribute("data-pages", tipPages(cite));
 
   // Reset on the part puts it back to what was read, mark and figure.
   await row.locator(act("resetPart")).click();

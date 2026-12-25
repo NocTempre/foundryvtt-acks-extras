@@ -17,22 +17,22 @@
             {{#if t.icon}}<span class="acks-extras-frame__gear-img"><i class="{{t.icon}}" inert></i></span>{{else}}<img class="acks-extras-frame__gear-img" src="{{t.img}}" alt="" inert>{{/if}}
             <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{t.name}}</span><span class="acks-extras-frame__row-line acks-nums">{{t.line}}</span></span>
             {{#if t.rider}}<span class="acks-tag acks-tag--ghost">{{localize "ACKS-CHARACTER.effects.riderTag"}}</span>{{/if}}
-            <span class="acks-extras-frame__ctls">
+            <span class="acks-extras-ctls">
               {{#if @root.editable}}
               <span class="acks-extras-frame__grp">
                 {{#if (eq t.kind "light")}}
-                <button type="button" class="acks-extras-frame__ctl" data-action="lightAction" data-light="lightToggle" data-light-id="{{t.lightId}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.light.douse'}}"><i class="fa-solid fa-fire" inert></i></button>
+                <button type="button" class="acks-extras-ctl" data-action="lightAction" data-light="lightToggle" data-light-id="{{t.lightId}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.light.douse'}}" aria-label="{{localize 'ACKS-EQUIPMENT.light.douse'}}"><i class="fa-solid fa-fire" inert></i></button>
                 {{!-- Shuttered is the solid bulb, open the outline one (as the pin star below swaps), and aria-pressed says it to a reader of the page. --}}
-                {{#if t.shieldable}}<button type="button" class="acks-extras-frame__ctl{{#if t.shielded}} is-on{{/if}}" data-action="lightAction" data-light="lightShield" data-light-id="{{t.lightId}}" aria-pressed="{{#if t.shielded}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.effects.shutterClosed'}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.light.shutter'}}"><i class="{{#if t.shielded}}fa-solid{{else}}fa-regular{{/if}} fa-lightbulb" inert></i></button>{{/if}}
+                {{#if t.shieldable}}<button type="button" class="acks-extras-ctl{{#if t.shielded}} is-on{{/if}}" data-action="lightAction" data-light="lightShield" data-light-id="{{t.lightId}}" aria-pressed="{{#if t.shielded}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.effects.shutterClosed'}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.light.shutter'}}"><i class="{{#if t.shielded}}fa-solid{{else}}fa-regular{{/if}} fa-fire-flame-simple acks-extras-gi--old-lantern" inert></i></button>{{/if}}
                 {{else}}
-                <button type="button" class="acks-extras-frame__ctl" data-action="effectToggle" data-tooltip="{{localize 'ACKS-CHARACTER.effects.toggle'}}"><i class="fa-solid fa-toggle-{{#if t.disabled}}off{{else}}on{{/if}}" inert></i></button>
+                <button type="button" class="acks-extras-ctl" data-action="effectToggle" data-tooltip="{{localize 'ACKS-CHARACTER.effects.toggle'}}" aria-label="{{localize 'ACKS-CHARACTER.effects.toggle'}}"><i class="fa-solid fa-toggle-{{#if t.disabled}}off{{else}}on{{/if}}" inert></i></button>
                 {{/if}}
               </span>
               <span class="acks-extras-frame__grp">
-                <button type="button" class="acks-extras-frame__ctl{{#if t.pinned}} is-on{{/if}}" data-action="pinItem" data-pin="{{t.id}}" aria-pressed="{{#if t.pinned}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.effects.pin'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.pin'}}"><i class="{{#if t.pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
+                <button type="button" class="acks-extras-ctl{{#if t.pinned}} is-on{{/if}}" data-action="pinItem" data-pin="{{t.id}}" aria-pressed="{{#if t.pinned}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.effects.pin'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.pin'}}"><i class="{{#if t.pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
                 {{#if t.effectId}}
-                <button type="button" class="acks-extras-frame__ctl" data-action="effectEdit" data-tooltip="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
-                <button type="button" class="acks-extras-frame__ctl" data-action="effectDelete" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+                <button type="button" class="acks-extras-ctl" data-action="effectEdit" data-tooltip="{{localize 'ACKS.Edit'}}" aria-label="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen" inert></i></button>
+                <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="effectDelete" data-tooltip="{{localize 'ACKS.Delete'}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
                 {{/if}}
               </span>
               {{/if}}
@@ -54,9 +54,9 @@
           <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{r.name}}</span><span class="acks-extras-frame__row-line acks-nums">{{#if r.escape}}{{r.saveLabel}} · {{r.holder}}{{else}}{{r.clock}} · {{r.saveLabel}}{{/if}}</span></span>
           {{#if r.escape}}
           {{!-- Each press names the throw and its parts in its tooltip; a seat that does not own the creature is given none. --}}
-          {{#each r.presses as |p|}}<button type="button" class="acks-extras-frame__chip" data-action="roll" data-roll="{{p.id}}" aria-label="{{p.name}}" data-tooltip-text="{{p.tip}}">{{p.label}}</button>{{/each}}
+          {{#each r.presses as |p|}}<button type="button" class="acks-extras-frame__chip acks-btn--roll" data-action="roll" data-roll="{{p.id}}" aria-label="{{p.name}}" data-tooltip-text="{{p.tip}}">{{p.label}}</button>{{/each}}
           {{else}}
-          <button type="button" class="acks-extras-frame__mini" data-action="roll" data-roll="save:{{r.save}}" data-tooltip="{{r.saveLabel}}"><i class="fa-solid fa-dice-d20" inert></i></button>
+          <button type="button" class="acks-extras-frame__mini" data-action="roll" data-roll="save:{{r.save}}" data-tooltip-text="{{r.saveLabel}}" aria-label="{{r.saveLabel}}"><i class="fa-solid fa-dice-d20" inert></i></button>
           {{/if}}
         </div>
         {{/each}}
@@ -78,13 +78,13 @@
           <select class="acks-input acks-extras-wounds__tier" data-wound-tier aria-label="{{localize 'ACKS-CHARACTER.wounds.tierLabel'}}" {{disabled (not @root.editable)}}>
             {{#each w.tierOptions as |o|}}<option value="{{o.key}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
           </select>
-          <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
+          <span class="acks-extras-ctls"><span class="acks-extras-frame__grp">
             {{#if @root.editable}}
-            <button type="button" class="acks-extras-frame__ctl" data-action="effectToggle" aria-pressed="{{#if w.disabled}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.wounds.suppress'}}" data-tooltip="{{localize 'ACKS-CHARACTER.wounds.suppress'}}"><i class="fa-solid fa-toggle-{{#if w.disabled}}off{{else}}on{{/if}}" inert></i></button>
-            <button type="button" class="acks-extras-frame__ctl" data-action="effectEdit" aria-label="{{localize 'ACKS.Edit'}}" data-tooltip="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
-            <button type="button" class="acks-extras-frame__ctl" data-action="woundDelete" aria-label="{{localize 'ACKS.Delete'}}" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="effectToggle" aria-pressed="{{#if w.disabled}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.wounds.suppress'}}" data-tooltip="{{localize 'ACKS-CHARACTER.wounds.suppress'}}"><i class="fa-solid fa-toggle-{{#if w.disabled}}off{{else}}on{{/if}}" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="effectEdit" aria-label="{{localize 'ACKS.Edit'}}" data-tooltip="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen" inert></i></button>
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="woundDelete" aria-label="{{localize 'ACKS.Delete'}}" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
             {{/if}}
-            <button type="button" class="acks-extras-frame__ctl" data-action="toggleBucket" data-bucket="{{w.bucket}}" aria-expanded="{{#if w.open}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS.Show'}}" data-tooltip="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-chevron-{{#if w.open}}down{{else}}right{{/if}}" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="toggleBucket" data-bucket="{{w.bucket}}" aria-expanded="{{#if w.open}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS.Show'}}" data-tooltip="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-chevron-{{#if w.open}}down{{else}}right{{/if}}" inert></i></button>
           </span></span>
         </div>
         {{#if (or w.prime w.loyalty w.death)}}
@@ -109,7 +109,7 @@
           {{else}}
           <div class="acks-row acks-row--wrap" data-wound-loyalty>
             <span class="acks-extras-frame__row-line">{{localize "ACKS-CHARACTER.wounds.loyalty.label"}}</span>
-            <select class="acks-input acks-extras-wounds__tier" data-wound-loyalty-kind aria-label="{{localize 'ACKS-CHARACTER.wounds.loyalty.aria'}}">
+            <select class="acks-input acks-extras-wounds__tier" data-pick="woundLoyalty-{{w.id}}" data-wound-loyalty-kind aria-label="{{localize 'ACKS-CHARACTER.wounds.loyalty.aria'}}">
               {{#each w.loyalty.options as |o|}}<option value="{{o.key}}" data-figure="{{o.figure}}" {{#if o.disabled}}disabled{{/if}} {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
             </select>
             <span class="acks-extras-frame__row-line acks-nums" data-wound-loyalty-figure data-tooltip-text="{{w.loyalty.tip}}">{{w.loyalty.figure}}</span>
@@ -138,12 +138,12 @@
         <div class="acks-extras-frame__row{{#if m.disabled}} is-disabled{{/if}}" data-effect-id="{{m.id}}">
           <img class="acks-extras-frame__gear-img" src="{{m.img}}" alt="" inert>
           <span class="acks-extras-frame__row-text"{{#if m.tip}} data-tooltip-text="{{m.tip}}"{{/if}}><span class="acks-extras-frame__row-name">{{m.name}}</span><span class="acks-extras-frame__row-line">{{m.line}}</span></span>
-          <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
-            <span class="acks-extras-frame__ctl is-locked" data-tooltip="{{localize 'ACKS-LIB.managedEffect.locked'}}"><i class="fa-solid fa-lock" inert></i></span>
+          <span class="acks-extras-ctls"><span class="acks-extras-frame__grp">
+            <span class="acks-extras-ctl is-locked" data-tooltip="{{localize 'ACKS-LIB.managedEffect.locked'}}"><i class="fa-solid fa-lock" inert></i></span>
             {{#if m.training}}
-            <button type="button" class="acks-extras-frame__ctl" data-action="goTab" data-tab="stats" data-tooltip="{{localize 'ACKS-CHARACTER.effects.editOnStats'}}"><i class="fa-solid fa-sliders" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="goTab" data-tab="stats" data-tooltip="{{localize 'ACKS-CHARACTER.effects.editOnStats'}}" aria-label="{{localize 'ACKS-CHARACTER.effects.editOnStats'}}"><i class="fa-solid fa-sliders" inert></i></button>
             {{else}}
-            <button type="button" class="acks-extras-frame__ctl" data-action="effectEdit" data-tooltip="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-chevron-right" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="effectEdit" data-tooltip="{{localize 'ACKS.Show'}}" aria-label="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-chevron-right" inert></i></button>
             {{/if}}
           </span></span>
         </div>
@@ -162,14 +162,14 @@
           <span class="acks-extras-frame__gear-img"><i class="{{r.icon}}" inert></i></span>
           <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{r.name}}</span><span class="acks-extras-frame__row-line">{{r.line}}</span></span>
           <span class="acks-extras-frame__row-value acks-nums">{{#if (eq r.count null)}}—{{else}}{{r.count}}{{/if}}</span>
-          <span class="acks-extras-frame__ctls">
+          <span class="acks-extras-ctls">
             {{#if @root.editable}}
             {{#if r.adjustable}}<span class="acks-extras-frame__grp">
-              <button type="button" class="acks-extras-frame__ctl" data-action="fateAdjust" data-delta="-1" data-tooltip="{{localize 'ACKS-CHARACTER.effects.spend'}}"><i class="fa-solid fa-minus" inert></i></button>
-              <button type="button" class="acks-extras-frame__ctl" data-action="fateAdjust" data-delta="1" data-tooltip="{{localize 'ACKS-CHARACTER.effects.award'}}"><i class="fa-solid fa-plus" inert></i></button>
+              <button type="button" class="acks-extras-ctl" data-action="fateAdjust" data-delta="-1" data-tooltip="{{localize 'ACKS-CHARACTER.effects.spend'}}" aria-label="{{localize 'ACKS-CHARACTER.effects.spend'}}"><i class="fa-solid fa-minus" inert></i></button>
+              <button type="button" class="acks-extras-ctl" data-action="fateAdjust" data-delta="1" data-tooltip="{{localize 'ACKS-CHARACTER.effects.award'}}" aria-label="{{localize 'ACKS-CHARACTER.effects.award'}}"><i class="fa-solid fa-plus" inert></i></button>
             </span>{{/if}}
             <span class="acks-extras-frame__grp">
-              <button type="button" class="acks-extras-frame__ctl{{#if r.pinned}} is-on{{/if}}" data-action="pinItem" data-pin="{{r.id}}" aria-pressed="{{#if r.pinned}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.effects.pin'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.pin'}}"><i class="{{#if r.pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
+              <button type="button" class="acks-extras-ctl{{#if r.pinned}} is-on{{/if}}" data-action="pinItem" data-pin="{{r.id}}" aria-pressed="{{#if r.pinned}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.effects.pin'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.pin'}}"><i class="{{#if r.pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
             </span>
             {{/if}}
           </span>
@@ -187,10 +187,10 @@
           <img class="acks-extras-frame__gear-img" src="{{m.img}}" alt="" inert>
           <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{m.name}}</span><span class="acks-extras-frame__row-line">{{m.line}}</span></span>
           {{#if (and @root.editable (not m.wound))}}
-          <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
-            <button type="button" class="acks-extras-frame__ctl" data-action="effectToggle" data-tooltip="{{localize 'ACKS-CHARACTER.effects.toggle'}}"><i class="fa-solid fa-toggle-{{#if m.disabled}}off{{else}}on{{/if}}" inert></i></button>
-            <button type="button" class="acks-extras-frame__ctl" data-action="effectEdit" data-tooltip="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
-            <button type="button" class="acks-extras-frame__ctl" data-action="effectDelete" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+          <span class="acks-extras-ctls"><span class="acks-extras-frame__grp">
+            <button type="button" class="acks-extras-ctl" data-action="effectToggle" data-tooltip="{{localize 'ACKS-CHARACTER.effects.toggle'}}" aria-label="{{localize 'ACKS-CHARACTER.effects.toggle'}}"><i class="fa-solid fa-toggle-{{#if m.disabled}}off{{else}}on{{/if}}" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="effectEdit" data-tooltip="{{localize 'ACKS.Edit'}}" aria-label="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen" inert></i></button>
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="effectDelete" data-tooltip="{{localize 'ACKS.Delete'}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
           </span></span>
           {{/if}}
         </div>
@@ -209,10 +209,10 @@
           <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{f.name}}</span><span class="acks-extras-frame__row-line">{{f.line}}</span></span>
           <span class="acks-tag{{#if f.tag.ghost}} acks-tag--ghost{{/if}}" data-tooltip-text="{{f.tag.tip}}">{{f.tag.label}}</span>
           {{#if @root.editable}}
-          <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
-            <button type="button" class="acks-extras-frame__ctl" data-action="effectToggle" aria-label="{{#if f.disabled}}{{localize 'ACKS-CHARACTER.effects.itemOn'}}{{else}}{{localize 'ACKS-CHARACTER.effects.itemOff'}}{{/if}}" data-tooltip="{{#if f.disabled}}{{localize 'ACKS-CHARACTER.effects.itemOn'}}{{else}}{{localize 'ACKS-CHARACTER.effects.itemOff'}}{{/if}}"><i class="fa-solid fa-toggle-{{#if f.disabled}}off{{else}}on{{/if}}" inert></i></button>
-            <button type="button" class="acks-extras-frame__ctl" data-action="effectEdit" aria-label="{{localize 'ACKS-CHARACTER.effects.itemEffectEdit'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.itemEffectEdit'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
-            <button type="button" class="acks-extras-frame__ctl" data-action="itemEdit" aria-label="{{localize 'ACKS-CHARACTER.effects.itemOpen'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.itemOpen'}}"><i class="fa-solid fa-suitcase" inert></i></button>
+          <span class="acks-extras-ctls"><span class="acks-extras-frame__grp">
+            <button type="button" class="acks-extras-ctl" data-action="effectToggle" aria-label="{{#if f.disabled}}{{localize 'ACKS-CHARACTER.effects.itemOn'}}{{else}}{{localize 'ACKS-CHARACTER.effects.itemOff'}}{{/if}}" data-tooltip="{{#if f.disabled}}{{localize 'ACKS-CHARACTER.effects.itemOn'}}{{else}}{{localize 'ACKS-CHARACTER.effects.itemOff'}}{{/if}}"><i class="fa-solid fa-toggle-{{#if f.disabled}}off{{else}}on{{/if}}" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="effectEdit" aria-label="{{localize 'ACKS-CHARACTER.effects.itemEffectEdit'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.itemEffectEdit'}}"><i class="fa-solid fa-pen" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="itemEdit" aria-label="{{localize 'ACKS-CHARACTER.effects.itemOpen'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.itemOpen'}}"><i class="fa-solid fa-backpack acks-extras-gi--knapsack" inert></i></button>
           </span></span>
           {{/if}}
         </div>

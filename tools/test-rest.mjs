@@ -13,6 +13,7 @@
  */
 import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -113,14 +114,10 @@ const { runRestNight, FATIGUE_FLAG } = await import("../scripts/formation/rest.m
 const { conditionStacksOf } = await import("../scripts/lib/status-effects.mjs");
 const { SURVIVAL_DOC } = await import("../scripts/lib/survival.mjs");
 
-let passed = 0;
-const ok = async (name, fn) => {
-  await fn();
+const ok = testRound(() => undefined, (name) => {
   const left = rigSpent();
   assert.deepEqual(left, [], `${name}: rigged rolls left unthrown`);
-  passed++;
-  console.log(`ok   ${name}`);
-};
+});
 
 /* -------------------------------------------- */
 /*  Invented tables                             */
@@ -479,11 +476,13 @@ await ok("a cold sky is answered by a fire or by clothing, and a night unanswere
   assert.equal(fire.every((r) => r.restful), true, "a fire answers it for the bare body too");
 });
 
-await ok("a head's unslept night is not restful for that body", async () => {
+await ok("a head's unslept night is not restful for that body, unless it rests awake", async () => {
   const a = makeActor("Awake", { items: [CLOAK()] });
-  const id = makeFormation([a]);
-  const [row] = await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "march" }, heads: { [a.id]: { noSleep: true } } });
+  const monk = makeActor("Monk", { items: [CLOAK(), { id: "w", type: "ability", name: "Wakefulness", flags: {}, getFlag: () => undefined }] });
+  const id = makeFormation([a, monk]);
+  const [row, { restful, meditated }] = await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "march" }, heads: { [a.id]: { noSleep: true }, [monk.id]: { noSleep: true } } });
   assert.deepEqual([row.restful, row.nightReasons], [false, ["noSleep"]]);
+  assert.deepEqual([restful, meditated], [true, true]);
 });
 
 await ok("sleeping in armour throws a d20 against the kit's weight, and the card tells the rounds to don it", async () => {

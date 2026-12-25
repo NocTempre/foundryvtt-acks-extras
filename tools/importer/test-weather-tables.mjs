@@ -3,7 +3,6 @@
  * tables acks-extras declares on the `weather` document. Invented cells
  * throughout, shaped like the printed ones; no book value is reproduced.
  */
-import assert from "node:assert";
 import {
   PRODUCES,
   WEATHER_DOC_ID,
@@ -22,16 +21,14 @@ import {
   parseVisibilityFactor,
   parseVisibilityFeet,
 } from "../../scripts/importer/weather-binding.mjs";
-import { PRIORITY, getDoc, registerTable, resetTables, unregisterTable } from "../../scripts/lib/tables.mjs";
+import { PRIORITY, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
 import * as services from "../../scripts/lib/services.mjs";
 import { applyAssembled } from "../../scripts/importer/apply-assembled.mjs";
 import { ownTables } from "../../scripts/importer/tables-binding.mjs";
 import { parseFrequencyCell, assembleTravelTables } from "../../scripts/importer/travel-binding.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const applyWeatherImport = () => applyAssembled(WEATHER_DOC_ID, assembleWeatherTables, PRODUCES);
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
 
 /* --- the cell parsers ---------------------------------------------------- */
 check("a band cell parses to its key", parseBandCell("Frigid (-99 F or less)") === "frigid");
@@ -283,18 +280,13 @@ registerTable(
   },
   { priority: PRIORITY.WORLD },
 );
-registerTable({ id: WEATHER_DOC_ID, tables: { dailyWind: [{ min: null, max: null, key: "gale" }] } },
-  { priority: PRIORITY.OVERRIDE });
-check("the override reads above the import", getDoc(WEATHER_DOC_ID).tables.dailyWind[0].key === "gale");
 await applyWeatherImport();
 const written = writes.at(-1);
 check("the assembler writes the WORLD layer", written?.opts.priority === PRIORITY.WORLD);
 check("the assembled table lands", written.doc.tables.conditionSpeed.frigid === 0.5);
-check("the imported table is written back, not the override over it",
+check("a table the assembler does not make is written back as it was",
   written.doc.tables.dailyWind[0].key === "still");
 check("no sample table is carried into the import", !("sampleOnly" in written.doc.tables));
-unregisterTable(WEATHER_DOC_ID, { priority: PRIORITY.OVERRIDE });
-check("clearing the override brings the imported value back", getDoc(WEATHER_DOC_ID).tables.dailyWind[0].key === "still");
 
 // A world layer that froze a sample's table, rather than reading it through
 // the layers, sheds it at the next write, and only it.

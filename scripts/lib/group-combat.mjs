@@ -16,6 +16,7 @@
  * A party's group is left to the party: lib cannot import the formation, so the
  * party token's flag and the formation setting are read here by key.
  */
+import { automationOn, unswitched } from "./automations.mjs";
 import { GROUP_LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { MEMBER_FLAG, deployedTree, gangPartition, groupTree, isGroupActor } from "./group-logic.mjs";
 import { postToJudges } from "./roll-audience.mjs";
@@ -23,6 +24,7 @@ import { isPrimaryGM, makeLoc, unset } from "./util.mjs";
 import { noticeOnce, tokenlessNames } from "./patches/tokenless-combat.mjs";
 import { serialLane } from "./lanes.mjs";
 import { isRecord } from "./sheet-rows.mjs";
+import { settled } from "./token-centre.mjs";
 
 const loc = makeLoc(GROUP_LANG_PREFIX);
 
@@ -137,11 +139,12 @@ const released = (fight) => ({ hidden: fight.wasHidden, [`flags.${MODULE_ID}.${C
 async function placeBodies(token, group, deploy) {
   const scene = /** @type {Scene.Implementation} */ (token.parent);
   const step = scene.grid.size;
+  const at = settled(token);
   /**
    * @param {number} i
    * @returns {{x: number, y: number}}
    */
-  const spot = (i) => ({ x: token.x + (i % ABREAST) * step, y: token.y + Math.floor(i / ABREAST) * step });
+  const spot = (i) => ({ x: at.x + (i % ABREAST) * step, y: at.y + Math.floor(i / ABREAST) * step });
   let placed = 0;
   for (const owner of groupTree(group).filter(isGroup)) {
     const keys = (owner.system.stacks ?? []).filter((s) => (s.size?.current ?? 0) > 0).map((s) => s.key);
@@ -382,14 +385,14 @@ export function registerGroupCombat(ops) {
     );
   };
   Hooks.on("createCombatant", (combatant) => {
-    if (!isPrimaryGM()) return;
+    if (!isPrimaryGM() || !automationOn("automateGroupsInFights")) return;
     // A row with no token joining a combat that already holds a group: the Judge sees the combat's one notice.
     const parent = combatant.parent;
     const groups = parent.getFlag("acks", "groups");
     if (!combatant.token && Array.isArray(groups) && groups.length) noticeOnce(parent);
     inTurn(() => onCombatantCreated(combatant, ops));
   });
-  Hooks.on("deleteCombat", (combat) => {
+  Hooks.on("deleteCombat", unswitched((combat) => {
     if (isPrimaryGM()) inTurn(() => onCombatDeleted(combat, ops));
-  });
+  }));
 }

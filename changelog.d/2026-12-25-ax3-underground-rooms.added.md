@@ -1,0 +1,1 @@
+- **AX3's underground levels import room by room.** Every keyed room is a place with its text, who stands there, its treasure, traps and hidden things, and a colored Region on its map (Scenes tab → the level's scene; scene controls → **Regions**). Pits spring when a token walks onto them, and the stairs of four buildings lead to their basements and back.

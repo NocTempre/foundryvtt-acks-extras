@@ -3,14 +3,14 @@
  *
  * An answer is a head's own when the throw or the body that reads it belongs
  * to one character: the hours in the open, the fire, wet, armour, going
- * without sleep, and willingness to steal while foraging. What one throw or
+ * without sleep, willingness to steal while foraging, and who tends its wounds. What one throw or
  * the hex reads (water at hand, traps managed) stays on `travel.camp` and the
  * day. A head is keyed by `member.actorId`, the id of the row `mouthsOf`
  * draws, so a stack is one head and its summons read one answer.
  *
  * Pure: no document is read. A stored map is normalised by `headsOf`; one
  * head's answers are read with `headOf`, which hands every consumer the same
- * six fields whether or not the head was ever written.
+ * seven fields whether or not the head was ever written.
  */
 
 /** The most hours a day holds, the ceiling of a head's hours in the open. */
@@ -19,14 +19,25 @@ export const HEAD_HOURS_MAX = 24;
 /** The yes-or-no answers of a head. */
 export const HEAD_FLAGS = Object.freeze(["fire", "wet", "armour", "steal", "noSleep"]);
 
+/** The longest `healer` answer: an actor id, or the word that refuses care. */
+const HEALER_MAX = 32;
+
+/**
+ * A `healer` answer as stored, or null for what is none.
+ * @param {unknown} raw
+ * @returns {string|null}
+ */
+const healerOf = (raw) => (typeof raw === "string" && raw.length <= HEALER_MAX ? raw : null);
+
 /** One head with nothing declared. */
-const blank = () => ({ hours: 0, fire: false, wet: false, armour: false, steal: false, noSleep: false });
+const blank = () => ({ hours: 0, fire: false, wet: false, armour: false, steal: false, noSleep: false, healer: "" });
 
 /** A head's hours in the open: a whole number from zero to the day's length. */
 const hoursOf = (value) => Math.min(HEAD_HOURS_MAX, Math.max(0, Math.floor(Number(value) || 0)));
 
 /**
- * One head's answers as the six fields, whatever was stored.
+ * One head's answers as the seven fields, whatever was stored. `healer` is a
+ * member's `actorId`, `NO_HEALER` (`healers.mjs`), or "" for whom the day gives.
  * @param {object|null|undefined} raw
  */
 export function headOf(raw) {
@@ -34,6 +45,7 @@ export function headOf(raw) {
   if (!raw || typeof raw !== "object") return head;
   head.hours = hoursOf(raw.hours);
   for (const key of HEAD_FLAGS) head[key] = Boolean(raw[key]);
+  head.healer = healerOf(raw.healer) ?? "";
   return head;
 }
 
@@ -64,6 +76,8 @@ export function headPatchOf(patch) {
   const out = {};
   if (typeof patch.hours === "number" && Number.isFinite(patch.hours)) out.hours = hoursOf(patch.hours);
   for (const key of HEAD_FLAGS) if (typeof patch[key] === "boolean") out[key] = patch[key];
+  const healer = healerOf(patch.healer);
+  if (healer !== null) out.healer = healer;
   return Object.keys(out).length ? out : null;
 }
 

@@ -8,7 +8,7 @@
             {{/each}}
         </select>
         <input type="checkbox" data-col="blank" aria-label="{{localize "ACKS-LOCATION.ruleTable.col.blank"}}" data-tooltip="{{localize "ACKS-LOCATION.ruleTable.col.blankHint"}}"{{#if col.blank}} checked{{/if}}>
-        <button type="button" class="inline-control icon fa-solid fa-trash" data-action="removeColumn" data-tooltip aria-label="{{localize "ACKS-LOCATION.ruleTable.col.remove"}}"></button>
+        <button type="button" class="acks-extras-ctl acks-extras-ctl--danger fa-solid fa-trash" data-action="removeColumn" data-tooltip aria-label="{{localize "ACKS-LOCATION.ruleTable.col.remove"}}"></button>
     </div>
     <div class="acks-extras-rt-choices"{{#unless col.isChoice}} hidden{{/unless}} data-col-choices>
         <label>

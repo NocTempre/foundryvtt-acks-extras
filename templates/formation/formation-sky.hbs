@@ -1,0 +1,100 @@
+{{! The Sky section of a journey, the same on the Wilderness and the At sea tab: the clock, the season, the day's weather and what it does. }}
+{{#if travel.skyShown}}
+<section class="acks-extras-party-sheet__section" data-section="sky">
+  <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.sky"}}</h2>
+  {{#with travel.weather.clock}}
+  <div class="acks-extras-formation-clock">
+    <strong data-tooltip="{{localize 'ACKS-FORMATION.travel.clock.hint'}}">{{label}}</strong>
+    {{#if canSet}}
+    <button type="button" class="acks-extras-formation-clock__step" data-action="clockStep" data-unit="day" data-count="-1">{{localize "ACKS-FORMATION.travel.clock.dayBack"}}</button>
+    <button type="button" class="acks-extras-formation-clock__step" data-action="clockStep" data-unit="hour" data-count="-1">{{localize "ACKS-FORMATION.travel.clock.hourBack"}}</button>
+    <button type="button" class="acks-extras-formation-clock__step" data-action="clockStep" data-unit="hour" data-count="1">{{localize "ACKS-FORMATION.travel.clock.hourOn"}}</button>
+    <button type="button" class="acks-extras-formation-clock__step" data-action="clockStep" data-unit="day" data-count="1">{{localize "ACKS-FORMATION.travel.clock.dayOn"}}</button>
+    {{#if theirs}}
+    <button type="button" class="acks-extras-formation-clock__step" data-action="clockSet">{{localize "ACKS-FORMATION.travel.clock.openCalendar"}}</button>
+    {{else if canType}}
+    <button type="button" class="acks-extras-formation-clock__step" data-action="clockSet">{{localize "ACKS-FORMATION.travel.clock.set"}}</button>
+    {{/if}}
+    {{/if}}
+  </div>
+  {{/with}}
+  {{#if seat.ownsMember}}
+  {{#with travel.weather.climate}}
+  <div class="acks-extras-country-cards is-single">
+    {{> "modules/acks-extras/templates/formation/formation-country-card.hbs"}}
+  </div>
+  {{/with}}
+  <div class="acks-extras-formation-travel-weather">
+    <div class="acks-extras-formation-travel-weather-gen">
+      <label>{{localize "ACKS-FORMATION.travel.weather.season"}}
+        <select name="travel.weather.season" data-tooltip-text="{{travel.weather.seasonHint}}">
+          {{#each travel.weather.seasons}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.weather.autoHint'}}">
+        <input type="checkbox" name="travel.weather.auto" {{checked travel.weather.auto}}>
+        {{localize "ACKS-FORMATION.travel.weather.auto"}}
+      </label>
+      <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.weather.frontsHint'}}">
+        <input type="checkbox" name="travel.weather.fronts" {{checked travel.weather.fronts}}>
+        {{localize "ACKS-FORMATION.travel.weather.fronts"}}
+      </label>
+      <button type="button" class="acks-btn--roll" data-action="travelWeatherRoll" {{#unless travel.weather.ready}}disabled{{/unless}}
+              data-tooltip="{{localize 'ACKS-FORMATION.travel.weather.generateHint'}}">
+        <i class="fa-solid fa-cloud-sun-rain"></i> {{localize "ACKS-FORMATION.travel.weather.generate"}}
+      </button>
+    </div>
+    <div class="acks-extras-formation-travel-weather-bands">
+      <label>{{#if travel.weather.temperatureIcon}}<i class="fa-solid {{travel.weather.temperatureIcon}} acks-extras-formation-weather-glyph"></i> {{/if}}{{localize "ACKS-FORMATION.travel.weather.temperature"}}
+        <select name="travel.weather.temperature">
+          {{#each travel.weather.temperatures}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label>{{#if travel.weather.precipitationIcon}}<i class="fa-solid {{travel.weather.precipitationIcon}} acks-extras-formation-weather-glyph"></i> {{/if}}{{localize "ACKS-FORMATION.travel.weather.precipitation"}}
+        <select name="travel.weather.precipitation">
+          {{#each travel.weather.precipitations}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      {{! At sea the wind is the Wind section's, which sets the same field. }}
+      {{#unless travel.sea}}
+      <label>{{#if travel.weather.windIcon}}<i class="fa-solid {{travel.weather.windIcon}} acks-extras-formation-weather-glyph"></i> {{/if}}{{localize "ACKS-FORMATION.travel.weather.wind"}}
+        <select name="travel.weather.wind">
+          {{#each travel.weather.winds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      {{/unless}}
+      <label data-tooltip="{{localize 'ACKS-FORMATION.travel.weather.moonlightHint'}}">{{localize "ACKS-FORMATION.travel.weather.moonlightLabel"}}
+        <select name="travel.weather.moonlight">
+          {{#each travel.weather.moonlights}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label>{{localize "ACKS-FORMATION.travel.weather.footingMud"}}
+        <select name="travel.weather.footingMud">
+          {{#each travel.weather.footingMud}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" name="travel.weather.footingSnow" {{checked travel.weather.footingSnow}}>
+        {{localize "ACKS-FORMATION.travel.weather.footingSnow"}}
+      </label>
+    </div>
+  </div>
+  {{/if}}
+  {{#if travel.weather.night}}
+  <p class="acks-extras-formation-travel-weather-night hint" data-tooltip="ACKS-FORMATION.tip.nightTemp">{{localize "ACKS-FORMATION.travel.weather.night"}}: {{travel.weather.night}}</p>
+  {{/if}}
+  {{#if travel.weather.chips.length}}
+  <div class="acks-extras-formation-travel-weather-chips">
+    {{#each travel.weather.chips}}<span class="acks-extras-formation-travel-weather-chip" data-cond="{{key}}">{{#if icon}}<i class="fa-solid {{icon}}"></i> {{/if}}{{label}}</span>{{/each}}
+  </div>
+  {{/if}}
+  {{#if travel.weather.effects.length}}
+  <ul class="acks-extras-sky-effects" data-tooltip-text="{{travel.weather.effectsTip}}">
+    {{#each travel.weather.effects}}<li data-effect="{{key}}">{{label}}{{#if value}}: {{value}}{{/if}}</li>{{/each}}
+  </ul>
+  {{/if}}
+  {{#each travel.wheels}}
+  <p class="acks-extras-formation-travel-wheels"><i class="fa-solid fa-triangle-exclamation"></i> {{name}} — {{reason}}</p>
+  {{/each}}
+</section>
+{{/if}}

@@ -27,6 +27,7 @@ import { roleOfType } from "../rules/troop-capability.mjs";
 import { CONSCRIPT_TYPE, printedHp, serviceFigures, serviceOfKind, troopClassName, troopRow } from "../rules/troops.mjs";
 import { inspectionFigures, qualifying, trainingFigures, trainingProblems } from "../rules/training.mjs";
 import { now } from "../time.mjs";
+import { noticeCard } from "../../lib/roll-card.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 import { spanSeconds } from "../../lib/world-time.mjs";
 import * as adapter from "../acks-adapter.mjs";
@@ -35,6 +36,7 @@ import { countKey, docOf, locOr, makeLoc } from "../../lib/util.mjs";
 import * as services from "../../lib/services.mjs";
 import { henchmenSets, refuseNotDone } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { STOCK_HIT_DICE } from "../../lib/stock-dice.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.train";
 const loc = makeLoc(LANG_PREFIX);
@@ -156,7 +158,7 @@ export const beginTraining = henchmenSets.wages.command(async (group, stackKey, 
     await trainer.setFlag(MODULE_ID, FLAG_RECORD, { special: { trainsType: type } });
   }
   void ChatMessage.create({
-    content: loc("beganChat", { trainer: trainer.name, count, type: typeText(type), group: group.name, until: until === null ? loc("noDate") : dateLabel(until) }),
+    content: noticeCard("training", `<p>${loc("beganChat", { trainer: trainer.name, count, type: typeText(type), group: group.name, until: until === null ? loc("noDate") : dateLabel(until) })}</p>`),
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
   return { ok: true };
@@ -210,8 +212,7 @@ export const finishTraining = henchmenSets.wages.command(async (group, stackKey)
   const service = { type, ...serviceOfKind("regular") };
   const baseMorale = serviceFigures(service)?.morale ?? null;
   const key = await acksGroups().splitStack(group, stackKey, n, (made, from) => {
-    const hd = "1d8";
-    made.template = { uuid: null, type: "character", label: typeText(type), snapshot: trainedSnapshot(type, row, hd), snapshotTime: now() };
+    made.template = { uuid: null, type: "character", label: typeText(type), snapshot: trainedSnapshot(type, row, STOCK_HIT_DICE), snapshotTime: now() };
     made.service = service;
     made.baseMorale = baseMorale;
     made.mounted = MOUNTED_TYPES.has(type);
@@ -228,7 +229,7 @@ export const finishTraining = henchmenSets.wages.command(async (group, stackKey)
   await dressStack(group, key, row);
   const employer = employerOf(group);
   void ChatMessage.create({
-    content: loc("finishedChat", { count: n, type: typeText(type), group: group.name }),
+    content: noticeCard("training", `<p>${loc("finishedChat", { count: n, type: typeText(type), group: group.name })}</p>`),
     speaker: ChatMessage.getSpeaker({ actor: employer ?? undefined }),
   });
   return { ok: true, key };
@@ -301,7 +302,7 @@ export const inspectUnit = henchmenSets.wages.command(async (group, inspectorUui
   }
   const employer = employerOf(group);
   void ChatMessage.create({
-    content: loc("inspectedChat", { name: inspector.name, bodies: countText("troops", bodies), group: group.name, turns: countText("turns", figures.turns), bonus: figures.bonus > 0 ? `+${figures.bonus}` : String(figures.bonus), until: dateLabel(until) }),
+    content: noticeCard("inspected", `<p>${loc("inspectedChat", { name: inspector.name, bodies: countText("troops", bodies), group: group.name, turns: countText("turns", figures.turns), bonus: figures.bonus > 0 ? `+${figures.bonus}` : String(figures.bonus), until: dateLabel(until) })}</p>`),
     speaker: ChatMessage.getSpeaker({ actor: employer ?? undefined }),
   });
   return { ok: true, bodies };

@@ -31,7 +31,7 @@
  *
  * When more than one applies the row reports the first of that order.
  */
-import { OBSTACLES, obstaclePlan, obstacleStep, progressRate, stretchFeet, throwsFor } from "./obstacles.mjs";
+import { OBSTACLES, climbFallShare, obstaclePlan, obstacleStep, progressRate, stretchFeet, throwsFor } from "./obstacles.mjs";
 import { canClear, fallFigures, landingFailure, landingSave } from "./jumping.mjs";
 import { pitDamage } from "./trap-rules.mjs";
 import { carriedBody } from "./constants.mjs";
@@ -389,7 +389,7 @@ export function memberRow({
     plan: can
       ? {
           kind, effective, obstacle: base.obstacle, permitted: true, target, reason: null, overRefusal: warn, pace: pace.pick, paceSize: pace.penalty ?? 0,
-          held: proficiency.held, leaderFace: face, proficient: base.proficient,
+          held: proficiency.held, leaderFace: face, proficient: base.proficient || (base.permitted && figure?.proficient === true),
         }
       : null,
     unknown,
@@ -445,13 +445,13 @@ export function stepMember({ member = null, stretches = null, read = null, natur
  * How far a member falls, and what the fall deals.
  *
  * On a climb or a rappel the distance is the stretches made times the stretch,
- * plus half the stretch in progress (RR ch. 6, Spelunking). The stretch in
+ * plus the imported share of the stretch in progress (RR 269). The stretch in
  * progress is the imported one, or the part of the length left where the length
  * is not a whole number of stretches. Any other way across has no height of its
  * own, so the distance is the depth the Judge gives.
  *
  * `feet` and `damage` are null with the missing figure named in `unknown`
- * (`stretchFeet`, `depth`, `fall`) while any figure the answer rests on is
+ * (`stretchFeet`, `climbFallShare`, `depth`, `fall`) while any figure the answer rests on is
  * absent; a fall too short to deal a die has a distance and no damage.
  *
  * @param {object} o
@@ -468,15 +468,17 @@ export function fallFromClimb({ kind, covered = 0, feet = null, depth = null } =
   let drop = null;
   if (CLIMBS.includes(kind)) {
     const stretch = stretchFeet();
+    const share = climbFallShare();
     if (stretch === null) unknown.push("stretchFeet");
-    else {
+    if (share === null) unknown.push("climbFallShare");
+    if (stretch !== null && share !== null) {
       // A belayer standing across has made the last stretch, which may be a part of one.
       const made = Math.max(0, Number(covered) || 0) * stretch;
       const done = Number(feet) > 0 ? Math.min(made, Number(feet)) : made;
       const length = Number(feet) > 0 ? Number(feet) : stretch;
       const attempted = Math.min(stretch, Math.max(0, length - done));
-      parts.push({ key: "covered", value: done }, { key: "midpoint", value: attempted / 2 });
-      drop = done + attempted / 2;
+      parts.push({ key: "covered", value: done }, { key: "midpoint", value: attempted * share });
+      drop = done + attempted * share;
     }
   } else if (Number(depth) > 0) {
     drop = Number(depth);
@@ -1373,8 +1375,8 @@ export function squeezeRow({
       refusal: verdict.refusal,
       can,
       warn: can && verdict.warn,
-      // The push is a Dungeonbashing check, so its holder is the figure's own skilled flag; the wiggle is the system's save and reads no natural die here.
-      plan: can ? { target: figure.target, overRefusal: verdict.warn, way: name, ...(name === "push" ? { proficient: pushFigure?.skilled === true } : {}) } : null,
+      // The push is a Dungeonbashing check, so its holder is the figure's own skilled flag; the wiggle is a save, which its thrower reads as proficient.
+      plan: can ? { target: figure.target, overRefusal: verdict.warn, way: name, ...(name === "push" ? { proficient: pushFigure?.proficient === true } : {}) } : null,
     };
   };
   const wiggle = way("wiggle");

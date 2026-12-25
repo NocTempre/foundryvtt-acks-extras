@@ -1,0 +1,1 @@
+- A weapon that is not magical no longer harms an incorporeal creature that is immune to mundane damage, unless the weapon is silver and the creature has the silver flaw. The mark is **Incorporeal** under Immunities on the Defenses tab of the Full Monster Sheet, and the import sets it (MM p. 18).

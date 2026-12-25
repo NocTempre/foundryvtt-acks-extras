@@ -90,7 +90,9 @@
     ],
     "meta": {
       "group": "Festival District — Points of Interest"
-    }
+    },
+    "assists": {"betting": {"page": 118, "columns": {"text": [30, 303]}, "rows": [{"text": [72, 238]}]}},
+    "games": {"types": "ax3.arenaBoutType", "tables": ["ax3.arenaDeathBout", "ax3.arenaIncapacitationBout"], "volunteers": true, "count": {"entry": "ax3.prose2", "field": "description", "para": 0, "word": 56}, "budget": {"entry": "ax3.prose2", "field": "description", "para": 0, "word": 48}, "fix": {"entry": "ax3.poi20", "field": "betting.text", "para": 0, "word": 58}, "visitRoll": {"entry": "ax3.poi20", "field": "betting.text", "para": 0, "word": 123}, "visitAt": {"entry": "ax3.poi20", "field": "betting.text", "para": 0, "word": 144}, "pictures": {"paper": {"page": 115, "box": {"x": 54, "y": 98.2, "w": 253, "h": 274.5}, "size": {"w": 507, "h": 550}}, "left": {"page": 197, "box": {"x": -1, "y": -1.1, "w": 614.1, "h": 624.6}, "size": {"w": 1229, "h": 1250}, "at": 100}, "right": {"page": 197, "box": {"x": -1, "y": -1.1, "w": 614.1, "h": 624.6}, "size": {"w": 1229, "h": 1250}, "at": 4}}}
   },
   {
     "id": "ax3.poi21",
@@ -105,7 +107,9 @@
     ],
     "meta": {
       "group": "Festival District — Points of Interest"
-    }
+    },
+    "assists": {"school": {"page": 109, "columns": {"text": [40, 318]}, "rows": [{"text": [476, 572]}]}},
+    "school": {"keeper": "ax3.npc17", "fighters": [{"npc": "ax3.npc79", "rent": {"entry": "ax3.poi21", "field": "school.text", "para": 0, "word": 65}, "nickname": {"entry": "ax3.poi21", "field": "school.text", "para": 0, "words": [35, 36, 37, 38]}}, {"npc": "ax3.npc18", "rent": {"entry": "ax3.poi21", "field": "school.text", "para": 0, "word": 69}}, {"npc": "ax3.npc61", "rent": {"entry": "ax3.poi21", "field": "school.text", "para": 0, "word": 69}}, {"npc": "ax3.npc62", "rent": {"entry": "ax3.poi21", "field": "school.text", "para": 0, "word": 69}}, {"npc": "ax3.npc90", "rent": {"entry": "ax3.poi21", "field": "school.text", "para": 0, "word": 77}, "prize": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 31}}, {"npc": "ax3.npc91", "rent": {"entry": "ax3.poi21", "field": "school.text", "para": 0, "word": 77}, "prize": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 31}}, {"npc": "ax3.npc92", "rent": {"entry": "ax3.poi21", "field": "school.text", "para": 0, "word": 77}, "prize": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 31}}, {"rent": {"entry": "ax3.poi21", "field": "school.text", "para": 0, "word": 77}, "prize": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 31}}], "staff": [{"role": "trainer", "count": {"entry": "ax3.poi21", "field": "description", "para": 0, "word": 115}}, {"role": "guard"}, {"role": "healer"}], "pay": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 85}, "terms": {"worth": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 48}, "fightsYear": {"entry": "ax3.poi23", "field": "terms.text", "para": 0, "word": 73}, "fund": {"entry": "ax3.poi23", "field": "terms.text", "para": 0, "word": 12}, "slain": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 20}, "lost": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 12}}, "pictures": {"art": {"page": 197, "box": {"x": -1, "y": -1.1, "w": 614.1, "h": 624.6}, "size": {"w": 1229, "h": 1250}}}}
   },
   {
     "id": "ax3.poi22",
@@ -121,9 +125,8 @@
     "meta": {
       "group": "Festival District — Points of Interest"
     },
-    "assists": {
-      "joinTurns": true
-    }
+    "assists": {"joinTurns": true, "school": {"page": 108, "columns": {"text": [300, 580]}, "rows": [{"text": [222, 320]}]}, "terms": {"page": 107, "columns": {"text": [45, 318]}, "rows": [{"text": [72, 182]}]}},
+    "school": {"keeper": "ax3.npc13", "fighters": [{"npc": "ax3.npc78", "rent": {"entry": "ax3.poi22", "field": "school.text", "para": 0, "word": 54}, "nickname": {"entry": "ax3.poi22", "field": "school.text", "para": 0, "words": [36, 37, 38]}}, {"npc": "ax3.npc14", "rent": {"entry": "ax3.poi22", "field": "school.text", "para": 0, "word": 58}}, {"npc": "ax3.npc15", "rent": {"entry": "ax3.poi22", "field": "school.text", "para": 0, "word": 58}}, {"npc": "ax3.npc16", "rent": {"entry": "ax3.poi22", "field": "school.text", "para": 0, "word": 58}}, {"npc": "ax3.npc88", "rent": {"entry": "ax3.poi22", "field": "school.text", "para": 0, "word": 66}, "prize": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 31}}, {"npc": "ax3.npc89", "rent": {"entry": "ax3.poi22", "field": "school.text", "para": 0, "word": 66}, "prize": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 31}}, {"name": {"entry": "ax3.npc13", "field": "description", "para": 2, "words": [0, 1]}, "rent": {"entry": "ax3.poi22", "field": "school.text", "para": 0, "word": 66}, "prize": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 31}}, {"name": {"entry": "ax3.npc13", "field": "description", "para": 3, "words": [0, 1]}, "rent": {"entry": "ax3.poi22", "field": "school.text", "para": 0, "word": 66}, "prize": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 31}}], "staff": [{"role": "trainer", "count": {"entry": "ax3.poi22", "field": "description", "para": 1, "word": 26}}, {"role": "guard"}, {"role": "healer"}], "pay": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 85}, "terms": {"worth": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 48}, "fightsYear": {"entry": "ax3.poi23", "field": "terms.text", "para": 0, "word": 73}, "fund": {"entry": "ax3.poi23", "field": "terms.text", "para": 0, "word": 12}, "slain": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 20}, "lost": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 12}}, "pictures": {"art": {"page": 197, "box": {"x": -1, "y": -1.1, "w": 614.1, "h": 624.6}, "size": {"w": 1229, "h": 1250}}}}
   },
   {
     "id": "ax3.poi23",
@@ -138,7 +141,9 @@
     ],
     "meta": {
       "group": "Festival District — Points of Interest"
-    }
+    },
+    "assists": {"school": {"page": 108, "columns": {"text": [30, 300]}, "rows": [{"text": [86, 194]}]}, "terms": {"page": 106, "columns": {"text": [312, 580]}, "rows": [{"text": [440, 538]}]}},
+    "school": {"keeper": "ax3.npc12", "fighters": [{"npc": "ax3.npc83", "count": {"entry": "ax3.poi23", "field": "school.text", "para": 0, "word": 9}, "rent": {"entry": "ax3.poi23", "field": "school.text", "para": 0, "word": 72}}, {"npc": "ax3.npc84", "count": {"entry": "ax3.poi23", "field": "school.text", "para": 0, "word": 11}, "rent": {"entry": "ax3.poi23", "field": "school.text", "para": 0, "word": 76}}, {"npc": "ax3.npc85", "count": {"entry": "ax3.poi23", "field": "school.text", "para": 0, "word": 13}, "rent": {"entry": "ax3.poi23", "field": "school.text", "para": 0, "word": 80}}, {"npc": "ax3.npc86", "count": {"entry": "ax3.poi23", "field": "school.text", "para": 0, "word": 15}, "rent": {"entry": "ax3.poi23", "field": "school.text", "para": 0, "word": 84}}, {"npc": "ax3.npc87", "count": {"entry": "ax3.poi23", "field": "school.text", "para": 0, "word": 18}, "rent": {"entry": "ax3.poi23", "field": "school.text", "para": 0, "word": 89}}], "staff": [{"role": "trainer", "count": {"entry": "ax3.poi23", "field": "description", "para": 0, "word": 62}}], "terms": {"worth": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 48}, "fightsYear": {"entry": "ax3.poi23", "field": "terms.text", "para": 0, "word": 73}, "fund": {"entry": "ax3.poi23", "field": "terms.text", "para": 0, "word": 12}, "slain": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 20}, "lost": {"entry": "ax3.poi22", "field": "terms.text", "para": 0, "word": 12}}, "pictures": {"art": {"page": 197, "box": {"x": -1, "y": -1.1, "w": 614.1, "h": 624.6}, "size": {"w": 1229, "h": 1250}}}}
   },
   {
     "id": "ax3.poi24",

@@ -2,38 +2,52 @@
  * Importing runtime: the full monster sheet and template binding, monster prose channels, legacy monsters and NPCs.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
-import { bookText, entryText, escapeText, nodeParagraphs } from "../prose.mjs";
-import { REPAIR, REFILL_STAT_PATHS, actorPolicy, repairWrite, asMinted, stampPlay } from "../refresh.mjs";
+import { bookText, entryText, escapeText, linkedText, nodeParagraphs } from "../prose.mjs";
+import { inHeldOrder, keepHeldOptions, saysNoRole } from "../held-variants.mjs";
+import { REPAIR, REFILL_STAT_PATHS, actorPolicy, repairWrite, asMinted, stampPlay, writeAsImport } from "../refresh.mjs";
 import { printedNameOf } from "../printed-name.mjs";
-import { BOOKS } from "../books.mjs";
-import { attackModel, convertName, frequencyOf, frequencyTextOf, stemNw, isPixelMiss } from "../executor.mjs";
+import { BOOKS, registryBookOf } from "../books.mjs";
+import { readAttacks, readFormAttacks } from "../transforms/attack-records.mjs";
+import { convertName, frequencyOf, frequencyTextOf, stemNw, isPixelMiss } from "../executor.mjs";
+import { NOTE_COLUMNS, casterShareOf, castingLevel, dropVaries, optionExtras, treasureLetters } from "../template-options.mjs";
+import { addSpeech } from "../template-speech.mjs";
+import { addGives } from "../template-abilities.mjs";
+import { FORM_AXIS, addWings } from "../template-wings.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { namesakeAbility } from "../stats-map.mjs";
+import { bindImpacts, bindStrikes } from "../monster-strikes.mjs";
+import { magicResistance, reactionFigures } from "../monster-figures.mjs";
+import { statedYoungRoles } from "../young-roles.mjs";
 import {
-  damageTotal, derivedLeaderRoles, entryLeaderTemplate, importedThrowLadder, leaderTemplateId, monsterThrowForHd,
-  keepHeldRoleDefault, overviewIsLore, saveValues, procedureBuildsFor, proseLeaderRoles, ratingText, readRoleSentences, SOURCE_AXIS, splitWeaponModifier,
+  damageTotal, derivedLeaderRoles, entryLeaderTemplate, importedThrowLadder, ladderAttack, leaderTemplateId, monsterThrowForHd,
+  keepHeldRoleDefault, overviewIsLore, saveValues, procedureBuildsFor, hasLeaderRole, statedLeaderRoles, ratingText, SOURCE_AXIS, splitWeaponModifier,
 } from "../leader-roles.mjs";
 import { blockSaves, savesOf } from "../transforms/stat-block-saves.mjs";
 import { blockFigures } from "../transforms/stat-block-figures.mjs";
-import { statScalars, statExtras, statBlockScalars, templateBaseScalars, templateBaseExtras } from "../transforms/stat-block.mjs";
+import { diceOfLine, ratingOfLine, statScalars, statExtras, statBlockScalars, templateBaseScalars, templateBaseExtras } from "../transforms/stat-block.mjs";
 import * as templateRecords from "../transforms/template-records.mjs";
 import * as monsterRecords from "../transforms/monster-records.mjs";
 import { pressEntry, pressEntryPicture } from "../entry-press.mjs";
+import { combatOfRun } from "../../lib/movement-scales.mjs";
 import { deriveLeader, importedLeaderProcedure } from "../../monsters/leader-derive.mjs";
 import { kitPresets, unionKitAxis } from "../kit-presets.mjs";
-import { readEcologyRecipe, attachRecipe, recipeReadStamp, memberVariant } from "../ecology-recipe.mjs";
+import { placedValue, saysNone, valueOf } from "../placed-values.mjs";
+import { leadersOf } from "../transforms/leader-figures.mjs";
+import { attachRecipe, encounterRecipe, groupPartsOf, recipeReadStamp, memberVariant } from "../ecology-recipe.mjs";
 import { importedKits } from "../../monsters/kits.mjs";
 import { importedOrganisation, ORGANISATION_AXES } from "../../monsters/organisation.mjs";
 import { orderAxes, organisationAxes, unionOrganisationAxes } from "../organisation-axes.mjs";
 import { sizeSquares } from "../../monsters/sizes.mjs";
 import { ensure } from "../../lib/tables.mjs";
 import { ALIGN_WORD } from "../character-binding.mjs";
-import { weaponBaseDamage } from "../../lib/damage-type.mjs";
-import { naturalTypeOf } from "../../monsters/natural-weapons.mjs";
+import { weaponPayload } from "../weapon-payload.mjs";
+import { entryOf } from "../creature-forms.mjs";
+import { firstFormOf, secondForm } from "../transforms/second-forms.mjs";
 import { scanMonsterSpells, castsAsClass, castSourceOf } from "../../magic/spell-names.mjs";
 import {
-  slotsFromCells, slotsOfClass, coreSlotsPatch, repertoireFor, spellPayload, spellsByName, classNamed,
+  slotsFromCells, slotsOfClass, coreSlotsPatch, repertoireFor, keepDrawn, spellPayload, spellsByName, classNamed,
 } from "../../magic/repertoire.mjs";
 import { warmSpellPacks } from "../../classes/grants.mjs";
 import { classDocuments } from "../../classes/registry.mjs";
@@ -49,6 +63,7 @@ import { unreadAbility } from "../ability-press.mjs";
 import { serves } from "../transforms/ability-effects.mjs";
 import { statBlockProf } from "../transforms/stat-block-profs.mjs";
 import { notifyFault } from "../../lib/notify.mjs";
+import { notice } from "../notice.mjs";
 
 /**
  * A size key's prototype token footprint in grid squares, `{width, height}`,
@@ -136,6 +151,23 @@ export function proficiencyPools() {
   return { loadedById: loadedAbilityIndex() };
 }
 
+/**
+ * The ability items of a stat block's proficiency lines. The pools are built once per monster, and
+ * only when it prints a proficiency. Each line resolves through its authored `ref`: the world's item
+ * for it, else the definition's entry with its unread records (where the ability transform lists its book).
+ */
+function proficiencyItems(fields, book) {
+  /** @type {{text: string, ref?: string}[]} */
+  const profs = (fields.stats?.proficiencies ?? []).filter((p) => p.text && !saysNone(p.text));
+  const pools = profs.length ? proficiencyPools() : null;
+  return profs.map((prof) => {
+    const held = prof.ref ? pools.loadedById.get(prof.ref)?.toObject() ?? null : null;
+    const shared = !held && prof.ref ? cookbookEntry(prof.ref) : null;
+    const records = shared && listed({ label: "ability", serves }, prof.ref) ? unreadAbility(prof.ref) : null;
+    return statBlockProf(prof, book, { held, entry: shared?.entry ?? null, records });
+  });
+}
+
 /** Map one executed node to acks actor data + embedded items. */
 export function bindMonster(node) {
   const f = node.fields;
@@ -150,11 +182,8 @@ export function bindMonster(node) {
   const { base } = blockFigures(s);
   if (base != null && !system.movement) system.movement = { base };
 
-  // The figure a creature's description prints that its stat block has no line for: the penalty
-  // its presence puts on the surprise rolls of those it meets, the field the sheet's Surprise
-  // Others row shows and the Surprise Matrix reads. Written only where the locator found it.
-  const surpriseOthers = Number((f.values ?? []).find((v) => v?.field === "surpriseOthers")?.amount);
-  if (Number.isFinite(surpriseOthers)) system.surprise = { surpriseothers: surpriseOthers };
+  // The figures its prose prints that the stat block has no line for, where the locator found them.
+  Object.assign(system, reactionFigures(f.values));
 
   const atk = f.attacks;
   if (atk) {
@@ -162,55 +191,14 @@ export function bindMonster(node) {
     if (atk.text) system.attacks = atk.text;
   }
 
-  // Each attack mode is an alternative: a weapon item per segment, only mode 0
-  // equipped, later modes tagged. A repeated name within a mode gets a number.
-  // A "by weapon ±N" modifier is the creature's, so it moves to `system.damage.mod`;
-  // the first such modifier wins and a segment printing another keeps it in its text.
-  // Core adds that modifier to every weapon the creature rolls, so each attack that
-  // states a die of its own takes it back (`takeBackWeaponModifier`).
-  const items = [];
-  let weaponMod = null;
-  for (const [mi, mode] of (atk?.modes ?? []).entries()) {
-    const seen = {};
-    for (const seg of mode.segments) {
-      const base = seg.name ?? "Attack";
-      seen[base] = (seen[base] ?? 0) + 1;
-      const lift = splitWeaponModifier(seg.damage);
-      if (lift && weaponMod == null) weaponMod = lift.mod;
-      const formula = lift && lift.mod === weaponMod ? lift.formula : seg.damage;
-      items.push({
-        name: seen[base] > 1 ? `${base} ${seen[base]}` : base,
-        type: "weapon",
-        img: DEFAULT_IMG.ATTACK,
-        flags: {
-          [MODULE_ID]: {
-            ...(seg.naturalWeapon ? { naturalWeapon: seg.naturalWeapon } : {}),
-            ...(mi > 0 ? { attackMode: mi } : {}),
-          },
-        },
-        system: {
-          description: "",
-          damage: weaponBaseDamage(formula, seg.damageType?.key ?? naturalTypeOf(seg.naturalWeapon), seg.quality === "extraordinary"),
-          bonus: { attack: 0, damage: 0 }, melee: true, missile: false, equipped: mi === 0,
-          pattern: "transparent", counter: { value: 1, max: 1 }, cost: 0, weight: 0, weight6: 0,
-        },
-      });
-    }
-  }
+  /** @type {{modes?: {throw: number|null, segments: object[]}[], throw?: number|null}} */
+  const routines = atk ?? {};
+  const { items, mod } = attackItems(routines.modes ?? [], routines.throw);
   // Melee and missile alike: the page gives the modifier no delivery.
-  if (weaponMod) system.damage = { mod: { melee: weaponMod, missile: weaponMod } };
-  takeBackWeaponModifier(items, weaponMod);
-  // The pools are built once per monster, and only when it prints a proficiency. Each line
-  // resolves through its authored `ref`: the world's item for it, else the definition's
-  // entry with its unread records (where the ability transform lists its book).
-  const profs = (f.stats?.proficiencies ?? []).filter((p) => p.text && !/^none/i.test(p.text));
-  const pools = profs.length ? proficiencyPools() : null;
-  for (const prof of profs) {
-    const held = prof.ref ? pools.loadedById.get(prof.ref)?.toObject() ?? null : null;
-    const shared = !held && prof.ref ? cookbookEntry(prof.ref) : null;
-    const records = shared && listed({ label: "ability", serves }, prof.ref) ? unreadAbility(prof.ref) : null;
-    items.push(statBlockProf(prof, node.book, { held, entry: shared?.entry ?? null, records }));
-  }
+  if (mod) system.damage = damageTotal(mod);
+  // The items each part of the block became, which a second form's sheet is cut by.
+  const parts = { attacks: [...items], proficiencies: proficiencyItems(f, node.book), effects: [] };
+  items.push(...parts.proficiencies);
   for (const sp of f.spoils ?? []) {
     items.push({
       name: capitalize(sp.name),
@@ -231,7 +219,13 @@ export function bindMonster(node) {
     flags.minted = true;
     flags.extras = { ...flags.extras, effectsFrom: "recipe", effects: f.effects };
     items.push(item);
+    parts.effects.push(item);
   }
+
+  bindImpacts(f.values, parts.attacks);
+  const strikes = magicResistance(f.values, node.cite ?? "", bindStrikes(f.values, parts.attacks, node.cite ?? ""));
+  items.push(...strikes);
+  parts.effects.push(...strikes);
 
   // What the prose says the creature casts rides as the imported spells themselves.
   const cast = bindMonsterSpells(f.description ?? []);
@@ -244,6 +238,7 @@ export function bindMonster(node) {
   return {
     system,
     items,
+    parts,
     ...(token ? { prototypeToken: token } : {}),
     flags: moraleNA ? { [MODULE_ID]: { moraleNA: true } } : {},
   };
@@ -287,18 +282,23 @@ export function monsterProseChannels(node, id, cite, { variant = null, credit = 
 
 /**
  * The encounter recipe a creature's Combat and Ecology prose states
- * (`readEcologyRecipe`), its Role cells named under `variant`: the key its
+ * (`encounterRecipe`), its Role cells named under `variant`: the key its
  * family template files the variant under, which is the entry's own name where
  * the entry is in no family (the key `mintLeaderTemplate` uses). Never throws;
  * a read that fails is no recipe.
+ * @param {{name?: string, fields: object}} node
+ * @param {unknown} id
+ * @param {unknown} cite
+ * @param {unknown} encounter
+ * @param {string|null} [variant]
  */
 function recipeOf(node, id, cite, encounter, variant = null) {
   try {
-    const label = variant == null ? memberVariant(id, data.books?.values?.() ?? []) : null;
+    const label = variant == null ? memberVariant(String(id), data.books?.values?.() ?? []) : null;
     const key = variant ?? slugLabel(label ?? node.name ?? "");
-    return readEcologyRecipe({ combat: nodeParagraphs(node, "combat"), ecology: nodeParagraphs(node, "ecology"), encounter, variant: key, cite });
+    return encounterRecipe({ parts: groupPartsOf(node), encounter: /** @type {import("../ecology-recipe.mjs").Encounter} */ (encounter), variant: key, cite: /** @type {string|undefined} */ (cite) });
   } catch (err) {
-    notifyFault("warn", `${MODULE_ID} | ${id}: the encounter recipe could not be read — ${err?.message ?? err}`);
+    notifyFault("warn", notice("recipeFailed", { id, error: err?.message ?? err }));
     return [];
   }
 }
@@ -326,34 +326,15 @@ const nameLabelOf = (label) =>
     .trim()
     .replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
-/**
- * One weapon-item payload, the same shape bindMonster embeds. A natural weapon
- * the page prints no damage icon for takes the type the imported table lists it
- * against (`naturalTypeOf`); with no table it stays untyped.
- */
-const weaponPayload = (name, damage, { naturalWeapon = null, damageType = null, attackMode = 0 } = {}) => ({
-  name,
-  type: "weapon",
-  img: DEFAULT_IMG.ATTACK,
-  flags: {
-    [MODULE_ID]: {
-      ...(naturalWeapon ? { naturalWeapon } : {}),
-      ...(attackMode > 0 ? { attackMode } : {}),
-    },
-  },
-  system: {
-    description: "", damage: weaponBaseDamage(damage, damageType ?? naturalTypeOf(naturalWeapon)), bonus: { attack: 0, damage: 0 }, melee: true, missile: false, equipped: attackMode === 0,
-    pattern: "transparent", counter: { value: 1, max: 1 }, cost: 0, weight: 0, weight6: 0,
-  },
-});
+/** A formula that opens on a die or a flat figure of its own. */
+const STATES_DIE = /^\d*d?\d/i;
 
 /**
  * Core adds the actor's `damage.mod` to every weapon the creature rolls. A
  * weapon that states a die of its own (a converted equivalent of a by-weapon
  * attack, or a natural attack) would count the creature's by-weapon modifier
  * on top of it, so its own damage bonus takes `mod` back and the roll nets to
- * the die. A weapon whose formula still says "by weapon", whatever modifier
- * its text prints, and one with no formula keep their bonus: the actor's
+ * the die. Any other weapon keeps its bonus: the actor's
  * modifier is what a by-weapon attack adds. The actor keeps the modifier.
  * Changes `items` in place; a zero or absent `mod` changes nothing.
  */
@@ -361,88 +342,64 @@ function takeBackWeaponModifier(items, mod) {
   if (!mod) return;
   for (const item of items) {
     const formula = item?.system?.damage?.base?.formula;
-    if (!formula || /by weapon/i.test(formula)) continue;
+    if (!STATES_DIE.test(formula ?? "")) continue;
     item.system.bonus = { ...(item.system.bonus ?? {}), damage: -mod };
   }
 }
 
 /**
- * Weapon items from a form's attack routine and one damage cell, via the
- * shared `attackModel`. Form tables separate attack names with "/" where stat
- * lines use ","; only the parenthetical is normalized. `types` is the form's
- * damage-type list in segment order. The first "by weapon ±N" modifier is the
- * creature's, as in `bindMonster`, and each attack that states a die takes it
- * back (`takeBackWeaponModifier`). Returns `{items, mod}`, `mod` null where no
- * segment prints one.
+ * A weapon item for each strike of a creature's routines (`readAttacks`,
+ * `readFormAttacks`), and `mod`, the creature's own damage modifier (null where
+ * none is printed). Each routine is an alternative: only the first is equipped
+ * and the others are tagged; a repeated name within one gets a number, and one
+ * that hits on a throw of its own carries the difference from the creature's.
+ * A "by weapon ±N" modifier is the creature's, so the first is `mod` and a strike
+ * printing another carries the difference; core adds it to every weapon the
+ * creature rolls, so each attack that states a die takes it back
+ * (`takeBackWeaponModifier`).
+ * @param {{throw: number|null, segments: object[]}[]} modes
+ * @param {number|null} [creatureThrow] the creature's attack throw
+ * @returns {{items: {name: string, flags?: {[scope: string]: {naturalWeapon?: string, attackMode?: number}|undefined}, system: {damage: {base: {formula: string, types?: string[]}}, bonus: {attack: number, damage: number}}}[], mod: number|null}}
  */
-export function weaponsFromRoutine(routine, damageText, types) {
-  if (!routine || !damageText) return { items: [], mod: null };
-  const normalized = String(routine).replace(/\(([^)]*)\)/g, (_, inner) => `(${inner.replace(/\s*\/\s*/g, ", ")})`);
-  const { modes } = attackModel(normalized, String(damageText));
+export function attackItems(modes, creatureThrow = null) {
   const items = [];
   let mod = null;
-  let gi = 0;
   for (const [mi, mode] of modes.entries()) {
     const seen = {};
-    for (const [j, seg] of (mode.dmgSegs ?? []).entries()) {
-      const ne = mode.names?.[j] ?? mode.names?.[mode.names.length - 1] ?? null;
-      const base = capitalize(ne?.name ?? "Attack");
+    for (const strike of mode.segments) {
+      const base = strike.name ?? "Attack";
       seen[base] = (seen[base] ?? 0) + 1;
-      const lift = splitWeaponModifier(seg);
+      const lift = splitWeaponModifier(strike.damage);
       if (lift && mod == null) mod = lift.mod;
-      const formula = lift && lift.mod === mod ? lift.formula : diceOf(seg) || seg;
-      items.push(
-        weaponPayload(seen[base] > 1 ? `${base} ${seen[base]}` : base, formula, {
-          naturalWeapon: ne?.nw ?? null,
-          damageType: types?.[gi]?.key ?? null,
-          attackMode: mi,
-        })
-      );
-      gi++;
+      const item = weaponPayload(seen[base] > 1 ? `${base} ${seen[base]}` : base, lift?.formula ?? strike.damage, {
+        naturalWeapon: strike.naturalWeapon, damageType: strike.damageType?.key ?? null, attackMode: mi, extraordinary: strike.quality === "extraordinary",
+      });
+      item.system.bonus = {
+        attack: Number.isInteger(creatureThrow) && Number.isInteger(mode.throw) ? creatureThrow - mode.throw : 0,
+        damage: lift ? lift.mod - mod : 0,
+      };
+      items.push(item);
     }
   }
   takeBackWeaponModifier(items, mod);
   return { items, mod };
 }
 
-/**
- * Generic color-word to hex vocabulary for token tints. The words come from the
- * seat's own extracted hideColor text; the first recognized one wins.
- */
-const COLOR_HEX = {
-  black: "#3a3a3a", charcoal: "#464646", grey: "#8c8c8c", gray: "#8c8c8c", slate: "#708090",
-  white: "#f2f2f2", ivory: "#f5f0dc", pearl: "#eae0c8", snow: "#f7f7f7", cloud: "#e8e8ee",
-  red: "#b22222", flaming: "#c43419", crimson: "#a51c1c", orange: "#d2691e", burnt: "#b35a1f",
-  copper: "#b87333", sandy: "#c9a86a", brown: "#8b5a2b", taupe: "#7a6a58", liver: "#674c47",
-  purple: "#6a4a7a", green: "#3f7a3f", moss: "#5d7d46", olive: "#6b6b3a", forest: "#2e5d34",
-  blue: "#3a5f9e", sky: "#6fa8dc", cerulean: "#2a7fbf", teal: "#2f7f7a", sea: "#3f8f80",
-  bronze: "#cd7f32", silver: "#c0c0c0", electrum: "#d8d4b8", gold: "#d4af37", yellow: "#d4b23a",
-};
-const tintFromColorText = (text) => {
-  for (const word of String(text ?? "").toLowerCase().split(/[^a-z]+/)) {
-    if (COLOR_HEX[word]) return COLOR_HEX[word];
-  }
-  return "";
-};
-
-/** Cell keys shown as note lines on an option (materialized world data). */
-const OPTION_NOTE_KEYS = [
-  "size", "habitat", "hideColor", "breathWeapon", "chanceSpeech", "casterLevel", "spells",
-  "rebukedAs", "abilitiesGained", "speedFly", "speedSwim", "speedClimb", "speedBurrow",
-  "bme", "ccf", "lairChance", "caughtAsleep", "normalLoad", "immunity", "vision",
-  "otherSenses", "xpSpeechless", "xpSpeaking", "attackRoutine",
-];
+/** The token tint of a row whose axis states where its cell names a colour; "" where it states none. */
+const tintStated = (/** @type {unknown} */ place, /** @type {unknown} */ text) =>
+  /** @type {string|undefined} */ (place && placedValue(/** @type {import("../placed-values.mjs").Place} */ (place), String(text))) ?? "";
 
 const fmtCell = (v) =>
   Array.isArray(v) ? v.map((x) => x?.key ?? x?.text ?? String(x)).join(", ") : String(v);
 
 /** Build one axis option (engine-ready patches) from a merged grid row. */
-export function templateOption(ax, row, cells, { id, cite, sectionText, spellSource = "", ladder = null }) {
-  const hitDice = cells.hitDice ?? (ax.keyIsHd && /^\d+$/.test(row.key) ? row.key : undefined);
+export function templateOption(ax, row, cells, { id, cite, sectionText, spellSource = "", ladder = null, base = {}, casterShare = null }) {
+  const rating = [row.label, row.key].find((text) => /^\d+\**$/.test(String(text ?? "").trim()));
+  const hitDice = cells.hitDice ?? (ax.keyIsHd ? rating : undefined);
   const system = withFigures(
     statBlockScalars({
       morale: typeof cells.morale === "number" ? cells.morale : undefined,
-      treasureType: cells.treasureType ? String(cells.treasureType).toUpperCase() : undefined,
+      treasureType: cells.treasureType ? treasureLetters(cells.treasureType)?.type ?? fmtCell(cells.treasureType).toUpperCase() : undefined,
       dungeonEnc: cells.dungeonEnc,
       wildernessEnc: cells.wildernessEnc,
     }).system,
@@ -473,7 +430,14 @@ export function templateOption(ax, row, cells, { id, cite, sectionText, spellSou
   // A single-axis damage die with no routine gets one generic natural attack;
   // forms with routines get their weapons in `cells`.
   const items = [];
-  if (cells.damage && !cells.attackRoutine && !cells.attacks) {
+  if (cells.damage && cells.attacks) {
+    /** @type {{[row: string]: import("../transforms/attack-records.mjs").Mode[]}} */
+    const stated = ax.attacks ?? {};
+    const read = readAttacks(stated[row.key], { attacks: String(cells.attacks), damage: String(cells.damage) });
+    const weapons = attackItems(read.problems.length ? [] : read.modes);
+    items.push(...weapons.items);
+    if (weapons.mod) system.damage = damageTotal(weapons.mod);
+  } else if (cells.damage && !cells.attackRoutine) {
     const lift = splitWeaponModifier(cells.damage);
     if (lift?.mod) system.damage = damageTotal(lift.mod);
     items.push(weaponPayload("Strike", lift?.formula ?? (diceOf(cells.damage) || String(cells.damage)), { naturalWeapon: "strike" }));
@@ -483,8 +447,9 @@ export function templateOption(ax, row, cells, { id, cite, sectionText, spellSou
   // class word is kept beside the printed level so the generator can draw a repertoire.
   const slots = slotsFromCells(cells.spells);
   if (slots) Object.assign(system, coreSlotsPatch(slots));
-  const casterLevel = intFrom(cells.casterLevel);
+  const casterLevel = intFrom(cells.casterLevel) ?? (slots ? castingLevel(hitDice, casterShare) : null);
   const extras = {
+    ...optionExtras(cells, { hitDice, base }),
     ...(spellSource && (slots || casterLevel != null) ? { spellcasting: { class: capitalize(spellSource), level: casterLevel ?? null } } : {}),
     ...(derived ? { derived } : {}),
   };
@@ -492,12 +457,12 @@ export function templateOption(ax, row, cells, { id, cite, sectionText, spellSou
 
   const label = capitalize(String(row.label ?? row.key));
   const secKey = sectionText.has(row.key) ? row.key : sectionText.has(`${row.key}s`) ? `${row.key}s` : null;
-  const notes = OPTION_NOTE_KEYS.filter((k) => cells[k] != null && cells[k] !== "").map(
-    (k) => `${k}: ${fmtCell(cells[k])}`
+  const notes = NOTE_COLUMNS.filter((k) => cells[k] != null && cells[k] !== "").map(
+    (k) => `${game.i18n.localize(`${LANG_PREFIX}.optionNote.${k}`)}: ${escapeText(fmtCell(cells[k]))}`
   );
   const html =
     `<p><strong>${label}.</strong>` +
-    `${secKey ? ` ${escapeText(sectionText.get(secKey))}` : ""}` +
+    `${secKey ? ` ${linkedText(String(sectionText.get(secKey)), registryBookOf(String(id)) ?? "")}` : ""}` +
     `${notes.length ? ` <em>${notes.join("; ")}</em>` : ""}</p>`;
 
   // An age row's size scales the token; a type row's hide color tints it.
@@ -512,7 +477,7 @@ export function templateOption(ax, row, cells, { id, cite, sectionText, spellSou
     rollMax: null,
     menuBudget: ax.budgetCol ? intFrom(cells[ax.budgetCol]) : null,
     art: "",
-    tint: tintFromColorText(cells.hideColor),
+    tint: tintStated(ax.tints?.[row.key], cells.hideColor),
     merge: system,
     items,
     html,
@@ -532,7 +497,7 @@ export const MONSTER_SPEC = Object.freeze({
 /**
  * A member's whole XP cell, read again as text beside the first figure the
  * stat block keeps: a cell printing one figure per role is what the Role axis's
- * cells take their XP from (`proseLeaderRoles`). The entry's own instruction at
+ * cells take their XP from (`statedLeaderRoles`). The entry's own instruction at
  * the `raw` pattern, pressed as the one entry of its book's view; "" where the
  * entry has none, its book is not listed or the page did not answer.
  */
@@ -601,11 +566,11 @@ const familyMember = (id) =>
 export async function mintLeaderTemplate({ id, found, node, bound, extras, recipe, folder, img = "", repair = null }) {
   try {
     if (familyMember(id)) return null;
-    const text = (node.fields.description ?? []).map((p) => p.text).join(" ");
+    const roles = leadersOf(node);
     const types = node.fields?.stats?.type?.keys ?? (node.fields?.stats?.type?.key ? [node.fields.stats.type.key] : []);
     const proc = procedureBuildsFor(types) ? importedLeaderProcedure() : null;
     // A creature naming no leader costs no second read of the XP cell.
-    if (!proc && !Object.keys(readRoleSentences(text)).length) return null;
+    if (!proc && !Object.keys(roles).length) return null;
     const name = printedNameOf(node, found.entry.name);
     const option = creatureOption({
       key: slugLabel(found.entry.name),
@@ -624,20 +589,20 @@ export async function mintLeaderTemplate({ id, found, node, bound, extras, recip
     const ladder = importedThrowLadder();
     const built = entryLeaderTemplate({
       option,
-      text,
+      roles,
       xp: await wholeXpCell(found.id, found.entry),
       proc,
       deriveLeader,
       procedure: !!proc,
-      ladder: ladder.rows,
-      ladderCite: ladder.cite,
+      ladder: ladder.rows, ladderCite: ladder.cite,
+      young: statedYoungRoles,
     });
     if (!built) return null;
     // Kits its kind fields where the Judge's tables hold them; a kit alone mints no template.
     await mintKitBundles(kitPresets({ options: [option], axes: built.axes, cells: built.cells, kits: importedKits(), scope: id, replacedBy: deferTarget }), { rewrite: !!repair });
     mintOrganisation({ options: [option], axes: built.axes, cells: built.cells, out: built.out });
     const templateId = leaderTemplateId(id);
-    const label = game.i18n.format(`${LANG_PREFIX}.leaderTemplate.name`, { name });
+    const label = game.i18n.format(`${LANG_PREFIX}.leaderTemplate.${hasLeaderRole(built.axes) ? "name" : "young"}`, { name });
     const system = { output: { actorType: "monster", nameFormat: built.out.nameFormat }, axes: built.axes, cells: built.cells };
     const held = (await importedActorsOfType(TEMPLATE_TYPE)).find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === templateId);
     if (held) {
@@ -659,7 +624,7 @@ export async function mintLeaderTemplate({ id, found, node, bound, extras, recip
     await stampPlay(made);
     return made;
   } catch (err) {
-    notifyFault("warn", `${MODULE_ID} | ${id}: leader template not built — ${err?.message ?? err}`);
+    notifyFault("warn", notice("leaderFailed", { id, error: err?.message ?? err }));
     return null;
   }
 }
@@ -723,7 +688,7 @@ function mintOrganisation(args) {
     const org = importedOrganisation();
     organisationAxes({ ...args, org, labels: organisationLabels(org) });
   } catch (err) {
-    notifyFault("warn", `${MODULE_ID} | organisation axes not built — ${err?.message ?? err}`);
+    notifyFault("warn", notice("axesFailed", { error: err?.message ?? err }));
   }
 }
 
@@ -750,7 +715,7 @@ export async function entryPicture(id, entry, node, bookId, { field = "art", fil
       box: artInstr.box ?? null,
     }).catch((err) => {
       if (isPixelMiss(err)) owePictures(bookId);
-      else notifyFault("warn", `${MODULE_ID} | ${entry.name}: the ${field} picture failed — ${err?.message ?? err}`);
+      else notifyFault("warn", notice("pictureFailed", { name: entry.name, field, error: err?.message ?? err }));
       return null;
     }),
     new Promise((resolve) => {
@@ -759,7 +724,7 @@ export async function entryPicture(id, entry, node, bookId, { field = "art", fil
   ]);
   clearTimeout(timer);
   if (pic === timedOut) {
-    notifyFault("warn", `${MODULE_ID} | ${entry.name}: the ${field} picture took longer than 30 seconds — skipped.`);
+    notifyFault("warn", notice("pictureSlow", { name: entry.name, field }));
     return "";
   }
   if (!pic) console.debug(`${MODULE_ID} | ${entry.name}: no ${field} picture on its page.`);
@@ -814,6 +779,7 @@ export async function importFamily(bookId, famId, folderId) {
   const options = [];
   const loreIds = new Set();
   const memberText = new Map();
+  const memberRoles = /** @type {Map<string, {[role: string]: import("../young-roles.mjs").Printed}>} */ (new Map());
   const memberXp = new Map();
   let lore = "";
   // The template's picture is the family's own, read by its overview member,
@@ -852,7 +818,7 @@ export async function importFamily(bookId, famId, folderId) {
         if (entry.fields?.art) pictureUnread = true;
         if (reason === "needs-pdf") {
           owed = true;
-          oweEntry(bookId);
+          oweEntry(bookId, member.id);
         }
       }
       continue;
@@ -868,10 +834,10 @@ export async function importFamily(bookId, famId, folderId) {
     if (!node) {
       if (reason === "needs-pdf") {
         owed = true;
-        oweEntry(bindBook);
+        oweEntry(bindBook, bindId);
       } else {
         faulted = true;
-        notifyFault("warn", `${MODULE_ID} | ${entry.name}: page did not match the cookbook — variant skipped.`);
+        notifyFault("warn", notice("variantMismatch", { name: entry.name }));
       }
       continue;
     }
@@ -880,7 +846,8 @@ export async function importFamily(bookId, famId, folderId) {
     const legacy = entry.kind === "kind.monsterLegacy";
     await warmCasterReads();
     const { system, items, flags, prototypeToken } = legacy ? bindLegacyMonster(node) : bindMonster(node);
-    memberText.set(slugLabel(member.variant), (node.fields.description ?? []).map((p) => p.text).join(" "));
+      memberText.set(slugLabel(member.variant), (node.fields.description ?? []).map((p) => p.text).join(" "));
+    memberRoles.set(slugLabel(member.variant), leadersOf(node));
     if (!legacy) memberXp.set(slugLabel(member.variant), await wholeXpCell(bindId, entry));
     let extras;
     let recipe;
@@ -903,43 +870,16 @@ export async function importFamily(bookId, famId, folderId) {
     } catch (err) {
       // One unreadable member costs one variant, never the family; a throw is a fault, its stack kept on the console.
       faulted = true;
-      notifyFault("warn", `${MODULE_ID} | ${famId}: member ${member.id} failed — variant skipped: ${err?.message ?? err}`);
+      notifyFault("warn", notice("memberFailed", { id: famId, member: member.id, error: err?.message ?? err }));
+      noteLost(member.id);
       console.error(`${MODULE_ID} | ${famId}: member ${member.id} failed`, err);
     }
   }
   if (!options.length) {
     // A family whose every member was owed for want of the PDF is the book's gap, already owed, and not a fault.
-    if (faulted || !owed) notifyFault("warn", `${MODULE_ID} | ${fam.name}: no family member could be read — skipped.`);
+    if (faulted || !owed) notifyFault("warn", notice("familyUnread", { name: fam.name }));
     return null;
   }
-
-  const axes = [{ key: "variant", label: "Variant", roll: "", derive: { from: "", max: null }, options }];
-  const cells = [];
-  const out = { nameFormat: fam.nameFormat ?? "{variant}" };
-  // General prose-leader pass first, then any one-off; a failure costs only its enrichment.
-  try {
-    const ladder = importedThrowLadder();
-    proseLeaderRoles({ options, memberText, memberXp, axes, cells, out, ladder: ladder.rows, ladderCite: ladder.cite });
-    // The leader procedure, where the Judge's copy is imported: a second source
-    // beside the printed leaders, and the only one where none is printed.
-    derivedLeaderRoles({
-      options, axes, cells, out, memberXp,
-      proc: importedLeaderProcedure(), deriveLeader,
-      ladder: ladder.rows, ladderCite: ladder.cite,
-    });
-  } catch (err) {
-    notifyFault("warn", `${MODULE_ID} | ${famId}: prose-role pass failed — importing without roles: ${err?.message ?? err}`);
-    console.error(`${MODULE_ID} | ${famId}: prose-role pass failed`, err);
-  }
-  // Kits run after the roles so a leader's kit cells know which ranks the variant has.
-  try {
-    await mintKitBundles(kitPresets({ options, axes, cells, kits: importedKits(), scope: famId, replacedBy: deferTarget }), { rewrite: isRewriting(famId) });
-  } catch (err) {
-    notifyFault("warn", `${MODULE_ID} | ${famId}: kit pass failed — importing without kits: ${err?.message ?? err}`);
-    console.error(`${MODULE_ID} | ${famId}: kit pass failed`, err);
-  }
-  // The organisation axes follow the kit: the troop is chosen before it and the trait and gear after.
-  mintOrganisation({ options, axes, cells, out });
 
   // Cross-book merge: a family already imported gains this book's new variants
   // instead of a twin, matched by a shared member id or a shared family suffix.
@@ -961,6 +901,42 @@ export async function importFamily(bookId, famId, folderId) {
       (ax) => ax.key === "variant" && (ax.options ?? []).some((o) => incomingIds.has(optionIdOf(o)))
     );
   });
+  if (existing && isRewriting(famId)) {
+    for (const option of options) {
+      if (unpictured.has(option.key) && !option.art) option.art = heldOptionArt(existing, "variant", option);
+    }
+    keepHeldOptions(options, sysObject(existing), [memberText, memberRoles, memberXp]);
+  }
+
+  const axes = [{ key: "variant", label: "Variant", roll: "", derive: { from: "", max: null }, options }];
+  const cells = [];
+  const out = { nameFormat: fam.nameFormat ?? "{variant}" };
+  // General prose-leader pass first, then any one-off; a failure costs only its enrichment.
+  try {
+    const ladder = importedThrowLadder();
+    statedLeaderRoles({ options, memberRoles, memberXp, axes, cells, out, ladder: ladder.rows, ladderCite: ladder.cite });
+    statedYoungRoles({ options, memberRoles, axes, cells, out });
+    // The leader procedure, where the Judge's copy is imported: a second source
+    // beside the printed leaders, and the only one where none is printed.
+    derivedLeaderRoles({
+      options, axes, cells, out, memberXp,
+      proc: importedLeaderProcedure(), deriveLeader,
+      ladder: ladder.rows, ladderCite: ladder.cite,
+    });
+  } catch (err) {
+    notifyFault("warn", notice("rolesFailed", { id: famId, error: err?.message ?? err }));
+    console.error(`${MODULE_ID} | ${famId}: prose-role pass failed`, err);
+  }
+  // Kits run after the roles so a leader's kit cells know which ranks the variant has.
+  try {
+    await mintKitBundles(kitPresets({ options, axes, cells, kits: importedKits(), scope: famId, replacedBy: deferTarget }), { rewrite: isRewriting(famId) });
+  } catch (err) {
+    notifyFault("warn", notice("kitsFailed", { id: famId, error: err?.message ?? err }));
+    console.error(`${MODULE_ID} | ${famId}: kit pass failed`, err);
+  }
+  // The organisation axes follow the kit: the troop is chosen before it and the trait and gear after.
+  mintOrganisation({ options, axes, cells, out });
+
   if (existing && !isRewriting(famId)) {
     const exAxes = sysObject(existing).axes;
     const vAxis = exAxes.find((a) => a.key === "variant");
@@ -991,7 +967,7 @@ export async function importFamily(bookId, famId, folderId) {
       unionOrganisationAxes(exAxes, axes, { keys: [SOURCE_AXIS, ...ORGANISATION_AXES].filter((k) => axes.some((a) => a.key === k)), widen: true });
       // The core printing owns the name: an adventure-created template a core family merges into takes its name and id.
       const CORE_BOOKS = new Set(["mm", "rr", "jj"]);
-      const exFam = existing.getFlag(MODULE_ID, "cookbook")?.id ?? "";
+      const exFam = String(existing.getFlag(MODULE_ID, "cookbook")?.id ?? "");
       const rename =
         CORE_BOOKS.has(bookId) && !CORE_BOOKS.has(exFam.split(".")[0] ?? "")
           ? { name: fam.name, [`flags.${MODULE_ID}.cookbook`]: sourceStamp({ id: famId, cite: fam.cite }, { require: ["id", "cite"] }) }
@@ -999,18 +975,21 @@ export async function importFamily(bookId, famId, folderId) {
       if (added.length || Object.keys(rename).length) {
         vAxis.options.push(...added);
         const exCells = sysObject(existing).cells ?? [];
-        await existing.update({
+        /** @type {foundry.abstract.Document} */
+        const template = existing;
+        await writeAsImport(template, () => template.update({
           "system.axes": exAxes,
           "system.cells": [...exCells, ...addedCells],
+          ...(saysNoRole(existing, exAxes) ? { "system.output.nameFormat": "{variant} {role}" } : {}),
           ...rename,
-        });
+        }));
       }
       if (added.length) {
         ui.notifications.info(
-          `${MODULE_ID} | ${fam.name}: ${added.length} variant(s) from ${BOOKS[bookId]?.label ?? bookId} added to the existing template.`
+          notice("variantsAdded", { name: fam.name, n: added.length, book: BOOKS[bookId]?.label ?? bookId })
         );
       } else {
-        ui.notifications.info(`${MODULE_ID} | ${fam.name}: the existing template already covers this book's variants.`);
+        ui.notifications.info(notice("variantsCovered", { name: fam.name }));
       }
       return existing;
     }
@@ -1018,10 +997,8 @@ export async function importFamily(bookId, famId, folderId) {
   // A repair in place writes this build over the held template whole (`createDoc`
   // under `withRewrite`); variants another book merged into it are carried over.
   if (existing && isRewriting(famId)) {
-    for (const option of options) {
-      if (unpictured.has(option.key) && !option.art) option.art = heldOptionArt(existing, "variant", option);
-    }
     carryMergedVariants(existing, axes, cells, loreIds);
+    inHeldOrder({ axes, cells }, sysObject(existing));
     keepHeldRoleDefault(axes, sysObject(existing).axes);
     if (axes.some((a) => a.key === "role")) out.nameFormat = "{variant} {role}";
   }
@@ -1040,7 +1017,7 @@ export async function importFamily(bookId, famId, folderId) {
     flags: { [MODULE_ID]: { cookbook: sourceStamp({ id: famId, cite: fam.cite }, { run: false, require: ["id", "cite"] }), ...(familyPlate ? { plate: familyPlate } : {}) } },
   });
   if (!actor) {
-    notifyFault("warn", `${MODULE_ID} | ${fam.name}: the system rejected the family template — skipped (see console).`);
+    notifyFault("warn", notice("familyRejected", { name: fam.name }));
     return null;
   }
   // A repair in place keeps a held picture, so the template's is written here:
@@ -1058,25 +1035,46 @@ export async function importFamily(bookId, famId, folderId) {
 }
 
 /**
- * A generation sub-roll enumerated by an ability's own prose, parsed from this
- * seat's extracted text. A play-time roll is not matched: the phrase must
- * close with a colon right after the die, "twice" or a short "for" qualifier.
- * Returns `{die, twice?, outcomes: [{min, max,
- * text}]}` or null; an enumeration stops at the first non-numbered segment.
- * Nested rolls inside an outcome stay text for the Judge.
+ * The generation roll a menu row's own prose lists, from the places its `roll`
+ * states: the die, `twice` where it is rolled so, and each outcome's band and
+ * words (its pieces joined). Null where a place does not read.
+ * @param {unknown} stated
+ * @param {string} [text]
+ * @returns {{die: string, twice?: true, outcomes: {min: number, max: number, text: string}[]}|null}
  */
-function subRollFromProse(text) {
-  const m = /\broll (\d*d\d+(?:[+-]\d+)?)( twice)?(?: for [^:]{0,50})?:\s*/i.exec(text ?? "");
-  if (!m) return null;
-  const rest = text.slice(m.index + m[0].length);
-  const outcomes = [];
-  for (const seg of rest.split(";")) {
-    const o = /^\s*(\d+)(?:\s*[-–]\s*(\d+))?[,.]?\s+(.+?)\s*$/.exec(seg);
-    if (!o) break;
-    outcomes.push({ min: parseInt(o[1], 10), max: parseInt(o[2] ?? o[1], 10), text: o[3].replace(/\s+/g, " ") });
-  }
-  if (outcomes.length < 2) return null; // a real enumeration, not a stray match
-  return { die: m[1].toLowerCase(), ...(m[2] ? { twice: true } : {}), outcomes };
+function rollStated(stated, text = "") {
+  const read = stated ? /** @type {{die: string, times?: number, outcomes: {min: number, max: number, text: string[]}[]}|undefined} */ (valueOf(/** @type {import("../placed-values.mjs").Tree} */ (stated), text, String)) : null;
+  if (!read) return null;
+  return {
+    die: read.die,
+    ...(read.times ? { twice: true } : {}),
+    outcomes: read.outcomes.map((outcome) => ({ ...outcome, text: outcome.text.join(" ") })),
+  };
+}
+
+/** @typedef {import("../placed-values.mjs").Place} Place */
+
+/**
+ * The menu rows a template states by place, each read from its own section: a place that does not read leaves its figure blank.
+ * A cost is a fraction, or a run of the marks whose worth `marks` finds on the page.
+ * @param {{menu?: {rows?: {section: string, roll?: unknown, min?: Place, max?: Place, label?: Place, cost?: Place}[], marks?: {section: string, worth: [Place, Place][]}}, sectionText: Map<string, string>, cite: string, book: string}} stated
+ */
+function menuRowsStated({ menu, sectionText, cite, book }) {
+  const legend = sectionText.get(menu?.marks?.section ?? "") ?? "";
+  const worth = new Map((menu?.marks?.worth ?? []).map(([mark, value]) => [placedValue(mark, legend), Number(placedValue(value, legend))]));
+  return (menu?.rows ?? []).map((row) => {
+    const text = sectionText.get(row.section) ?? "";
+    const read = (/** @type {Place|undefined} */ place) => /** @type {string|number|null} */ ((place && placedValue(place, text)) ?? null);
+    const label = String(read(row.label) ?? "");
+    const printed = read(row.cost);
+    const cost = typeof printed === "string" ? Array.from(printed).reduce((sum, mark) => sum + (worth.get(mark) ?? Number.NaN), 0) : printed;
+    const sub = rollStated(row.roll, text);
+    return {
+      min: read(row.min), max: read(row.max), label, cost: Number.isFinite(cost) ? cost : null,
+      html: `<p><strong>${escapeText(label)}.</strong> ${linkedText(text, book)}</p><p class="acks-extras-importer-cite">${escapeText(cite)}</p>`,
+      ...(sub ? { sub } : {}),
+    };
+  });
 }
 
 /** The template entries' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
@@ -1092,7 +1090,7 @@ const TEMPLATE_SPEC = Object.freeze({
  * entry's records come through the press and the template transform
  * (`pressedNode`) and its pictures through `pressEntryPicture`; what is parsed
  * here, once, at import is the grid rows through the scalar binder and the form
- * routines through `attackModel`, and the template actor stores only
+ * routines through `readFormAttacks`, and the template actor stores only
  * engine-ready patches.
  */
 export async function importTemplate(bookId, id, folderId) {
@@ -1100,8 +1098,8 @@ export async function importTemplate(bookId, id, folderId) {
   const found = cookbookEntry(id);
   const { node, reason } = await pressedNode(id, TEMPLATE_SPEC);
   if (!node) {
-    if (reason === "needs-pdf") return void oweEntry(bookId);
-    notifyFault("warn", `${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
+    if (reason === "needs-pdf") return void oweEntry(bookId, id);
+    notifyFault("warn", notice("pageMismatch", { name: found.entry.name }));
     return null;
   }
   const spec = found.entry.template ?? {};
@@ -1118,19 +1116,30 @@ export async function importTemplate(bookId, id, folderId) {
   }
 
   // What the family casts as is said once in the prose and holds for every row with a slot column.
-  const spellSource = castSourceOf(paras.map((p) => p.text).join(" "));
+  /** @type {string} */
+  const prose = paras.map((p) => p.text).join(" ");
+  const spellSource = castSourceOf(prose);
+  const casterShare = casterShareOf(spec.casterShare, prose);
+  const baseSystem = templateBaseScalars(node).system;
+  const baseExtras = templateBaseExtras(node);
+  dropVaries(baseSystem, baseExtras);
   // A row with no printed throw takes its rating's row of the Judge's ladder.
   const ladder = importedThrowLadder();
 
   const axes = [];
-  for (const ax of spec.axes ?? []) {
+  const rowCells = new Map();
+  const statedAxes = /** @type {{key: string, label?: string, grids?: string[], art?: object}[]} */ (spec.axes ?? []);
+  for (const ax of statedAxes) {
     const [firstGrid, ...restGrids] = ax.grids ?? [];
     const rows = gridRows(firstGrid);
     const restByKey = restGrids.map((g) => new Map(gridRows(g).map((r) => [r.key, r.cells])));
+    const held = new Map();
+    rowCells.set(ax.key, held);
     const options = rows.map((row) => {
       const cells = { ...row.cells };
       for (const m of restByKey) Object.assign(cells, m.get(row.key) ?? {});
-      return templateOption(ax, row, cells, { id, cite, sectionText, spellSource, ladder });
+      held.set(row.key, cells);
+      return templateOption(ax, row, cells, { id, cite, sectionText, spellSource, ladder, base: baseExtras, casterShare });
     });
     if (!options.length) console.debug(`${MODULE_ID} | ${id}: axis "${ax.key}" materialized no options.`);
     // Authored per-option art, associated by XObject name; uploaded once, timeout-bounded. A
@@ -1161,7 +1170,7 @@ export async function importTemplate(bookId, id, folderId) {
   const cells = [];
   for (const c of spec.cells ?? []) {
     const [aKey, bKey] = c.by ?? [];
-    const bSpec = (spec.axes ?? []).find((x) => x.key === bKey);
+    const bSpec = statedAxes.find((x) => x.key === bKey);
     const formInfo = new Map();
     for (const g of bSpec?.grids ?? []) {
       for (const r of gridRows(g)) {
@@ -1175,7 +1184,11 @@ export async function importTemplate(bookId, id, folderId) {
     for (const row of gridRows(c.grid)) {
       for (const [formKey, dmg] of Object.entries(row.cells)) {
         const info = formInfo.get(formKey) ?? {};
-        const weapons = weaponsFromRoutine(info.routine, dmg, info.types);
+        /** @type {{[form: string]: import("../transforms/attack-records.mjs").FormMode[]}} */
+        const stated = c.attacks ?? {};
+        /** @type {{key?: string}[]} */
+        const types = info.types ?? [];
+        const weapons = attackItems(readFormAttacks(stated[formKey], String(info.routine ?? ""), String(dmg), types));
         cells.push({
           by: [aKey, bKey],
           key: `${row.key}|${formKey}`,
@@ -1189,24 +1202,15 @@ export async function importTemplate(bookId, id, folderId) {
     }
   }
 
+  for (const by of [...axes]) addSpeech({ axes, cells }, by, rowCells.get(by.key), (key) => game.i18n.localize(`${LANG_PREFIX}.speech.${key}`));
+  addWings({ axes, cells, prose, formCells: rowCells.get(FORM_AXIS) ?? new Map(), wings: spec.wings, combatOf: combatOfRun }, (key) => game.i18n.localize(`${LANG_PREFIX}.wings.${key}`));
+
   const menu = {
     die: spec.menu?.die ?? "",
     budgetAxis: spec.menu?.budgetAxis ?? "",
-    rows: (spec.menu?.rows ?? []).map((r) => {
-      const sub = r.section ? subRollFromProse(sectionText.get(r.section)) : null;
-      return {
-        min: r.min ?? null,
-        max: r.max ?? null,
-        label: r.label ?? "",
-        cost: r.cost ?? null,
-        html:
-          r.section && sectionText.has(r.section)
-            ? `<p><strong>${r.label}.</strong> ${escapeText(sectionText.get(r.section))}</p><p class="acks-extras-importer-cite">${escapeText(cite)}</p>`
-            : `<p><strong>${r.label}</strong> (${escapeText(cite)})</p>`,
-        ...(sub ? { sub } : {}),
-      };
-    }),
+    rows: menuRowsStated({ menu: spec.menu, sectionText, cite, book: String(bookId) }),
   };
+  addGives({ axes, rows: /** @type {object[]} */ (menu.rows), cells: rowCells, located: /** @type {object} */ (node.fields) }, statedAxes);
 
   const actor = await createDoc(Actor, {
     name: found.entry.name,
@@ -1218,8 +1222,8 @@ export async function importTemplate(bookId, id, folderId) {
       // scalar binder and extras mapping as any monster; "varies" rows fail their
       // patterns and contribute nothing.
       base: {
-        merge: templateBaseScalars(node).system,
-        flags: { [MODULE_ID]: { extras: templateBaseExtras(node) } },
+        merge: baseSystem,
+        flags: { [MODULE_ID]: { extras: baseExtras } },
       },
       axes,
       cells,
@@ -1229,7 +1233,7 @@ export async function importTemplate(bookId, id, folderId) {
     flags: { [MODULE_ID]: { cookbook: sourceStamp({ id, cite }, { run: false, require: ["id", "cite"] }) } },
   });
   if (!actor) {
-    notifyFault("warn", `${MODULE_ID} | ${found.entry.name}: the system rejected the template — skipped (see console).`);
+    notifyFault("warn", notice("templateRejected", { name: found.entry.name }));
     return null;
   }
   if (node.fields.art && ctx.uploadPageArt && artWanted(actor, id) && !(await pictureOwed(bookId, node, id))) {
@@ -1238,6 +1242,51 @@ export async function importTemplate(bookId, id, folderId) {
   }
   await stampPlay(actor);
   return actor;
+}
+
+/** @typedef {{node: object|null, reason: string|null, refusal: string|null, bound?: object, extras?: object, recipe?: object[], source: string}} MonsterBuild `source` the entry whose page was read: the first form's for a second form */
+
+/** @type {(id: string, opts: object) => Promise<MonsterBuild>} */
+async function readMonster(id, opts) {
+  const { kind, cite } = entryOf(cookbookEntry(id));
+  const { node, reason, refusal } = await pressedNode(id, MONSTER_SPEC, { opts });
+  if (!node) return { node, reason, refusal, source: id };
+  await warmCasterReads();
+  // A legacy block binds as importing it binds (`bindLegacyMonster`).
+  const bound = kind === "kind.monsterLegacy" ? bindLegacyMonster(node) : bindMonster(node);
+  return { node, reason, refusal, bound, ...monsterProseChannels(node, id, cite), source: id };
+}
+
+/**
+ * What a creature's entry reads and binds to: the page's node, the actor data,
+ * the sheet's extras and the encounter recipe; `node` is null, with the
+ * `reason`, where the page was not read. A second form is made from its first
+ * form's build (`second-forms.mjs`).
+ * @param {unknown} id the entry's cookbook id
+ * @param {{opts?: object, held?: Map<string, Promise<MonsterBuild>>}} [options] `held` keeps each page's build, so the two forms of one import share it
+ * @returns {Promise<MonsterBuild>}
+ */
+export async function monsterBuild(id, { opts = {}, held = new Map() } = {}) {
+  const source = firstFormOf(id) ?? String(id);
+  const reading = held.get(source) ?? readMonster(source, opts);
+  held.set(source, reading);
+  const first = await reading;
+  return first.node && source !== id ? { ...first, ...secondForm(first, entryOf(cookbookEntry(source))) } : first;
+}
+
+/**
+ * The page's own picture for a creature, uploaded; null where its entry has
+ * none, this seat cannot read it or it is owed.
+ * @param {MonsterBuild} build
+ * @param {string} bookId
+ * @returns {Promise<string|null>}
+ */
+export async function buildPicture({ node, source }, bookId) {
+  const entry = entryOf(cookbookEntry(source));
+  if (!(entry.fields?.art || node.fields.art) || !ctx.uploadPageArt || (await pictureOwed(bookId, node, source))) return null;
+  /** @type {string|null} */
+  const picture = await entryPicture(source, entry, node, bookId);
+  return picture;
 }
 
 /**
@@ -1256,32 +1305,33 @@ export async function importTemplate(bookId, id, folderId) {
  * the decision takes it and lists it in the tally's `edits` (`repairWrite`).
  */
 export async function refillMonster(actor, { whole = false, force = false, repair = null } = {}) {
-  const id = actor?.getFlag(MODULE_ID, "cookbook")?.id;
+  const stamp = /** @type {{id?: string, read?: object}|undefined} */ (actor?.getFlag(MODULE_ID, "cookbook"));
+  const id = stamp?.id;
   if (!id) return null;
   const found = cookbookEntry(id);
   if (!found) return null;
   if (!listed(MONSTER_SPEC, id)) return null;
   const bookId = bookOf(found);
-  const { node, reason } = await pressedNode(id, MONSTER_SPEC);
+  const build = await monsterBuild(id);
+  const { node, reason, bound, extras, recipe, source } = build;
   if (!node) {
-    if (reason === "needs-pdf") oweEntry(bookId);
+    if (reason === "needs-pdf") oweEntry(bookId, id);
     return { ok: false, reason: reason === "book-closed" || reason === "needs-pdf" ? reason : "no-match", book: bookId, name: found.entry.name };
   }
   // An entry with no `stats.*` fields retracts nothing (see the DECISIONS entry above).
   if (!node.fields.stats || !Object.keys(node.fields.stats).length) {
     return { ok: false, reason: "no-stats", book: bookId, name: found.entry.name };
   }
-  await warmCasterReads();
-  // A legacy block binds as importing it binds (`bindLegacyMonster`).
-  const { system, items, flags, prototypeToken } = found.entry.kind === "kind.monsterLegacy" ? bindLegacyMonster(node) : bindMonster(node);
+  const { system, items, flags, prototypeToken } = bound;
   if (whole) {
     // The recipe merges by origin (`REPAIR.monster`): a part the page no longer yields goes, a part a hand changed stays.
-    const { extras, recipe } = monsterProseChannels(node, id, found.entry.cite);
     const typed = primaryTypeOf(node);
     // One tally for the creature and its leader template.
     const tally = repair && "decision" in repair ? repair : { force };
+    const marks = /** @type {{moraleNA?: boolean}|undefined} */ (flags?.[MODULE_ID]);
     // The picture is the cached art file where one is on disk; with none found the actor's own stands.
-    const art = await ctx.cachedArt?.(id).catch(() => null);
+    const art = await ctx.cachedArt?.(source).catch(() => null);
+    const carried = keepDrawn(items, actor.items, node.fields.description);
     const plan = await repairWrite(
       actor,
       {
@@ -1290,13 +1340,13 @@ export async function refillMonster(actor, { whole = false, force = false, repai
         ...(art ? { img: art } : {}),
         system,
         ...(prototypeToken ? { prototypeToken } : {}),
-        items,
+        items: carried,
         flags: {
           [MODULE_ID]: {
-            // The recipe as read is stored whole, an empty copy where the page yields none, so a copy an earlier read left does not stand.
-            cookbook: stampForEntry(found, { id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe, { replace: true }) }),
-            // Written either way, so a stale "no morale" does not outlive a corrected read.
-            moraleNA: !!flags?.[MODULE_ID]?.moraleNA,
+            // The recipe as read is stored whole; where the page yields none, an empty copy goes over one an earlier read left.
+            cookbook: stampForEntry(found, { id, cite: found.entry.cite, ...(typed ? { type: typed } : {}), ...recipeReadStamp(recipe, { replace: Boolean(stamp.read) }) }),
+            // Written over a held one either way, so a stale "no morale" does not outlive a corrected read.
+            ...(actor.getFlag(MODULE_ID, "moraleNA") === undefined ? marks : { moraleNA: !!marks?.moraleNA }),
             extras,
           },
         },
@@ -1310,16 +1360,15 @@ export async function refillMonster(actor, { whole = false, force = false, repai
     // A creature imported before its picture could be read still holds default artwork, and takes it
     // here where this seat can read the page; a picture that stands is never written over.
     const written = plan.recreated ?? actor;
-    const artInstr = found.entry.fields?.art ?? null;
-    if ((artInstr || node.fields.art) && ctx.uploadPageArt && hasDefaultArtwork(written) && !(await pictureOwed(bookId, node, id))) {
-      const img = await entryPicture(id, found.entry, node, bookId);
-      if (img) await written.update({ img, "prototypeToken.texture.src": img });
-    }
+    const img = hasDefaultArtwork(written) ? await buildPicture(build, bookId) : null;
+    if (img) await written.update({ img, "prototypeToken.texture.src": img });
     // Leaders are rebuilt from the same read, and minted where the world holds the creature without them.
-    await mintLeaderTemplate({
-      id, found, node, bound: { system, items, flags, prototypeToken }, extras, recipe,
-      folder: actor.folder?.id ?? null, img: actor.img ?? "", repair: tally,
-    });
+    if (source === id) {
+      await mintLeaderTemplate({
+        id, found, node, bound: { ...bound, items: carried }, extras, recipe,
+        folder: actor.folder?.id ?? null, img: actor.img ?? "", repair: tally,
+      });
+    }
     await stampPlay(plan.recreated ?? actor);
     return { ok: true, book: bookId, name: found.entry.name, keptProse: plan.keptProse };
   }
@@ -1382,10 +1431,7 @@ export function bindNpc(node) {
   const sl = node.fields.statline ?? {};
   const system = {};
   if (Number.isInteger(sl.ac)) system.ac = { value: sl.ac };
-  if (Number.isInteger(sl.hp)) {
-    const hdCount = parseInt(String(sl.hd ?? sl.class?.level ?? 1), 10) || 1;
-    system.hp = { value: sl.hp, max: sl.hp, hd: `${hdCount}d8` };
-  }
+  if (Number.isInteger(sl.hp)) system.hp = { value: sl.hp, max: sl.hp, hd: diceOfLine(sl) };
   // The targets of the printed save, else of the printed class at its level, else of the Hit Dice on the fighter line, else of a normal human (the fighter at level 0).
   const printedSave = sl.save?.class
     ? { abbr: sl.save.class, level: sl.save.level }
@@ -1416,7 +1462,9 @@ export function bindNpc(node) {
     const hd = statScalars({ hitDice: sl.hd }).system.hp?.hd;
     if (hd) system.hp = { hd };
   }
+  // A line that prints no throw takes the row its Hit Dice stand on in the imported ladder.
   if (sl.atk?.throw != null) system.attack = { throw: sl.atk.throw };
+  else if (!gone("hd")) Object.assign(system, ladderAttack(ratingOfLine(sl)));
   if (sl.atk) system.attacks = [sl.atk.count, sl.atk.text ? `(${sl.atk.text})` : "", sl.dmg ? `— ${sl.dmg}` : ""].filter(Boolean).join(" ");
   // A "by weapon ±N" damage is the creature's modifier, as `bindMonster` takes it.
   const lift = splitWeaponModifier(sl.dmg);
@@ -1444,5 +1492,9 @@ export function bindNpc(node) {
   // Targets the import holds nothing for (an abbreviation no class owns, a class not imported) are left unwritten and listed unread.
   const statline = system.saves || gone("save") ? sl : { ...sl, unread: [...unread, "save"] };
   // The items are the import's own, stamped so a repair replaces them and keeps any a Judge added.
-  return { system, items: items.map(asMinted), statline };
+  const extras = {
+    ...(gone("hd") ? {} : statExtras({ hitDice: ratingOfLine(sl) })),
+    ...(savedAs.saveAs && !gone("save") ? { saveAs: savedAs.saveAs } : {}),
+  };
+  return { system, items: items.map(asMinted), statline, extras };
 }

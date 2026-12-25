@@ -25,18 +25,18 @@
       <label class="acks-extras-party-sheet__head-pill acks-extras-party-sheet__head-toggle{{#if travel.settlement.wanted}} is-on{{/if}}"
              data-tooltip="{{localize 'ACKS-FORMATION.settlement.wantedHint'}}">
         <input type="checkbox" name="travel.settlement.wanted" {{#if travel.settlement.wanted}}checked{{/if}}>
-        <i class="fa-solid fa-crosshairs" inert></i> {{localize "ACKS-FORMATION.settlement.wantedLabel"}}
+        <i class="fa-solid fa-bullseye-arrow acks-extras-gi--archery-target" inert></i> {{localize "ACKS-FORMATION.settlement.wantedLabel"}}
       </label>
       {{/if}}
       {{/if}}
       {{!-- A Judge's Turn and Round spend the clock; a member-owner's ask the Judge, drawn with the speech bubble. --}}
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="advanceTurn"
               data-tooltip="{{#if isGM}}{{localize 'ACKS-FORMATION.app.advanceTurnHint'}}{{else}}{{localize 'ACKS-LOCATION.sceneSearch.screen.button.askSpendTip'}}{{/if}}">
-        {{#if isGM}}<i class="fa-solid fa-hourglass-half" inert></i>{{else}}<svg class="acks-extras-party-sheet__head-ask" viewBox="0 0 12 12" aria-hidden="true" inert><path d="M1 2h10v6H5L2 10V8H1z"/></svg>{{/if}} {{localize "ACKS-FORMATION.app.advanceTurn"}}
+        {{#if isGM}}<i class="fa-solid fa-hourglass-half acks-extras-gi--hourglass" inert></i>{{else}}<i class="fa-solid fa-comment" inert></i>{{/if}} {{localize "ACKS-FORMATION.app.advanceTurn"}}
       </button>
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="advanceRound"
               data-tooltip="{{#if isGM}}{{localize 'ACKS-FORMATION.app.advanceRoundHint'}}{{else}}{{localize 'ACKS-LOCATION.sceneSearch.screen.button.askRoundTip'}}{{/if}}">
-        {{#if isGM}}<i class="fa-solid fa-hourglass-start" inert></i>{{else}}<svg class="acks-extras-party-sheet__head-ask" viewBox="0 0 12 12" aria-hidden="true" inert><path d="M1 2h10v6H5L2 10V8H1z"/></svg>{{/if}} {{localize "ACKS-FORMATION.app.advanceRound"}}
+        {{#if isGM}}<i class="fa-solid fa-hourglass-start" inert></i>{{else}}<i class="fa-solid fa-comment" inert></i>{{/if}} {{localize "ACKS-FORMATION.app.advanceRound"}}
       </button>
       {{#if @root.campNight.canMake}}
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="makeCamp"
@@ -66,6 +66,7 @@
   </header>
 
   {{> "modules/acks-extras/templates/formation/formation-strip.hbs"}}
+  {{> "modules/acks-extras/templates/formation/formation-base.hbs"}}
 
   {{#with travel.settlement as |city|}}
   {{#if city.shown}}
@@ -126,9 +127,9 @@
       {{#if city.stationary}}
         {{localize "ACKS-FORMATION.settlement.trackHoledUp"}}
       {{else if city.onMap}}{{#if city.timedByBlocks}}
-        {{localize "ACKS-FORMATION.settlement.trackBlocks" feet=city.blockFeet units=city.units turn=city.turnFeet}}
+        <span data-tooltip="ACKS-FORMATION.tip.track">{{localize "ACKS-FORMATION.settlement.trackBlocks" feet=city.blockFeet units=city.units turn=city.turnFeet}}</span>
       {{else}}
-        {{localize "ACKS-FORMATION.settlement.trackWalk" turn=city.turnFeet units=city.units}}
+        <span data-tooltip="ACKS-FORMATION.tip.trackWalk">{{localize "ACKS-FORMATION.settlement.trackWalk" turn=city.turnFeet units=city.units}}</span>
       {{/if}}
       {{else}}
         {{localize "ACKS-FORMATION.settlement.trackNoMap"}}
@@ -147,9 +148,9 @@
     <p class="acks-extras-formation-settlement-nav">
       {{#if city.throws}}
         {{#unless city.navUnpriced}}
-          {{localize "ACKS-FORMATION.settlement.navThrow" target=city.navTarget modifier=city.navModifier}}
+          <span data-tooltip-text="{{city.navTip}}">{{localize "ACKS-FORMATION.settlement.navThrow" target=city.navTarget modifier=city.navModifier}}</span>
           {{#if city.stray}}
-            <span class="hint">{{localize "ACKS-FORMATION.settlement.strayHint" dice=city.stray}}</span>
+            <span class="hint" data-tooltip-text="{{city.strayTip}}">{{localize "ACKS-FORMATION.settlement.strayHint" dice=city.stray}}</span>
           {{/if}}
         {{/unless}}
       {{else}}
@@ -172,7 +173,7 @@
     <p class="hint acks-extras-formation-settlement-place">
       {{localize "ACKS-FORMATION.settlement.poi.here" name=city.placeHere.name}}
       {{#if city.placeHere.canOpen}}
-      <button type="button" data-action="openPlace" data-uuid="{{city.placeHere.uuid}}"
+      <button type="button" class="acks-extras-ctl" data-action="openPlace" data-uuid="{{city.placeHere.uuid}}"
               data-tooltip="{{localize 'ACKS-FORMATION.settlement.poi.openHint'}}"
               aria-label="{{localize 'ACKS-FORMATION.settlement.poi.openHint'}}"><i class="fa-solid fa-house"></i></button>
       {{/if}}
@@ -182,7 +183,7 @@
     <p class="hint acks-extras-formation-settlement-place">
       {{localize "ACKS-FORMATION.settlement.poi.districtPlace" name=city.districtPlace.name}}
       {{#if city.districtPlace.canOpen}}
-      <button type="button" data-action="openPlace" data-uuid="{{city.districtPlace.uuid}}"
+      <button type="button" class="acks-extras-ctl" data-action="openPlace" data-uuid="{{city.districtPlace.uuid}}"
               data-tooltip="{{localize 'ACKS-FORMATION.settlement.poi.openHint'}}"
               aria-label="{{localize 'ACKS-FORMATION.settlement.poi.openHint'}}"><i class="fa-solid fa-city"></i></button>
       {{/if}}

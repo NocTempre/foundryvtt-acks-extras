@@ -116,6 +116,7 @@ hb.registerHelper("localize", (key) => String(key));
 hb.registerHelper("helperMissing", () => "");
 // The partials are other surfaces' bodies; the sections around them are what is read.
 for (const name of template.matchAll(/\{\{>\s*"([^"]+)"/g)) hb.registerPartial(name[1], "");
+hb.registerPartial("modules/acks-extras/templates/location/occupant-lines.hbs", fs.readFileSync(new URL("../templates/location/occupant-lines.hbs", import.meta.url), "utf8"));
 const sheet = hb.compile(template);
 
 const SECTION = /<section class="tab location-tab [^"]*" data-group="primary" data-tab="([^"]+)"/g;
@@ -186,7 +187,7 @@ const owner = (over = {}) =>
     canDeposit: true,
     groups,
     slander: slanderRows,
-    occupants: occupantRows,
+    occupants: occupantRows, hasLines: true,
     contentRows: placeRows,
     isStacked: true,
     stackCount: 3,
@@ -195,7 +196,7 @@ const owner = (over = {}) =>
     system: { market: { urbanFamilies: 1 } },
     ...over,
   });
-const judgeFull = (over = {}) => judge({ slander: slanderRows, occupants: occupantRows, contentRows: placeRows, isStacked: true, canSplit: true, canExportTable: true, system: { market: { urbanFamilies: 1 } }, ...over });
+const judgeFull = (over = {}) => judge({ slander: slanderRows, occupants: occupantRows, hasLines: true, contentRows: placeRows, isStacked: true, canSplit: true, canExportTable: true, system: { market: { urbanFamilies: 1 } }, ...over });
 const has = (html, action) => html.includes(`data-action="${action}"`);
 
 ok("an owner's render has the Settings body, and neither Things nor GM View", () => {
@@ -224,12 +225,11 @@ ok("an owner's Settings keeps Remove market, and its Add market where there is n
 });
 
 ok("Hold goods, the role select and the note edit follow the editor; the hidden toggle stays the Judge's", () => {
-  const roleSelect = /<select name="system\.role">/;
-  assert.ok(has(owner(), "holdGoods") && owner().includes('<select name="system.role">') && has(owner(), "editOccupantNote"), "an owner has all three");
+  assert.ok(has(owner(), "holdGoods") && owner().includes('<select name="system.role">') && has(owner(), "editOccupant"), "an owner has all three");
   assert.ok(!has(owner(), "toggleOccupantHidden"), "no hidden toggle for an owner");
-  assert.ok(has(judgeFull(), "toggleOccupantHidden") && has(judgeFull(), "editOccupantNote"), "a Judge has both");
-  const watcher = observer({ holdsGoods: false, occupants: occupantRows, roleTag: { icon: "fa-door", label: "Gate" } });
-  assert.ok(!has(watcher, "holdGoods") && !watcher.includes('<select name="system.role">') && !has(watcher, "editOccupantNote"), "an observer has none");
+  assert.ok(has(judgeFull(), "toggleOccupantHidden") && has(judgeFull(), "editOccupant"), "a Judge has both");
+  const watcher = observer({ holdsGoods: false, occupants: occupantRows, hasLines: true, roleTag: { icon: "fa-door", label: "Gate" } });
+  assert.ok(!has(watcher, "holdGoods") && !watcher.includes('<select name="system.role">') && !has(watcher, "editOccupant"), "an observer has none");
   assert.match(watcher, /Gate/, "the observer still reads the role as a tag");
 });
 
@@ -252,10 +252,10 @@ ok("Split and the demographics export are drawn on their own tests", () => {
 });
 
 ok("the candidate and special-hire removals are drawn for the editor and not the role", () => {
-  const rows = template.match(/\{\{#if @root\.(editable|isGM)\}\}\s*<a data-action="(removeCandidate|editSpecialNote)"/g) ?? [];
+  const rows = template.match(/\{\{#if @root\.(editable|isGM)\}\}\s*(?:<a[^\n]* data-action="editCandidate"[^\n]*\n\s*)?<a(?: class="[^"]*")? data-action="(removeCandidate|editSpecialNote)"/g) ?? [];
   assert.equal(rows.length, 4 + 1, "four candidate removals and the special-hire group");
   for (const row of rows) assert.match(row, /@root\.editable/);
-  assert.match(template, /\{\{#if isMine\}\}\s*<a data-action="togglePlayerDetails"/, "the details mask is drawn for the posting's employer, and for a Judge, whose isMine is always true");
+  assert.match(template, /\{\{#if isMine\}\}\s*<a(?: class="[^"]*")? data-action="togglePlayerDetails"/, "the details mask is drawn for the posting's employer, and for a Judge, whose isMine is always true");
 });
 
 /* ---- the seat fields and the handlers, cut out of the source ---- */
@@ -311,9 +311,11 @@ ok("Split, Export, Detach, the notes, Add market, Hold goods and the lock do not
   const base = { places, emptyMarket: () => ({}), LANG_PREFIX: "L", game: { user: { isGM: false }, i18n: { format: (k) => k } }, ui: { notifications: { info: () => {} } }, Actor: { canUserCreate: () => false }, RollTable: { canUserCreate: () => false, create: spy("RollTable.create") }, fromUuid: async () => ({}), storage, optTable: () => ({}), loc: (k) => k };
   const noOwner = { isEditable: false, actor: { ...actor, isOwner: false }, render: spy("render") };
   const target = { closest: () => ({ dataset: { placeUuid: "Actor.x", occupantUuid: "Actor.npc1", specialId: "s1", itemId: "r1" } }) };
-  for (const name of ["#onDetachPlace", "#onEditOccupantNote", "#onEditSpecialNote", "#onSplitStack", "#onAddMarket", "#onHouseRetrievable", "#onHoldGoods"]) {
+  for (const name of ["#onDetachPlace", "#onEditSpecialNote", "#onSplitStack", "#onAddMarket", "#onHouseRetrievable", "#onHoldGoods"]) {
     await rebuild(name, base).call(noOwner, null, target);
   }
+  const lines = fs.readFileSync("scripts/location/apps/occupant-lines.mjs", "utf8");
+  for (const name of ["onEdit", "onToggleLair", "onRoll"]) assert.match(lines, new RegExp(`async function ${name}\\([^)]*\\) \\{\\n  const line = this\\.isEditable \\? `, "u"), name);
   await rebuild("#onExportDemographics", base).call({ ...noOwner, isEditable: true });
   await rebuild("#onSplitStack", base).call({ ...noOwner, isEditable: true, actor: { ...actor, isOwner: true } }, null, target);
   assert.deepEqual(calls, [], "no write, no create");

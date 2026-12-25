@@ -14,17 +14,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { materializeEffects } from "../scripts/importer/executor.mjs";
 import { spellExtractionProblems } from "./importer/spell-extraction-rules.mjs";
+import { passed as n, test as t } from "./suite.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
 const register = read("register/rr/p196-p262-spells.json");
 const cookbook = read("cookbook/spells.json").entries;
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const TIMED = "def.spell.illumination";
 const PERPETUAL = "def.spell.illuminationPerpetual";

@@ -1,0 +1,60 @@
+# MODULE-OWNED. One form per kind of report; the kinds, their reminders and these
+# file names match the site's "Report a bug" page. Reports are triaged through the
+# acks-bug-triage pipeline.
+name: A book won't connect or import
+description: Connecting a PDF, importing from it, or what an import left wrong or missing
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An import depends on the exact PDF you have, so which printing it is matters most.
+
+        **Never paste book text, attach page scans or upload a book PDF.** Name the book and page instead, like "ACKS II Revised Rulebook p. 47".
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from Foundry
+      description: "In Foundry, open the **Settings** sidebar tab and press **Report a problem** under Help and Documentation. That copies the report, so paste it here. No such button, or the module does not load? Write the module's version and Foundry's, the other modules you use, and anything red from the browser console (F12, Console tab)."
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: book
+    attributes:
+      label: Which book
+      description: "One book per report, please."
+      placeholder: "ACKS II Revised Rulebook"
+    validations:
+      required: true
+  - type: input
+    id: printing
+    attributes:
+      label: Which PDF of it
+      description: "The version or date on its first pages or in its file name, and where you got it."
+      placeholder: "Version 1.2, from DriveThruRPG"
+    validations:
+      required: false
+  - type: dropdown
+    id: step
+    attributes:
+      label: Where it went wrong
+      options:
+        - "Connecting the book"
+        - "Import everything"
+        - "Importing one kind of thing"
+        - "Repairing or updating an import"
+        - "The import finished, but something is wrong or missing"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What you did, and what you saw
+      description: "Name one thing that came out wrong and the page it is on. If the import showed a summary, say what it said."
+      placeholder: |
+        1. I opened ...
+        2. I pressed ...
+        3. I saw ...
+    validations:
+      required: true

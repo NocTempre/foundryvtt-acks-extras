@@ -13,6 +13,7 @@
 import { EFFECT_PREFIX, EFFECT_DOMAINS, INFLUENCE_REACTION_KEY, MODULE_ID } from "./constants.mjs";
 import { NAME_PRESENCE } from "./config.mjs";
 import { makeEffectMeta, activeNumericChanges, csvFlagSet, sumModifiers, abilityModifiers } from "../lib/effect-scan.mjs";
+import { abilityRowPart, resolveStacking } from "../lib/typed-modifiers.mjs";
 import { locOr } from "../lib/util.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 
@@ -29,6 +30,7 @@ const TYPED_TARGETS = Object.freeze({
   [EFFECT_DOMAINS.RETAIN_BONUS]: "retainBonus",
   [EFFECT_DOMAINS.BASE_LOYALTY]: "baseLoyalty",
   [EFFECT_DOMAINS.HENCHMAN_MORALE]: "henchmanMorale",
+  [EFFECT_DOMAINS.MORALE_BASE]: "moraleBase",
   [EFFECT_DOMAINS.MARKET_CLASS]: "marketClass",
 });
 
@@ -69,6 +71,27 @@ function namesPower(item, domain) {
   const pattern = NAME_PRESENCE[domain];
   if (!pattern || (item.type !== ITEM_TYPE.ability && item.type !== ITEM_TYPE.item)) return false;
   return new RegExp(pattern, "i").test((item.name ?? "").trim());
+}
+
+/** @typedef {import("../lib/effect-scan.mjs").AbilityModifier} AbilityModifier */
+/** @typedef {{id: string, flags?: {"acks-extras"?: {extras?: {provides?: string[], effects?: {notStacksWith?: string[]}[]}}}}} HeldAbility */
+
+/**
+ * The applied rows that yield to a larger one, each with the words that say so.
+ * Two rows stand apart only where one names the other, as on the influence page.
+ * @param {{items: unknown}} actor
+ * @param {AbilityModifier[]} rows
+ * @returns {Map<AbilityModifier, string>}
+ */
+function yieldingRows({ items }, rows) {
+  if (rows.length < 2) return new Map();
+  const held = [.../** @type {Iterable<HeldAbility>} */ (items)];
+  const parts = rows.map((row) => {
+    const item = held.find(({ id }) => id === row.itemId) ?? { id: "" };
+    return abilityRowPart(item, item.flags?.["acks-extras"]?.extras?.effects?.[row.index] ?? {}, { row, value: row.value });
+  });
+  const { dropped } = /** @type {{dropped: {row: AbilityModifier, yieldsTo: string}[]}} */ (resolveStacking(parts));
+  return new Map(dropped.map(({ row, yieldsTo }) => [row, game.i18n.format("ACKS-MAGIC.cast.ability.yields", { other: yieldsTo })]));
 }
 
 /**
@@ -121,15 +144,19 @@ export function collectEffectModifiers(actor, domain) {
   // either is offered, never applied; on a roll, so is a draft entry's.
   const target = TYPED_TARGETS[domain];
   if (target) {
-    for (const mod of abilityModifiers(actor, target, { skipItemIds: domainItems })) {
-      const draft = mod.unaudited && ROLLED_DOMAINS.has(domain);
+    const mods = abilityModifiers(actor, target, { skipItemIds: /** @type {Set<string>} */ (domainItems) });
+    /** @type {(mod: AbilityModifier) => boolean} */
+    const isDraft = (mod) => mod.unaudited && ROLLED_DOMAINS.has(domain);
+    const yields = yieldingRows(actor, mods.filter((mod) => !mod.situational && !isDraft(mod)));
+    for (const mod of mods) {
+      const draft = isDraft(mod);
       const scopeNote = [...mod.tones.map((tone) => localize(`ACKS-INFLUENCE.tone.${tone}`)), ...mod.vsKinds].join(", ");
       found.push({
         id: `ab-${mod.itemId}-${mod.index}-${domain}`,
         label: mod.label,
         value: mod.value,
-        situational: mod.situational || draft,
-        condition: mod.condition ?? (scopeNote || (draft ? localize("ACKS-ABILITIES.warn.unaudited") : null)),
+        situational: mod.situational || draft || yields.has(mod),
+        condition: mod.condition ?? (scopeNote || (draft ? localize("ACKS-ABILITIES.warn.unaudited") : (yields.get(mod) ?? null))),
         source: "ability",
         itemId: mod.itemId ?? null,
       });

@@ -9,7 +9,7 @@
  */
 import { noteBlank } from "../blank-reads.mjs";
 import { cookbookEntry, bookOf } from "../importing/state.mjs";
-import { readStatedFigures, descriptionText } from "../text-spans.mjs";
+import { readStatedFigures, figureTexts } from "../text-spans.mjs";
 import { nodeOfPress } from "./records.mjs";
 
 /** The books whose equipment entries this transform stands for, by book id. */
@@ -39,7 +39,7 @@ export const serves = (id) => BOOKS[bookOf(cookbookEntry(id))] === true;
  */
 export function ownFigures(entry, node, id) {
   if (!serves(id) || !entry?.statedFigures) return {};
-  const own = readStatedFigures(entry.statedFigures, descriptionText(node?.fields?.description));
+  const own = readStatedFigures(entry.statedFigures, ...figureTexts(node?.fields));
   const stated = entry.statedFigures;
   const blank = [
     ["cost", stated.cost, own.cost], ["weight", stated.weight, own.weight6], ["damage", stated.damage, own.damage], ["vessel", stated.holds, own.vessel],

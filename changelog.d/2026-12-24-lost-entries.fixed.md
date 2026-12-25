@@ -1,0 +1,1 @@
+- An import counts and names the entries it could not write, in a warning and in the line the import window leaves when it finishes: Settings tab → Game Settings → ACKS II — Extras → Manage Imports, **Import** tab. The Shucked Oyster's journal pages are imported, and an import no longer fills the browser console with a carousing warning for every entry.

@@ -1,0 +1,1 @@
+- **The item sheet's header keeps its fields apart.** On a stack, the count took a third of the header and cut the item's name short. The count is a small box now, and fields that do not fit on one line move to a second instead of running under the window's menu and close buttons. Open any item from a character sheet's Inventory tab or the Items sidebar tab.

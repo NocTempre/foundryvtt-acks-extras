@@ -7,7 +7,7 @@
  * actor's items bring.
  */
 import { LANG, CONDITION_SAVES, RAIL_CONDITIONS } from "../constants.mjs";
-import { docOf, makeLoc, toNum as num } from "../../lib/util.mjs";
+import { countKey, docOf, makeLoc, toNum as num } from "../../lib/util.mjs";
 import { isManagedEffect } from "../../lib/managed-effects.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { bearerLights, LIGHT_SOURCES, lightTableFigures, lightControl, writesMagicLight } from "../../lib/light.mjs";
@@ -47,7 +47,7 @@ export function heroicFateOn() {
 const TONE_KINDS = Object.freeze({
   neg: { icon: "fa-solid fa-triangle-exclamation", key: "effects.kind.neg" },
   pos: { icon: "fa-solid fa-circle-arrow-up", key: "effects.kind.pos" },
-  tm: { icon: "fa-solid fa-hourglass-half", key: "effects.kind.tm" },
+  tm: { icon: "fa-solid fa-hourglass-half acks-extras-gi--hourglass", key: "effects.kind.tm" },
   ts: { icon: "fa-solid fa-wand-magic-sparkles", key: "effects.kind.ts" },
 });
 
@@ -129,13 +129,13 @@ export function buildEffectsTab(actor, { openBuckets = new Set() } = {}) {
     // The burn time is imported (RR p. 265); without it the light never burns down.
     const turns = num(lightTableFigures(light.type).turns);
     const remaining = Number.isFinite(light.remaining) ? light.remaining : null;
-    const line = turns > 0 && remaining != null ? loc("effects.burningLeft", { left: remaining, of: turns }) : loc("effects.burning");
+    const line = turns > 0 && remaining != null ? game.i18n.format(countKey(`${LANG}.effects.burningLeft`, turns), { left: String(remaining), of: String(turns) }) : loc("effects.burning");
     timers.push({
       id: `light:${light.id}`,
       kind: "light",
       lightId: light.id,
       name: game.i18n.localize(cfg?.label ?? light.type),
-      icon: light.type === "lantern" ? "fa-solid fa-lightbulb" : "fa-solid fa-fire-flame-curved",
+      icon: light.type === "lantern" ? "fa-solid fa-fire-flame-simple acks-extras-gi--old-lantern" : "fa-solid fa-fire-flame-curved",
       line,
       pct: turns > 0 && remaining != null ? Math.round((remaining / turns) * 100) : 100,
       tone: "tm",

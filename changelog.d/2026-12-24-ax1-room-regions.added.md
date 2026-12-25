@@ -1,0 +1,1 @@
+- **An imported map can draw its rooms.** On AX1's two dungeon levels and eight of its buildings, each numbered room is a Region linked to its place, so the map knows which room the party stands in and a room's creatures are set down inside it. Scenes tab → the map → scene controls → Regions.

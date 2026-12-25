@@ -12,6 +12,9 @@ import { notifyGuidance } from "../lib/notify.mjs";
 /** The equipment's sets, by the names `rule-sets.mjs` gives them. */
 export const equipmentSets = ruleSets(DEFINITIONS);
 
+/** Load the equipment's figure tables. */
+export const gearFigures = () => equipmentSets["gear"]?.load() ?? Promise.resolve();
+
 /** The one guidance line a press says where its tables did not load. */
 /** @param {Refusal} info */
 function sayUnloaded({ docIds }) {

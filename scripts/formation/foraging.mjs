@@ -123,15 +123,29 @@ export function partyThrows(mouths) {
 }
 
 /**
- * The hunting throw: the hunter's own target, moved by how settled the country
- * is. Game is scarce where people are, and the sign of that modifier is the
- * rule — its size is printed.
+ * How many creatures each of the party's throws finds for, in order: the group
+ * the page caps, the last throw taking what is left. No cap is one group of all.
+ * @param {number} mouths
+ * @returns {number[]}
  */
-export function huntSpec({ territory = "borderlands", dogs = 0 } = {}) {
+export function partyGroups(mouths) {
+  const all = Math.max(0, Math.floor(mouths || 0));
+  const throws = partyThrows(all);
+  const size = throws > 1 ? numOrNull(table("partyGroupSize")) : all;
+  return Array.from({ length: throws }, (_, n) => Math.min(size, all - n * size));
+}
+
+/**
+ * One hunter's throw: the target, moved by how settled the country is and by the
+ * hunter's own Survival (RR ch. 6, Hunting and Foraging). Game is scarce where
+ * people are, and the sign of that modifier is the rule; its size is printed.
+ */
+export function huntSpec({ territory = "borderlands", survival = false, dogs = 0 } = {}) {
   const base = numOrNull(table("huntTarget"));
   if (base == null) return { ok: false, missing: "huntTarget" };
   const territoryMod = numOrNull(table("huntTerritory")?.[territory]) ?? 0;
-  return { ok: true, target: base, bonus: territoryMod, territory, dogs: dogPack(dogs) };
+  const skill = survival ? numOrNull(table("survivalBonus")) ?? 0 : 0;
+  return { ok: true, target: base, bonus: territoryMod + skill, territory, dogs: dogPack(dogs) };
 }
 
 /**
@@ -164,6 +178,18 @@ export function forageYield(kind) {
   const amount = numOrNull(y?.amount);
   if (amount == null) return null;
   return { amount, feeds: numOrNull(y?.feeds), unit: typeof y?.unit === "string" ? y.unit : null };
+}
+
+/**
+ * The person-days of food or water one success brings a creature or a forager:
+ * a yield counted in days is its amount, one weighed in stone is the creatures
+ * its whole weight feeds. Null where it feeds nobody (firewood).
+ * @param {ReturnType<typeof forageYield>} yielded
+ * @returns {number|null}
+ */
+export function yieldDays(yielded) {
+  if (!yielded) return null;
+  return yielded.unit === "days" ? yielded.amount : yielded.feeds;
 }
 
 /**

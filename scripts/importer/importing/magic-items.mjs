@@ -9,6 +9,7 @@
  * the entry press and `transforms/magic-item-records.mjs`; `magicItemData` binds
  * the node it yields.
  */
+import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
 import { entryText } from "../prose.mjs";
 import { REPAIR, countRepair, unrepaired } from "../refresh.mjs";
@@ -24,6 +25,9 @@ import * as magicItemRecords from "../transforms/magic-item-records.mjs";
 import { createDoc, claimImport, importedItem, importedItemUuid, targetFolder } from "./target.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
+import { REGISTER_ORIGIN } from "../../lib/magic-vocab.mjs";
+import { FLAG_MAGIC_ITEM } from "../../magic/item-power.mjs";
+import { importNotice, notice, said, tallied } from "../notice.mjs";
 
 /**
  * The magic-item categories a register row's `meta.category` names: the keys of
@@ -39,6 +43,12 @@ export const CATEGORY_CORE_TYPE = Object.freeze({ swords: "weapon", weapons: "we
  * @type {Readonly<Record<string, string>>}
  */
 const CATEGORY_KIND = Object.freeze({ potions: "potion", scrolls: "scroll" });
+
+/**
+ * Where an item of a category is worn, for one whose name does not tell.
+ * @type {Readonly<Record<string, string>>}
+ */
+const CATEGORY_SLOT = Object.freeze({ rings: "ring" });
 
 /** The core item type of a category (`item` for any not mapped). */
 export const coreTypeOf = (category) => CATEGORY_CORE_TYPE[category] ?? "item";
@@ -89,10 +99,24 @@ export const cookbookItemsProvider = Object.freeze({
 });
 
 /**
+ * What a row says of its item apart from the page.
+ * @param {unknown} entry
+ * @returns {{category?: string, slot?: string}}
+ */
+const metaOf = (entry) => /** @type {{meta?: ReturnType<typeof metaOf>}} */ (entry).meta ?? {};
+
+/**
+ * The powers an executed page gives its item, each marked as the register's.
+ * @param {unknown} node
+ * @returns {object[]}
+ */
+const powersRead = (node) => (/** @type {{fields?: {effects?: {field?: string, unread?: unknown}[]}}} */ (node).fields?.effects ?? []).filter((spec) => spec.field === "power").map(({ field: _field, unread: _unread, ...power }) => ({ ...power, origin: REGISTER_ORIGIN }));
+
+/**
  * The creation data of one magic item, from its executed page. The whitelist is
- * the name (read from the page, else the row's label), the description and the
- * two located figures; whatever else the executor's scans produced for the
- * entry (`effects`, `defenses`, `rolls`, a derived key) is never read. The
+ * the name (read from the page, else the row's label), the description, the
+ * place it is worn (the row's `meta.slot`, else its category's), the item's powers (`magic/item-power.mjs`) and the two located figures; whatever else the executor's scans produced for the
+ * entry (other `effects`, `defenses`, `rolls`, a derived key) is never read. The
  * base cost is the item's listed price (`system.cost`, the one store of a magic
  * item's worth); the markets flag holds `magic: true`, a potion's or scroll's kind
  * and the located apparent value. A figure the page did not give is absent, never 0: with no base cost
@@ -109,8 +133,10 @@ export function magicItemData(bookId, id, entry, node, folder = null) {
   for (const spec of node.fields?.values ?? []) {
     if (MARKET_FIGURES.includes(spec?.field) && Number.isFinite(spec.amount)) located[spec.field] = spec.amount;
   }
+  // An item's powers are the register's own rows, so a repair rewrites them and holds one a Judge changed.
+  const powers = powersRead(node);
   const { baseCostGp, ...figures } = located;
-  const { category = "" } = /** @type {{category?: string}} */ (entry.meta ?? {});
+  const { category = "", slot = CATEGORY_SLOT[category] } = metaOf(entry);
   const kind = CATEGORY_KIND[category];
   const marketFigures = { ...(kind ? { kind } : {}), ...figures };
   const read = {
@@ -123,6 +149,8 @@ export function magicItemData(bookId, id, entry, node, folder = null) {
       ...(Object.keys(read).length ? { read } : {}),
     }, { run: false }),
     markets: { magic: true, ...marketFigures },
+    ...(slot ? { gear: { slots: [slot] } } : {}),
+    ...(powers.length ? { [FLAG_MAGIC_ITEM]: { powers } } : {}),
   };
   return {
     name: printedNameOf(node, entry.name),
@@ -166,12 +194,12 @@ const MAGIC_ITEM_SPEC = Object.freeze({
  * @returns {Promise<{made: number, already: number, refused: number, taken: number, created: {items: string[]}}>}
  */
 export async function cookbookImportMagicItems({ books = null, only = null, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmOnly"));
   const wanted = books ? new Set(books) : null;
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)));
   const prints = (bookId) => Object.entries(data.books.get(bookId).entries ?? {}).some(([id, entry]) => entry.kind === "kind.magicItem" && (!only || only.has(id)));
   const closedBooks = [...data.books.keys()].filter((b) => !ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)) && prints(b));
-  const closedClause = closedBooks.length ? `; passed over, book not connected: ${closedBooks.map((b) => BOOKS[b]?.label ?? b).join(", ")}` : "";
+  const closedClause = closedBooks.length ? said("closedBooks", { books: closedBooks.map((b) => BOOKS[b]?.label ?? b).join(", ") }) : "";
   const jobs = [];
   for (const bookId of openBooks) {
     for (const [id, entry] of Object.entries(data.books.get(bookId).entries ?? {})) {
@@ -186,7 +214,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
   const passed = passedOver();
   const owedNow = () => passed.closed + passed.needsPdf;
   if (!jobs.length) {
-    if (closedClause) ui.notifications.info(`${MODULE_ID} | magic items: 0 imported, 0 already present${closedClause}.`);
+    if (closedClause) ui.notifications.info(importNotice("magicItems", 0, 0, [closedClause]));
     return counts;
   }
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressMagicItems`), jobs.length);
@@ -213,6 +241,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
         const target = cookbookEntry(to);
         const doc = target
           ? await claimImport(to, () => importMagicItem(to.split(".", 1)[0], to, target.entry, passed)).catch((error) => {
+              noteLost(to);
               console.error(`${MODULE_ID} | magic item ${to} failed`, error);
               return null;
             })
@@ -256,6 +285,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
         continue;
       }
       const doc = await claimImport(id, () => importMagicItem(bookId, id, entry, passed)).catch((error) => {
+        noteLost(id);
         console.error(`${MODULE_ID} | magic item ${id} failed`, error);
         return null;
       });
@@ -268,7 +298,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
     bar.finish();
   }
   notifyFault(counts.refused ? "warn" : "info",
-    `${MODULE_ID} | magic items: ${counts.made} imported, ${counts.already} already present${counts.taken ? `, ${counts.taken} taken over from an earlier book` : ""}${repair ? ", repaired in place" : ""}${counts.refused ? `, ${counts.refused} refused (the page did not match the cookbook)` : ""}${passed.clause}${closedClause}.`,
+    importNotice("magicItems", counts.made, counts.already, [tallied("takenOver", counts.taken), repair ? said("repaired") : "", tallied("refused", counts.refused), ...passed.lines, closedClause]),
   );
   return counts;
 }
@@ -289,7 +319,7 @@ async function importMagicItem(bookId, id, entry, passed) {
   const node = magicItemRecords.nodeOf(press, id);
   if (!node) {
     if (press.reason === "book-closed" || press.reason === "needs-pdf") return passed.count(press.reason);
-    notifyFault("warn", `${MODULE_ID} | ${entry.name}: page did not match the cookbook (different printing?) — skipped.`);
+    notifyFault("warn", notice("pageMismatch", { name: entry.name }));
     return null;
   }
   const category = game.i18n.localize(`${LANG_PREFIX}.magicItems.category.${entry.meta?.category}`);

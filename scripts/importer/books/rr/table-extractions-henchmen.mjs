@@ -3,7 +3,7 @@
  * officers' own grid (RR p. 171, its Officer Characteristics table) and what a
  * hired or trained body of troops is: the Human Troops grids (RR p. 439-440),
  * the veteran, elite and marine figures (RR p. 430, 434 and 316), the common
- * gear (RR p. 169), the Manual of Arms ranks and inspection (RR p. 114) and the
+ * gear (RR p. 169), the optional living expenses rule (RR p. 173), the Manual of Arms ranks and inspection (RR p. 114) and the
  * conscripts' qualifying numbers and training (RR p. 431).
  * Anchors, columns and row labels only: an extraction holds the grid's heading, its
  * column positions and the labels a row opens with, never a figure, and
@@ -18,6 +18,40 @@
  */
 const win = (key, lo, hi, pattern = "raw") => ({ key, x: lo + 2, w: hi - lo - 2, row: true, pattern });
 
+/** How wide the two columns of an earnings grid are read. */
+const RANK_WIDTH = 18;
+const GOLD_WIDTH = 30;
+
+/**
+ * A proficiency progression's earnings by rank: `rank` and `gp` are where the two columns open, `top` and `foot` bound the body.
+ * @param {{printedPage: number, locate: string, rank: number, gp: number, top: number, foot: number}} at
+ */
+const earnGrid = ({ printedPage, locate, rank, gp, top, foot }) => ({
+  shape: "gridRows",
+  printedPage,
+  locate,
+  column: { xMin: rank, xMax: gp + GOLD_WIDTH, yMin: top, yMax: foot },
+  labelMaxX: rank + RANK_WIDTH,
+  rowTol: 4,
+  rows: ["1", "2", "3"].map((n) => ({ key: `rank${n}`, labelRe: `^${n}$` })),
+  cellColumns: [{ key: "gp", x: gp + 2, w: GOLD_WIDTH - 2, row: true, pattern: "int" }],
+});
+
+/**
+ * A sentence's earnings: the gold and the time it takes.
+ * @param {{printedPage: number, locate: string, findRe: string, take: string}} at `take` reads the gold
+ */
+const earnSentence = ({ printedPage, locate, findRe, take }) => ({
+  shape: "proseValues",
+  printedPage,
+  locate,
+  locateBare: true,
+  values: [
+    { key: "gp", findRe, group: 1, take },
+    { key: "unit", findRe, group: 2, take: "printed" },
+  ],
+});
+
 /**
  * A windowed column whose cell holds `at`-separated figures, stored as one typed
  * cell for each of `parts` (`[key, pattern]`, in print order). With `when` the
@@ -28,6 +62,12 @@ const cut = (key, lo, hi, at, parts, when = null) => ({
   ...win(key, lo, hi),
   split: { at, parts: parts.map(([k, pattern]) => ({ key: k, pattern })), ...(when ? { when } : {}) },
 });
+
+/** The page of the living expenses rule. */
+const LIVING_PAGE = 173;
+
+/** How far past its anchor a figure of the living expenses rule stands, in characters. */
+const LIVING_SPAN = 14;
 
 /** A mounted row's cell prints its rider's figure and its mount's, rider first, a slash between: the rider's under `key`, the mount's under `mountKey`. */
 const riderMount = (key, mountKey, lo, hi, pattern) => cut(key, lo, hi, "\\s*/\\s*", [[key, pattern], [mountKey, pattern]], "mounted");
@@ -143,8 +183,46 @@ const typeRows = (extra = []) => [...TROOP_TYPES.map(([type, label]) => ({ key: 
  */
 export const henchmenExtractions = {
   wages: {
-    pages: "RR 114, 169, 316, 430-431, 434, 439-440",
+    pages: "RR 111-114, 116-117, 123, 169, 173, 316, 430-431, 434, 439-440",
     tables: {
+      // The rule's four figures, in prose: the most one expense may be of the
+      // whole, what a home's value is divided by for its monthly rent, and the
+      // animals each level may count.
+      livingExpenses: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: LIVING_PAGE,
+        locate: "individual expense can",
+        locateBare: true,
+        values: [
+          { key: "maxShare", findRe: "count\\s*as\\s*more\\s*than", take: "fractionWord", span: LIVING_SPAN },
+          { key: "rentDivisor", findRe: "implicit\\s*rent\\s*of\\s*\\d+\\s*\\/\\s*(\\d+)", take: "int", group: 1 },
+          { key: "warhorsesPerLevel", findRe: "stabling\\s*or\\s*feed\\s*for", take: "int", span: LIVING_SPAN },
+          { key: "dogsPerLevel", findRe: "feed\\s*for\\s*up\\s*to", take: "int", span: LIVING_SPAN },
+        ],
+      },
+      // What each standard of living costs a month (RR 123), for `transforms/living-standards.mjs`.
+      livingStandardsRaw: {
+        shape: "gridRows",
+        book: "rr",
+        printedPage: 123,
+        locate: "Standard of Living",
+        column: { xMin: 40, xMax: 592, yMin: 638, yMax: 742 },
+        labelMaxX: 160,
+        rowTol: 5,
+        smallCaps: 2,
+        labelGap: 1,
+        joinGap: 1,
+        rows: Array.from({ length: 12 }, (_, i) => ({ key: `standard${i + 1}`, labelRe: ".", labelPattern: "labelText", optional: true })),
+        cellColumns: [{ key: "cost", x: 162, w: 90, row: true, split: { at: "\\s*gp\\s*[-–—]\\s*", parts: [{ key: "from", pattern: "int" }, { key: "to", pattern: "int" }] } }],
+      },
+      // What a proficiency earns (RR 111-117), for `transforms/earnings.mjs`.
+      earnHealing: earnGrid({ printedPage: 112, locate: "Healing Proficiency Progression", rank: 145, gp: 193, top: 110, foot: 151 }),
+      earnKnowledge: earnGrid({ printedPage: 112, locate: "Knowledge Proficiency Progression", rank: 366, gp: 414, top: 655, foot: 697 }),
+      earnPerformance: earnGrid({ printedPage: 116, locate: "Performance Proficiency Progression", rank: 380, gp: 403, top: 273, foot: 314 }),
+      earnProfession: earnGrid({ printedPage: 117, locate: "Profession Proficiency Progression", rank: 158, gp: 177, top: 353, foot: 394 }),
+      earnLabor: earnSentence({ printedPage: 113, locate: "type of physical labor", findRe: "earning\\s+(\\d+)\\s*gp\\s+per\\s+(\\w+)", take: "int" }),
+      earnGambling: earnSentence({ printedPage: 111, locate: "games of chance", findRe: "earn\\s+(\\d+d\\d+!?)\\s*gp\\s+per\\s+(\\w+)", take: "rollFormula" }),
       mercenaryOfficers: {
         shape: "gridRows",
         printedPage: 171,

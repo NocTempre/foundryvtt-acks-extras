@@ -8,6 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "board": "node tools/board.mjs",
     "build:packs": "node tools/build-packs.mjs",
     "validate": "node tools/validate.mjs",
     "validate:lang": "node tools/validate-lang.mjs",
@@ -15,6 +16,7 @@
     "analyze:fix": "node analysis/gate.mjs --fix",
     "prepare": "git config core.hooksPath .githooks",
     "test": "node tools/run-tests.mjs",
+    "test:integration": "node --test \"tools/integration/*.test.mjs\"",
     "test:tree": "node tools/run-tests.mjs --rules",
     "e2e": "playwright test -c tools/e2e/playwright.config.mjs",
     "e2e:core": "node tools/e2e/core-run.mjs",
@@ -32,6 +34,7 @@
     "rebuild": "node tools/rebuild.mjs"
   },
   "devDependencies": {
+    "@fortawesome/fontawesome-free": "^6.7.2",
     "@foundryvtt/foundryvtt-cli": "^1.0.0",
     "@playwright/test": "1.65.1",
     "classic-level": "^3.0.0",

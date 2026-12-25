@@ -8,7 +8,9 @@
 import path from "node:path";
 import { defineConfig } from "@playwright/test";
 import { CORE_REF, extractCore, resolveRef, skippedSpecs } from "./core-run.mjs";
-import { E2E, hostDir, ROOT } from "./env.mjs";
+import { E2E, hostDir, keepReporter, ROOT } from "./env.mjs";
+
+keepReporter();
 
 const origin = process.env.CAPTURE_ORIGIN ? new URL(process.env.CAPTURE_ORIGIN).origin : undefined;
 const sha = resolveRef(process.env.CORE_E2E_SHA || CORE_REF);

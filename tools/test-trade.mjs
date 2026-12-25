@@ -10,18 +10,8 @@
  *
  * Run: npm test
  */
-import assert from "node:assert";
 import fs from "node:fs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const same = (label, actual, expected) => {
-  assert.deepStrictEqual(actual, expected, label);
-  pass++;
-};
+import { holds as check, passed as pass, same } from "./suite.mjs";
 
 const rules = await import("../scripts/markets/rules/demand.mjs");
 const { parseHalfPoint, trueDemand, demandSource, baseDemand, landRevenueCounts, goodAtRoll, drawLandPicks, racesOf, hasRandomBands, hasEnvironment } = rules;
@@ -211,7 +201,7 @@ function market(seed) {
   return location;
 }
 
-globalThis.game = { user: { isGM: false }, time: { worldTime: 1234.9 } };
+globalThis.game = { user: { isGM: false }, time: { worldTime: 1234.9 }, actors: [] };
 
 const refused = market({});
 same("a player's write is refused", await writeDemand(refused, { layer: "base", category: "aa", modifier: 2 }), { error: "gmOnly" });

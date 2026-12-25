@@ -12,7 +12,18 @@
  * that does not read gives null and a blank note naming the entry (`noteBlank`).
  */
 import { noteBlank } from "../blank-reads.mjs";
-import { readEquipment } from "../text-spans.mjs";
+import { COUNT_WORDS, readEquipment } from "../text-spans.mjs";
+import { printKey } from "../printed-name.mjs";
+
+/**
+ * A piece whose count the page prints as a word, with the figure in its place, as the sheet lists a count.
+ * @param {string} name
+ */
+function counted(name) {
+  const [first = "", ...rest] = name.split(" ");
+  const count = rest.length ? /** @type {number|undefined} */ (COUNT_WORDS.get(printKey(first))) : undefined;
+  return count === undefined ? name : [count, ...rest].join(" ");
+}
 
 /**
  * The equipment pieces of one person from its line.
@@ -20,13 +31,13 @@ import { readEquipment } from "../text-spans.mjs";
  * @param {object} c.entry the person's cookbook entry (`equipment`)
  * @param {object} c.sl the executed statline
  * @param {string} [c.id] the entry's cookbook id, for its blank note
- * @returns {string[]|null} the pieces in printed order; null where the entry states none or its list does not
+ * @returns {{place: string, name: string}[]|null} the pieces, each with the list of the sheet it goes in, in printed order; null where the entry states none or its list does not
  *   read, which the line's own reading answers
  */
 export function equipmentOf({ entry, sl, id = "" }) {
   if (!entry?.equipment) return null;
   const pieces = readEquipment(entry.equipment, sl);
-  if (pieces) return pieces;
+  if (pieces) return /** @type {{place: string, name: string}[]} */ (pieces).map((piece) => ({ ...piece, name: counted(piece.name) }));
   noteBlank(id, "the equipment is not read at the stated positions, read from the line's words");
   return null;
 }

@@ -13,18 +13,12 @@ import { readFileSync } from "node:fs";
 import { materializeEffects } from "../scripts/importer/executor.mjs";
 import { summonOptionsOf } from "../scripts/magic/summon-spell.mjs";
 import { spellExtractionProblems } from "./importer/spell-extraction-rules.mjs";
+import { passed as n, test as t } from "./suite.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
 const register = read("register/rr/p196-p262-spells.json");
 const cookbook = read("cookbook/spells.json").entries;
 const creatures = read("cookbook/mm.json").entries;
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const CALLING = "def.spell.callOfTheWolf";
 const SUMMONING = "def.spell.summonManes";

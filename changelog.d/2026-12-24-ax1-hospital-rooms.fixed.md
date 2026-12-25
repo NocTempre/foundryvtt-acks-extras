@@ -1,0 +1,1 @@
+- **AX1's hospital has its third hospitalist's room** (Actors tab → the fort's places): each of the three rooms holds one hospitalist, and the priestess stands in the room that is hers.

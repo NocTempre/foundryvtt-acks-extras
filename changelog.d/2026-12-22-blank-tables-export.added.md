@@ -1,0 +1,1 @@
+- Compendium Packs tab → ACKS Extras — Rules Tables → right-click a table: **Export data** saves it to a file, and **Replace from a file** fills it from one.

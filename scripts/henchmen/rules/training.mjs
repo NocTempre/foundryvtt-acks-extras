@@ -8,7 +8,8 @@
  * by the engine through `lib/world-time.mjs` `spanSeconds` (a month is the
  * calendar's average month in whole days, a fractional month included). A table not imported or a cell left blank reads as null, never
  * as zero and never as a stand-in; where the page's figures differ between its
- * two places (RR 114 prose and the RR 431 table) the table is the one read.
+ * two places (RR 114 prose and the RR 431 table) the table is the one read
+ * (`rr-p114-training-time`).
  */
 import { conscriptShare, manualOfArms, troopTraining } from "./troops.mjs";
 

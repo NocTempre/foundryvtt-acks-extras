@@ -763,7 +763,7 @@ ruling of the owner's, and it is put to the owner with the board.
 
 **Each row states its own position.** A row's spec holds its type, loadout letter, veteran and mounted flags and, where the print wraps its label, its own `labelLines` count; a gear list states how many clauses the page prints (`commaList`, `count`) and reads nothing if the page holds another number. No label is cut and no row is guessed from a shared pattern. A Human Troops row's key is the mercenary wage grid's type key, so a hire and its troop row meet on it; the untrained line is `conscript`, which is not the grid's peasant row.
 
-**Stored whole, read in part.** A grid is stored as its page prints it, every row and every column, the owner's "cookbooks should be per book to cached data and recepies should be per import need from that output": the officers' pay, abilities and proficiencies, the Human Troops attacks, damage and battle rating, the war elephants (a crewed row, `crewed`), every race column of the qualifying numbers with the beast riders, and the marshal and total costs of training with each beast rider's row. A column no consumer needs has no reader; `troops.mjs` answers the rows it is asked for and none of it is derived from a column it does not read. **Not read by any table id:** the Demi-Human Troops grid (RR 439; the Beastman Troops grid is read by the monsters' own table, RR 441), and, left unread by design, the training periods RR 114 prints in prose (the time and cost table is the figure where the two differ). The Manual of Arms recipe reads the ranks that open the light and heavy tiers, the troops one marshal trains and the inspection; which types a rank opens is `trainableTypes`'s structure, and it names only what RR 114 names.
+**Stored whole, read in part.** A grid is stored as its page prints it, every row and every column, the owner's "cookbooks should be per book to cached data and recepies should be per import need from that output": the officers' pay, abilities and proficiencies, the Human Troops attacks, damage and battle rating, the war elephants (a crewed row, `crewed`), every race column of the qualifying numbers with the beast riders, and the marshal and total costs of training with each beast rider's row. A column no consumer needs has no reader; `troops.mjs` answers the rows it is asked for and none of it is derived from a column it does not read. **Not read by any table id:** the Demi-Human Troops grid (RR 439; the Beastman Troops grid is read by the monsters' own table, RR 441), and, left unread by design, the training periods RR 114 prints in prose (the time and cost table is the figure where the two differ, `rr-p114-training-time`). The Manual of Arms recipe reads the ranks that open the light and heavy tiers, the troops one marshal trains and the inspection; which types a rank opens is `trainableTypes`'s structure, and it names only what RR 114 names.
 
 **Where the print and the fan wiki differ,** one regular Human Troops morale cell: the page is read, and it agrees with the veteran grid.
 
@@ -826,7 +826,7 @@ ruling of the owner's, and it is put to the owner with the board.
 - **What a trainer can train** is `train.types` of `troopCapability` (`train.open` for a Judge, `train.max` the troops he holds in training at once). A character reads his Manual of Arms rank, a mounted skill (Riding or Mounted Combat) and a missile fighting style or bow Weapon Focus into `trainableTypes`; a marshal reads what the words of his row's id stand for, by one shared vocabulary (`marshalKinds`), until his first training fixes one in his record (`special.trainsType`), which a Judge re-fixes by picking another type. A bow marshal trains those who shoot or sling, as his entry names him (RR 171).
 - **Begin** charges the employer through the same coin path a hire uses and records `service.training {type, count, trainerUuid, from, until}` on the stack, the end counted in the world clock's own months. The seat must own the group, the trainer and the payer; there is no socket. A Player is held by every problem (the count, the qualifying number, the trainer's room, a figure not imported); a Judge is warned of each and goes on, charging only the figures that are stored.
 - **The qualifying number** is the table's share of a pool, and the pool is the stack's conscripts plus the bodies it has already trained, less what has been trained into that type (`service.trained`). The page does not say which pool a stack stands for; this is the orchestrator's reading.
-- **Time.** RR 114 and RR 431 print different training times for some types; the table (RR 431) is read and the prose is not.
+- **Time.** RR 114 and RR 431 print different training times for some types; the table (RR 431) is read and the prose is not (`rr-p114-training-time`).
 - **Finish** splits the bodies off in one write (`groups.splitStack`, lib apiVersion 110): recordless bodies first, then recorded ones with their delta, so hit points and wounds move with them; a deployed or fallen body stays. The new stack is the type's regular line (base morale, mounted weight, printed hit points where stored) with a stat block that is made but never saved, so a Player's seat needs no right to create actors; its loadout A is given as a hire gives it, and a seat that may not create an actor leaves the stack bare for the Kits window. Counts and billing are conserved: the bodies bill as the trained type from then on, the conscripts left bill as before. A Player may finish only once the batch's time has run; a Judge is warned.
 - **Stop** clears the batch and refunds nothing, since no refund is printed.
 - **Inspect** (the Unit section's button, lib service `unit-inspect`) writes `inspected {until, bonus}` on the stacks the inspector can train, from the Manual of Arms figures; the clock is not advanced and the chat line names the turns. `unitMoraleOf` adds the bonus while it stands and each stack's row says so. The morale roll of a group of several stacks reads the group's command morale alone and does not carry a stack's bonus.
@@ -1018,3 +1018,38 @@ Continues "2026-12-10 — A rules table is a RollTable in the world's rules comp
 Supersedes in part 2026-12-11, "The henchmen tables are rules tables, and every decider loads the ones it reads (T4f)": "One ensure helper per document", "A writer writes from a table in hand" (the payday, the reminder and `setHiredXpShare` guards), and "`setHiredXpShare` loads the share itself". T4f is under seven days old; the new evidence is the read contract and the wrapper (`docs/lib/DECISIONS.md`, R1 and R2), the due-test rule for hook and timed entries (R4b), and the stored figures (R3), which T4f's per-writer loads predate and which showed a load in each of 46 files costing more than one entry per command.
 
 Ruled: each command that changes something enters its set (`henchmen/rule-sets.mjs`, `docs/lib/DECISIONS.md` R6), the payday, the reminder and the month's pass test what is due before they load, and `wageFallbackInHand` stays. Kept from T4f: the market class as rows, the unit-wage tables and the Judge's Ruledata Browser override being not carried (`insistPenaltyIsJudges` still answers false for a moved table; it is a bug owned by the stored-figure work, since the override layer is what it reads).
+
+## 2026-12-23 — Living expenses sit under the purse, and never roll anything
+
+Ledger T-1283, RR 173 with RR 168. The owner chose board A, "Under the purse on Equipment", over a line on Followers beside the wages. The rest is the building session's reading, told to the owner and overrulable.
+
+- **Optional, off by default**, because the page marks the rule optional.
+- **The limit on one expense is a share of the whole month's spending**, so everyday living fills in more than the plain remainder where one expense is over it.
+- **The level seen is the last closed month's.** It fills in a hiring post's presented level and a loyalty roll's level difference, where a hand can change it. The wider of a told lie and a short month is offered, not their sum. No roll opens by itself.
+- **Leave short closes every month that has ended** at what is already paid; Settle closes the oldest one. A character first seen owes nothing for the time before.
+- **Household staff taken from the roster move no coin**, since payday pays them.
+- **Rejected:** settling every month at its end without a press: it spends a player's coin unasked.
+
+## 2026-12-24 — A proficiency's earnings sit under the purse
+
+**Built** (RR pp. 111-117). One imported table, a row for each proficiency, read by the rank the character holds; the coin is minted as a reward is. A row added by hand earns the same way.
+
+**Chosen in the building, not by the owner.** A click pays one span at once, since every sum can be taken back out of the purse. No time passes on the calendar and no dedicated activity is counted. Helpers are a percent the user types.
+
+**Left.** The goods an Art or Craft makes, which are goods and not coin (RR p. 107), and working out a crew from the roster.
+
+## 2026-12-24 — Hunger and enervation are calamities by themselves
+
+RR 166. The building session's reading, not the owner's: a stretch of days without food is one calamity, counted on its first day; short rations and thirst are none, since the page names rations gone without. A curse and a magical disease stay the roster's button: no condition marks either.
+
+## 2026-12-24 — What a fall, a grudge and one henchman too many cost
+
+RR 166-168. The building session's readings, not the owner's.
+
+- **Left unrestored is a press, not a timer:** only the Judge knows whether the funds were there. It reaches every hireling and hired unit of the employer.
+- **Begrudging holds until the adventure's experience is dealt or the next obedience throw** (RR 167). A month ends it where a table marks neither. The row can be unticked.
+- **The Judge names who leaves** over the limit, because the page does not. The card follows the limit setting and is not asked where it is off.
+
+## 2026-12-24 — Every hireling keeps a loyalty
+
+RR 166 gives every hireling a loyalty score. This reverses "a mercenary shows no loyalty" (2026-10-23), a session's choice and not the owner's: the record always held the ledger, and only the roster, the Service tab and two gates hid it. The slot and the wage ladder stay a henchman's. A unit's loyalty stays on its own card, which lists the falls it has counted.

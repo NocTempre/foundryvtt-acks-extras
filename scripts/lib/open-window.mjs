@@ -47,6 +47,42 @@ export function openSingleton(AppClass, options = {}, whenOpen = null) {
   return app;
 }
 
+/** The room left between a window and the one it opened to the side of, in px. */
+const GAP = 8;
+
+/**
+ * Where a window goes so as not to cover another: level with it, on its left
+ * where the screen has the room, else on its right. Null where the two do not
+ * overlap, or where neither side has the room.
+ * @param {{left: number, right: number, top: number, bottom: number, width: number}} own
+ * @param {{left: number, right: number, top: number, bottom: number}} other
+ * @param {number} screenWidth
+ * @returns {{left: number, top: number} | null}
+ */
+function sideOf(own, other, screenWidth) {
+  if (own.right <= other.left || own.left >= other.right || own.bottom <= other.top || own.top >= other.bottom) return null;
+  const left = other.left - GAP - own.width;
+  if (left >= 0) return { left, top: other.top };
+  const right = other.right + GAP;
+  return right + own.width <= screenWidth ? { left: right, top: other.top } : null;
+}
+
+/**
+ * Opens or raises one of two windows that are worked together. One that opens
+ * over the other moves to its side; one already open stays where it stands.
+ * @param {foundry.applications.api.ApplicationV2.Any} app
+ * @param {string} otherId  The fixed id of the window it is worked with.
+ * @returns {Promise<void>}
+ */
+export async function openBeside(app, otherId) {
+  const opening = !app.rendered;
+  await app.render({ force: true });
+  const other = foundry.applications.instances.get(otherId);
+  if (!opening || !other?.rendered) return;
+  const at = sideOf(app.element.getBoundingClientRect(), other.element.getBoundingClientRect(), document.documentElement.clientWidth);
+  if (at) app.setPosition(at);
+}
+
 /**
  * The hand-off for a settings-menu entry: Foundry builds its own instance for
  * a menu, and a second window under an id already drawn would replace the open

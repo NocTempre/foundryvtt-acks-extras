@@ -85,6 +85,7 @@
   },
   {
     "id": "jj.scenario6",
+    "occupantsInText": [{ "ref": "mm.galdrtr", "count": [1406, 1407] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 6",
@@ -124,6 +125,7 @@
   },
   {
     "id": "jj.scenario6-1",
+    "things": [{ "kind": "floor", "name": [148, 163], "hidden": true, "holds": [{ "good": [190, 208], "cost": { "gp": [210, 215] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 6 1",
@@ -141,8 +143,27 @@
       }
     }
   },
+  { "id": "jj.scenario6-1-ra", "things": [{ "kind": "floor", "name": [272, 279], "hidden": true, "holds": [{ "good": [293, 310], "magic": true }, { "good": [312, 319], "item": "jj.item7", "magic": true }, { "good": [321, 332], "magic": true }] }], "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 A", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "A" } },
+  { "id": "jj.scenario6-1-rb", "things": [{ "kind": "floor", "name": [334, 341], "hidden": true, "holds": [{ "good": [343, 353], "item": "jj.item96", "magic": true }, { "good": [355, 380], "item": "jj.item129", "magic": true }] }], "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 B", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "B" } },
+  { "id": "jj.scenario6-1-rc", "things": [{ "kind": "floor", "name": [382, 389], "hidden": true, "holds": [{ "good": [391, 396], "item": "jj.item84", "magic": true }, { "good": [401, 426], "item": "jj.item72", "magic": true }] }], "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 C", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "C" } },
+  { "id": "jj.scenario6-1-r1", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 1", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "1" } },
+  { "id": "jj.scenario6-1-r2", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 2", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "2" } },
+  { "id": "jj.scenario6-1-r3", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 3", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "3" } },
+  { "id": "jj.scenario6-1-r4", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 4", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "4" } },
+  { "id": "jj.scenario6-1-r5", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 5", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "5" } },
+  { "id": "jj.scenario6-1-r6", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 6", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "6" } },
+  { "id": "jj.scenario6-1-r7", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 7", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "7" } },
+  { "id": "jj.scenario6-1-r8", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 8", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "8" } },
+  { "id": "jj.scenario6-1-r9", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 9", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "9" } },
+  { "id": "jj.scenario6-1-r10", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 10", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "10" } },
+  { "id": "jj.scenario6-1-r11", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 11", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "11" } },
+  { "id": "jj.scenario6-1-r12", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 12", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "12" } },
+  { "id": "jj.scenario6-1-r13", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 13", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "13" } },
+  { "id": "jj.scenario6-1-r14", "kind": "kind.location", "book": "jj", "name": "Scenario 6 1 14", "pages": [422], "meta": { "space": "jj.scenario6", "parent": "jj.scenario6-1", "group": "Scenario 6", "room": "14" } },
   {
     "id": "jj.scenario6-2",
+    "occupantsInText": [{ "ref": "mm.specter", "count": [402, 403] }, { "ref": "mm.haunt", "count": [417, 421] }],
+    "things": [{ "kind": "exit", "name": [975, 984], "hidden": true }, { "kind": "exit", "name": [989, 1000], "hidden": true }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 6 2",
@@ -165,6 +186,7 @@
   },
   {
     "id": "jj.scenario6-2a",
+    "things": [{ "kind": "fixture", "name": [165, 178], "holds": [{ "good": [271, 277], "cost": { "gp": [311, 316] }, "weight": { "at": [321, 323], "unit": [324, 329] } }, { "good": [332, 338], "cost": { "gp": [423, 427] }, "magic": true }, { "good": [444, 467], "cost": { "gp": [469, 474] }, "weight": { "at": [479, 480], "unit": [481, 486] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 6 2a",
@@ -185,6 +207,7 @@
   },
   {
     "id": "jj.scenario6-2b",
+    "things": [{ "kind": "fixture", "name": [179, 192], "holds": [{ "good": [283, 289], "cost": { "gp": [323, 327] }, "weight": { "at": [332, 334], "unit": [335, 340] } }, { "good": [395, 411], "at": [391, 394], "cost": { "gp": [609, 615] }, "gear": true, "item": "def.weapon.sword", "magic": true }, { "good": [637, 660], "cost": { "gp": [662, 666] }, "weight": { "at": [671, 672], "unit": [673, 678] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 6 2b",
@@ -205,6 +228,7 @@
   },
   {
     "id": "jj.scenario6-3",
+    "things": [{ "kind": "exit", "name": [184, 195], "hidden": true }, { "kind": "fixture", "name": [894, 906], "holds": [{ "good": [1165, 1216], "cost": { "gp": [1273, 1279] }, "weight": { "at": [1285, 1286], "unit": [1287, 1292] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 6 3",
@@ -234,6 +258,35 @@
     "ocr": {
       "name": { "op": "heading", "box": { "x0": 888, "x1": 1312, "y0": 569, "y1": 582 }, "hash": "5y2ogh", "fixes": { "keepPrefix": { "0": 25 } } },
       "statline": { "op": "value", "pattern": "statline", "box": { "x0": 888, "x1": 1312, "y0": 569, "y1": 612 }, "fixes": { "stripPrefix": { "0": 27 } } }
+    }
+  },
+  {
+    "id": "jj.scenario6-table1",
+    "kind": "kind.rolltable",
+    "book": "jj",
+    "name": "Scenario 6 Table 1",
+    "pages": [422],
+    "meta": {
+      "group": "Scenario 6"
+    },
+    "ocr": {
+      "name": {
+        "op": "heading",
+        "box": { "x0": 934, "x1": 1327, "y0": 10, "y1": 58 },
+        "hash": "35mkr4"
+      },
+      "rows": {
+        "op": "text",
+        "paras": [
+          { "section": "r1-4", "box": { "x0": 932, "x1": 1327, "y0": 58, "y1": 81 } },
+          { "section": "r5-6", "box": { "x0": 932, "x1": 1327, "y0": 81, "y1": 178 } },
+          { "section": "r7-8", "box": { "x0": 932, "x1": 1327, "y0": 178, "y1": 246 } },
+          { "section": "r9", "box": { "x0": 932, "x1": 1327, "y0": 246, "y1": 296 } },
+          { "section": "r10", "box": { "x0": 932, "x1": 1327, "y0": 296, "y1": 378 } },
+          { "section": "r11", "box": { "x0": 932, "x1": 1327, "y0": 378, "y1": 474 } },
+          { "section": "r12", "box": { "x0": 932, "x1": 1327, "y0": 474, "y1": 544 } }
+        ]
+      }
     }
   }
 ]

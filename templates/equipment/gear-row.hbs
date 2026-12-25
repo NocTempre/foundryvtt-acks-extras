@@ -13,10 +13,10 @@
     <span class="acks-tag acks-tag--ghost">{{away.tag}}</span>
     {{#if away.canPick}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="pickUpItem" aria-label="{{away.pickAria}}" data-tooltip-text="{{away.tip}}">{{away.pickLabel}}{{#if away.total}} <span class="acks-tag acks-nums">{{away.total}}</span>{{/if}}</button>{{/if}}
     {{/if}}
-    <span class="acks-extras-frame__ctls">
+    <span class="acks-extras-ctls">
       {{#if controls.fill.length}}
       <span class="acks-extras-frame__grp">
-        {{#each controls.fill}}<button type="button" class="acks-extras-frame__ctl{{#if cls}} {{cls}}{{/if}}" data-action="{{action}}" {{{attrs}}} data-tooltip="{{title}}" aria-label="{{title}}"><i class="{{icon}}" inert></i></button>{{/each}}
+        {{#each controls.fill}}<button type="button" class="acks-extras-ctl{{#if cls}} {{cls}}{{/if}}" data-action="{{action}}" {{{attrs}}} data-tooltip="{{title}}" aria-label="{{title}}"><i class="{{icon}}" inert></i></button>{{/each}}
       </span>
       {{/if}}
       {{#if controls.roll}}
@@ -26,12 +26,12 @@
       {{/if}}
       {{#if controls.state.length}}
       <span class="acks-extras-frame__grp">
-        {{#each controls.state}}<button type="button" class="acks-extras-frame__ctl{{#if cls}} {{cls}}{{/if}}" data-action="{{action}}" {{{attrs}}} data-tooltip="{{title}}" aria-label="{{title}}"><i class="{{icon}}" inert></i></button>{{/each}}
+        {{#each controls.state}}<button type="button" class="acks-extras-ctl{{#if cls}} {{cls}}{{/if}}" data-action="{{action}}" {{{attrs}}} data-tooltip="{{title}}" aria-label="{{title}}"><i class="{{icon}}" inert></i></button>{{/each}}
       </span>
       {{/if}}
       {{#if controls.keep.length}}
       <span class="acks-extras-frame__grp">
-        {{#each controls.keep}}<button type="button" class="acks-extras-frame__ctl" data-action="{{action}}" data-tooltip="{{title}}" aria-label="{{title}}"><i class="{{icon}}" inert></i></button>{{/each}}
+        {{#each controls.keep}}<button type="button" class="acks-extras-ctl" data-action="{{action}}" data-tooltip="{{title}}" aria-label="{{title}}"><i class="{{icon}}" inert></i></button>{{/each}}
       </span>
       {{/if}}
     </span>
@@ -40,8 +40,8 @@
   <div class="acks-extras-frame__bar is-thin{{#if container.over}} is-bad{{/if}}"><i style="width: {{container.pct}}%"></i>{{#each container.ticks}}<u style="left: {{this}}%"></u>{{/each}}</div>
   <div class="acks-extras-frame__gear-head">
     <span class="acks-extras-frame__gear-line acks-nums"{{#if container.capacityTip}} data-tooltip-text="{{container.capacityTip}}"{{/if}}>{{container.load}}{{#if container.visible}} · {{container.count}}{{/if}}</span>
-    <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
-      {{#each container.controls}}<button type="button" class="acks-extras-frame__ctl" data-action="{{action}}" data-tooltip="{{title}}" aria-label="{{title}}"><i class="{{icon}}" inert></i></button>{{/each}}
+    <span class="acks-extras-ctls"><span class="acks-extras-frame__grp">
+      {{#each container.controls}}<button type="button" class="acks-extras-ctl" data-action="{{action}}" data-tooltip="{{title}}" aria-label="{{title}}"><i class="{{icon}}" inert></i></button>{{/each}}
     </span></span>
   </div>
   {{#if container.rows.length}}

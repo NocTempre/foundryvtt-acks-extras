@@ -1,14 +1,29 @@
+// @ts-check
 /**
- * The market ledger's one length. Every writer of a location's
- * `system.market.marketLog` appends through `appendMarketLog`. Foundry-free.
- * See docs/location/DECISIONS.md, "One length for the market ledger, and a hire is stamped to its employer (2026-10-15)".
+ * The market's ledgers as the place holds them: the rows not yet in their
+ * journal (`markets/engine/market-ledger.mjs`), which every writer adds to, and the whole.
  */
+import { ledgerRows } from "../../lib/ledger.mjs";
 
-/** How many rows a market's ledger keeps: the most recent. */
-export const MARKET_LOG_CAP = 300;
+/** The kinds of ledger a market keeps. */
+export const MARKET_LEDGER = "market";
+export const SEARCH_LEDGER = "search";
 
-/** The ledger rows with `entries` appended, cut to the cap from the oldest end. */
-export function appendMarketLog(rows, ...entries) {
-  const out = [...(rows ?? []), ...entries];
-  return out.length > MARKET_LOG_CAP ? out.slice(-MARKET_LOG_CAP) : out;
+/**
+ * The waiting rows with more added.
+ * @param {unknown} rows
+ * @param {object[]} entries
+ * @returns {object[]}
+ */
+export const appendMarketLog = (rows, ...entries) => [...(/** @type {object[] | null | undefined} */ (rows) ?? []), ...entries];
+
+/**
+ * One of a place's ledgers whole, oldest first: its journal's rows, then those still on the place.
+ * @param {unknown} place
+ * @param {typeof MARKET_LEDGER | typeof SEARCH_LEDGER} [kind]
+ * @returns {import("../../lib/ledger.mjs").LedgerRow[]}
+ */
+export function marketLedger(place, kind = MARKET_LEDGER) {
+  const { uuid = "", system } = /** @type {{uuid?: string, system?: {market?: Record<string, import("../../lib/ledger.mjs").LedgerRow[]> | null}} | null} */ (place) ?? {};
+  return ledgerRows(kind, uuid, system?.market?.[kind === MARKET_LEDGER ? "marketLog" : "searchLedger"] ?? []);
 }

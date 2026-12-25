@@ -12,9 +12,7 @@ import {
   jumpDistance, jumpFaces, landingFailure, landingSave, leapHeight, leapMinimum, leapPlus, partyJump, runningStartFeet,
   scoreModifier, shortfallDie, standingShare, creatureSpeedBase, creatureDex,
 } from "../scripts/formation/jumping.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 /** Invented figures for the `jumping` and `fall` tables. */
 const JUMPING = {

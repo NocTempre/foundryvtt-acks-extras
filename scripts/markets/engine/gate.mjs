@@ -17,13 +17,13 @@
  */
 import { parseTollCpPerSt, parseTariffPct, tariffOn, diceRange } from "../rules/arbitrage.mjs";
 import { cityTollOn, dutyOn, merchandiseStonesOf } from "../rules/gate-toll.mjs";
+import { roundHalfEven } from "../../lib/hp-logic.mjs";
 import { formulaBounds } from "../../lib/dice-bounds.mjs";
 import { marketsFlagOf } from "../rules/goods.mjs";
 import { stayPerDay, defaultStabledAs, STABLED_AS } from "../rules/stay.mjs";
 import { merchandiseTierOf } from "../merchandise-keys.mjs";
 import { MODULE_ID, HOOKS, ITEM_FLAG, STABLED_FLAG } from "../constants.mjs";
 import { getSetting } from "../settings.mjs";
-import { findRow, optTable } from "../../lib/tables.mjs";
 import { coinReach } from "../../lib/money.mjs";
 import { cookbookId } from "../../lib/library.mjs";
 import { isMagical, stackCountOf, weightStoneOf } from "../../lib/item-model.mjs";
@@ -36,18 +36,14 @@ import { manifestOf } from "./manifest.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
 import { categoryOf, marketMonthStart, buyQuote } from "./trade.mjs";
 import { tariffDice, printedError, stayRates } from "./printed.mjs";
+import { characteristicsFor } from "./printed-trade.mjs";
 import { cityGateTolls } from "./gate-toll-figure.mjs";
+
+export { characteristicsFor };
 
 const TIERS = Object.freeze(["precious", "common"]);
 const tierOf = (load) => (load.tier === "precious" ? "precious" : "common");
 const SALE_TYPES = new Set([ITEM_TYPE.item, ITEM_TYPE.weapon, ITEM_TYPE.armor]);
-
-/** The imported Market Characteristics row for a class (null when absent). */
-export function characteristicsFor(marketClass) {
-  if (marketClass == null) return null;
-  const rows = optTable("mercantile", "marketCharacteristics")?.rows ?? [];
-  return findRow(rows, (r) => Number(r.marketClass) === Number(marketClass)) ?? null;
-}
 
 /**
  * The trader's party at the gate: the trader first, then every other member
@@ -359,7 +355,7 @@ export function entryQuote(location, trader, { vehicles = [], otherSt = 0, forSa
     const charges = cityCharges({ location, loads: quote.loads, prices, tolls });
     Object.assign(quote, { toll: charges.toll, duty: charges.duty, tollCp: charges.toll.units > 0 ? null : 0 });
   } else {
-    quote.tollCp = Math.ceil(parseTollCpPerSt(ch.toll) * capacitySt);
+    quote.tollCp = roundHalfEven(parseTollCpPerSt(ch.toll) * capacitySt);
     const printed = parseTariffPct(ch.tariff);
     if (!printed) return printedError("marketCharacteristics");
     const taxable = quote.loads.some((l) => !l.exempt && l.stones > 0 && l.basePriceGp > 0 && printed[tierOf(l)] > 0);

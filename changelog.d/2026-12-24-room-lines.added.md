@@ -1,0 +1,1 @@
+- **A place's list of who is here is worked line by line** (Actors tab → a place → Contents tab, and the Things here tab for a Judge): type or roll a creature's count, mark it as in its lair, and press the pencil for its dice, hit points and note. Right click the die to change the dice first. The same creature can stand on two lines.

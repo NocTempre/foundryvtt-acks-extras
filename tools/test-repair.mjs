@@ -16,6 +16,9 @@ import {
   scanCheck,
 } from "../scripts/lib/repair-logic.mjs";
 import { UNPACK_JOURNAL, arrivalOf, planEmbeddedUnpack, unpackStage } from "../scripts/lib/bundles-logic.mjs";
+import { blockSums } from "../scripts/importer/prose.mjs";
+import { playStamp } from "../scripts/importer/held-edits.mjs";
+import { mended } from "../scripts/importer/marks-repair.mjs";
 import { LIB_ID, UNPACKED_FROM, planStackMerge, stackSignature } from "../scripts/lib/storage-logic.mjs";
 
 let n = 0;
@@ -285,6 +288,21 @@ t("the provenance stamp never splits a stack, and does not travel with the goods
   assert.deepEqual(creates, []);
   assert.deepEqual(targetUpdates, [{ "_id": "arrows3", "system.quantity": 5 }]);
   assert.equal(arrivalOf(stamped).flags[LIB_ID][UNPACKED_FROM], undefined);
+});
+
+t("putting bullets back moves the import's records of the text, and leaves an edit's as they were", () => {
+  const page = `<div data-acks-entry="zz.one"><p>\u{8D} First</p></div>`;
+  /** @type {(description: string, sums: Record<string, string>) => {system: {description: string}, flags: Record<string, {playStamp?: string, cookbook: {sums: Record<string, string>}}>}} */
+  const made = (description, sums) => ({ name: "One", system: { description }, items: [], flags: { [LIB_ID]: { cookbook: { id: "zz.one", sums } } } });
+  const sums = blockSums(page, "system.description");
+  assert.equal(Object.keys(sums).length, 1);
+  const was = made(page, sums);
+  Object.assign(was.flags[LIB_ID], { playStamp: playStamp(was) });
+  const next = mended(was);
+  assert.equal(next.system.description, page.replace("\u{8D}", "•"));
+  assert.deepEqual(next.flags[LIB_ID].cookbook.sums, blockSums(next.system.description, "system.description"));
+  assert.equal(next.flags[LIB_ID].playStamp, playStamp(next));
+  assert.deepEqual(mended(made(page.replace("First", "Second"), sums)).flags[LIB_ID].cookbook.sums, sums);
 });
 
 for (const [name, fn] of tests) {

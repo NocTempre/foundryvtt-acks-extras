@@ -5,7 +5,7 @@
  *
  * `openRow` loads a scene row (a register row by id, or a file), refuses an
  * `--out` inside the repo, renders the crop of the row and of each storey to
- * gray at `TRACE_PITCH` in headless Edge (`renderGrayInEdge`, the module's own
+ * gray at `TRACE_PITCH` in headless Edge or Chromium (`renderGray`, the module's own
  * `extractPageGray` in the browser Foundry runs in, `--book-pdf` naming the
  * book's file when the library path is not the one to use), and reads the key:
  * a file of wall segments in another frame, mapped back into the row's page
@@ -19,9 +19,10 @@
  * match; `reachOf` floods the free space of a wall set from the row's places on
  * a `REACH_STEP` lattice; `perimeter` is the share of the walls the owner's soft
  * limit counts. `judgeRecipe` is the score a recipe is searched by, from the
- * shut-crop reach against the key's, the doors, the cover of the key's on-page
- * walls and, where the owner's hand traces are loaded, how closely the walls
- * follow them. All geometry is in page points.
+ * reach of the places with every door open against the target (one space, none
+ * at the border), the doors, the cover of the key's on-page walls and, where
+ * the owner's hand traces are loaded, how closely the walls follow them.
+ * All geometry is in page points.
  *
  * IP posture, as `wall-compare.mjs`: a diagnostic for the authoring agent,
  * never shipped; the key is the owner's local reference and enters no repo.
@@ -32,8 +33,9 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import {
-  TRACE_PITCH, correctionBudget, correctionCap, storeyCrops, traceStoreys, traceWalls, wallLattice,
+  TRACE_PITCH, correctionBudget, correctionCap, traceStoreys, traceWalls, wallLattice,
 } from "../../scripts/importer/wall-trace.mjs";
+import { cropsOf } from "../../scripts/importer/wall-storeys.mjs";
 import { FILES } from "./reference-lib.mjs";
 
 /** The repository's root, which an `--out` must lie outside. */
@@ -95,7 +97,7 @@ export function loadRow(o) {
 const MIME = { ".mjs": "text/javascript", ".js": "text/javascript", ".html": "text/html", ".wasm": "application/wasm", ".json": "application/json" };
 
 /**
- * Render crops of one book page to gray in headless Edge, through the module's own `extract.mjs`, so
+ * Render crops of one book page to gray in headless Edge, or in Playwright's Chromium where there is no Edge, through the module's own `extract.mjs`, so
  * the pixels are the ones Foundry's browser produces (a node canvas shifts the seams of a tiled page).
  * A local server on the loopback address holds the repository's files and the one PDF; each crop
  * comes back as `{gray, width, height}` at `scale` pixels to the page point. `edge` is the browser's
@@ -103,7 +105,7 @@ const MIME = { ".mjs": "text/javascript", ".js": "text/javascript", ".html": "te
  * @param {{pdf: string, book: string, page: number, crops: object[], scale: number}} job
  * @returns {Promise<{images: {gray: Uint8Array, width: number, height: number}[], edge: string}>}
  */
-export async function renderGrayInEdge({ pdf, book, page, crops, scale }) {
+export async function renderGray({ pdf, book, page, crops, scale }) {
   const root = fs.realpathSync(REPO);
   const server = http.createServer((req, res) => {
     const u = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -115,9 +117,14 @@ export async function renderGrayInEdge({ pdf, book, page, crops, scale }) {
     fs.createReadStream(f).pipe(res);
   }).listen(0, "127.0.0.1");
   await new Promise((r) => server.once("listening", r));
-  const { chromium } = createRequire(path.join(root, "package.json"))("playwright");
-  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  /** @type {import("playwright").Browser|null} */
+  let browser = null;
+  // The server is closed whatever fails, a launch with no browser included: left open, it keeps the process alive.
   try {
+    const { chromium } = createRequire(path.join(root, "package.json"))("playwright");
+    /** @type {import("playwright").Browser|null} */
+    const edge = await chromium.launch({ channel: "msedge", headless: true }).catch(() => null);
+    browser = edge ?? await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH });
     const tab = await browser.newPage();
     const errors = [];
     tab.on("pageerror", (e) => errors.push(e.message));
@@ -136,9 +143,9 @@ export async function renderGrayInEdge({ pdf, book, page, crops, scale }) {
       return out;
     }, [book, page, crops, scale]);
     if (grays.some((g) => !g)) throw new Error(`a render failed${errors.length ? `: ${errors[0]}` : ""}`);
-    return { images: grays.map((g) => ({ width: g.width, height: g.height, gray: new Uint8Array(Buffer.from(g.b64, "base64")) })), edge: `Edge ${browser.version()}` };
+    return { images: grays.map((g) => ({ width: g.width, height: g.height, gray: new Uint8Array(Buffer.from(g.b64, "base64")) })), edge: `${edge ? "Edge" : "Chromium"} ${browser.version()}` };
   } finally {
-    await browser.close();
+    await browser?.close();
     server.close();
   }
 }
@@ -162,7 +169,8 @@ export function nearOnSeg(x, y, [x0, y0, x1, y1]) {
 export function indexSegs(segs, size) {
   const map = new Map();
   segs.forEach((s, i) => {
-    const [a, b, c, d] = s.c;
+    /** @type {number[]} */
+    const [a = 0, b = 0, c = 0, d = 0] = s.c;
     for (let gx = Math.floor((Math.min(a, c) - size) / size); gx <= Math.floor((Math.max(a, c) + size) / size); gx++) {
       for (let gy = Math.floor((Math.min(b, d) - size) / size); gy <= Math.floor((Math.max(b, d) + size) / size); gy++) {
         const k = `${gx},${gy}`;
@@ -355,7 +363,7 @@ export const lengthOf = (segs) => segs.reduce((n, s) => n + Math.hypot(s.c[2] - 
  * lattice edges it crosses, found per node row and column with the half-open rule, so a wall through
  * a shared vertex blocks once. Every node is labelled with its component. With a `fence` (a polygon of
  * page points) a node outside it is solid and flagged in `out`.
- * @returns {{label: Int32Array, cols: number, rows: number, x0: number, y0: number, step: number, count: number, out: Uint8Array|null}}
+ * @returns {{label: Int32Array, cols: number, rows: number, x0: number, y0: number, step: number, count: number, blockR: Uint8Array, blockD: Uint8Array, clear: Float32Array, out: Uint8Array|null}}
  */
 export function floodFree(walls, crop, step, cell, fence = null) {
   const cols = Math.ceil(crop.w / step), rows = Math.ceil(crop.h / step);
@@ -576,8 +584,20 @@ export function perimeter(row, traced, poly) {
 
 /* ----------------------------------------------------------------- judgment */
 
-/** The row's places that stand on the map, the probes a row may carry left out. */
-const mapPlaces = (places) => (places ?? []).filter((p) => !String(p.id).startsWith("probe."));
+/**
+ * An id without the book it opens with.
+ * @type {(id: string) => string}
+ */
+export const shortId = (id) => id.slice(id.lastIndexOf(".") + 1);
+
+/** @type {(a: string, b: string) => number} */
+const byText = (a, b) => a.localeCompare(b);
+
+/**
+ * The row's own places, without the probe points a check adds.
+ * @type {(places: {id: string, at: number[]}[] | undefined) => {id: string, at: number[]}[]}
+ */
+export const mapPlaces = (places) => (places ?? []).filter((p) => !p.id.startsWith("probe."));
 
 /** The four sides of a crop as closed walls, so a space that touches the crop's edge stays one space. */
 const cropBox = (crop) => [
@@ -598,6 +618,40 @@ export function closedReach(walls, crop, px, places) {
     else groups.push([...q.places].sort());
   }
   return groups.sort((a, b) => b.length - a.length || a[0].localeCompare(b[0]));
+}
+
+/**
+ * The reach of the places with every door, plain and secret, open: the walls without their doors
+ * flooded, the crop's own edge left open so a space that leaves the map shows.
+ * @param {{c: number[], door: number}[]} walls
+ * @param {{x: number, y: number, w: number, h: number}} crop
+ * @param {number} px the drawn cell
+ * @param {{id: string, at: number[]}[]} places
+ * @returns {{groups: string[][], border: string[]}} the groups of places that share one space, longest
+ *   first (a place on no free space is a group of its own), and the places whose space touches the crop's border
+ */
+export function openReach(walls, crop, px, places) {
+  /** @type {{comps: {comp: number, places: string[], border: boolean}[]}} */
+  const { comps } = reachOf(walls.filter((w) => !w.door), crop, px, mapPlaces(places), [], { leaks: false });
+  const groups = comps.flatMap((q) => (q.comp < 0 ? q.places.map((id) => [id]) : [q.places.toSorted(byText)]));
+  const border = comps.filter((q) => q.border).flatMap((q) => q.places);
+  return { groups: groups.toSorted((a, b) => b.length - a.length || byText(String(a[0]), String(b[0]))), border: border.toSorted(byText) };
+}
+
+/**
+ * The partition a recipe is searched toward: every place of the row in one space, except the groups
+ * named in `apart` (arrays of place ids, each meant to be a space of its own), with the places they
+ * leave out together in one more.
+ * @param {{id: string, at: number[]}[]} places the row's places
+ * @param {string[][]|null} apart the groups file's lists, or null for none
+ * @returns {string[][]}
+ */
+export function targetGroups(places, apart) {
+  const ids = mapPlaces(places).map((p) => p.id);
+  const groups = (apart ?? []).map((g) => g.filter((id) => ids.includes(id))).filter((g) => g.length);
+  const named = new Set(groups.flat());
+  const rest = ids.filter((id) => !named.has(id));
+  return rest.length ? [...groups, rest] : groups;
 }
 
 /** How many pairs of places two groupings disagree on: together in one, apart in the other. */
@@ -795,13 +849,15 @@ export const clueCount = (walls) => (walls.regions ?? []).length + (walls.correc
 /**
  * Judge a `walls` block of the opened row against its key. The trace is compared with the key's on-page
  * walls, and the scores read in this order, each quantised so a hair's gain does not outrank a clue:
- * `closed` pairs of places the trace's shut-crop spaces and the key's disagree on (fewer is better);
+ * `closed` the pairs of places the trace's spaces with every door open and the target partition
+ * (`targetGroups`: one space, less the groups file's) disagree on, plus the places whose space reaches
+ * the crop's border (fewer is better); the key's own reach is carried as `keyPairs` and scores nothing;
  * `doors` matched key doors less the trace's extra ones; `cover` the per cent of the key on the page
  * the trace covers, less the interior wall as a share of that key (quantised to half a per cent);
  * `agree` where hand traces are loaded, the mean over them of recall times precision, in per cent;
  * and `clues`, fewer first. `better(a, b)` orders two judgments by these.
  * @param {object} ctx `openRow`'s result, with `traces` when hand traces score the candidate and
- *   `tol` and `minLen` (cells) when not the defaults, and `ignoreClosed` when the key's own reach is not to be matched (its score is then always 0)
+ *   `tol` and `minLen` (cells) when not the defaults, and `groups` (the groups file's lists of places meant to be apart)
  * @param {object} walls the whole `walls` block to trace
  */
 export function judgeRecipe(ctx, walls) {
@@ -809,7 +865,9 @@ export function judgeRecipe(ctx, walls) {
   const traced = ctx.traceWith(walls);
   const r = compare({ trace: traced.walls, key: keyWalls, keyDoorPoints, px, tol: ctx.tol ?? 0.25, minLen: ctx.minLen ?? 0.3, poly: keyPoly });
   ctx.keyClosed ??= closedReach(keyWalls, crop, px, baseExt.places);
-  const closed = closedReach(traced.walls, crop, px, baseExt.places);
+  ctx.target ??= targetGroups(baseExt.places, ctx.groups);
+  const shut = closedReach(traced.walls, crop, px, baseExt.places);
+  const open = openReach(traced.walls, crop, px, baseExt.places);
   const bins = binKeyByInk(r.kSamples, images[0], crop, scale, px);
   const onPage = bins.all.dark + bins.all.mid + bins.all.faint;
   const covered = onPage - (bins.lacking.dark + bins.lacking.mid + bins.lacking.faint);
@@ -824,9 +882,9 @@ export function judgeRecipe(ctx, walls) {
     agree = (100 * v.reduce((n, a) => n + a.recall * a.precision, 0)) / v.length;
   }
   return {
-    traced, r, closed, bins, per, interior, coverPct, penalty,
+    traced, r, shut, open, keyPairs: partitionDisagree(shut, ctx.keyClosed), bins, per, interior, coverPct, penalty,
     score: {
-      closed: ctx.ignoreClosed ? 0 : partitionDisagree(closed, ctx.keyClosed), doors: doorsMatched - doorsExtra,
+      closed: partitionDisagree(open.groups, ctx.target) + open.border.length, doors: doorsMatched - doorsExtra,
       cover: Math.round((coverPct - penalty) * 2) / 2, agree: agree === null ? 0 : Math.round(agree), clues: clueCount(walls),
     },
     doorsMatched, doorsExtra, onPage, agree,
@@ -885,8 +943,8 @@ export async function openRow(o) {
   const pdfPath = o["book-pdf"] ?? FILES[book];
   if (!pdfPath || !fs.existsSync(pdfPath)) throw new Error(`no reference PDF for book "${book}" (--book-pdf <file> names one)`);
   const scale = TRACE_PITCH / Number(baseExt.grid.box.w);
-  const crops = [crop, ...storeyCrops(baseExt)];
-  const { images, edge } = await renderGrayInEdge({ pdf: pdfPath, book, page: baseExt.page, crops, scale });
+  const crops = cropsOf(baseExt);
+  const { images, edge } = await renderGray({ pdf: pdfPath, book, page: baseExt.page, crops, scale });
   process.stderr.write(`render: ${edge}, page ${baseExt.page}, ${crops.length} crop(s) at ${scale.toFixed(3)} px/pt\n`);
 
   /** The importer's trace of the extraction with the `walls` block given, the whole of it. */

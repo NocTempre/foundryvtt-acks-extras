@@ -23,19 +23,13 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { debounce } from "./debounce-mock.mjs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { langText } from "./lang-mock.mjs";
+import { passed, testAsync as ok } from "./suite.mjs";
+import { registerTable } from "../scripts/lib/tables.mjs";
 
 /* --- the real strings, so a key that does not exist fails here ------------- */
-const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-const lookup = (key) => {
-  if (key in LANG) return LANG[key];
-  const [root, ...rest] = key.split(".");
-  return rest.reduce((at, part) => at?.[part], LANG[root]);
-};
 const format = (key, data = {}) => {
-  const text = lookup(key);
+  const text = langText(key);
   assert.equal(typeof text, "string", `lang key ${key} exists`);
   return text.replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 };
@@ -45,12 +39,13 @@ const GM = { id: "gm1", isGM: true };
 const GM2 = { id: "gm2", isGM: true };
 const PLAYER = { id: "pl1", isGM: false };
 
-const seen = { created: [], warned: [], dice: [] };
+const seen = { created: [], warned: [], dice: [], boards: /** @type {string[]} */ ([]) };
 const dice = [];
 const reset = () => {
   seen.created.length = 0;
   seen.warned.length = 0;
   seen.dice.length = 0;
+  seen.boards.length = 0;
   dice.length = 0;
 };
 
@@ -58,16 +53,18 @@ class Stub {}
 globalThis.game = {
   user: GM,
   users: [GM, GM2, PLAYER],
-  i18n: { localize: (k) => (typeof lookup(k) === "string" ? lookup(k) : k), format, has: (k) => typeof lookup(k) === "string" },
+  i18n: { localize: (k) => (typeof langText(k) === "string" ? langText(k) : k), format, has: (k) => typeof langText(k) === "string" },
   settings: { get: () => ({}) },
   dice3d: { showForRoll: async (...args) => { seen.dice.push(args); } },
   actors: new Map(),
   items: [],
 };
+globalThis.CONFIG = { Combat: {}, Item: { documentClass: Stub } };
 globalThis.ui = { notifications: { info() {}, warn: (m) => seen.warned.push(m), error() {} } };
 globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
 globalThis.Roll = class {
   static validate() { return true; }
+  static replaceFormulaData(/** @type {string} */ formula) { return formula; }
   constructor(formula) { this.formula = formula; }
   async evaluate() { this.total = dice.shift() ?? 10; return this; }
   async render() { return `<div class="dice-roll">${this.total}</div>`; }
@@ -82,7 +79,7 @@ globalThis.foundry = {
   data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
   utils: { debounce, escapeHTML: (s) => String(s), deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))) },
   applications: {
-    api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub },
+    api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: { wait: (/** @type {{window: {title: string}}} */ config) => Promise.resolve(seen.boards.push(config.window.title) > 0 ? null : undefined) } },
     handlebars: { renderTemplate: async () => "<section>card</section>" },
   },
 };
@@ -91,6 +88,7 @@ const { PARTY_CHECKS, citedSource, resolveCheck, rollPartyCheck } = await import
 const { rollsOf, throwOutcome, throwText, defaultKeyOf, keyOf } = await import("../scripts/abilities/ability-rolls.mjs");
 const { adventuringThrow } = await import("../scripts/abilities/adventuring-throw.mjs");
 const { rollInventory, rollById } = await import("../scripts/character-sheet/rolls.mjs");
+const { rollHasBoard } = await import("../scripts/lib/sheet-throws.mjs");
 
 /* --- fixtures ---------------------------------------------------------------- */
 /** A level ladder: `[atLevel, value]` pairs. */
@@ -135,6 +133,8 @@ const keen = (n = 2) => item("Keen Eyes", [], {
 
 /** The leading integer of what a surface prints, or null. */
 const int = (s) => { const m = /-?\d+/.exec(String(s ?? "")); return m ? Number(m[0]) : null; };
+/** A row's control, as a sheet's press is told which it was. */
+const rowFor = (/** @type {string} */ roll) => /** @type {HTMLElement} */ (/** @type {unknown} */ ({ dataset: { roll } }));
 /** A throw as the Rolls tab lists it. */
 const rowOf = (actor, id) => rollInventory(actor).groups.flatMap((g) => g.rows).find((r) => r.id === id);
 /** One throw of one item as the skill sheet prints it: the figure and the throw's own target before conditions. */
@@ -333,6 +333,49 @@ await ok("a check registered by capability alone, with no name pattern, resolves
   const { pattern, ...bare } = PARTY_CHECKS.searchMethodical;
   assert.ok(pattern, "the shipped check has a pattern to strip");
   assert.doesNotThrow(() => resolveCheck(a, bare));
+});
+
+/** @typedef {{event?: unknown, acksLib?: {board?: unknown}}} Handed the options a roll with an owner of its own is given */
+
+await ok("a right click on a row of the Rolls tab opens the board and rolls nothing", async () => {
+  const saves = Object.fromEntries(["paralysis", "death", "blast", "implements", "spell"].map((k) => [k, { value: 12 }]));
+  const a = /** @type {Record<string, unknown>} */ (member("Sage", [SEARCH(), TRAPS()]));
+  Object.assign(/** @type {object} */ (a.system), { saves, retainer: { enabled: true, loyalty: 1 }, hp: { value: 8, bhr: "1d3" } });
+  /** @type {Handed[]} */
+  const handed = [];
+  const hand = (/** @type {unknown[]} */ ...args) => handed.push(/** @type {Handed} */ (args.at(-1)));
+  Object.assign(a, { makeAttackThrow: hand, rollAdventuring: hand, rollLoyalty: hand, rollMorale: hand, getRollData: () => ({}) });
+  // The system's own keys are not in the module's language file.
+  const world = /** @type {{game: {i18n: object}}} */ (/** @type {unknown} */ (globalThis));
+  Object.assign(world.game.i18n, { format: (/** @type {string} */ key) => key });
+  registerTable({ id: "fightTables", tables: { surpriseRoll: { die: "1d7" } } });
+  const event = { type: "contextmenu" };
+  const { groups } = /** @type {{groups: {rows: {id: string, rollable: boolean}[]}[]}} */ (rollInventory(a));
+  const pressed = groups.flatMap((g) => g.rows).filter((r) => r.rollable && rollHasBoard(rowFor(r.id)));
+  assert.ok(pressed.length > 15, "the tab lists its rolls");
+  for (const { id } of pressed) {
+    reset();
+    handed.length = 0;
+    await rollById(a, id, { event });
+    // Its owner opens the board for a roll that has one.
+    const [given] = handed;
+    assert.ok(seen.boards.length === 1 || given?.event === event || given?.acksLib?.board === event, `${id} opens a board`);
+    assert.equal(seen.created.length, 0, `${id} posts nothing`);
+  }
+});
+
+await ok("every kind of row a sheet rolls is handed the press, or is named as one with no board", () => {
+  for (const file of ["character-sheet/rolls.mjs", "monsters/monster-sheet.mjs"]) {
+    const source = fs.readFileSync(new URL(`../scripts/${file}`, import.meta.url), "utf8");
+    const [, ...blocks] = source.slice(source.indexOf("switch (kind) {"), source.indexOf("rollUnknown")).split('case "');
+    assert.ok(blocks.length > 5, `${file} lists its kinds`);
+    for (const [at, block] of blocks.entries()) {
+      const kind = block.slice(0, block.indexOf('"'));
+      // A kind that falls through is read with the one it falls to.
+      const body = block.trim().endsWith(":") ? `${block}${blocks[at + 1]}` : block;
+      assert.equal(/\bevent\b/u.test(body), rollHasBoard(rowFor(kind)), `${file}: ${kind}`);
+    }
+  }
 });
 
 console.log(`\n${passed} passed`);

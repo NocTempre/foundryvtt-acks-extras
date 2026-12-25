@@ -1,0 +1,1 @@
+- **The Running proficiency raises the character's speed** while the armour worn and the load carried allow it (character sheet → **Stats**, Movement), and stops when they no longer do (RR 117). The armour, the load and the speed are read from the proficiency's page and can be edited on its **Mechanics** tab.

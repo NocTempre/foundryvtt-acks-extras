@@ -1,0 +1,24 @@
+{{!-- The drawer's tab: the raise or lower press, the players' side, and the modifiers picked on a page. --}}
+<div class="acks-extras-judge-screen__bar">
+  <button type="button" class="acks-btn acks-btn--sm" data-action="raise" aria-expanded="{{#if up}}true{{else}}false{{/if}}">
+    {{#if up}}{{localize "ACKS-JUDGESCREEN.lower"}}{{else}}{{localize "ACKS-JUDGESCREEN.raise"}}{{/if}}
+  </button>
+  {{#if up}}
+  <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="players" data-tooltip-text="{{localize 'ACKS-JUDGESCREEN.playersTip'}}">
+    <i class="fa-solid fa-image" aria-hidden="true"></i>
+    {{localize "ACKS-JUDGESCREEN.players"}}
+  </button>
+  {{/if}}
+  {{#if up}}
+  <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="open">
+    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+    {{localize "ACKS-JUDGESCREEN.open"}}
+  </button>
+  {{/if}}
+  {{#each picks as |pick|}}
+  <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm is-on" aria-pressed="true" data-action="dropPick" data-key="{{pick.key}}" aria-label="{{pick.aria}}" data-tooltip-text="{{localize 'ACKS-JUDGESCREEN.pickTip'}}">
+    {{pick.label}}
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
+  {{/each}}
+</div>

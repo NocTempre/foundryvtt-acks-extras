@@ -1,0 +1,1 @@
+- **A fallen monster's parts can be harvested.** Its entry on the scene search lists the parts on its sheet; a member who qualifies spends the turns (MM 371-372), and the part joins the loot. The Judge can change a part's kind, worth and time by pressing the body's name. Open the search with **Search the scene** on the fight's card in the Chat tab.

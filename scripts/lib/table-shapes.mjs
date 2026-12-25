@@ -32,7 +32,8 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { isRecord } from "./sheet-rows.mjs";
-import { MISSING_KEY, htmlOf, rangeFor, rangeOf } from "./table-codecs.mjs";
+import { OPEN_END, MISSING_KEY, htmlOf, rangeFor, rangeOf, rowDigest } from "./table-codecs.mjs";
+import { sourceStamp } from "./source-stamp.mjs";
 
 /** @typedef {import("./table-codecs.mjs").Column} Column */
 /** @typedef {import("./table-codecs.mjs").ResultData} ResultData */
@@ -43,7 +44,7 @@ import { MISSING_KEY, htmlOf, rangeFor, rangeOf } from "./table-codecs.mjs";
 
 /** @typedef {Record<string, unknown>} Row typed values by column key */
 
-/** @typedef {{name?: string, flags?: unknown, results?: Iterable<ResultData>}} DocLike a table document, or the data of one */
+/** @typedef {{name?: string, formula?: string, flags?: unknown, results?: Iterable<ResultData>}} DocLike a table document, or the data of one */
 
 /** @typedef {ResultData & {type: string, name?: string, weight?: number}} ResultOut a result as `resultData` writes it */
 
@@ -91,11 +92,13 @@ export const itemColumn = (key, type) => (key === "" ? { key, type, blank: true 
  * @param {unknown} s
  * @returns {string}
  */
-export const humanize = (s) =>
-  String(s)
+export const humanize = (s) => {
+  const given = /** @type {string | number} */ (s ?? "");
+  return String(given)
     .replaceAll(/(?<before>[a-z0-9])(?<after>[A-Z])/gu, "$<before> $<after>")
     .replaceAll(/[._]+/gu, " ")
     .replaceAll(/\b\w/gu, (c) => c.toUpperCase());
+};
 
 /**
  * A table's name from its id, and a sub-table's from its key: the id made
@@ -313,6 +316,14 @@ export function assertUniqueParts(tableId, results) {
   }
 }
 
+/**
+ * The uuid of the sub-table of the same rules document a row leads to, "" where it leads nowhere or the context names no pack.
+ * @param {CodecContext} ctx
+ * @param {{tableId: string, sub: string} | null | undefined} lead
+ * @returns {string}
+ */
+const leadOf = (ctx, lead) => (lead && ctx.leadFor ? ctx.leadFor(lead.tableId, lead.sub) : "");
+
 /* ------------------------- band lists ------------------------- */
 
 /**
@@ -322,6 +333,7 @@ export function assertUniqueParts(tableId, results) {
  * @property {string} [textKey] the band field `read.text` fills
  * @property {string[]} [cols] the band's typed fields, each a row column
  * @property {boolean} [nullOpen] an open end is `null` in the data, not absent
+ * @property {(band: Row, key: string) => {tableId: string, sub: string} | null} [leads] the sub-table of its document a band of the grid column `key` leads to
  * @property {boolean} [nullCols] a blank typed field is `null` in the data, not absent
  */
 
@@ -329,10 +341,14 @@ export function assertUniqueParts(tableId, results) {
  * The results of a band list: one each, `part` its place in the list.
  * @param {Band[] | null | undefined} bands
  * @param {BandSpec} spec
+ * @param {(band: Band) => string} [linkOf] the uuid a band's row leads to, "" for none
  * @returns {ResultOut[]}
  */
-export const bandResults = (bands, spec) =>
-  (bands ?? []).map((b, i) => resultData({ part: i + 1, text: spec.text ? spec.text(b) : "", range: rangeFor(b?.min, b?.max), row: pick(b, spec.cols ?? []) }));
+export const bandResults = (bands, spec, linkOf = () => "") =>
+  (bands ?? []).map((b, i) => {
+    const [text, link] = [spec.text ? spec.text(b) : "", linkOf(b)];
+    return resultData({ part: i + 1, text, range: rangeFor(b?.min, b?.max), row: pick(b, spec.cols ?? []), ...(link ? { name: text, link } : {}) });
+  });
 
 /**
  * The band list a document holds, in table order.
@@ -474,6 +490,97 @@ export function readIndex(docs) {
  */
 export const keyedResults = (entries) => entries.map((e, i) => resultData({ part: e.key, text: e.text ?? humanize(e.key), range: [i + 1, i + 1], row: e.row }));
 
+/* ------------------------- growing by one blank entry ------------------------- */
+
+/** A list takes one more; a keyed table takes one under a key. */
+export const LISTED = Object.freeze({ keyed: false });
+export const KEYED = Object.freeze({ keyed: true });
+
+/**
+ * The keyed object with `blank` under `key`, or null where the key is taken.
+ * @param {unknown} held
+ * @param {string} key
+ * @param {unknown} blank
+ * @returns {Record<string, unknown> | null}
+ */
+export function withKey(held, key, blank) {
+  const map = keyedOf(held);
+  return Object.hasOwn(map, key) ? null : { ...map, [key]: blank };
+}
+
+/**
+ * `table` with `member` set, or null where `member` is null.
+ * @param {unknown} table
+ * @param {string} key
+ * @param {unknown} member
+ * @returns {Record<string, unknown> | null}
+ */
+export const withMember = (table, key, member) => (member === null ? null : { ...keyedOf(table), [key]: member });
+
+/**
+ * A band list with a blank band one face past its furthest edge, so it takes no roll another band takes.
+ * @param {unknown} bands
+ * @param {Row} [extra]
+ * @returns {Band[]}
+ */
+export function withBand(bands, extra = {}) {
+  const held = /** @type {Band[]} */ (listOf(bands));
+  const at = held.length ? topOf(held) + 1 : 1;
+  return [...held, { ...extra, min: at, max: at }];
+}
+
+/**
+ * A result marked as added blank by hand, so the sheet never calls it edited.
+ * @param {ResultData} result
+ * @param {{part: string, sum: string}} [row] the part the row holds and its digest, where it takes new ones
+ * @returns {ResultData}
+ */
+export function asAdded(result, row) {
+  const flags = /** @type {Record<string, Row>} */ (result.flags);
+  const own = /** @type {Row} */ (flags[MODULE_ID]);
+  const cookbook = sourceStamp({ .../** @type {Row} */ (own["cookbook"]), ...(row ? { part: row.part, sum: row.sum } : {}), added: true });
+  return { ...result, flags: { ...flags, [MODULE_ID]: { ...own, cookbook } } };
+}
+
+/**
+ * What adding an entry writes into one stored table: the results of `after` that `before` lacks, each placed clear of the stored parts and ranges and stamped with its digest, so it is nobody's edit until filled. Stored rows are never rewritten. Null where a keyed part is already stored.
+ * @param {object} args
+ * @param {ResultData[]} args.stored
+ * @param {ResultData[]} args.before the results `toDocsOf` builds for the table as it stood
+ * @param {ResultData[]} args.after the results it builds for the grown table
+ * @param {Column[]} args.columns
+ * @param {boolean} args.listed the part is an ordinal, free to move
+ * @returns {{rows: ResultData[], top: number} | null} `top` the furthest face a moved row took, else 0
+ */
+export function grownRows({ stored, before, after, columns, listed }) {
+  const had = new Set(before.map((r) => String(partOf(r))));
+  const taken = new Set(stored.map((r) => String(partOf(r))));
+  const finite = (/** @type {ResultData} */ r) => (r.range ?? []).every((edge) => typeof edge === "number" && Math.abs(edge) < OPEN_END);
+  const spans = stored.filter(finite).map((r) => /** @type {number[]} */ (r.range));
+  let part = Math.max(0, ...stored.map((r) => Number(partOf(r)) || 0));
+  let top = 0;
+  const rows = [];
+  for (const result of after.filter((r) => !had.has(String(partOf(r))))) {
+    let own = String(partOf(result));
+    if (taken.has(own)) {
+      if (!listed) return null;
+      part += 1;
+      own = String(part);
+    }
+    let [lo = 0, hi = 0] = /** @type {number[]} */ (result.range ?? []);
+    if (lo >= 1 && spans.some(([a = 0, b = 0]) => lo <= b && hi >= a)) {
+      const width = hi - lo;
+      lo = Math.max(...spans.map(([, b = 0]) => b)) + 1;
+      hi = lo + width;
+      top = Math.max(top, hi);
+    }
+    const moved = { ...result, range: [lo, hi] };
+    spans.push([lo, hi]);
+    rows.push(asAdded(moved, { part: own, sum: rowDigest(moved, columns) }));
+  }
+  return { rows, top };
+}
+
 /* ------------------------- codec factories ------------------------- */
 
 /**
@@ -519,11 +626,13 @@ const recordOf = (held) => (isRecord(held) ? held : null);
  * A grid: an index that is not rolled, one document result per column, and one
  * rolled band table per column. `band` reads each column's rows; the die is the
  * set's furthest band over every column, or the column's own with `ownDie`.
+ * `indexes` are further indexes written beside it, by sub-key: each entry's key
+ * and the table it leads to. They hold no value of the table, so none is read back.
  * @param {string} tableId
- * @param {{band: BandSpec, columns?: Column[], ownDie?: boolean}} args
+ * @param {{band: BandSpec, columns?: Column[], ownDie?: boolean, indexes?: Record<string, {key: string, leads: {tableId: string, sub: string}}[]>}} args
  * @returns {TableCodec}
  */
-export function gridCodec(tableId, { band, columns = [], ownDie = false }) {
+export function gridCodec(tableId, { band, columns = [], ownDie = false, indexes = {} }) {
   const name = tableName(tableId);
   return {
     columns,
@@ -535,8 +644,12 @@ export function gridCodec(tableId, { band, columns = [], ownDie = false }) {
     toDocs(table, ctx = {}) {
       const lists = listMembers(table).map(([key, list]) => ({ key, bands: /** @type {Band[]} */ (list) }));
       const top = topOf(lists.flatMap(({ bands }) => bands));
-      const subs = lists.map(({ key, bands }) => ({ subKey: key, data: tableData({ name: subName(name, key), formula: dieOf(ownDie ? topOf(bands) : top), results: bandResults(bands, band) }) }));
-      return [...subs, indexTable({ name, entries: lists.map(({ key }) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
+      const subs = lists.map(({ key, bands }) => ({ subKey: key, data: tableData({ name: subName(name, key), formula: dieOf(ownDie ? topOf(bands) : top), results: bandResults(bands, band, (each) => leadOf(ctx, band.leads?.({ ...each }, key))) }) }));
+      const beside = Object.entries(indexes).map(([sub, entries]) => {
+        const leads = new Map(entries.map((entry) => [entry.key, entry.leads]));
+        return { ...indexTable({ name: subName(name, sub), entries, uuidFor: (key) => leadOf(ctx, leads.get(key)) }), subKey: sub };
+      });
+      return [...subs, ...beside, indexTable({ name, entries: lists.map(({ key }) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
     },
     fromDocs(docs, read) {
       /** @type {Record<string, Row[]>} */
@@ -544,6 +657,11 @@ export function gridCodec(tableId, { band, columns = [], ownDie = false }) {
       for (const { part, sub } of readIndex(docs)) out[part] = readBands(sub, read, band);
       return out;
     },
+    grows: (sub) => {
+      if (sub !== null && Object.hasOwn(indexes, sub)) return null;
+      return sub === null ? KEYED : LISTED;
+    },
+    grow: (table, key, sub) => (sub === null ? withKey(table, key, []) : withMember(table, sub, withBand(keyedOf(table)[sub]))),
   };
 }
 
@@ -576,6 +694,8 @@ export function listsCodec(tableId) {
       for (const { part, sub } of readIndex(docs)) out[part] = inOrder(sub).map((r) => read.text(r));
       return out;
     },
+    grows: (sub) => (sub === null ? KEYED : LISTED),
+    grow: (table, key, sub) => (sub === null ? withKey(table, key, []) : withMember(table, sub, [...listOf(keyedOf(table)[sub]), ""])),
   };
 }
 
@@ -603,6 +723,8 @@ export function scalarCodec(tableId, type, items) {
       for (const { part, result } of stampedIn(main)) out[part] = read.cell(main, result, "value");
       return out;
     },
+    grows: () => KEYED,
+    grow: (table, key) => withKey(table, key, null),
   };
 }
 
@@ -617,9 +739,10 @@ export function scalarCodec(tableId, type, items) {
  * @param {boolean} [args.nullBlank] a blank figure is null in the data, not absent
  * @param {(record: unknown) => Row} [args.encode] given the record as the table JSON holds it: a fee or a wage is a bare figure
  * @param {(cells: Row) => unknown} [args.decode]
+ * @param {unknown} [args.blank] the entry `grow` adds, and what a null one is written as
  * @returns {TableCodec}
  */
-export function recordsCodec(tableId, { columns, wrap = null, nullBlank = false, encode, decode = (cells) => cells }) {
+export function recordsCodec(tableId, { columns, wrap = null, nullBlank = false, encode, decode = (cells) => cells, blank = {} }) {
   const name = tableName(tableId);
   const keys = columns.map((c) => c.key);
   const toRow = encode ?? ((record) => pick(recordOf(record), keys));
@@ -629,7 +752,7 @@ export function recordsCodec(tableId, { columns, wrap = null, nullBlank = false,
     /** @param {unknown} table */
     toDocs(table) {
       const data = wrap ? keyedOf(table)[wrap] : table;
-      const entries = Object.entries(keyedOf(data)).map(([key, record]) => ({ key, row: toRow(record ?? {}) }));
+      const entries = Object.entries(keyedOf(data)).map(([key, record]) => ({ key, row: toRow(record ?? blank) }));
       return [{ subKey: null, data: tableData({ name, formula: dieOf(entries.length), results: keyedResults(entries), rolled: false }) }];
     },
     fromDocs(docs, read) {
@@ -639,6 +762,8 @@ export function recordsCodec(tableId, { columns, wrap = null, nullBlank = false,
       for (const { part, result } of stampedIn(main)) out[part] = decode(readCols(main, result, read, keys, nullBlank));
       return wrap ? { [wrap]: out } : out;
     },
+    grows: () => KEYED,
+    grow: (table, key) => (wrap ? withMember(table, wrap, withKey(keyedOf(table)[wrap], key, blank)) : withKey(table, key, blank)),
   };
 }
 
@@ -692,6 +817,8 @@ export function rowListCodec(tableId, { columns, key = "rows", nullBlank = false
       const main = mainOf(docs);
       return { [key]: stampedIn(main).map(({ result }) => readCols(main, result, read, keys, nullBlank)) };
     },
+    grows: () => LISTED,
+    grow: (table) => withMember(table, key, [...listOf(keyedOf(table)[key]), {}]),
   };
 }
 
@@ -705,14 +832,16 @@ export function rowListCodec(tableId, { columns, key = "rows", nullBlank = false
  * @param {BandSpec} args.band
  * @param {Column[]} [args.columns]
  * @param {string | null} [args.wrap]
+ * @param {boolean | undefined} [args.dice] the table holds its formula under `dice`, the list not being rolled on one die
  * @param {{of: (band: Band) => Band[]|null|undefined, band?: BandSpec | undefined, field?: string | undefined} | null} [args.tail]
  * @returns {TableCodec}
  */
-export function bandListCodec(tableId, { band, columns = [], wrap = null, tail = null }) {
+export function bandListCodec(tableId, { band, columns = [], wrap = null, dice, tail = null }) {
   const name = tableName(tableId);
   return {
     columns,
     rolled: true,
+    ...(dice ? { statesDie: true } : {}),
     /**
      * @param {unknown} table
      * @param {CodecContext} [ctx]
@@ -720,12 +849,15 @@ export function bandListCodec(tableId, { band, columns = [], wrap = null, tail =
     toDocs(table, ctx = {}) {
       const bands = /** @type {Band[]} */ (listOf(wrap ? keyedOf(table)[wrap] : table));
       if (tail) return tailedBandList({ name, bands, band, tailOf: tail.of, tailBand: tail.band, ctx });
-      return [{ subKey: null, data: tableData({ name, formula: dieOf(topOf(bands)), results: bandResults(bands, band) }) }];
+      const own = dice ? keyedOf(table)["dice"] : null;
+      return [{ subKey: null, data: tableData({ name, formula: typeof own === "string" && own ? own : dieOf(topOf(bands)), results: bandResults(bands, band) }) }];
     },
     fromDocs(docs, read) {
       const bands = tail ? readTailedBandList(bySub(docs), null, read, band, { tailBand: tail.band, field: tail.field }) : readBands(mainOf(docs), read, band);
-      return wrap ? { [wrap]: bands } : bands;
+      return wrap ? { [wrap]: bands, ...(dice ? { dice: mainOf(docs)?.formula } : {}) } : bands;
     },
+    grows: (sub) => (sub === null ? LISTED : null),
+    grow: (table) => (wrap ? withMember(table, wrap, withBand(keyedOf(table)[wrap])) : withBand(table)),
   };
 }
 
@@ -782,7 +914,7 @@ const rowsOfRead = (read) => {
  * @param {string} tableId
  * @returns {TableCodec}
  */
-export const jsonMapCodec = (tableId) => recordsCodec(tableId, { columns: ENTRY_COLUMNS, encode: entryRow, decode: entryOf });
+export const jsonMapCodec = (tableId) => recordsCodec(tableId, { columns: ENTRY_COLUMNS, encode: entryRow, decode: entryOf, blank: "" });
 
 /**
  * A list of anything JSON holds: a row per entry in order, the entry in `value` or, as a string, in `text`.
@@ -796,6 +928,7 @@ export function jsonListCodec(tableId) {
     /** @param {unknown} list */
     toDocs: (list, ctx) => rows.toDocs({ rows: (Array.isArray(list) ? list : []).map(entryRow) }, ctx),
     fromDocs: (docs, read) => rowsOfRead(rows.fromDocs(docs, read)).map((cells) => entryOf(isRecord(cells) ? cells : {})),
+    grow: (list) => [...listOf(list), ""],
   };
 }
 
@@ -813,6 +946,7 @@ export function ladderCodec(tableId, columns, optional = []) {
     /** @param {unknown} list */
     toDocs: (list, ctx) => rows.toDocs({ rows: Array.isArray(list) ? list : [] }, ctx),
     fromDocs: (docs, read) => rowsOfRead(rows.fromDocs(docs, read)),
+    grow: (list) => [...listOf(list), {}],
   };
 }
 
@@ -849,6 +983,7 @@ export function nullRowsCodec(tableId, columns, optional = []) {
  */
 export function gridRowsCodec(tableId, keyField, columns, nullKeys = []) {
   const keys = new Set(columns.map((c) => c.key));
+  const keyColumn = columns.find((c) => c.key === keyField);
   const base = rowListCodec(tableId, { columns: [...columns, col(MISSING_KEY, "boolean")], nullBlank: true });
   return {
     ...base,
@@ -864,6 +999,13 @@ export function gridRowsCodec(tableId, keyField, columns, nullKeys = []) {
           return Object.fromEntries(Object.entries(cells).filter(([key, value]) => !(value === null && keys.has(key) && !nullKeys.includes(key))));
         }),
       };
+    },
+    grows: () => (keyColumn?.type === "choice" ? { keyed: true, keys: keyColumn.choices ?? [] } : KEYED),
+    grow(table, key) {
+      const rows = rowsOfRead(table);
+      const value = keyColumn?.type === "integer" || keyColumn?.type === "number" ? Number(key) : key;
+      const bad = Number.isNaN(value) || (keyColumn?.type === "choice" && !keyColumn.choices?.includes(key));
+      return bad || rows.some((row) => isRecord(row) && String(row[keyField]) === String(value)) ? null : withMember(table, "rows", [...rows, { [keyField]: value }]);
     },
   };
 }

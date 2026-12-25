@@ -64,6 +64,15 @@
           "y0": 540,
           "y1": 792
         }
+      ],
+      "descAppend": [
+        {
+          "page": 8,
+          "x0": 302,
+          "x1": 590,
+          "y0": 76,
+          "y1": 142
+        }
       ]
     }
   },
@@ -166,23 +175,6 @@
     }
   },
   {
-    "id": "ax2.prose13",
-    "kind": "kind.prose",
-    "book": "ax2",
-    "name": "Prose 13",
-    "anchor": {
-      "hash": "1lnrlwu"
-    },
-    "pages": [
-      13,
-      14
-    ],
-    "meta": {
-      "group": "Notes",
-      "title": "Note 9"
-    }
-  },
-  {
     "id": "ax2.prose14",
     "kind": "kind.prose",
     "book": "ax2",
@@ -274,7 +266,8 @@
       "as": "runin"
     },
     "pages": [
-      17
+      17,
+      18
     ],
     "meta": {
       "group": "Notes",
@@ -486,6 +479,82 @@
     "meta": {
       "group": "Notes",
       "title": "Note 25"
+    }
+  },
+  {
+    "id": "ax2.prose30",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 30",
+    "anchor": {
+      "hash": "17o7d9"
+    },
+    "pages": [
+      138,
+      139
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 26"
+    }
+  },
+  {
+    "id": "ax2.prose31",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 31",
+    "anchor": {
+      "hash": "j5kruk",
+      "as": "runin"
+    },
+    "pages": [
+      144
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 27"
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ],
+      "sameColumnOnly": true
+    }
+  },
+  {
+    "id": "ax2.prose32",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 32",
+    "anchor": {
+      "hash": "4nkas3"
+    },
+    "pages": [
+      164
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 28"
+    },
+    "assists": {
+      "descStopY": 290,
+      "descAppend": [
+        {
+          "page": 164,
+          "x0": 300,
+          "x1": 590,
+          "y0": 76,
+          "y1": 170
+        },
+        {
+          "page": 164,
+          "x0": 300,
+          "x1": 590,
+          "y0": 176,
+          "y1": 212
+        }
+      ]
     }
   }
 ]

@@ -42,3 +42,11 @@ export function iconFor(name, fallback = null) {
   if (!fallback) return null;
   return fallback.includes("/") ? { src: fallback } : { fa: fallback };
 }
+
+/** The icon of trapbreaking, as the classes after its Font Awesome style. */
+export const TRAP_ICON = "fa-hammer acks-extras-gi--wolf-trap";
+
+/** Mark the page where the icon module is active, so styles/lib-icons.css draws its files. Called once, at `init`. */
+export function markGameIcons() {
+  document.body.classList.toggle("acks-extras-game-icons", gameIconsActive());
+}

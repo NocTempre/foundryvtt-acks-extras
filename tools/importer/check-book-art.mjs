@@ -16,8 +16,8 @@
  *     two, since lib's read takes the first book's row and hides the other;
  *   - anything else the binding's lint (`bookArtProblems`) refuses.
  *
- * Requires the LOCAL books, so it SKIPS (exit 0) where none that declares art
- * is present, CI included; a book that is absent is skipped alone. Output names
+ * Requires the LOCAL books, so it says NOT RUN (exit 0) where none that declares art
+ * is present, CI included, and names a book that is absent beside the rest. Output names
  * ordinals, pages and counts, never a word of the book.
  *
  * Usage: node tools/importer/check-book-art.mjs   (also via `npm run validate`)
@@ -28,9 +28,9 @@ import { fileURLToPath } from "node:url";
 import { openPinned } from "../../scripts/importer/ocr.mjs";
 import { pageArtPlacements, pageObject } from "../../scripts/importer/extract.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
-import { CROP_LIMITS, bookArtProblems, booksWithArt, cropProblems, isCropRow, lookupKey } from "../../scripts/importer/book-art-binding.mjs";
+import { bookArtProblems, booksWithArt, cropProblems, isCropRow, lookupKey, pageLimits } from "../../scripts/importer/book-art-binding.mjs";
 import { POOL, BAND_COUNT } from "../../scripts/treasure/constants.mjs";
-import { FILES } from "./reference-lib.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -94,7 +94,7 @@ export async function checkBookArt(rowsByBook, docs) {
       counts.read++;
       if (isCropRow(row)) {
         const vp = page.getViewport({ scale: 1 });
-        for (const p of cropProblems(row.crop, { pageW: vp.width, pageH: vp.height, stampLine: Math.min(CROP_LIMITS.stampLine, vp.height) })) faults.push(`${at}: ${p}`);
+        for (const p of cropProblems(row.crop, { pageW: vp.width, pageH: vp.height, stampLine: Math.min(pageLimits(row).stampLine, vp.height) })) faults.push(`${at}: ${p}`);
         continue;
       }
       const held = placementsAt(await pageArtPlacements(doc, row.page), row.box);
@@ -113,11 +113,8 @@ export async function checkBookArt(rowsByBook, docs) {
 async function main() {
   const books = booksWithArt(BOOK_CODE);
   const local = books.filter((id) => FILES[id] && fs.existsSync(FILES[id]));
-  if (!local.length) {
-    console.log("book art: SKIPPED — no book that declares art is on this machine.");
-    return 0;
-  }
-  for (const id of books.filter((b) => !local.includes(b))) console.log(`book art: ${id} is not on this machine; its pages are skipped.`);
+  booksMissing("book art", books);
+  if (!local.length) return 0;
   const docs = {};
   for (const id of local) docs[id] = await openPinned(fs.readFileSync(FILES[id]));
   const rowsByBook = Object.fromEntries(books.map((id) => [id, BOOK_CODE[id].bookArt]));

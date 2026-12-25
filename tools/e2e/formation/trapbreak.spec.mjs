@@ -10,13 +10,16 @@
  * off the surface. Every figure but those is the test's own, and every
  * document here is the test's and is swept at its end.
  */
-import { test, expect, live, blocked, label, openSheet, opens, tab, dialog, sidebarTab, rig, card, stored, shut, tagOf } from "../fixtures.mjs";
+import { test, expect, live, blocked, label, openSheet, opens, tab, dialog, sidebarTab, rig, card, stored, shut, tagOf, tipPages, tipWords } from "../fixtures.mjs";
 
 live(import.meta.url);
 
+/** @typedef {{ id: string, uuid: string, name: string }} Doc a document as the ledger answers it */
+/** @typedef {{ create: (kind: string, data: object, options?: { parent?: string }) => Promise<Doc>, track: (uuid: string, kind: string) => void }} Ledger */
 const OWNER = 3;
 const OBSERVER = 2;
 const NONE = 0;
+/** @type {(key: string, data?: Record<string, unknown>) => string} */
 const T = (key, data) => label(`ACKS-FORMATION.traps.${key}`, data);
 /**
  * A whole number from `low` up to but not including `high`, from the platform's crypto.
@@ -31,6 +34,8 @@ const randomInt = (low, high) => low + ((crypto.getRandomValues(new Uint32Array(
  * zone's state and the members' figures are `system` fields, the members are
  * dragged onto the party's sheet. The zone starts disarmed and unfound, so
  * nothing springs when the party is placed; the window's Rebuild arms it.
+ * @param {import("@playwright/test").Page} judge
+ * @param {Ledger} ledger
  */
 async function ground(judge, ledger) {
   const tag = tagOf();
@@ -58,7 +63,7 @@ async function ground(judge, ledger) {
   return { tag, figure, level, fighter, hand, party, zone, sheet };
 }
 
-/** The window the Dungeon tab's Trapbreaking button opens on a seat. */
+/** @type {(sheet: import("@playwright/test").Locator) => Promise<import("@playwright/test").Locator>} The window the Dungeon tab's Trapbreaking button opens on a seat. */
 const openWindow = (sheet) => opens(sheet.locator('[data-action="openTrapbreak"]'));
 
 /** The throw cards of the fighter on a seat's chat log, which the chat tab this opens lists. */
@@ -79,17 +84,17 @@ async function shutWindows(page) {
   while (await windows.count()) await shut(page.locator(`[id="${await windows.first().getAttribute("id")}"]`));
 }
 
-/** A pattern that matches `text` itself, its punctuation read as text. */
+/** @type {(text: string) => RegExp} A pattern that matches `text` itself, its punctuation read as text. */
 const literal = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "u");
 
 /**
  * A pattern for the lang string at `key` with each of its `{field}` holes
  * matching any run of characters; the hole named `capture` takes digits and is
- * the pattern's first group. For a tooltip whose field is a figure or a page
- * the world's import supplies.
+ * the pattern's first group. For a tooltip whose field is a figure the world's
+ * import supplies; the page it names is no part of a drawn tooltip.
  */
 function shaped(key, capture) {
-  const parts = label(key).split(/(\{\w+\})/u).map((part) => {
+  const parts = tipWords(label(key, { page: "RR p. 1" })).split(/(\{\w+\})/u).map((part) => {
     if (!/^\{\w+\}$/u.test(part)) return literal(part).source;
     return part === `{${capture}}` ? "(\\d+)" : ".+?";
   });
@@ -225,20 +230,21 @@ test("the window's figures hover the source they were read off @corpus", { annot
   const parts = win.locator("li[data-tooltip-text]");
   // A stored target names the sheet's Adventuring line as its source.
   const throwTip = T("tipNeeds", { name: fighter.name, source: label("ACKS-FORMATION.rolls.viaAdventuring"), target: figure, page: T("pageThrow") });
+  const throwWords = tipWords(throwTip);
 
   // The zone is listed by its kind, unfound and disarmed; the character's own state at it is stated, at their level, and hovers its page.
   await expect(win.getByText(T("targetZone"), { exact: true })).toBeVisible();
   await expect(win.getByText(`${label("ACKS-FORMATION.traps.state.disarmed")} · ${T("breakUnfound")}`, { exact: true })).toBeVisible();
   const note = win.getByText(T("stateNoFailedHasty", { name: fighter.name, level }), { exact: true });
   await expect(note).toBeVisible();
-  await expect(note).toHaveAttribute("data-tooltip-text", T("pageTrapbreak"));
-  await expect(win.locator('select[name="mode"]')).toHaveAttribute("data-tooltip-text", T("pageTrapbreak"));
+  await expect(note).toHaveAttribute("data-pages", tipPages(T("pageTrapbreak")));
+  await expect(win.locator('select[name="mode"]')).toHaveAttribute("data-pages", tipPages(T("pageTrapbreak")));
 
   // The throw: the stored target is the figure, and the throw line and the needs figure each say where it came from.
   await expect(needs).toHaveText(`${figure}+`);
-  await expect(needs).toHaveAttribute("data-tooltip-text", literal(throwTip));
+  await expect(needs).toHaveAttribute("data-tooltip-text", literal(throwWords));
   await expect(parts).toHaveCount(1);
-  await expect(parts).toHaveAttribute("data-tooltip-text", throwTip);
+  await expect(parts).toHaveAttribute("data-tooltip-text", throwWords);
 
   // The Judge's modifier is a part of its own and rides the needs figure's hover.
   const extra = randomInt(1, 4);
@@ -252,7 +258,7 @@ test("the window's figures hover the source they were read off @corpus", { annot
   const reach = win.locator("p span[data-tooltip-text]");
   const feet = shaped("ACKS-FORMATION.traps.feet", "feet");
   if (feet.exec(await reach.textContent())) {
-    await expect(reach).toHaveAttribute("data-tooltip-text", shaped("ACKS-FORMATION.traps.tipReach"));
+    await expect(reach).toHaveAttribute("data-tooltip-text", tipWords(T("tipReach", { page: "RR p. 1" })));
     await expect(win.getByText(T("breakTouching"), { exact: true })).toHaveCount(0);
     await expect(win.getByText(T("breakTouchingOnly"))).toHaveCount(0);
   } else {

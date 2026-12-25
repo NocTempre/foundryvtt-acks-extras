@@ -55,7 +55,7 @@ const isElement = (node) => node?.nodeType === 1;
  * @param {HTMLElement} el
  * @returns {string}
  */
-function identity(el) {
+export function identity(el) {
   return Object.entries(el.dataset)
     .filter(([key]) => !key.startsWith("tooltip") && key !== "keyboardFocus")
     .sort(([a], [b]) => (a < b ? -1 : 1))

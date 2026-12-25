@@ -12,6 +12,8 @@
  */
 import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { passed, testAsync as t } from "./suite.mjs";
 
 const hooked = {};
 const uuids = {};
@@ -59,12 +61,6 @@ const run = await import("../scripts/lib/item-run.mjs");
 const { executeAsGM } = await import("../scripts/lib/sockets.mjs");
 const { newCard, applyPatch, safeKey } = await import("../scripts/lib/item-run-card-logic.mjs");
 
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 /* --- stand-ins --- */
@@ -228,7 +224,7 @@ await t("a drink flag of references heals by the registered figure, and an overr
   const item = itemOf("jr1", actor, driveFlags(refDrink()));
   RollStub.queue.push(3);
   assert.equal((await use(item)).heal.dice, "2d9");
-  registerRow({ hd: "3d3" }, PRIORITY.OVERRIDE);
+  judgeEdit({ id: "zdoc", tables: { ztable: { zrow: { hd: "3d3" } } } });
   RollStub.queue.push(2);
   const again = await use(item);
   assert.deepEqual([again.outcome, again.heal.dice, RollStub.made.at(-1)], ["heal", "3d3", "3d3"]);
@@ -247,7 +243,7 @@ await t("a human drinker's card carries the references resolved now, the conditi
   assert.equal(presented[0].facts.successHealDice, "1d2");
   assert.equal(presented[0].facts.condition, CONDITION_IDS[0], "the printed word folds to the catalogue id");
   reset();
-  registerRow({ cond: "zzzunfolded" }, PRIORITY.OVERRIDE);
+  judgeEdit({ id: "zdoc", tables: { ztable: { zrow: { cond: "zzzunfolded" } } } });
   const blank = itemOf("jr3", actor, driveFlags(refDrink()));
   await use(blank);
   assert.equal(presented[0].facts.condition, null, "a word that folds to none names no condition");

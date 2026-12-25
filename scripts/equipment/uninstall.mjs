@@ -74,11 +74,14 @@ const OWN_ITEM_FLAGS = Object.freeze([
   ITEM_FLAGS.BOWQUIVER,
   ITEM_FLAGS.NAMED,
   ITEM_FLAGS.SPELLBOOK,
+  ITEM_FLAGS.POISON,
+  ITEM_FLAGS.STRIKE,
   CHART_FLAG,
   BASE_TYPE_FLAG,
   SHEET_FLAGS.PINS,
   SHEET_FLAGS.VALUE_MODE,
   SHEET_FLAGS.DISGUISABLE,
+  SHEET_FLAGS.LUCK,
   "rounds", // an ammunition stack's count where the item carries no quantity of its own (ammo.mjs)
 ]);
 
@@ -91,6 +94,8 @@ const OWN_ACTOR_FLAGS = Object.freeze([
   ACTOR_FLAGS.UNARMED_DIE,
   ACTOR_FLAGS.HANDS_SETTLING,
   ACTOR_FLAGS.WEAPON_SETS,
+  ACTOR_FLAGS.MOUNT_ATTACK,
+  ACTOR_FLAGS.MOUNT_MOVE,
 ]);
 
 /** The update that unsets whichever of `keys` the document holds under this module's scope, or null when it holds none. */
@@ -164,7 +169,7 @@ async function cleanItems(parent, items, counts, { revertLayers }) {
  */
 export async function stripModuleData({ revertLayers = false } = {}) {
   if (!game.user?.isGM) {
-    notifyGuidance("warn", `${MODULE_ID} | only a GM can strip module data.`);
+    notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.localize("ACKS-LIB.notify.gmStrips")}`);
     return null;
   }
   const counts = { actors: 0, items: 0, effects: 0, revealed: 0, reverted: 0 };

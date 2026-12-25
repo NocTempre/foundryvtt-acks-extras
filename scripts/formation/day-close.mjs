@@ -5,11 +5,12 @@
  * answers it. See docs/formation/DECISIONS.md, "The day's end is raised by
  * movement and answered by the Judge".
  */
-import { travelOf, storedTravelOf, endDay, setDayKind, dayBudget, dayIsSpent } from "./travel.mjs";
+import { travelOf, storedTravelOf, endDay, setDayKind, dayIsSpent } from "./travel.mjs";
 import { travelReadout } from "./formation-view.mjs";
 import { getFormation, partySpeed, patchFormation } from "./formation-model.mjs";
 import { rollDayEncounters } from "./encounter-card.mjs";
 import { runRestNight } from "./rest.mjs";
+import { sailDay } from "./sea-day.mjs";
 import { formationSets } from "./rules.mjs";
 import { campRefusal, campStands, makeCamp } from "./camp.mjs";
 import { MODULE_ID } from "./constants.mjs";
@@ -20,29 +21,57 @@ import { notifyGuidance } from "../lib/notify.mjs";
 const loc = makeLoc("ACKS-FORMATION");
 
 /**
+ * What the day is logged and rested on, read once a vessel's own day is sailed.
+ * @param {unknown} begun
+ * @param {import("./sea-day.mjs").DayWord} word
+ * @returns {Promise<{formation: {id: string}, sailed: Awaited<ReturnType<typeof sailDay>>}>}
+ */
+async function daySpent(begun, { edits, sea }) {
+  const party = /** @type {{id: string, name: string}} */ (begun);
+  const sailed = await sailDay(party, { said: sea, edits });
+  /** @type {unknown} */
+  const record = sailed ? getFormation(party.id) : party;
+  return { formation: /** @type {{id: string}} */ (record), sailed };
+}
+
+/** @typedef {{day: {miles: number, hexesEntered: number, kind: string}, weather: object, ground: string, camp: {heads: object}}} Closing What closing a day reads of `travelOf`. */
+
+/**
  * Close the day: log what the panel was showing, then throw for whatever the
  * day's activities drew. The one closer — the button and the tracker's own
- * offer both go through it.
+ * offer both go through it. `edits` is what a hand changed on the night's
+ * board (`askNight`), and `sea` what the Judge said of a day at sea
+ * (`askEndDay`). A day aboard is sailed first, so its wind and its miles are
+ * the ones logged, and it tires nobody.
+ * @param {unknown} begun
+ * @param {Partial<import("./sea-day.mjs").DayWord>} [said]
  */
-export async function closeDay(formation) {
+export async function closeDay(begun, { edits = {}, sea = {} } = {}) {
+  const { formation, sailed } = await daySpent(begun, { edits, sea });
   // The night is the closing day's: its sky, kind and each head's answers are
   // captured before the end of the day advances them (and ends the night's
   // going without sleep).
-  const t0 = travelOf(formation);
+  /** @type {unknown} */
+  const now = travelOf(formation);
+  const t0 = /** @type {Closing} */ (now);
   const day = t0.day;
   const entry = await endDay(formation.id, {
-    miles: Math.round(day.miles * 100) / 100,
+    miles: Math.round((sailed?.miles ?? day.miles) * 100) / 100,
     hexes: day.hexesEntered,
+    edits,
+    rations: { food: sea.food, water: sea.water },
   });
+  await sailed?.tell(/** @type {{provisions?: {stores?: import("./sea-stores-card.mjs").Stores}} | null} */ (entry)?.provisions?.stores ?? null);
   if (entry) await rollDayEncounters(getFormation(formation.id), entry);
   if (entry) {
     try {
       await runRestNight(getFormation(formation.id), {
         weather: t0.weather,
         ground: t0.ground,
-        day: { kind: day.kind },
+        day: { kind: day.kind, strenuous: !sailed },
         heads: t0.camp.heads,
         dayNo: entry.day,
+        edits,
       });
     } catch (error) {
       console.error(`${MODULE_ID} | the night's rest failed; the day still ends`, error);
@@ -96,7 +125,7 @@ const offerWithTables = formationSets.party.command(async (formationId) => {
   // A camp day's budget is its travel slots alone, so with none it is never
   // spent by hours and only a step after dusk asks.
   const readout = travelReadout(formation, partySpeed(formation, { dark: false }));
-  const budget = dayBudget(t, readout.milesPerHour ?? null);
+  const { budget } = readout;
   const dark = isNightNow(t.hour);
   if (!dayIsSpent(t.day, budget, { dark })) return null;
 

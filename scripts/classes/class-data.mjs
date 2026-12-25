@@ -18,15 +18,17 @@
 import { num, str, int, bool, html, choice, choiceSet, refList, levelValueField, spellRefField } from "../lib/fields.mjs";
 import { normalizeTraining } from "./training-logic.mjs";
 import { choiceSpecField } from "../lib/choice-spec.mjs";
-import { ATTRIBUTES, RUNG_OUTCOMES } from "../lib/vocab.mjs";
+import { RUNG_OUTCOMES } from "../lib/vocab.mjs";
+import { KEY_ATTRIBUTES, REQUIREMENT_ATTRIBUTES } from "./attributes.mjs";
 import { CASTING_KINDS, CLASS_SCHEMA_VERSION, REPERTOIRE_KINDS } from "./constants.mjs";
 import { atLevelCap } from "./level-cap.mjs";
+import { worded } from "../lib/words.mjs";
 
 /** Award kinds: an automatic grant at a level, or an offered pick. */
-export const AWARD_KINDS = {
-  fixed: { label: "Fixed Grant" },
-  choice: { label: "Choice" },
-};
+export const AWARD_KINDS = worded("ACKS-CLASSES.enum.awardKind.", {
+  fixed: {},
+  choice: {},
+});
 
 /** The data model for the `acks-extras.class` Item sub-type. */
 export default class ClassData extends foundry.abstract.TypeDataModel {
@@ -80,9 +82,11 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
         atLevel: int(1, { min: 0 }),
         kind: choice(AWARD_KINDS, { initial: "fixed" }),
         ref: str(), // fixed: the granted ability (cookbook id or uuid:…)
+        needs: str(), // fixed: owed only while the character holds this ability ("" = always)
         name: str(), // display fallback while the ref is unresolved
         choice: choiceSpecField(), // choice: the offer
         note: str(),
+        derived: bool(), // Derive wrote it from the builder, and writes it anew each time
       });
 
     /** One casting tradition (0 for most classes; 2 for a rare dual-tradition class). */
@@ -242,8 +246,8 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
       description: html(), // materialized book text, or hand-written homebrew prose
       codeOfBehavior: html(),
 
-      requirements: new ArrayField(new SchemaField({ attr: choice(ATTRIBUTES), min: num({ integer: true }) })),
-      keyAttributes: choiceSet(ATTRIBUTES),
+      requirements: new ArrayField(new SchemaField({ attr: choice(REQUIREMENT_ATTRIBUTES), min: num({ integer: true }) })),
+      keyAttributes: choiceSet(KEY_ATTRIBUTES),
       // The class's level cap as its page prints it; null = none set (read
       // through level-cap.mjs, which never supplies one).
       maximumLevel: num({ integer: true, min: 1 }),
@@ -331,6 +335,12 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
 
       awards: new ArrayField(award()),
 
+      /** The core classes whose magic items this class may use, by chassis key. */
+      magicItemsAs: refList(),
+
+      /** The stronghold this class raises: its name, the least it is worth in gp, and who comes to it. */
+      stronghold: new SchemaField({ name: str(), minimum: num({ integer: true, min: 0 }), followers: str() }),
+
       casting: new ArrayField(tradition()),
 
       /**
@@ -383,6 +393,8 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
            *  the thievery value's printed allowance.
            */
           skills: refList(),
+          /** The level a chosen skill opens at, for each one a trade locks past 1st. */
+          unlocks: new ArrayField(new SchemaField({ ref: str(), atLevel: int(1, { min: 1 }) })),
         }),
         /**
          * Magic values — an OPEN list of typed value categories. `type` keys
@@ -419,9 +431,15 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
             ref: str(),
             name: str(),
             cost: num(),
+            /** The class level the power is gained at. */
+            atLevel: int(1, { min: 1 }),
             note: str(),
           }),
         ),
+        /** Picks given up for later ones: rows of the ruledata `powerTrades`, each paid in power or thief-skill picks. */
+        trades: new ArrayField(new SchemaField({ key: str(), skills: bool() })),
+        /** The stronghold chosen, a key of the ruledata `strongholds`. */
+        stronghold: str(),
         /** Judge's manual XP delta for anything the tables cannot say. */
         xpAdjustment: num({ integer: true }),
         notes: str(),

@@ -1,12 +1,14 @@
 /* global game, foundry, ui, ChatMessage */
 import { MODULE_ID } from "./constants.mjs";
-import { atTypeScale, escape as esc, gmIds, judgesAndOwners, makeLoc } from "../lib/util.mjs";
+import { escape as esc, gmIds, judgesAndOwners, makeLoc } from "../lib/util.mjs";
 import * as services from "../lib/services.mjs";
 import { transferCoin } from "../lib/money.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { importedShareCite } from "../henchmen/rules/wages.mjs";
 import { SETTING_FORMATIONS, getFormation, getMemberActor, realMembers } from "./formation-model.mjs";
 import { SHARE_KIND, participantsOf, reasonLabel, shareFor } from "./xp-shares.mjs";
+import { recoveredFrom } from "./treasure-xp.mjs";
+import { ExperienceFields, sourceLines } from "./rewards-foes.mjs";
 import { dealXpTotal, readBonuses, xpSection } from "./xp-app.mjs";
 import { buildTreasureView, cpText, divisionCard, payTransfers, transfersOf, undividedLines } from "./rewards-view.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
@@ -38,7 +40,7 @@ const WHY_KEY = Object.freeze({
 const refusalText = (code) => (game.i18n.has(`ACKS-TREASURE.refuse.${code}`) ? game.i18n.localize(`ACKS-TREASURE.refuse.${code}`) : String(code ?? ""));
 
 /** What a fresh window holds typed: nothing, with the party's own pot chosen. */
-const freshDraft = () => ({ total: "", potId: undefined, shares: {}, worths: {}, picks: {}, counts: {}, alsoHolds: {} });
+const freshDraft = () => ({ potId: undefined, gains: {}, shares: {}, worths: {}, picks: {}, counts: {}, alsoHolds: {} });
 
 /**
  * Open the Rewards window on a party, or front the one already open. The Judge
@@ -62,10 +64,14 @@ export function openRewards(formation) {
  * replaces the part's HTML, and the focused field is found again by its name.
  */
 export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicationMixin(ApplicationV2))) {
+  /** @type {string} */
   #formationId;
 
   /** What the user has typed or chosen; absent keys are the figures the world gives. */
   #draft = freshDraft();
+
+  /** @type {ExperienceFields} The experience section's fields. */
+  #worth;
 
   /** The key-attribute adjustment each actor takes, read once per actor. */
   #bonuses = new Map();
@@ -90,19 +96,22 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
   constructor(options = {}) {
     super({ ...options, id: options.id ?? rewardsWindowId(options.formationId) });
     this.#formationId = options.formationId;
+    this.#worth = new ExperienceFields(this.#formationId, () => {
+      this.#redraw(0);
+    });
   }
 
   static DEFAULT_OPTIONS = {
     // no-scroll: this window scrolls at its body PART root, not at
     // `.window-content`, so core keeps the scroll position across the draw every
     // typed figure causes; the scroller lives in styles/formation.css.
-    classes: ["acks-ui", "acks-extras", "acks-extras-rewards-window"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-rewards-window", "acks-extras-flush", "acks-extras-panes", "acks-extras-win--sheet", "acks-extras-win--tall"],
     window: { title: `${LANG_PREFIX}.title`, icon: "fa-solid fa-star", resizable: true },
-    // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
-    position: { width: 820, height: 760 },
     actions: {
       // The adjustment each member takes is computed from the bands, and a division reads each share from the wage ladder, so neither runs on tables that did not load.
       ...classesSets.experience.actions({ dealExperience: RewardsApp.#dealExperience }),
+      addFoe: RewardsApp.#addFoe,
+      removeFoe: RewardsApp.#removeFoe,
       ...henchmenSets.wages.actions({ divideTreasure: RewardsApp.#divideTreasure }),
     },
   };
@@ -118,18 +127,6 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
   /** The title bar names the window and its party. */
   get title() {
     return game.i18n.format(`${LANG_PREFIX}.windowTitle`, { title: game.i18n.localize(`${LANG_PREFIX}.title`), party: this.formation?.name ?? "" });
-  }
-
-  /**
-   * Open at the canvas size for the seat's type size. `DEFAULT_OPTIONS` is
-   * evaluated before settings exist, so the scale is applied here.
-   * @override
-   */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    if (opts.position?.height) opts.position.height = atTypeScale(opts.position.height);
-    return opts;
   }
 
   /**
@@ -166,6 +163,12 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
     root.addEventListener("click", (event) => this.#press.note(event.target, root), { capture: true });
     root.addEventListener("input", (event) => this.#onField(event.target, false));
     root.addEventListener("change", (event) => this.#onField(event.target, true));
+    root.addEventListener("dragover", (event) => {
+      event.preventDefault();
+    });
+    root.addEventListener("drop", (event) => {
+      this.#worth.drop(event).catch(console.error);
+    });
   }
 
   /** Draw again once typing rests. */
@@ -186,12 +189,16 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
   #onField(target, committed) {
     if (target?.nodeType !== 1 || !target.dataset?.field) return;
     const chosen = target.matches("select, input[type='checkbox']");
-    if (chosen !== committed) return;
     const { field, key = "" } = target.dataset;
     const draft = this.#draft;
     const value = target.value;
+    if (this.#worth.take(target, committed)) {
+      if (!committed) this.#redraw(SETTLE_MS);
+      return;
+    }
+    if (chosen !== committed) return;
     switch (field) {
-      case "total": draft.total = value; break;
+      case "gain": draft.gains[key] = value; break;
       case "share": draft.shares[key] = value; break;
       case "worth": draft.worths[key] = value; break;
       case "also": draft.alsoHolds[key] = value; break;
@@ -222,6 +229,11 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
         reasonText: reasonLabel(info.reason),
       };
     });
+  }
+
+  /** The lots the experience from treasure is worked out from. */
+  #recovered() {
+    return recoveredFrom(services.get("treasure-finds")?.finds?.(game.user), this.#formationId, this.#draft);
   }
 
   /** The Treasure section as the draft and the world stand. */
@@ -263,12 +275,11 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
     const actors = participantsOf(formation);
     const unread = actors.filter((actor) => !this.#bonuses.has(actor));
     if (unread.length) for (const [actor, bonus] of await readBonuses(unread)) this.#bonuses.set(actor, bonus);
-    const typed = Number(this.#draft.total) || 0;
-    const total = Math.max(0, typed);
-    const xp = xpSection(actors, total, this.#bonuses);
+    const worth = this.#worth.worth(formation, this.#recovered());
+    const { total } = worth;
+    const xp = xpSection(actors, total, this.#bonuses, this.#draft.gains);
     context.xp = {
-      total: this.#draft.total,
-      negative: typed < 0,
+      ...this.#worth.context(worth),
       rows: xp.rows,
       excluded: xp.excluded,
       canDeal: total > 0 && xp.rows.length > 0 && !this.#busy,
@@ -333,10 +344,11 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
   }
 
   /**
-   * Deal the typed total: the same award and card Deal XP made, for a Judge or
+   * Deal the total: the same award and card Deal XP made, for a Judge or
    * a seat that owns every member. The roster and each member's adjustment are
    * read again here, so what is dealt is what the world holds at the press; a
    * total below nothing is refused.
+   * @this {RewardsApp}
    */
   static async #dealExperience() {
     if (this.#busy) return;
@@ -344,23 +356,35 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
     if (!formation) return;
     const actors = participantsOf(formation);
     if (!game.user.isGM && !(actors.length && actors.every((a) => a.isOwner))) return;
-    const typed = Number(this.#draft.total) || 0;
-    if (typed < 0) {
+    const worth = this.#worth.worth(formation, this.#recovered());
+    if (worth.said < 0) {
       notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.xp.totalNegative"));
       return;
     }
     this.#busy = true;
     try {
       this.#bonuses = await readBonuses(actors);
-      await dealXpTotal(actors, typed, this.#bonuses);
-      this.#draft.total = "";
+      const dealt = await dealXpTotal(actors, worth.total, this.#bonuses, sourceLines(worth), this.#draft.gains);
+      if (!dealt) return;
+      this.#draft.gains = {};
+      await this.#worth.dealt(worth);
     } catch (error) {
       console.error(`${MODULE_ID} | dealing experience failed`, error);
       notifyFault("error", loc("failed"));
     } finally {
       this.#busy = false;
-      this.render();
+      await this.render();
     }
+  }
+
+  /** @this {RewardsApp} */
+  static async #addFoe() {
+    await this.#worth.add();
+  }
+
+  /** @this {RewardsApp} */
+  static async #removeFoe(_event, /** @type {HTMLElement} */ target) {
+    await this.#worth.remove(target.dataset.key);
   }
 
   /**

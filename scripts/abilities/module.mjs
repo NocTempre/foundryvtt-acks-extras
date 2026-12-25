@@ -12,10 +12,13 @@ import { MODULE_ID, FLAG_EXTRAS, ABILITY_TYPE } from "./constants.mjs";
 import AbilityExtras, { selectionsOf, categoryOf } from "./ability-extras.mjs";
 import { createAbilitySheet } from "./ability-sheet.mjs";
 import { rankOf, scalesFor, targetOf, rollsOf, rollAbility, defaultKeyOf, setDefaultKey, throwModifiers, scoreTerm } from "./ability-rolls.mjs";
+import { registerAllyPowers } from "./ally-power.mjs";
 import { registerRollWrap } from "./roll-wrap.mjs";
 import { registerSheetRolls } from "./sheet-rolls.mjs";
 import { companionSlots, openCompanionPicker, bindCompanion, releaseCompanion, registerCompanions } from "./companions.mjs";
+import { registerReadersRepairCheck } from "./readers-repair.mjs";
 import { coreItemSheetFor } from "../lib/util.mjs";
+import { stateForm } from "../lib/stored-form.mjs";
 import { initLadders } from "./skill-ladders.mjs";
 
 /** The dynamically-created sheet class (base is resolved at ready). */
@@ -23,6 +26,8 @@ let AcksAbilitySheet = null;
 
 // A borrowed throw reads the imported skills' ladders once the library is up.
 Hooks.once("ready", () => initLadders());
+
+stateForm(ABILITY_TYPE, FLAG_EXTRAS, AbilityExtras.normalize);
 
 Hooks.once("init", () => {
   // Public API for consumer modules (the importer writes this flag on import;
@@ -80,6 +85,8 @@ Hooks.once("init", () => {
   };
   acksExtras.abilities = api;
   registerCompanions();
+  registerAllyPowers();
+  registerReadersRepairCheck();
 
   // Best-effort template preload (the base sheet's own parts preload with the system).
   try {

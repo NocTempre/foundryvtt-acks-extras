@@ -52,7 +52,7 @@ export const EXPEDITION_KEYS = Object.freeze(/** @type {const} */ ([
 
 /** Declare the expedition table, so an import names it as missing until it lands. */
 export function declareMovementTables() {
-  expectTables(TRAVEL_DOC, [EXPEDITION_TABLE]);
+  expectTables(TRAVEL_DOC, [EXPEDITION_TABLE, "runPaceProse"]);
 }
 
 /**
@@ -65,6 +65,17 @@ export function expeditionFigures() {
   const row = optTable(TRAVEL_DOC, EXPEDITION_TABLE);
   const read = isRecord(row) ? row : {};
   return /** @type {ExpeditionFigures} */ (Object.fromEntries(EXPEDITION_KEYS.map((key) => [key, positiveFigure(read[key])])));
+}
+
+/**
+ * The combat speed a running speed goes with (RR p. 17), or null while its multiple is not imported.
+ * @param {number} run
+ * @returns {number | null}
+ */
+export function combatOfRun(run) {
+  const row = optTable(TRAVEL_DOC, "runPaceProse");
+  const times = positiveFigure(isRecord(row) ? row["times"] : null);
+  return times === null ? null : Math.round(run / times);
 }
 
 /**

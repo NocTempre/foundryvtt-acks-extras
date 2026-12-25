@@ -23,12 +23,12 @@
       {{/if}}
       {{#if @root.editable}}
       {{#if carriedOffered}}
-      <button type="button" class="acks-btn acks-btn--icon {{#if carried}}acks-btn--secondary{{else}}acks-btn--quiet{{/if}}" data-action="toggleCarried" data-effect="{{id}}" aria-pressed="{{#if carried}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.carriedToggle'}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.carriedToggle'}}"><i class="fa-solid fa-hand-holding" inert></i></button>
+      <button type="button" class="acks-extras-ctl{{#if carried}} is-on{{/if}}" data-action="toggleCarried" data-effect="{{id}}" aria-pressed="{{#if carried}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.carriedToggle'}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.carriedToggle'}}"><i class="fa-solid fa-hand-holding" inert></i></button>
       {{/if}}
-      <button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="configureEffect" data-effect="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.configure'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
+      <button type="button" class="acks-extras-ctl" data-action="configureEffect" data-effect="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.configure'}}" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.configure'}}"><i class="fa-solid fa-pen" inert></i></button>
       {{/if}}
       {{#if @root.editing}}
-      <button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="deleteEffect" data-effect="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+      <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="deleteEffect" data-effect="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.delete'}}" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
       {{/if}}
     </div>
     {{else}}
@@ -79,7 +79,7 @@
         <span class="acks-extras-item-sheet__row-label">{{effects.named.given}}</span>
         <span class="acks-extras-item-sheet__row-line acks-extras-frame__row-line">{{localize 'ACKS-EQUIPMENT.itemSheet.named.givenLine'}}</span>
       </span>
-      <span class="acks-extras-item-sheet__pips" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.named.unlocked' n=effects.named.unlocked max=effects.named.total}}">
+      <span class="acks-extras-item-sheet__pips" data-tooltip-text="{{localize 'ACKS-EQUIPMENT.itemSheet.named.unlocked' n=effects.named.unlocked max=effects.named.total}}">
         {{#each effects.named.pips}}<span class="acks-extras-item-sheet__pip{{#if lit}} is-lit{{/if}}"></span>{{/each}}
       </span>
     </div>

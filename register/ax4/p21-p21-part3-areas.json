@@ -4,45 +4,31 @@
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 3 23",
-    "anchor": {
-      "number": "23.",
-      "as": "runin"
-    },
-    "pages": [
-      21
-    ],
-    "meta": {
-      "space": "ax4.part3",
-      "parent": "ax4.part3"
-    },
-    "assists": {
-      "columns": [
-        40,
-        310
-      ]
-    }
+    "anchor": {"number": "23.", "as": "runin"},
+    "pages": [21],
+    "meta": {"space": "ax4.part3", "parent": "ax4.part3"},
+    "assists": {"columns": [40, 310], "excludeBoxes": [{"page": 21, "x0": 296, "x1": 572, "y0": 250, "y1": 380}]},
+    "things": [{"kind": "floor", "holds": [{"good": [1266, 1282], "magic": true}, {"good": [1362, 1371], "magic": true}, {"good": [1461, 1470], "magic": true}]}]
   },
   {
     "id": "ax4.part3-23a",
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 3 23a",
-    "anchor": {
-      "number": "23a.",
-      "as": "runin"
-    },
-    "pages": [
-      21
-    ],
-    "meta": {
-      "space": "ax4.part3",
-      "parent": "ax4.part3-23"
-    },
-    "assists": {
-      "columns": [
-        40,
-        310
-      ]
-    }
+    "anchor": {"number": "23a.", "as": "runin"},
+    "pages": [21],
+    "meta": {"space": "ax4.part3", "parent": "ax4.part3-23"},
+    "assists": {"columns": [40, 310]}
+  },
+  {
+    "id": "ax4.part3-23b",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 3 23b",
+    "anchor": {"hash": "1ue79js"},
+    "pages": [23],
+    "meta": {"space": "ax4.part3", "parent": "ax4.part3", "roster": ["ax4.npc9"]},
+    "occupantRefs": {},
+    "things": [{"kind": "floor", "holds": [{"coin": "ep", "at": [34, 40], "unit": [41, 56]}, {"coin": "gp", "at": [83, 88], "unit": [89, 100]}, {"coin": "sp", "at": [128, 134], "unit": [135, 148]}, {"good": [177, 219], "cost": {"gp": [221, 224]}}, {"good": [232, 258], "cost": {"gp": [260, 263]}}, {"good": [271, 312], "cost": {"gp": [353, 356]}}, {"good": [364, 388], "cost": {"gp": [390, 392]}}, {"good": [400, 413], "cost": {"gp": [432, 435]}}, {"good": [443, 487], "cost": {"gp": [489, 494]}, "weight": {"at": [498, 499], "unit": [499, 501]}}, {"good": [507, 540], "cost": {"gp": [615, 618]}}, {"good": [626, 683], "cost": {"gp": [685, 690]}}, {"good": [698, 712], "cost": {"gp": [714, 717]}}, {"good": [725, 735], "cost": {"gp": [737, 742]}}, {"good": [751, 769], "cost": {"gp": [771, 774]}}, {"good": [782, 805], "at": [780, 781], "cost": {"gp": [865, 870]}}, {"good": [893, 909], "at": [890, 892], "cost": {"gp": [911, 914]}, "weight": {"at": [918, 919], "unit": [919, 921]}}, {"good": [954, 987], "at": [951, 953], "cost": {"gp": [1120, 1123]}, "weight": {"at": [1143, 1147], "unit": [1148, 1150]}, "lot": true}, {"good": [1157, 1176], "at": [1154, 1156], "cost": {"gp": [1270, 1274]}, "weight": {"at": [1278, 1280], "unit": [1281, 1283]}, "lot": true}, {"good": [1295, 1317], "magic": true, "item": "jj.item60"}, {"good": [1373, 1392], "magic": true}, {"good": [1448, 1465], "magic": true}, {"good": [1531, 1554], "at": [1529, 1530], "magic": true, "item": "jj.item22"}, {"good": [1605, 1622], "at": [1603, 1604], "magic": true}, {"good": [1645, 1677], "at": [1643, 1644], "magic": true, "item": "jj.item95"}, {"good": [1744, 1767], "magic": true, "item": "jj.item18"}, {"good": [1825, 1854], "magic": true, "item": "jj.item34"}, {"good": [1876, 1888], "magic": true, "item": "jj.item36"}, {"good": [2032, 2041], "magic": true}, {"good": [2111, 2133], "magic": true}, {"good": [2236, 2263], "cost": {"gp": [3229, 3236]}, "magic": true, "item": "jj.item145"}]}]
   }
 ]

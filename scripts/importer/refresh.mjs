@@ -18,12 +18,16 @@
 import { MODULE_ID } from "./constants.mjs";
 import { FLAG_ITEM_RUN, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
-import { blockSums, editedInBlocks, stripBookText } from "./prose.mjs";
+import { blockSums, editedInBlocks, readableText, stripBookText } from "./prose.mjs";
+import { bookTag } from "./books.mjs";
+import { LOCATION_TYPE } from "../location/constants.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
-import { actorChange, coversFigure, decides, heldEdit, playStamp, readPath, sameValue } from "./held-edits.mjs";
+import { actorChange, asRead, coversFigure, decides, heldEdit, playStamp, readPath, sameValue } from "./held-edits.mjs";
 import { describeSpellEffect } from "../magic/describe.mjs";
+import { describePower } from "../magic/item-power.mjs";
 import { describeRecipePart } from "../monsters/recipe-describe.mjs";
-import { setPath } from "../lib/dotted-path.mjs";
+import { getPath as readAt, setPath } from "../lib/dotted-path.mjs";
+import { flagsOver, storedOver } from "../lib/stored-form.mjs";
 import { unset } from "../lib/util.mjs";
 import { ALL_STAMP_KEYS } from "../lib/source-stamp.mjs";
 
@@ -62,6 +66,43 @@ export function handWrittenProse(html) {
 }
 
 /**
+ * The parts of a document's cookbook stamp its library name is read from.
+ * @typedef {{book?: string, printed?: string}} Printing
+ */
+
+/**
+ * Whether a field's stored text is a Judge's edit of what the import writes: it
+ * holds words beside the stamped block, or a block changed since it was written
+ * (`editedInBlocks`), and reads differently from the page's text. Markup alone,
+ * such as the order an older version wrote its attributes in, is no edit.
+ * @param {{have: unknown, page: unknown, sums: Record<string, string> | undefined, path: string}} field
+ *   `path` as `sumKey` takes it
+ * @returns {boolean}
+ */
+export function judgedProse({ have, page, sums, path }) {
+  if (readableText(have) === readableText(page)) return false;
+  return handWrittenProse(have) || editedInBlocks(sums, path, have);
+}
+
+/**
+ * The name a repair holds a document to: the page's, under its book's tag where
+ * the import gave it one to tell two books' items apart. An item records the
+ * name it was printed under (`cookbook.printed`) only when it is tagged; a place
+ * records it always and is never tagged.
+ * @param {{type?: string}|null|undefined} source the document's stored data
+ * @param {{name?: string}|null|undefined} built a fresh build of its entry
+ * @returns {string|undefined}
+ */
+export function libraryName(source, built) {
+  const stampAt = ["flags", MODULE_ID, "cookbook"];
+  const held = /** @type {Printing|undefined} */ (readAt(source, stampAt));
+  const book = held?.book ?? /** @type {Printing|undefined} */ (readAt(built, stampAt))?.book;
+  const name = built?.name;
+  if (!name || !book || held?.printed === undefined || source?.type === LOCATION_TYPE) return name;
+  return `${name} ${bookTag(book)}`;
+}
+
+/**
  * The stat leaves a monster's binder writes only when its page yields them.
  * An update merges nested objects, so a leaf the re-read no longer produces
  * keeps its stale value unless it is reset here. Only binder-owned leaves are
@@ -97,7 +138,7 @@ const MONSTER_PROSE = ["appearance", "combat", "ecology", "encounterText", "lore
 );
 
 /** The `system` fields that hold a stamped block of imported text, by their path under `system`. */
-const STAMPED_SYSTEM = ["description", "details.biography", "notes"];
+const STAMPED_SYSTEM = ["description", "details.biography", "notes", "gmNotes"];
 
 /** The digests of the stamped blocks in the fields of `node` at `paths`, keyed as `blockSums` keys them under `prefix`. */
 function fieldSums(node, paths, prefix) {
@@ -113,7 +154,7 @@ function fieldSums(node, paths, prefix) {
  * Creation data with the digests of the stamped blocks it holds recorded in
  * its cookbook stamp (`cookbook.sums`), so the first repair or re-import can
  * tell an edit inside a block from the block as written. The fields are
- * `system.description`, `system.details.biography`, `system.notes`, a
+ * `system.description`, `system.details.biography`, `system.notes`, `system.gmNotes`, a
  * monster's prose flags and a roll table's `description`. Data with no
  * cookbook stamp is returned as it came.
  * @param {object} data a document's creation data
@@ -179,6 +220,7 @@ export function withBlockSums(data) {
  */
 export const REPAIR = Object.freeze({
   trap: { keep: ["level"], prose: ["description"] },
+  door: { prose: ["description"] },
   variation: { prose: ["description"] },
   // The table's own figures are rewritten; the demand layers, aliases, loot
   // kinds and categories are not built by a table row and so are left alone.
@@ -199,11 +241,13 @@ export const REPAIR = Object.freeze({
   // A magic item a book prints: its description, its listed price (the located
   // base cost) and the located apparent value of the markets flag are the
   // build's, and a figure a Judge changed since the import is held
-  // (`read.markets`). How many a Judge holds and whether it is worn are play's.
+  // (`read.markets`), as a power a Judge changed or took off is. How many a
+  // Judge holds, whether it is worn and the uses its powers spent are play's.
   magicItem: {
     keep: ["quantity", "equipped"],
     prose: ["description"],
-    flags: ["markets"],
+    flags: ["markets", "magicItem", "gear"],
+    mergeByOrigin: [{ rows: "magicItem.powers", retired: "magicItem.retired", describe: "itemPower" }],
     readStamped: [{ path: "markets", stamp: "read.markets" }],
     heldPrices: [{ path: "cost", stamp: "read.cost" }],
   },
@@ -251,6 +295,8 @@ export const REPAIR = Object.freeze({
   // The equipment annotation layer settles an ammunition stack's subtype.
   ammunition: { keep: ["quantity", "subtype"], prose: ["description"] },
   priced: { keep: ["quantity"], flags: ["gear"] },
+  // A poison's figures are the page's unless a Judge changed one.
+  poison: { keep: ["quantity"], flags: ["poison"], readStamped: [{ path: "poison", stamp: "read.poison" }] },
   // A language's description is the library's or the Judge's, since the import writes none.
   language: {},
 });
@@ -288,26 +334,26 @@ export function actorPolicy(built) {
 }
 
 /** A build's embedded document, stamped as the module's so the next repair rewrites it. */
-export const asMinted = (doc) => ({
-  ...doc,
-  flags: { ...doc.flags, [MODULE_ID]: { ...doc.flags?.[MODULE_ID], minted: true } },
-});
+export function asMinted(/** @type {unknown} */ built) {
+  const doc = /** @type {{flags?: Record<string, object>}} */ (built);
+  return { ...doc, flags: { ...doc.flags, [MODULE_ID]: { ...doc.flags?.[MODULE_ID], minted: true } } };
+}
 
 /**
  * Pair the held minted documents of a collection with the build's, so a repair
  * rewrites a held document in place and keeps its id (a hotbar macro or token
  * action holds an item by id). A pair is a held and a built document with the
- * same key (an item's type and name; an effect's name) and the same ordinal
+ * same key (an item's type and name; a table result's range; an effect's name) and the same ordinal
  * among the documents sharing it, so duplicates pair one to one in order.
  * Documents with no partner are the `remove`s (held) and the `add`s (built).
  * Only the documents handed in take part: a Judge's own never take an ordinal.
- * @param {string} collection `items` or `effects`
+ * @param {string} collection `items`, `effects` or `results`
  * @param {object[]} have the held minted documents (`toObject()`, with `_id`)
  * @param {object[]} want the build's documents that no held unminted one stands in for
  * @returns {{remove: string[], add: object[], update: {_id: string, data: object}[]}}
  */
 export function pairEmbedded(collection, have = [], want = []) {
-  const key = (d) => (collection === "items" ? `${d?.type ?? ""}|${d?.name ?? ""}` : String(d?.name ?? ""));
+  const key = (d) => (collection === "items" ? `${d?.type ?? ""}|${d?.name ?? ""}` : String((collection === "results" ? d?.range : d?.name) ?? ""));
   const waiting = new Map();
   for (const d of have) waiting.set(key(d), [...(waiting.get(key(d)) ?? []), d]);
   const paired = new Set();
@@ -406,7 +452,7 @@ export function unstampedTwins(have = [], built = []) {
  *
  * @param {object} source the document's stored data (`toObject()`), embedded
  *   documents included; not changed
- * @param {object} built a fresh build of its entry — the binder's creation data
+ * @param {object} build a fresh build of its entry — the binder's creation data
  * @param {object} [policy] one of `REPAIR`; with `force` set (`policyFor`) a
  *   description or prose field a Judge wrote is rewritten like any other, and
  *   `keptProse` stays empty. Everything else the policy keeps is unchanged:
@@ -427,8 +473,10 @@ export function unstampedTwins(have = [], built = []) {
  *   `refused` when the build is another document type: a field-by-field
  *   update cannot change a type, so the caller's retype writes it (`tally.recreate`).
  */
-export function refreshPlan(source, built, policy = {}) {
-  const { keep = [], prose = [], proseFlags = [], retract = [], flags = [], top = [], minted = [], mergeByOrigin = [], readStamped = [] } = policy;
+export function refreshPlan(source, build, policy = {}) {
+  const built = storedOver(build, source);
+  const { keep = [], prose = [], proseFlags = [], retract = [], flags: asked = [], top = [], minted = [], mergeByOrigin = [], readStamped = [] } = policy;
+  const flags = flagsOver(asked, source);
   const keptProse = [];
   const keptRows = [];
   const keptLeaves = [];
@@ -440,7 +488,7 @@ export function refreshPlan(source, built, policy = {}) {
   for (const path of keep) dropPath(system, path.split("."));
   const sums = source?.flags?.[MODULE_ID]?.cookbook?.sums;
   // Prose a Judge wrote beside the block, or inside it since the import wrote it.
-  const judged = (have, page, path) => handWrittenProse(have) || (have !== page && editedInBlocks(sums, path, have));
+  const judged = (/** @type {unknown} */ have, /** @type {unknown} */ page, /** @type {string} */ path) => judgedProse({ have, page, sums, path });
   for (const path of policy.force ? [] : prose) {
     const page = getPath(system, path);
     if (page === undefined || !judged(getPath(stored, path), page, `system.${path}`)) continue;
@@ -477,7 +525,7 @@ export function refreshPlan(source, built, policy = {}) {
 
   const update = {};
   if (Object.keys(system).length) update.system = system;
-  if ((policy.name || policy.takeName) && built?.name) update.name = built.name;
+  if ((policy.name || policy.takeName) && built?.name) update.name = libraryName(source, built);
   if ((policy.name || policy.takeImg) && built?.img) update.img = built.img;
   for (const key of top) if (built?.[key] !== undefined) update[key] = structuredClone(built[key]);
 
@@ -544,8 +592,8 @@ export function refreshPlan(source, built, policy = {}) {
     for (const key of Object.keys(now)) {
       const leaf = readPath(key);
       const have = getPath(node, leaf);
-      if (policy.force || policy.takeLeaves?.has?.(leaf) || have === undefined || sameValue(have, now[key])) continue;
-      if (!was || !Object.hasOwn(was, key) || sameValue(have, was[key])) continue; // unstamped, or still as the import wrote it
+      if (policy.force || policy.takeLeaves?.has?.(leaf) || have === undefined || asRead(have, now[key])) continue;
+      if (!was || !Object.hasOwn(was, key) || asRead(have, was[key])) continue; // unstamped, or still as the import wrote it
       keptLeaves.push({ path, leaf, current: have, page: now[key] });
       dropPath(page, leaf.split("."));
       now[key] = was[key];
@@ -728,7 +776,7 @@ export function mergeRowsByOrigin(stored, fresh, { retired = [], take = new Set(
 }
 
 /** The Foundry document class name for an embedded collection. */
-const EMBEDDED = { items: "Item", effects: "ActiveEffect" };
+const EMBEDDED = { items: "Item", effects: "ActiveEffect", results: "TableResult" };
 
 /**
  * Perform one collection's `replace` on a parent document: delete the unpaired
@@ -745,7 +793,7 @@ const EMBEDDED = { items: "Item", effects: "ActiveEffect" };
  * does not delete.
  *
  * @param {foundry.abstract.Document} parent the document holding the collection
- * @param {string} collection `items` or `effects`
+ * @param {string} collection `items`, `effects` or `results`
  * @param {{remove: string[], add: object[], update?: {_id: string, data: object}[]}} replacement
  */
 async function applyReplace(parent, collection, { remove, add, update = [] }) {
@@ -779,6 +827,16 @@ async function applyReplace(parent, collection, { remove, add, update = [] }) {
   if (writes.length) await parent.updateEmbeddedDocuments(type, writes);
   for (const [held, effects] of inner) await applyReplace(held, "effects", effects);
   if (made.length) await parent.createEmbeddedDocuments(type, made);
+}
+
+/**
+ * Write a fresh read's rows over a roll table's.
+ * @param {{results: Iterable<{toObject: () => object}>}} table
+ * @param {object[]} rows
+ */
+export async function writeRows(table, rows) {
+  const held = Array.from(table.results, (row) => row.toObject());
+  await applyReplace(/** @type {foundry.abstract.Document} */ (/** @type {unknown} */ (table)), "results", pairEmbedded("results", held, rows));
 }
 
 /**
@@ -859,6 +917,7 @@ const ROW_DESCRIBERS = Object.freeze({
     return `${kind}: ${text}`;
   },
   recipePart: describeRecipePart,
+  itemPower: describePower,
 });
 
 /**
@@ -887,7 +946,7 @@ export function decidedPolicy(source, built, policy, { decision = null, uuid = "
   const identity = {};
   if (library) {
     for (const field of ["name", "img"]) {
-      const page = built?.[field];
+      const page = field === "name" ? libraryName(source, built) : built?.[field];
       if (!page || source?.[field] === page) continue;
       const edit = heldEdit({ uuid, name: source?.name ?? "", path: field, current: source?.[field], page, cite });
       if (decides(decision, edit.key) === "take") identity[field] = true;
@@ -1019,6 +1078,19 @@ export async function stampPlay(doc) {
 }
 
 /**
+ * Run an import's further write to a document it already made, and move the
+ * document's play stamp with it. A stamp that no longer matched before the
+ * write stays as it is, so a change made since the import still shows.
+ * @param {foundry.abstract.Document} doc
+ * @param {() => Promise<unknown>} write
+ */
+export async function writeAsImport(doc, write) {
+  const untouched = doc.flags?.[MODULE_ID]?.playStamp === playStamp(doc.toObject());
+  await write();
+  if (untouched) await stampPlay(doc);
+}
+
+/**
  * Write a fresh build over a held document under a repair's tally. A tally
  * that carries a `decision` writes through `decidedPolicy` and lists the
  * edits it keeps in `tally.edits`; one without writes under `policyFor`. A
@@ -1057,10 +1129,25 @@ export function unrepaired(tally, doc) {
   return true;
 }
 
-/** Count one `refreshImported` result, or a refusal given as a string, into a tally. */
-export function countRepair(tally, result) {
+/**
+ * Count one thing a repair left unwritten, and name it on the console, where the repair's notice sends the reader.
+ * @param {{refused: number, seen?: Set<string>}} tally
+ * @param {unknown} what the document, or a cookbook id; without one, the last document the tally met
+ * @param {unknown} reason a word, or a write's result that carries one as `refused`
+ */
+export function countLeft(tally, what, reason) {
+  tally.refused++;
+  const doc = typeof what === "string" ? null : /** @type {{name?: string, uuid?: string}|null|undefined} */ (what);
+  const id = typeof what === "string" ? what : [...(tally.seen ?? [])].at(-1);
+  const why = typeof reason === "string" ? reason : /** @type {{refused?: string}|null|undefined} */ (reason)?.refused;
+  const named = doc?.name === undefined ? String(id) : `${doc.name} (${String(doc.uuid)})`;
+  console.warn(`${MODULE_ID} | repair left as it was: ${named}: ${why ?? "error"}`);
+}
+
+/** Count one `refreshImported` result, or a refusal given as a string, into a tally; `what` names it where it is left (`countLeft`). */
+export function countRepair(tally, result, /** @type {unknown} */ what = null) {
   if (!tally || result?.deferred) return;
-  if (!result || typeof result === "string" || result.refused) tally.refused++;
+  if (!result || typeof result === "string" || result.refused) countLeft(tally, what, result);
   else {
     tally.replaced++;
     if (result.keptProse?.length) tally.keptProse++;

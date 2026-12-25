@@ -35,6 +35,10 @@
   },
   {
     "id": "ax1.l2-3",
+    "things": [
+      {"kind": "fixture", "name": [145, 167], "holds": [{"coin": "gp", "at": [214, 216]}, {"good": [243, 254], "cost": {"gp": [256, 259]}}]},
+      {"kind": "exit", "name": [552, 562], "hidden": true}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 3",
@@ -103,6 +107,10 @@
   },
   {
     "id": "ax1.l2-7",
+    "things": [
+      {"kind": "container", "name": [513, 526], "holds": [{"coin": "gp", "at": [537, 540]}]},
+      {"kind": "container", "name": [513, 526], "holds": [{"coin": "gp", "at": [562, 565]}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 7",
@@ -120,6 +128,7 @@
   },
   {
     "id": "ax1.l2-8",
+    "lines": {"0": {"attacks": [{"dmg": [36, 41]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 8",
@@ -139,6 +148,10 @@
   },
   {
     "id": "ax1.l2-9",
+    "lines": {"0": {"attacks": [{"dmg": [36, 41]}]}},
+    "things": [
+      {"kind": "container", "name": [682, 687], "hidden": true, "holds": [{"coin": "cp", "at": [746, 749]}, {"coin": "sp", "at": [753, 758]}, {"coin": "gp", "at": [762, 765]}, {"good": [775, 803], "item": "jj.item35", "magic": true}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 9",
@@ -190,6 +203,9 @@
   },
   {
     "id": "ax1.l2-12",
+    "things": [
+      {"kind": "floor", "holds": [{"good": [100, 113], "at": [97, 99], "cost": {"gp": [115, 117]}, "weight": {"at": [127, 130], "unit": [131, 136]}, "lot": true}, {"good": [192, 214], "at": [190, 191], "cost": {"gp": [216, 218]}, "weight": {"at": [228, 230], "unit": [231, 236]}, "lot": true}, {"good": [245, 268], "at": [242, 244], "cost": {"gp": [270, 273]}, "weight": {"at": [283, 286], "unit": [287, 292]}, "lot": true}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 12",
@@ -241,6 +257,10 @@
   },
   {
     "id": "ax1.l2-15",
+    "lines": {"0": {"attacks": [{"dmg": [35, 40]}]}},
+    "things": [
+      {"kind": "container", "name": [825, 847], "holds": [{"coin": "cp", "at": [889, 894]}, {"coin": "sp", "at": [898, 903]}, {"coin": "ep", "at": [907, 912]}, {"good": [918, 943], "at": [916, 917], "cost": {"gp": [945, 948]}, "weight": {"at": [955, 956], "unit": [957, 962]}}, {"good": [973, 985], "at": [970, 972], "cost": {"gp": [987, 988]}, "weight": {"at": [995, 998], "unit": [1001, 1006]}}, {"good": [1017, 1046], "at": [1014, 1016], "cost": {"gp": [1048, 1050]}, "weight": {"at": [1057, 1060], "unit": [1063, 1068]}}, {"good": [1131, 1158], "at": [1129, 1130], "gear": true}, {"good": [1162, 1169], "at": [1160, 1161], "gear": true}, {"good": [1173, 1179], "at": [1171, 1172], "gear": true}, {"good": [1187, 1194], "at": [1185, 1186], "gear": true}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 15",
@@ -311,6 +331,9 @@
   },
   {
     "id": "ax1.l2-19",
+    "things": [
+      {"kind": "fixture", "name": [155, 161], "holds": [{"coin": "gp", "at": [212, 215]}, {"good": [224, 236], "at": [219, 223], "cost": {"gp": [238, 241]}}, {"good": [253, 293], "cost": {"gp": [295, 298]}}, {"good": [309, 318], "cost": {"gp": [357, 360]}}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 19",
@@ -328,6 +351,7 @@
   },
   {
     "id": "ax1.l2-20",
+    "lines": {"1": {"attacks": [{"dmg": [34, 37]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 20",
@@ -346,6 +370,9 @@
   },
   {
     "id": "ax1.l2-21",
+    "things": [
+      {"kind": "container", "name": [249, 280], "hidden": true, "holds": [{"good": [287, 291], "cost": {"gp": [293, 296]}}, {"good": [307, 315], "cost": {"gp": [317, 319]}}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 21",
@@ -363,6 +390,7 @@
   },
   {
     "id": "ax1.l2-22",
+    "lines": {"1": {"attacks": [{"dmg": [54, 57]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 22",
@@ -414,6 +442,7 @@
   },
   {
     "id": "ax1.l2-25",
+    "lines": {"1": {"attacks": [{"dmg": [34, 37]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 25",
@@ -449,6 +478,9 @@
   },
   {
     "id": "ax1.l2-27",
+    "things": [
+      {"kind": "exit", "name": [143, 162], "hidden": true}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 27",
@@ -466,6 +498,9 @@
   },
   {
     "id": "ax1.l2-28",
+    "things": [
+      {"kind": "container", "name": [304, 335], "holds": [{"good": [352, 366], "at": [347, 351], "cost": {"gp": [413, 416]}}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 28",
@@ -620,6 +655,9 @@
   },
   {
     "id": "ax1.l2-37",
+    "things": [
+      {"kind": "container", "name": [133, 145], "hidden": true, "holds": [{"coin": "gp", "at": [381, 383]}, {"good": [390, 401], "cost": {"gp": [403, 405]}}, {"good": [414, 424], "at": [410, 413], "cost": {"gp": [426, 427]}}, {"coin": "cp", "at": [447, 449]}, {"good": [460, 482], "item": "jj.item60", "magic": true}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 37",
@@ -655,6 +693,10 @@
   },
   {
     "id": "ax1.l2-39",
+    "things": [
+      {"kind": "container", "name": [241, 253], "holds": [{"good": [381, 391]}, {"coin": "sp", "at": [637, 642]}, {"coin": "gp", "at": [646, 651]}, {"coin": "pp", "at": [655, 658]}, {"good": [666, 681], "at": [662, 665], "cost": {"gp": [683, 686]}}, {"good": [704, 717], "cost": {"gp": [719, 724]}}, {"good": [760, 783]}]},
+      {"kind": "trap", "name": [261, 279], "hidden": true, "trap": {"text": [281, 358], "save": "death", "rider": [355, 358]}}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Level 2 39",

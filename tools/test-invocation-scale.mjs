@@ -9,15 +9,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as vocab from "../scripts/lib/vocab.mjs";
 import { materializeEffects } from "../scripts/importer/executor.mjs";
+import { passed as n, testAsync as t } from "./suite.mjs";
 
 const { resolveLevelValue: R, rowInInvocationRange: inRange, valueScalesFor, VALUE_SCALES, EFFECT_TYPES } = vocab;
-
-let n = 0;
-const t = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 // An invented ladder: the sigil's damage at two invocation levels.
 const LADDER = { kind: "conditional", on: "invocationLevel", breakpoints: [{ atLevel: 2, value: 3 }, { atLevel: 4, value: 6 }] };

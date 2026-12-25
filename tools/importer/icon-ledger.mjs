@@ -12,12 +12,12 @@
  *
  * DEV-ONLY. Reads `register/`, writes only when asked:
  *
- *   node tools/icon-ledger.mjs                 # the ledger, per kind
- *   node tools/icon-ledger.mjs --check         # ratchet gate: fails on regression
- *   node tools/icon-ledger.mjs --update        # rewrite register/_icons.json
- *   node tools/icon-ledger.mjs --todo <kind>   # entries of one kind still to place
- *   node tools/icon-ledger.mjs --apply <map>   # write {id: icon} assignments
- *   node tools/icon-ledger.mjs --free <prefix> # library paths nothing has claimed
+ *   node tools/importer/icon-ledger.mjs                 # the ledger, per kind
+ *   node tools/importer/icon-ledger.mjs --check         # ratchet gate: fails on regression
+ *   node tools/importer/icon-ledger.mjs --update        # rewrite register/_icons.json
+ *   node tools/importer/icon-ledger.mjs --todo <kind>   # entries of one kind still to place
+ *   node tools/importer/icon-ledger.mjs --apply <map>   # write {id: icon} assignments
+ *   node tools/importer/icon-ledger.mjs --free <prefix> # library paths nothing has claimed
  *
  * `--apply` is the working end: assignments are authored as a JSON map, checked
  * against the installed libraries (a path that is not on disk is refused, which
@@ -28,6 +28,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { localPath } from "../local-paths.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REGISTER = path.join(HERE, "..", "..", "register");
@@ -117,6 +118,9 @@ const flag = (f, fallback = null) => {
   return i === -1 ? fallback : (argv[i + 1] ?? fallback);
 };
 
+/** Foundry's user data folder on Windows, where installed systems and modules sit. */
+const FOUNDRY_DATA = path.join(process.env.LOCALAPPDATA ?? "", "FoundryVTT", "Data");
+
 /** Where the three libraries live on a developer machine, if they are installed. */
 const LIBRARIES = [
   {
@@ -129,13 +133,13 @@ const LIBRARIES = [
   {
     prefix: "systems/acks/assets/icons/",
     roots: [
-      path.join(HERE, "..", "..", "..", "foundryvtt-acks-core", "src", "assets", "icons"),
-      "C:\\Users\\benis\\AppData\\Local\\FoundryVTT\\Data\\systems\\acks\\assets\\icons",
+      localPath("core", "src", "assets", "icons"),
+      path.join(FOUNDRY_DATA, "systems", "acks", "assets", "icons"),
     ],
   },
   {
     prefix: "modules/game-icons-net/",
-    roots: ["C:\\Users\\benis\\AppData\\Local\\FoundryVTT\\Data\\modules\\game-icons-net"],
+    roots: [path.join(FOUNDRY_DATA, "modules", "game-icons-net")],
   },
 ];
 

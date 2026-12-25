@@ -36,7 +36,7 @@
         {{localize "ACKS-MARKETS.shop.showOut"}} (<span data-shop-out-count></span>)
       </label>
       {{#if shop.scarce}}
-      <button type="button" data-shop-ask data-tooltip="ACKS-MARKETS.shop.askScarceTip" {{#if shop.asking}}disabled{{/if}}><i class="fas {{#if shop.asking}}fa-spinner fa-spin{{else}}fa-dice{{/if}}" aria-hidden="true"></i> {{localize "ACKS-MARKETS.shop.askScarce" count=shop.scarce}}</button>
+      <button type="button" class="acks-btn--roll" data-shop-ask data-tooltip="ACKS-MARKETS.shop.askScarceTip" {{#if shop.asking}}disabled{{/if}}><i class="fas {{#if shop.asking}}fa-spinner fa-spin{{else}}fa-dice{{/if}}" aria-hidden="true"></i> {{localize "ACKS-MARKETS.shop.askScarce" count=shop.scarce}}</button>
       {{/if}}
       {{#if tradePurse}}
       <span class="acks-extras-markets-shop-purse" data-tooltip-text="{{tradePurse.tip}}">
@@ -51,7 +51,7 @@
       <label data-tooltip-text="{{localize 'ACKS-MARKETS.magicStock.divisorTip' cite=cite}}">{{localize "ACKS-MARKETS.magicStock.divisor"}}
         <input type="number" data-stock-divisor min="1" step="1" value="{{divisor}}" placeholder="1">
       </label>
-      <button type="button" data-stock-roll data-tooltip="ACKS-MARKETS.magicStock.rollTip" {{#if busy}}disabled{{/if}}><i class="fas {{#if busy}}fa-spinner fa-spin{{else}}fa-dice{{/if}}" aria-hidden="true"></i> {{localize "ACKS-MARKETS.magicStock.roll"}}</button>
+      <button type="button" class="acks-btn--roll" data-stock-roll data-tooltip="ACKS-MARKETS.magicStock.rollTip" {{#if busy}}disabled{{/if}}><i class="fas {{#if busy}}fa-spinner fa-spin{{else}}fa-dice{{/if}}" aria-hidden="true"></i> {{localize "ACKS-MARKETS.magicStock.roll"}}</button>
       {{#if unlisted.length}}
       <details>
         <summary data-tooltip="ACKS-MARKETS.magicStock.unlistedTip">{{localize "ACKS-MARKETS.magicStock.unlisted" count=unlisted.length}}</summary>
@@ -62,7 +62,7 @@
     {{/if}}
     {{/with}}
 
-    <table class="candidates-table acks-extras-markets-table" data-shop-table>
+    <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table" data-shop-table>
       <thead>
         <tr>
           <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
@@ -83,12 +83,12 @@
           <td><span {{#if availabilityTip}}data-tooltip-text="{{availabilityTip}}"{{/if}}>{{availabilityLabel}}</span></td>
           <td class="row-actions">
             {{#if canBuy}}
-            <button type="button" class="acks-extras-markets-shop-act" data-action="openPurchase" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.trade.buy'}}"><i class="fas fa-coins" aria-hidden="true"></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="openPurchase" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.trade.buy'}}"><i class="fas fa-coins" aria-hidden="true"></i></button>
             {{else}}
-            <button type="button" class="acks-extras-markets-shop-act" data-action="postSearch" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.searches.post'}}"><i class="fas fa-binoculars" aria-hidden="true"></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="postSearch" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.searches.post'}}"><i class="fas fa-eye acks-extras-gi--hunter-eyes" aria-hidden="true"></i></button>
             {{/if}}
             {{#unless held}}
-            <button type="button" class="acks-extras-markets-shop-act" data-action="openCommission" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.commissions.open'}}"><i class="fas fa-hammer" aria-hidden="true"></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="openCommission" data-key="{{rowKey}}" data-tooltip aria-label="{{localize 'ACKS-MARKETS.commissions.open'}}"><i class="fas fa-hammer" aria-hidden="true"></i></button>
             {{/unless}}
           </td>
         </tr>

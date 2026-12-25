@@ -28,7 +28,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { htmlOf, rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
-import { MISSING_COLUMN, bySub, col, isMissingResult, missingResult, partOf, say, uuidOf } from "./table-shapes.mjs";
+import { LISTED, MISSING_COLUMN, bySub, col, isMissingResult, missingResult, partOf, say, uuidOf } from "./table-shapes.mjs";
 import { SCARRING_TABLE, WOUNDS_DOC, WOUND_TABLES } from "./wounds.mjs";
 import { WOUND_FACES, woundBand } from "../importer/transforms/wound-cells.mjs";
 
@@ -123,7 +123,8 @@ function woundCodec(tableId) {
           continue;
         }
         const label = textMember(row, "label");
-        const edges = woundBand(label, { first: i === 1, last: i === BANDS });
+        const kept = () => (member(row, "min") === undefined ? null : { min: /** @type {number | null} */ (member(row, "min")), max: /** @type {number | null} */ (member(row, "max")) });
+        const edges = woundBand(label, { first: i === 1, last: i === BANDS }) ?? kept();
         if (!edges) throw new Error(`${WOUNDS_DOC}.${tableId} band ${i}: the label does not read as a d20 range`);
         const results = [];
         for (const face of WOUND_FACES) {
@@ -132,7 +133,7 @@ function woundCodec(tableId) {
           const k = Number(face.slice(1));
           results.push(resultData({ part: String(k), text, range: [k, k], row: spansRow(member(member(row, "spans"), face)) }));
         }
-        out.push({ subKey: `band${i}`, data: { name: say(`${WOUND_LANG_PREFIX}.bandName`, { table: name, n: String(i) }), formula: "1d6", description: htmlOf(label), results } });
+        out.push({ subKey: `band${i}`, data: { name: say(`${WOUND_LANG_PREFIX}.bandName`, { table: name, n: String(i) }), formula: `1d${WOUND_FACES.length}`, description: htmlOf(label), results } });
         const cond = member(member(row, "cells"), "cond");
         parent.push({
           ...resultData({ part: String(i), text: label, range: rangeFor(edges.min, edges.max), row: { cond: typeof cond === "string" ? cond : null }, extra: { name: label } }),
@@ -177,6 +178,17 @@ function woundCodec(tableId) {
         table[`band${i}`] = { label: read.text(result), cells, spans, min, max };
       }
       return { head: { cells: Object.fromEntries([...faces].sort().map((k) => [`d${k}`, String(k)])) }, ...table };
+    },
+    grows: (sub) => (sub === null ? LISTED : null),
+    // The new band's range is its own place, for the Judge to retype: a band with no readable range cannot be stored.
+    grow(table) {
+      const held = typeof table === "object" && table !== null ? table : {};
+      for (let i = 1; i <= BANDS; i++) {
+        if (member(held, `band${i}`)) continue;
+        const cells = Object.fromEntries(WOUND_FACES.map((face) => [face, ""]));
+        return { ...held, [`band${i}`]: { label: `${i}-${i}`, cells, spans: {} } };
+      }
+      return null;
     },
   };
 }

@@ -23,8 +23,11 @@
  * before it touches anything (`doorFor`); a door that turned secret since writes
  * nothing.
  *
+ * A chest with a lock is listed beside the doors (`locksNear`) for the key, the
+ * picks and the bash, its lock read and written as a wall's.
+ *
  * Bashes at one door roll together: each queues on `doorBash:<door id>`, the first
- * two throw as basher and partner, and `flushDoorGroup` makes the throws. Every
+ * throws with as many helpers as the door lets help, and `flushDoorGroup` makes the throws. Every
  * door result is one row of the Doors card of the press (`postDoorsCard`),
  * public for an ordinary door and for the Judges alone for a secret one.
  */
@@ -41,8 +44,9 @@ import { FORMATION_DOC, MODULE_ID } from "./constants.mjs";
 import { queueGroup } from "./turn-plan-logic.mjs";
 import { memberActorById } from "./formation-model.mjs";
 import { PARTY_CHECKS, checkTip, partText, resolveCheck } from "./party-rolls.mjs";
-import { bashDoor, bashPlan, bashStrength, batterDoor, batterPlan, doorState, maxSpikes, setDoorTraits, setFailedPick, spikeDoor } from "./doors.mjs";
-import { doorsNear, seatOf } from "./door-reach.mjs";
+import { bashDoor, bashPlan, bashStrength, batterDoor, batterPlan, doorState, doorTerms, maxSpikes, setDoorTraits, setFailedPick, spikeDoor } from "./doors.mjs";
+import { doorTypeReady, helperLimit } from "./door-types.mjs";
+import { locksNear, seatOf } from "./door-reach.mjs";
 import { durationTurns } from "./turn-throw.mjs";
 import { carriesTools } from "./trap-zone.mjs";
 import { lockLevelOf, repeatLocked } from "./trap-rules.mjs";
@@ -105,31 +109,45 @@ export const isDoorGroup = (key) => typeof key === "string" && key.startsWith(GR
 /*  What is offered                             */
 /* -------------------------------------------- */
 
-/** The doors within reach for the seat a context names, listed once per seat kind where the context carries a memo. */
+/** @typedef {import("./door-reach.mjs").NearLock} NearLock */
+/** @typedef {{formation?: object, user?: {isGM: boolean}, doorMemo?: Map<string, NearLock[]>}} DoorCtx */
+
+/**
+ * The doors within reach for the seat a context names, listed once per seat kind where the context carries a memo.
+ * @param {DoorCtx|null} ctx
+ * @returns {NearLock[]}
+ */
 function listDoors(ctx) {
   if (!ctx?.formation) return [];
   const user = ctx.user ?? game.user;
-  const key = user?.isGM ? "gm" : "player";
-  if (ctx.doorMemo?.has(key)) return ctx.doorMemo.get(key);
-  const list = doorsNear(ctx.formation, { user });
+  const key = user.isGM ? "gm" : "player";
+  const held = ctx.doorMemo?.get(key);
+  if (held) return held;
+  const list = locksNear(ctx.formation, { user });
   ctx.doorMemo?.set(key, list);
   return list;
 }
 
-/** Whether a door is shut: the choices that act on a door's closing are offered at shut doors only. */
+/** @type {(ctx: DoorCtx) => NearLock[]} The choices that act on a door's closing are offered at shut doors only. */
 const shutDoors = (ctx) => listDoors(ctx).filter((door) => !door.open);
 
-/** The option a door is offered as: its id, its name as the group, and the wall the choice acts on. */
+/** @type {(ctx: DoorCtx) => NearLock[]} The doors alone: a chest is neither battered down nor spiked. */
+const wallDoors = (ctx) => listDoors(ctx).filter((door) => !door.chest);
+
+/** @type {(door: NearLock) => {id: string, group: string, wall: WallDocument}} The option a door is offered as, its name as the group. */
 const optionOf = (door) => ({ id: door.id, group: door.label, wall: door.wall });
 
 /**
  * The door an entry still names, as its locker's seat lists it, or null: gone
  * from reach, no longer shut where it needs to be, or a secret door a locker who
  * is no Judge cannot list.
+ * @param {DoorCtx|null} ctx
+ * @param {{by?: string|null}|null} entry
+ * @param {{id: string}|null} option
  */
 function doorFor(ctx, entry, option) {
   if (!ctx?.formation) return null;
-  return doorsNear(ctx.formation, { user: seatOf(entry?.by ?? null) }).find((door) => door.id === option?.id) ?? null;
+  return locksNear(ctx.formation, { user: seatOf(entry?.by ?? null) }).find((door) => door.id === option?.id) ?? null;
 }
 
 /** Whether the actor carries something by name. */
@@ -156,10 +174,10 @@ function bashFigure(actor, wall = null) {
   if (!Number.isFinite(check.target)) return { block: "notImported" };
   const plan = bashPlan({
     target: check.target,
-    proficient: Boolean(check.skilled),
+    proficient: check.proficient,
     strMod: bashStrength(actor),
     crowbar: carries(actor, CROWBAR_ITEM),
-    spikes: wall ? doorState(wall).spikes : 0,
+    ...(wall && doorTerms(wall)),
   });
   return plan.ready ? { check, plan } : { block: "notImported" };
 }
@@ -169,8 +187,15 @@ function othersBashing(ctx, actorId, doorId) {
   return Object.entries(ctx.plan ?? {}).filter(([id, entry]) => id !== actorId && entry.key === DOOR_BASH_KEY && entry.option === doorId && entry.resolvedTurn == null).length;
 }
 
-/** Whether two bashers throw as a pair: only where the pair term is imported. */
-const pairsThrow = () => !bashPlan({ target: 0, pair: true }).missing.includes("bashPairBonus");
+/**
+ * How many may help one basher at a door: as its type says, and by the general
+ * rule only where the pair term is imported.
+ */
+function helpersAt(wall) {
+  const { type, double } = doorState(wall);
+  const paired = type?.helpersAdd || !bashPlan({ target: 0, pair: true }).missing.includes("bashPairBonus");
+  return paired ? helperLimit(type, double) : 0;
+}
 
 /** The activity's own label, localized. */
 const nameOf = (key) => {
@@ -183,9 +208,9 @@ function cardItem(key, door, row, { roll = null } = {}) {
   return { row: { total: "—", emphasis: "neutral", ...row, detail: [nameOf(key), door.label, row.detail].filter(Boolean).join(" · ") }, roll, secret: door.secret };
 }
 
-/** The Doors card row of one bash throw by one or two members. */
-function bashItem(door, basher, partner, result) {
-  const names = [basher, partner].filter(Boolean).map((who) => who.name).join(", ");
+/** The Doors card row of one bash throw by a member and whoever helps. */
+function bashItem(door, basher, helpers, result) {
+  const names = /** @type {Actor[]} */ ([basher, ...helpers]).map((who) => who.name).join(", ");
   if (!result.ok) {
     const why = result.reason === "noThrow" ? "doors.refuse.noThrow" : "doors.refuse.missing";
     return cardItem(DOOR_BASH_KEY, door, { name: names, outcome: loc(why), emphasis: "failure" });
@@ -208,10 +233,10 @@ function bashItem(door, basher, partner, result) {
 }
 
 /**
- * Make the throws of the members queued on one door's bash: the first two heave
- * together as basher and partner where the pair term is imported, any other
- * throws alone, and a door the first throws opened is not thrown at again. A
- * crowbar counts where either of a pair carries one.
+ * Make the throws of the members queued on one door's bash: the first throws,
+ * with as many of the next as the door lets help, any other throws alone, and a
+ * door the first throws opened is not thrown at again. A crowbar counts where
+ * any of those heaving together carries one.
  * @param {object} formation
  * @param {string} groupKey `doorBash:<door id>`
  * @param {string[]} ids The queued members, in the order they locked.
@@ -219,16 +244,18 @@ function bashItem(door, basher, partner, result) {
  */
 export async function flushDoorGroup(formation, groupKey, ids) {
   const id = groupKey.slice(GROUP_PREFIX.length);
-  const door = doorsNear(formation, { user: game.user }).find((d) => d.id === id);
+  const door = locksNear(formation, { user: game.user }).find((d) => d.id === id);
   if (!door) return [];
   const actors = (ids ?? []).map((actorId) => memberActorById(formation, actorId)).filter(Boolean);
-  const sets = pairsThrow() && actors.length > 1 ? [actors.slice(0, 2), ...actors.slice(2).map((a) => [a])] : actors.map((a) => [a]);
+  await doorTypeReady(door.wall);
+  const together = 1 + helpersAt(door.wall);
+  const sets = actors.length ? [actors.slice(0, together), ...actors.slice(together).map((a) => [a])] : [];
   const items = [];
-  for (const [basher, partner = null] of sets) {
+  for (const [basher, ...helpers] of sets) {
     if (door.wall.ds === (globalThis.CONST?.WALL_DOOR_STATES?.OPEN ?? 1)) break;
-    const crowbar = carries(basher, CROWBAR_ITEM) || carries(partner, CROWBAR_ITEM);
-    const result = await bashDoor(door.wall, { actor: basher, partner, crowbar, post: false });
-    items.push(bashItem(door, basher, partner, result));
+    const crowbar = [basher, ...helpers].some((who) => carries(who, CROWBAR_ITEM));
+    const result = await bashDoor(door.wall, { actor: basher, helpers, crowbar, post: false });
+    items.push(bashItem(door, basher, helpers, result));
   }
   return items;
 }
@@ -241,15 +268,15 @@ export async function flushDoorGroup(formation, groupKey, ids) {
 const batterTurns = (plan) => (plan.ok ? Math.max(1, Math.ceil(plan.rounds / roundsPerTurn() - 1e-9)) : null);
 
 /** The door's battering as a choice's figure: its time and tool, or the page alone where the grid gives none. */
-function batterFigure(plan) {
+function batterFigure(/** @type {ReturnType<typeof batterPlan>} */ plan) {
   if (!plan.ok) return { text: "—", tip: gridPage() };
   const unit = loc(`doors.unit.${plan.unit}`);
-  return { text: loc("doors.batterLine", { count: plan.count, unit, tool: plan.tool }), tip: loc("doors.tip.row", { ordinal: plan.row.ordinal, page: gridPage() }) };
+  return { text: loc("doors.batterLine", { count: plan.count, unit, tool: plan.tool }), tip: plan.row.ordinal ? loc("doors.tip.row", { ordinal: plan.row.ordinal, page: gridPage() }) : plan.row.name };
 }
 
 /** Register battering: `round` is a row of one round, which resolves on the Round press; every other row counts whole turns. */
 function registerBatter(key, round) {
-  const among = (ctx) => shutDoors(ctx).filter((door) => {
+  const among = (ctx) => wallDoors(ctx).filter((door) => !door.open).filter((door) => {
     const plan = batterPlan(door.wall);
     return (plan.ok && plan.rounds === 1) === round;
   });
@@ -283,8 +310,8 @@ function registerBatter(key, round) {
 /** Core's door states, read at the call so a host without them gets core's own numbers. */
 const doorStates = () => ({ closed: globalThis.CONST?.WALL_DOOR_STATES?.CLOSED ?? 0, locked: globalThis.CONST?.WALL_DOOR_STATES?.LOCKED ?? 2 });
 
-/** Whether a door's wall is locked: read only where a throw or a key is resolved, never to list a choice, since a Player's view draws a locked door as shut. */
-const isLockedWall = (wall) => wall?.ds === doorStates().locked;
+/** Whether a door is held by a lock, and not merely stuck: read only where a throw or a key is resolved, never to list a choice, since a Player's view draws a locked door as shut. */
+const isLockedWall = (/** @type {WallDocument} */ wall) => wall.ds === doorStates().locked && !doorState(wall).stuck;
 
 /** The lang keys of the pick and key activities' names. */
 const LABELS = Object.freeze({
@@ -406,7 +433,7 @@ export function registerDoorActivities() {
     blocked: (actor, option, ctx) => {
       const figure = bashFigure(actor, option.wall);
       if (figure.block) return `door:${figure.block}`;
-      return othersBashing(ctx, actor.id, option.id) >= 2 ? "door:pairFull" : null;
+      return othersBashing(ctx, actor.id, option.id) > helperLimit(doorState(option.wall).type, doorState(option.wall).double) ? "door:pairFull" : null;
     },
     figure: (actor) => {
       const check = resolveCheck(actor, PARTY_CHECKS.dungeonbashing);
@@ -425,7 +452,7 @@ export function registerDoorActivities() {
     length: "round",
     label: "ACKS-FORMATION.plan.activity.doorSpike",
     reasons: REASONS,
-    options: (_actor, ctx) => listDoors(ctx).map(optionOf),
+    options: (_actor, ctx) => wallDoors(ctx).map(optionOf),
     turns: () => 1,
     blocked: (actor, option) => {
       const cap = maxSpikes();

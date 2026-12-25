@@ -2,8 +2,9 @@
 /**
  * FactionSheet — ActorSheetV2 for the `acks-extras.faction` sub-type.
  *
- * Seven tabs. OVERVIEW: kind, seat, other holdings, leader, parent organisation
- * and controlled quarters. ORG CHART and LOCATIONS: the organisation's rows as a
+ * Eleven tabs. PROFILE (`front-page.mjs`): what it wants, what lies between it and
+ * the party, whom to talk to and where it is strong. GROUND: seat, places and
+ * quarters. IDENTITY: kind, parent, colour and pictures, for a seat that may edit. ORG CHART and LOCATIONS: the organisation's rows as a
  * tree of cards with the tools that roll, add, edit and send them out, and as
  * the places they stand on (lib's org-chart-ui.mjs draws both). MEMBERS: everyone
  * the organisation affiliates, its roster and then each chart row's holder (drag
@@ -12,8 +13,8 @@
  * it is hidden whole.
  * RELATIONS: its own stance toward other organisations, the reverse view, and
  * totals per subject. STANDING: the Judge's ledger of valued, reasoned rows
- * about a party, a character or an organisation, totalled per subject. NOTES:
- * the shared record and, for the Judge, a private one.
+ * about a party, a character or an organisation, totalled per subject. HIJINKS: a
+ * syndicate's work (`hijinks-board.mjs`). SENATE: a realm's senate (`senate-board.mjs`). NOTES: the shared record and, for the Judge, a private one.
  *
  * Drops are read by what is dropped and by the tab showing: a place seats the
  * organisation or joins its holdings, a faction becomes a relation, a ledger
@@ -25,9 +26,9 @@
  * answer to their own change listeners, which stop the event before the form's
  * submit-on-change sees it.
  */
-import { MODULE_ID, LANG_PREFIX, FACTION_TYPE, FACTION_KINDS, RELATION_STANCES, STANDING_SOURCES, SUBJECT_SCOPES } from "../constants.mjs";
+import { MODULE_ID, LANG_PREFIX, FACTION_TYPE, FACTION_KINDS, RELATION_STANCES } from "../constants.mjs";
 import {
-  addHolding, addStanding, allFactions, isFaction, mayCurate, regardedByFactions, removeHolding, removeRelation, removeStanding,
+  addHolding, allFactions, isFaction, mayCurate, regardedByFactions, removeHolding, removeRelation,
   setRelation,
 } from "../standing.mjs";
 import {
@@ -40,20 +41,30 @@ import { ORG_ACTIONS, actorExists, bindOfficerDrops, chartContext, hostLeaderLin
 import { indexPlaces, wouldCycle } from "../../lib/place-logic.mjs";
 import { isLocation, occupantRow } from "../../lib/place.mjs";
 import { keyboardTabs } from "../../lib/tab-keys.mjs";
-import { docOf, escape as esc, makeLoc, refOf } from "../../lib/util.mjs";
+import { scaleOf } from "../../lib/scale.mjs";
+import { docOf, makeLoc, refOf } from "../../lib/util.mjs";
 import { isGoods } from "../../lib/item-model.mjs";
 import { refuseGoods } from "../../lib/bundles.mjs";
 import { DISTRICT_TYPE } from "../../formation/district-zone.mjs";
-import { partyName, readFormations } from "../../formation/formation-model.mjs";
-import { dateLabel } from "../../lib/world-time.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { TabGroupsMixin } from "../../lib/tab-groups.mjs";
+import { HIJINK_ACTIONS, bindHijinks, hijinksView, worksHijinks } from "./hijinks-board.mjs";
+import { FRONT_ACTIONS, frontView, wearColor } from "./front-page.mjs";
+import { STANDING_ACTIONS, bindStanding, recordAbout, standingView } from "./standing-tab.mjs";
+import { SENATE_ACTIONS, bindSenate, isSenate, senateView } from "./senate-board.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 const loc = makeLoc(LANG_PREFIX);
+
+/**
+ * A stance on the shared scale, the worst first as an attitude runs.
+ * @param {string} stance
+ */
+const stanceScale = (stance) => scaleOf({ label: loc("sheet.stance"), steps: RELATION_STANCES.toReversed().map((s) => ({ value: s, label: loc(`stance.${s}`) })), on: stance, small: true });
 
 /**
  * Every quarter drawn as a District in the world, as picker options:
@@ -70,15 +81,19 @@ export function districtRegionOptions() {
   return out;
 }
 
+/** The fields of a stored row that its own line of the sheet writes, by list. */
+const ROW_FIELDS = Object.freeze({ holdings: ["note"], members: ["title", "quantity"] });
+
 /** The actor sheet registered as the default for the faction sub-type. */
-export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
+export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-faction-sheet"],
-    position: { width: 680, height: 640 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-flush", "acks-extras-faction-sheet", "acks-extras-win--sheet", "acks-extras-win--tall"],
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
       ...ORG_ACTIONS,
+      ...HIJINK_ACTIONS,
+      ...SENATE_ACTIONS,
       openDoc: FactionSheet.#onOpenDoc,
       clearSeat: FactionSheet.#onClearSeat,
       clearLeader: FactionSheet.#onClearLeader,
@@ -91,8 +106,8 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
       addStrengthColumn: FactionSheet.#onAddStrengthColumn,
       removeStrengthColumn: FactionSheet.#onRemoveStrengthColumn,
       toggleStrengthHidden: FactionSheet.#onToggleStrengthHidden,
-      addStanding: FactionSheet.#onAddStanding,
-      removeStanding: FactionSheet.#onRemoveStanding,
+      ...STANDING_ACTIONS,
+      ...FRONT_ACTIONS,
       addRelation: FactionSheet.#onAddRelation,
       removeRelation: FactionSheet.#onRemoveRelation,
       toggleRelationHidden: FactionSheet.#onToggleRelationHidden,
@@ -102,18 +117,31 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
   };
 
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, scrollable: ["", ".acks-extras-org__scroll"] },
+    body: { template: `modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, scrollable: [".tab.active", ".acks-extras-org__scroll"] },
   };
+
+  /** The tabs' groups down the side (lib/tab-groups.mjs). */
+  static TAB_GROUPS = [
+    { id: "overview", icon: "fa-flag", label: "ACKS-LIB.tabGroup.profile", tabs: ["overview", "ground", "locations", "identity"] },
+    { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["members", "orgChart"] },
+    { id: "ties", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.ties", tabs: ["relations", "standing"] },
+    { id: "schemes", icon: "fa-mask", label: "ACKS-LIB.tabGroup.schemes", tabs: ["hijinks", "senate"] },
+    { id: "notes", icon: "fa-note-sticky", label: "ACKS-LIB.tabGroup.notes", tabs: ["notes"] },
+  ];
 
   static TABS = {
     primary: {
       tabs: [
         { id: "overview", icon: "fas fa-flag" },
+        { id: "ground", icon: "fas fa-city" },
+        { id: "identity", icon: "fas fa-palette" },
         { id: "orgChart", icon: "fas fa-sitemap" },
         { id: "locations", icon: "fas fa-map-location-dot" },
         { id: "members", icon: "fas fa-user-group" },
         { id: "relations", icon: "fas fa-handshake" },
         { id: "standing", icon: "fas fa-scale-balanced" },
+        { id: "hijinks", icon: "fas fa-mask" },
+        { id: "senate", icon: "fas fa-landmark" },
         { id: "notes", icon: "fas fa-book" },
       ],
       initial: "overview",
@@ -130,8 +158,13 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     context.actor = actor;
     context.system = sys;
     context.isGM = isGM;
-    context.tabs = this._prepareTabs("primary");
-    for (const [id, tab] of Object.entries(context.tabs)) tab.label = game.i18n.localize(`${LANG_PREFIX}.sheet.tab.${id}`);
+    const works = worksHijinks(actor);
+    const sits = isSenate(actor);
+    const absent = new Set([works ? "" : "hijinks", sits ? "" : "senate", this.isEditable ? "" : "identity"]);
+    if (absent.has(this.tabGroups.primary)) this.tabGroups.primary = "overview";
+    const tabs = Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => !absent.has(id)));
+    context.tabs = tabs;
+    for (const [id, tab] of Object.entries(tabs)) tab.label = game.i18n.localize(`${LANG_PREFIX}.sheet.tab.${id}`);
 
     const opt = (value, label, selected) => ({ value, label, selected });
     context.kindOptions = FACTION_KINDS.map((k) => opt(k, loc(`kind.${k}`), k === sys.kind));
@@ -190,13 +223,14 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
         name: liveName(row.uuid) || row.name || row.uuid,
         missing: !docOf(row.uuid),
         stanceLabel: loc(`stance.${row.stance}`),
+        stanceScale: stanceScale(row.stance),
         stanceOptions: RELATION_STANCES.map((s) => opt(s, loc(`stance.${s}`), s === row.stance)),
       }));
     context.relationOptions = allFactions()
       .filter((f) => f.uuid !== actor.uuid && !listed.has(f.uuid))
       .map((f) => ({ uuid: f.uuid, label: f.name }));
     context.regardedBy = readableRows(regardedByFactions(actor), isGM)
-      .map((row) => ({ ...row, stanceLabel: loc(`stance.${row.stance}`) }));
+      .map((row) => ({ ...row, stanceLabel: loc(`stance.${row.stance}`), stanceScale: stanceScale(row.stance) }));
 
     // The organisation's chart and the places its rows stand on.
     context.orgChart = await chartContext(actor, this, { isGM });
@@ -207,6 +241,9 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
       .map((row) => ({
         ...row,
         missing: !fromUuidSync(row.uuid),
+        // A chart row's holder is titled on the chart, and a group's count is its own.
+        typed: this.isEditable && !row.derived,
+        counted: this.isEditable && !row.derived && row.kind !== "group",
         kindLabel: game.i18n.localize(`ACKS-LOCATION.occupant.kind.${row.kind}`),
       }));
     // The tally counts only what this reader can see.
@@ -243,42 +280,11 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
         }
       : { visible: false };
 
-    // The ledger, and the running total per subject.
-    const subjectLabel = (subject) => {
-      if (subject.scope === "all") return loc("subject.all");
-      return liveName(subject.uuid) || subject.name || subject.uuid || loc(`subject.${subject.scope}`);
-    };
-    const totals = new Map();
-    context.standing = (sys.standing ?? []).map((r, index) => {
-      const row = r.toObject?.() ?? r;
-      const key = `${row.subject.scope}:${row.subject.uuid}`;
-      const label = subjectLabel(row.subject);
-      const prior = totals.get(key);
-      totals.set(key, {
-        label,
-        scopeLabel: loc(`subject.${row.subject.scope}`),
-        value: (prior?.value ?? 0) + (Number(row.value) || 0),
-        wanted: (prior?.wanted ?? false) || row.source === "wanted",
-      });
-      return {
-        index,
-        subjectLabel: label,
-        scopeLabel: loc(`subject.${row.subject.scope}`),
-        value: row.value,
-        valueClass: row.value > 0 ? "is-good" : row.value < 0 ? "is-bad" : "",
-        signed: row.value > 0 ? `+${row.value}` : `${row.value}`,
-        reason: row.reason,
-        sourceLabel: loc(`source.${row.source}`),
-        wanted: row.source === "wanted",
-        day: dateLabel(Number(row.time) || 0),
-      };
-    });
-    context.totals = [...totals.values()].map((t) => ({
-      ...t,
-      signed: t.value > 0 ? `+${t.value}` : `${t.value}`,
-      valueClass: t.value > 0 ? "is-good" : t.value < 0 ? "is-bad" : "",
-    }));
-    context.wantedCount = (sys.standing ?? []).filter((r) => r.source === "wanted").length;
+    const ledger = standingView(actor);
+    Object.assign(context, ledger, frontView(actor, { leaderUuid: leader?.uuid ?? "", members: context.members, standing: ledger.standing }));
+
+    if (works) context.hijinks = await hijinksView(actor, this.isEditable);
+    if (sits) context.senate = await senateView(this);
 
     const enrich = (html) => enrichFor(actor, html);
     context.notesHTML = await enrich(sys.notes);
@@ -324,14 +330,14 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     // ledger says about them, or whom we answer to.
     if (isFaction(actor)) {
       if (tab === "relations") return this.#addRelation(actor);
-      if (tab === "standing") return this.#promptStanding(actor);
+      if (tab === "standing") return recordAbout(this.actor, actor);
       return this.#setParent(actor);
     }
     if (event?.target?.closest?.('[data-drop-zone="leader"]')) {
       await this.actor.update({ "system.leaderUuid": actor.uuid });
       return;
     }
-    if (tab === "standing") return this.#promptStanding(actor);
+    if (tab === "standing") return recordAbout(this.actor, actor);
     await this.#addMember(actor);
   }
 
@@ -556,9 +562,13 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
    */
   _onRender(context, options) {
     super._onRender?.(context, options);
+    wearColor(this.element, this.actor);
     keyboardTabs(this.element);
     bindOfficerDrops(this);
     restoreHeldDrafts(this);
+    bindHijinks(this);
+    bindSenate(this);
+    bindStanding(this);
     for (const el of this.element.querySelectorAll("[data-row-field]")) {
       el.addEventListener("change", (event) => this.#onRowField(event));
     }
@@ -571,8 +581,9 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
   }
 
   /**
-   * One field of one row of `system.relations` or `system.holdings`: the note,
-   * and a relation's stance, never the hidden mark. The event is stopped so the
+   * One field of one row of `system.relations`, `system.holdings` or
+   * `system.members`: the note, a relation's stance, a member's title and
+   * count, never the hidden mark. The event is stopped so the
    * form's submit-on-change does not race this write with a stale form snapshot.
    * The row is found in the stored list, so a row not drawn for this seat is
    * left as it stands.
@@ -587,11 +598,12 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
       if (field !== "stance" && field !== "note") return;
       return this.#writeRelation(uuid, { [field]: target.value });
     }
-    if (array !== "holdings" || field !== "note") return;
-    const stored = (this.actor.system.holdings ?? []).map((r) => r.toObject?.() ?? r);
+    if (!ROW_FIELDS[array]?.includes(field)) return;
+    const stored = (this.actor.system[array] ?? []).map((r) => r.toObject?.() ?? r);
     if (!game.user.isGM && stored.some((r) => r.uuid === uuid && r.hidden)) return;
-    const rows = stored.map((r) => (r.uuid === uuid ? { ...r, note: target.value } : r));
-    await this.actor.update({ "system.holdings": rows });
+    const value = field === "quantity" ? Math.max(0, Math.trunc(Number(target.value) || 0)) : target.value;
+    const rows = stored.map((r) => (r.uuid === uuid ? { ...r, [field]: value } : r));
+    await this.actor.update({ [`system.${array}`]: rows });
   }
 
   /**
@@ -603,73 +615,6 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
   async #writeRelation(uuid, changes) {
     const other = uuid ? await fromUuid(uuid).catch(() => null) : null;
     if (other) await setRelation(this.actor, other, changes);
-  }
-
-  static async #onAddStanding() {
-    await this.#promptStanding(null);
-  }
-
-  static async #onRemoveStanding(_event, target) {
-    const index = Number(target.closest("[data-index]")?.dataset.index);
-    await removeStanding(this.actor, index);
-  }
-
-  /**
-   * The ledger-row dialog: who it is about (everyone, a party, a character or
-   * another organisation), how much, where it came from, and why. `preset` is
-   * an actor dropped on the Standing tab, offered as the subject.
-   */
-  async #promptStanding(preset) {
-    if (!mayCurate(this.actor)) return;
-    const parties = Object.values(readFormations())
-      .filter((f) => f?.actorId)
-      .map((f) => ({ uuid: `Actor.${f.actorId}`, name: partyName(f) || docOf(`Actor.${f.actorId}`)?.name || f.actorId }));
-    const characters = (game.actors ?? []).filter((a) => a.type === "character").map((a) => ({ uuid: a.uuid, name: a.name }));
-    const factions = allFactions().filter((f) => f.uuid !== this.actor.uuid).map((f) => ({ uuid: f.uuid, name: f.name }));
-    const presetFaction = preset && isFaction(preset) ? factions.find((f) => f.uuid === preset.uuid) : null;
-    const presetParty = preset && !presetFaction ? parties.find((p) => p.uuid === preset.uuid) : null;
-    const presetScope = presetFaction ? "faction" : presetParty ? "party" : preset ? "character" : (parties.length ? "party" : "character");
-    if (preset && !presetFaction && !presetParty && characters.every((c) => !(c.uuid === preset.uuid))) {
-      characters.unshift({ uuid: preset.uuid, name: preset.name });
-    }
-    const options = (list, selected) => list.map((o) => `<option value="${esc(o.uuid)}"${o.uuid === selected ? " selected" : ""}>${esc(o.name)}</option>`).join("");
-    const scopeOptions = SUBJECT_SCOPES.map((s) => `<option value="${s}"${s === presetScope ? " selected" : ""}>${esc(loc(`subject.${s}`))}</option>`).join("");
-    const sourceOptions = STANDING_SOURCES.map((s) => `<option value="${s}"${s === "manual" ? " selected" : ""}>${esc(loc(`source.${s}`))}</option>`).join("");
-    const content = `
-      <div class="form-group"><label>${esc(loc("standing.about"))}
-        <select name="scope">${scopeOptions}</select></label></div>
-      <div class="form-group"><label>${esc(loc("subject.party"))}
-        <select name="party">${options(parties, presetParty?.uuid)}</select></label></div>
-      <div class="form-group"><label>${esc(loc("subject.character"))}
-        <select name="character">${options(characters, preset?.uuid)}</select></label></div>
-      <div class="form-group"><label>${esc(loc("subject.faction"))}
-        <select name="faction">${options(factions, presetFaction?.uuid)}</select></label></div>
-      <div class="form-group"><label>${esc(loc("standing.value"))}
-        <input type="number" name="value" value="0" step="1"></label></div>
-      <div class="form-group"><label>${esc(loc("standing.source"))}
-        <select name="source">${sourceOptions}</select></label></div>
-      <div class="form-group"><label>${esc(loc("standing.reason"))}
-        <input type="text" name="reason" value=""></label></div>`;
-    const row = await foundry.applications.api.DialogV2.prompt({
-      window: { title: loc("standing.addTitle", { name: this.actor.name }) },
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      content,
-      ok: {
-        callback: (_event, button) => {
-          const f = button.form.elements;
-          const scope = f.scope.value;
-          const picker = { party: f.party, character: f.character, faction: f.faction }[scope];
-          const uuid = picker?.value ?? "";
-          return { subject: { scope, uuid }, value: f.value.value, source: f.source.value, reason: f.reason.value.trim() };
-        },
-      },
-    });
-    if (!row) return;
-    if (row.subject.scope !== "all" && !row.subject.uuid) {
-      notifyGuidance("warn", loc("standing.noSubject"));
-      return;
-    }
-    await addStanding(this.actor, row);
   }
 }
 

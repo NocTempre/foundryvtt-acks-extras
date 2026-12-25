@@ -1,7 +1,7 @@
 // @ts-check
 /** The abilities guide walked as written on a character's own ability, each section on what the ones before it left. */
 // owner-asked: "anything that is a thing to do needs converted"
-import { test, live, openSheet, stored, walkGuide } from "../fixtures.mjs";
+import { test, chooseClass, heldItem, label, live, openSheet, stored, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -66,4 +66,15 @@ test("Say which", { annotation: { type: "replaces", description: "guide:abilitie
   await openSheet(judge, uuid);
   await walkGuide(judge, "abilities", "selections");
   await stored(judge, uuid, `${EXTRAS}.selections.length`).toBe(2);
+});
+
+test("Fill an open language slot", { annotation: { type: "replaces", description: "guide:abilities#fill-an-open-language-slot" } }, async ({ judge, ledger }) => {
+  const cls = await ledger.create("Item", { name: "Reed Warden", type: "acks-extras.class", system: { key: "reedWarden", hitDie: "1d6", levels: [{ level: 1, xp: 0, title: "", hd: "1d6" }], languages: { granted: [], count: 3 } } });
+  const { uuid } = await ledger.create("Actor", { name: "Marcus", type: "character" });
+  const sheet = await openSheet(judge, uuid);
+  await chooseClass(sheet, cls.uuid);
+  const slots = await heldItem(judge, uuid, label("ACKS-CLASSES.languages.openName"));
+  await openSheet(judge, slots);
+  await walkGuide(judge, "abilities", "fill-an-open-language-slot");
+  await stored(judge, slots, "flags.acks-extras.languageSlots.filled.length").toBe(1);
 });

@@ -280,8 +280,7 @@ export async function openRegionPicture(scene = canvas.scene) {
   const context = output.row ? await pictureWindowContext({ scene, output }) : { title: loc("regionPicture.tool"), intro: "", warning: "", resized: "", empty: loc("regionPicture.empty"), rows: [], choices: [], selected: null };
   const chosen = await foundry.applications.api.DialogV2.wait({
     window: { title: context.title },
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-importer-dialog"],
-    position: { width: 560 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-importer-dialog", "acks-extras-win--form"],
     content: windowHtml(context),
     buttons: [
       { action: "show", label: loc("regionPicture.show"), icon: "fa-solid fa-check", default: true, callback: (_event, button) => button.form?.elements?.picture?.value || false },

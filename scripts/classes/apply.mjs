@@ -13,6 +13,7 @@
  * actor (`flags["acks-extras"].classes.applied`) so the next apply can make
  * that distinction again.
  */
+import { noticeCard } from "../lib/roll-card.mjs";
 import { savesUpdateData } from "../lib/actor-compat.mjs";
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES, FLAG_FROM_CLASS } from "./constants.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
@@ -23,9 +24,13 @@ import { HP_ROLLS_KEY, closeHpRolls, importedZeroLevelCarry, maximumAfter, norma
 import { clampLevel } from "./level-cap.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { slotGridSource, slotRowAt } from "./casting.mjs";
-import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
+import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, grantDependents, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
+import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { ATTRIBUTES } from "../lib/vocab.mjs";
+import { requirementsLine, unmetRequirements } from "./attributes.mjs";
+import { keyAttributeFloor } from "./xp-bonus.mjs";
 import { classesSets, refuseUnloaded } from "./rules.mjs";
 
 export { normalizeHd };
@@ -310,6 +315,7 @@ export async function readyToApply(actor, classItem, { election: answer = null, 
  *   recorded for it, and the election stays open to the sheet's Class tab
  *   (`electDamageBonus`); the abilities it grants are created as unattended
  *   too (`lib/constants.mjs`), so none opens a companion picker
+ * @param {boolean} [options.announce] false posts no card of what was granted
  * @returns {Promise<{applied: boolean, update?: object, missing?: string[], grants?: object[]}>}
  */
 async function applyClassNow(
@@ -325,6 +331,7 @@ async function applyClassNow(
     paths = null,
     election: electionAnswer = null,
     unattended = false,
+    announce = true,
   } = {},
 ) {
   const ready = await readyToApply(actor, classItem, { election: electionAnswer, unattended });
@@ -356,7 +363,7 @@ async function applyClassNow(
   // The hit point record the rebuild replaces, closed on the maximum written;
   // null leaves the record as it stands.
   let hpRolls = null;
-  const built = rebuildVitals ? await rebuildHitPoints(actor, classItem, clamped) : null;
+  const built = rebuildVitals ? await rebuildHitPoints(actor, classItem, clamped, fromZero ? { rule: "standard" } : {}) : null;
   if (rebuildVitals && !built) {
     // A class printing no hit dice has nothing to roll: the hit points stand.
     notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.apply.noHd`, { name: classItem.name }));
@@ -397,12 +404,14 @@ async function applyClassNow(
 
   // Requirements gate: a demi-human class's minimums are checked, named, and
   // overridable — the Judge decides, the dialog informs.
-  const unmet = (classItem.system.requirements ?? []).filter(
-    (r) => r.attr && typeof r.min === "number" && (Number(actor.system?.scores?.[r.attr]?.value) || 0) < r.min,
-  );
+  const scores = Object.fromEntries(Object.keys(ATTRIBUTES).map((key) => [key, Number(actor.system?.scores?.[key]?.value) || 0]));
+  /** @type {Parameters<typeof unmetRequirements>[0]} */
+  const wanted = classItem;
+  await classesSets.experience.load();
+  const unmet = unmetRequirements(wanted, scores, keyAttributeFloor());
   const unmetNote = unmet.length
     ? `<p class="notification warning">${game.i18n.format(`${LANG_PREFIX}.apply.unmet`, {
-      parts: unmet.map((r) => `${r.attr.toUpperCase()} ${r.min}`).join(", "),
+      parts: requirementsLine(unmet),
     })}</p>`
     : "";
 
@@ -423,7 +432,8 @@ async function applyClassNow(
   // document rather than of a constant.
   const adventuring = grantAwards ? adventuringDoc() : null;
   const owedAdventuring = Boolean(adventuring) && !ownsRef(actor, refOf(adventuring));
-  const awardCount = owed.fixed.length + owed.choices.length + (owedAdventuring ? 1 : 0);
+  const repertoire = grantAwards ? await owedRepertoire(actor, classItem, clamped) : null;
+  const owesAny = owed.fixed.length > 0 || owed.choices.length > 0 || owedAdventuring || Boolean(repertoire?.spells.length);
 
   /**
    * Every rung answer this call knows about, keyed by award key: what a caller
@@ -440,7 +450,7 @@ async function applyClassNow(
 
   // A level whose numbers already agree can still owe abilities; re-applying
   // the same class at the same level is how a character collects them.
-  if (!rows.length && !awardCount) {
+  if (!rows.length && !owesAny) {
     ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.apply.noChanges`, { name: actor.name }));
   } else if (confirm) {
     const edited = game.i18n.localize(`${LANG_PREFIX}.apply.handEdited`);
@@ -478,12 +488,12 @@ async function applyClassNow(
         }),
       )
       .join("");
-    const awardsBlock = awardCount
+    const awardsBlock = owesAny
       ? `<p><strong>${game.i18n.localize(`${LANG_PREFIX}.apply.awards`)}</strong></p>${
         grantedNames.length
           ? `<ul>${grantedNames.map((n) => `<li>${foundry.utils.escapeHTML(n)}</li>`).join("")}</ul>`
           : ""
-      }${choiceBlocks}`
+      }${repertoire ? repertoireHtml(repertoire) : ""}${choiceBlocks}`
       : "";
     // A PATH IS ASKED, NOT ASSUMED. Every group the class states that has no
     // valid answer yet gets a select; a group the character already answered —
@@ -514,9 +524,9 @@ async function applyClassNow(
       level: clamped,
     })}</p>${
       rows.length
-        ? `<p>${game.i18n.localize(`${LANG_PREFIX}.apply.fields`)}</p><table class="acks-extras-classes-diff"><tr><th></th><th>${game.i18n.localize(
+        ? `<p>${game.i18n.localize(`${LANG_PREFIX}.apply.fields`)}</p><table class="acks-table acks-table--compact acks-extras-classes-diff"><thead><tr><th></th><th>${game.i18n.localize(
           `${LANG_PREFIX}.apply.from`,
-        )}</th><th>${game.i18n.localize(`${LANG_PREFIX}.apply.to`)}</th></tr>${list}</table>`
+        )}</th><th>${game.i18n.localize(`${LANG_PREFIX}.apply.to`)}</th></tr></thead><tbody>${list}</tbody></table>`
         : ""
     }${
       // The dice are shown, not just their conclusion — a rebuilt total is a
@@ -612,26 +622,29 @@ async function applyClassNow(
     // A pick is granted as the proficiency type of the list its rung draws from.
     const rungOf = new Map(awardsThrough(actor, classItem, clamped).choices.map((c) => [c.key, c.choice]));
     for (const [key, ref] of Object.entries(given)) {
-      if (grantsFrom(ref)) await grantAbility(actor, ref, grants, { proficiencyType: rungProficiencyType(rungOf.get(key)), unattended });
+      if (grantsFrom(ref)) await grantAbility(actor, ref, grants, { proficiencyType: rungProficiencyType(rungOf.get(key)), again: rungOf.get(key)?.repeats === true, unattended });
     }
+    await grantDependents(actor, classItem, clamped, grants, { unattended });
     // Tongues ride the same path: the class's list and the bound race's ADD,
     // Intellect buys the open slots, and re-applying refreshes the carriers
     // rather than making a second pair (a character whose Intellect rose owes
     // more slots; one who already filled some keeps every entry).
     await grantLanguages(actor, classItem, grants);
-    if (grants.length) {
+    if (repertoire) await grantRepertoire(actor, repertoire, { unattended });
+    const repertoireLines = repertoire ? repertoireHtml(repertoire) : "";
+    if (announce && (grants.length || repertoireLines)) {
       // What a character was handed is a record, not a toast — the same place
       // level-up and chargen put theirs. A ref the world cannot resolve is
       // named with a question mark rather than dropped in silence.
       await ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor }),
-        content: `<p>${game.i18n.format(`${LANG_PREFIX}.apply.grantedChat`, {
+        content: noticeCard("gains", `<p>${game.i18n.format(`${LANG_PREFIX}.apply.grantedChat`, {
           name: actor.name,
           class: classItem.name,
           level: clamped,
         })}</p><p>${grants
           .map((g) => foundry.utils.escapeHTML(g.missing ? `${g.name} (?)` : g.name))
-          .join(", ")}</p>`,
+          .join(", ")}</p>${repertoireLines}`),
       });
     }
   }
@@ -695,5 +708,6 @@ export async function grantFixedAwards(actor, cls, level, grants = [], { unatten
     if ((a.atLevel ?? 1) < 1) continue;
     await grantAbility(actor, a.ref, grants, { upTo: a.copies, unattended });
   }
+  await grantDependents(actor, cls, level, grants, { unattended });
   return grants;
 }

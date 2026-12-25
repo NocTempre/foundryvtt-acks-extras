@@ -39,6 +39,7 @@ import { StoredFigure } from "./rules/stored-figure.mjs";
 import { figureKeeper } from "./rules/figure-keeper.mjs";
 import "./carried-light-figure.mjs";
 import "./carry-figure.mjs";
+import "./ledger-page.mjs";
 import "./load-rule-figure.mjs";
 import "./disguise-figure.mjs";
 import "./defenses-figure.mjs";
@@ -67,7 +68,10 @@ import { hideEditorSecrets, keepHiddenSecrets } from "./secrets.mjs";
 import { watchWindowTitle } from "./window-title.mjs";
 import { installWindowResize } from "./window-resize.mjs";
 import { installGlyphs } from "./glyph.mjs";
+import { markGameIcons } from "./icons.mjs";
+import { installTypingKept } from "./typing-kept.mjs";
 import { installCompactTabs } from "./compact-tabs.mjs";
+import { installDocumentRecord } from "./document-record.mjs";
 import { installAmbientDaylightField } from "./ambient-daylight.mjs";
 import { installHelpLinks } from "./help-links.mjs";
 import { installPlayersOnlyTiles } from "./players-only-tile.mjs";
@@ -91,7 +95,7 @@ import { registerTrainingStamp } from "./animal-training.mjs";
 import { registerStorageCleanup, registerStorageRelay, DELETE_POLICY_SETTING } from "./storage.mjs";
 import { registerGroupCleanup, registerStackDrop } from "./group.mjs";
 import { registerEncounterTokens } from "./group-encounter.mjs";
-import { FollowerCardSheet } from "./apps/follower-card-sheet.mjs";
+import { FollowerCardSheet, fullSheetOf } from "./apps/follower-card-sheet.mjs";
 import { followerCardContext, renderFollowerCard, FOLLOWER_CARD_TEMPLATE, FOLLOWER_CARD_HOOK } from "./follower-card.mjs";
 import { FRAME_TEMPLATES } from "./frame.mjs";
 import {
@@ -116,6 +120,8 @@ import { installAnimationBridge } from "./animations.mjs";
 import { installAttackApply } from "./attack-apply.mjs";
 import { installAttackBars } from "./attack-bars.mjs";
 import { installAttackCardTargetAc } from "./attack-card-target-ac.mjs";
+import { installRunMark } from "./run-mark.mjs";
+import { installZeroHp } from "./zero-hp.mjs";
 import { installAttackSide, SETTING_ATTACK_SIDE, SETTING_ATTACK_SIDE_PICK } from "./attack-side.mjs";
 import { installAttackRetarget } from "./attack-retarget.mjs";
 import { installReferredNames } from "./referred-names.mjs";
@@ -130,11 +136,14 @@ import { installCombatRoundPatch } from "./patches/combat-round.mjs";
 import { installCombatStartPatch } from "./patches/combat-start.mjs";
 import { installTurnOrderPatch } from "./patches/turn-order.mjs";
 import { installGroupInitiativePatch } from "./patches/group-initiative.mjs";
+import { installExperienceAwardPatch } from "./patches/experience-award.mjs";
 import { installMoraleRollPatch, SETTING_MORALE_PAGE } from "./patches/morale-roll.mjs";
 import { installLoyaltyRollPatch } from "./patches/loyalty-roll.mjs";
 import { installAdventuringRollPatch } from "./patches/adventuring-roll.mjs";
+import { installReactionRollPatch } from "./patches/reaction-roll.mjs";
 import { installRollModesPatch } from "./patches/roll-modes.mjs";
 import { installStoredInputs } from "./patches/stored-inputs.mjs";
+import { installWallTintPatch } from "./patches/wall-tint.mjs";
 import { installTokenLightPaddingPatch } from "./patches/token-light-padding.mjs";
 import { installPackBufferOrphan } from "./patches/pack-buffer-orphan.mjs";
 import { installCompendiumEmptyLoadPatch } from "./patches/compendium-empty-load.mjs";
@@ -144,18 +153,25 @@ import { installWelcomeVersionPatch } from "./patches/welcome-version.mjs";
 import { addSpellUseClaimant, installSpellUsePatch, removeSpellUseClaimant } from "./patches/spell-use.mjs";
 import { addItemUseClaimant, installItemUsePatch, removeItemUseClaimant } from "./patches/item-use.mjs";
 import * as auraReach from "./aura-reach.mjs";
+import { installPowerPlace, registerPowerPlace } from "./power-place-live.mjs";
+import { POWER_DOC, POWER_TABLE } from "./power-place.mjs";
 import * as itemRun from "./item-run.mjs";
 import { installItemRunPresenter } from "./item-run-presenter.mjs";
 import { installItemRunCardIndex } from "./item-run-card-index.mjs";
 import { installItemRunStrip, reachStripFor } from "./item-run-strip.mjs";
+import { SCALE_TEMPLATE } from "./scale.mjs";
 import { installReachGlyph } from "./reach-glyph.mjs";
 import { installItemRunHud } from "./item-run-hud.mjs";
 import { installGearEffectSheet } from "./gear-effect-sheet.mjs";
+import { declareCreatureTables } from "./creature-tables.mjs";
 import { declareHarvestTables } from "./harvest.mjs";
 import { registerPerceptionModes } from "./perception.mjs";
 import {
   STATUS_PALETTE_SETTING, attackBarVerdict, installConditionRolls, lift, loseRecords, loseStates, lossInFlight, onStatusPaletteChange, readStatusPalette, registerStatusEffects,
 } from "./status-effects.mjs";
+import { installAttackBoard } from "./attack-board.mjs";
+import { SETTING_ERRATA } from "./errata.mjs";
+import { installStaticInitiative, SETTING_STATIC_INITIATIVE, STATIC_RULES, staticInitiativePicked } from "./static-initiative.mjs";
 import { installRollGates } from "./roll-gates.mjs";
 import { countsOnce, installRollMods, ownSaveParts, partHolds, recordImmunity, recordParts, registerItemBonusSource, rollModsOf, throwResolution } from "./roll-mods.mjs";
 import { availableRollMods, castableSpells, registerSpellReach, registerSpellSource, spellSourcesReady, spellRefOf, SPELL_CAPACITY } from "./spell-sources.mjs";
@@ -177,12 +193,16 @@ import {
   averageMonthDays, monthsToDays, spanSeconds, spanDays, perMonth, ofMonth, monthKey,
   monthStart, nextMonthStart, monthsBetween, weekOfMonth, daysUntil,
 } from "./world-time.mjs";
+import { SETTING_ROUNDS_PER_TURN, SETTING_TURNS_PER_HOUR } from "./time-unit.mjs";
 import { installWorldCalendar } from "./world-calendar.mjs";
 import { wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises, installDisguiseTracker } from "./actor-disguise.mjs";
 import { installFollowerCardDisguiseChip } from "./actor-disguise-sheet.mjs";
 import { danglingRefCheck, fixEach, fixRepairs, registerRepairCheck, repairChecks, scanRepairs } from "./repair.mjs";
 import { registerLibRepairChecks } from "./repair-checks.mjs";
 import { RepairMenu, openRepairTool } from "./apps/repair-app.mjs";
+import { AutomationsMenu } from "./apps/automations-app.mjs";
+import { registerAutomations } from "./automations.mjs";
+import { reportProblem } from "./report-data.mjs";
 import { adjustTargets, installRecreatedHitPoints } from "./hp.mjs";
 import { hpEligibility, planHpChange } from "./hp-logic.mjs";
 import { installHpControl, openHpTool } from "./apps/hp-app.mjs";
@@ -204,7 +224,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 122,
+  apiVersion: 123,
   vocab,
   fields,
   /**
@@ -639,7 +659,8 @@ const localImpl = Object.freeze({
    * The tracker's turn edges. `TURN_BEGAN_HOOK` and `TURN_ENDED_HOOK` fire
    * with `(combat, combatantId, {round})` on the primary GM's client, the second
    * as the tracker leaves a turn that began; `round` is the round the turn
-   * began or ended in. A record carrying `flags["acks-extras"]`
+   * began or ended in. The second carries `path` too, the waypoints its token
+   * moved by. A record carrying `flags["acks-extras"]`
    * `[FLAG_TURN_LIFE]`, `{combatId, combatantId, edge, count, seen}`, is lifted
    * at its edge by the tracker once its combatant's turns reach `count`;
    * `turnLife` is the pure reading: `readTurnLife(flag)` the well-formed record
@@ -794,12 +815,16 @@ Hooks.once("init", () => {
   declareWoundTables();
   declareDisguiseTables();
   declareHarvestTables();
+  tables.expectTables(POWER_DOC, [POWER_TABLE]);
+  declareCreatureTables();
   movementScales.declareMovementTables();
   vocab.declareWearSlotTables();
   vocab.declareGearAccessTables();
   capacity.declareCapacityTables();
   // Before any canvas builds a token's light source.
   installTokenLightPaddingPatch();
+  // Before any canvas draws a wall.
+  installWallTintPatch();
   // Core's fog readback reuses a pack buffer the browser has fenced; see patches/pack-buffer-orphan.mjs.
   installPackBufferOrphan();
   // Before the first write to a compendium document.
@@ -815,6 +840,7 @@ Hooks.once("init", () => {
   installItemUsePatch();
   itemRun.registerItemRunClaimant();
   auraReach.registerAuraReach();
+  registerPowerPlace();
 
   registerMountDrop();
   registerTrainingStamp();
@@ -878,7 +904,7 @@ Hooks.once("init", () => {
   // station chip, the coin-order block and the sheet frame's partials, which
   // other sheets include as partials by path.
   foundry.applications.handlebars
-    .loadTemplates([FOLLOWER_CARD_TEMPLATE, `modules/${MODULE_ID}/templates/lib/station-chip.hbs`, `modules/${MODULE_ID}/templates/lib/glyph.hbs`, COIN_ORDER_TEMPLATE, BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE, `modules/${MODULE_ID}/templates/lib/item-reach-strip.hbs`, `modules/${MODULE_ID}/templates/lib/item-run-row.hbs`, `modules/${MODULE_ID}/templates/lib/gear-effect-rows.hbs`, `modules/${MODULE_ID}/templates/lib/disguise-section.hbs`, ...FRAME_TEMPLATES])
+    .loadTemplates([FOLLOWER_CARD_TEMPLATE, `modules/${MODULE_ID}/templates/lib/station-chip.hbs`, `modules/${MODULE_ID}/templates/vehicles/vehicle-stations.hbs`, `modules/${MODULE_ID}/templates/lib/ledger-link.hbs`, `modules/${MODULE_ID}/templates/lib/glyph.hbs`, SCALE_TEMPLATE, COIN_ORDER_TEMPLATE, BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE, `modules/${MODULE_ID}/templates/lib/item-reach-strip.hbs`, `modules/${MODULE_ID}/templates/lib/item-run-row.hbs`, `modules/${MODULE_ID}/templates/lib/gear-effect-rows.hbs`, `modules/${MODULE_ID}/templates/lib/disguise-section.hbs`, ...FRAME_TEMPLATES])
     .catch((error) => console.warn(`${MODULE_ID} | lib template preload skipped`, error));
 
   // The Surprise Matrix's results on one card (patches/surprise-card.mjs; docs/lib/DECISIONS.md,
@@ -888,7 +914,7 @@ Hooks.once("init", () => {
     name: `${LANG_PREFIX}.settings.surpriseCard.name`,
     hint: `${LANG_PREFIX}.settings.surpriseCard.hint`,
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -900,9 +926,31 @@ Hooks.once("init", () => {
     name: `${LANG_PREFIX}.settings.initiativeCard.name`,
     hint: `${LANG_PREFIX}.settings.initiativeCard.hint`,
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
+  });
+
+  // Who rolls again in a fight whose initiative the system keeps (static-initiative.mjs; JJ 393).
+  game.settings.register(MODULE_ID, SETTING_STATIC_INITIATIVE, {
+    name: `${LANG_PREFIX}.settings.${SETTING_STATIC_INITIATIVE}.name`,
+    hint: `${LANG_PREFIX}.settings.${SETTING_STATIC_INITIATIVE}.hint`,
+    scope: "world",
+    config: false,
+    type: String,
+    choices: Object.fromEntries(STATIC_RULES.map((key) => [key, `${LANG_PREFIX}.settings.${SETTING_STATIC_INITIATIVE}.${key}`])),
+    default: "none",
+    onChange: staticInitiativePicked,
+  });
+
+  // Rules played by their errata (errata.mjs). Read per press, so the toggle takes effect on the next one.
+  game.settings.register(MODULE_ID, SETTING_ERRATA, {
+    name: `${LANG_PREFIX}.settings.${SETTING_ERRATA}.name`,
+    hint: `${LANG_PREFIX}.settings.${SETTING_ERRATA}.hint`,
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: false,
   });
 
   // A sheet's Morale button opens the morale page (patches/morale-roll.mjs;
@@ -912,7 +960,7 @@ Hooks.once("init", () => {
     name: `${LANG_PREFIX}.settings.moralePage.name`,
     hint: `${LANG_PREFIX}.settings.moralePage.hint`,
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -924,7 +972,7 @@ Hooks.once("init", () => {
     name: `${LANG_PREFIX}.settings.attackSide.name`,
     hint: `${LANG_PREFIX}.settings.attackSide.hint`,
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -946,7 +994,7 @@ Hooks.once("init", () => {
     name: `${LANG_PREFIX}.settings.manageVision.name`,
     hint: `${LANG_PREFIX}.settings.manageVision.hint`,
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
     onChange: () =>
@@ -960,7 +1008,7 @@ Hooks.once("init", () => {
     name: `${LANG_PREFIX}.settings.advanceWorldTime.name`,
     hint: `${LANG_PREFIX}.settings.advanceWorldTime.hint`,
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -984,6 +1032,25 @@ Hooks.once("init", () => {
     scope: "world",
     config: true,
     type: new foundry.data.fields.NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null }),
+    default: null,
+  });
+
+  // The two counts the time units read (time-unit.mjs); blank keeps the
+  // module's own count. Two literal calls, for the same reason as above.
+  game.settings.register(MODULE_ID, SETTING_ROUNDS_PER_TURN, {
+    name: `${LANG_PREFIX}.settings.roundsPerTurn.name`,
+    hint: `${LANG_PREFIX}.settings.roundsPerTurn.hint`,
+    scope: "world",
+    config: true,
+    type: new foundry.data.fields.NumberField({ required: false, nullable: true, integer: true, min: 1, initial: null }),
+    default: null,
+  });
+  game.settings.register(MODULE_ID, SETTING_TURNS_PER_HOUR, {
+    name: `${LANG_PREFIX}.settings.turnsPerHour.name`,
+    hint: `${LANG_PREFIX}.settings.turnsPerHour.hint`,
+    scope: "world",
+    config: true,
+    type: new foundry.data.fields.NumberField({ required: false, nullable: true, integer: true, min: 1, initial: null }),
     default: null,
   });
 
@@ -1029,6 +1096,16 @@ Hooks.once("init", () => {
       hand: `${LANG_PREFIX}.settings.coinScope.hand`,
     },
     default: "all",
+  });
+
+  registerAutomations();
+  game.settings.registerMenu(MODULE_ID, "automations", {
+    name: `${LANG_PREFIX}.automation.menuName`,
+    label: `${LANG_PREFIX}.automation.menuLabel`,
+    hint: `${LANG_PREFIX}.automation.menuHint`,
+    icon: "fa-solid fa-toggle-on",
+    type: AutomationsMenu,
+    restricted: true,
   });
 
   // The repair tool: lib's own checks, and the GM's way in from settings.
@@ -1136,7 +1213,10 @@ Hooks.once("init", () => {
   });
 
   installGlyphs();
+  markGameIcons();
+  installTypingKept();
   installCompactTabs();
+  installDocumentRecord();
 
   console.log(`${MODULE_ID} | primitives ready (apiVersion ${api.apiVersion}).`);
 });
@@ -1211,8 +1291,8 @@ installWindowResize();
 // The Daylight radius field on core's Light Source configuration window.
 installAmbientDaylightField();
 
-// The guide and bug-form links in core's Settings tab, under Help and Documentation.
-installHelpLinks();
+// The guide link and the Report a problem button in core's Settings tab, under Help and Documentation.
+installHelpLinks(reportProblem);
 
 // Players-only tiles: the Tile HUD eye button's right-click, and the GM's faint draw.
 installPlayersOnlyTiles();
@@ -1292,6 +1372,12 @@ Hooks.once("ready", () => {
   // Conditions on every roll they reach; the attack half registers into the
   // seam installed above.
   installConditionRolls();
+  installAttackBoard();
+  installStaticInitiative();
+  // A run in a fight marks its maker Running.
+  installRunMark();
+  installZeroHp();
+  installPowerPlace();
 
   // The attack dialog's direction read from the tokens' places and rotation;
   // its stand-down reads the conditions installed above.
@@ -1336,6 +1422,10 @@ Hooks.once("ready", () => {
   // The morale roll's one owner; see docs/lib/DECISIONS.md, "One owner for
   // the morale roll, and the page is a provider's".
   installMoraleRollPatch();
+  installReactionRollPatch();
+
+  // The system's own experience award, to the nearest point; see patches/experience-award.mjs.
+  installExperienceAwardPatch();
 
   // The loyalty roll's one owner: a blank Loyalty field is refused with a
   // warning, never rolled; see patches/loyalty-roll.mjs.
@@ -1346,7 +1436,7 @@ Hooks.once("ready", () => {
   // wrapper".
   installAdventuringRollPatch();
 
-  // The system's dice rolls no other patch of ours wraps (reaction, check, hit
+  // The system's dice rolls no other patch of ours wraps (check, hit
   // dice, healing rate, appearing, damage): the legacy roll vocabulary answered
   // without core's deprecated accessors; see patches/roll-modes.mjs.
   installRollModesPatch();
@@ -1543,14 +1633,42 @@ const relightFormations = (setting) => {
 Hooks.on("createSetting", relightFormations);
 Hooks.on("updateSetting", relightFormations);
 
+/** @typedef {{type: string, flags: {core?: {sheetClass?: string}}}} SheetChoice  What names the sheet an actor opens on. */
+
+/**
+ * The sheets registered for an actor's type, by id.
+ * @param {SheetChoice} actor
+ * @returns {Record<string, {default?: boolean} | undefined>}
+ */
+const sheetsOf = (actor) => /** @type {{sheetClasses: Record<string, Record<string, {default?: boolean} | undefined> | undefined>}} */ (/** @type {unknown} */ (CONFIG.Actor)).sheetClasses[actor.type] ?? {};
+
+/**
+ * Whether the Follower Card is the default sheet of an actor's type.
+ * @param {SheetChoice} actor
+ * @returns {boolean}
+ */
+const cardIsDefault = (actor) => sheetsOf(actor)[FOLLOWER_SHEET_KEY]?.default === true;
+
+/**
+ * Whether an actor opens on the Follower Card: by its own choice, or by its
+ * type's default where it holds no choice core can find.
+ * @param {SheetChoice} actor
+ * @returns {boolean}
+ */
+function opensOnCard(actor) {
+  const sheetClass = actor.flags.core?.sheetClass;
+  return sheetClass && sheetsOf(actor)[sheetClass] ? sheetClass === FOLLOWER_SHEET_KEY : cardIsDefault(actor);
+}
+
 /**
  * Switch one actor between the Follower Card and its full system sheet.
  *
  * The per-instance choice is `flags.core.sheetClass` — the same flag core's
  * own Sheet Configuration dialog writes, so the two surfaces can never
- * disagree. "Full sheet" DELETES the flag rather than writing the system
- * sheet's id: absence means "the type's default", which keeps following the
- * default if it ever changes. An open sheet is closed and re-opened as the new
+ * disagree. "Full sheet" DELETES the flag rather than writing a sheet's
+ * id: absence means "the type's default", which keeps following the default if
+ * it ever changes. Where that default is the card itself (a monster), the full
+ * sheet's id is written, since absence would open the card again. An open sheet is closed and re-opened as the new
  * face by core's sheet-change path (`ClientDocument#_onSheetChange`), which an
  * update of `flags.core.sheetClass` runs itself, a deletion included (core's
  * `unsetFlag` keeps the key in the change). Running the path a second time by
@@ -1562,10 +1680,15 @@ Hooks.on("updateSetting", relightFormations);
  */
 export async function setFollowerSheet(actor, useCard) {
   if (!actor || !FOLLOWER_TYPES.has(actor.type) || !actor.isOwner) return false;
-  const isCard = actor.getFlag("core", "sheetClass") === FOLLOWER_SHEET_KEY;
-  if (isCard === Boolean(useCard)) return false;
+  if (opensOnCard(actor) === Boolean(useCard)) return false;
   if (useCard) {
     await actor.setFlag("core", "sheetClass", FOLLOWER_SHEET_KEY);
+    return true;
+  }
+  if (cardIsDefault(actor)) {
+    const full = fullSheetOf(actor);
+    if (!full) return false;
+    await actor.setFlag("core", "sheetClass", full.id);
     return true;
   }
   await actor.unsetFlag("core", "sheetClass");
@@ -1583,7 +1706,7 @@ Hooks.on("getActorContextOptions", (application, options) => {
       icon: '<i class="fa-solid fa-address-card"></i>',
       visible: (li) => {
         const actor = actorFor(li);
-        return Boolean(actor) && actor.isOwner && FOLLOWER_TYPES.has(actor.type) && actor.getFlag("core", "sheetClass") !== FOLLOWER_SHEET_KEY;
+        return Boolean(actor) && actor.isOwner && FOLLOWER_TYPES.has(actor.type) && !opensOnCard(actor);
       },
       onClick: (_event, li) => setFollowerSheet(actorFor(li), true),
     },
@@ -1592,7 +1715,7 @@ Hooks.on("getActorContextOptions", (application, options) => {
       icon: '<i class="fa-solid fa-file-lines"></i>',
       visible: (li) => {
         const actor = actorFor(li);
-        return Boolean(actor) && actor.isOwner && actor.getFlag("core", "sheetClass") === FOLLOWER_SHEET_KEY;
+        return Boolean(actor) && actor.isOwner && FOLLOWER_TYPES.has(actor.type) && opensOnCard(actor);
       },
       onClick: (_event, li) => setFollowerSheet(actorFor(li), false),
     },

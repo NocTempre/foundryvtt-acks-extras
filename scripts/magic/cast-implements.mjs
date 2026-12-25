@@ -45,9 +45,9 @@ export const carriedSets = (actor) => [...(actor?.items ?? [])].filter((item) =>
  * The bucket a procedure returns from `buckets(ctx)`: `{key, policy, initial}`.
  *
  * @param {{actor?: object, invocationLevel?: number|null}} ctx  the cast's ctx; the level the sets must reach is `ctx.invocationLevel`
- * @param {{loc?: (key: string, data?: object) => string, cite?: string}} [o]  `loc` words the bucket (keys under `IMPLEMENTS_LANG_PREFIX`); `cite` is the page the procedure's rule is printed on, kept in a figure's tooltip
+ * @param {{loc?: (key: string, data?: object) => string, cite?: string, free?: boolean}} [o]  `loc` words the bucket (keys under `IMPLEMENTS_LANG_PREFIX`); `cite` is the page the procedure's rule is printed on, kept in a figure's tooltip; `free` is a cast that needs no set
  */
-export function implementsBucket(ctx, { loc = makeLoc(IMPLEMENTS_LANG_PREFIX), cite = "" } = {}) {
+export function implementsBucket(ctx, { loc = makeLoc(IMPLEMENTS_LANG_PREFIX), cite = "", free = false } = {}) {
   const needed = Number.isInteger(ctx?.invocationLevel) ? ctx.invocationLevel : null;
   const pageText = cite ? ` (${cite})` : "";
   const reaches = (doc) => owned(doc) && readItemState(doc).implementLevel !== null && (needed === null || effectiveLevel(doc) >= needed);
@@ -89,7 +89,7 @@ export function implementsBucket(ctx, { loc = makeLoc(IMPLEMENTS_LANG_PREFIX), c
         diamonds: { filled: effective, lost: Math.max(0, level - effective) },
       };
     },
-    verdicts: (rows) => (needed !== null && !reachable(rows).length ? [{ key: "noSetReaches", notice: loc("noSetReaches", { needed }), warn: loc("noSetReachesWarn", { needed }) }] : []),
+    verdicts: (rows) => (!free && needed !== null && !reachable(rows).length ? [{ key: "noSetReaches", notice: loc("noSetReaches", { needed }), warn: loc("noSetReachesWarn", { needed }) }] : []),
   };
   return { key: IMPLEMENTS_KEY, policy, initial: carriedSets(ctx?.actor).map((item) => ({ uuid: item.uuid, qty: 1 })) };
 }

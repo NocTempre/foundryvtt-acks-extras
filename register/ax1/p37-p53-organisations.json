@@ -1,0 +1,119 @@
+[
+  {
+    "id": "ax1.org1",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 1",
+    "anchor": {
+      "hash": "zewiap"
+    },
+    "pages": [
+      37
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "ink": "teal",
+      "holdings": [
+        "ax1.l1-area1"
+      ]
+    }
+  },
+  {
+    "id": "ax1.org2",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 2",
+    "anchor": {
+      "hash": "3545zn"
+    },
+    "pages": [
+      37
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "ink": "blue",
+      "holdings": [
+        "ax1.l1-area2"
+      ],
+      "leader": "ax1.npc12"
+    }
+  },
+  {
+    "id": "ax1.org3",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 3",
+    "anchor": {
+      "hash": "1rl482q"
+    },
+    "pages": [
+      37
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "ink": "green",
+      "holdings": [
+        "ax1.l1-area3"
+      ],
+      "unheld": [
+        "ax1.l1-32"
+      ]
+    }
+  },
+  {
+    "id": "ax1.org4",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 4",
+    "anchor": {
+      "hash": "rg8iqi"
+    },
+    "pages": [
+      37
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "ink": "rose",
+      "holdings": [
+        "ax1.l1-area5"
+      ]
+    }
+  },
+  {
+    "id": "ax1.org5",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 5",
+    "anchor": {
+      "hash": "gqs0hy"
+    },
+    "pages": [
+      53
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "ink": "purple",
+      "holdings": [
+        "ax1.l1-area6"
+      ],
+      "unheld": [
+        "ax1.l1-74"
+      ]
+    }
+  }
+]

@@ -99,7 +99,6 @@
  */
 import { spawn, spawnSync, execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { blame, writersOf, soleWriter, soleSince, readRecords, prune, keyOf, ORIGIN, NOBODY } from "./ledger.mjs";
@@ -113,8 +112,8 @@ const QUOTES = ["asked", "script"];
 /**
  * Paths whose added lines are checks and documents. `CHANGELOG.md` is
  * compiled, the site under `docs/site/` is code, and `docs/releases/` holds
- * pictures: none of the three is either. A spec under `tools/e2e/` has no
- * ceiling and waits for no ask; the harness beside it has both.
+ * pictures: none of the three is either. Nothing under `tools/e2e/`
+ * counts against a ceiling; a spec there waits for no ask, and the harness beside it does.
  */
 const UPKEEP = /^(tools\/(.*\/)?test-[^/]*$|tools\/toolchain-tests\/|tools\/e2e\/(?!.*\.spec\.mjs$)|docs\/(?!site\/|releases\/)|(?!CHANGELOG\.md$)[^/]+\.md$)/;
 /**
@@ -131,7 +130,7 @@ const BUDGET_FILE = ".claude/skills/acks-commit/upkeep-budget.json";
  * log is frozen, so neither can be brought back under a ceiling.
  */
 const BUDGET = {
-  checks: ["tools/test-*", "tools/toolchain-tests", "tools/e2e", ":(exclude)*.spec.mjs"],
+  checks: ["tools/test-*", "tools/toolchain-tests"],
   importerChecks: ["tools/importer/test-*"],
   docs: ["docs", ":(glob)*.md", ":(exclude)docs/site", ":(exclude)docs/releases", ":(exclude,glob)docs/**/wip/**", ":(exclude,glob)**/DECISIONS*.md", ":(exclude,glob)**/*-through-v*.md", ":(exclude,glob)CHANGELOG*.md"],
   plans: [":(glob)docs/**/wip/**"],
@@ -365,23 +364,6 @@ function refuseBudget(from, to, asked) {
 /** Whether a text holds the owner's quoted ask, whatever its line breaks. */
 const holdsAsk = (text, asked) => text.replaceAll(/\s+/gu, " ").includes(asked.replaceAll(/\s+/gu, " ").trim());
 
-/** The spec harness's value test (`worth`), which a repository with Playwright specs keeps; a repository without it has no such refusal. */
-const WORTH_FILE = "tools/e2e/results.mjs";
-
-/**
- * Refuse a change that edits a spec the value test marks for deletion; deleting
- * the spec passes, and no ask lifts it. The module loads where it stands, and a
- * repository with no run record marks nothing (`worth`).
- */
-function refuseMarkedSpecs(from, to) {
-  if (!inTree(WORTH_FILE)) return;
-  const marked = createRequire(import.meta.url)(path.join(REPO, WORTH_FILE)).worth().filter((w) => w.remove.length);
-  const edited = new Set(git(["diff", "--name-only", "--no-renames", "--diff-filter=M", from, to]).split("\n"));
-  for (const w of marked) {
-    if (edited.has(`tools/e2e/${w.spec}.spec.mjs`)) refuse(`tools/e2e/${w.spec}.spec.mjs only costs (${w.remove.join("; ")}; \`node tools/e2e/results.mjs worth\`): delete it, which passes, or leave it as it is`);
-  }
-}
-
 /**
  * Refuse a change that adds a new file of checks or documents, or more lines
  * of them than of product past the allowance, where change.json quotes no
@@ -390,7 +372,6 @@ function refuseMarkedSpecs(from, to) {
  */
 function refuseUpkeep(from, to, asked) {
   refuseBudget(from, to, asked);
-  refuseMarkedSpecs(from, to);
   if (asked) return;
   const born = git(["diff", "--name-only", "--no-renames", "--diff-filter=A", from, to]).split("\n").filter((file) => UPKEEP.test(file));
   if (born.length) refuse(`the change adds ${born.length} new file(s) of checks or documents: ${born.join(", ")}. A new suite, walk or document waits for the owner's ask (CLAUDE.md, "Sizing the task"): drop it, or quote the owner's ask for it under "asked" in change.json and in the commit message`);
@@ -1195,6 +1176,25 @@ async function landing(body) {
   }
 }
 
+/**
+ * Record the tree a gate passed, with the book checks that said NOT RUN in it
+ * (`tools/importer/book-checks.mjs`), and print those. A gate that left out
+ * validate or the tests says nothing of them, so it records none, and neither
+ * does a repository without that file.
+ *
+ * @param {string} tree
+ * @param {{results: Array<{cmd: string, output: string}>}} run
+ * @returns {Promise<void>}
+ */
+async function recordBooks(tree, run) {
+  const cmds = new Set(run.results.map((r) => r.cmd));
+  if (!cmds.has("npm run validate") || !cmds.has("npm test") || !fs.existsSync(path.join(REPO, "tools/importer/book-checks.mjs"))) return;
+  const { gapsIn, notRun, recordGate } = await import("../../../tools/importer/book-checks.mjs");
+  const gaps = gapsIn(run.results.map((r) => r.output).join("\n"));
+  recordGate(REPO, tree, gaps);
+  for (const { check, why } of gaps) notRun(check, why);
+}
+
 async function gate() {
   const change = readChange();
   const built = build();
@@ -1213,6 +1213,7 @@ async function gate() {
   if (!run.green || missing.length) refuse("the gate is not green; nothing recorded");
   const stages = run.results.map(({ cmd, status, seconds }) => ({ cmd, status, seconds }));
   fs.writeFileSync(at("gated.json"), JSON.stringify({ tree: built.tree, head: built.head, at: new Date().toISOString(), stages }, null, 1));
+  await recordBooks(built.tree, run);
   console.log(`GREEN: recorded ${built.tree} on ${built.head}`);
 }
 
@@ -1385,6 +1386,7 @@ async function postgate() {
   const output = run.results.map((r) => r.output).join("\n");
   const missing = change.expect.filter((text) => !output.includes(text));
   if (!run.green || missing.length) refuse(`the full gate is not green on ${sha}`);
+  await recordBooks(revParse(`${sha}^{tree}`), run);
   console.log(`GREEN: the full gate passes on ${sha}`);
 }
 
@@ -1449,8 +1451,8 @@ function land() {
   }
   MODES.clean();
   console.log(`landed ${sha} ${pushed}; gate: ${stages.join(", ") || "no stages"}; ${log}`);
-  // What the commit left of the working tree is said beside it, not only in the log.
-  for (const left of new Set(last.match(/^left out: .*$/gm))) console.log(left);
+  // What the commit left of the working tree, and a book check that did not run, are said beside it, not only in the log.
+  for (const line of new Set(last.match(/^(?:left out: |NOT RUN {2}).*$/gm))) console.log(line);
 }
 
 const MODES = {

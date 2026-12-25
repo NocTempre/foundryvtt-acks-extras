@@ -6,6 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { setPendingOwnership } from "../scripts/lib/util.mjs";
+import { passed, test as ok } from "./suite.mjs";
 
 /** The field's initial, one object for every pending document of the class. */
 const fieldInitial = { default: 0 };
@@ -23,12 +24,6 @@ function pending(named) {
   };
   return doc;
 }
-
-let passed = 0;
-const ok = (name, fn) => {
-  fn();
-  passed++;
-};
 
 ok("the mock leaks as core does: a bare updateSource changes the next document's start", () => {
   const first = pending();

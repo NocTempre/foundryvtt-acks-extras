@@ -28,9 +28,10 @@ export const MAX_HOPS = 8;
 
 /**
  * Keys of a band that are not the item's fields (`ref` names the cookbook entry
- * the importer linked the row to, `arms` the grid or list that types an arm).
+ * the importer linked the row to, `arms` the grid or list that types an arm,
+ * `holds` what a scroll or a map holds).
  */
-const STRUCTURE = new Set(["min", "max", "sub", "hop", "ref", "arms"]);
+const STRUCTURE = new Set(["min", "max", "sub", "hop", "ref", "arms", "holds"]);
 
 /**
  * The bands of a list id `"<table>.<column>"` in a document's tables, or null
@@ -92,6 +93,11 @@ function hopsList(bands) {
 }
 
 /**
+ * @typedef {{list: string, text: string, fields: Record<string, unknown>, flag: string | null, hop?: string, uuid: string | null, ref?: string | null, arms?: object,
+ *   holds?: import("../importer/transforms/item-contents.mjs").Holds}} ChainItem
+ */
+
+/**
  * Roll a start list and follow its hops to an item.
  *
  * @param {object} args
@@ -99,7 +105,7 @@ function hopsList(bands) {
  * @param {string} args.from the start list id, `"<table>.<column>"`
  * @param {function} args.roll `roll(expr) -> {total, sides}`, sync or async
  * @param {number} [args.maxHops] hops followed before `too-deep`
- * @returns {Promise<{steps: object[], item: object|null, error: object|null}>}
+ * @returns {Promise<{steps: object[], item: ChainItem | null, error: {code: string, list?: string} | null}>}
  *   Each step is `{list, die, total, band: {min, max}, inner?: {die, total,
  *   band}, fields}`; `item` is `{list, text, fields, flag, hop?, uuid}` with
  *   `flag` null or one of `unresolved-hop`, `missing-list`, `cycle`, `too-deep`;
@@ -109,7 +115,7 @@ function hopsList(bands) {
  *   cookbook entry the importer linked the row to, else null); `uuid` is null
  *   here and is filled by the caller from `ref`. `arms` is the deepest band's
  *   `arms` link (`{grid}`, `{kind}` or `{name}`) where it has one, and the key
- *   is absent otherwise.
+ *   is absent otherwise; `holds`, what a scroll or a map holds, likewise.
  */
 export async function walkChain({ tables, from, roll, maxHops = MAX_HOPS }) {
   const steps = [];
@@ -136,6 +142,7 @@ export async function walkChain({ tables, from, roll, maxHops = MAX_HOPS }) {
 
     const item = { list, text: textOf(step.fields), fields: step.fields, flag: null, ref: typeof deepest.ref === "string" ? deepest.ref : null, uuid: null };
     if (deepest.arms && typeof deepest.arms === "object") item.arms = deepest.arms;
+    if (deepest.holds && typeof deepest.holds === "object") item.holds = deepest.holds;
     if (!hopsList(bands)) return { steps, item, error: null };
 
     const target = deepest.hop;
@@ -173,6 +180,6 @@ export async function armsTypeOf({ tables, arms, setting, roll }) {
   }
   if (!grid) return null;
   const typed = await walkChain({ tables, from: `${grid}.${setting}`, roll });
-  const type = typed.error || typed.item?.flag ? null : typed.item?.fields?.type;
+  const type = typed.error || typed.item?.flag ? null : typed.item?.fields["type"];
   return typeof type === "string" && type ? type : null;
 }

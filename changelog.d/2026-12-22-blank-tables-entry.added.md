@@ -1,0 +1,1 @@
+- A list, keyed table or sub-table of the rules compendium can be filled by hand: Compendium Packs tab → ACKS Extras — Rules Tables → a table → Edit → Results tab, where Add entry (with an Entry box for a keyed table) adds a blank one.

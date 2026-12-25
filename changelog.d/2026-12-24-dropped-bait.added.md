@@ -1,0 +1,1 @@
+- Dropping treasure or food to stop pursuers (RR p.308): set a container down in a fight from the character sheet → Equipment tab. If its owner is Running or Retreating as their turn ends, a chat card offers a save for each enemy that may stop for it. Import the Revised Rulebook's tables again to fill the save's modifier.

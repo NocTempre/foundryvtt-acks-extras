@@ -1,0 +1,1 @@
+- **Repair everything keeps the book's tag on two books' items of one name** (Settings tab → Game Settings → ACKS II — Extras → Manage imports → **Import** tab → **Repair everything**). It took the tag off, so two different items had the same name. Run it once more to put the tags back.

@@ -18,11 +18,15 @@
         </multi-checkbox>
         <label class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.subtype"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="{{x}}.subtype" value="{{extras.subtype}}" placeholder="{{localize 'ACKS-MONSTERS.hint.subtype'}}"/>
+          <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="{{x}}.subtype" value="{{extras.subtype}}" data-tooltip="{{localize 'ACKS-MONSTERS.hint.subtype'}}"/>
         </label>
         <label class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.size"}}</span>
           <select class="acks-input acks-extras-frame__fact-input" name="{{x}}.size">{{selectOptions choices.size selected=extras.size localize=true blank=""}}</select>
+        </label>
+        <label class="acks-extras-frame__fact" data-tooltip="ACKS-MONSTERS.hint.age">
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.age"}}</span>
+          <select class="acks-input acks-extras-frame__fact-input" name="{{x}}.age">{{selectOptions choices.age selected=extras.age localize=true blank=""}}</select>
         </label>
         <label class="acks-extras-frame__fact" data-tooltip-text="{{bodyForm.tip}}">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.bodyForm"}}</span>
@@ -54,12 +58,13 @@
         <div class="acks-extras-frame__rule">
           <span class="acks-extras-frame__rule-title">{{localize "ACKS-MONSTERS.section.rating"}}</span>
           {{#if editable}}
+          <button type="button" class="acks-extras-frame__chip" data-action="workOutFigures" data-tooltip="ACKS-MONSTERS.growth.workTip"><i class="fa-solid fa-calculator" inert></i>{{localize "ACKS-MONSTERS.growth.work"}}</button>
           <button type="button" class="acks-extras-frame__chip" data-action="generateSaves" data-tooltip="{{localize 'ACKS-MONSTERS.action.generateSavesHint'}}"><i class="fa-solid fa-wand-magic-sparkles" inert></i>{{localize "ACKS-MONSTERS.action.generateSaves"}}</button>
-          <button type="button" class="acks-extras-frame__chip" data-action="rollHitPoints" data-tooltip="{{localize 'ACKS-MONSTERS.action.rollHitPointsHint'}}"><i class="fa-solid fa-dice-d20" inert></i>{{localize "ACKS-MONSTERS.action.rollHitPoints"}}</button>
+          <button type="button" class="acks-extras-frame__chip acks-btn--roll" data-action="rollHitPoints" data-tooltip="{{localize 'ACKS-MONSTERS.action.rollHitPointsHint'}}"><i class="fa-solid fa-dice-d20" inert></i>{{localize "ACKS-MONSTERS.action.rollHitPoints"}}</button>
           {{/if}}
         </div>
         <div class="acks-extras-frame__fact acks-extras-monster__editrow">
-          <span class="acks-extras-frame__fact-label">{{localize "ACKS.HitDice"}}</span>
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.HitDice"}} {{{diceMark}}}</span>
           <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.hd.count" value="{{extras.hd.count}}" aria-label="{{localize 'ACKS.HitDice'}}"/>
           <span class="acks-extras-frame__fact-of">–</span>
           <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.hd.countMax" value="{{extras.hd.countMax}}" aria-label="{{localize 'ACKS-MONSTERS.field.hdCountMax'}}"/>
@@ -167,11 +172,20 @@
         </label>
         <label class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.experience.award"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.details.xp" value="{{system.details.xp}}"/>
+          <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{xpAward.path}}" value="{{xpAward.value}}"/>
         </label>
+        {{#if editable}}
+        <button type="button" data-action="workOutXp" data-tooltip-text="{{localize 'ACKS-MONSTERS.xp.workTip'}}">
+          <i class="fa-solid fa-calculator" aria-hidden="true"></i> {{localize "ACKS-MONSTERS.xp.work"}}
+        </button>
+        {{/if}}
         <label class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.alignment"}}</span>
           <select class="acks-input acks-extras-frame__fact-input" name="system.details.alignment">{{selectOptions choices.alignment selected=system.details.alignment blank=""}}</select>
+        </label>
+        <label class="acks-extras-frame__fact">
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.alignmentNote"}}</span>
+          <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="{{x}}.alignmentNote" value="{{extras.alignmentNote}}">
         </label>
         <label class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.movement.short"}}</span>
@@ -202,7 +216,7 @@
         {{#each extras.otherSenses as |row i|}}
         <div class="acks-extras-frame__row is-bare acks-extras-monster__editrow">
           <select class="acks-input acks-extras-frame__fact-input" name="{{@root.x}}.otherSenses.{{i}}.type" aria-label="{{localize 'ACKS-MONSTERS.field.otherSenses'}}">{{selectOptions @root.choices.sense selected=row.type localize=true}}</select>
-          <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{@root.x}}.otherSenses.{{i}}.range" value="{{row.range}}" placeholder="{{localize 'ACKS-MONSTERS.field.range'}}" aria-label="{{localize 'ACKS-MONSTERS.field.range'}}"/>
+          <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{@root.x}}.otherSenses.{{i}}.range" value="{{row.range}}" data-tooltip="{{localize 'ACKS-MONSTERS.field.range'}}" aria-label="{{localize 'ACKS-MONSTERS.field.range'}}"/>
           <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="{{@root.x}}.otherSenses.{{i}}.note" value="{{row.note}}" placeholder="{{localize 'ACKS-MONSTERS.field.note'}}" aria-label="{{localize 'ACKS-MONSTERS.field.note'}}"/>
           {{#if @root.editable}}
           <button type="button" class="acks-extras-frame__fact-icon acks-extras-monster__factroll" data-action="removeRow" data-path="otherSenses" data-index="{{i}}" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i><span class="acks-sr-only">{{localize "ACKS.Delete"}}</span></button>
@@ -222,9 +236,10 @@
         {{#each extras.speeds as |row i|}}
         <div class="acks-extras-frame__row is-bare acks-extras-monster__editrow">
           <select class="acks-input acks-extras-frame__fact-input" name="{{@root.x}}.speeds.{{i}}.type" aria-label="{{localize 'ACKS-MONSTERS.section.movement'}}">{{selectOptions @root.choices.movement selected=row.type localize=true}}</select>
-          <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{@root.x}}.speeds.{{i}}.combat" value="{{row.combat}}" placeholder="{{localize 'ACKS-MONSTERS.field.combatSpeed'}}" aria-label="{{localize 'ACKS-MONSTERS.field.combatSpeed'}}"/>
+          <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{@root.x}}.speeds.{{i}}.combat" value="{{row.combat}}" data-tooltip="{{localize 'ACKS-MONSTERS.field.combatSpeed'}}" aria-label="{{localize 'ACKS-MONSTERS.field.combatSpeed'}}"/>
           <span class="acks-extras-frame__fact-of">/</span>
-          <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{@root.x}}.speeds.{{i}}.run" value="{{row.run}}" placeholder="{{localize 'ACKS-MONSTERS.field.runSpeed'}}" aria-label="{{localize 'ACKS-MONSTERS.field.runSpeed'}}"/>
+          <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{@root.x}}.speeds.{{i}}.run" value="{{row.run}}" data-tooltip="{{localize 'ACKS-MONSTERS.field.runSpeed'}}" aria-label="{{localize 'ACKS-MONSTERS.field.runSpeed'}}"/>
+          <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{@root.x}}.speeds.{{i}}.expedition" value="{{row.expedition}}" data-tooltip="{{localize 'ACKS-MONSTERS.field.expeditionSpeed'}}" aria-label="{{localize 'ACKS-MONSTERS.field.expeditionSpeed'}}">
           <label class="acks-extras-monster__cb"><input type="checkbox" name="{{@root.x}}.speeds.{{i}}.hover" {{#if row.hover}}checked{{/if}}/> {{localize "ACKS-MONSTERS.field.hover"}}</label>
           {{#if @root.editable}}
           <button type="button" class="acks-extras-frame__fact-icon acks-extras-monster__factroll" data-action="removeRow" data-path="speeds" data-index="{{i}}" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i><span class="acks-sr-only">{{localize "ACKS.Delete"}}</span></button>

@@ -26,21 +26,22 @@
  *   - "Craft: Bowyer" -> "Craft"    (the pack splits by discipline; the
  *     register carries one entry plus the abilities feature's `selections`)
  *   - punctuation/case folding
- * Everything else belongs in tools/compendium-aliases.json, authored
+ * Everything else belongs in tools/importer/compendium-aliases.json, authored
  * by a chef who has read both. Unaliased differences simply stay reported.
  *
- * Usage: node tools/verify-against-compendium.mjs [--json]
+ * Usage: node tools/importer/verify-against-compendium.mjs [--json]
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { localPath } from "../local-paths.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REGISTER = path.join(HERE, "..", "..", "register");
 const ALIAS_FILE = path.join(HERE, "compendium-aliases.json");
 
 /** Where the system's pack source lives, if this machine has the system repo. */
-const SYSTEM_PACKS = process.env.ACKS_SYSTEM_PACKS ?? "C:/Proj/foundryvtt-acks-core/src/packs/_source";
+const SYSTEM_PACKS = process.env.ACKS_SYSTEM_PACKS ?? localPath("core", "src", "packs", "_source");
 
 /**
  * Which compendium answers for which register kinds. The pack is one list per
@@ -322,7 +323,7 @@ function main() {
 
   console.log(
     `\nverify-against-compendium: ${findings} advisory finding(s). Nothing here fails the build —`
-    + `\n  record settled renames/splits in tools/compendium-aliases.json.`,
+    + `\n  record settled renames/splits in tools/importer/compendium-aliases.json.`,
   );
 }
 

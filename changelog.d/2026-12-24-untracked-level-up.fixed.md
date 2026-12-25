@@ -1,0 +1,1 @@
+- **The bar at the top of a character sheet says "Level up" only where the character can.** A character that no player owns and nobody hired has no tracked experience: its bar shows the figure alone, as its Class tab already offered no **Level up** button.

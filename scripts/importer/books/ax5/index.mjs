@@ -6,3 +6,6 @@
 import { axBands } from "./page-bands.mjs";
 
 export { axBands };
+
+/** The art extraction (`book-art.mjs`): the cover the book-art step imports. */
+export { BOOK_ART as bookArt } from "./book-art.mjs";

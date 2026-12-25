@@ -8,13 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { axStopLine } from "./compile-cookbook.mjs";
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, test as t } from "../suite.mjs";
 
 const run = (str, y, alias, h = 10, x = 50) => ({ str, x, y, w: 80, h, alias });
 const HEAD = "face-head";

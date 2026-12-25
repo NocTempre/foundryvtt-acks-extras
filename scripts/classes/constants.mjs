@@ -5,6 +5,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { PROGRESSION_CLASSES } from "../lib/vocab.mjs";
+import { worded } from "../lib/words.mjs";
 export { MODULE_ID };
 /** The root of this feature's lang keys. */
 export const LANG_PREFIX = "ACKS-CLASSES";
@@ -22,6 +23,15 @@ export const CLASS_SCHEMA_VERSION = 1;
  *  simple-mode classes bind by ref (declared in module.json alongside class).
  */
 export const RACE_TYPE = `${MODULE_ID}.race`;
+
+/** The magic type Item sub-type: a kind of magic the class builder may spend a value on. */
+export const MAGIC_TYPE = `${MODULE_ID}.magicType`;
+
+/** The spell progressions a magic type may run on (JJ p. 369). */
+export const PROGRESSIONS = worded("ACKS-CLASSES.enum.progression.", { standard: {}, alternative: {}, improved: {} });
+
+/** What a hand may say of a kind of research, over what a magic type's factors say of it. */
+export const RESEARCH_CHOICES = worded("ACKS-CLASSES.enum.research.", { open: {}, closed: {} });
 
 /**
  * Actor flag key under `flags["acks-extras"]`: `{ uuid, key, appliedLevel,
@@ -70,25 +80,26 @@ export const CHASSIS_KEYS = Object.freeze(Object.keys(PROGRESSION_CLASSES));
  * grid. See docs/classes/DECISIONS.md, "2026-08-05 — Casting is a typed
  * framework from the start".
  */
-export const CASTING_KINDS = {
-  vancian: { label: "Spell Slots" },
-  points: { label: "Spell Points" },
-  ritual: { label: "Rituals" },
-  ceremonial: { label: "Ceremonial" },
-  gnosis: { label: "Gnosis" },
-};
+export const CASTING_KINDS = worded("ACKS-CLASSES.enum.castingKind.", {
+  vancian: {},
+  points: {},
+  ritual: {},
+  ceremonial: {},
+  gnosis: {},
+});
 
 /**
  * Where a caster's repertoire comes from (RR prose, three shapes): an order's
  * fixed repertoire (crusader-style divine), a studious spell book (mage-style,
- * also the witch/craftpriest divine variant), or slots + Intellect bonus
- * (arcane casters).
+ * also the witch/craftpriest divine variant), slots + Intellect bonus (arcane
+ * casters), or one born with the caster: slots + Charisma bonus (JJ p. 378).
  */
-export const REPERTOIRE_KINDS = {
-  order: { label: "Order Repertoire" },
-  studious: { label: "Spell Book (Studious)" },
-  arcaneInt: { label: "Slots + Intellect Bonus" },
-};
+export const REPERTOIRE_KINDS = worded("ACKS-CLASSES.enum.repertoireKind.", {
+  order: {},
+  studious: {},
+  arcaneInt: {},
+  inherited: {},
+});
 
 /**
  * Flag under `flags["acks-extras"]` stamping a combat-training effect with the

@@ -1,10 +1,11 @@
 // @ts-check
 /**
- * The factions guide walked as written: a faction made, a relation set and a
- * row of standing recorded, each read back.
+ * The factions guide walked as written: a faction made and filled, its chart
+ * drawn, a group joined, a relation set and a row of standing recorded, each
+ * read back.
  */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, live, openSheet, stored, actorRows, walkGuide } from "../fixtures.mjs";
+import { test, expect, live, openSheet, stored, storedSetting, putSetting, actorRows, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -27,6 +28,44 @@ test("Make a faction", { annotation: { type: "replaces", description: "guide:fac
   }
 });
 
+test("Write down what it wants", { annotation: { type: "replaces", description: "guide:factions#write-down-what-it-wants" } }, async ({ judge, ledger }) => {
+  const { uuid } = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction" });
+  await openSheet(judge, uuid);
+  await walkGuide(judge, "factions", "write-down-what-it-wants");
+  await stored(judge, uuid, "system.aims.0").toEqual({ text: "A lamp on every corner", when: "When the council meets", page: "", hidden: true });
+});
+
+test("Seat a faction and enrol its people", { annotation: { type: "replaces", description: "guide:factions#seat-a-faction-and-enrol-its-people" } }, async ({ judge, ledger }) => {
+  const place = await ledger.create("Actor", { name: "Dockside", type: "acks-extras.location" });
+  const person = await ledger.create("Actor", { name: "Marcus", type: "character" });
+  const { uuid } = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction" });
+  await openSheet(judge, uuid);
+  await walkGuide(judge, "factions", "seat-a-faction-and-enrol-its-people");
+  await stored(judge, uuid, "system.seatUuid").toBe(place.uuid);
+  await stored(judge, uuid, "system.members.0.uuid").toBe(person.uuid);
+  await stored(judge, uuid, "system.members.0.title").toBe("Keeper of the lamps");
+  await stored(judge, uuid, "system.members.0.hidden").toBe(true);
+});
+
+test("Count the people and draw the chart", { annotation: { type: "replaces", description: "guide:factions#count-the-people-nobody-names, #draw-its-chart, #take-a-row-off-the-chart" } }, async ({ judge, ledger }) => {
+  const { uuid } = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction" });
+  await openSheet(judge, uuid);
+  await walkGuide(judge, "factions", "count-the-people-nobody-names");
+  await stored(judge, uuid, "system.strength.columns.0.label").toBe("Lamp crews");
+  await walkGuide(judge, "factions", "draw-its-chart");
+  await stored(judge, uuid, "system.units.0.label").toBe("Night watch");
+  await walkGuide(judge, "factions", "take-a-row-off-the-chart");
+  await stored(judge, uuid, "system.units.length").toBe(0);
+});
+
+test("Join a group to a faction", { annotation: { type: "replaces", description: "guide:factions#join-a-group-to-a-faction" } }, async ({ judge, ledger }) => {
+  const faction = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction" });
+  const group = await ledger.create("Actor", { name: "Lamp crew", type: "acks-extras.group" });
+  await openSheet(judge, group.uuid);
+  await walkGuide(judge, "factions", "join-a-group-to-a-faction");
+  await stored(judge, faction.uuid, "system.units.length").toBe(1);
+});
+
 test("Who deals with whom", { annotation: { type: "replaces", description: "guide:factions#who-deals-with-whom" } }, async ({ judge, ledger }) => {
   await ledger.create("Actor", { name: "Night Market", type: "acks-extras.faction" });
   const { uuid } = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction" });
@@ -40,4 +79,23 @@ test("Keep the ledger", { annotation: { type: "replaces", description: "guide:fa
   await openSheet(judge, uuid);
   await walkGuide(judge, "factions", "keep-the-ledger");
   await stored(judge, uuid, "system.standing.0.reason").toBe("Lit the docks");
+});
+
+test("Work a hijink", { annotation: { type: "replaces", description: "guide:factions#work-a-hijink" } }, async ({ judge, ledger }) => {
+  const { uuid } = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction", system: { kind: "guild" } });
+  await openSheet(judge, uuid);
+  await walkGuide(judge, "factions", "work-a-hijink");
+  await stored(judge, uuid, "system.hijinks.0.kind").toBe("spying");
+  await stored(judge, uuid, "system.hijinks.0.crew.0.target").toBe(11);
+});
+
+test("Let standing move a market", { annotation: { type: "replaces", description: "guide:factions#let-standing-move-a-market" } }, async ({ judge }) => {
+  /** @type {unknown} */
+  const was = await putSetting(judge, "acks-extras", "standingPerClassStep", 0);
+  try {
+    await walkGuide(judge, "factions", "let-standing-move-a-market");
+    await storedSetting(judge, "acks-extras", "standingPerClassStep").toBe(1);
+  } finally {
+    await putSetting(judge, "acks-extras", "standingPerClassStep", was);
+  }
 });

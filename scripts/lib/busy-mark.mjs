@@ -23,6 +23,9 @@ export const BUSY_DELAY_MS = 200;
 /** Milliseconds after which a wait that never reported is ended anyway. */
 export const BUSY_LIMIT_MS = 30_000;
 
+/** The limit of a wait that makes people one by one: a large company of high level takes minutes. */
+export const BUSY_LONG_MS = 600_000;
+
 /** The classes a marked control's icon carries in place of its own. */
 export const BUSY_ICON = "fa-solid fa-spinner fa-spin";
 

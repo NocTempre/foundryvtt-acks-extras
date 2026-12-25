@@ -4,18 +4,8 @@
  * deal, and the Foundry side over a fake world. Every letter, thing and table
  * here is this file's own invention.
  */
-import assert from "node:assert/strict";
 import { stateRow } from "./importer/draft-hoard-spans.mjs";
-
-let checks = 0;
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 const usersNow = [{ id: "j1", isGM: true }, { id: "p1", isGM: false }, { id: "p2", isGM: false }];
 const gone = [];
@@ -160,7 +150,7 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
   });
   eq([r.ok, asked], [true, 1], "the lair is asked once for the whole haul");
   eq(dealt.length, 3, "each source's letter is dealt through the dealer");
-  eq(dealt[0].toggles, { noMagic: true, forceCursed: false }, "the pot's deal toggles reach the dealer");
+  eq(dealt[0].toggles, { noCoin: false, noValuables: false, noMagic: true, forceCursed: false }, "the pot's deal toggles reach the dealer");
   eq(stagedLog.length, 1, "every lot is staged in one call");
   ok(stagedLog[0].every((t) => t.found === false), "every lot is staged unfound");
   eq(stagedLog[0].map((t) => t.lot), ["den/1", "den/2", "chest/1", "chest/2", "den/3", "den/4"], "keys count per thing across its sources");
@@ -361,7 +351,7 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
   const pile = piles.at(-1);
   eq([r.potId, r.potUuid, pile.id === r.potId], [pile.id, pile.uuid, true], "the pot's id and uuid are answered");
   eq(potOf(pile).phase, PHASE.open, "the pot is open when the scene opens: there is no staging step");
-  eq(potOf(pile).origin, { kind: "scene", sceneId: "scene1", placeUuid: "Actor.place1" }, "the pot is tied to the scene");
+  eq(potOf(pile).origin, { kind: "scene", sceneId: "scene1", placeUuid: "Actor.place1", lots: [{ key: "den/1", thing: "den", layer: "hasty" }, { key: "chest/1", thing: "chest", layer: "methodical" }] }, "the pot is tied to the scene, and keeps which entry hides each lot");
   eq(potOf(pile).messageId, null, "no doorway card is posted");
   eq(pile.ownership, { default: 0, p1: 1, p2: 1 }, "the table's seats are given limited sight and no more");
   eq(r.lots.map((l) => [l.key, l.thing, l.layer]), [["den/1", "den", "hasty"], ["chest/1", "chest", "methodical"]], "each lot is keyed to the entry that hides it");
@@ -474,14 +464,14 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
   const cardOf = (key) => cardsOf(fightPile).find((c) => c.flags[MODULE_ID][CARD_FLAG].lot === key).id;
   eq(
     potOf(fightPile).origin,
-    { kind: "scene", sceneId: "scene1", placeUuid: "Actor.place1", takeOff: true, carried: { [cardOf("body:b1/1")]: spoon }, taken: [] },
+    { kind: "scene", sceneId: "scene1", placeUuid: "Actor.place1", lots: ["body:b1/1", "body:b1/2"].map((key) => ({ key, thing: "body:b1", layer: "hasty" })), takeOff: true, carried: { [cardOf("body:b1/1")]: spoon }, taken: [] },
     "a body's carried item is mapped by its card, and only that one",
   );
   eq(fight.lots.length, 2, "and both lots are dealt");
   await dealSceneHaul({ sources: [{ thing: "body:b2", truths: [truth({ label: "Cup" })], owners: [{ actorUuid: "Actor.b2", itemId: "i2" }] }], metInLair: true });
   eq(potOf(piles.at(-1)).origin?.takeOff, true, "goods carried by a body are mapped even where no scene id is given");
   await dealSceneHaul({ sources: [{ thing: "z2", truths: [truth({ label: "Cup" })] }], metInLair: true, scene: { sceneId: "scene1" } });
-  eq(potOf(piles.at(-1)).origin, { kind: "scene", sceneId: "scene1", placeUuid: null }, "a pot with no carried goods owes no take-off");
+  eq(potOf(piles.at(-1)).origin, { kind: "scene", sceneId: "scene1", placeUuid: null, lots: [{ key: "z2/1", thing: "z2", layer: "hasty" }] }, "a pot with no carried goods owes no take-off");
 }
 
 /* --- goods leave the bodies as their lots are found, and a reopened search takes its pot back --- */
@@ -586,8 +576,9 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
   eq([JSON.stringify(pile.flags) + JSON.stringify(cardsOf(pile)), piles.length, session[0].state], [before, potsBefore, {}], "nothing is dealt or written, and the input is untouched");
 
   const partial = reattachSceneHaul({ potUuid: two.pile.uuid, lots: [{ key: "body:t2/1", thing: "body:t2", layer: "hasty" }, { key: "body:t2/2", thing: "body:t2", layer: "hasty" }] }, [{ id: "t2", state: {} }]);
-  eq([partial.lots.length, partial.bodies[0].state], [2, {}], "a body with a lot still unfound is not read as found");
-  eq(reattachSceneHaul({ potUuid: pile.uuid, lots: [{ key: "body:t1/1", thing: "body:t1", layer: "nonsense" }, { key: "body:t1/1", thing: "body:t1" }] }, []).lots.map((l) => l.layer), ["hasty", "hasty"], "a stored layer that is no layer reads as the hasty one");
+  eq([partial.lots.length, partial.bodies[0].state], [3, {}], "a body with a lot still unfound is not read as found, and the lots are the ones the pot itself keeps");
+  delete pile.flags[MODULE_ID][POT_FLAG].origin.lots;
+  eq(reattachSceneHaul({ potUuid: pile.uuid, lots: [{ key: "body:t1/1", thing: "body:t1", layer: "nonsense" }, { key: "body:t1/1", thing: "body:t1" }] }, []).lots.map((l) => l.layer), ["hasty", "hasty"], "a stored layer that is no layer reads as the hasty one, in a pot dealt before it kept its own map");
   eq(reattachSceneHaul({ potUuid: pile.uuid, lots: [{ key: "body:gone/1", thing: "body:gone", layer: "hasty" }] }, []).lots, [], "a lot whose card is not in the pot is not attached");
   eq([reattachSceneHaul({ potUuid: "Cards.nope", lots: kept }, session), reattachSceneHaul({ potUuid: null, lots: kept }, session), reattachSceneHaul({}, session), reattachSceneHaul(undefined)], [null, null, null, null], "a pot that is gone, or none that was kept, is null");
   eq(reattachSceneHaul({ potUuid: "Actor.t1", lots: kept }, session), null, "a uuid that names no pot is null");

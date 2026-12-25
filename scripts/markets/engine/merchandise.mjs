@@ -46,7 +46,6 @@ function rowOfItem(doc, source) {
   const system = plain(doc?.system) ?? {};
   const key = String(system.key ?? "").trim();
   if (!key) return null;
-  const stones = Array.isArray(system.dailyStones) ? system.dailyStones : [];
   const random = system.random ?? {};
   return {
     key,
@@ -55,7 +54,8 @@ function rowOfItem(doc, source) {
     container: system.container ?? "",
     pricePerStoneGp: num(system.pricePerStoneGp),
     priceStepGp: num(system.priceStepGp),
-    dailyStones: Array.from({ length: MARKET_CLASS_COUNT }, (_, i) => num(stones[i])),
+    dailyStones: Array.from({ length: MARKET_CLASS_COUNT }, (_, i) => num(system.dailyStones?.[i])),
+    scarceIn: Array.from({ length: MARKET_CLASS_COUNT }, (_, i) => system.scarceIn?.[i] === true),
     environment: { ...blankEnvironment(), ...system.environment },
     racial: { ...system.racial },
     random: { table: random.table || null, min: num(random.min), max: num(random.max), special: Boolean(random.special) },
@@ -83,6 +83,7 @@ function rowOfTable(row) {
     pricePerStoneGp: num(row.pricePerStone),
     priceStepGp: num(row.priceStep),
     dailyStones: Array.from({ length: MARKET_CLASS_COUNT }, (_, i) => num(row.byMarketClass?.[i])),
+    scarceIn: Array.from({ length: MARKET_CLASS_COUNT }, () => false),
     environment: blankEnvironment(),
     racial: {},
     random: { table: null, min: null, max: null, special: false },
@@ -263,6 +264,7 @@ export const buildMerchandiseFromTables = marketSets.catalogue.command(async () 
         pricePerStoneGp: base.pricePerStoneGp,
         priceStepGp: base.priceStepGp,
         dailyStones: base.dailyStones,
+        scarceIn: base.scarceIn,
         tariffExempt: base.tariffExempt,
         seasonalPrice: base.seasonalPrice,
         source: { book: "rr", page },

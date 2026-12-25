@@ -6,6 +6,7 @@
  * `target.filters` name the kinds of creature it touches (`kindGate`); its
  * `save.exemptBelowHd` is the Hit Dice
  * below which a target makes no save and takes the effect as on a failed save;
+ * a row's `hdCap` and `hdBelow` say the same of that row alone;
  * and a row's `exemptSizeFrom` exempts a target at or above that size from that
  * row alone, its `exemptSizeOver` one strictly above it. A target whose own
  * records grant it immunity (`recordImmunity`) to the spell, or to every condition
@@ -71,7 +72,10 @@ export function kindGate(actor, filters) {
   return types.some((w) => KIND_RULES[w](kinds)) ? null : exempt;
 }
 
-/** A threshold's figure at a caster level with the level it was read at where it scales; null where nothing reads. */
+/**
+ * A threshold's figure at a caster level with the level it was read at where it scales; null where nothing reads.
+ * @type {(lv: object|null|undefined, level: number|null) => {value: number, parts: Array<{key: string, value: number}>}|null}
+ */
 function figureAt(lv, level) {
   const value = modifierFigure({ value: lv }, level);
   if (value === null) return null;
@@ -79,9 +83,26 @@ function figureAt(lv, level) {
 }
 
 /** A creature's Hit Dice where they are readable, else null. */
-function hdOf(actor) {
+export function hdOf(/** @type {Parameters<typeof hitDiceOrLevel>[0]} */ actor) {
   const hd = Number(hitDiceOrLevel(actor));
   return Number.isFinite(hd) && hd > 0 ? hd : null;
+}
+
+/**
+ * What a cap and a strict bound on Hit Dice say of a creature's: the gate part
+ * that exempts it, else null. Hit Dice that cannot be read are exempt from nothing.
+ * @param {number|null} hd
+ * @param {{hdCap?: object, hdBelow?: object}|null|undefined} from  the spell's `target` or one of its rows
+ * @param {number|null} level
+ * @returns {{key: string, parts: Array<{key: string, value: number}>}|null}
+ */
+function hdGate(hd, from, level) {
+  if (hd === null) return null;
+  const cap = figureAt(from?.hdCap, level);
+  if (cap && hd > cap.value) return { key: GATE_KEYS.hd, parts: [{ key: "hd", value: hd }, { key: "cap", value: cap.value }, ...cap.parts] };
+  const bound = figureAt(from?.hdBelow, level);
+  if (bound && hd >= bound.value) return { key: GATE_KEYS.hd, parts: [{ key: "hd", value: hd }, { key: "bound", value: bound.value }, ...bound.parts] };
+  return null;
 }
 
 /**
@@ -94,7 +115,7 @@ function hdOf(actor) {
  *
  * @returns {{why: {key: string, parts: object[]}|null, immune: Array<{condition: string, label: string}>}}
  */
-function immuneGate(actor, spell, row) {
+function immuneGate(actor, spell, /** @type {{conditions?: Iterable<string>}|null} */ row) {
   const conditions = Array.from(row?.conditions ?? []).map(String);
   const found = recordImmunity(actor, { spell, conditions });
   if (spell && found.spell) return { why: { key: GATE_KEYS.immune, parts: [{ key: "by", value: found.spell.label }] }, immune: [] };
@@ -106,7 +127,7 @@ function immuneGate(actor, spell, row) {
 /**
  * What the spell's gates say of one target for one row.
  *
- * `affected` is false where the target is over the cap, at or above the strict bound,
+ * `affected` is false where the target is over the spell's or the row's cap, at or above either strict bound,
  * outside the kinds the filters name, or its size is at or
  * above the row's exemption; `noSave` is true where the target is affected and
  * below the Hit Dice that save. `why` names the gate that decided and its parts
@@ -119,7 +140,7 @@ function immuneGate(actor, spell, row) {
  * @param {object} from
  * @param {object} from.actor  the target's actor
  * @param {{target?: {hdCap?: object, hdBelow?: object, filters?: Iterable<string>}, save?: {exemptBelowHd?: object}, spell?: {id?: string, provides?: string[]}}|null} [from.extras]  the spell's figures, and the spell as a record's immunity names it
- * @param {{exemptSizeFrom?: string, exemptSizeOver?: string, conditions?: string[]}|null} [from.row]  the spell's own row; absent, the spell-wide gates only
+ * @param {{hdCap?: object, hdBelow?: object, exemptSizeFrom?: string, exemptSizeOver?: string, conditions?: string[]}|null} [from.row]  the spell's own row; absent, the spell-wide gates only
  * @param {number|null} [from.level]  the resolved caster level
  * @returns {{affected: boolean, noSave: boolean, why: {key: string, parts: Array<{key: string, value: number|string}>}, immune?: Array<{condition: string, label: string}>}}
  */
@@ -127,14 +148,8 @@ export function targetGate({ actor, extras = null, row = null, level = null } = 
   const clear = { affected: true, noSave: false, why: { key: "", parts: [] } };
   if (!actor) return clear;
   const hd = hdOf(actor);
-  const cap = hd === null ? null : figureAt(extras?.target?.hdCap, level);
-  if (cap && hd > cap.value) {
-    return { affected: false, noSave: false, why: { key: GATE_KEYS.hd, parts: [{ key: "hd", value: hd }, { key: "cap", value: cap.value }, ...cap.parts] } };
-  }
-  const bound = hd === null ? null : figureAt(extras?.target?.hdBelow, level);
-  if (bound && hd >= bound.value) {
-    return { affected: false, noSave: false, why: { key: GATE_KEYS.hd, parts: [{ key: "hd", value: hd }, { key: "bound", value: bound.value }, ...bound.parts] } };
-  }
+  const reached = hdGate(hd, extras?.target, level) ?? hdGate(hd, row, level);
+  if (reached) return { affected: false, noSave: false, why: reached };
   const kind = kindGate(actor, extras?.target?.filters);
   if (kind) return { affected: false, noSave: false, why: { key: GATE_KEYS.kind, parts: kind } };
   const { why: immune, immune: covered } = immuneGate(actor, extras?.spell ?? null, row);

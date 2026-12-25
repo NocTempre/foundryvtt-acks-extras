@@ -57,6 +57,41 @@ function queryRegistry() {
 }
 
 /**
+ * The players whose requests this window is working on, one entry a request.
+ * @type {string[]}
+ */
+const serving = [];
+
+/**
+ * The players a request of whose is being worked on here: a card made meanwhile
+ * may be a player's own act and not this seat's.
+ * @returns {readonly string[]}
+ */
+export const servedPlayers = () => serving;
+
+/**
+ * Run a player's request with the player listed (`servedPlayers`) until it settles.
+ * @param {string} userId
+ * @param {() => unknown} run
+ * @returns {unknown}
+ */
+function serve(userId, run) {
+  serving.push(userId);
+  const done = () => {
+    serving.splice(serving.indexOf(userId), 1);
+  };
+  try {
+    const answer = run();
+    if (answer instanceof Promise) return answer.finally(done);
+    done();
+    return answer;
+  } catch (error) {
+    done();
+    throw error;
+  }
+}
+
+/**
  * Runs a handler for a call another client sent. An object payload's
  * `requestUserId` is replaced with the sender Foundry's server attested: null
  * for a GM, the sender's id for anyone else — the shape a seat's own dispatch
@@ -71,10 +106,8 @@ export function runRelayed(fn, senderId, args) {
   const sender = game.users.get(senderId);
   if (!sender) return undefined;
   const [payload, ...rest] = args;
-  if (isRecord(payload)) {
-    return fn({ ...payload, requestUserId: sender.isGM ? null : sender.id }, ...rest);
-  }
-  return fn(...args);
+  const stamped = isRecord(payload) ? [{ ...payload, requestUserId: sender.isGM ? null : sender.id }, ...rest] : args;
+  return sender.isGM ? fn(...stamped) : serve(sender.id, () => fn(...stamped));
 }
 
 /**

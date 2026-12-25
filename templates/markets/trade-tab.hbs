@@ -8,7 +8,12 @@
     {{#if extendedSearchOn}}
     <button type="button" class="acks-location-btn" data-action="marketsSearchDay"
             data-tooltip="{{localize 'ACKS-MARKETS.trade.searchDayHint'}}">
-      <i class="fas fa-magnifying-glass-dollar"></i> {{localize "ACKS-MARKETS.trade.searchDay"}}
+      <i class="fas fa-scale-balanced acks-extras-gi--scales"></i> {{localize "ACKS-MARKETS.trade.searchDay"}}
+    </button>
+    {{/if}}
+    {{#if hiresJobs}}
+    <button type="button" class="acks-location-btn" data-action="marketsHireJob" data-tooltip="ACKS-MARKETS.jobs.openTip">
+      <i class="fas fa-feather-pointed"></i> {{localize "ACKS-MARKETS.jobs.open"}}
     </button>
     {{/if}}
     {{#if picksMagic}}
@@ -29,8 +34,8 @@
   {{> "modules/acks-extras/templates/markets/spell-desk.hbs"}}
 
   {{#if importRows.length}}
-  <h3><i class="fas fa-truck"></i> {{localize "ACKS-MARKETS.imports.header"}}</h3>
-  <table class="candidates-table acks-extras-markets-table">
+  <h3><i class="fas fa-horse acks-extras-gi--camel"></i> {{localize "ACKS-MARKETS.imports.header"}}</h3>
+  <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table">
     <thead>
       <tr>
         <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
@@ -46,7 +51,7 @@
         <td>{{itemName}}</td>
         <td>{{qty}}</td>
         <td>{{hubLabel}}</td>
-        <td>{{localize "ACKS-MARKETS.imports.etaDays" days=etaDays}}</td>
+        <td data-tooltip="ACKS-MARKETS.tip.eta">{{localize "ACKS-MARKETS.imports.etaDays" days=etaDays}}</td>
         {{#if @root.isGM}}<td>{{partyLabel}}{{#if buyerName}} / {{buyerName}}{{/if}}</td>{{/if}}
       </tr>
       {{/each}}
@@ -56,7 +61,7 @@
 
   {{#if enchantingRows.length}}
   <h3><i class="fas fa-wand-magic-sparkles"></i> {{localize "ACKS-MARKETS.enchanting.header"}}</h3>
-  <table class="candidates-table acks-extras-markets-table">
+  <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table">
     <thead>
       <tr>
         <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
@@ -75,9 +80,10 @@
         <td>{{buyerName}}</td>
         <td>{{level}}</td>
         <td class="acks-nums" data-tooltip="ACKS-MARKETS.enchanting.throwTip">{{target}}</td>
-        <td class="acks-nums" data-tooltip="ACKS-MARKETS.enchanting.stillToPayTip">{{owedGp}}gp</td>
+        <td class="acks-nums" data-tooltip="ACKS-MARKETS.enchanting.stillToPayTip">{{owedGp}}{{localize "ACKS-LIB.unit.gp"}}</td>
         <td>{{status}}</td>
         <td class="row-actions">
+          {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="marketsAdjustMagic" data-id="{{id}}" data-tooltip="ACKS-MARKETS.enchanting.adjustHint" aria-label="{{localize 'ACKS-MARKETS.enchanting.adjust'}}"><i class="fas fa-pen" aria-hidden="true"></i></button>{{/if}}
           {{#if made}}<button type="button" data-action="marketsCollectMagic" data-id="{{id}}">{{localize "ACKS-MARKETS.enchanting.collect"}}</button>{{/if}}
           <button type="button" data-action="marketsDropMagic" data-id="{{id}}" data-tooltip="ACKS-MARKETS.enchanting.dropHint">{{localize "ACKS-MARKETS.enchanting.drop"}}</button>
         </td>
@@ -88,8 +94,8 @@
   {{/if}}
 
   {{#if searchRows.length}}
-  <h3><i class="fas fa-binoculars"></i> {{localize "ACKS-MARKETS.searches.header"}}</h3>
-  <table class="candidates-table acks-extras-markets-table">
+  <h3><i class="fas fa-eye acks-extras-gi--hunter-eyes"></i> {{localize "ACKS-MARKETS.searches.header"}}</h3>
+  <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table">
     <thead>
       <tr>
         <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
@@ -108,7 +114,7 @@
         {{#if @root.isGM}}<td>{{partyLabel}}{{#if buyerName}} / {{buyerName}}{{/if}}</td>{{/if}}
         <td class="row-actions">
           {{#if active}}
-          <a data-action="cancelSearch" data-search-id="{{id}}" data-tooltip="{{localize 'ACKS-MARKETS.searches.cancel'}}"><i class="fas fa-xmark"></i></a>
+          <a class="acks-extras-ctl" data-action="cancelSearch" data-search-id="{{id}}" data-tooltip="{{localize 'ACKS-MARKETS.searches.cancel'}}"><i class="fas fa-xmark"></i></a>
           {{/if}}
         </td>
       </tr>
@@ -118,8 +124,8 @@
   {{/if}}
 
   {{#if sellRows.length}}
-  <h3><i class="fas fa-hand-holding-dollar"></i> {{localize "ACKS-MARKETS.sale.header"}}{{#if tradeActor}} — {{tradeActor.name}}{{/if}}</h3>
-  <table class="candidates-table acks-extras-markets-table">
+  <h3><i class="fas fa-coins acks-extras-gi--coins"></i> {{localize "ACKS-MARKETS.sale.header"}}{{#if tradeActor}} — {{tradeActor.name}}{{/if}}</h3>
+  <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table">
     <thead>
       <tr>
         <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
@@ -133,9 +139,9 @@
       <tr>
         <td><img src="{{img}}" width="22" height="22" alt=""> {{name}}</td>
         <td>{{qty}}</td>
-        <td>{{estimateGp}}gp</td>
+        <td data-tooltip="ACKS-MARKETS.tip.estimate">{{estimateGp}}{{localize "ACKS-LIB.unit.gp"}}</td>
         <td class="row-actions">
-          <a data-action="openSell" data-item-id="{{id}}" data-tooltip="{{localize 'ACKS-MARKETS.sale.sell'}}"><i class="fas fa-hand-holding-dollar"></i></a>
+          <a class="acks-extras-ctl" data-action="openSell" data-item-id="{{id}}" data-tooltip="{{localize 'ACKS-MARKETS.sale.sell'}}"><i class="fas fa-coins acks-extras-gi--coins"></i></a>
         </td>
       </tr>
       {{/each}}

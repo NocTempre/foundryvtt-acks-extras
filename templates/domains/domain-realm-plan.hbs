@@ -1,0 +1,28 @@
+{{!-- The realm the domain heads, as the Judge plans it: what the plan starts
+      from, and the press that lays it out. A placeholder is what a blank comes to. --}}
+<div class="acks-extras-domain-sheet__block">
+  <h3 class="acks-extras-domain-sheet__block-title">{{localize "ACKS-DOMAINS.realmPlan.title"}}</h3>
+  {{#if realmPlan.blank}}
+  <p class="acks-empty">{{localize "ACKS-DOMAINS.realmPlan.blankTables"}}</p>
+  {{else}}
+  <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.realmPlan.hint"}}</p>
+  <div class="acks-extras-domain-fields">
+    <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.realmPlan.tip.kind"><span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.realmPlan.field.kind"}}</span>
+      <select name="system.realm.kind" {{lock}}>
+        {{#each realmPlan.kinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select></label>
+    {{#each realmPlan.numbers}}
+    <label class="acks-extras-domain-field" data-tooltip="{{tip}}"><span class="acks-extras-domain-label">{{label}}</span>
+      <input type="number" min="0" step="1" name="system.realm.{{key}}" value="{{value}}" placeholder="{{placeholder}}" {{#if listed}}list="realm-densities-{{@root.actor.id}}"{{/if}} {{@root.lock}}></label>
+    {{/each}}
+  </div>
+  <datalist id="realm-densities-{{actor.id}}">
+    {{#each realmPlan.densities}}<option value="{{hex}}">{{name}}</option>{{/each}}
+  </datalist>
+  {{#if canEdit}}
+  <div class="acks-extras-domain-sheet__actions">
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="planRealm" data-tooltip="ACKS-DOMAINS.realmPlan.planTip"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.realmPlan.plan"}}</button>
+  </div>
+  {{/if}}
+  {{/if}}
+</div>

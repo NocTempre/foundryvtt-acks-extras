@@ -15,7 +15,9 @@
  * answer.
  */
 import { getDoc, hasDoc, expectTables, bracketRow } from "../lib/tables.mjs";
+import { roundHalfEven } from "../lib/hp-logic.mjs";
 import { ATTRIBUTES } from "../lib/vocab.mjs";
+import { resolveKeyAttributes } from "./attributes.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { classForActor, classForActorAsync } from "./registry.mjs";
 import { classesSets } from "./rules.mjs";
@@ -31,7 +33,7 @@ export const XP_BONUS_TYPES = Object.freeze(["character", "monster"]);
 
 /** Declare what is read — here and by `legacy.mjs` — so import UX can name the gap. */
 export function registerXpBonusExpectations() {
-  expectTables(EXPERIENCE_DOC, ["keyAttributeXp", "reserveRate", "funeralRate", "bankFee", "zeroLevelXp", "implicitSlots"]);
+  expectTables(EXPERIENCE_DOC, ["keyAttributeXp", "monsterXp", "monsterXpBeyond", "treasureXp", "reserveRate", "reserveWait", "funeralRate", "bankFee", "zeroLevelXp", "implicitSlots", "campaignThreshold", "campaignXp"]);
 }
 
 /** The imported band rows, or null where no book has been read; read where the document is in hand. */
@@ -39,6 +41,18 @@ export function keyAttributeRows() {
   if (!hasDoc(EXPERIENCE_DOC)) return null;
   const rows = getDoc(EXPERIENCE_DOC)?.tables?.keyAttributeXp;
   return Array.isArray(rows) && rows.length ? rows : null;
+}
+
+/**
+ * The least a class asks of its key attributes (RR p. 14): the score the key
+ * attribute bands open at. Null, which asks nothing, where no band is in hand
+ * or one opens at no score.
+ * @returns {number|null}
+ */
+export function keyAttributeFloor() {
+  const rows = classesSets.experience.inHand() ? keyAttributeRows() : null;
+  const least = Math.min(...(rows ?? []).map((/** @type {{min?: number|null}|null} */ row) => row?.min ?? -Infinity));
+  return Number.isFinite(least) ? least : null;
 }
 
 /**
@@ -73,7 +87,7 @@ export function computeXpBonus(actor) {
   if (!XP_BONUS_TYPES.includes(actor?.type)) return NONE;
   const keys = classForActor(actor)?.system?.keyAttributes;
   const scores = Object.fromEntries(Object.keys(ATTRIBUTES).map((k) => [k, actor?.system?.scores?.[k]?.value]));
-  return deriveXpBonus(scores, keys, keyAttributeRows());
+  return deriveXpBonus(scores, resolveKeyAttributes(keys, scores), keyAttributeRows());
 }
 
 /**
@@ -125,5 +139,5 @@ export async function xpBonusForAsync(actor) {
   return adjustment(actor, computeXpBonus(actor));
 }
 
-/** `amount` with an adjustment of `bonus` percent applied, rounded down as core rounds. */
-export const withXpBonus = (amount, bonus) => Math.floor(amount + (amount * (Number(bonus) || 0)) / 100);
+/** `amount` with an adjustment of `bonus` percent applied, to the nearest point (RR p. 10). */
+export const withXpBonus = (amount, bonus) => roundHalfEven(amount + (amount * (Number(bonus) || 0)) / 100);

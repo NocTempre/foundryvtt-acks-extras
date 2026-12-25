@@ -1,0 +1,55 @@
+{{!-- The Congregation window (scripts/magic/apps/devotion-window.mjs, context from scripts/magic/devotion.mjs
+      `devotionView`): who worships, then what divine power is gained by, kept by and spent on. A `data-flock` field
+      writes the caster's record; a `data-typed` one is read by the press beside it and kept nowhere. --}}
+<section class="acks-extras-sacrifice-body acks-extras-foray">
+  <header class="acks-extras-sacrifice-head">
+    {{#if img}}<img class="acks-extras-sacrifice-portrait" src="{{img}}" alt="" inert>{{/if}}
+    <h2 class="acks-extras-sacrifice-who">{{name}}</h2>
+    <span>{{localize "ACKS-MAGIC.devotion.balance"}} <b class="acks-nums">{{balance}}</b></span>
+  </header>
+  {{#if blank}}<p class="hint">{{blank}}</p>{{/if}}
+
+  <fieldset class="acks-extras-devotion__set"{{#unless owns}} disabled{{/unless}}>
+      <legend><h3>{{localize "ACKS-MAGIC.devotion.heading.flock"}}</h3></legend>
+      <div class="acks-extras-foray__fields">
+        <label data-tooltip="ACKS-MAGIC.devotion.tip.count">{{localize "ACKS-MAGIC.devotion.field.count"}}<input type="number" class="acks-input" min="0" step="1" data-flock="count" value="{{count}}"></label>
+        <label data-tooltip="ACKS-MAGIC.devotion.tip.domain">{{localize "ACKS-MAGIC.devotion.field.domain"}}<select class="acks-input" data-flock="domainUuid"><option value="">—</option>{{#each domains}}<option value="{{uuid}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+        {{#if served}}
+        <label data-tooltip="ACKS-MAGIC.devotion.tip.rate">{{localize "ACKS-MAGIC.devotion.field.rate"}}<input type="number" class="acks-input" min="0" step="1" data-flock="rate" value="{{rate}}" placeholder="—"></label>
+        <label data-tooltip="ACKS-MAGIC.devotion.tip.resident">{{localize "ACKS-MAGIC.devotion.field.resident"}}<input type="checkbox" data-flock="resident"{{#if resident}} checked{{/if}}></label>
+        {{/if}}
+      </div>
+      {{#if week}}<p class="acks-extras-foray__basis">{{week}}</p>{{/if}}
+      <p class="acks-extras-foray__basis">{{localize "ACKS-MAGIC.devotion.line.weeks" n=weeks}}</p>
+      <div class="acks-extras-foray__acts">
+        <button type="button" class="acks-btn" data-action="devote" data-devote="worship" data-tooltip="ACKS-MAGIC.devotion.tip.worship"><i class="fa-solid fa-hands-praying" inert></i> {{localize "ACKS-MAGIC.devotion.press.worship"}}</button>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="devoteRoll" data-devote="stray" data-tooltip="ACKS-MAGIC.devotion.tip.stray">{{localize "ACKS-MAGIC.devotion.press.stray"}}</button>
+      </div>
+      <div class="acks-extras-devotion__row">
+        <label>{{localize "ACKS-MAGIC.devotion.field.call"}}<input type="number" class="acks-input" min="0" step="1" data-typed="call" placeholder="—"></label>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="devoteRoll" data-devote="call" data-tooltip="ACKS-MAGIC.devotion.tip.call">{{localize "ACKS-MAGIC.devotion.press.call"}}</button>
+      </div>
+  </fieldset>
+
+  <fieldset class="acks-extras-devotion__set"{{#unless owns}} disabled{{/unless}}>
+      <legend><h3>{{localize "ACKS-MAGIC.devotion.heading.spend"}}</h3></legend>
+      <div class="acks-extras-devotion__row">
+        <label>{{localize "ACKS-MAGIC.devotion.field.altar"}}<input type="number" class="acks-input" min="0" step="1" data-typed="altar" placeholder="—"></label>
+        <button type="button" class="acks-btn acks-btn--secondary" data-action="devote" data-devote="altar" data-tooltip="ACKS-MAGIC.devotion.tip.altar">{{localize "ACKS-MAGIC.devotion.press.altar"}}</button>
+      </div>
+      <div class="acks-extras-devotion__row">
+        <label>{{localize "ACKS-MAGIC.devotion.field.pray"}}<input type="number" class="acks-input" min="0" step="1" data-typed="pray" placeholder="—"></label>
+        <button type="button" class="acks-btn acks-btn--secondary" data-action="devote" data-devote="pray" data-tooltip="ACKS-MAGIC.devotion.tip.pray">{{localize "ACKS-MAGIC.devotion.press.pray"}}</button>
+      </div>
+      {{#if served}}
+      <div class="acks-extras-devotion__row">
+        <span>{{fields}}</span>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="devoteRoll" data-devote="fields" data-tooltip="ACKS-MAGIC.devotion.tip.fields">{{localize "ACKS-MAGIC.devotion.press.fields"}}</button>
+      </div>
+      <div class="acks-extras-devotion__row">
+        <span>{{ruler}}</span>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="devoteRoll" data-devote="ruler" data-tooltip="ACKS-MAGIC.devotion.tip.ruler">{{localize "ACKS-MAGIC.devotion.press.ruler"}}</button>
+      </div>
+      {{else}}<p class="hint">{{localize "ACKS-MAGIC.devotion.noDomain"}}</p>{{/if}}
+  </fieldset>
+</section>

@@ -32,7 +32,8 @@
  * span per printed weapon.
  * A person's equipment is stated over the line's whole printed text
  * (`equipmentSpanProblems`, `readEquipment`): one span per piece of the list, so
- * a clause that sets a condition and a joining word stand in no span.
+ * a clause that sets a condition and a joining word stand in no span. A span of a
+ * thing the line puts in a bag names the sheet's list for that bag as its third part.
  * A person's class, level, save, proficiencies and spells are stated over the same text
  * (`personFactsProblems`, `readPersonFacts`), the proficiencies as a template
  * cell's entries are.
@@ -62,10 +63,12 @@
  * and the transform in the browser.
  */
 import { hash36, printKey } from "./printed-name.mjs";
+import { ANY, LOWEST } from "../classes/attributes.mjs";
 import { slug } from "../lib/vocab.mjs";
+import { PLACE_CONTAINER } from "../character-sheet/pdf/plan.mjs";
 
-/** The four texts a span can point into, in the order a class node holds them. */
-const SPAN_TEXTS = Object.freeze(["body", "race", "keyAttribute", "requirements"]);
+/** The texts a span can point into, in the order a class node holds them. */
+const SPAN_TEXTS = Object.freeze(["body", "race", "keyAttribute", "requirements", "templateInt"]);
 
 const isDigit = (ch) => ch >= "0" && ch <= "9";
 
@@ -88,13 +91,13 @@ function isFieldKey(key, prefix, needColumn) {
 }
 
 /**
- * The four texts of an executed class node's fields: the body columns
+ * The texts of an executed class node's fields: the body columns
  * (`body<page>` or `body<page>c<col>`) and the race columns (`race<page>c<col>`: the
  * race's own pages, or the boxes a class's `tongues` bounds, one field per box)
- * each joined by one space in emission order, and the two header lines as read.
+ * each joined by one space in emission order, and the two header lines and the sentence on the templates' Intellect bonus as read.
  * A field that did not read as a string contributes nothing.
  * @param {object} fields the node's `fields`
- * @returns {{body: string, race: string, keyAttribute: string, requirements: string}}
+ * @returns {{body: string, race: string, keyAttribute: string, requirements: string, templateInt: string}}
  */
 export function classTexts(fields) {
   const entries = Object.entries(fields ?? {}).filter(([, v]) => typeof v === "string");
@@ -105,6 +108,7 @@ export function classTexts(fields) {
     race: joined((k) => isFieldKey(k, "race", true)),
     keyAttribute: line("keyAttribute"),
     requirements: line("requirements"),
+    templateInt: line("templateInt"),
   };
 }
 
@@ -116,6 +120,12 @@ export const byPrintKey = (rows) => new Map(Object.entries(rows).map(([word, val
 
 /** Attribute abbreviations (key attributes, requirements), by `printKey` to the system's attribute key. */
 export const ATTRIBUTE_TOKENS = byPrintKey({ STR: "str", INT: "int", WIL: "wis", WIS: "wis", DEX: "dex", CON: "con", CHA: "cha" });
+
+/** `ATTRIBUTE_TOKENS` and the words a page names the key attribute with where it is the character's lowest score. */
+export const KEY_ATTRIBUTE_TOKENS = new Map([...ATTRIBUTE_TOKENS, ...byPrintKey({ "lowest ability score": LOWEST })]);
+
+/** `ATTRIBUTE_TOKENS` and the words a page states a requirement any one score meets with. */
+export const REQUIREMENT_TOKENS = new Map([...ATTRIBUTE_TOKENS, ...byPrintKey({ "any ability score": ANY })]);
 
 /**
  * The words that say how often a class cleaves, by `printKey` to the per-level rule; the two words a page
@@ -129,7 +139,10 @@ export const CLEAVE_PHRASES = byPrintKey({
 });
 
 /** The number words a printed count is written in, by `printKey` to the count. */
-export const COUNT_WORDS = byPrintKey({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 });
+export const COUNT_WORDS = byPrintKey({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, dozen: 12, thirteen: 13, fourteen: 14, fifteen: 15, twenty: 20 });
+
+/** The words an amount is written in for things that come as a set, which a list of gear counts as one of. */
+const SET_WORDS = byPrintKey({ pair: 2, couple: 2, trio: 3 });
 
 /** The two kinds of proficiency a class gains, by `printKey` to the kind. */
 export const GAIN_KINDS = byPrintKey({ class: "class", general: "general" });
@@ -218,7 +231,10 @@ function weldNames(text, record) {
   return gap(at, to) ? { names, problem: null } : refuse("weld gap after the last name is neither empty nor made of joining words");
 }
 
-/** The figure a slice is, where it is digits with thousands commas and its neighbours are not digits, else null. */
+/**
+ * The figure a slice is, where it is digits with thousands commas and its neighbours are not digits, else null.
+ * @returns {number|null}
+ */
 function wholeFigure(text, from, to) {
   const part = sliceOf(text, from, to);
   if (part === null || !isDigit(part[0]) || !isDigit(part.at(-1))) return null;
@@ -333,9 +349,9 @@ export function readsProblems(reads, texts) {
   const out = [];
   const figure = (where, span) => read.figure(span) === null && out.push(`${where} holds no whole figure`);
   const word = (where, span, table) => read.token(span, table) === null && out.push(`${where} holds no word of its table`);
-  (reads.attributes ?? []).forEach((s, i) => word(`attributes ${i}`, s, ATTRIBUTE_TOKENS));
+  (reads.attributes ?? []).forEach((s, i) => word(`attributes ${i}`, s, KEY_ATTRIBUTE_TOKENS));
   (reads.requirements ?? []).forEach((r, i) => {
-    word(`requirements ${i} attr`, r?.attr, ATTRIBUTE_TOKENS);
+    word(`requirements ${i} attr`, r?.attr, REQUIREMENT_TOKENS);
     figure(`requirements ${i} min`, r?.min);
   });
   if (reads.cleave) {
@@ -346,7 +362,7 @@ export function readsProblems(reads, texts) {
     if (SPAN_TEXTS.includes(key) && Number.isInteger(to) && to < text.length && isLetter(text[to])) out.push("cleave is followed by a letter");
   }
   if (reads.raceCost) figure("raceCost", reads.raceCost);
-  if (reads.bonus && countOf(read, reads.bonus) === null) out.push("bonus holds no count");
+  for (const key of ["bonus", "templateInt"]) if (reads[key] && countOf(read, reads[key]) === null) out.push(`${key} holds no count`);
   if (reads.common) read.name(reads.common) === null && out.push("common holds no proper name");
   (reads.tongues ?? []).forEach((s, i) => {
     if (Array.isArray(s)) return void (read.name(s) === null && out.push(`tongues ${i} holds no proper name`));
@@ -370,7 +386,7 @@ export function readsProblems(reads, texts) {
  * @param {object} reads the cookbook entry's `reads`
  * @param {{body?: string, race?: string, keyAttribute?: string, requirements?: string}} texts from `classTexts`
  * @returns {{keyAttributes: string[], requirements: Array<{attr: string, min: number}>, cleaves: object,
- *   gains: Array<{atLevel: number, kind: "class"|"general"}>|null, tongues: string[], bonus: number, blank: string[]}} `bonus` is 0 where the entry states none; `blank` names the facts a span of which did not read
+ *   gains: Array<{atLevel: number, kind: "class"|"general"}>|null, tongues: string[], bonus: number, templateInt: number, blank: string[]}} `bonus`, and `templateInt`, the Intellect bonus the templates assume, are 0 where the entry states none; `blank` names the facts a span of which did not read
  */
 export function classFacts(reads, texts) {
   const reader = spanReader(texts);
@@ -380,17 +396,20 @@ export function classFacts(reads, texts) {
     blank.add(fact);
     return [];
   };
-  const keyAttributes = whole("keyAttributes", (reads?.attributes ?? []).map((span) => reader.token(span, ATTRIBUTE_TOKENS)));
+  const keyAttributes = whole("keyAttributes", (reads?.attributes ?? []).map((span) => reader.token(span, KEY_ATTRIBUTE_TOKENS)));
   const requirements = whole("requirements", (reads?.requirements ?? []).map((row) => {
-    const attr = reader.token(row?.attr, ATTRIBUTE_TOKENS);
+    const attr = reader.token(row?.attr, REQUIREMENT_TOKENS);
     const min = reader.figure(row?.min);
     return attr && min !== null ? { attr, min } : null;
   }));
   const cleave = reads?.cleave ? reader.token(reads.cleave, CLEAVE_PHRASES) : {};
   if (cleave === null) blank.add("cleaves");
   const cleaves = { ...cleave };
-  const bonus = reads?.bonus ? countOf(reader, reads.bonus) : 0;
+  const { bonus: picks, templateInt: assumed } = /** @type {{bonus?: unknown, templateInt?: unknown}} */ (reads ?? {});
+  const bonus = picks ? /** @type {number|null} */ (countOf(reader, picks)) : 0;
+  const templateInt = assumed ? /** @type {number|null} */ (countOf(reader, assumed)) : 0;
   if (bonus === null) blank.add("bonus");
+  if (templateInt === null) blank.add("templateInt");
   const awarded = [];
   const gain = (level, kind) => {
     if ((kind !== "class" && kind !== "general") || !Number.isInteger(level) || level < 1) return void blank.add("gains");
@@ -406,7 +425,7 @@ export function classFacts(reads, texts) {
   const tongues = [...new Set(whole("tongues", named))];
   const byLevel = (a, b) => a.atLevel - b.atLevel || (a.kind === b.kind ? 0 : a.kind === "class" ? -1 : 1);
   const gains = !blank.has("gains") && awarded.length ? awarded.sort(byLevel) : null;
-  return { keyAttributes, requirements, cleaves, gains, tongues, bonus: bonus ?? 0, blank: [...blank] };
+  return { keyAttributes, requirements, cleaves, gains, tongues, bonus: bonus ?? 0, templateInt: templateInt ?? 0, blank: [...blank] };
 }
 
 /** The count a span holds, as a whole figure or a word of `COUNT_WORDS`, else null. */
@@ -491,7 +510,10 @@ function wholeWords(text, span) {
   return part;
 }
 
-/** The slice a name span holds: whole words with no bracket in them, else null. */
+/**
+ * The slice a name span holds: whole words with no bracket in them, else null.
+ * @type {(text: unknown, span: unknown) => string|null}
+ */
 const nameOfSpan = (text, span) => {
   const part = wholeWords(text, span);
   return part !== null && !part.includes("(") && !part.includes(")") ? part : null;
@@ -530,9 +552,10 @@ const rankOfSpan = (text, span) => {
 /**
  * What is wrong with one Proficiencies cell's entries against the cell's text, as
  * messages naming the entry and the position, never a word. An entry is
- * `{name: [from, to], selection?: [from, to], bare?: true, throw?: [from, to], rank?: [from, to], ref?, unresolved?}`: the name
+ * `{name: [from, to], selection?: [from, to], bare?: true, aside?: [from, to], throw?: [from, to], rank?: [from, to], ref?, unresolved?}`: the name
  * is whole words, the selection sits directly inside its brackets (`bare`: the
  * opening bracket is the one a text layer dropped, and a space stands where it was),
+ * the aside is a whole bracket that explains the name and selects nothing (the name is read without it),
  * the throw is one figure inside a throw's brackets, the rank is one
  * figure; the spans lie in text order and do not overlap, and every letter or digit
  * of the cell is inside one, so nothing of the cell is dropped unread. A name
@@ -567,6 +590,11 @@ export function profCellProblems(entries, text, { resolve = null, exists = null 
     if (e.selection !== undefined) {
       if (selectionOfSpan(text, e.selection, e.bare === true) === null) out.push(`${where} selection is not whole words directly inside brackets`);
       else spans.push(["selection", e.selection]);
+    }
+    if (e.aside !== undefined) {
+      const [from, to] = Array.isArray(e.aside) ? /** @type {number[]} */ (e.aside) : [];
+      if (sliceOf(text, from, to) === null || text[from - 1] !== "(" || text[to] !== ")") out.push(`${where} aside is not the whole of a bracket`);
+      else spans.push(["aside", e.aside]);
     }
     if (e.throw !== undefined) {
       if (throwOfSpan(text, e.throw) === null) out.push(`${where} throw is not one figure directly inside a throw's brackets`);
@@ -749,7 +777,7 @@ const PAIR_WORDS = byPrintKey({ pair: 2 });
  * @param {unknown} at the span
  * @returns {number | null}
  */
-const countOfSpan = (text, at) => {
+export const countOfSpan = (text, at) => {
   const span = /** @type {[number, number]} */ (at);
   return PAIR_WORDS.get(printKey(wholeWords(text, span) ?? "")) ?? wholeFigure(text, span[0], span[1]);
 };
@@ -1020,16 +1048,18 @@ const printedText = (sl) => (typeof sl?.text === "string" ? sl.text : "");
 
 /**
  * The equipment piece a span `[from, to]` holds in a line, else undefined: it
- * opens on a letter or digit, closes on anything but a space or a list
+ * opens on a letter or digit, or on a quotation mark ahead of one, closes on anything but a space or a list
  * separator, touches no word character outside, and holds no list separator
  * (a comma or a semicolon) outside its brackets, so one span is one piece of
  * the list. `why` receives what failed, as a position-free reason.
  */
 function equipmentSlice(line, span, why = () => {}) {
-  const part = Array.isArray(span) && span.length === 2 ? sliceOf(line, span[0], span[1]) : null;
+  const part = Array.isArray(span) ? sliceOf(line, span[0], span[1]) : null;
   if (part === null) return void why("is not a range inside the line");
   const last = part.at(-1);
-  if (!isWordChar(part[0]) || last === " " || last === "," || last === ";") return void why("does not open on a word or close on a piece's end");
+  // A thing with a name of its own opens on the quotation mark ahead of it.
+  const opening = String(part).replace(/^“/u, "").charAt(0);
+  if (!opening || !isWordChar(opening) || last === " " || last === "," || last === ";") return void why("does not open on a word or close on a piece's end");
   if ((span[0] > 0 && isWordChar(line[span[0] - 1])) || (span[1] < line.length && isWordChar(line[span[1]]))) return void why("is not whole words");
   let depth = 0;
   for (let i = 0; i < part.length; i++) {
@@ -1044,13 +1074,15 @@ function equipmentSlice(line, span, why = () => {}) {
   return depth === 0 ? part : void why("leaves a bracket open");
 }
 
+/** @typedef {[number, number]|[number, number, string]} EquipmentSpan `[from, to]`, and the bag it lies in */
+
 /**
  * What is wrong with a line's equipment spans against its printed text, as
  * messages naming the piece's position, never a word: a span that is no range
  * of the line, is not whole words, holds a list separator outside a bracket,
- * leaves a bracket unbalanced, or overlaps or stands before the span above it.
- * Empty for a sound list.
- * @param {Array<[number, number]>} spans `[from, to]` each, over the line's `text`
+ * leaves a bracket unbalanced, overlaps or stands before the span above it, or
+ * names a bag that is none of the sheet's (`PLACE_CONTAINER`). Empty for a sound list.
+ * @param {EquipmentSpan[]} spans over the line's `text`
  * @param {string} line the executed statline's whole printed `text`
  * @returns {string[]}
  */
@@ -1060,6 +1092,8 @@ export function equipmentSpanProblems(spans, line) {
   let end = 0;
   spans.forEach((span, i) => {
     const where = `piece ${i}`;
+    const [, , bag, ...more] = Array.isArray(span) ? /** @type {unknown[]} */ (span) : [];
+    if (more.length || (bag !== undefined && !(typeof bag === "string" && Object.hasOwn(PLACE_CONTAINER, bag)))) out.push(`${where} lies in no bag of the sheet`);
     if (equipmentSlice(String(line ?? ""), span, (reason) => out.push(`${where} ${reason}`)) === undefined) return;
     if (span[0] < end) out.push(`${where} ${i && span[0] < spans[i - 1][0] ? "stands before" : "overlaps"} piece ${i - 1}`);
     end = span[1];
@@ -1070,14 +1104,14 @@ export function equipmentSpanProblems(spans, line) {
 /**
  * The equipment pieces a line's `equipment` state, in order, each as printed,
  * read by position. A list `equipmentSpanProblems` faults stands for no list.
- * @param {{spans: Array<[number, number]>}} map the cookbook entry's `equipment`
+ * @param {{spans: EquipmentSpan[]}} map the cookbook entry's `equipment`
  * @param {object} sl the executed statline
- * @returns {string[]|null} null where there is no list or it does not read
+ * @returns {{place: string, name: string}[]|null} each with the sheet's list it goes in; null where there is no list or it does not read
  */
 export function readEquipment(map, sl) {
   const line = printedText(sl);
   if (!map || equipmentSpanProblems(map.spans, line).length) return null;
-  return map.spans.map((span) => equipmentSlice(line, span));
+  return map.spans.map((span) => ({ place: span[2] ?? "worn", name: String(equipmentSlice(line, span)) }));
 }
 
 /**
@@ -1091,6 +1125,21 @@ function profList(line, span, entries) {
   return text === null ? null : { text, entries: entries.map(moved) };
 }
 
+/** The words a level may be set as, by `printKey`. */
+const LEVEL_WORDS = byPrintKey({ fifth: 5 });
+
+/**
+ * The level a row's `level` span holds: one figure, or a word of `LEVEL_WORDS`; else null.
+ * @param {unknown} line
+ * @param {unknown} span
+ * @returns {number|null}
+ */
+function levelOfSpan(line, span) {
+  const [from, to] = /** @type {number[]} */ (span);
+  const name = nameOfSpan(line, span);
+  return wholeFigure(line, from, to) ?? (name === null ? null : LEVEL_WORDS.get(printKey(name)) ?? null);
+}
+
 /** What is wrong with a row's class and level against its line (see `personFactsProblems`). */
 function classProblems(row, line) {
   const out = [];
@@ -1100,7 +1149,7 @@ function classProblems(row, line) {
   } else {
     if (nameOfSpan(line, row.class) === null) out.push("class is not whole words");
     if (row.ref !== undefined && !(typeof row.ref === "string" && row.ref.length)) out.push("class ref is not an id");
-    if (!Array.isArray(row.level) || wholeFigure(line, row.level[0], row.level[1]) === null) out.push("level is not one figure");
+    if (!Array.isArray(row.level) || levelOfSpan(line, row.level) === null) out.push("level is not one figure");
   }
   return out;
 }
@@ -1115,7 +1164,10 @@ function listProblems(row, line, prove) {
   return (list ? profCellProblems(list.entries, list.text, prove) : ["no range of the line"]).map((m) => `proficiencies: ${m}`);
 }
 
-/** What is wrong with a row's counts of spells a day: each a figure after the one before it. */
+/**
+ * What is wrong with a row's counts of spells a day: each a count and its level, in the order the line prints the two.
+ * @returns {string[]}
+ */
 function perDayProblems(row, line) {
   const out = [];
   let end = 0;
@@ -1125,13 +1177,16 @@ function perDayProblems(row, line) {
     end = Math.max(end, span[1]);
   };
   (row.perDay ?? []).forEach((day, i) => {
-    figure(`spells a day ${i} count`, day?.count);
-    figure(`spells a day ${i} level`, day?.level);
+    const printed = [{ part: "count", span: day?.count }, { part: "level", span: day?.level }].sort((a, b) => (a.span?.[0] ?? 0) - (b.span?.[0] ?? 0));
+    for (const { part, span } of printed) figure(`spells a day ${i} ${part}`, span);
   });
   return out;
 }
 
-/** What is wrong with a row's repertoire: each level a figure and its names whole words, in line order. */
+/**
+ * What is wrong with a row's repertoire: each level a figure and its names whole words, in line order.
+ * @returns {string[]}
+ */
 function repertoireProblems(row, line) {
   const out = [];
   let end = 0;
@@ -1152,10 +1207,34 @@ function repertoireProblems(row, line) {
   return out;
 }
 
+/** @typedef {[number, number]} CharSpan */
+/** @typedef {{perDay?: {count: CharSpan, level: CharSpan}[], repertoire?: {level: CharSpan, names: CharSpan[]}[]}} SpellSpans */
+
+/**
+ * What is wrong with the spells a row states over a line, `perDay` and `repertoire` as `personFactsProblems` takes them; empty for a sound row.
+ * @type {(row: SpellSpans, line: string) => string[]}
+ */
+export const statedSpellsProblems = (row, line) => [...perDayProblems(row, line), ...repertoireProblems(row, line)];
+
+/**
+ * The spells a row states over a line that holds them: the counts a day summed by level, and the names by level.
+ * @param {SpellSpans} row see `statedSpellsProblems`
+ * @param {string} line
+ * @returns {{perDay: Record<string, number>, repertoire: Array<{level: number, names: string[]}>}}
+ */
+export function readStatedSpells(row, line) {
+  /** @type {(span: CharSpan) => number} */
+  const figureAt = (span) => Number(wholeFigure(line, span[0], span[1]));
+  /** @type {Record<string, number>} */
+  const perDay = {};
+  for (const { count, level } of row.perDay ?? []) perDay[figureAt(level)] = (perDay[figureAt(level)] ?? 0) + figureAt(count);
+  return { perDay, repertoire: (row.repertoire ?? []).map(({ level, names }) => ({ level: figureAt(level), names: names.map((span) => String(nameOfSpan(line, span))) })) };
+}
+
 /**
  * What is wrong with a person's facts against its line, as messages naming the
  * fact, never a word. A row is `{class, level, save, list, profs, perDay, repertoire}`: `class` and `save` spans of whole
- * words, `level` a span of one figure, `list` the range of the proficiency list and
+ * words, `level` a span of one figure or of a level word, `list` the range of the proficiency list and
  * `profs` its entries as `profCellProblems` takes them, so every word of the list is in
  * a span and none is dropped. A row that states no proficiencies has neither. `class` and `level`
  * are both null where the line prints no class to state. `ref` is the cookbook id of the library class the printed
@@ -1194,7 +1273,6 @@ export function personFactsProblems(row, sl, prove = {}) {
 export function readPersonFacts(row, sl, lookup) {
   if (!row) return null;
   const line = printedText(sl);
-  const figureAt = (span) => wholeFigure(line, span[0], span[1]);
   const blank = [];
   const fact = (name, problems, read, empty) => {
     if (!problems.length) {
@@ -1206,7 +1284,7 @@ export function readPersonFacts(row, sl, lookup) {
   };
   const printedClass = fact("class", classProblems(row, line), () => (row.class === null
     ? null
-    : { name: nameOfSpan(line, row.class), level: figureAt(row.level), ...(row.ref !== undefined ? { ref: row.ref } : {}) }), null);
+    : { name: nameOfSpan(line, row.class), level: levelOfSpan(line, row.level), ...(row.ref !== undefined ? { ref: row.ref } : {}) }), null);
   const save = fact("save", saveProblems(row, line), () => nameOfSpan(line, row.save), "");
   // The proof holds the list alone; a part welded to the line beyond the list's edge
   // does not read on the line, and `readProfCell` would give a default for it.
@@ -1219,13 +1297,10 @@ export function readPersonFacts(row, sl, lookup) {
     const { abilities, skipped } = readProfCell(row.profs, line, lookup);
     return skipped ? undefined : abilities;
   }, []);
-  const perDay = fact("spells a day", perDayProblems(row, line), () => {
-    const sums = {};
-    for (const day of row.perDay ?? []) sums[figureAt(day.level)] = (sums[figureAt(day.level)] ?? 0) + figureAt(day.count);
-    return sums;
-  }, {});
-  const repertoire = fact("repertoire", repertoireProblems(row, line), () => (row.repertoire ?? [])
-    .map((group) => ({ level: figureAt(group.level), names: group.names.map((span) => nameOfSpan(line, span)) })), []);
+  /** @type {(part: "perDay"|"repertoire") => ReturnType<typeof readStatedSpells>} */
+  const stated = (part) => readStatedSpells({ [part]: /** @type {SpellSpans} */ (row)[part] }, String(line));
+  const perDay = fact("spells a day", perDayProblems(row, line), () => stated("perDay").perDay, {});
+  const repertoire = fact("repertoire", repertoireProblems(row, line), () => stated("repertoire").repertoire, []);
   return { class: printedClass, save, proficiencies, perDay, repertoire, blank };
 }
 
@@ -1240,10 +1315,15 @@ export const STAT_CELLS = Object.freeze({
   reproduction: "_raw.reproduction",
   untrainedValue: "_raw.untrainedValue",
   trainedValue: "_raw.trainedValue",
+  alignment: "alignment",
+  hitPoints: "hitDice",
 });
 
-/** Every slot of `statCells`: the nine stat cells and the spellcasting sentence of the description. */
+/** Every slot of `statCells`: the stat cells and the spellcasting sentence of the description. */
 export const STAT_SLOTS = Object.freeze([...Object.keys(STAT_CELLS), "spellcasting"]);
+
+/** The alignments a sheet offers, by `printKey` to the sheet's value. */
+export const ALIGNMENT_WORDS = byPrintKey({ lawful: "Lawful", neutral: "Neutral", chaotic: "Chaotic" });
 
 /** The words that say a cell holds nothing to read, by `printKey` to the marker. */
 export const STAT_MARKERS = byPrintKey({ none: "none", untrainable: "untrainable" });
@@ -1262,7 +1342,10 @@ const MARKER_OF = Object.freeze({
 export const VISION_WORDS = byPrintKey({ standard: "standard", night: "night", lightless: "lightless", acute: "acute", blind: "blind" });
 
 /** What a battle rating's figure is the rating of, by `printKey` to the rating's key. */
-export const BATTLE_WORDS = byPrintKey({ individual: "individual", unit: "unit" });
+export const BATTLE_WORDS = byPrintKey({ "individual": "individual", "ind": "individual", "monster": "individual", "swarm": "individual", "unit": "unit", "the hunt": "unit" });
+
+/** The words a training modifier's cell rates a creature's mind by, by `printKey` to the intelligence key (`INTELLIGENCE`). */
+export const MIND_WORDS = byPrintKey({ "sapient": "sapient", "sapience": "sapient", "semi-sapient": "semiSapient" });
 
 /**
  * The words that name a reproduction cell's young, by `printKey` to the young type key (`YOUNG_TYPES`):
@@ -1272,22 +1355,26 @@ export const BATTLE_WORDS = byPrintKey({ individual: "individual", unit: "unit" 
 export const YOUNG_WORDS = byPrintKey({
   egg: "egg", eggs: "egg", hatchling: "egg", clutch: "egg", litter: "litter", spawn: "spawn",
   foal: "live", calf: "live", pup: "live", pups: "live", puppies: "live", kit: "live", kits: "live", kittens: "live",
-  cub: "live", cubs: "live", whelp: "live", whelps: "live", infant: "live", joey: "live",
+  cub: "live", cubs: "live", whelp: "live", whelps: "live", infant: "infant", baby: "infant", child: "infant", joey: "live",
   kid: "live", lamb: "live", piglet: "live", piglets: "live", fawn: "live", fawns: "live", live: "live", juvenile: "juvenile",
+  snakelets: "live", scorplings: "live",
 });
 
 /** The time units of a reproduction interval, by `printKey` to the unit key (`INTERVAL_UNITS`), the plurals read as they have been. */
-export const INTERVAL_WORDS = byPrintKey({ year: "year", years: "year", month: "month", months: "month", week: "week", day: "day" });
+export const INTERVAL_WORDS = byPrintKey({ year: "year", years: "year", month: "month", months: "month", week: "week", day: "day", lifetime: "lifetime", century: "century" });
 
-/** The word an interval's figure and unit follow, by `printKey`. */
-const INTERVAL_LEAD = byPrintKey({ every: "every" });
+/** The words an interval's figure and unit follow, by `printKey`. */
+const INTERVAL_LEAD = byPrintKey({ every: "every", per: "per" });
 
 /** The age markers an untrained value is printed against, by `printKey` to the age category (`AGE_CATEGORIES`). */
-export const AGE_MARKERS = byPrintKey({ A: "adult", J: "juvenile", B: "baby", e: "baby", egg: "baby" });
+export const AGE_MARKERS = byPrintKey({ A: "adult", J: "juvenile", C: "juvenile", B: "baby", P: "baby", e: "baby", egg: "baby" });
+
+/** The age categories an untrained value is held for, in the order a cell prints them. */
+const VALUE_AGES = Object.freeze(["adult", "juvenile", "baby"]);
 
 /** The labels a trained value is printed against, by `printKey` to the role key (`TRAINED_ROLES`). */
 export const ROLE_WORDS = byPrintKey({
-  "war mount": "warMount", "work beast": "workbeast", "workbeast": "workbeast", "guard": "guard", "mount": "mount", "hunter": "hunter", "herald": "herald",
+  "war mount": "warMount", "work beast": "workbeast", "workbeast": "workbeast", "guard": "guard", "mount": "mount", "hunter": "hunter", "hunting": "hunter", "herald": "herald",
 });
 
 const isPoint = (ch) => ch === "." || ch === ",";
@@ -1332,7 +1419,7 @@ function wholeCount(text, from, to) {
 }
 
 /** The dice expression a slice is (digits, a `d`, digits, and optionally a signed modifier), as printed, else null. */
-function diceExpression(text, from, to) {
+export function diceExpression(text, from, to) {
   const part = sliceOf(text, from, to);
   if (part === null) return null;
   const sides = digitsEnd(part, 0);
@@ -1362,7 +1449,7 @@ function countText(text, from, to) {
 /** The slice a span holds when every character in it is a letter and none touches it, else null. */
 function lettersOf(text, span) {
   const part = nameOfSpan(text, span);
-  return part !== null && [...part].every(isLetter) ? part : null;
+  return part !== null && Array.from(part).every(isLetter) ? part : null;
 }
 
 /**
@@ -1395,14 +1482,43 @@ const SPAN_IS = Object.freeze({
   reproduction: "no count",
   letters: "no whole word of letters",
   label: "no label directly inside brackets",
+  words: "no words with whole ends",
+  type: "no treasure type",
 });
+
+/**
+ * The one letter from A to R a treasure type is, in capitals, with no letter or figure beside it; else null.
+ * @returns {string|null}
+ */
+function treasureLetter(text, span) {
+  const part = nameOfSpan(text, span);
+  const letter = part?.length === 1 ? part.toUpperCase() : "";
+  return letter >= "A" && letter <= "R" ? letter : null;
+}
+
+/** @type {(a: unknown, b: unknown) => boolean} Whether two characters side by side are of one word. */
+const oneWord = (a, b) => isWordChar(a ?? "") && isWordChar(b ?? "");
+
+/**
+ * The words a slice is as printed, with no space at either end and no word cut at one, else null.
+ * @returns {string|null}
+ */
+function wordsOfSpan(text, [from, to]) {
+  /** @type {string|null} */
+  const part = sliceOf(text, from, to);
+  const words = part?.trim();
+  if (!words || words !== part) return null;
+  return oneWord(text[from - 1], words[0]) || oneWord(words.at(-1), text[to]) ? null : words;
+}
 
 /**
  * What a span holds as its kind reads it, null where it holds none: `word` the
  * table value of whole words, `figure` a decimal figure, `count` a whole figure,
  * `signed` a figure that may carry its sign, `reproduction` a dice expression or
  * whole figure as text, `letters` one word of letters as printed, `label` the
- * words inside a bracket as printed.
+ * words inside a bracket as printed, `words` a run of whole words as printed,
+ * `type` a treasure type's letter.
+ * @returns {string|number|null}
  */
 function readStatSpan(text, span, kind, table) {
   if (!Array.isArray(span) || span.length !== 2) return null;
@@ -1418,8 +1534,22 @@ function readStatSpan(text, span, kind, table) {
     case "reproduction": return countText(text, from, to);
     case "letters": return lettersOf(text, span);
     case "label": return labelOfSpan(text, span);
+    case "words": return wordsOfSpan(text, span);
+    case "type": return treasureLetter(text, span);
     default: return null;
   }
+}
+
+/**
+ * What the types of a treasure cell read as: the first one's letter as the
+ * creature's treasure type, and its hoards, what they are counted for and the
+ * words beside it as the extras' `treasure`, with the types after it in `others`.
+ * No record is made for one plain letter.
+ * @param {Array<{type: string, hoards: number|null, per: string, note: string}>} rows
+ */
+function treasureOf([{ type, ...first }, ...others]) {
+  const plain = first.hoards === null && !first.per && !first.note && !others.length;
+  return { treasure: type, ...(plain ? {} : { treasureHoards: { ...first, others } }) };
 }
 
 const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -1428,11 +1558,18 @@ const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v)
  * What is wrong with one slot's spans against its cell's text, and what they read
  * as: `{problems, out}`, `out` the slot's part of the read (null where there is a
  * problem). A message names the slot and the position, never a word.
+ * @param {string} slot
+ * @param {{[part: string]: [number, number]|undefined}} v
+ * @param {string} text
+ * @param {{classNamed?: (name: string) => ({name: string}|null|undefined)}|null} lookup
+ * @returns {{problems: string[], out: {treasure?: string, secondary?: object, treasureHoards?: object, system?: object}|null}}
  */
 function inspectSlot(slot, v, text, lookup) {
   const problems = [];
   const fault = (message) => void problems.push(`${slot} ${message}`);
+  /** @type {{span: [number, number], group: string|undefined}[]} */
   const spans = [];
+  /** @type {(where: string, span: [number, number], kind: string, table?: Map<string, string>, group?: string) => string|number|null} */
   const read = (where, span, kind, table, group) => {
     const value = readStatSpan(text, span, kind, table);
     if (value === null) fault(`${where} holds ${SPAN_IS[kind]}`);
@@ -1447,6 +1584,7 @@ function inspectSlot(slot, v, text, lookup) {
     if (word !== null && word !== MARKER_OF[slot]) fault("marker is not the word its cell states");
     return word;
   };
+  /** @type {(shape: string[]) => {[part: string]: [number, number]|undefined}[]|null} */
   const itemsOf = (shape) => {
     if (!Array.isArray(v) || !v.length) return void fault("is a non-empty list of entries");
     v.forEach((item, i) => {
@@ -1458,22 +1596,37 @@ function inspectSlot(slot, v, text, lookup) {
   let out = null;
   if (!isRecord(v) && !Array.isArray(v)) fault("is no record of spans");
   else if (slot === "treasureType") {
-    if (isRecord(v)) only(["marker"]);
-    if (isRecord(v) && v.marker !== undefined && marker(v.marker) !== null) out = { treasure: "None" };
-    else if (!problems.length) fault("states no marker");
+    if (isRecord(v)) {
+      only(["marker"]);
+      if (v.marker !== undefined && marker(v.marker) !== null) out = { treasure: "None" };
+      else if (!problems.length) fault("states no marker");
+    } else {
+      const rows = (itemsOf(["type", "times", "over", "per", "note"]) ?? []).map((item, i) => {
+        /** @type {(key: string, kind: string) => string|number|null} */
+        const part = (key, kind) => (item[key] === undefined ? null : read(`entry ${i} ${key}`, item[key], kind, undefined, "items"));
+        const type = read(`entry ${i} type`, item.type, "type", undefined, "items");
+        const [times, over, per, note] = [part("times", "count"), part("over", "count"), part("per", "words"), part("note", "words")];
+        if (over === 0) fault(`entry ${i} is divided by nothing`);
+        return { type, hoards: over ? (times ?? 1) / over : times, per: per ?? "", note: note ?? "" };
+      });
+      if (!problems.length) out = treasureOf(rows);
+    }
   } else if (slot === "supplyCost" || slot === "trainingPeriod" || slot === "trainingModifier") {
     const key = { supplyCost: "gp", trainingPeriod: "months", trainingModifier: "modifier" }[slot];
     const kind = slot === "trainingModifier" ? "signed" : "figure";
     if (!isRecord(v)) fault("is no record of spans");
     else {
-      only(["marker", key]);
+      only(["marker", key, ...(slot === "trainingModifier" ? ["mind"] : [])]);
       const stated = ["marker", key].filter((k) => v[k] !== undefined);
-      if (stated.length !== 1) fault("is stated one way: a marker or a figure");
-      else if (stated[0] === "marker") marker(v.marker);
-      else {
-        const n = read(key, v[key], kind);
-        if (n !== null && !problems.length) out = { secondary: { [{ gp: "supplyCost", months: "trainingMonths", modifier: "trainingModifier" }[key]]: n } };
-      }
+      const secondary = {};
+      if (stated.length > 1 || (!stated.length && v.mind === undefined)) fault("is stated one way: a marker or a figure");
+      else if (stated[0] === "marker") {
+        const word = marker(v.marker);
+        if (word === "untrainable") secondary.untrainable = true;
+        else if (slot === "supplyCost") secondary.supplyCost = 0;
+      } else if (stated.length) secondary[{ gp: "supplyCost", months: "trainingMonths", modifier: "trainingModifier" }[key]] = read(key, v[key], kind);
+      if (v.mind !== undefined) secondary.intelligence = read("mind", v.mind, "word", MIND_WORDS);
+      if (!problems.length) out = { secondary };
     }
   } else if (slot === "vision") {
     only(["kinds", "lightless"]);
@@ -1498,30 +1651,33 @@ function inspectSlot(slot, v, text, lookup) {
       out = { vision: [...new Set(VISION_WORDS.values())].filter((k) => seen.has(k)), ...(range !== null ? { lightlessRange: range } : {}) };
     }
   } else if (slot === "battleRating") {
-    const items = itemsOf(["figure", "as"]);
-    const seen = new Set();
     const got = {};
+    const items = itemsOf(["figure", "to", "as", "and"]);
     (items ?? []).forEach((item, i) => {
       const n = read(`entry ${i} figure`, item.figure, "figure", undefined, "items");
-      const as = item.as === undefined ? "individual" : read(`entry ${i} as`, item.as, "word", BATTLE_WORDS, "items");
-      if (as === null) return;
-      if (seen.has(as)) fault(`entry ${i} rates one kind twice`);
-      seen.add(as);
-      if (n !== null) got[as] = n;
+      const to = item.to === undefined ? null : read(`entry ${i} to`, item.to, "figure", undefined, "items");
+      const kinds = [item.as, item.and].filter((span) => span !== undefined).map((span) => read(`entry ${i} as`, span, "word", BATTLE_WORDS, "items"));
+      for (const as of kinds.length ? kinds : ["individual"]) {
+        if (as === null) continue;
+        if (got[as] !== undefined) fault(`entry ${i} rates one kind twice`);
+        Object.assign(got, { [as]: n }, to === null ? {} : { [`${as}Max`]: to });
+      }
     });
-    if (items && !problems.length) out = { secondary: { battleRating: { ...(got.individual !== undefined ? { individual: got.individual } : {}), ...(got.unit !== undefined ? { unit: got.unit } : {}) } } };
+    if (items && !problems.length) out = { secondary: { battleRating: got } };
   } else if (slot === "reproduction") {
     if (!isRecord(v)) fault("is no record of spans");
     else if (v.marker !== undefined) {
       if (Object.keys(v).length > 1) fault("is stated one way: a marker or its parts");
       else marker(v.marker);
     } else {
-      only(["count", "young", "every", "unit"]);
+      only(["count", "times", "young", "every", "unit"]);
       if (!Object.keys(v).length) fault("states nothing");
-      const count = v.count === undefined ? null : read("count", v.count, "reproduction");
+      const times = v.times === undefined ? null : read("times", v.times, "count");
+      const base = v.count === undefined ? null : read("count", v.count, "reproduction");
+      const count = times === null || base === null ? base : `${base} * ${times}`;
       const young = v.young === undefined ? null : read("young", v.young, "word", YOUNG_WORDS);
       const unit = v.unit === undefined ? null : read("unit", v.unit, "word", INTERVAL_WORDS);
-      const every = v.every === undefined ? null : read("every", v.every, "count");
+      const every = v.every === undefined ? null : read("every", v.every, "figure");
       if (v.every !== undefined && v.unit === undefined) fault("states a figure for no unit");
       if (unit !== null && !problems.length) {
         const lead = leadWord(text, (v.every ?? v.unit)[0]);
@@ -1538,35 +1694,47 @@ function inspectSlot(slot, v, text, lookup) {
       }
     }
   } else if (slot === "untrainedValue") {
-    const items = itemsOf(["gp", "age"]);
+    const items = itemsOf(["gp", "age", "for"]);
     const got = {};
     (items ?? []).forEach((item, i) => {
       const gp = read(`entry ${i} gp`, item.gp, "figure", undefined, "items");
-      const age = read(`entry ${i} age`, item.age, "word", AGE_MARKERS, "items");
-      if (age === null) return;
-      if (got[age] !== undefined) fault(`entry ${i} values one age twice`);
-      if (gp !== null) got[age] = gp;
+      // A cell that prints no marker, or the wrong one, has the age stated beside the figure.
+      const stated = VALUE_AGES.find((age) => age === String(item.for)) ?? null;
+      const age = item.age === undefined ? stated : read(`entry ${i} age`, item.age, "word", AGE_MARKERS, "items");
+      if (age === null) fault(`entry ${i} is for no age`);
+      else if (got[age] !== undefined) fault(`entry ${i} values one age twice`);
+      if (gp !== null && age !== null) got[age] = gp;
     });
-    if (items && !problems.length) out = { secondary: { untrainedValue: Object.fromEntries(["adult", "juvenile", "baby"].filter((k) => got[k] !== undefined).map((k) => [k, got[k]])) } };
+    if (items && !problems.length) out = { secondary: { untrainedValue: Object.fromEntries(VALUE_AGES.filter((k) => got[k] !== undefined).map((k) => [k, got[k]])) } };
   } else if (slot === "trainedValue") {
     if (isRecord(v)) {
       only(["marker"]);
       if (v.marker === undefined) fault("is a marker or a list of entries");
       else marker(v.marker);
     } else {
-      const items = itemsOf(["gp", "role", "note"]);
+      const items = itemsOf(["gp", "role", "note", "more"]);
       const list = [];
       (items ?? []).forEach((item, i) => {
         const value = read(`entry ${i} gp`, item.gp, "figure", undefined, "items");
         if (item.role !== undefined && item.note !== undefined) fault(`entry ${i} states a role and a note`);
         const role = item.role === undefined ? null : read(`entry ${i} role`, item.role, "label", undefined, "items");
-        const note = item.note === undefined ? null : read(`entry ${i} note`, item.note, "label", undefined, "items");
+        if (item.note !== undefined && item.more !== undefined) fault(`entry ${i} states two notes`);
+        const [words, kind] = item.more === undefined ? [item.note, "label"] : [item.more, "words"];
+        const note = words === undefined ? null : read(`entry ${i} note`, words, kind, undefined, "items");
         const mapped = role === null ? null : (ROLE_WORDS.get(printKey(role)) ?? null);
         if (role !== null && mapped === null) fault(`entry ${i} role is no word of its table`);
         if (value !== null) list.push({ role: mapped ?? "other", value, ...(note !== null ? { note } : {}) });
       });
       if (items && !problems.length) out = { secondary: { trainedValue: list } };
     }
+  } else if (slot === "alignment") {
+    only(["word"]);
+    const alignment = read("word", v.word, "word", ALIGNMENT_WORDS);
+    if (!problems.length) out = { system: { details: { alignment } } };
+  } else if (slot === "hitPoints") {
+    only(["count"]);
+    const formula = read("count", v.count, "reproduction");
+    if (!problems.length) out = { system: { hp: hitPointsOf(String(formula)) } };
   } else if (slot === "spellcasting") {
     only(["class", "level"]);
     const name = read("class", v.class, "letters");
@@ -1584,10 +1752,23 @@ function inspectSlot(slot, v, text, lookup) {
   return { problems: [...new Set(problems)], out: problems.length ? null : (out ?? {}) };
 }
 
+/** The hit points a dice expression or whole figure gives: its formula and its average, at least one. */
+function hitPointsOf(/** @type {string} */ formula) {
+  /** @type {number[]} */
+  const [count = 0, die = 0] = formula.split("d").map(Number);
+  const value = Math.max(1, die ? Math.floor((count * (die + 1)) / 2) : count);
+  return { hd: formula, value, max: value };
+}
+
 const capitalizeWord = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 /** The text a slot's spans point into: the description for spellcasting, the staged cell otherwise, null where there is no cell. */
-const cellOf = (slot, stats, text) => (slot === "spellcasting" ? String(text ?? "") : typeof stats?.[STAT_CELLS[slot]] === "string" ? stats[STAT_CELLS[slot]] : null);
+const cellOf = (slot, stats, text) => {
+  if (slot === "spellcasting") return String(text ?? "");
+  // A cell looked up in a table is staged as a record, its words as `text`.
+  const cell = stats?.[STAT_CELLS[slot]]?.text ?? stats?.[STAT_CELLS[slot]];
+  return typeof cell === "string" ? cell : null;
+};
 
 /**
  * The text a creature's description gives its `spellcasting` spans: the
@@ -1629,22 +1810,24 @@ export function statCellProblems(statCells, stats, text) {
 /**
  * What a creature's `statCells` read: the treasure type, vision with its
  * lightless range, the supply cost, training months and modifier, battle rating,
- * reproduction, untrained and trained values and the class a creature casts as.
+ * reproduction, untrained and trained values, the alignment of a cell that names
+ * several, the hit points printed beside the Hit Dice and the class a creature casts as.
  * A slot that does not prove (`statCellProblems`) reads blank and is named in
  * `blank`; a cell the row does not state is not read, except the treasure type,
- * which is copied as printed where the row states no marker for it (a type is a
- * code, never a word). No slot writes a word into a figure's place, and a
+ * which is copied where the row states nothing for it, a lone letter in capitals
+ * (a type is a code, never a word). No slot writes a word into a figure's place, and a
  * reproduction that reads nothing writes no record.
  * @param {object|undefined} statCells the entry's `statCells`
- * @param {object} stats the executed `fields.stats`
+ * @param {object|undefined} stats the executed `fields.stats`
  * @param {string} text `descriptionText` of the executed `fields.description`
  * @param {{classNamed?: (name: string) => ({name: string}|null|undefined)}} [lookup] the world's class that a printed word names
- * @returns {{system: object, extras: object, blank: string[]}} `system` is the treasure's part of the actor, `extras` the monster extras
+ * @returns {{system: object, extras: object, blank: string[]}} `system` is the part of the actor they fill, `extras` the monster extras
  */
 export function readStatCells(statCells, stats, text, lookup = {}) {
   const cells = isRecord(statCells) ? statCells : {};
   const extras = {};
   const secondary = {};
+  const system = { details: {} };
   const blank = [];
   let treasure;
   for (const slot of STAT_SLOTS) {
@@ -1657,11 +1840,18 @@ export function readStatCells(statCells, stats, text, lookup = {}) {
     }
     if (out.treasure) treasure = out.treasure;
     Object.assign(secondary, out.secondary);
-    for (const [k, value] of Object.entries(out)) if (k !== "treasure" && k !== "secondary") extras[k] = value;
+    Object.assign(system.details, out.system?.details);
+    if (out.system?.hp) system.hp = out.system.hp;
+    const { treasure: _type, secondary: _second, system: _system, treasureHoards, ...rest } = out;
+    Object.assign(extras, rest, treasureHoards ? { treasure: treasureHoards } : {});
   }
-  if (treasure === undefined && !blank.includes("treasureType") && stats?.treasureType) treasure = stats.treasureType;
+  /** @type {string|undefined} */
+  const printed = stats?.treasureType;
+  if (treasure === undefined && printed && !blank.includes("treasureType")) treasure = treasureLetter(printed, [0, printed.length]) ?? printed;
   if (Object.keys(secondary).length) extras.secondary = secondary;
-  return { system: treasure === undefined ? {} : { details: { treasure: { type: treasure } } }, extras, blank };
+  if (treasure !== undefined) system.details.treasure = { type: treasure };
+  if (!Object.keys(system.details).length) delete system.details;
+  return { system, extras, blank };
 }
 
 /** The silver coins to one gold, the ratio a price stated in silver is read into gold by. */
@@ -1675,7 +1865,7 @@ const SP_PER_GP = 10;
 export const SIXTHS_PER_STONE = 6;
 
 /** The weight a unit word names, in sixths of a stone, by `printKey`: the forms an equipment entry prints. */
-export const WEIGHT_UNITS = byPrintKey({ stone: SIXTHS_PER_STONE });
+export const WEIGHT_UNITS = byPrintKey({ stone: SIXTHS_PER_STONE, st: SIXTHS_PER_STONE });
 
 /** The unit of liquid measure a vessel's unit word names, by `printKey`, to the one spelling the vessel's stamp carries. */
 export const LIQUID_UNITS = byPrintKey({ ounces: "ounce" });
@@ -1695,10 +1885,20 @@ function priceOfRecord(text, record) {
   return n === null ? null : units[0] === "sp" ? n / SP_PER_GP : n;
 }
 
-/** The share a slice states as a fraction (digits, a slash, digits), else null. */
+/**
+ * The share a slice states as a fraction (digits, a slash, digits, or the one-half sign), a whole figure and a space before it or not, else null.
+ * @type {(text: string, from: number, to: number) => number|null}
+ */
 function ratioFigure(text, from, to) {
-  const part = sliceOf(text, from, to);
+  const part = /** @type {string|null} */ (sliceOf(text, from, to));
   if (part === null) return null;
+  if (part === "½") return 1 / 2;
+  const gap = part.indexOf(" ");
+  if (gap > 0) {
+    const whole = wholeCount(part, 0, gap);
+    const share = ratioFigure(part, gap + 1, part.length);
+    return whole === null || share === null || share >= 1 ? null : whole + share;
+  }
   const slash = part.indexOf("/");
   if (slash <= 0 || slash === part.length - 1) return null;
   const top = wholeCount(part, 0, slash);
@@ -1706,30 +1906,64 @@ function ratioFigure(text, from, to) {
   return top === null || !bottom ? null : top / bottom;
 }
 
-/** The amount an amount span holds: a figure, a fraction, or a count word; null where it holds none or holds nothing above nought. */
-function amountOf(text, span) {
+/**
+ * The amount an amount span holds: a figure, a fraction, or a count word; null where it holds none or holds nothing above nought.
+ * @type {(text: string, span: number[]|undefined) => number|null}
+ */
+export function amountOf(text, span) {
   if (!Array.isArray(span) || span.length !== 2) return null;
   const [from, to] = span;
-  const n = decimalFigure(text, from, to) ?? ratioFigure(text, from, to) ?? readStatSpan(text, span, "word", COUNT_WORDS);
+  const n = decimalFigure(text, from, to) ?? ratioFigure(text, from, to) ?? readStatSpan(text, span, "word", COUNT_WORDS) ?? readStatSpan(text, span, "word", SET_WORDS);
   return n > 0 ? n : null;
 }
 
-/** An `{at, unit}` record read through `table`: the amount and the unit's value, else null; the unit stands after the amount. */
-function unitAmount(text, record, table) {
+/** An `{at, unit}` record read through `table`: the amount and the unit's value, else null; the unit stands after the amount, straight after it or not. */
+export function unitAmount(text, record, table) {
   if (!isRecord(record)) return null;
   const n = amountOf(text, record.at);
-  const unit = readStatSpan(text, record.unit, "word", table);
-  return n === null || unit === null || !(record.unit[0] >= record.at[1]) ? null : { n, unit };
+  if (n === null || !Array.isArray(record.unit)) return null;
+  const end = record.at[1];
+  const unit = readStatSpan(text.slice(end), record.unit.map((/** @type {number} */ at) => at - end), "word", table);
+  return unit === null || !(record.unit[0] >= end) ? null : { n, unit };
 }
 
 /** A vessel's three figures as `readStatedFigures` states them, null where its spans do not all prove (`perDay` is the one a row may leave out). */
 function vesselOf(text, stated) {
   const holds = unitAmount(text, stated.holds, LIQUID_UNITS);
   const daily = unitAmount(text, stated.daily, LIQUID_UNITS);
-  if (holds === null || daily === null || holds.unit !== daily.unit) return null;
+  if (!holds || !daily) return null;
+  if (holds.unit !== daily.unit) return null;
   if (stated.perDay === undefined) return { holds: { amount: holds.n, unit: holds.unit }, daily: daily.n };
   const perDay = Array.isArray(stated.perDay) ? wholeCount(text, stated.perDay[0], stated.perDay[1]) : null;
   return perDay > 0 ? { holds: { amount: holds.n, unit: holds.unit }, daily: daily.n, perDay } : null;
+}
+
+/**
+ * The texts an equipment entry's figures are read over: the price is the cell of the book's own grid where the entry
+ * points at one (`priceCell`), else the description.
+ * @param {unknown} fields the executed entry's fields
+ * @returns {[string, string]} the description and the price
+ */
+export function figureTexts(fields) {
+  const { description, priceCell } = /** @type {Record<string, {text?: string}[]|undefined>} */ (fields ?? {});
+  const text = descriptionText(description ?? []);
+  return [text, priceCell === undefined ? text : descriptionText(priceCell)];
+}
+
+/** The fields of an equipment entry `figureTexts` reads. */
+export const FIGURE_FIELDS = ["description", "priceCell"];
+
+/**
+ * A cookbook of one entry holding only the instructions of the fields named.
+ * @param {string} id
+ * @param {unknown} entry the cookbook entry or register row
+ * @param {unknown} fields its compiled instructions
+ * @param {string[]} keys
+ */
+export function probeOf(id, entry, fields, keys) {
+  const { kind, name, pages } = /** @type {Record<string, unknown>} */ (entry);
+  const held = Object.entries(/** @type {Record<string, unknown>} */ (fields)).filter(([key]) => keys.includes(key));
+  return { schema: "acks-cookbook/2", entries: { [id]: { kind, name, pages, fields: Object.fromEntries(held) } } };
 }
 
 /**
@@ -1742,12 +1976,13 @@ function vesselOf(text, stated) {
  * Empty for a sound record.
  * @param {object} stated the entry's `statedFigures`
  * @param {string} text `descriptionText` of the executed description
+ * @param {string} [price] the text the cost is stated over, where it is another (`figureTexts`)
  * @returns {string[]}
  */
-export function statedFiguresProblems(stated, text) {
+export function statedFiguresProblems(stated, text, price = text) {
   if (!isRecord(stated) || !Object.keys(stated).length) return ["statedFigures states no figure"];
   const out = [];
-  if (stated.cost !== undefined && priceOfRecord(text, stated.cost) === null) out.push("cost holds no figure straight before its coin");
+  if (stated.cost !== undefined && priceOfRecord(price, stated.cost) === null) out.push("cost holds no figure straight before its coin");
   if (stated.weight !== undefined && unitAmount(text, stated.weight, WEIGHT_UNITS) === null) out.push("weight holds no amount before its unit word");
   if (stated.damage !== undefined && !(Array.isArray(stated.damage) && diceExpression(text, stated.damage[0], stated.damage[1]) !== null)) out.push("damage holds no dice expression");
   if (stated.holds !== undefined || stated.daily !== undefined || stated.perDay !== undefined) {
@@ -1765,12 +2000,13 @@ export function statedFiguresProblems(stated, text) {
  * the text does not state.
  * @param {object|undefined} stated the entry's `statedFigures`
  * @param {string} text `descriptionText` of the executed description
+ * @param {string} [price] the text the cost is stated over, where it is another (`figureTexts`)
  * @returns {{cost?: number, weight6?: number, damage?: string, vessel?: object}}
  */
-export function readStatedFigures(stated, text) {
+export function readStatedFigures(stated, text, price = text) {
   const out = {};
   if (!isRecord(stated)) return out;
-  const cost = stated.cost === undefined ? null : priceOfRecord(text, stated.cost);
+  const cost = stated.cost === undefined ? null : priceOfRecord(price, stated.cost);
   if (cost !== null) out.cost = cost;
   const weight = stated.weight === undefined ? null : unitAmount(text, stated.weight, WEIGHT_UNITS);
   if (weight !== null) out.weight6 = weight.n * weight.unit;

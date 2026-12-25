@@ -8,13 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { writeOnChange } from "../scripts/lib/press-safe-change.mjs";
-
-let passed = 0;
-const check = async (name, fn) => {
-  await fn();
-  passed += 1;
-  console.log(`  ok ${name}`);
-};
+import { passed, testAsync as check } from "./suite.mjs";
 
 /** An EventTarget standing in for a DOM node, matched by a fixed answer to `closest`. */
 class Node extends EventTarget {

@@ -13,6 +13,7 @@
  * owner's to write.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { noticeCard } from "../lib/roll-card.mjs";
 import { getDoc, hasDoc } from "../lib/tables.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { classesSets } from "./rules.mjs";
@@ -22,6 +23,7 @@ import { payIntoVault } from "../location/vault-sweep.mjs";
 import { EXPERIENCE_DOC } from "./xp-bonus.mjs";
 import { uncappedXp } from "./levelup.mjs";
 import { LEGACY_KIND, legacyTotals, settleEstate, startingXp, xpForGp } from "./legacy-logic.mjs";
+import { FLAG_FALLEN_XP, fallenLine, fallenXp } from "../lib/fallen-xp.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -38,14 +40,14 @@ export const FLAG_LEGACY_PLAYER = "legacyPlayer";
 export const FLAG_WILL = "will";
 
 /**
- * The imported percentages, each null until read from a book. Reads the
+ * The imported percentages and the reserve's wait in hours, each null until read from a book. Reads the
  * experience document, which is in hand inside the presses below and the Legacy
  * window (the `experience` set); the public export answers once that set has loaded.
  */
 export function legacyRates() {
   const t = hasDoc(EXPERIENCE_DOC) ? getDoc(EXPERIENCE_DOC)?.tables ?? {} : {};
-  const pct = (v) => (Number.isFinite(v) ? v : null);
-  return { reserve: pct(t.reserveRate), funeral: pct(t.funeralRate), bankFee: pct(t.bankFee) };
+  const pct = (/** @type {unknown} */ v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  return { reserve: pct(t.reserveRate), funeral: pct(t.funeralRate), bankFee: pct(t.bankFee), waitHours: pct(t.reserveWait) };
 }
 
 /**
@@ -64,7 +66,10 @@ export function playerOf(actor) {
  */
 const canLedger = (actor, user) => Boolean(user) && Boolean(actor?.isOwner) && user.canUserModify(game.user, "update");
 
-/** A user's ledger, never null. */
+/**
+ * A user's ledger, never null.
+ * @returns {{entries?: {id: string, kind: string, xp: number, claimedBy?: object}[], starts?: object[]}}
+ */
 export const ledgerOf = (user) => foundry.utils.deepClone(user?.getFlag(MODULE_ID, FLAG_LEGACY) ?? { entries: [], starts: [] });
 
 /**
@@ -73,7 +78,7 @@ export const ledgerOf = (user) => foundry.utils.deepClone(user?.getFlag(MODULE_I
  * chip shows the fund the write left. The write lands on the User after the
  * coin that paid for it has already re-rendered the sheet, so the sheet reads
  * the new ledger only through this.
- * @param {User} user the updated user
+ * @param {{id: string|null}} user the updated user
  * @param {object} changes the update's diff
  */
 export function rerenderLegacySheets(user, changes) {
@@ -110,10 +115,25 @@ function refuse(key, data) {
 /** Whisper a line to the Judges and the player it concerns. */
 function announce(user, content, actor = null) {
   void ChatMessage.create({
-    content,
+    content: noticeCard("legacy", `<p>${content}</p>`),
     speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined,
     whisper: [...new Set([...gmIds(), user?.id].filter(Boolean))],
   });
+}
+
+/**
+ * Write one entry into a player's ledger, inside that ledger's queue.
+ * @param {{setFlag: (scope: string, key: string, value: unknown) => Promise<unknown>}} user
+ * @param {{uuid: string, name: string}} actor
+ * @param {{kind: string, gp: number, xp: number, note?: string | null}} what
+ * @returns {Promise<object>} the entry
+ */
+async function addEntry(user, actor, { kind, gp, xp, note }) {
+  const entry = { id: foundry.utils.randomID(), kind, gp, xp, actorUuid: actor.uuid, actorName: actor.name, note: (note ?? "").trim(), at: now() };
+  const ledger = ledgerOf(user);
+  ledger.entries = [...(ledger.entries ?? []), entry];
+  await user.setFlag(MODULE_ID, FLAG_LEGACY, ledger);
+  return entry;
 }
 
 /**
@@ -121,12 +141,12 @@ function announce(user, content, actor = null) {
  * funeral (`kind` funeral) against a character's player. With `pay`, the coin
  * leaves the character's purse first and nothing is recorded if it cannot.
  * An entry of the `experience` set: where the rates did not load it says one
- * line and records nothing.
+ * line and records nothing. `rate` is a share the Judge stated in place of the imported one.
  * @returns {Promise<object|null|undefined>} the entry, null when refused, undefined where the set did not load
  */
-export const recordLegacy = classesSets.experience.command(async (actor, { kind, gp, note = "", pay = false } = {}) => {
+export const recordLegacy = classesSets.experience.command(async (actor, { kind, gp, note = "", pay = false, rate: stated = null } = {}) => {
   const user = playerOf(actor);
-  const rate = kind === LEGACY_KIND.funeral ? legacyRates().funeral : legacyRates().reserve;
+  const rate = stated ?? (kind === LEGACY_KIND.funeral ? legacyRates().funeral : legacyRates().reserve);
   const amount = Math.max(0, Math.floor(Number(gp) || 0));
   if (!user) return refuse("noPlayer", { name: actor.name });
   // Refused before any coin leaves the purse.
@@ -136,23 +156,35 @@ export const recordLegacy = classesSets.experience.command(async (actor, { kind,
   if (rate == null || !amount) return null;
   return serial(user.id, async () => {
     if (pay && !(await spendGold(actor, amount, loc(kind === LEGACY_KIND.funeral ? "kind.funeral" : "kind.reserve"), { chat: false, gate: false }))) return null;
-    const entry = {
-      id: foundry.utils.randomID(),
-      kind,
-      gp: amount,
-      xp: xpForGp(amount, rate),
-      actorUuid: actor.uuid,
-      actorName: actor.name,
-      note: String(note ?? "").trim(),
-      at: now(),
-    };
-    const ledger = ledgerOf(user);
-    ledger.entries = [...(ledger.entries ?? []), entry];
-    await user.setFlag(MODULE_ID, FLAG_LEGACY, ledger);
+    const entry = await addEntry(user, actor, { kind, gp: amount, xp: xpForGp(amount, rate), note });
     announce(user, loc(kind === LEGACY_KIND.funeral ? "card.funeral" : "card.reserve", { name: actor.name, gp: amount, xp: entry.xp, player: user.name }), actor);
     return entry;
   });
 });
+
+/**
+ * Move experience a character was dealt after its death into its player's
+ * reserve, point for point (RR ch. 6, Allocating XP): it leaves the character,
+ * whose own total is the ceiling on the next one's start.
+ * @param {{uuid: string, name: string, isOwner: boolean, system: {details: {xp: {value: number}}}, update: (changes: object) => Promise<unknown>, unsetFlag: (scope: string, key: string) => Promise<unknown>}} actor
+ * @param {{xp: string | number | null}} what
+ * @returns {Promise<object|null>} the entry, or null when refused
+ */
+export async function recordFallen(actor, { xp }) {
+  const user = playerOf(actor);
+  if (!user) return refuse("noPlayer", { name: actor.name });
+  if (!canLedger(actor, user)) return null;
+  return serial(user.id, async () => {
+    const held = actor.system.details.xp.value;
+    const amount = Math.min(held, Math.max(0, Math.floor(Number(xp)) || 0));
+    if (!amount) return refuse("noFallenXp", { name: actor.name, xp: held });
+    const entry = await addEntry(user, actor, { kind: LEGACY_KIND.reserve, gp: 0, xp: amount, note: loc("fallenLegend") });
+    await actor.update({ "system.details.xp.value": held - amount });
+    await actor.unsetFlag(MODULE_ID, FLAG_FALLEN_XP);
+    announce(user, loc("card.fallen", { name: actor.name, xp: amount, player: user.name }), actor);
+    return entry;
+  });
+}
 
 /**
  * Strike one entry from a player's ledger. The strike writes only the User, so
@@ -254,10 +286,16 @@ export function openLegacy(actor) {
   return new LegacyApp({ actor, id }).render({ force: true });
 }
 
+/** The parts a player's ledger is drawn in. */
+const LEDGER_PARTS = ["fund", "start"];
+/** The parts a will is drawn in. */
+const WILL_PARTS = ["will", "estate"];
+
 /**
  * The Legacy window: the player's reserve fund and funerals, starting a
  * character from them, and the character's will. Buttons act; the inputs are
- * read at the moment a button is pressed.
+ * read at the moment a button is pressed, and each button draws again only the
+ * parts its write changed, so what is typed in another stands.
  */
 export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   /** @param {{actor: Actor}} options */
@@ -267,12 +305,13 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-legacy"],
-    position: { width: 620, height: "auto" },
+    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-legacy", "acks-extras-win--form"],
+    position: { height: "auto" },
     window: { icon: "fa-solid fa-landmark", contentClasses: ["standard-form"], resizable: true },
     actions: {
       ...classesSets.experience.actions({ record: LegacyApp.#onRecord, settleWill: LegacyApp.#onSettleWill }),
       deleteEntry: LegacyApp.#onDeleteEntry,
+      recordFallen: LegacyApp.#onRecord,
       start: LegacyApp.#onStart,
       saveWill: LegacyApp.#onSaveWill,
       setPlayer: LegacyApp.#onSetPlayer,
@@ -280,7 +319,10 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
   };
 
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/classes/legacy.hbs` },
+    player: { template: `modules/${MODULE_ID}/templates/classes/legacy-player.hbs` },
+    fund: { template: `modules/${MODULE_ID}/templates/classes/legacy-fund.hbs` },
+    record: { template: `modules/${MODULE_ID}/templates/classes/legacy-record.hbs` },
+    start: { template: `modules/${MODULE_ID}/templates/classes/legacy-start.hbs` },
     will: { template: `modules/${MODULE_ID}/templates/classes/legacy-will.hbs` },
     estate: { template: `modules/${MODULE_ID}/templates/classes/legacy-estate.hbs` },
   };
@@ -302,6 +344,8 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
       ? game.actors.filter((a) => a.type === "character" && a.id !== actor.id && a.testUserPermission(user, "OWNER"))
       : [];
     const will = actor.getFlag(MODULE_ID, FLAG_WILL) ?? {};
+    const fallen = fallenXp(actor, now(), legacyRates().waitHours);
+    const line = fallenLine(fallen);
     // A GM names any non-GM user; an owner names one of the character's own owners.
     const namable = game.users.filter((u) => !u.isGM && (isGM || actor.testUserPermission(u, "OWNER")));
     return {
@@ -315,6 +359,8 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
       players: namable.map((u) => ({ id: u.id, name: u.name, selected: u.id === user?.id })),
       fund: totals.fund,
       funerals: totals.funerals,
+      fallen,
+      fallenLine: line ? loc(...line) : "",
       entries: [...(ledger.entries ?? [])].reverse().map((e) => ({
         ...e,
         kindLabel: loc(`kind.${e.kind}`),
@@ -357,23 +403,25 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
   }
 
   static async #onRecord(_event, target) {
-    const kind = target.dataset.kind;
-    const entry = await recordLegacy(this.actor, {
+    const { kind, action } = target.dataset;
+    // What a dead character holds moves point for point, so it needs no imported rate.
+    const entry = await (action === "recordFallen" ? recordFallen : recordLegacy)(this.actor, {
       kind,
+      xp: this.#read(target, "fallenXp"),
       gp: this.#read(target, "gp"),
       note: this.#read(target, "note"),
       pay: this.#read(target, "pay"),
     });
-    if (entry) this.render();
+    if (entry) this.render({ parts: [...LEDGER_PARTS, "record"] });
   }
 
   static async #onDeleteEntry(_event, target) {
-    if (await deleteLegacyEntry(playerOf(this.actor), target.dataset.entryId)) this.render();
+    if (await deleteLegacyEntry(playerOf(this.actor), target.dataset.entryId)) this.render({ parts: LEDGER_PARTS });
   }
 
   static async #onStart(_event, target) {
     const prior = await fromUuid(this.#read(target, "prior") ?? "");
-    if (await startFromLegacy(this.actor, prior)) this.render();
+    if (await startFromLegacy(this.actor, prior)) this.render({ parts: LEDGER_PARTS });
   }
 
   static async #onSaveWill(_event, target) {
@@ -382,17 +430,21 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
       estateGp: this.#read(target, "estate"),
       note: this.#read(target, "willNote"),
     });
-    if (ok) this.render();
+    if (ok) this.render({ parts: WILL_PARTS });
   }
 
   static async #onSettleWill() {
-    if (await settleWill(this.actor)) this.render();
+    if (await settleWill(this.actor)) this.render({ parts: WILL_PARTS });
   }
 
   static async #onSetPlayer(_event, target) {
-    const id = this.#read(target, "player");
+    const id = /** @type {string | null} */ (this.#read(target, "player"));
     if (!this.actor.isOwner || !id) return;
+    const records = () => Boolean(canLedger(this.actor, playerOf(this.actor)));
+    const recorded = records();
     await this.actor.setFlag(MODULE_ID, FLAG_LEGACY_PLAYER, id);
-    this.render();
+    const parts = ["player", ...LEDGER_PARTS];
+    if (records() !== recorded) parts.push("record");
+    this.render({ parts });
   }
 }

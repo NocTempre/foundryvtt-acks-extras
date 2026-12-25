@@ -1,0 +1,2 @@
+- **Typing what the target is ticks the powers that answer to it**: on the Influence page (character sheet → **Influence**), a power that counts only against some kinds of creature stayed unticked after the kind was typed.
+- **Plus signs that drew as an empty box** now show, in the Influence page's Will and Morale rows and on a faction's **+ Officer** button (Actors sidebar tab → a faction → **Org chart** tab → a card's pen).

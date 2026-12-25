@@ -2,6 +2,59 @@
       vassals kept as summary rows — a row the seat can make a domain of its
       own, where it may create actors — and the favors and duties. --}}
 <div class="tab acks-extras-domain-sheet__panel{{#if tabs.realm.active}} active{{/if}}" data-group="primary" data-tab="realm">
+  {{#if isGM}}
+  <div class="acks-extras-domain-sheet__block">
+    <h3 class="acks-extras-domain-sheet__block-title">{{localize "ACKS-DOMAINS.realmMonth.title"}}</h3>
+    <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.realmMonth.hint"}}</p>
+    <table class="acks-table acks-extras-domain-table">
+      <thead>
+        <tr>
+          <th scope="col">{{localize "ACKS-DOMAINS.realmMonth.domain"}}</th>
+          <th scope="col" data-tooltip="ACKS-DOMAINS.favor.tip.roll">1. {{localize "ACKS-DOMAINS.realmMonth.favors"}}</th>
+          <th scope="col" data-tooltip="ACKS-DOMAINS.realmMonth.tip.vagaries">2. {{localize "ACKS-DOMAINS.realmMonth.vagaries"}}</th>
+          <th scope="col" data-tooltip="ACKS-DOMAINS.realmMonth.tip.encounters">3. {{localize "ACKS-DOMAINS.realmMonth.encounters"}}</th>
+          <th scope="col" data-tooltip="ACKS-DOMAINS.realmMonth.tip.months">4. {{localize "ACKS-DOMAINS.realmMonth.months"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each realmMonth}}
+        <tr data-uuid="{{uuid}}">
+          <td><button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{name}}</button>
+            <div class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.realmMonth.morale"}} {{morale}}</div></td>
+          <td>{{#if lord}}
+            <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="realmFavors" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-DOMAINS.realmMonth.roll'}}: {{localize 'ACKS-DOMAINS.realmMonth.favors'}}, {{name}}"><i class="fa-solid fa-dice-d20" inert></i> {{localize "ACKS-DOMAINS.realmMonth.roll"}}</button>
+            <div class="acks-extras-domain-hint">{{favor}}</div>{{else}}<span class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.realmMonth.noLord"}}</span>{{/if}}
+          </td>
+          <td>
+            <span class="acks-extras-ctls">
+              <button type="button" class="acks-extras-ctl" data-action="realmRecruiting" data-uuid="{{uuid}}" aria-pressed="{{#if recruiting}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-DOMAINS.month.field.recruiting'}}: {{name}}" data-tooltip="ACKS-DOMAINS.month.tip.recruiting"><i class="fa-solid fa-flag" inert></i></button>
+              <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="realmVagaries" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-DOMAINS.realmMonth.roll'}}: {{localize 'ACKS-DOMAINS.realmMonth.vagaries'}}, {{name}}"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.realmMonth.roll"}}</button>
+            </span>
+            <div class="acks-extras-domain-hint">{{vagary}}</div>
+          </td>
+          <td>
+            <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="realmEncounters" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-DOMAINS.realmMonth.throw'}}: {{localize 'ACKS-DOMAINS.realmMonth.encounters'}}, {{name}}"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.realmMonth.throw"}}</button>
+            <div class="acks-extras-domain-hint">{{owed}}</div>
+          </td>
+          <td>
+            <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="realmMonths" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-DOMAINS.realmMonth.run'}}: {{localize 'ACKS-DOMAINS.realmMonth.months'}}, {{name}}"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.realmMonth.run"}}</button>
+            <div class="acks-extras-domain-hint">{{month}}</div>
+          </td>
+        </tr>
+        {{/each}}
+        <tr>
+          <th scope="row">{{localize "ACKS-DOMAINS.realmMonth.all"}}</th>
+          <td><button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="realmFavors" aria-label="{{localize 'ACKS-DOMAINS.realmMonth.rollAll'}}: {{localize 'ACKS-DOMAINS.realmMonth.favors'}}" data-tooltip="ACKS-DOMAINS.realmMonth.tip.all"><i class="fa-solid fa-dice-d20" inert></i> {{localize "ACKS-DOMAINS.realmMonth.rollAll"}}</button></td>
+          <td><button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="realmVagaries" aria-label="{{localize 'ACKS-DOMAINS.realmMonth.rollAll'}}: {{localize 'ACKS-DOMAINS.realmMonth.vagaries'}}" data-tooltip="ACKS-DOMAINS.realmMonth.tip.all"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.realmMonth.rollAll"}}</button></td>
+          <td><button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="realmEncounters" aria-label="{{localize 'ACKS-DOMAINS.realmMonth.rollAll'}}: {{localize 'ACKS-DOMAINS.realmMonth.encounters'}}" data-tooltip="ACKS-DOMAINS.realmMonth.tip.all"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.realmMonth.rollAll"}}</button></td>
+          <td><button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="realmMonths" aria-label="{{localize 'ACKS-DOMAINS.realmMonth.rollAll'}}: {{localize 'ACKS-DOMAINS.realmMonth.months'}}" data-tooltip="ACKS-DOMAINS.realmMonth.tip.all"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.realmMonth.rollAll"}}</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  {{> "modules/acks-extras/templates/domains/domain-realm-plan.hbs"}}
+  {{/if}}
+
   <div class="acks-extras-domain-sheet__block">
     <h3 class="acks-extras-domain-sheet__block-title">{{localize "ACKS-DOMAINS.sheet.vassalDomains"}} ({{vassalDomains.length}})</h3>
     <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.hint.vassalDomains"}}</p>
@@ -21,10 +74,10 @@
         <tr data-uuid="{{uuid}}">
           <td><button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{name}}</button></td>
           <td>{{ruler}}</td>
-          <td>{{families}}</td>
-          <td>{{tributeShown}}</td>
+          <td data-tooltip="ACKS-DOMAINS.tip.vassalFamilies">{{families}}</td>
+          <td data-tooltip="ACKS-DOMAINS.tip.vassalTribute">{{tributeShown}}</td>
           <td class="row-actions">
-            {{#if canRelease}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="releaseVassal" data-tooltip="{{localize 'ACKS-DOMAINS.hint.releaseVassal'}}" aria-label="{{localize 'ACKS-DOMAINS.hint.releaseVassal'}}"><i class="fa-solid fa-link-slash" inert></i></button>{{/if}}
+            {{#if canRelease}}<button type="button" class="acks-extras-ctl" data-action="releaseVassal" data-tooltip="{{localize 'ACKS-DOMAINS.hint.releaseVassal'}}" aria-label="{{localize 'ACKS-DOMAINS.hint.releaseVassal'}}"><i class="fa-solid fa-link-slash" inert></i></button>{{/if}}
           </td>
         </tr>
         {{/each}}
@@ -93,13 +146,13 @@
       {{#if @root.canEdit}}
       <div class="acks-extras-domain-sheet__actions">
         {{#if @root.canCreate}}
-        <button type="button" class="acks-btn acks-btn--primary acks-btn--sm" data-action="promoteVassal"
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="promoteVassal"
                 data-tooltip="{{localize 'ACKS-DOMAINS.hint.promote'}}">
           <i class="fa-solid fa-chess-rook" inert></i> {{localize "ACKS-DOMAINS.frame.promote"}}
         </button>
         {{/if}}
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowDelete" data-array="vassalRows" data-index="{{index}}" data-id="{{id}}">
-          <i class="fa-solid fa-xmark" inert></i> {{localize "ACKS-DOMAINS.sheet.removeRowTitle"}}
+          <i class="fa-solid fa-trash" inert></i> {{localize "ACKS-DOMAINS.sheet.removeRowTitle"}}
         </button>
       </div>
       {{/if}}
@@ -116,6 +169,40 @@
     {{/if}}
   </div>
 
+  {{#if isGM}}
+  <div class="acks-extras-domain-sheet__actions">
+    <button type="button" class="acks-btn acks-btn--roll" data-action="rollFavor" data-tooltip="ACKS-DOMAINS.favor.tip.roll"><i class="fa-solid fa-dice-d20" inert></i> {{localize "ACKS-DOMAINS.favor.roll"}}</button>
+  </div>
+  {{/if}}
   {{> "modules/acks-extras/templates/domains/domain-bonds.hbs" array="favors" title="ACKS-DOMAINS.sheet.favors" rows=favors lock=lock canEdit=canEdit}}
   {{> "modules/acks-extras/templates/domains/domain-bonds.hbs" array="duties" title="ACKS-DOMAINS.sheet.duties" rows=duties lock=lock canEdit=canEdit}}
+
+  <div class="acks-extras-domain-sheet__block">
+    <h3 class="acks-extras-domain-sheet__block-title">{{localize "ACKS-DOMAINS.land.arrival.title"}} ({{land.arrivals.length}})</h3>
+    <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.land.arrival.hint"}}</p>
+    {{#if land.arrivals.length}}
+    <table class="acks-table acks-extras-domain-table">
+      <thead>
+        <tr><th>{{localize "ACKS-DOMAINS.land.arrival.from"}}</th><th>{{localize "ACKS-DOMAINS.field.label"}}</th><th>{{localize "ACKS-DOMAINS.land.arrival.what"}}</th><th>{{localize "ACKS-LIB.unit.gp"}}</th><th>{{localize "ACKS-DOMAINS.land.arrival.due"}}</th><th></th></tr>
+      </thead>
+      <tbody>
+        {{#each land.arrivals}}
+        <tr>
+          <td><input type="hidden" name="system.arrivals.{{index}}.id" value="{{id}}"><input type="text" name="system.arrivals.{{index}}.from" value="{{from}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.land.arrival.from'}}"></td>
+          <td><input type="text" name="system.arrivals.{{index}}.label" value="{{label}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.field.label'}}"></td>
+          <td><select name="system.arrivals.{{index}}.kind" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.land.arrival.what'}}">{{#each kindOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+          <td><input type="number" name="system.arrivals.{{index}}.gp" min="0" step="any" value="{{gp}}" {{@root.lock}} aria-label="{{localize 'ACKS-LIB.unit.gp'}}"></td>
+          <td>{{when}}</td>
+          <td class="row-actions">{{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="arrivals" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    {{#if canEdit}}
+    <div class="acks-extras-domain-sheet__actions">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowAdd" data-array="arrivals"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.sheet.addRow"}}</button>
+    </div>
+    {{/if}}
+  </div>
 </div>

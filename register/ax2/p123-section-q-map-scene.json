@@ -1,0 +1,47 @@
+[
+  {
+    "id": "ax2.sectionQMap",
+    "kind": "kind.scene",
+    "book": "ax2",
+    "name": "Section Q Map",
+    "pages": [123],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; corrections name doors the paper does not show and follow walls drawn dashed.",
+      "crop": { "x": 54, "y": 72, "w": 264.12, "h": 300.95 },
+      "place": "ax2.loc",
+      "part": 17,
+      "travel": "delve",
+      "places": [
+        { "id": "ax2.locQ1", "at": [194.3, 123.2] },
+        { "id": "ax2.locQ2", "at": [235.8, 191.9] },
+        { "id": "ax2.locQ3", "at": [191.8, 177.4] },
+        { "id": "ax2.locQ4", "at": [197.2, 248.3] },
+        { "id": "ax2.locQ5", "at": [94.5, 130.8] },
+        { "id": "ax2.locQ6", "at": [103.6, 207.9] }
+      ],
+      "grid": { "family": "square", "box": { "w": 19.7319, "h": 19.7656 }, "centre": [197.341, 221.952], "distance": 10, "units": "ft", "pixels": 140 },
+      "doors": [
+        { "type": "ax2.door1", "at": [210, 153] },
+        { "type": "ax2.door1", "at": [301, 132] },
+        { "type": "ax2.door1", "at": [184, 209] }
+      ],
+      "walls": {
+        "mode": "hatch",
+        "threshold": 110,
+        "paper": 248,
+        "ink": 110,
+        "built": "straight",
+        "floor": "places",
+        "corrections": [
+          { "line": [274, 114, 274, 131], "is": "door" },
+          { "at": [234, 153.9], "is": "door" },
+          { "line": [204.4, 200.1, 205.4, 189], "is": "door" },
+          { "line": [84, 178, 96.8, 178.6], "is": "secret" },
+          { "paint": [193, 170, 193, 198], "as": "floor", "wide": 1.05 },
+          { "paint": [104.6, 301, 110.5, 332.6], "as": "floor", "wide": 0.9 },
+          { "paint": [274, 122.7, 298.2, 122.7], "as": "floor", "wide": 1.05 }
+        ]
+      }
+    }
+  }
+]

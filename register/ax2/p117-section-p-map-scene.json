@@ -1,0 +1,63 @@
+[
+  {
+    "id": "ax2.sectionPMap",
+    "kind": "kind.scene",
+    "book": "ax2",
+    "name": "Section P Map",
+    "pages": [117],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; corrections name doors the paper does not show and follow walls drawn dashed.",
+      "crop": { "x": 43.2, "y": 72, "w": 186.33, "h": 699.13 },
+      "place": "ax2.loc",
+      "part": 16,
+      "travel": "delve",
+      "places": [
+        { "id": "ax2.locP1", "at": [171.1, 131.2] },
+        { "id": "ax2.locP2", "at": [206.6, 148.7] },
+        { "id": "ax2.locP3", "at": [142.7, 116.3] },
+        { "id": "ax2.locP4", "at": [72.5, 215.2] },
+        { "id": "ax2.locP5", "at": [57.1, 296.5] },
+        { "id": "ax2.locP6", "at": [95.6, 254] },
+        { "id": "ax2.locP7", "at": [79.4, 475.5] },
+        { "id": "ax2.locP8a", "at": [86.3, 565.1] },
+        { "id": "ax2.locP8b", "at": [62.8, 530.9] },
+        { "id": "ax2.locP9", "at": [77.1, 611.5] },
+        { "id": "ax2.locP10", "at": [70, 655.4] },
+        { "id": "ax2.locP11", "at": [91, 715.7] },
+        { "id": "ax2.locP12", "at": [124.5, 676.2] },
+        { "id": "ax2.locP13", "at": [122, 742.3] },
+        { "id": "ax2.locP14", "at": [161.9, 669.6] }
+      ],
+      "grid": { "family": "square", "box": { "w": 7.6908, "h": 7.6876 }, "centre": [141.593, 415.574], "distance": 10, "units": "ft", "pixels": 140 },
+      "doors": [
+        { "type": "ax2.door1", "at": [69.3, 303.9] },
+        { "type": "ax2.door1", "at": [158.0, 749.2] },
+        { "type": "ax2.door1", "at": [126.7, 112.7] }
+      ],
+      "walls": {
+        "mode": "hatch",
+        "threshold": 110,
+        "paper": 218,
+        "built": "straight",
+        "floor": "places",
+        "corrections": [
+          { "line": [148, 746, 147.2, 753.1], "is": "secret" },
+          { "at": [75, 712], "drop": "island" },
+          { "paint": [59, 530, 67, 531], "as": "floor", "wide": 0.7 },
+          { "line": [75.5, 291.5, 77.5, 300], "is": "secret" },
+          { "paint": [147, 674, 150, 692], "as": "floor", "wide": 0.8 },
+          { "at": [147, 700], "is": "dashes" },
+          { "at": [140, 715], "is": "dashes" },
+          { "paint": [133, 681, 127, 687, 128, 694, 134, 697], "as": "rock", "wide": 0.15 },
+          { "paint": [87.8, 434.8, 90.8, 446.3, 92.4, 461.7], "as": "floor", "wide": 1.9 },
+          { "paint": [149.3, 687.7, 150.1, 696.9, 144.7, 707.7], "as": "floor", "wide": 1 },
+          { "paint": [135.4, 721.5, 128.5, 735.4], "as": "floor", "wide": 0.9 },
+          { "paint": [76.6, 296, 85.6, 293.4], "as": "floor", "wide": 1.05 },
+          { "line": [132.7, 108.1, 132.7, 118.8], "is": "door" },
+          { "paint": [132.7, 113.5, 123.3, 113.5], "as": "floor", "wide": 1.05 },
+          { "paint": [147.6, 749.6, 155.6, 750.5], "as": "floor", "wide": 1.4 }
+        ]
+      }
+    }
+  }
+]

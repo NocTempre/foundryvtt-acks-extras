@@ -8,7 +8,7 @@
  * items only; a caller must not paste the items into a repo.
  */
 import { pageItems } from "../../scripts/importer/extract.mjs";
-import { locatePageNumber } from "../../scripts/importer/tables-binding.mjs";
+import { locatePageNumber } from "../../scripts/importer/table-press.mjs";
 
 /**
  * @param {object} pdf the opened book's document

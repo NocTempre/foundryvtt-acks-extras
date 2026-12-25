@@ -17,8 +17,9 @@ import { LANG } from "../constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { classifyWeapon, canOneHand, isTwoHandedOnly } from "../profiles.mjs";
 import { attackBonusOf, damageFormulaOf, damageShownOf } from "../properties.mjs";
-import { skipDialogFor } from "../../lib/roll-dialog.mjs";
-import { MANEUVERS, maneuverMods, overlayEnabled as maneuverOverlayEnabled, trickeryFor } from "../overlays/maneuvers.mjs";
+import { boardOptions } from "../../lib/attack-board.mjs";
+import { MANEUVERS, maneuverMods, overlayEnabled as maneuverOverlayEnabled } from "../overlays/maneuvers.mjs";
+import { rollManeuver, specialRows, withThrown } from "../special-rolls.mjs";
 import { RULEDATA_DOC } from "../overlays/scavenged.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { isSpellbook, spellbookSpells } from "../spellbook.mjs";
@@ -30,13 +31,18 @@ import { ATTACK_TYPE, DAMAGE_MODE, attackTypeOfRow, heldGrip } from "../attack-m
 import { damageGlyphOf, damageTypeLabel, damageTypeOf } from "../../lib/damage-type.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { signed, DASH } from "./format.mjs";
+import { heldRolls, useHeld } from "../held-state.mjs";
+import { treatiseLine, useTreatise } from "../treatise.mjs";
+import { herbText, isHealersTool, useHerb } from "../herbs.mjs";
+import { applyPoison, strikeUsed } from "../poison.mjs";
+import { poisonOf } from "./poison-fields.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
 /** Short mnemonics for the manoeuvres, for the pinned-roll cells. */
 const MANEUVER_MNEMONIC = Object.freeze({
-  disarm: "DIS", forceBack: "FRC", incapacitate: "INC", knockDown: "KNK", overrun: "OVR", sunder: "SND", wrestling: "WRS",
+  clamber: "CLB", disarm: "DIS", forceBack: "FRC", incapacitate: "INC", knockDown: "KNK", overrun: "OVR", sunder: "SND", wrestling: "WRS",
 });
 
 /**
@@ -149,7 +155,6 @@ export function rollGroups(item, actor = rollerFor(item), { maneuvers = true } =
     groups.push({ key: "attackModes", name: loc("itemSheet.rolls.group.attackModes"), note: typeLabel, src: null, rows });
 
     if (maneuvers && maneuverOverlayEnabled() && actor) {
-      const trickery = trickeryFor(actor);
       // The penalty the throw will carry: this actor's Combat Trickery and this
       // weapon's qualities included. One not imported has a blank figure; the
       // row still rolls, as the weapon die's does, without the penalty.
@@ -165,11 +170,12 @@ export function rollGroups(item, actor = rollerFor(item), { maneuvers = true } =
           label: m.label,
           line: [penalty == null ? "" : `${signed(penalty)} ${loc("itemSheet.rolls.throw")}`, saveLine].filter(Boolean).join(" · "),
           tip: maneuverTip(man),
-          mods: trickery.has(key.toLowerCase()) ? [loc("itemSheet.rolls.mod.trickery")] : [],
+          mods: man.trickery ? [loc("itemSheet.rolls.mod.trickery")] : [],
           rollable: true,
         };
       });
-      groups.push({ key: "maneuvers", name: loc("itemSheet.rolls.group.maneuvers"), note: loc("itemSheet.rolls.group.maneuversNote"), src: null, rows: manRows });
+      if (rows.some((row) => row.id === "atk:melee")) manRows.push(...specialRows());
+      groups.push({ key: "maneuvers", name: loc("itemSheet.rolls.group.maneuvers"), note: loc("itemSheet.rolls.group.maneuversNote"), src: null, rows: withThrown(manRows, profile, rows) });
     }
   }
 
@@ -199,6 +205,52 @@ export function rollGroups(item, actor = rollerFor(item), { maneuvers = true } =
         rows,
       });
     }
+  }
+
+  const poison = poisonOf(item);
+  if (poison) {
+    groups.push({
+      key: "poison",
+      name: loc("poison.title"),
+      note: "",
+      src: null,
+      rows: [{
+        id: "poison:apply", m: "PSN", glyph: "poison", v: poison.saveMod === null ? "" : signed(poison.saveMod),
+        label: loc("poison.apply"), line: loc("poison.applyLine"), tip: poison.cite || loc("poison.cite"), mods: [], rollable: true,
+      }],
+    });
+  }
+
+  const herb = herbText(item);
+  if (herb) {
+    groups.push({
+      key: "herb",
+      name: loc(isHealersTool(item) ? "herb.toolTitle" : "herb.title"),
+      note: "",
+      src: null,
+      rows: [{ id: "herb:use", m: loc(isHealersTool(item) ? "herb.toolShort" : "herb.short"), glyph: null, v: "", label: loc(isHealersTool(item) ? "herb.toolUse" : "herb.use"), line: herb, tip: loc(isHealersTool(item) ? "herb.toolCite" : "herb.cite"), mods: [], rollable: Boolean(actor) }],
+    });
+  }
+
+  groups.push(...heldRolls(item));
+
+  const treatise = treatiseLine(item);
+  if (treatise !== null) {
+    groups.push({
+      key: "treatise", name: loc("treatise.title"), note: "", src: null,
+      rows: [{ id: "treatise:use", m: loc("treatise.short"), glyph: null, v: "", label: loc("treatise.use"), line: treatise, tip: loc("treatise.cite"), mods: [], rollable: true }],
+    });
+  }
+
+  const strike = strikeUsed(item);
+  if (strike) {
+    groups.push({
+      key: "strike", name: loc("strike.title"), note: "", src: null,
+      rows: [{
+        id: "strike:apply", m: "SAV", glyph: "poison", v: strike.saveMod === null ? "" : signed(strike.saveMod),
+        label: loc("strike.apply"), line: loc("strike.applyLine"), tip: strike.cite || loc("strike.cite"), mods: [], rollable: true,
+      }],
+    });
   }
 
   const rec = containerOf(item);
@@ -246,43 +298,44 @@ export const rollIds = (groups) => groups.flatMap((g) => g.rows.map((r) => r.id)
  * the kind chosen: a hurled row is the system's "thrown" where the weapon
  * offers it, the melee row opens on the damage mode of the grip the weapon is
  * held in (`heldGrip`), and a
- * manoeuvre is a melee attack with the manoeuvre declared, which the
+ * manoeuvre is a melee attack, or a thrown one where its row ends `:thrown`,
+ * with the manoeuvre declared, which the
  * equipment contributor puts on the throw as its own row. The lock rows call
  * the lock actions. Returns false when the id names nothing rollable.
  */
-export async function rollById(item, id, { event } = {}) {
+export async function rollById(item, id, /** @type {{event?: Event|null}} */ { event = null } = {}) {
+  if (id === "poison:apply" || id === "strike:apply") return applyPoison(item, { event, strike: id === "strike:apply" });
+  if (id === "herb:use") return useHerb(item, { event });
+  if (id === "mirror:use" || id === "garlic:use") return useHeld(item, { event });
+  if (id === "treatise:use") return useTreatise(item, { event });
   const actor = rollerFor(item);
   if (!actor) {
     notifyGuidance("warn", loc("itemSheet.rolls.noRoller"));
     return false;
   }
   const [kind, key] = String(id).split(":", 2);
-  const skipDialog = skipDialogFor(event);
+  const { skipDialog, acksLib: board } = boardOptions(event);
   if (kind === "atk") {
     const attackType = attackTypeOfRow(item, key);
     // The melee row sends the mode its die was shown in.
     const acksLib = key === "melee" ? { damageMode: heldGrip(actor, item).mode } : {};
-    await actor.makeAttackThrow({ item, attackType, skipDialog, acksLib });
+    await actor.makeAttackThrow({ item, attackType, skipDialog, acksLib: { ...acksLib, ...board } });
     return true;
   }
   if (kind === "man") {
-    if (!MANEUVERS[key]) return false;
-    // A penalty not imported is no penalty to invent: the throw goes out
-    // without the row.
-    await actor.makeAttackThrow({ item, attackType: "melee", skipDialog, acksLib: { maneuver: key } });
-    return true;
+    return rollManeuver(id, actor, item, event);
   }
   if (kind === "lock") {
     if (key === "pick") return (await pickLock(actor, item)).ok;
     if (key === "bash") {
       const fragile = Boolean(containerOf(item)?.fragile);
-      const ok = await foundry.applications.api.DialogV2.confirm({
+      /** @type {() => Promise<unknown>} */
+      const confirm = () => foundry.applications.api.DialogV2.confirm({
         classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
         window: { title: item.name },
         content: `<p>${game.i18n.localize(fragile ? "ACKS-EQUIPMENT.container.bashConfirmFragile" : "ACKS-EQUIPMENT.container.bashConfirm")}</p>`,
       });
-      if (!ok) return false;
-      return (await bashOpen(actor, item)).ok;
+      return (await bashOpen(actor, item, { ask: true, event, confirm })).ok;
     }
   }
   return false;

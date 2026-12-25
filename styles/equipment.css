@@ -35,7 +35,7 @@
 .acks-equipment-container {
   border: var(--acks-border-soft);
   border-radius: var(--acks-radius);
-  padding: 0.35rem 0.5rem;
+  padding: var(--acks-sp-3) var(--acks-sp-4);
 }
 
 /* Drop affordance. A drag target is otherwise invisible, so it draws a struck
@@ -56,12 +56,12 @@
 .acks-equipment-container__header {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-equipment-container__controls {
   display: flex;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
 }
 
 
@@ -70,23 +70,23 @@
 /* Training row — lib's build strip (.acks-lib-build, lib-follower-card.css)
    framed as an inventory section above Worn & Wielded. */
 .acks-equipment-training {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--acks-sp-4);
 }
 
 .acks-equipment-training .acks-lib-build {
-  padding: 0.25rem;
+  padding: var(--acks-sp-2);
 }
 
 .acks-equipment-wear {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--acks-sp-4);
 }
 
 .acks-equipment-wear__title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.15rem 0.25rem;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-1) var(--acks-sp-2);
   border-bottom: var(--acks-border-soft);
   font-weight: bold;
 }
@@ -97,7 +97,7 @@
 
 .acks-equipment-wear__status {
   font-weight: normal;
-  opacity: 0.8;
+  color: var(--acks-ink-soft);
 }
 
 .acks-equipment-wear__status.advisory {
@@ -106,18 +106,18 @@
 }
 
 .acks-equipment-wear__bucket {
-  margin: 0.15rem 0 0.25rem;
+  margin: var(--acks-sp-1) 0 var(--acks-sp-2);
 }
 
 .acks-equipment-wear__bucket-header {
   display: flex;
   align-items: baseline;
-  gap: 0.4rem;
-  padding: 0.1rem 0.25rem;
+  gap: var(--acks-sp-3);
+  padding: var(--acks-sp-1) var(--acks-sp-2);
   font-size: var(--acks-fs-label);
   text-transform: var(--acks-caps);
   letter-spacing: var(--acks-tracking-caps);
-  opacity: 0.7;
+  color: var(--acks-ink-soft);
 }
 
 .acks-equipment-wear__bucket-label {
@@ -142,7 +142,7 @@
    docs/lib/DECISIONS.md, "Secondary and muted state reads in ink, never
    opacity". */
 .acks-equipment-wear__hint {
-  margin: 0.25rem;
+  margin: var(--acks-sp-2);
   color: var(--acks-ink-soft);
   font-size: var(--acks-fs-label);
 }
@@ -171,21 +171,21 @@
    -------------------------------------------------------------------------- */
 
 .acks-equipment-container__header {
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
   align-items: center;
 }
 
 .acks-equipment-container__controls {
   margin-left: auto;
   display: flex;
-  gap: 0.15rem;
+  gap: var(--acks-sp-1);
   flex: 0 0 auto;
 }
 
 .acks-equipment-container__ctrl {
   width: 1.4rem;
   text-align: center;
-  opacity: 0.75;
+  color: var(--acks-ink-soft);
   cursor: var(--cursor-pointer);
 }
 
@@ -195,7 +195,7 @@
 
 /* A locked container reads as shut at a glance, before anyone reads the hint. */
 .acks-equipment-container.locked > .acks-equipment-container__header {
-  opacity: 0.85;
+  color: var(--acks-ink-faint);
   font-style: italic;
 }
 
@@ -220,7 +220,7 @@
 .acks-equipment-row-controls {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   flex: 0 0 auto;
   white-space: nowrap;
 }
@@ -238,7 +238,7 @@
   font-size: var(--acks-fs-label);
   font-weight: bold;
   white-space: nowrap;
-  padding: 0 0.25rem;
+  padding: 0 var(--acks-sp-2);
 }
 
 /* The control's own label already reads 1H / 2H / 2H ✗; the ink only ranks the
@@ -260,22 +260,24 @@
 .acks-equipment-wset {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  margin: 0.25rem 0;
+  gap: var(--acks-sp-2);
+  margin: var(--acks-sp-2) 0;
 }
 
 .acks-equipment-wset__set {
   display: grid;
   grid-template-columns: 5rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-2) var(--acks-sp-4);
   border: 1px solid var(--acks-tint-2);
 }
 
 .acks-equipment-wset__set.is-active {
-  background: var(--acks-tint);
-  border-color: var(--acks-spot);
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 .acks-equipment-wset__name {
@@ -292,7 +294,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
 }
 
 /* Pick up and the away tag sit in the row's own controls box. */
@@ -305,7 +307,7 @@
 .acks-equipment-strap {
   font-size: var(--acks-fs-label);
   white-space: nowrap;
-  padding: 0 0.25rem;
+  padding: 0 var(--acks-sp-2);
 }
 
 /* Slung, not held. The glyph carries it (fa-shield-halved against fa-hand) and
@@ -325,8 +327,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  opacity: 0.85;
+  gap: var(--acks-sp-4);
+  color: var(--acks-ink-soft);
 }
 
 .acks-equipment-unarmed__label {
@@ -342,9 +344,9 @@
 
 .acks-extras-variation-sheet .acks-extras-variation-head {
   display: flex;
-  gap: 0.75em;
+  gap: var(--acks-sp-5);
   align-items: flex-start;
-  margin-bottom: 0.4em;
+  margin-bottom: var(--acks-sp-3);
 }
 
 .acks-extras-variation-sheet .acks-extras-variation-img {
@@ -368,7 +370,7 @@
 }
 
 .acks-extras-variation-sheet .acks-extras-variation-description {
-  padding: 0.25rem;
+  padding: var(--acks-sp-2);
   border: var(--acks-border-ink);
   border-radius: var(--acks-radius);
 }
@@ -415,8 +417,10 @@
 }
 
 .acks-extras-wset__set.is-active {
-  background: var(--acks-tint);
-  border-color: var(--acks-spot);
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 .acks-extras-wset__name {
@@ -452,5 +456,65 @@
 /* The switch card's step list: the chat component's own type, a plain list. */
 .acks-extras-wset-card__steps {
   margin: 0;
-  padding-inline-start: 1.2em;
+  padding-inline-start: var(--acks-sp-6);
+}
+
+/* The line of a long weapon's reach (long-weapon.mjs), the Charge row of the
+   attack window (charge.mjs) and the row of a shot near a melee
+   (melee-shot.mjs), of what a mount did (mounted-attack.mjs) and of an artillery
+   shot (engine-aim.mjs): the system's own segmented group, then the facts and what
+   else the row asks. */
+body .attack-throw-dialog .acks-extras-melee-shot,
+body .attack-throw-dialog .acks-extras-mounted,
+body .attack-throw-dialog .acks-extras-vehicle-fight,
+body .attack-throw-dialog .acks-extras-engine-aim,
+body .attack-throw-dialog .acks-extras-charge {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+}
+
+body .attack-throw-dialog p.acks-extras-long-weapon,
+body .attack-throw-dialog p.acks-extras-melee-shot__facts,
+body .attack-throw-dialog p.acks-extras-mounted__facts,
+body .attack-throw-dialog p.acks-extras-vehicle-fight__facts,
+body .attack-throw-dialog p.acks-extras-charge__facts {
+  margin: 0;
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-ink-soft);
+}
+
+/* The cleave offered on an attack card (cleave.mjs). */
+.acks-extras-cleave {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+  margin-block-start: var(--acks-sp-2);
+  padding-block-start: var(--acks-sp-2);
+  border-block-start: var(--acks-border-soft);
+}
+
+.acks-extras-cleave__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-1);
+}
+
+.acks-extras-cleave__step,
+.acks-extras-cleave__use {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-1);
+}
+
+.acks-extras-cleave__step {
+  font-size: var(--acks-fs-fine);
+}
+
+.acks-extras-cleave-line {
+  font-size: var(--acks-fs-fine);
+  font-style: italic;
+  color: var(--acks-ink-soft);
 }

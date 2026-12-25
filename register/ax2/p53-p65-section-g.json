@@ -516,6 +516,7 @@
   },
   {
     "id": "ax2.locG9",
+    "lines": {"0": {"perDay": [{"count": [468, 469], "level": [470, 471]}, {"count": [475, 476], "level": [477, 478]}, {"count": [482, 483], "level": [484, 485]}], "repertoire": [{"level": [501, 502], "names": [[507, 524], [526, 538], [540, 554]]}, {"level": [556, 557], "names": [[562, 574], [576, 588], [590, 606]]}, {"level": [607, 608], "names": [[613, 629], [631, 646], [648, 659]]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location G9",
@@ -565,6 +566,7 @@
   },
   {
     "id": "ax2.locG12",
+    "lines": {"0": {"perDay": [{"count": [376, 377], "level": [378, 379]}, {"count": [383, 384], "level": [385, 386]}], "repertoire": [{"level": [402, 403], "names": [[408, 424], [426, 443], [445, 459]]}, {"level": [461, 462], "names": [[466, 478], [480, 483]]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location G12",
@@ -598,6 +600,7 @@
   },
   {
     "id": "ax2.locG14",
+    "lines": {"0": {"attacks": [{"name": [63, 68], "throw": [69, 70], "dmg": [104, 110]}, {"name": [83, 94], "throw": [95, 96], "dmg": [126, 131]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location G14",

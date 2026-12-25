@@ -15,6 +15,8 @@
  */
 import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { passed, testAsync as t } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 class ForcedDeletion {}
@@ -39,13 +41,6 @@ const { GROUP_FLAG } = await import("../scripts/lib/group-logic.mjs");
 const { MORALE_ROLL_KEY } = await import("../scripts/lib/constants.mjs");
 const rollMods = await import("../scripts/lib/roll-mods.mjs");
 const { managedDelete } = await import("../scripts/lib/managed-effects.mjs");
-
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
 
 const DOC = org.ORGANISATION_DOC;
 const TABLE = org.ORGANISATION_TABLES.equipment;
@@ -255,7 +250,7 @@ await t("a row's figures resolve live from the registry, an override reaches the
   registerRows();
   const banner = gearRunItem(rows.banner, BASE).flags["acks-extras"].itemRun.rows[0];
   assert.deepEqual(logic.reachFigures(banner), { radius: 9, modifier: null, fraction: null, immunityTurns: 3, lasts: null, lastsNamed: false, save: "paralysis", on: [], saveWhen: null });
-  registerTable({ id: DOC, tables: { [TABLE]: { r2: { label: "Beta Item", radius: 4, saveKind: "death", immunityTurns: 1 } } } }, { priority: PRIORITY.OVERRIDE });
+  judgeEdit({ id: DOC, tables: { [TABLE]: { r2: { label: "Beta Item", radius: 4, saveKind: "death", immunityTurns: 1 } } } });
   const live = logic.reachFigures(banner);
   assert.deepEqual([live.radius, live.save, live.immunityTurns], [4, "death", 1]);
   resetTables();
@@ -387,7 +382,7 @@ await t("the action item writes its part on each subject the filter admits, the 
   assert.deepEqual(result.written[0].recordIds, [mine.actor.effects[0].id], "the ids an Undo removes");
   for (const b of [other, stranger, unknown, bearer]) assert.equal(b.actor.writes.created.length, 0, `${b.actor.name} gains nothing`);
 
-  registerTable({ id: DOC, tables: { [TABLE]: { r1: { label: "Alpha Item", radius: 7, damage: 5 } } } }, { priority: PRIORITY.OVERRIDE });
+  judgeEdit({ id: DOC, tables: { [TABLE]: { r1: { label: "Alpha Item", radius: 7, damage: 5 } } } });
   await run.runUse({ itemUuid: "I.1" });
   assert.deepEqual(mine.actor.writes.created[1].flags["acks-extras"].rollMods.parts, [{ on: "damage", value: 5 }], "an override reaches the next press with no re-stamp");
 
@@ -527,7 +522,7 @@ await t("E9: a standing part is held once per subject and kind, written only whe
   assert.equal(sub.actor.writes.created.length, 1, "written only when it differs");
   assert.equal(sub.actor.writes.updated, undefined);
 
-  registerTable({ id: DOC, tables: { [TABLE]: { r3: { label: "Gamma Item", radius: 11, bonus: 2 } } } }, { priority: PRIORITY.OVERRIDE });
+  judgeEdit({ id: DOC, tables: { [TABLE]: { r3: { label: "Gamma Item", radius: 11, bonus: 2 } } } });
   await moment("enter");
   assert.equal(sub.actor.writes.created.length, 1, "an overridden figure updates the one record");
   assert.deepEqual(sub.actor.writes.updated[0].flags["acks-extras"].rollMods.parts.map((p) => p.value), [2, 2, 2]);

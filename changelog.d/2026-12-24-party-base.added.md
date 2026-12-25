@@ -1,0 +1,1 @@
+- **A base for the party on a delve.** Party sheet → Dungeon → Base sets up a camp, or one of the party's wagons, with a token of its own. Guards stay there off the marching order, gear is left in its stores, and someone can be sent back for things while the turn clock runs. A wagon deployed from its own sheet is the same base.

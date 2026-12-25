@@ -39,7 +39,7 @@ const asArray = (v) => (v && !Array.isArray(v) && typeof v === "object" ? Object
 /** The spell primitive's DataModel: the structured stat line and effect rows a spell item carries in its flag. */
 export default class SpellExtras extends foundry.abstract.DataModel {
   /** Array-valued paths, reconstructed from FormDataExtended's numeric-keyed objects. */
-  static ARRAY_PATHS = ["lists", "effects"];
+  static ARRAY_PATHS = ["lists", "effects", "build.rows"];
   /** Lists the sheet edits as one comma-separated line. */
   static CSV_PATHS = ["schools", "elements", "components"];
 
@@ -135,6 +135,12 @@ export default class SpellExtras extends foundry.abstract.DataModel {
       corruption: choice(CORRUPTION_KINDS),
       // The executable rows — the lib effect vocabulary, spell kinds included.
       effects: effectsField(),
+      // What a custom spell was built from (`spell-cost.mjs`): each chosen row a copy, its words and figure the sheet's to edit; `to` names the effect row a multiplying effect row works on, `piece`, `numbers` and `kind` say what it does at the cast (`spell-pieces.mjs`), and `bonus` the points a breakthrough gave.
+      build: new SchemaField({
+        school: str(),
+        rows: new ArrayField(new SchemaField({ key: str(), part: str(), label: str(), figure: num(), times: bool(), to: str(), piece: str(), numbers: str(), kind: str() })),
+        bonus: num({ integer: true }),
+      }),
       // Keys of register rows a Judge deleted; a repair does not write them back.
       retired: strList(),
       notableUse: str(),

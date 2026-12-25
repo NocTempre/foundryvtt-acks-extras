@@ -1,0 +1,1 @@
+- **Humanoid monsters carry by their own load steps, as the book does (MM 13).** Humanoids and beastmen lose speed in three steps and carry more than other monsters before they stop (monster sheet → **Statblock** tab, and the **Gear** tab's load line). Import the Monstrous Manual's rules tables again to get the steps; a maximum typed on the creature still wins.

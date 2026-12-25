@@ -37,9 +37,6 @@
    so each rule carries its own weight instead of borrowing that. The module
    class leads the selector because the namespacing check reads the first
    class on the line. */
-.acks-extras-importer-dialog.application .window-content {
-  min-height: 0;
-}
 
 .acks-extras-importer-dialog.application .dialog-form {
   flex: 1 1 auto;
@@ -125,8 +122,8 @@
    it. */
 .acks-extras-importer-book-text {
   display: block;
-  margin: 0.35em 0 0.15em;
-  padding: 0.4em 0.6em;
+  margin: var(--acks-sp-2) 0 var(--acks-sp-1);
+  padding: var(--acks-sp-3) var(--acks-sp-4);
   border-left: var(--acks-rule-heavy) solid var(--acks-rule-color);
   background: var(--acks-tint);
 
@@ -140,11 +137,26 @@
   font-style: normal;
 }
 
+/* The module's own note that it corrected a printed figure: marked as every
+   figure that follows an erratum is, by the stamp the note already carries. */
+.acks-extras-importer-book-text[data-acks-entry$="#erratum"] {
+  border-left-color: var(--acks-extras-errata-line);
+  background: var(--acks-extras-errata-fill);
+}
+
+.acks-extras-importer-book-text[data-acks-entry$="#erratum"] > p:first-child::before {
+  content: var(--acks-extras-errata-icon) / "";
+  margin-inline-end: var(--acks-sp-3);
+  color: var(--acks-extras-errata-ink);
+  font-family: "Font Awesome 6 Free", sans-serif;
+  font-weight: 900;
+}
+
 /* The closing line of an imported block, and the same figure wherever a dialog
    row cites a page. */
 .acks-extras-importer-cite {
-  font-size: 0.85em;
-  opacity: 0.8;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
 }
 
 /* The elastic part of every browse dialog: the list takes whatever height the
@@ -164,7 +176,7 @@
 
 .acks-extras-importer-browse-row {
   display: flex;
-  gap: 0.5em;
+  gap: var(--acks-sp-3);
   align-items: center;
   padding: var(--acks-sp-1) 0;
 }
@@ -183,7 +195,7 @@
   position: sticky;
   background: var(--acks-paper);
   color: var(--acks-ink);
-  padding: 3px 0 2px;
+  padding: var(--acks-sp-1) 0 var(--acks-sp-1);
 }
 
 .acks-extras-importer-book-head {
@@ -196,10 +208,10 @@
 
 .acks-extras-importer-group-head {
   top: 1.4em;
-  margin-top: 3px;
-  font-size: 0.9em;
-  opacity: 0.75;
-  padding-left: 0.4em;
+  margin-top: var(--acks-sp-1);
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+  padding-left: var(--acks-sp-3);
   z-index: 1;
 }
 
@@ -207,12 +219,14 @@
    it keeps the directory's own spacing rather than introducing its own. */
 .acks-extras-importer-ability-tools {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--acks-sp-2);
   margin-bottom: var(--acks-sp-2);
 }
 
 .acks-extras-importer-ability-tools button {
-  flex: 1;
+  flex: 1 1 auto;
+  width: auto;
   font-size: var(--acks-fs-label);
   line-height: 1.6;
   white-space: nowrap;
@@ -230,13 +244,18 @@
 }
 
 .acks-extras-importer-abil-filters input[type="text"] {
-  flex: 1;
+  flex: 1 1 12em;
+}
+
+.acks-extras-importer-abil-filters select {
+  flex: 0 1 auto;
+  width: auto;
 }
 
 .acks-extras-importer-abil-actions .acks-extras-importer-abil-count {
   margin-left: auto;
   font-size: var(--acks-fs-label);
-  opacity: 0.8;
+  color: var(--acks-ink-soft);
 }
 
 /* Per-row markers: alias, deprecated, already-present. Each is a distinct
@@ -246,7 +265,6 @@
   display: inline-flex;
   gap: var(--acks-sp-2);
   margin-left: var(--acks-sp-3);
-  opacity: 0.75;
   font-size: var(--acks-fs-label);
 }
 
@@ -254,7 +272,7 @@
    either a line of explanation (handle/url) or a file picker (the browsers
    that cannot reopen a file at all), so the rule set has to suit both. */
 .acks-extras-importer-reconnect-row {
-  padding: 3px 0;
+  padding: var(--acks-sp-1) 0;
   border-top: var(--acks-border-soft);
 }
 
@@ -272,7 +290,7 @@
 .acks-extras-importer-reconnect-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: var(--acks-sp-3);
   align-items: center;
 }
 
@@ -301,7 +319,7 @@
 .acks-extras-importer-shelf-pick {
   display: flex;
   flex: 1 1 18em;
-  gap: 0.35em;
+  gap: var(--acks-sp-2);
   align-items: center;
   min-width: 0;
   white-space: nowrap;
@@ -323,13 +341,13 @@
   justify-content: flex-start;
   min-width: 13em;
   border: var(--acks-border-soft);
-  opacity: 0.7;
+  color: var(--acks-ink-soft);
 }
 
 .acks-extras-importer-soon-stamp {
   position: absolute;
   inset: 50% 0.5em auto auto;
-  padding: 0 0.5em;
+  padding: 0 var(--acks-sp-3);
   border: 2px solid currentcolor;
   background: var(--acks-paper);
   color: var(--acks-danger-ink);
@@ -343,21 +361,21 @@
 }
 
 .acks-extras-importer-reconnect-done {
-  opacity: 0.6;
+  color: var(--acks-ink-faint);
 }
 
 /* The walkthrough band: its own headings, actions on their own row. */
 .acks-extras-importer-gs h4 {
-  margin: 0.6em 0 0.2em;
+  margin: var(--acks-sp-4) 0 var(--acks-sp-1);
   border-bottom: var(--acks-border-soft);
   font-size: var(--acks-fs-label);
 }
 
 .acks-extras-importer-gs-action {
   display: flex;
-  gap: 0.5em;
+  gap: var(--acks-sp-3);
   align-items: center;
-  margin: 0.3em 0 0.5em;
+  margin: var(--acks-sp-2) 0 var(--acks-sp-3);
 }
 
 .acks-extras-importer-gs-action button {
@@ -367,14 +385,14 @@
 
 .acks-extras-importer-gs-action .notes {
   margin: 0;
-  opacity: 0.85;
+  color: var(--acks-ink-soft);
 }
 
 .acks-extras-importer-gs-dismiss {
   display: flex;
-  gap: 0.4em;
+  gap: var(--acks-sp-3);
   align-items: center;
-  margin-top: 0.5em;
+  margin-top: var(--acks-sp-3);
   font-size: var(--acks-fs-label);
 }
 
@@ -410,7 +428,7 @@
 .acks-extras-importer-band-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: var(--acks-sp-3);
   align-items: center;
   margin-bottom: var(--acks-sp-1);
 }
@@ -427,8 +445,8 @@
 
 /* The posts band's numbered steps, and its paste box beside the file button. */
 .acks-extras-importer-posts-steps {
-  margin: 2px 0 4px;
-  padding-inline-start: 1.5em;
+  margin: var(--acks-sp-1) 0 var(--acks-sp-2);
+  padding-inline-start: var(--acks-sp-7);
 }
 
 .acks-extras-importer-band-actions > [data-posts-paste] {
@@ -494,7 +512,7 @@
 .acks-tag.acks-extras-importer-raster-chip--warn {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
 }
 
 .acks-extras-importer-raster-results {
@@ -521,7 +539,7 @@
   padding: var(--acks-sp-2);
   border-left: 3px solid var(--acks-warning);
   background: var(--acks-warning-tint);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
 }
 
 /* Book groups collapse behind their count. This is what a twenty-book shelf
@@ -562,7 +580,7 @@
 .acks-extras-importer-tag-stale {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
 }
 
 /* Pages read so far, of the book's pages. Its fill is set inline as a percentage. */
@@ -576,7 +594,8 @@
 .acks-extras-importer-bar > i {
   display: block;
   height: 100%;
-  background: var(--acks-burgundy);
+  background: var(--acks-extras-bar-fill);
+  box-shadow: inset -2px 0 var(--acks-extras-bar-edge);
 }
 
 /* Forgetting is destructive and confirmed, so it is coloured as the exception
@@ -611,6 +630,15 @@
   gap: var(--acks-sp-1);
   padding: var(--acks-sp-2) 0;
   border-bottom: var(--acks-border-soft);
+}
+
+.acks-extras-held-row table {
+  table-layout: fixed;
+  margin: 0;
+}
+
+.acks-extras-held-row th {
+  text-align: start;
 }
 
 .acks-extras-held-row:last-child {
@@ -652,20 +680,6 @@
   min-width: 0;
 }
 
-/* The citation as a link: the same figure as the plain reference, marked as
-   something a reader can press. Inherits the ink so it reads as part of the
-   block rather than as a hyperlink to somewhere else. */
-.acks-extras-importer-cite-link {
-  color: inherit;
-  text-decoration: underline dotted;
-  cursor: pointer;
-}
-
-.acks-extras-importer-cite-link:hover,
-.acks-extras-importer-cite-link:focus-visible {
-  text-decoration: underline;
-}
-
 /* A materialized book table: the header words are authored and the rows are
    the page's, laid out as the sidebar printed them — a name column and its
    description. Type sizes ride the ramp so the size knob reaches them. */
@@ -704,9 +718,6 @@
    the frame keeps its cap and the body takes the surplus (ui-layout.md,
    "A part root scrolls"). Core pins a type size on `.window-content`, so
    the body and the strip re-take theirs from the ramp. */
-.acks-extras-importer-manager.application .window-content {
-  padding: 0;
-}
 
 .acks-extras-importer-manager .acks-extras-importer-manager-tabs {
   flex: 0 0 auto;
@@ -724,7 +735,6 @@
 }
 
 .acks-extras-importer-manager .acks-extras-importer-manager-body button {
-  font-size: var(--acks-fs-body);
   width: auto;
   flex: 0 0 auto;
 }
@@ -745,6 +755,47 @@
   padding: var(--acks-sp-1) var(--acks-sp-2);
   border: var(--acks-border-soft);
   font-size: var(--acks-fs-label);
+}
+
+/* The progress strip, between the tabs and the scrolling body; it takes no room while it says nothing. */
+.acks-extras-importer-manager .acks-extras-importer-manager-progress {
+  flex: 0 0 auto;
+  margin: 0 var(--acks-sp-3);
+  font-size: var(--acks-fs-label);
+  overflow-wrap: anywhere;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-progress .acks-extras-importer-manager-busy {
+  margin: var(--acks-sp-2) 0 0;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-job {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--acks-sp-3);
+  margin-top: var(--acks-sp-2);
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-job-name {
+  flex: 1 1 12em;
+  min-width: 0;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-job-count {
+  color: var(--acks-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-job progress {
+  flex: 1 0 100%;
+  height: 0.6em;
+  accent-color: var(--acks-spot);
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-step-message {
+  margin: 0;
+  color: var(--acks-danger-ink);
 }
 
 /* The Books tab's panel is written by the importer and shares the dialog
@@ -775,7 +826,7 @@
    inside each item is the flex box), each step's control on its row. */
 .acks-extras-importer-manager .acks-extras-importer-manager-steps {
   margin: 0;
-  padding-left: 2em;
+  padding-left: var(--acks-sp-7);
 }
 
 .acks-extras-importer-manager .acks-extras-importer-manager-steps li {
@@ -885,10 +936,6 @@
    The body part is the scroller, so a rescan keeps its place; the footer never
    shrinks, so Remove stays in reach. */
 
-.acks-extras-clear-unused.application .window-content {
-  padding: 0;
-}
-
 .acks-extras-clear-unused .acks-extras-clear-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -922,10 +969,8 @@
   color: var(--acks-danger-ink);
 }
 
-/* Core pins a button's type size, so the window's own buttons re-take it. */
 .acks-extras-clear-unused .acks-extras-clear-footer button,
 .acks-extras-clear-unused .acks-extras-clear-act {
-  font-size: var(--acks-fs-body);
   width: auto;
   flex: 0 0 auto;
 }
@@ -1021,7 +1066,10 @@
 }
 
 .acks-extras-importer-picture-row.is-selected {
-  background: var(--acks-tint);
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 .acks-extras-importer-picture-warn {
@@ -1029,6 +1077,6 @@
   padding: var(--acks-sp-1) var(--acks-sp-2);
   border-left: 3px solid var(--acks-warning);
   background: var(--acks-warning-tint);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
   font-size: var(--acks-fs-label);
 }

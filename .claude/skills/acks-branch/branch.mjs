@@ -432,11 +432,13 @@ async function gate(root, tip, change, say) {
   let passed = false;
   try {
     const r = await runAsync(process.execPath, [path.join(HERE, "..", "acks-commit", "commit-own-hunks.mjs"), "postgate", tip, "--change", dir], { cwd: root, env: cleanEnv() });
+    /** @type {string} */
     const text = r.text;
     fs.writeFileSync(log, text);
     if (r.status !== 0) refuse(`the full gate is not green on ${tip} (exit ${r.status}); main unmoved; ${log} holds the run, ending:\n${text.trim().split("\n").slice(-15).join("\n")}`);
     passed = true;
     say(`gate green on ${tip}`);
+    for (const line of text.match(/^NOT RUN {2}.*$/gmu) ?? []) say(line);
   } finally {
     if (!given) {
       try {

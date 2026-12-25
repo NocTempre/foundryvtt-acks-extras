@@ -1,0 +1,14 @@
+{
+  "id": "kind.door",
+  "role": "composite",
+  "note": "A kind of door an adventure describes, bound as an acks-extras.door Item named and described from the page. Named Door <n>, id <book>.door<n>, anchors by hash. `statedDoor` states where in the passage each figure stands, in characters, and a map's `doors` names the row.",
+  "fields": {
+    "name": {
+      "locate": "display"
+    },
+    "description": {
+      "locate": "proseFlow",
+      "type": "blocks"
+    }
+  }
+}

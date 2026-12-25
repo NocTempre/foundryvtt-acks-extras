@@ -142,6 +142,13 @@ export const GROUND_FLAG = "ground";
  */
 export const isGroundPile = (doc) => isLocation(doc) && Boolean(doc?.getFlag?.(MODULE_ID, GROUND_FLAG));
 
+/**
+ * Is this a pile strewn over the ground it lies on (caltrops), and not goods put down to be kept?
+ * @param {unknown} doc
+ * @returns {boolean}
+ */
+export const isScattered = (doc) => isGroundPile(doc) && /** @type {{flags: Record<string, Record<string, {scattered?: boolean}>>}} */ (doc).flags[MODULE_ID]?.[GROUND_FLAG]?.scattered === true;
+
 /** Which of the three a document is, or null when it is not a place at all. */
 export function kindOf(doc) {
   if (isLocation(doc)) return PLACE_KIND.LOCATION;
@@ -430,12 +437,16 @@ export function occupantKindOf(actor) {
   return OCCUPANT_KIND.ACTOR;
 }
 
+/** Whether an actor may stand on one roster twice: a kind of creature, never a group, a person or one in service. */
+export const standsAgain = (/** @type {unknown} */ actor) => occupantKindOf(actor) === OCCUPANT_KIND.MONSTER && /** @type {{prototypeToken?: {actorLink?: boolean}}} */ (actor).prototypeToken?.actorLink !== true;
+
 /**
  * One stored roster row from a live actor. Denormalised so it survives deletion.
- * `hp` is the printed hit points per body and `formula` the printed dice of the
- * count (`occupantField`).
+ * `hp` is the printed hit points per body, `formula` the printed dice of the
+ * count and `lair` whether they are in their lair (`occupantField`).
+ * @typedef {{ownerUuid?: string, quantity?: number|null, notes?: string, hidden?: boolean, hp?: number[], formula?: string, lair?: boolean}} RowTerms
  */
-export function occupantRow(actor, { ownerUuid = "", quantity = null, notes = "", hidden = false, hp = [], formula = "" } = {}) {
+export function occupantRow(actor, /** @type {RowTerms} */ { ownerUuid = "", quantity = null, notes = "", hidden = false, hp = [], formula = "", lair = false } = {}) {
   return {
     uuid: actor.uuid,
     name: actor.name ?? "",
@@ -450,6 +461,7 @@ export function occupantRow(actor, { ownerUuid = "", quantity = null, notes = ""
     notes,
     hp: [...hp],
     formula,
+    lair,
     hidden,
   };
 }
@@ -489,22 +501,26 @@ export function rosterFor(doc, { scene = null, isGM = false, ownedUuids = [] } =
   return liveRows(visibleOccupants(mergeOccupants(stored, sceneOccupants(scene)), { isGM, ownedUuids }));
 }
 
-/** Put an actor on a place's roster. A second add is a no-op, not a duplicate. */
-export async function addOccupant(place, actor, options = {}) {
+/**
+ * Put an actor on a place's roster. A second add is a no-op, not a duplicate, unless `again`
+ * is set and the actor is a creature with no life of its own (`standsAgain`): six more of the
+ * same creature are a second line.
+ */
+export async function addOccupant(place, actor, /** @type {RowTerms & {again?: boolean}} */ { again = false, ...options } = {}) {
   if (!place || !actor || !place.isOwner) return false;
   if (place.uuid === actor.uuid) return false;
   const rows = (place.system?.roster ?? []).map((r) => r.toObject?.() ?? r);
-  if (rows.some((r) => r.uuid === actor.uuid)) return false;
+  if (!(again && standsAgain(actor)) && rows.some((r) => r.uuid === actor.uuid)) return false;
   await place.update({ "system.roster": [...rows, occupantRow(actor, options)] });
   Hooks.callAll(PLACE_HOOKS.OCCUPANT_ADDED, { place: place.uuid, occupant: actor.uuid });
   return true;
 }
 
-/** Take an actor off a place's roster. Removing a derived row is a no-op. */
-export async function removeOccupant(place, uuid) {
+/** Take an actor off a place's roster: every row of it, or with `index` the one that stands there. Removing a derived row is a no-op. */
+export async function removeOccupant(place, uuid, /** @type {{index?: number|null}} */ { index = null } = {}) {
   if (!place || !place.isOwner) return false;
   const rows = (place.system?.roster ?? []).map((r) => r.toObject?.() ?? r);
-  const next = rows.filter((r) => r.uuid !== uuid);
+  const next = rows.filter((r, i) => r.uuid !== uuid || (index !== null && i !== index));
   if (next.length === rows.length) return false;
   await place.update({ "system.roster": next });
   Hooks.callAll(PLACE_HOOKS.OCCUPANT_REMOVED, { place: place.uuid, occupant: uuid });

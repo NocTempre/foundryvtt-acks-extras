@@ -4,17 +4,12 @@
  * needs Foundry and a PDF engine to run. What the seams DO is the live walk's.
  * No PDFs, no Foundry.
  */
-import assert from "node:assert";
 import { readFileSync } from "node:fs";
-
-let pass = 0;
-const ok = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 const src = readFileSync(new URL("../../scripts/importer/module.mjs", import.meta.url), "utf8");
-const fn = (head) => (new RegExp(`${head}[\\s\\S]*?\\n\\}`).exec(src))?.[0] ?? "";
+const adapter = readFileSync(new URL("../../scripts/importer/open-books.mjs", import.meta.url), "utf8");
+const fn = (head) => (new RegExp(`${head}[\\s\\S]*?\\n\\}`).exec(src + adapter))?.[0] ?? "";
 
 // "Add to server" on an open book works with the refresh bridge off.
 {
@@ -34,13 +29,14 @@ const fn = (head) => (new RegExp(`${head}[\\s\\S]*?\\n\\}`).exec(src))?.[0] ?? "
   ok("openChecked is found", checked.length > 0);
   ok("it refuses a file that fingerprints as another book", checked.includes("actualId !== bookId") && checked.includes("err.wrongBook = actualId"));
   ok("it refuses a form with no fields", checked.includes("bookIsForm(bookId)") && checked.includes("connectNotForm"));
-  ok("a refused file's document is released", (checked.match(/await releaseDoc\(doc\)/g) ?? []).length === 2);
-  ok("no importer site releases a document with doc.destroy, a silent no-op on a pdf.js proxy", !/\bdoc\??\.destroy\?\./.test(src));
+  ok("a refused file's document is released", /catch \(error\) \{\s*await releaseDoc\(doc\);\s*throw error;/.test(checked));
+  ok("no importer site releases a document with doc.destroy, a silent no-op on a pdf.js proxy", !/\bdoc\??\.destroy\?\./.test(src + adapter));
   ok("it tags the document before any page is read", checked.indexOf("useTypography(doc, bookId)") > checked.indexOf("readForm"));
   const ingest = fn("async function ingestBook\\(");
-  ok("ingestBook opens through openChecked", ingest.includes("await openChecked(bookId, buffer)"));
-  ok("ingestBook keeps a registered handle and adopts the open document into it", ingest.includes("held?.isBookHandle ? held : handleFor(bookId, src)).adopt("));
-  ok("the session record's document is the handle", ingest.includes("sessionDocs.set(bookId, { doc: handle, title })"));
+  const connect = fn("async function connectBytes\\(");
+  ok("ingestBook opens through connectBytes, and that through openChecked", ingest.includes("await connectBytes(bookId, buffer, src, bookWires)") && connect.includes("await openChecked(bookId, buffer)"));
+  ok("connectBytes keeps a registered handle and adopts the open document into it", connect.includes("held?.isBookHandle ? held : bookHandle(bookId, src, wires);") && connect.includes("handle.adopt("));
+  ok("the session record's document is the handle", connect.includes("sessions().set(bookId, { doc: handle, title })"));
   ok("a book opened by hand reaches the handle with no path", src.includes("async function ingestBook(bookId, buffer, { silent = false, cache = null, src = null, save = true } = {})"));
 }
 
@@ -69,8 +65,9 @@ const fn = (head) => (new RegExp(`${head}[\\s\\S]*?\\n\\}`).exec(src))?.[0] ?? "
   const forget = fn("async function forgetBooks\\(");
   ok("forgetBooks is found", forget.length > 0);
   ok("it takes the open documents before clearing", forget.includes("[...sessionDocs]") && forget.indexOf("[...sessionDocs]") < forget.indexOf("sessionDocs.clear()"));
-  ok("it releases each one through the loading task", forget.includes("await releaseDoc(doc)"));
-  ok("a document that refuses to be released is a console warning", /catch \(err\) \{\s*console\.warn\(/.test(forget.slice(forget.indexOf("releaseDoc"))));
+  const release = fn("async function releaseBook\\(");
+  ok("it releases each one through the loading task", forget.includes("await releaseBook(bookId, doc)") && release.includes("await releaseDoc(doc)"));
+  ok("a document that refuses to be released is a console warning", /catch \(error\) \{\s*console\.warn\(/.test(release.slice(release.indexOf("releaseDoc"))));
 }
 
 // Apply Stats names the monsters whose page no longer matches.

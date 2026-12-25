@@ -1,5 +1,5 @@
 // @ts-check
-/* global game, foundry */
+/* global game */
 /**
  * The repair tool's Foundry half: the walk every check shares, the runner a GM
  * drives, and the report whispered to the GMs after a fix. Registration and the
@@ -7,8 +7,9 @@
  * `apps/repair-app.mjs`.
  */
 import { LANG_PREFIX } from "./constants.mjs";
-import { docOf, makeLoc } from "./util.mjs";
+import { docOf, escape as esc, makeLoc } from "./util.mjs";
 import { postToJudges } from "./roll-audience.mjs";
+import { progressBar } from "../importer/progress.mjs";
 import { FAILURE, fixCheck, getRepairCheck, repairChecks, scanCheck } from "./repair-logic.mjs";
 
 export { FAILURE, danglingRefCheck, fixEach, getRepairCheck, registerRepairCheck, repairChecks } from "./repair-logic.mjs";
@@ -25,13 +26,6 @@ const loc = makeLoc(LANG_PREFIX);
 /** Every reason a fix can fail, as text. */
 const FAILURE_VALUES = /** @type {readonly string[]} */ (Object.values(FAILURE));
 
-/**
- * Text made safe for HTML.
- * @param {string | number | null | undefined} text
- * @returns {string}
- */
-const esc = (text) => foundry.utils.escapeHTML(String(text ?? ""));
-
 /** @returns {typeof game.user | null} the seat's user, null before the game has one */
 function seatUser() {
   return typeof game === "undefined" ? null : game.user;
@@ -43,7 +37,7 @@ function requireGM() {
 }
 
 /**
- * Scan every check, or those named in `only`. GM only.
+ * Scan every check, or those named in `only`, under a progress bar that names each. GM only.
  * @param {{only?: string | Iterable<string> | null}} [options]
  * @returns {Promise<ScanResult[]>}
  */
@@ -51,7 +45,18 @@ export async function scanRepairs({ only = null } = {}) {
   requireGM();
   /** @type {ScanResult[]} */
   const out = [];
-  for (const check of repairChecks({ only })) out.push(await scanCheck(check));
+  const checks = repairChecks({ only });
+  const bar = progressBar(loc("repair.scanning"), checks.length);
+  try {
+    for (const check of checks) {
+      const label = game.i18n.localize(check.label);
+      bar.note(label);
+      out.push(await scanCheck(check));
+      bar.step(label);
+    }
+  } finally {
+    bar.finish();
+  }
   return out;
 }
 

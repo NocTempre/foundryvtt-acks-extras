@@ -6,7 +6,10 @@
 const catalog = {
   doc: "formation",
   tables: {
+    earshot: { shape: "gridRows", keyField: "sound", columns: ["sound:string", "quietAuto:number", "quietHeard:number", "normalAuto:number", "normalHeard:number", "loudAuto:number", "loudHeard:number"], nullKeys: ["quietAuto", "quietHeard", "normalAuto", "normalHeard", "loudAuto", "loudHeard"] },
+    earshotLess: { shape: "record", columns: ["doorFeet:number", "stoneFeet:number", "plugs:number"] },
     restInterval: { shape: "figure", type: "number" },
+    runRounds: { shape: "figure", type: "number" },
     carriedBodyStone: { shape: "figure", type: "number" },
     carriedGearShare: { shape: "figure", type: "number" },
     swimSpeedShare: { shape: "figure", type: "number" },
@@ -26,6 +29,7 @@ const catalog = {
     crudeFindRemoveBonus: { shape: "figure", type: "number" },
     crudeAttackPenalty: { shape: "figure", type: "number" },
     crudeSaveBonus: { shape: "figure", type: "number" },
+    climbFallProse: { shape: "record", columns: ["share:number"] },
     contortionismBonus: { shape: "figure", type: "number" },
     chokepointFeet: { shape: "figure", type: "number" },
     escapeFeet: { shape: "figure", type: "number" },

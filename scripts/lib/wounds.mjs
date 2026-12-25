@@ -41,8 +41,8 @@ export const SCARRING_TABLE = "scarring";
 /** A scar's tier, and a character's standing, from none to gruesome. */
 export const SCAR_TIERS = Object.freeze(["none", "minor", "notable", "gruesome"]);
 
-/** Every table of the wounds document: `scarring` and the eleven wound tables (`WOUND_TABLES`). */
-export const DECLARED_TABLES = Object.freeze([SCARRING_TABLE, "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"]);
+/** Every table of the wounds document: `scarring`, `bedRest`, `bedRestHeal` and the eleven wound tables (`WOUND_TABLES`). */
+export const DECLARED_TABLES = Object.freeze([SCARRING_TABLE, "bedRest", "bedRestHeal", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"]);
 
 /** Declare the tables of `DECLARED_TABLES`, so an import names each as missing until it lands. */
 export function declareWoundTables() {

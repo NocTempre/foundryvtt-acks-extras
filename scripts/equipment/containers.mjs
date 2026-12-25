@@ -434,8 +434,8 @@ function harnessEligible6(actor, harnessId) {
     .reduce((sum, i) => sum + weight6Of(i), 0);
 }
 
-/** Worn armour category, for the harness's "not over heavy armour" clause. */
-function wornArmourType(actor) {
+/** The category of the body armour an actor wears, "unarmored" for none. */
+export function wornArmourType(actor) {
   const worn = actor.items.find((i) => i.type === ITEM_TYPE.armor && isWorn(i) && !isShield(i) && !isHelmet(i));
   return worn?.system?.type ?? "unarmored";
 }

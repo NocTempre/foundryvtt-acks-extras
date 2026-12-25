@@ -13,7 +13,8 @@
  *
  * The centre is read as an OFFSET from the corner, so it can be asked of a
  * corner other than the document's own (where a move began or ended) and be
- * measured from the same part of the token at each end. `tokenCorner` is the
+ * measured from the same part of the token at each end. With no corner given it
+ * is the stored one (`settled`). `tokenCorner` is the
  * inverse for a caller holding a centre it must write back as a position.
  */
 
@@ -28,9 +29,31 @@
  * @property {number} [width]  in grid units; a cell when missing
  * @property {number} [height]  in grid units; a cell when missing
  * @property {SceneLike | null} [parent]
+ * @property {{x?: unknown, y?: unknown}} [_source]  what is stored, which a move being drawn does not change
  * @property {() => {width: number, height: number} | null | undefined} [getSize]
  * @property {() => Point | null | undefined} [getCenterPoint]
  */
+
+/**
+ * A token as it is stored: where its last move put its corner, and how it faces.
+ * While a client draws a move, or a turn, the document's own `x`, `y` and
+ * `rotation` run through the animation, so a hook on the move reads the place
+ * being left. Data without a source answers for itself.
+ * @template {object} T
+ * @param {T & {_source?: Pick<T, Extract<keyof T, "x" | "y" | "rotation">>}} doc
+ * @returns {Pick<T, Extract<keyof T, "x" | "y" | "rotation">>}
+ */
+export const settled = (doc) => doc._source ?? doc;
+
+/**
+ * Where a token's last move put its top-left corner (`settled`), as a point of its own.
+ * @param {unknown} doc  a token document, or its data
+ * @returns {Point}
+ */
+export function storedPosition(doc) {
+  const { x, y } = settled(/** @type {Point} */ (doc));
+  return { x, y };
+}
 
 /**
  * The footprint of a token in pixels, one axis at a time, from the grid it stands on.
@@ -81,15 +104,15 @@ export function centreOffset(doc, scene = doc?.parent) {
 }
 
 /**
- * A token's centre in scene pixels, with its corner at `at` (default: where the
- * document stands).
+ * A token's centre in scene pixels, with its corner at `at` (default: where it is
+ * stored to stand).
  *
  * @param {TokenLike} doc
  * @param {SceneLike | null | undefined} [scene]  default `doc.parent`
  * @param {Point} [at]  the top-left corner to measure from
  * @returns {Point}
  */
-export function tokenCentre(doc, scene = doc.parent, at = doc) {
+export function tokenCentre(doc, scene = doc.parent, at = storedPosition(doc)) {
   const { dx, dy } = centreOffset(doc, scene);
   return { x: at.x + dx, y: at.y + dy };
 }

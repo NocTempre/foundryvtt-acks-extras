@@ -8,18 +8,17 @@ import {
   getFrontage,
   getPartyActor,
   getPartyScene,
-  getMemberActor,
   getPartyToken,
   isHurried,
+  memberActorById,
   mouthsOf,
-  realMembers,
   removeMember,
   swapCells,
   syncPartyActorSpeed,
   toggleRole,
   updateFormation,
 } from "./formation-model.mjs";
-import { postEncounterThrow } from "./encounter-card.mjs";
+import { askJourneyEncounter, postEncounterThrow } from "./encounter-card.mjs";
 import { pickPoiTarget } from "./poi.mjs";
 import {
   anchorMap,
@@ -34,18 +33,23 @@ import {
   promptForOrderName,
   saveTemplate,
 } from "./marching-templates.mjs";
-import { PARTY_CHECKS, rollPartyCheck } from "./party-rolls.mjs";
+import { askPartyCheck, rollPartyCheck } from "./party-rolls.mjs";
+import { askAbility } from "./ask-card.mjs";
+import { askAbilityForParty, copyOf, rollAbilityForParty } from "./audit-roll.mjs";
+import { defaultKeyOf, rollAbility } from "../abilities/ability-rolls.mjs";
 import {
-  applyCrossingForm, balanceFor, beginCrossing, endCrossing, haulToSurface, jumpFor, landFor, markBalanceDue, readCrossing, relayRefusalWords, reportLanding, rescueRefusalWords, setLead, setPace, setRescuer, throwAll, throwFor,
+  applyCrossingForm, balanceFor, beginCrossing, endCrossing, askCrossing, askJump, haulToSurface, jumpFor, landFor, markBalanceDue, readCrossing, relayRefusalWords, reportLanding, rescueRefusalWords, setLead, setPace, setRescuer, throwAll, throwFor,
 } from "./crossing.mjs";
 import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolvePlanRound, resolvePlanTurn, unlockPlan, warmPlanMembers } from "./turn-plan.mjs";
 import { deploymentOf, deployVehicle, strikeVehicle } from "../vehicles/deploy.mjs";
-import { markFell, rigPress, setBelay, setHookState, setRigger, throwHook } from "./crossing-rope.mjs";
+import { askHook, markFell, rigPress, setBelay, setHookState, setRigger, throwHook } from "./crossing-rope.mjs";
 import { requestBringIn, requestCrossingBalance, requestCrossingBelay, requestCrossingHook, requestCrossingRig, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer } from "./player-requests.mjs";
-import { ownsRow, userOwnsMember } from "./membership.mjs";
+import { mayEditThrow, ownsRow, userOwnsMember } from "./membership.mjs";
 import { spendPicks } from "../lib/picks.mjs";
+import { askEncounterTable } from "./encounter-table.mjs";
 import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
+import { BASE_ACTIONS } from "./base-actions.mjs";
 import { GROUP_ACTIONS } from "./subgroup-actions.mjs";
 import { TRAIN_ACTIONS } from "./train-actions.mjs";
 import { SIGHTING_ACTIONS } from "./sighting-actions.mjs";
@@ -57,7 +61,17 @@ import { dismount } from "../lib/mount.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
 import { isLightShuttered, setLightShutter } from "../lib/light.mjs";
 import { pressLightCast } from "./light-cast.mjs";
-import { runSearchHour } from "./search-run.mjs";
+import { askEndDay } from "./sea-day.mjs";
+import { SEA_ACTIONS } from "./sea-actions.mjs";
+import { mealsOf } from "./sea-stores.mjs";
+import { askTheCountry } from "./party-press.mjs";
+import { askUnseen, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
+import { withSwap } from "../lib/table-swaps.mjs";
+import { exposeParty } from "./disease.mjs";
+import { askWeather } from "./weather-board.mjs";
+import { meetNpcParty } from "./npc-party.mjs";
+import { partyOf } from "./party-record.mjs";
+import { askSearchHour, runSearchHour } from "./search-run.mjs";
 import {
   addPlacedPoint,
   clearStock,
@@ -65,17 +79,19 @@ import {
   openStockDialog,
   placeFromPoint,
   removePoint,
+  askSurvey,
   surveyHex,
   trueHexOf,
 } from "./hex-stock-run.mjs";
 import { askStrayAndBegin, confirmDiscovery, confirmEnd, confirmReanchor, shiftTruth as moveTruth } from "./lost-dialog.mjs";
-import { postNavigationThrow } from "./navigation-card.mjs";
+import { askNavigation, postNavigationThrow } from "./navigation-card.mjs";
 import { applyTravelForm, clearDeclaredCountry, travelOf } from "./travel.mjs";
 import { applyPartyForm } from "./party-form.mjs";
+import { setClockByHand, stepClock } from "./clock-hand.mjs";
 import { openCountryBrush, PAINT_LAYERS } from "../battlemap/terrain-paint.mjs";
 import { COUNTRY_KEYS } from "../battlemap/country.mjs";
 import { forcedMarchBar, confirmBarOverride } from "./march-bar.mjs";
-import { docOf, escape as esc, makeLoc } from "../lib/util.mjs";
+import { docOf, makeLoc } from "../lib/util.mjs";
 import SkillAuditApp, { auditWindowId } from "./skill-audit.mjs";
 import { openTrapbreakApp } from "./trapbreak-app.mjs";
 import {
@@ -83,16 +99,18 @@ import {
   addSpell,
   advanceRounds,
   consumeRations,
+  askEncounterCheck,
   encounterCheck,
   SPELL_SOURCES,
+  askPartySave,
   rollPartySave,
-  storedPosition,
   toggleLight,
   toggleShield,
 } from "./turn-engine.mjs";
 import { trackedSpellTurns } from "./tracked-spell-turns.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { sayUnloaded } from "./rules.mjs";
+import { storedPosition } from "../lib/token-centre.mjs";
 
 /**
  * The behaviors behind the party sheet, the single formation UI. A handler
@@ -123,6 +141,62 @@ function seatOwnsMember(formation) {
   return game.user.isGM || userOwnsMember(formation, game.user);
 }
 
+/**
+ * @param {unknown} value
+ * @returns {value is HTMLElement}
+ */
+const isElement = (value) => value !== null && typeof value === "object" && Reflect.get(value, "nodeType") === 1;
+
+/**
+ * What a pressed control carries under `data-<key>`, "" for nothing.
+ * @param {unknown} target
+ * @param {string} key
+ * @returns {string}
+ */
+const dataOf = (target, key) => (isElement(target) ? target.dataset[key] ?? "" : "");
+
+/**
+ * What the field a selector finds under a node holds, "" for no field or none picked.
+ * @param {unknown} root
+ * @param {string} selector
+ * @returns {string}
+ */
+function pickedIn(root, selector) {
+  const field = isElement(root) ? root.querySelector(selector) : null;
+  /** @type {unknown} */
+  const value = field ? Reflect.get(field, "value") : null;
+  return typeof value === "string" ? value : "";
+}
+
+/**
+ * The member a select of the crossing's rope strip names, for a press in that strip.
+ * @param {unknown} target
+ * @param {string} pick
+ */
+const ropePick = (target, pick) => pickedIn(isElement(target) ? target.closest(".acks-extras-crossing-rope") : null, `[data-pick='${pick}']`);
+
+/**
+ * One party check from this seat: a right click's override board first (`askPartyCheck`), then the roll,
+ * the Judge's here and a player's on the Judge's client.
+ * @param {unknown} app
+ * @param {string} key
+ * @param {unknown} [event]
+ * @param {string[]|null} [only] the members it is made for; null for everyone
+ * @returns {Promise<boolean>} whether it was rolled here
+ */
+async function pressPartyCheck(app, key, event = null, only = null) {
+  const asked = partyOf(app);
+  const edits = await askPartyCheck(asked, key, { event, may: (actorId) => (!only || only.includes(actorId)) && mayEditThrow(asked, game.user, actorId) });
+  const formation = partyOf(app);
+  if (!edits || !formation) return false;
+  if (!game.user.isGM) {
+    await requestPartyAction(formation.id, "check", { key, edits, ...(only ? { only } : {}) });
+    return false;
+  }
+  await rollPartyCheck(formation, key, { only, edits });
+  return true;
+}
+
 /** May the current user write the saved marching orders, the one world list every party shares? Foundry's own answer for changing world settings, so an Assistant whose grant was revoked is refused as core refuses the write. */
 function seatCanSaveOrders() {
   return Boolean(game.user.can?.("SETTINGS_MODIFY"));
@@ -131,6 +205,63 @@ function seatCanSaveOrders() {
 /** Does the current (non-GM) user own this member's actor (a summon's, by its token)? */
 function ownsActor(actorId) {
   return ownsRow(actorId, game.user);
+}
+
+/**
+ * What the row of a Skills tab press names.
+ * @returns {{check?: string, abilityKey?: string, abilityName?: string}}
+ */
+const rowOf = (/** @type {HTMLElement} */ target) => target.closest("tr")?.dataset ?? {};
+
+/**
+ * A party check as the rail's search presses one, or an ability for each member who holds it.
+ * @this {{formation: object|null, render: () => unknown}}
+ * @param {PointerEvent} event
+ * @param {HTMLElement} target
+ */
+async function pressSkillAll(event, target) {
+  const { formation } = this;
+  if (!formation || !seatOwnsMember(formation)) return;
+  const { check = "", abilityKey: key = "", abilityName: name = "" } = rowOf(target);
+  if (check) {
+    if (await pressPartyCheck(this, check, event)) this.render();
+    return;
+  }
+  if (!game.user.isGM) return;
+  const edits = await askAbilityForParty(formation, { key, name }, event);
+  if (edits) await rollAbilityForParty(formation, { key, name, edits });
+}
+
+/**
+ * Post one card the players roll an open ability from.
+ * @this {{formation: {id: string, name: string}|null}}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function pressSkillAsk(_event, target) {
+  const { abilityKey: key = "", abilityName: name = "" } = rowOf(target);
+  if (!game.user.isGM || !this.formation || !key) return;
+  if (!(await askAbility(this.formation, { key, name }))) notifyGuidance("warn", loc("skillsTab.askNobody", { name }));
+}
+
+/**
+ * A party check for one member alone, or their own ability rolled as their sheet rolls it.
+ * @this {{formation: object|null, render: () => unknown}}
+ * @param {PointerEvent} event
+ * @param {HTMLElement} target
+ */
+async function pressSkillOne(event, target) {
+  const { formation } = this;
+  const { actorId = "" } = target.dataset;
+  if (!formation || !(game.user.isGM || ownsActor(actorId))) return;
+  const { check = "", abilityKey: key = "" } = rowOf(target);
+  if (check) {
+    if (await pressPartyCheck(this, check, event, [actorId])) this.render();
+    return;
+  }
+  const actor = /** @type {import("./party-record.mjs").MemberActor|null} */ (/** @type {unknown} */ (memberActorById(formation, actorId)));
+  const item = /** @type {object|undefined} */ (actor ? copyOf(actor, key) : undefined);
+  if (item) await rollAbility(item, defaultKeyOf(item), { event });
 }
 
 /**
@@ -187,17 +318,35 @@ async function adjustTrackedSpell(app, target, delta) {
  * A press over a gap, for one member: the Judge's seat rolls it, a player's
  * seat relays it for a member they own, and a refusal the Judge's client gives
  * is said as a warning where it has words.
+ * @param {unknown} sheet
+ * @param {unknown} event
+ * @param {unknown} target
+ * @param {string} step
+ * @returns {Promise<boolean>} whether the Judge's seat rolled it here
  */
 async function crossingJumpPress(sheet, event, target, step) {
-  const formation = sheet.formation;
-  const actorId = target.dataset.actorId;
-  if (!formation || !actorId) return;
+  const formation = partyOf(sheet);
+  const actorId = dataOf(target, "actorId");
+  if (!formation || !actorId) return false;
   if (!game.user.isGM) {
-    if (ownsActor(actorId)) await requestCrossingThrow(formation, actorId, step);
-    return;
+    if (ownsActor(actorId)) await requestCrossingThrow(formation, actorId, step, event);
+    return false;
   }
-  warnRefusal(await jumpFor(formation, actorId, { step, event }), actorId);
-  sheet.render?.();
+  const edited = step === "attempt" ? { edit: await askJump(formation, actorId, event) } : { edits: await askCrossing(formation, { actorId, step, event }) };
+  if (Object.values(edited).includes(null)) return false;
+  warnRefusal(await jumpFor(formation, actorId, { step, event, ...edited }), actorId);
+  return true;
+}
+
+/**
+ * The Judge's own press of the hook: a right click's override board, then the throw.
+ * @param {unknown} formation
+ * @param {string} actorId
+ * @param {unknown} event
+ */
+async function pressHook(formation, actorId, event) {
+  const edit = await askHook(formation, actorId, event);
+  if (edit) warnRefusal(await throwHook(formation, actorId, { edit }), actorId);
 }
 
 /** Warns the refusal a crossing press answered, in the words the relayed press uses; says nothing for a result that was not refused. */
@@ -207,12 +356,16 @@ function warnRefusal(result, actorId) {
   if (said) notifyGuidance("warn", said);
 }
 
+/** @typedef {{formation: import("./party-record.mjs").PartyRecord|null, render?: () => unknown}} PartySheet What a crossing's press reads of the sheet it was made on. */
+
 /** The Judge-facing action handlers shared by the formation windows, run with the window as `this`. */
 export const SHARED_ACTIONS = {
   ...GROUP_ACTIONS,
   ...TRAIN_ACTIONS,
   ...SIGHTING_ACTIONS,
   ...MEASURE_ACTIONS,
+  ...SEA_ACTIONS,
+  ...BASE_ACTIONS,
 
   /** A group tile: the word for how the whole party moves. A seat that owns a member sets it too. */
   async movementTile(event, target) {
@@ -337,13 +490,16 @@ export const SHARED_ACTIONS = {
    * as it stands now and goes with this press alone; a blank pick, or none
    * drawn, leaves the throw the party's best.
    */
-  async forageDay() {
-    const formation = this.formation;
+  forageDay: rollAction(async function forageDay(event) {
+    const formation = partyOf(this);
     if (!formation || !seatOwnsMember(formation)) return;
-    const thrower = this.element?.querySelector?.("[data-pick=forageThrower]")?.value || null;
-    await requestPartyPress(formation, "forageDay", { thrower });
+    const picked = pickedIn(this.element, "[data-pick=forageThrower]");
+    const thrower = picked === "" ? null : picked;
+    const edits = await askTheCountry(formation, { thrower, event });
+    if (!edits) return;
+    await requestPartyPress(formation, "forageDay", { thrower, edits });
     this.render();
-  },
+  }),
 
   /**
    * Spend an hour looking. `present` is the Judge's answer to "is there
@@ -353,22 +509,24 @@ export const SHARED_ACTIONS = {
    * hour from its own Points section instead: the Judge's client makes it on
    * the Judge's stored answers.
    */
-  async searchHour(event, target) {
+  searchHour: rollAction(async function searchHour(event) {
     if (!game.user.isGM) {
       const asked = this.formation;
-      if (asked && seatOwnsMember(asked)) await requestPartyPress(asked, "searchHour");
+      if (!asked || !seatOwnsMember(asked)) return;
+      const typed = await askUnseen({ title: loc("searchRun.title"), event });
+      if (typed) await requestPartyPress(asked, "searchHour", typed);
       return;
     }
     const formation = gmFormation(this);
     if (!formation) return;
     const field = (name) => this.element?.querySelector?.(`[name="${name}"]`)?.value;
     const said = travelOf(formation).camp;
-    await runSearchHour(formation, {
-      present: field("travel.camp.present") ?? said.present ?? "no",
-      target: field("travel.camp.target") ?? said.target,
-    });
+    const hunt = { present: field("travel.camp.present") ?? said.present ?? "no", target: field("travel.camp.target") ?? said.target };
+    const edit = await askSearchHour(formation, hunt, event);
+    if (!edit) return;
+    await runSearchHour(formation, { ...hunt, edit });
     this.render();
-  },
+  }),
 
   /** Stock the hex the party stands in: the dialog, then the roll. */
   async hexStock() {
@@ -379,17 +537,21 @@ export const SHARED_ACTIONS = {
   },
 
   /** One Land Surveying attempt on the party's hex; a seat that owns a member asks the Judge's client for it. */
-  async hexSurvey() {
+  hexSurvey: rollAction(async function hexSurvey(event) {
     if (!game.user.isGM) {
       const asked = this.formation;
-      if (asked && seatOwnsMember(asked)) await requestPartyPress(asked, "survey");
+      if (!asked || !seatOwnsMember(asked)) return;
+      const typed = await askUnseen({ title: loc("hexStock.survey.title"), event });
+      if (typed) await requestPartyPress(asked, "survey", typed);
       return;
     }
     const formation = gmFormation(this);
     if (!formation) return;
-    await surveyHex(formation, { auto: false });
+    const edit = await askSurvey(formation, event);
+    if (!edit) return;
+    await surveyHex(formation, { auto: false, edit });
     this.render();
-  },
+  }),
 
   /** The party found this point of the hex's stock. */
   async hexFound(event, target) {
@@ -505,13 +667,25 @@ export const SHARED_ACTIONS = {
    * `by: "judge"`), and a failure acts as the step's would; a party on a road
    * or following a route owes none, so nothing is thrown and the Judge is told.
    */
-  async navigationThrowNow() {
+  navigationThrowNow: rollAction(async function navigationThrowNow(event) {
     const formation = gmFormation(this);
     if (!formation || travelOf(formation).mode !== "journey") return;
-    const thrown = await postNavigationThrow(formation, { by: "judge" });
+    const edit = await askNavigation(formation, event);
+    if (!edit) return;
+    const thrown = await postNavigationThrow(formation, { by: "judge", edit });
     if (!thrown?.result?.throws) ui.notifications?.info(loc("navigation.nothingOwed"));
     this.render();
-  },
+  }),
+
+  /** Expose the party to a disease: rolled on a click, picked on the board a right click opens. */
+  exposeDisease: rollAction(async function exposeDisease(event) {
+    await exposeParty(gmFormation(this), { event });
+  }),
+
+  /** Make a party of NPC adventurers met here: rolled on a click, set on the board a right click opens. */
+  makeNpcParty: rollAction(async function makeNpcParty(event, target) {
+    await meetNpcParty(gmFormation(this), { event, control: target });
+  }),
 
   /** Open a place named on the board: the one underfoot, or the quarter's own. */
   openPlace(_event, target) {
@@ -533,12 +707,25 @@ export const SHARED_ACTIONS = {
     this.render();
   },
 
-  /** Roll the day's sky from the imported tables. A seat that owns a member presses it too; the Judge's client rolls. */
-  async travelWeatherRoll() {
-    const formation = this.formation;
+  /** Roll the day's sky from the imported tables. A seat that owns a member presses it too; the Judge's client rolls, and only the Judge has a board. */
+  travelWeatherRoll: rollAction(async function travelWeatherRoll(event) {
+    const formation = partyOf(this);
     if (!formation || !seatOwnsMember(formation)) return;
-    await requestPartyPress(formation, "weatherRoll");
+    await withSwap(async (swap) => {
+      const said = asksBoard(event) ? await askWeather(formation, swap) : {};
+      if (said) await requestPartyPress(formation, "weatherRoll", said);
+    });
     this.render();
+  }, () => game.user.isGM),
+
+  /** The world clock stepped by hand. The clock's own hook redraws the sheet. */
+  async clockStep(_event, /** @type {HTMLElement} */ target) {
+    await stepClock(target.dataset["unit"], Number(target.dataset["count"]));
+  },
+
+  /** The date and hour typed in, or Simple Calendar's window where it keeps the date. */
+  async clockSet() {
+    await setClockByHand();
   },
 
   /** The Judge takes back their word on one country key; the map's reading stands again. */
@@ -587,26 +774,34 @@ export const SHARED_ACTIONS = {
     this.render();
   },
 
-  /** The Judge asks the wilderness directly: one encounter throw, one card. */
-  async travelEncounterThrow() {
+  /** A journey's encounter throw. A right click opens its board: the table in use and the country its rows go by. */
+  travelEncounterThrow: rollAction(/** @this {{render: () => unknown}} */ async function travelEncounterThrow(event) {
     const formation = gmFormation(this);
     if (!formation) return;
+    const over = asksBoard(event) ? await askJourneyEncounter(formation) : null;
+    if (asksBoard(event) && !over) return;
     // A throw that cannot load its tables answers nothing, and the press says so once.
-    if (!(await postEncounterThrow(formation, { activity: "travel" }))) sayUnloaded();
+    const thrown = await postEncounterThrow(formation, { activity: "travel", manual: true, over });
+    if (!thrown) sayUnloaded();
     this.render();
-  },
+  }),
 
   /**
    * End the day. The figures logged are the ones the panel was showing —
    * derived once, by `closeDay`, not re-derived by the engine. A seat that owns
-   * a member presses it too; the Judge's client closes the day.
+   * a member presses it too; the Judge's client closes the day. A right click
+   * opens the board of the night's own rolls first, with the day's sailing at
+   * sea (`askEndDay`).
    */
-  async travelEndDay() {
-    const formation = this.formation;
+  travelEndDay: rollAction(async function travelEndDay(event) {
+    const formation = partyOf(this);
     if (!formation || !seatOwnsMember(formation)) return;
-    await requestPartyPress(formation, "endDay");
+    await withSwap(async (swap) => {
+      const said = await askEndDay(formation, event, swap);
+      if (said) await requestPartyPress(formation, "endDay", said);
+    });
     this.render();
-  },
+  }),
 
   /**
    * A day-kind tile: the same write the kind select made, through the form's own
@@ -918,9 +1113,9 @@ export const SHARED_ACTIONS = {
   },
 
   /** Cast the light spell the Kit tab's row has picked, as the Magic tab's Cast does (`pressLightCast`). */
-  async castLightSpell(event, target) {
+  castLightSpell: rollAction(/** @type {(this: object, event: Event, target: HTMLElement) => Promise<void>} */ async function castLightSpell(event, target) {
     await pressLightCast(this, event, target);
-  },
+  }),
 
   /**
    * Pace (RR p. 263): careful exploration, or hurried. A seat that owns a member
@@ -1046,55 +1241,38 @@ export const SHARED_ACTIONS = {
    * owning a member rolls for the members it owns, the save being each
    * character's own act.
    */
-  async partySave(event, target) {
-    const formation = this.formation;
+  partySave: rollAction(async function partySave(event, target) {
+    const formation = partyOf(this);
     if (!formation || !seatOwnsMember(formation)) return;
-    const magical = this.magical ?? true;
-    await rollPartySave(formation, target.dataset.save, game.user.isGM ? { magical } : { magical, only: (actor) => actor.isOwner });
-  },
+    const magical = this.magical !== false;
+    /** @type {(actor: import("./party-record.mjs").MemberActor) => boolean} */
+    const own = (actor) => actor.isOwner;
+    const who = game.user.isGM ? { magical } : { magical, only: own };
+    const save = dataOf(target, "save");
+    const edits = await askPartySave(formation, save, { ...who, event });
+    const now = partyOf(this);
+    if (edits && now) await rollPartySave(now, save, { ...who, edits });
+  }),
 
   /**
    * One party check, from a cell that names it. A Judge rolls it directly; a
    * seat owning a member declares it to the Judge's client (the `check` op),
    * which rolls it and keeps the result.
    */
-  async partyCheck(event, target) {
+  partyCheck: rollAction(async function partyCheck(event, target) {
     const formation = this.formation;
     if (!formation || !seatOwnsMember(formation)) return;
-    if (!game.user.isGM) {
-      await requestPartyAction(formation.id, "check", { key: target.dataset.check });
-      return;
-    }
-    await rollPartyCheck(formation, target.dataset.check);
-    this.render();
-  },
+    if (await pressPartyCheck(this, dataOf(target, "check"), event)) this.render();
+  }),
 
-  /**
-   * The party's checks, offered in one dialog: the quick tools rail has one
-   * press for all of them. A `solo` check is one character's action and is
-   * not offered; the dialog's answer is the picked check's key.
-   */
-  async partyChecks() {
-    const formation = this.formation;
-    if (!formation || !seatOwnsMember(formation)) return;
-    const buttons = Object.entries(PARTY_CHECKS)
-      .filter(([, cfg]) => !cfg.solo && (game.user.isGM || !cfg.judgeOnly))
-      .map(([key, cfg]) => ({ action: key, label: game.i18n.localize(cfg.label), icon: `fa-solid ${cfg.icon}` }));
-    const picked = await foundry.applications.api.DialogV2.wait({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: loc("frame.checks.title"), icon: "fa-solid fa-ear-listen" },
-      content: `<p>${foundry.utils.escapeHTML(loc("frame.checks.prompt"))}</p>`,
-      buttons,
-    });
-    if (typeof picked !== "string" || !Object.hasOwn(PARTY_CHECKS, picked) || PARTY_CHECKS[picked].solo) return;
-    if (!game.user.isGM) {
-      if (PARTY_CHECKS[picked].judgeOnly) return;
-      await requestPartyAction(formation.id, "check", { key: picked });
-      return;
-    }
-    await rollPartyCheck(formation, picked);
-    this.render();
-  },
+  /** The Skills tab's press for everyone: `pressSkillAll`. */
+  skillAll: rollAction(pressSkillAll),
+
+  /** Post one card the players roll an open ability from: `pressSkillAsk`. */
+  skillAsk: pressSkillAsk,
+
+  /** The Skills tab's press for one member: `pressSkillOne`. */
+  skillOne: rollAction(pressSkillOne),
 
   /**
    * The sheet's settings that are not figures: the encounter table the party
@@ -1104,25 +1282,9 @@ export const SHARED_ACTIONS = {
   async tweaks() {
     const formation = gmFormation(this);
     if (!formation) return;
-    const options = [
-      `<option value="">${esc(loc("app.tableNone"))}</option>`,
-      ...game.tables.contents.map(
-        (t) => `<option value="${esc(t.id)}"${t.id === formation.tableId ? " selected" : ""}>${esc(t.name)}</option>`,
-      ),
-    ].join("");
-    const picked = await foundry.applications.api.DialogV2.prompt({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: loc("frame.tweaks.title"), icon: "fa-solid fa-sliders" },
-      content: `<div class="form-group"><label>${esc(loc("app.table"))}
-        <select name="tableId">${options}</select></label>
-        <p class="hint">${esc(loc("app.tableHint"))}</p></div>`,
-      ok: {
-        label: loc("frame.tweaks.save"),
-        callback: (_event, button) => ({ tableId: button.form.elements.tableId.value }),
-      },
-    });
-    if (!picked) return;
-    await onChangeForm.call(this, null, null, { object: { tableId: picked.tableId } });
+    const tableId = await askEncounterTable(String(formation.tableId ?? ""));
+    if (tableId === null) return;
+    await onChangeForm.call(this, null, null, { object: { tableId } });
   },
 
   /**
@@ -1274,60 +1436,64 @@ export const SHARED_ACTIONS = {
    * The Judge's seat throws for all; another seat that owns the party actor
    * sends the press and the Judge's client throws for the members it owns.
    */
-  async crossingThrowAll() {
+  crossingThrowAll: rollAction(/** @this {PartySheet} */ async function crossingThrowAll(event) {
     const formation = partyOwnerFormation(this);
     if (!formation) return;
-    const { left } = game.user.isGM ? await throwAll(formation) : (await requestCrossingRun(formation, "throwAll")) ?? {};
+    const edits = await askCrossing(formation, { event });
+    if (!edits) return;
+    const { left } = game.user.isGM ? await throwAll(formation, { edits }) : (await requestCrossingRun(formation, "throwAll", { edits })) ?? {};
     if (left) ui.notifications.info(loc("crossing.leftForJudge", { count: left }));
     this.render?.();
-  },
+  }),
 
   /**
    * One member's throw. The Judge's seat throws it; a player's seat hands the
    * press to `requestCrossingThrow`, which relays it to the GM client.
    */
-  async crossingThrow(_event, target) {
+  crossingThrow: rollAction(/** @this {PartySheet} */ async function crossingThrow(event, target) {
     const formation = this.formation;
     const actorId = target.dataset.actorId;
     if (!formation || !actorId) return;
     if (!game.user.isGM) {
-      if (ownsActor(actorId)) await requestCrossingThrow(formation, actorId);
+      if (ownsActor(actorId)) await requestCrossingThrow(formation, actorId, null, event);
       return;
     }
-    warnRefusal(await throwFor(formation, actorId), actorId);
+    const edits = await askCrossing(formation, { actorId, event });
+    if (edits) warnRefusal(await throwFor(formation, actorId, { edits }), actorId);
     this.render?.();
-  },
+  }),
 
   /**
    * One stuck squeezer's way out, the step on the button: wiggling backwards on
    * the save or pushing forward on the Dungeonbashing throw. The Judge's seat
    * throws it; a player's seat hands the press to `requestCrossingThrow`.
    */
-  async crossingEscape(event, target) {
+  crossingEscape: rollAction(/** @this {PartySheet} */ async function crossingEscape(event, target) {
     const formation = this.formation;
     const actorId = target.dataset.actorId;
     const step = target.dataset.step;
     if (!formation || !actorId || !step) return;
     if (!game.user.isGM) {
-      if (ownsActor(actorId)) await requestCrossingThrow(formation, actorId, step);
+      if (ownsActor(actorId)) await requestCrossingThrow(formation, actorId, step, event);
       return;
     }
-    warnRefusal(await throwFor(formation, actorId, { step, event }), actorId);
+    const edits = await askCrossing(formation, { actorId, step, event });
+    if (edits) warnRefusal(await throwFor(formation, actorId, { step, event, edits }), actorId);
     this.render?.();
-  },
+  }, (target) => target.dataset.step === "push"),
 
   /**
    * One member's jump attempt over a gap. The Judge's seat rolls it; a
    * player's seat hands the press to `requestCrossingThrow`, which relays it.
    */
-  async crossingAttempt(event, target) {
-    return crossingJumpPress(this, event, target, "attempt");
-  },
+  crossingAttempt: rollAction(async function crossingAttempt(event, target) {
+    if (await crossingJumpPress(this, event, target, "attempt")) this.render?.();
+  }),
 
   /** A hanging jumper's climb up, pressed the same way as the attempt. */
-  async crossingClimbUp(event, target) {
-    return crossingJumpPress(this, event, target, "climbUp");
-  },
+  crossingClimbUp: rollAction(/** @this {PartySheet} */ async function crossingClimbUp(event, target) {
+    if (await crossingJumpPress(this, event, target, "climbUp")) this.render?.();
+  }),
 
   /**
    * A member's landing save, rolled through the system's own save roll. The
@@ -1387,37 +1553,38 @@ export const SHARED_ACTIONS = {
    * player's seat hands the press to `requestCrossingHook`, which relays it. The throw bills no time and
    * says nothing in the chat; a refusal that has words is said as a warning.
    */
-  async crossingHook(_event, target) {
-    const formation = this.formation;
-    const actorId = target.closest(".acks-extras-crossing-rope")?.querySelector("[data-pick='crossing-hook-by']")?.value;
+  crossingHook: rollAction(async function crossingHook(event, target) {
+    const formation = partyOf(this);
+    const actorId = ropePick(target, "crossing-hook-by");
     if (!formation || !actorId) return;
     if (!game.user.isGM) {
-      if (ownsActor(actorId)) await requestCrossingHook(formation, actorId);
+      if (ownsActor(actorId)) await requestCrossingHook(formation, actorId, event);
       this.render?.();
       return;
     }
-    warnRefusal(await throwHook(formation, actorId), actorId);
+    await pressHook(formation, actorId, event);
     this.render?.();
-  },
+  }),
 
   /**
    * The next step of the rope's rig for the member the strip's Rigged by select names: securing, a crawl's
    * far hook (the hook's own throw) or tightening, as the button's step says. The Judge's seat does it; a
    * player's seat hands the press to the relay. The step's rounds are billed by the press.
    */
-  async crossingRig(_event, target) {
-    const formation = this.formation;
-    const actorId = target.closest(".acks-extras-crossing-rope")?.querySelector("[data-pick='crossing-rig-by']")?.value;
-    const step = target.dataset.step;
+  crossingRig: rollAction(async function crossingRig(event, target) {
+    const formation = partyOf(this);
+    const actorId = ropePick(target, "crossing-rig-by");
+    const step = dataOf(target, "step");
     if (!formation || !actorId || !step) return;
     if (!game.user.isGM) {
-      if (ownsActor(actorId)) await (step === "hook" ? requestCrossingHook(formation, actorId) : requestCrossingRig(formation, actorId, step));
+      if (ownsActor(actorId)) await (step === "hook" ? requestCrossingHook(formation, actorId, event) : requestCrossingRig(formation, actorId, step));
       this.render?.();
       return;
     }
-    warnRefusal(step === "hook" ? await throwHook(formation, actorId) : await rigPress(formation, actorId, { step }), actorId);
+    if (step === "hook") await pressHook(formation, actorId, event);
+    else warnRefusal(await rigPress(formation, actorId, { step }), actorId);
     this.render?.();
-  },
+  }, (target) => dataOf(target, "step") === "hook"),
 
   /** The Judge's row press that rules a member fell: the record, the held conditions and the fall reported to the Judges. */
   async crossingFell(_event, target) {
@@ -1454,11 +1621,14 @@ export const SHARED_ACTIONS = {
     this.render?.();
   },
 
-  async encounterNow() {
+  /** The delve's encounter check. A right click opens its board: the table in use, its rows, and whether anything is thrown. */
+  encounterNow: rollAction(async function encounterNow(event) {
     const formation = gmFormation(this);
     if (!formation) return;
-    await encounterCheck(formation, { manual: true });
-  },
+    const over = asksBoard(event) ? await askEncounterCheck(formation) : null;
+    if (asksBoard(event) && !over) return;
+    await encounterCheck(formation, { manual: true, over });
+  }),
 
   /** Spend the party's rations. A Judge spends for every member; a seat owning a member spends for the members it owns, whose packs it may write. */
   async consumeRations() {
@@ -1681,7 +1851,7 @@ async function changeCampRung(app, select) {
   const actorId = select.dataset.rungFor;
   if (!formation || !actorId) return;
   spendPicks(app.element, [select.dataset.pick]);
-  const actor = realMembers(formation).map(getMemberActor).find((a) => a?.id === actorId);
+  const { actor } = mealsOf(formation).rows.find((r) => r.actor?.id === actorId) ?? {};
   if (actor?.isOwner) await setBodyRung(actor, select.dataset.ladder, select.value);
   else if (actor) notifyGuidance("warn", loc("camp.without.notOwner", { name: actor.name }));
   app.render?.();
@@ -1707,8 +1877,9 @@ async function changeCampHead(app, input) {
   const { headFor: head, headField: field } = input.dataset;
   if (!formation || !head || !field) return;
   spendPicks(app.element, [input.dataset.pick]);
-  const value = input.type === "checkbox" ? input.checked : Number(input.value);
-  if (typeof value === "number" && Number.isNaN(value)) {
+  const { type, checked, value: typed } = input;
+  const value = { checkbox: checked, number: Number(typed) }[type] ?? typed;
+  if (Number.isNaN(value)) {
     app.render?.();
     return;
   }

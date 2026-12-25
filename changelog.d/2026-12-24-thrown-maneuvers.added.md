@@ -1,0 +1,1 @@
+- A thrown weapon with the Entangling quality, such as a bola or a net, can be thrown to knock a target down or wrestle it: **Knock down, thrown** and **Wrestling, thrown** in the Special Manoeuvres group of the weapon sheet's Rolls tab (RR p. 138).

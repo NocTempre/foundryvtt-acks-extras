@@ -30,7 +30,7 @@ import { getThrowDef } from "../rules/tables.mjs";
 import { henchmenSets } from "../rules.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
 import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, isHired, pressHeads, pressOffsets, tallyOutcomes } from "../rules/bulk-offer.mjs";
-import { renderRollCard } from "../../lib/roll-card.mjs";
+import { noticeCard, renderRollCard } from "../../lib/roll-card.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
@@ -39,16 +39,16 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 /**
  * Resolve which actor is attempting the recruitment: any the seat may act as
  *  (`actingActors`), except a group stack's base, which stands for no one.
- *  `title` names the chooser window where the caller is not hiring.
+ *  `title` and `label` name the chooser window and its select where the caller is not hiring.
  */
-export async function pickEmployer(preferred, { title = game.i18n.localize("ACKS-HENCHMEN.recruit.pickEmployer") } = {}) {
+export async function pickEmployer(preferred, { title = game.i18n.localize("ACKS-HENCHMEN.recruit.pickEmployer"), label = game.i18n.localize("ACKS-HENCHMEN.posting.employer") } = {}) {
   if (preferred) return preferred;
   if (game.user.character) return game.user.character;
   const bases = stackBaseUuids();
   const choices = actingActors().filter((a) => !bases.has(a.uuid));
   if (!choices.length) return null;
   if (choices.length === 1) return choices[0];
-  const id = await pickOne({ title, name: "employerId", options: choices.map((a) => ({ value: a.id, label: a.name })) });
+  const id = await pickOne({ title, label, name: "employerId", options: choices.map((a) => ({ value: a.id, label: a.name })) });
   return id ? game.actors.get(id) : null;
 }
 
@@ -613,12 +613,12 @@ async function hireOrQueue({ location, candidateId, specialHireId, employer, out
     // The queue and the log are replaced whole, so both reads sit inside the market's write chain.
     await serializeMarketWrite(location, async () => {
       const queue = [...(location.system.pendingHires ?? []).map((p) => p.toObject?.() ?? p), entry];
-      const log = appendMarketLog((location.system.marketLog ?? []).map((l) => l.toObject?.() ?? l), reserved);
+      const log = appendMarketLog((location.system.market?.marketLog ?? []).map((l) => l.toObject?.() ?? l), reserved);
       await location.update({ "system.market.pendingHires": queue, "system.market.marketLog": log });
     });
     if (candidateId) await updateCandidate(location, candidateId, { status: "reserved" });
     void ChatMessage.create({
-      content: game.i18n.format("ACKS-HENCHMEN.hire.queuedChat", { employer: employer.name }),
+      content: noticeCard("reserved", `<p>${game.i18n.format("ACKS-HENCHMEN.hire.queuedChat", { employer: employer.name })}</p>`),
       speaker: ChatMessage.getSpeaker({ actor: employer }),
     });
   } else if (hired.error) {

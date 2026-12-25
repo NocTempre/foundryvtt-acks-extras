@@ -10,7 +10,7 @@
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { acksExtras } from "../namespace.mjs";
-import { progressBar } from "./progress.mjs";
+import { progressBar, markingStep, stepOutcomes } from "./progress.mjs";
 import { holdingLive } from "./book-handle.mjs";
 import { noticingOwed } from "./importing/read.mjs";
 import { importCommunityClasses } from "./importing/post-classes-run.mjs";
@@ -18,7 +18,10 @@ import { importCommunityMonsters } from "./importing/post-monsters-run.mjs";
 import { importEditionUpdates } from "./importing/edition-updates-run.mjs";
 import { importStartingAge } from "./importing/starting-age.mjs";
 import { importHazards } from "./importing/hazards.mjs";
+import { importDoorTypes } from "./importing/door-types.mjs";
+import { nameSummonRows } from "./importing/variations.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { notice } from "./notice.mjs";
 
 /** The client setting key holding whether this seat dismissed the first-run band. */
 export const SETTING_DISMISSED = "gettingStartedDismissed";
@@ -122,17 +125,29 @@ export const GM_STEPS = [
   // against the classes, so they follow both; they also reach classes a world
   // already holds, which importClasses skips.
   ["stepTemplatePackages", (api) => api.importTemplatePackages()],
+  // The door types are the rows of the door grid the tables apply wrote; a book's own doors take their battering from one.
+  ["stepDoorTypes", async (/** @type {{importBookDoors: () => Promise<unknown>}} */ api, /** @type {{quiet?: boolean}|undefined} */ o) => {
+    await importDoorTypes({ quiet: Boolean(o?.quiet) });
+    return api.importBookDoors();
+  }],
   // The community posts' classes stand on the races the tables apply wrote and on the stored ACKS I classes they sit beside.
   ["stepCommunityClasses", (_api, o) => importCommunityClasses({ quiet: Boolean(o?.quiet) })],
   // The official ACKS I updates add an award to the stored ACKS I classes the classes step made, after every step that writes beside them.
   ["stepEditionUpdates", (_api, o) => importEditionUpdates({ quiet: Boolean(o?.quiet) })],
   // The starting ages (RR 19) land on the stored classes, which the steps above have all written; the table they read was applied after the classes.
   ["stepStartingAge", (_api, o) => importStartingAge({ quiet: Boolean(o?.quiet) })],
+  // A book's own items and magic items stand on nothing above them, and a ready-made character carries them by name, so they come before the creatures.
+  ["stepAdventureItems", (api) => api.cookbookImportAdventureItems()],
+  ["stepMagicItems", (api) => api.cookbookImportMagicItems()],
   // Inside the chain the Judge's click on Import Everything is the consent; run alone, the step asks.
   ["stepMonsters", (api, o) => api.cookbookImportMonsters({ confirmed: Boolean(o?.run) })],
   // The community posts' creatures save by the progressions the tables apply wrote and size their tokens by the frontage table.
   ["stepCommunityMonsters", (_api, o) => importCommunityMonsters({ quiet: Boolean(o?.quiet) })],
-  ["stepCompanions", (api) => api.cookbookFillCompanions()],
+  // A spell's summon row waits for its creature as an ability's companion slot does.
+  ["stepCompanions", async (api) => {
+    await nameSummonRows();
+    return api.cookbookFillCompanions();
+  }],
   // The second argument is the chain's `{quiet: true}`: a step with nothing to
   // write says nothing inside the chain, and warns when it is run on its own.
   ["stepJournals", (api, o) => api.cookbookImportJournals(o)],
@@ -145,10 +160,6 @@ export const GM_STEPS = [
   // A domain record stands on the place its market built, and on the person that rules it.
   ["stepDomains", (api) => api.cookbookImportDomains()],
   ["stepRollTables", (api) => api.cookbookImportRollTables()],
-  // An item a book introduces stands on nothing above it.
-  ["stepAdventureItems", (api) => api.cookbookImportAdventureItems()],
-  // A book's magic items stand on nothing above them either; quiet when no open book prints any.
-  ["stepMagicItems", (api) => api.cookbookImportMagicItems()],
   // A book's pictures stand on nothing above them; quiet when no open book has art.
   ["stepBookArt", (api) => api.cookbookImportBookArt()],
   // A map stands on the places, the organisations seated in its quarters and
@@ -164,10 +175,37 @@ export const GM_STEPS = [
  */
 export async function runImportStep(key) {
   const api = acksExtras.importer;
-  if (!api) return notifyGuidance("warn", `${MODULE_ID} | not ready.`);
+  if (!api) return notifyGuidance("warn", notice("notReady"));
   const step = GM_STEPS.find(([k]) => k === key);
   if (!step) throw new Error(`${MODULE_ID} | no import step "${key}"`);
-  return noticingOwed(() => step[1](api));
+  return /** @type {Promise<unknown>} */ (noticingOwed(() => markingStep(String(key), /** @type {() => Promise<unknown>} */ (() => step[1](api)))));
+}
+
+/**
+ * The steps no repair writes in place, in the chain's order: each makes what the
+ * world lacks and passes over what it holds, so a repair of everything runs them
+ * at its end.
+ */
+const REPAIR_CLOSING_STEPS = new Set([
+  "stepHazards", "stepDoorTypes", "stepTemplatePackages", "stepCommunityClasses", "stepEditionUpdates", "stepStartingAge", "stepCommunityMonsters", "stepCompanions",
+  "stepBookArt",
+]);
+
+/**
+ * Runs the chain's steps a repair does not reach. A failed step is reported and the rest run.
+ * @returns {Promise<void>}
+ */
+export async function runRepairClosingSteps() {
+  const api = /** @type {unknown} */ (acksExtras.importer);
+  for (const [key, run] of /** @type {[string, (importer: unknown, opts: object) => Promise<unknown>][]} */ (GM_STEPS)) {
+    if (!REPAIR_CLOSING_STEPS.has(key)) continue;
+    try {
+      await markingStep(key, () => run(api, { quiet: true }));
+    } catch (error) {
+      console.error(`${MODULE_ID} | repair everything: ${key}`, error);
+      notifyFault("error", `${MODULE_ID} | ${t(key)}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
 }
 
 /**
@@ -180,7 +218,7 @@ export async function runImportStep(key) {
  */
 export async function runImportEverything(root = null) {
   const api = acksExtras.importer;
-  if (!api) return notifyGuidance("warn", `${MODULE_ID} | not ready.`);
+  if (!api) return notifyGuidance("warn", notice("notReady"));
   const status = root?.querySelector("[data-gs-import-status]") ?? null;
   const button = root?.querySelector("[data-gs-import]") ?? null;
   if (button) button.disabled = true;
@@ -189,6 +227,7 @@ export async function runImportEverything(root = null) {
   // See docs/importer/DECISIONS.md, "The whole chain gets one bar, and it counts steps (2026-09-02)".
   const overall = progressBar(t("importOverall"), GM_STEPS.length);
   const chain = {};
+  stepOutcomes.clear();
   try {
     // Every book the steps read stays open for the whole chain: one fetch each, however many steps read it.
     // What the chain owes for want of a PDF, and the entries left blank, are each said once at its end.
@@ -200,7 +239,7 @@ export async function runImportEverything(root = null) {
         // One failed step must not silence the rest: each covers a different
         // document type.
         try {
-          await run(api, { quiet: true, run: chain });
+          await markingStep(String(key), /** @type {() => Promise<unknown>} */ (() => run(api, { quiet: true, run: chain })));
         } catch (error) {
           console.error(`${MODULE_ID} | getting started: ${key}`, error);
           notifyFault("error", `${MODULE_ID} | ${t(key)}: ${error.message}`);

@@ -13,7 +13,7 @@
 import { MODULE_ID, CONDITION_SAVES, RAIL_CONDITIONS, SAVE_KEYS, CLOCK_MARKS } from "./constants.mjs";
 import { summonRecordOf } from "../lib/summons-logic.mjs";
 import { sheetFlag } from "../lib/frame-model.mjs";
-import { hirelingRoster, inService } from "../lib/actor-read.mjs";
+import { earnsExperience, hirelingRoster, inService } from "../lib/actor-read.mjs";
 import { netNumericChange } from "../lib/effect-scan.mjs";
 import { countsOnce } from "../lib/roll-mods.mjs";
 import { ATTACK_KINDS, acMath, rollMath, subjectOf } from "../lib/conditions.mjs";
@@ -314,6 +314,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
       level,
       title: String(sys.details?.title ?? ""),
     },
+    tracked: earnsExperience(actor),
     xp: { value: num(sys.details?.xp?.value), next: threshold ?? num(sys.details?.xp?.next), bonus: num(sys.details?.xp?.bonus) },
     hp: { value: num(sys.hp?.value), max: num(sys.hp?.max) },
     ac: { value: num(sys.ac?.value), shield: shieldACInForce(actor, loadout), naked: unarmouredACInForce(actor, loadout), shielded: (loadout.shields?.length ?? 0) > 0, conditions: { defending: defendReading(actor) } },

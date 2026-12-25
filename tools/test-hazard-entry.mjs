@@ -20,21 +20,13 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { langText } from "./lang-mock.mjs";
+import { passed, testAsync as ok } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {}
 const field = (kind) => class { constructor(options = {}) { this.kind = kind; this.options = options; } };
-const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-/** A lang key's text: the file holds flat dotted keys and nested blocks. */
-const lookup = (key) => {
-  if (key in LANG) return LANG[key];
-  const [root, ...rest] = key.split(".");
-  return rest.reduce((at, part) => at?.[part], LANG[root]);
-};
-const format = (key, data = {}) => String(lookup(key) ?? key).replaceAll(/\{(\w+)\}/g, (_, name) => data[name] ?? `{${name}}`);
+const format = (key, data = {}) => String(langText(key) ?? key).replaceAll(/\{(\w+)\}/g, (_, name) => data[name] ?? `{${name}}`);
 
 globalThis.foundry = {
   abstract: { DataModel: class {}, TypeDataModel: class { static defineSchema() { return {}; } } },
@@ -54,7 +46,7 @@ globalThis.foundry = {
     handlebars: {},
   },
 };
-globalThis.game = { i18n: { localize: (key) => String(lookup(key) ?? key), format, has: (key) => lookup(key) !== undefined }, user: { isGM: true } };
+globalThis.game = { i18n: { localize: (key) => String(langText(key) ?? key), format, has: (key) => langText(key) !== undefined }, user: { isGM: true } };
 globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} } };
 globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
 
@@ -218,10 +210,10 @@ await ok("the card names Begin's ids, cites the setup's own page for each figure
   assert.ok(html.includes('data-formation-id="f1" data-place-uuid="Actor.p1" data-thing-id="thing-1" data-place-name="Flooded &lt;shaft&gt;"'));
   assert.ok(html.includes("Length 40 ft · Depth —"), "a figure, and a blank as a dash");
   assert.ok(html.includes("Gap —"));
-  assert.ok(html.includes(`${lookup("ACKS-FORMATION.crossing.ref.spelunking")}"`) && html.includes(`${lookup("ACKS-FORMATION.crossing.ref.jumping")}"`), "each tooltip ends in the page the setup cites");
+  assert.ok(html.includes(`${langText("ACKS-FORMATION.crossing.ref.spelunking")}"`) && html.includes(`${langText("ACKS-FORMATION.crossing.ref.jumping")}"`), "each tooltip ends in the page the setup cites");
   assert.ok(html.includes("Length, Depth"), "the tooltip names the params");
   assert.equal((html.match(/Hidden from players/g) ?? []).length, 2, "a hidden obstacle and a hidden condition");
-  assert.ok(html.includes('class="acks-extras-roll-chip">') && html.includes(`>${lookup("ACKS-FORMATION.crossing.ropeFixed")}<`), "a chip per condition");
+  assert.ok(html.includes('class="acks-extras-roll-chip">') && html.includes(`>${langText("ACKS-FORMATION.crossing.ropeFixed")}<`), "a chip per condition");
 });
 
 await ok("a squeeze row is named for the shape its place stores; with none, or junk, the hazard's own name", () => {
@@ -234,12 +226,12 @@ await ok("a squeeze row is named for the shape its place stores; with none, or j
   ])], hazardKeyOf, ["Actor.p1"])[0].obstacles;
   assert.deepEqual(rows.map((r) => r.shape), ["squeeze", "chokepoint", null, null, null], "only a squeeze reads a shape, and only a known one");
   const html = entryCard({ id: "f1" }, [{ uuid: "Actor.p1", name: "Gap", obstacles: rows, conditions: [] }]);
-  const named = (key) => lookup(`ACKS-FORMATION.HAZARD_ENTRY.squeezeAs.${key}`);
+  const named = (key) => langText(`ACKS-FORMATION.HAZARD_ENTRY.squeezeAs.${key}`);
   const count = (text) => html.split(`>${text}<`).length - 1;
   assert.ok(named("squeeze") && named("chokepoint"), "both shape names exist");
-  assert.notEqual(named("squeeze"), lookup("ACKS-FORMATION.crossing.kind.squeeze"));
+  assert.notEqual(named("squeeze"), langText("ACKS-FORMATION.crossing.kind.squeeze"));
   assert.equal(count(named("squeeze")), 1, "the stored squeeze shape names its row");
-  assert.equal(named("chokepoint"), lookup("ACKS-FORMATION.crossing.kind.squeeze"), "a chokepoint reads as the hazard's own name");
+  assert.equal(named("chokepoint"), langText("ACKS-FORMATION.crossing.kind.squeeze"), "a chokepoint reads as the hazard's own name");
   assert.equal(count(named("chokepoint")), 3, "a stored chokepoint, a blank and a junk shape");
 });
 
@@ -247,8 +239,8 @@ await ok("every lang key the card and Begin read exists", () => {
   const source = fs.readFileSync(new URL("../scripts/formation/hazard-entry.mjs", import.meta.url), "utf8");
   const keys = [...source.matchAll(/\bloc\("([\w.]+)"/g)].map((m) => m[1]);
   assert.ok(keys.length >= 15, `read ${keys.length} keys`);
-  for (const key of [...keys, "param.length", "param.gap", "param.depth"]) assert.equal(typeof lookup(`ACKS-FORMATION.HAZARD_ENTRY.${key}`), "string", key);
-  for (const ref of ["spelunking", "jumping", "swimming", "squeezing"]) assert.equal(typeof lookup(`ACKS-FORMATION.crossing.ref.${ref}`), "string", ref);
+  for (const key of [...keys, "param.length", "param.gap", "param.depth"]) assert.equal(typeof langText(`ACKS-FORMATION.HAZARD_ENTRY.${key}`), "string", key);
+  for (const ref of ["spelunking", "jumping", "swimming", "squeezing"]) assert.equal(typeof langText(`ACKS-FORMATION.crossing.ref.${ref}`), "string", ref);
 });
 
 /* --- the step itself, over a stood-up party ---------------------------------- */
@@ -404,7 +396,7 @@ await ok("Begin over an open crossing asks first: Cancel keeps it, End and begin
   assert.deepEqual(w.asked[0].classes, ["acks-ui", "acks-extras", "acks-extras-scroll"]);
   assert.equal(w.asked[0].no.callback(), false, "a Cancel answers false, never null");
   assert.equal(w.asked[0].yes.callback(), true);
-  assert.ok(w.asked[0].content.includes(lookup("ACKS-FORMATION.crossing.kind.squeeze")) && w.asked[0].content.includes(lookup(hazardLabelKey("sheerClimb"))), "the question names both crossings");
+  assert.ok(w.asked[0].content.includes(langText("ACKS-FORMATION.crossing.kind.squeeze")) && w.asked[0].content.includes(langText(hazardLabelKey("sheerClimb"))), "the question names both crossings");
 
   w.answer.value = true;
   w.answer.during = () => { w.party.flags["acks-extras.crossing"] = { id: "c2", kind: "jump", members: {} }; };

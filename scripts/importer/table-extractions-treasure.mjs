@@ -13,6 +13,7 @@
  * those is read as two segments that the binding joins.
  */
 import { TYPE_SPANS } from "./table-extractions-treasure-cells.mjs";
+import { SPECIAL_SPANS } from "./table-extractions-treasure-special.mjs";
 
 /**
  * A band label ("n", "a-b", "a-b" with an en or em dash), read into `min` and
@@ -24,7 +25,20 @@ const bandRows = (n = 20) => Array.from({ length: n }, (_, i) => ({ key: `b${i}`
 
 /** The treasure types are named by a letter, A to R: structure, not content. */
 export const TYPE_LETTERS = Object.freeze("ABCDEFGHIJKLMNOPQR".split(""));
+/** A type cell's two stacked parts: the category, then the average value, whose bracket (the Tome's) is not kept. */
+const HEAD_SPLIT = { at: String.raw`(?<![\d,])\s*\(?(?=[\d,]+\s*[Gg][Pp]\)?$)|(?<=[Gg][Pp])\)$`, parts: [{ key: "category", pattern: "rawCapital" }, { key: "avgValue" }] };
 const TYPE_ROWS = TYPE_LETTERS.map((key) => ({ key, labelRe: `^${key}$` }));
+
+/**
+ * What a grid's rows state, copied into each stored row: its places as `spans`, beside whatever else is stated of it.
+ * @param {Record<string, object>} [spans] by row key
+ * @param {Record<string, object>} [more] other fields, by row key
+ * @returns {{emit?: {path: string[], merge: Record<string, object>}}}
+ */
+export const stating = (spans = {}, more = {}) => {
+  const keys = [...new Set([...Object.keys(spans), ...Object.keys(more)])];
+  return keys.length ? { emit: { path: [], merge: Object.fromEntries(keys.map((key) => [key, { ...(spans[key] ? { spans: spans[key] } : {}), ...more[key] }])) } } : {};
+};
 
 /**
  * One treasure-type grid. The row's letter is set in the label column and is
@@ -54,9 +68,9 @@ export const typeGrid = ({ book = "jj", page, locate, yMin, labelMaxX, cells, sp
   rowTol: 4,
   joinGap: 1,
   wrapRows: { tol: 22, centered: true },
-  cellColumns: cells.map(([key, x, w]) => ({ key, x, w, pattern: "raw", row: true })),
+  cellColumns: cells.map(([key, x, w]) => ({ key, x, w, pattern: "raw", row: true, ...(key === "head" ? { split: HEAD_SPLIT } : {}) })),
   rows: TYPE_ROWS,
-  ...(spans ? { emit: { path: [], merge: Object.fromEntries(Object.entries(spans).map(([letter, stated]) => [letter, { spans: stated }])) } } : {}),
+  ...stating(spans),
 });
 
 /**
@@ -73,8 +87,10 @@ export const typeGrid = ({ book = "jj", page, locate, yMin, labelMaxX, cells, sp
  * @param {string} [grid.book] the book the page is read from
  * @param {boolean} [grid.centered] whether a wrapped result's label sits on its middle line
  * @param {boolean} [grid.smallCaps] whether a small-capital initial is restored
+ * @param {object} [grid.spans] the places each row's result states (`SPECIAL_SPANS`), copied into the row
+ * @param {string} [grid.keep] the row whose result leaves the lot as it was
  */
-export const bandGrid = ({ book = "jj", page, locate, column, labelMaxX, cells, wrap = true, caption = false, centered = false, smallCaps = false }) => ({
+export const bandGrid = ({ book = "jj", page, locate, column, labelMaxX, cells, wrap = true, caption = false, centered = false, smallCaps = false, spans, keep }) => ({
   shape: "gridRows",
   book,
   printedPage: page,
@@ -87,6 +103,7 @@ export const bandGrid = ({ book = "jj", page, locate, column, labelMaxX, cells, 
   ...(wrap ? { wrapRows: { tol: 12, ...(centered ? { centered: true } : {}), ...(caption ? { floorKey: "b0" } : {}) } } : {}),
   cellColumns: cells.map(([key, x, w]) => ({ key, x, w, pattern: "raw", row: true })),
   rows: [...(caption ? [{ key: "caption", labelRe: `^${SPECIAL}`, labelPattern: "labelText" }] : []), ...bandRows()],
+  ...stating(spans, { ...(caption ? { caption: { lotAt: LOT_AT } } : {}), ...(keep ? { [keep]: { keep: true } } : {}) }),
 });
 
 /**
@@ -101,9 +118,10 @@ export const bandGrid = ({ book = "jj", page, locate, column, labelMaxX, cells, 
  * @param {{xMin: number, xMax: number, yMin: number, yMax: number}} grid.column the region
  * @param {number} grid.labelMaxX the right edge of the dice column
  * @param {Array<[string, number, number]>} grid.cells the cell windows, `[key, x, width]`
+ * @param {string[]} grid.lists the special list each row stands for, top to bottom
  * @param {string} [grid.book] the book the page is read from
  */
-const legendGrid = ({ book = "jj", page, locate, column, labelMaxX, cells }) => ({
+const legendGrid = ({ book = "jj", page, locate, column, labelMaxX, cells, lists }) => ({
   shape: "gridRows",
   book,
   printedPage: page,
@@ -114,6 +132,7 @@ const legendGrid = ({ book = "jj", page, locate, column, labelMaxX, cells }) => 
   joinGap: 1,
   cellColumns: cells.map(([key, x, w]) => ({ key, x, w, pattern: "raw", row: true })),
   rows: Array.from({ length: 6 }, (_, i) => ({ key: `d${i}`, labelRe: "^\\d*d\\d", labelPattern: "labelText", optional: true })),
+  emit: { path: [], merge: Object.fromEntries(lists.map((list, i) => [`d${i}`, { list }])) },
 });
 
 /**
@@ -143,6 +162,8 @@ const unitGrid = ({ book = "jj", page, locate, yMin, labelMaxX, cells, height = 
 
 /** The caption every special-treasure list opens with. */
 const SPECIAL = "Special Treasure per";
+/** Where, in words, a caption names the lot its list is rolled per: after that opening. */
+const LOT_AT = SPECIAL.split(" ").length;
 
 // The two print columns of the special-treasure pages, and where a label and its
 // result sit in each. A left column's labels end before 95; a right column's on
@@ -150,8 +171,11 @@ const SPECIAL = "Special Treasure per";
 const LEFT = { xMin: 40, xMax: 300 };
 const RIGHT = { xMin: 300, xMax: 592 };
 
-/** One special-treasure segment: a column of a page, from `yMin` down to `yMax`. */
-const segment = ({ book, page, side, yMin, yMax, labelMaxX, x, w, caption = true, centered }) =>
+/**
+ * One special-treasure segment: a column of a page, from `yMin` down to `yMax`.
+ * @param {{book?: string, page: number, side: {xMin: number, xMax: number}, yMin: number, yMax?: number, labelMaxX: number, x: number, w: number, caption?: boolean, centered?: boolean, keep?: string, spans?: Record<string, object>}} cut
+ */
+const segment = ({ book, page, side, yMin, yMax, labelMaxX, x, w, caption = true, centered, keep, spans }) =>
   bandGrid({
     book,
     page,
@@ -162,6 +186,8 @@ const segment = ({ book, page, side, yMin, yMax, labelMaxX, x, w, caption = true
     caption,
     centered,
     smallCaps: centered,
+    spans,
+    keep,
   });
 
 // Page one of the specials (folio 128): a left column and a right column.
@@ -174,7 +200,7 @@ const P2_RIGHT = { page: 129, side: RIGHT, labelMaxX: 350, x: 360, w: 225 };
 /**
  * A Judges Journal extraction whose whole table the Treasure Tome replaces where
  * that book is open and the page locates: `over` is a complete extraction for the
- * Tome's own page, read into the same raw key (`tables-binding.mjs`,
+ * Tome's own page, read into the same raw key (`table-press.mjs`,
  * `readPlainTable`).
  */
 const layered = (extraction, over) => ({ ...extraction, over });
@@ -204,6 +230,9 @@ const TT_P24_LEFT = { ...P1_LEFT, book: "tt", page: 24, centered: true };
 const TT_P24_RIGHT = { ...P1_RIGHT, book: "tt", page: 24, centered: true };
 const TT_P25_LEFT = { ...P2_LEFT, book: "tt", page: 25, w: 195, centered: true };
 const TT_P25_RIGHT = { book: "tt", page: 25, side: RIGHT, labelMaxX: 355, x: 360, w: 230, centered: true };
+
+/** The special list each row of a dice legend stands for, in both printings' order. */
+const LOTS = { gems: ["ornamental", "gem", "brilliant"], jewelry: ["trinket", "jewelry", "regalia"] };
 
 /**
  * The raw tables of the `treasure` document, and the pages they read. A table
@@ -254,12 +283,12 @@ export const TREASURE_EXTRACTIONS = {
     // rolled on, its average and the kind. The Tome sets the two value lists
     // side by side on one page, gems left and jewelry right.
     gemDiceRaw: layered(
-      legendGrid({ page: 127, locate: "Gem Value", column: { xMin: 250, xMax: 590, yMin: 120, yMax: 156 }, labelMaxX: 296, cells: [["avg", 296, 42], ["type", 340, 240]] }),
-      legendGrid({ book: "tt", page: 22, locate: "Gem Value", column: { xMin: 40, xMax: 295, yMin: 288, yMax: 318 }, labelMaxX: 92, cells: [["avg", 94, 44], ["type", 140, 150]] }),
+      legendGrid({ lists: LOTS.gems, page: 127, locate: "Gem Value", column: { xMin: 250, xMax: 590, yMin: 120, yMax: 156 }, labelMaxX: 296, cells: [["avg", 296, 42], ["type", 340, 240]] }),
+      legendGrid({ lists: LOTS.gems, book: "tt", page: 22, locate: "Gem Value", column: { xMin: 40, xMax: 295, yMin: 288, yMax: 318 }, labelMaxX: 92, cells: [["avg", 94, 44], ["type", 140, 150]] }),
     ),
     jewelryDiceRaw: layered(
-      legendGrid({ page: 127, locate: "Jewelry Value", column: { xMin: 60, xMax: 400, yMin: 560, yMax: 595 }, labelMaxX: 125, cells: [["avg", 127, 86], ["type", 214, 190]] }),
-      legendGrid({ book: "tt", page: 22, locate: "Jewelry Value", column: { xMin: 300, xMax: 592, yMin: 258, yMax: 290 }, labelMaxX: 340, cells: [["avg", 344, 52], ["type", 398, 190]] }),
+      legendGrid({ lists: LOTS.jewelry, page: 127, locate: "Jewelry Value", column: { xMin: 60, xMax: 400, yMin: 560, yMax: 595 }, labelMaxX: 125, cells: [["avg", 127, 86], ["type", 214, 190]] }),
+      legendGrid({ lists: LOTS.jewelry, book: "tt", page: 22, locate: "Jewelry Value", column: { xMin: 300, xMax: 592, yMin: 258, yMax: 290 }, labelMaxX: 340, cells: [["avg", 344, 52], ["type", 398, 190]] }),
     ),
     // Gem Value and Jewelry Value: a band, a value, a type. The three rows above
     // the bands name the dice each kind is rolled on and are not bands.
@@ -308,22 +337,22 @@ export const TREASURE_EXTRACTIONS = {
     // page's left column.
     // The Tome sets each list whole in one column, so a Journal segment that
     // continues another is stored empty when the Tome is read.
-    specialCpRaw: layered(segment({ ...P1_LEFT, yMin: 515 }), segment({ ...TT_P24_LEFT, yMin: 78, yMax: 355 })),
-    specialCpMoreRaw: layered(segment({ ...P1_RIGHT, yMin: 80, yMax: 150, caption: false }), emptied(24)),
-    specialSpRaw: layered(segment({ ...P1_RIGHT, yMin: 150, yMax: 380 }), segment({ ...TT_P24_LEFT, yMin: 355, yMax: 700 })),
-    specialEpRaw: layered(segment({ ...P1_RIGHT, yMin: 380, yMax: 636 }), segment({ ...TT_P24_RIGHT, yMin: 78, yMax: 355 })),
-    specialGpRaw: layered(segment({ ...P1_RIGHT, yMin: 636 }), segment({ ...TT_P24_RIGHT, yMin: 355, yMax: 700 })),
-    specialGpMoreRaw: layered(segment({ ...P2_LEFT, yMin: 80, yMax: 300, caption: false }), emptied(24)),
-    specialPpRaw: layered(segment({ ...P2_LEFT, yMin: 300, yMax: 496 }), segment({ ...TT_P25_LEFT, yMin: 78, yMax: 288 })),
+    specialCpRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialCpRaw, ...P1_LEFT, yMin: 515 }), segment({ spans: SPECIAL_SPANS.tt.specialCpRaw, ...TT_P24_LEFT, yMin: 78, yMax: 355 })),
+    specialCpMoreRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialCpMoreRaw, ...P1_RIGHT, yMin: 80, yMax: 150, caption: false }), emptied(24)),
+    specialSpRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialSpRaw, ...P1_RIGHT, yMin: 150, yMax: 380 }), segment({ spans: SPECIAL_SPANS.tt.specialSpRaw, ...TT_P24_LEFT, yMin: 355, yMax: 700 })),
+    specialEpRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialEpRaw, ...P1_RIGHT, yMin: 380, yMax: 636 }), segment({ spans: SPECIAL_SPANS.tt.specialEpRaw, ...TT_P24_RIGHT, yMin: 78, yMax: 355 })),
+    specialGpRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialGpRaw, ...P1_RIGHT, yMin: 636 }), segment({ spans: SPECIAL_SPANS.tt.specialGpRaw, ...TT_P24_RIGHT, yMin: 355, yMax: 700 })),
+    specialGpMoreRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialGpMoreRaw, ...P2_LEFT, yMin: 80, yMax: 300, caption: false }), emptied(24)),
+    specialPpRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialPpRaw, ...P2_LEFT, yMin: 300, yMax: 496 }), segment({ spans: SPECIAL_SPANS.tt.specialPpRaw, ...TT_P25_LEFT, yMin: 78, yMax: 288 })),
     // Special treasure per ornamental, gem, brilliant, trinket, jewelry and
     // regalia: the gem list runs from the left column's foot to the right
     // column's head.
-    specialOrnamentalRaw: layered(segment({ ...P2_LEFT, yMin: 496, yMax: 634 }), segment({ ...TT_P25_LEFT, yMin: 288, yMax: 438 })),
-    specialGemRaw: layered(segment({ ...P2_LEFT, yMin: 634 }), segment({ ...TT_P25_LEFT, yMin: 438, yMax: 558 })),
-    specialGemMoreRaw: layered(segment({ ...P2_RIGHT, yMin: 80, yMax: 126, caption: false }), emptied(25)),
-    specialBrilliantRaw: layered(segment({ ...P2_RIGHT, yMin: 126, yMax: 248 }), segment({ ...TT_P25_LEFT, yMin: 558, yMax: 745 })),
-    specialTrinketRaw: layered(segment({ ...P2_RIGHT, yMin: 248, yMax: 373 }), segment({ ...TT_P25_RIGHT, yMin: 255, yMax: 388 })),
-    specialJewelryRaw: layered(segment({ ...P2_RIGHT, yMin: 373, yMax: 508 }), segment({ ...TT_P25_RIGHT, yMin: 388, yMax: 528 })),
-    specialRegaliaRaw: layered(segment({ ...P2_RIGHT, yMin: 508 }), segment({ ...TT_P25_RIGHT, yMin: 528, yMax: 745 })),
+    specialOrnamentalRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialOrnamentalRaw, ...P2_LEFT, yMin: 496, yMax: 634, keep: "b6" }), segment({ spans: SPECIAL_SPANS.tt.specialOrnamentalRaw, ...TT_P25_LEFT, yMin: 288, yMax: 438, keep: "b6" })),
+    specialGemRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialGemRaw, ...P2_LEFT, yMin: 634 }), segment({ spans: SPECIAL_SPANS.tt.specialGemRaw, ...TT_P25_LEFT, yMin: 438, yMax: 558, keep: "b4" })),
+    specialGemMoreRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialGemMoreRaw, ...P2_RIGHT, yMin: 80, yMax: 126, caption: false, keep: "b1" }), emptied(25)),
+    specialBrilliantRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialBrilliantRaw, ...P2_RIGHT, yMin: 126, yMax: 248, keep: "b4" }), segment({ spans: SPECIAL_SPANS.tt.specialBrilliantRaw, ...TT_P25_LEFT, yMin: 558, yMax: 745, keep: "b4" })),
+    specialTrinketRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialTrinketRaw, ...P2_RIGHT, yMin: 248, yMax: 373, keep: "b4" }), segment({ spans: SPECIAL_SPANS.tt.specialTrinketRaw, ...TT_P25_RIGHT, yMin: 255, yMax: 388, keep: "b4" })),
+    specialJewelryRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialJewelryRaw, ...P2_RIGHT, yMin: 373, yMax: 508, keep: "b5" }), segment({ spans: SPECIAL_SPANS.tt.specialJewelryRaw, ...TT_P25_RIGHT, yMin: 388, yMax: 528, keep: "b5" })),
+    specialRegaliaRaw: layered(segment({ spans: SPECIAL_SPANS.jj.specialRegaliaRaw, ...P2_RIGHT, yMin: 508, keep: "b8" }), segment({ spans: SPECIAL_SPANS.tt.specialRegaliaRaw, ...TT_P25_RIGHT, yMin: 528, yMax: 745, keep: "b8" })),
   },
 };

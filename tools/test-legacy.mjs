@@ -12,7 +12,8 @@ import { assembleExperienceTables } from "../scripts/importer/experience-binding
 
 /* --- what gold is worth ---------------------------------------------------- */
 assert.equal(xpForGp(1000, 75), 750);
-assert.equal(xpForGp(333, 75), 249, "rounded down");
+assert.equal(xpForGp(333, 75), 250, "to the nearest point (RR 10)");
+assert.equal(xpForGp(30, 75), 22, "a half to the even point");
 assert.equal(xpForGp(500, null), 0, "no rate, no experience");
 
 /* --- the fund is never spent; a funeral is claimed once --------------------- */
@@ -39,12 +40,13 @@ assert.equal(startingXp({ entries: [] }, 3000).xp, 0);
 
 /* --- a will ---------------------------------------------------------------- */
 assert.deepEqual(settleEstate(1000, 20), { fee: 200, net: 800 });
-assert.deepEqual(settleEstate(1005, 20), { fee: 201, net: 804 }, "the charge rounds up to whole gp");
+assert.deepEqual(settleEstate(1005, 20), { fee: 201, net: 804 }, "the charge in whole gp");
+assert.deepEqual(settleEstate(1001, 20), { fee: 200, net: 801 }, "the charge goes to the nearest gp (RR 10)");
 assert.deepEqual(settleEstate(-5, 20), { fee: 0, net: 0 });
 
 /* --- the importer's percentages -------------------------------------------- */
 const out = assembleExperienceTables({ reserveProse: { rate: 75 }, funeralProse: { rate: 60 }, bankProse: { fee: 20 } });
 assert.deepEqual(out, { reserveRate: 75, funeralRate: 60, bankFee: 20 });
-assert.deepEqual(assembleExperienceTables({ reserveProse: { rate: 400 } }), {}, "an impossible percentage is no read");
+assert.deepEqual(assembleExperienceTables({ reserveProse: { rate: 400 }, treasureXpProse: { rate: 3 }, reserveWaitProse: { unit: "week" } }), { treasureXp: { rate: 3 } }, "an impossible percentage is no read, a wait in another unit is left blank, and a treasure rate stands without its least worth");
 
 console.log("test-legacy: OK (fund, funerals, ceiling, will, rates)");

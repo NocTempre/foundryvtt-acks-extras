@@ -45,10 +45,10 @@ are the owner's; the rest is how a session applies them.
 
 ## Doing
 
-- **A flaky check is never deleted for flaking.** The owner: "Why are we deleting
+- **A check is never deleted for its record**, flaking, unrun or often repaired. The owner: "Why are we deleting
   "flaky" tests at all? That's turning off the fire alarm". It stays, its cause is found
-  and fixed, and one still flaking is reported to the owner (`results.mjs worth` says
-  FLAKY).
+  and fixed, and one still flaking is reported to the owner. The deletion rule was a
+  session's, never the owner's (`docs/DECISIONS.md`, 2026-12-22).
 - **An order to clear or dispatch the changes stands until nothing is left**
   uncommitted or, where it covered a push, unpushed, its follow-ups included.
 - **Use the budget, do not fear it.** Independent pieces run in parallel at the

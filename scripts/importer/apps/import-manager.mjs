@@ -33,6 +33,7 @@ import { regionOutputs } from "../scene-binding.mjs";
 import { parseCite } from "../books.mjs";
 import { useImportedCalendar, worldCalendarState } from "../../lib/world-calendar.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { onProgress, publishProgress, runLost, runNotes, stepOutcomes } from "../progress.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -47,6 +48,19 @@ const mapOf = (slug) => {
 };
 
 const loc = makeLoc(LANG_PREFIX);
+
+const MS = 1000;
+const MINUTE = 60;
+
+/**
+ * A run's length so far, as minutes and seconds.
+ * @param {number} ms
+ * @returns {string}
+ */
+const clock = (ms) => `${Math.floor(ms / MS / MINUTE)}:${String(Math.floor(ms / MS) % MINUTE).padStart(2, "0")}`;
+
+/** The least time between two paints of the progress lines, in milliseconds: a fast loop steps far more often than a window need draw. */
+const PAINT_EVERY = 100;
 
 /** A notice's text, led by the module id the way every importer notice is. */
 const notice = (key) => `${MODULE_ID} | ${loc(key)}`;
@@ -79,6 +93,16 @@ function calendarBand() {
 }
 
 /**
+ * Draw an open window again; nothing for one that is shut.
+ * @param {unknown} win
+ * @returns {void}
+ */
+function redrawn(win) {
+  const open = /** @type {ImportManagerApp | null} */ (win);
+  if (open?.rendered) void open.render();
+}
+
+/**
  * Give the window what it runs. `api` is the importer's api;
  * `booksPanel({firstRun, notice})` builds the Books tab as `{html, wire}`
  * (the markup, and the listeners to attach once it is in the page); `steps` is
@@ -91,14 +115,15 @@ function calendarBand() {
  */
 export function installImportManager(h) {
   host = h;
+  // A window opened while the world was still loading drew itself without the runs.
+  redrawn(instance);
 }
 
 /** The import manager window. */
 export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-import-manager",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-importer-manager"],
-    position: { width: 680, height: 600 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-importer-manager", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--low"],
     window: { title: `${LANG_PREFIX}.manager.title`, icon: "fa-solid fa-hanging-sign", resizable: true },
     actions: {
       importAll: ImportManagerApp.#onImportAll,
@@ -134,9 +159,10 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     },
   };
 
-  // The tab strip is its own part so it stays put while the body scrolls.
+  // The tab strip and the progress strip are parts of their own, so both stay put while the body scrolls.
   static PARTS = {
     tabs: { template: `modules/${MODULE_ID}/templates/importer/import-manager-tabs.hbs` },
+    progress: { template: `modules/${MODULE_ID}/templates/importer/import-manager-progress.hbs` },
     body: { template: `modules/${MODULE_ID}/templates/importer/import-manager.hbs`, scrollable: [""] },
   };
 
@@ -147,7 +173,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
         { id: "import", icon: "fa-solid fa-download" },
         { id: "rebuild", icon: "fa-solid fa-rotate" },
         { id: "adventures", icon: "fa-solid fa-dungeon" },
-        { id: "tools", icon: "fa-solid fa-toolbox" },
+        { id: "tools", icon: "fa-solid fa-hammer" },
       ],
       initial: "books",
       labelPrefix: `${LANG_PREFIX}.manager.tab`,
@@ -156,6 +182,21 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   /** What is running, as the status line says it, or "". */
   #busy = "";
+
+  /** What the last run came to, shown until the next one starts. */
+  #finished = "";
+
+  /**
+   * Stops following the importer's progress, while the window is open.
+   * @type {(() => void) | null}
+   */
+  #unfollow = null;
+
+  /** When the progress lines were last drawn, and how many there were. */
+  #painted = { at: 0, count: 0 };
+
+  /** How many times the run under way reported a running job. */
+  #reports = 0;
 
   /** The Books tab as last built (`booksPanel`): its listeners are attached after each render. */
   #panel = null;
@@ -210,6 +251,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       isGM,
       busy: Boolean(this.#busy),
       busyText: this.#busy,
+      finished: this.#finished,
       booksHtml: this.#panel?.html ?? "",
       steps,
       rebuild,
@@ -233,30 +275,45 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** @override */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    if (options?.parts && !options.parts.includes("body")) return;
-    this.#panel?.wire(this.element, {
+    this.#unfollow ??= onProgress((jobs) => {
+      this.#paintProgress(jobs);
+    });
+    this.#painted.at = 0;
+    publishProgress();
+  }
+
+  /**
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    if (partId !== "body") return;
+    this.#panel?.wire(element, {
       rerender: (notice = "") => {
         this.queueBooks({ notice });
         return this.render();
       },
     });
-    const postsFile = this.element?.querySelector?.("[data-posts-file]");
+    const postsFile = element.querySelector("[data-posts-file]");
     postsFile?.addEventListener("change", () => {
       const files = [...postsFile.files];
       postsFile.value = "";
       if (files.length) this.#run(loc("posts.load"), () => loadPostFiles(files, { mapOf }));
     });
-    this.#wireRasters();
-    this.#wirePaste();
+    this.#wireRasters(element);
+    this.#wirePaste(element);
     // `toggle` does not bubble, so each list is listened to on its own.
-    for (const details of this.element?.querySelectorAll?.("details[data-maps-book]") ?? []) {
+    for (const details of element.querySelectorAll("details[data-maps-book]")) {
       details.addEventListener("toggle", () => {
         const book = details.dataset.mapsBook;
         if (details.open) this.#mapsOpen.add(book);
         else this.#mapsOpen.delete(book);
       });
     }
-    this.element?.querySelector?.("[data-rebuild-form]")?.addEventListener("change", (event) => {
+    element.querySelector("[data-rebuild-form]")?.addEventListener("change", (event) => {
       if (event.target?.name === "pick") this.#rebuildPick = event.target.value;
     });
   }
@@ -266,9 +323,10 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
    * hidden picker and takes a drop of its own, and a pick or a drop holds the file
    * as that copy. A held copy that has no File in this session has a second
    * picker, which holds the pick again and puts it on the server.
+   * @param {HTMLElement} element the body part
    */
-  #wireRasters() {
-    for (const row of this.element?.querySelectorAll?.("[data-raster-file-row]") ?? []) {
+  #wireRasters(element) {
+    for (const row of element.querySelectorAll("[data-raster-file-row]")) {
       const { source, file } = row.dataset;
       const input = row.querySelector("[data-raster-file]");
       if (!input) continue;
@@ -306,9 +364,10 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
    * typed into the box; Get leaves the box focused, so a Judge who comes back
    * with a copied post only presses paste, and a hold keeps it focused for the
    * next one.
+   * @param {HTMLElement} element the body part
    */
-  #wirePaste() {
-    const band = this.element?.querySelector?.("[data-posts-band]");
+  #wirePaste(element) {
+    const band = element.querySelector("[data-posts-band]");
     const box = band?.querySelector("[data-posts-paste]");
     if (!box) return;
     if (this.#pasteFocus) box.focus({ preventScroll: true });
@@ -374,23 +433,95 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** @override */
   _onClose(options) {
     super._onClose(options);
+    this.#unfollow?.();
+    this.#unfollow = null;
     if (instance === this) instance = null;
   }
 
-  /** Run `fn` as the window's one job at a time, saying what runs, then redraw. A seat that is not a GM runs it only with `anySeat` (a read). */
-  async #run(label, fn, { anySeat = false } = {}) {
+  /**
+   * Draw the running jobs, outermost first, and how each step of the chain went,
+   * onto the window as it stands: a render would drop what is being typed.
+   * @param {readonly import("../progress.mjs").ProgressJob[]} jobs
+   * @returns {void}
+   */
+  #paintProgress(jobs) {
+    if (jobs.length) this.#reports++;
+    const now = Date.now();
+    if (jobs.length === this.#painted.count && now - this.#painted.at < PAINT_EVERY) return;
+    this.#painted = { at: now, count: jobs.length };
+    const root = /** @type {HTMLElement} */ (this.element);
+    const box = root.querySelector("[data-progress-jobs]");
+    if (!box) return;
+    const line = (/** @type {string} */ cls, /** @type {string} */ text) => Object.assign(box.ownerDocument.createElement("span"), { className: cls, textContent: text });
+    box.replaceChildren(...jobs.map((job) => {
+      const row = box.ownerDocument.createElement("div");
+      row.className = "acks-extras-importer-manager-job";
+      const count = job.total ? loc("manager.jobCount", { n: job.n, total: job.total }) : "";
+      row.append(
+        line("acks-extras-importer-manager-job-name", [job.label, job.detail].filter(Boolean).join(" · ")),
+        line("acks-extras-importer-manager-job-count", [count, clock(now - job.started)].filter(Boolean).join(" · ")),
+      );
+      if (job.total) row.append(Object.assign(box.ownerDocument.createElement("progress"), { max: job.total, value: job.n, ariaLabel: job.label }));
+      return row;
+    }));
+    for (const row of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-step-row]"))) {
+      const { state = "", message = "" } = stepOutcomes.get(row.dataset["stepRow"] ?? "") ?? {};
+      const tag = /** @type {HTMLElement} */ (row.querySelector("[data-step-state]"));
+      tag.hidden = !state;
+      tag.textContent = state ? loc(`manager.stepState.${state}`) : "";
+      tag.classList.toggle("acks-tag--solid", state === "running");
+      tag.classList.toggle("acks-tag--danger", state === "failed");
+      const said = /** @type {HTMLElement} */ (row.querySelector("[data-step-message]"));
+      said.hidden = !message;
+      said.textContent = message;
+    }
+  }
+
+  /**
+   * The line a finished run leaves: its length, and for the whole chain how many steps ran and failed and how many entries were not written.
+   * @param {string} what
+   * @param {number} ms
+   * @param {boolean} chain
+   * @returns {string}
+   */
+  #summary(what, ms, chain) {
+    const time = clock(ms);
+    if (!chain) return loc("manager.finished", { what, time });
+    const failed = [...stepOutcomes.values()].filter((o) => o.state === "failed").length;
+    return loc(`manager.${runLost.size ? "finishedStepsLost" : "finishedSteps"}`, { what, time, done: stepOutcomes.size - failed, failed, lost: runLost.size });
+  }
+
+  /**
+   * Run `fn` as the window's one job at a time, saying what runs, then redraw. A seat that is not a GM runs it only with `anySeat` (a read).
+   * @param {string} label
+   * @param {() => unknown} fn
+   * @param {{anySeat?: boolean, chain?: boolean}} [opts]
+   * @returns {Promise<unknown>}
+   */
+  async #run(label, fn, { anySeat = false, chain = false } = {}) {
     if (this.#busy) return;
     if (!anySeat && !game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
     if (!host?.api) return notifyGuidance("warn", notice("manager.notReady"));
     // The running line adds its own ellipsis, so one a step label carries is dropped.
-    this.#busy = loc("manager.running", { what: String(label).replace(/\s*(…|\.{3})\s*$/u, "") });
+    const what = label.replace(/\s*(…|\.{3})\s*$/u, "");
+    this.#busy = loc("manager.running", { what });
+    this.#finished = "";
+    this.#reports = 0;
+    runNotes.length = 0;
+    runLost.clear();
+    const started = Date.now();
     await this.render();
+    // Keeps the clocks moving while one long read reports nothing.
+    const tick = setInterval(publishProgress, MS);
     try {
-      await fn();
+      // A run its confirm answered No resolves to null, and one that reported no work has nothing to sum up.
+      if ((await fn()) !== null && this.#reports > 0) this.#finished = [this.#summary(what, Date.now() - started, chain), ...runNotes].join(" ");
     } catch (error) {
       console.error(`${MODULE_ID} | import manager: ${label}`, error);
       notifyFault("error", `${MODULE_ID} | ${label}: ${error?.message ?? error}`);
+      this.#finished = loc("manager.stopped", { what, message: error?.message ?? String(error) });
     } finally {
+      clearInterval(tick);
       this.#busy = "";
       this.render();
     }
@@ -473,7 +604,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   static async #onImportAll() {
-    await this.#run(loc("manager.importAll"), () => host.runEverything());
+    await this.#run(loc("manager.importAll"), () => host.runEverything(), { chain: true });
   }
 
   static async #onRepairAll() {

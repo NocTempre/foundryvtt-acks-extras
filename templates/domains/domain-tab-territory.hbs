@@ -53,14 +53,14 @@
           <td class="row-actions">
             {{#if painted}}<i class="fa-solid fa-paintbrush" data-tooltip="{{localize 'ACKS-DOMAINS.hint.painted'}}"></i>{{/if}}
             {{#if stale}}<i class="fa-solid fa-link-slash" data-tooltip="{{localize 'ACKS-DOMAINS.hint.stale'}}"></i>{{/if}}
-            {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="territory" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+            {{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="territory" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
           </td>
         </tr>
         {{else}}
         <tr class="acks-extras-domain-table__read">
           <td>—</td>
           <td>{{hexLabelsText}}</td>
-          <td>{{count}}</td>
+          <td data-tooltip="ACKS-DOMAINS.tip.hexCount">{{count}}</td>
           <td>—</td>
           <td>—</td>
           <td>—</td>
@@ -83,6 +83,45 @@
       <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowAdd" data-array="territory">
         <i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.sheet.addTract"}}
       </button>
+    </div>
+    {{/if}}
+  </div>
+
+  <div class="acks-extras-domain-sheet__block">
+    <h3 class="acks-extras-domain-sheet__block-title">{{localize "ACKS-DOMAINS.land.title"}}</h3>
+    <div class="acks-extras-domain-fields">
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.land.tip.kind">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.land.field.kind"}}</span>
+        <select name="system.land.kind" {{lock}}>{{#each land.kindOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.land.tip.people">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.land.field.people"}}</span>
+        <select name="system.land.people" {{lock}}>{{#each land.peopleOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.land.tip.gapHexes">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.land.field.gapHexes"}}</span>
+        <input type="number" name="system.land.gapHexes" min="0" step="1" value="{{system.land.gapHexes}}" {{lock}}>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.land.tip.seaHexes">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.land.field.seaHexes"}}</span>
+        <input type="number" name="system.land.seaHexes" min="0" step="1" value="{{system.land.seaHexes}}" {{lock}}>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.land.tip.navyGp">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.land.field.navyGp"}}</span>
+        <input type="number" name="system.land.navyGp" min="0" step="any" value="{{system.land.navyGp}}" {{lock}}>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.land.tip.familiesPerHex">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.land.field.familiesPerHex"}}</span>
+        <input type="number" name="system.land.familiesPerHex" min="0" step="1" value="{{system.land.familiesPerHex}}" placeholder="{{land.perHex}}" {{lock}}>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.land.tip.townByRoad">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.land.field.townByRoad"}}</span>
+        <input type="checkbox" name="system.land.townByRoad" {{checked system.land.townByRoad}} {{lock}}>
+      </label>
+    </div>
+    {{#if isGM}}
+    <div class="acks-extras-domain-sheet__actions">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="landFollowers" data-tooltip="ACKS-DOMAINS.land.tip.followers"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.land.followers"}}</button>
     </div>
     {{/if}}
   </div>

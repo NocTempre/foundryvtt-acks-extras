@@ -1,0 +1,1 @@
+- **A spell's plain bonus to attacks, damage, armor class or saves is added at the roll while the spell lasts**, on monsters as well as characters. It used to be a line on the cast card to remember by hand.

@@ -40,17 +40,6 @@
   --acks-extras-fill: 0%;
   --acks-extras-aura: var(--acks-ink-soft);
 
-  /* 620px is the design's width and the floor is lower, so the window still
-     fits a small display and may be dragged wider with the prose column taking
-     the slack. Neither carries the ratio here: `width` is shadowed by the
-     inline width core writes from the sheet's own `position`, and the scaled
-     opening width is applied in the sheet where the setting is readable, while
-     `min-width` is the floor a user shrinks to and stays literal — a scaled
-     floor would revoke the small-display promise for the very user who raised
-     the type size. */
-  width: 620px;
-  min-width: 420px;
-
   /* GEOMETRY ONLY. Ground, ink and frame belong to the `.acks-ui` dress
      (vendor/acks-design/foundry.css § 2) — never to this class. The dress
      out-specifies a bare root class, so a ground named here is inert while the
@@ -67,18 +56,7 @@
    item sheet's own geometry and the rules where it differs from the frame. */
 
 .acks-extras-item-sheet.application .acks-extras-item-sheet__content {
-  padding: 0;
   overflow: visible;
-
-  /* A flex column's automatic minimum is its content: without this the scroll
-     region below keeps its capped height in a window resized shorter, and the
-     window clips it instead of the region scrolling. */
-  min-height: 0;
-
-  /* Re-take the type from core: `.window-content` carries a font-size of its
-     own and is what every panel below inherits from, so the size set on the
-     frame stops here without this. */
-  font-size: var(--acks-fs-body);
 }
 
 .acks-extras-item-sheet__scroll {
@@ -95,7 +73,7 @@
 /* A Judge's view of a disguised item: the striped border is the only sign. */
 .acks-extras-item-sheet__scroll.is-striped {
   border: calc(6px * var(--acks-extras-k)) solid transparent;
-  background: repeating-linear-gradient(45deg, var(--acks-burgundy-deep) 0 calc(7px * var(--acks-extras-k)), var(--acks-burgundy) calc(7px * var(--acks-extras-k)) calc(14px * var(--acks-extras-k))) border-box;
+  background: repeating-linear-gradient(45deg, var(--acks-burgundy-deep) 0 calc(7px * var(--acks-extras-k)), var(--acks-extras-badge-fill) calc(7px * var(--acks-extras-k)) calc(14px * var(--acks-extras-k))) border-box;
 }
 
 .acks-extras-item-sheet__scroll.is-striped > * {
@@ -108,25 +86,18 @@
   flex: 1;
   min-width: 0;
   display: flex;
+
+  /* A second line, where one would run under the window's own controls. */
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-4);
   padding: var(--acks-sp-4) var(--acks-sp-4);
-  background: transparent;
-}
-
-.acks-extras-item-sheet__band.is-damaged {
-  background: var(--acks-warning-tint);
-}
-
-.acks-extras-item-sheet__band.is-destroyed {
-  background: var(--acks-danger-tint);
 }
 
 .acks-extras-item-sheet__qty {
   flex: none;
   height: calc(24px * var(--acks-extras-k));
-  width: auto;
-  min-width: 3.5ch;
+  width: 8ch;
   padding: 0 var(--acks-sp-3);
   border: var(--acks-rule-hair) solid var(--acks-ink);
   background: var(--acks-paper-pure);
@@ -139,10 +110,10 @@
 
 .acks-extras-item-sheet .acks-extras-item-sheet__name {
   flex: 1;
-  min-width: 6ch;
+  min-width: 8ch;
   font-family: var(--acks-font-display);
   font-weight: var(--acks-weight-bold);
-  font-size: calc(19px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-title);
   letter-spacing: 0.03em;
   padding-block: var(--acks-sp-1);
   min-height: 0;
@@ -156,10 +127,10 @@
   border: var(--acks-rule-hair) solid var(--acks-spot);
   background: var(--acks-tint);
   color: var(--acks-spot);
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9px * var(--acks-extras-k));
-  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
-  letter-spacing: var(--acks-caps-tracking, 0.08em);
+  font-family: var(--acks-extras-button-font);
+  font-size: var(--acks-extras-button-size-small);
+  font-weight: var(--acks-extras-button-weight);
+  letter-spacing: var(--acks-tracking-caps);
   text-transform: var(--acks-caps);
   white-space: nowrap;
   cursor: pointer;
@@ -175,8 +146,9 @@
   align-items: center;
   padding: var(--acks-sp-1) var(--acks-sp-3);
   border: var(--acks-rule-hair) solid currentcolor;
+  background: var(--acks-tint);
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.09em);
   text-transform: var(--acks-caps);
@@ -203,7 +175,7 @@
 
 .acks-extras-item-sheet__badge-label {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
@@ -212,7 +184,7 @@
 
 .acks-extras-item-sheet__badge-value {
   font-family: var(--acks-font-ui);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-ink);
 }
@@ -230,7 +202,7 @@
   border-block-end: var(--acks-rule-hair) solid var(--acks-ink-faint);
   background: transparent;
   font-family: var(--acks-font-ui);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-ink);
   text-align: end;
@@ -259,7 +231,7 @@
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 1px;
+  gap: var(--acks-sp-1);
   height: var(--acks-extras-cell);
   min-height: 0;
   width: 100%;
@@ -282,9 +254,9 @@
 }
 
 .acks-extras-item-sheet__cell--pad {
-  border: var(--acks-rule-hair) dashed var(--acks-ink-faint);
+  border: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
   background: transparent;
-  opacity: 0.55;
+  opacity: var(--acks-extras-off-mark);
 }
 
 .acks-extras-item-sheet__cell--state,
@@ -302,32 +274,33 @@
   border-color: var(--acks-spot);
 }
 
-/* A lit cell carries a lozenge in its corner. */
-.acks-extras-item-sheet__cell--state.is-on::after {
-  content: "";
-  position: absolute;
-  inset-block-start: calc(2px * var(--acks-extras-k));
-  inset-inline-end: calc(2px * var(--acks-extras-k));
-  width: calc(5px * var(--acks-extras-k));
-  height: calc(5px * var(--acks-extras-k));
-  background: var(--acks-spot);
-  transform: rotate(45deg);
+.acks-extras-item-sheet__cell--state.is-on {
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-item-sheet__cell--editor {
   border-color: var(--acks-spot);
   background: transparent;
   color: var(--acks-spot);
-  font-size: calc(13px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-item-sheet__cell--editor.is-on {
-  background: var(--acks-tint-2);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-item-sheet__cell-glyph {
-  font-size: calc(13px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   color: inherit;
+}
+
+/* The book prints its damage symbols in ink. */
+.acks-extras-item-sheet__cell-glyph.acks-dmg {
+  color: var(--acks-ink);
 }
 
 .acks-extras-item-sheet__cell-svg {
@@ -342,28 +315,28 @@
   filter: invert(0.9);
 }
 
-.acks-extras-item-sheet__cell--roll .acks-extras-item-sheet__cell-svg {
+.acks-extras-item-sheet__cell.is-on .acks-extras-item-sheet__cell-svg {
   filter: invert(1);
 }
 
 .acks-extras-item-sheet__cell-fa {
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
 }
 
 .acks-extras-item-sheet__cell-m {
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.05em);
 }
 
 .acks-extras-item-sheet__cell-sub {
   font-family: var(--acks-font-ui);
-  font-size: calc(9px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }
 
-.acks-extras-item-sheet__cell--roll .acks-extras-item-sheet__cell-sub {
-  color: var(--acks-on-burgundy-soft);
+.acks-extras-item-sheet__cell.is-on .acks-extras-item-sheet__cell-sub {
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-item-sheet__img {
@@ -403,7 +376,7 @@
   padding: 0 var(--acks-sp-1);
   background: var(--acks-paper-pure);
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.12em);
   text-transform: var(--acks-caps);
@@ -434,7 +407,7 @@
   background: var(--acks-paper-pure);
   color: var(--acks-spot);
   font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   line-height: 1;
   cursor: pointer;
 }
@@ -445,7 +418,7 @@
   display: flex;
   gap: var(--acks-sp-4);
   align-items: stretch;
-  padding-inline-start: calc(14px * var(--acks-extras-k));
+  padding-inline-start: var(--acks-sp-5);
 }
 
 .acks-extras-item-sheet__prose-body {
@@ -458,7 +431,7 @@
 
 .acks-extras-item-sheet__description {
   font-family: var(--acks-font-body);
-  font-size: calc(13.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-body);
   line-height: 1.45;
   color: var(--acks-ink);
 }
@@ -476,7 +449,7 @@
 }
 
 .acks-extras-item-sheet__prose .acks-tag {
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
 }
 
 /* --- Simple mode ---------------------------------------------------------- */
@@ -499,15 +472,16 @@
 }
 
 .acks-extras-item-sheet__tabs .acks-tab {
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-weight-medium);
   letter-spacing: var(--acks-caps-tracking, 0.07em);
   padding: var(--acks-sp-3) var(--acks-sp-5);
 }
 
 .acks-extras-item-sheet__tabs .acks-tab.active {
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-item-sheet__panel {
@@ -527,7 +501,7 @@
 .acks-extras-item-sheet__two-col {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--acks-sp-4) calc(26px * var(--acks-extras-k));
+  gap: var(--acks-sp-4) var(--acks-sp-7);
   align-items: start;
 }
 
@@ -536,18 +510,18 @@
   display: flex;
   align-items: baseline;
   gap: var(--acks-sp-4);
-  padding-block-end: calc(3px * var(--acks-extras-k));
+  padding-block-end: var(--acks-sp-1);
   border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
 }
 
 .acks-extras-item-sheet__rule-note {
   font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   color: var(--acks-ink-soft);
 }
 
 .acks-extras-item-sheet__rule .acks-tag {
-  font-size: calc(9px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
 }
 
 /* A row: label over line, tags, an action — underlined in tint. */
@@ -555,17 +529,17 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-4);
-  padding-block: calc(5px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-2);
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
 .acks-extras-item-sheet__row.is-inherited {
-  opacity: 0.92;
+  color: var(--acks-ink-faint);
 }
 
 .acks-extras-item-sheet__row-label {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.05em);
   text-transform: var(--acks-caps);
@@ -577,7 +551,7 @@
 
 .acks-extras-item-sheet__row-name {
   font-family: var(--acks-font-ui);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink);
   cursor: pointer;
 }
@@ -588,7 +562,7 @@
 
 .acks-extras-item-sheet__row-weight {
   font-family: var(--acks-font-ui);
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   min-width: calc(36px * var(--acks-extras-k));
   text-align: end;
 }
@@ -600,7 +574,7 @@
 }
 
 .acks-extras-item-sheet__row .acks-tag {
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
 }
 
 .acks-extras-item-sheet__grow {
@@ -612,7 +586,7 @@
 .acks-extras-item-sheet__facts {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 calc(26px * var(--acks-extras-k));
+  gap: 0 var(--acks-sp-7);
   align-content: start;
 }
 
@@ -620,7 +594,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--acks-sp-4);
-  padding-block: calc(4px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-2);
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
@@ -630,7 +604,7 @@
 
 .acks-extras-item-sheet__fact-label {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.07em);
   text-transform: var(--acks-caps);
@@ -639,7 +613,7 @@
 
 .acks-extras-item-sheet__fact-label.is-plain {
   font-family: var(--acks-font-ui);
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-body);
   letter-spacing: 0;
   text-transform: none;
@@ -651,21 +625,21 @@
 
 .acks-extras-item-sheet__fact-value {
   font-family: var(--acks-font-ui);
-  font-size: calc(13px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-ink);
 }
 
 .acks-extras-item-sheet__of {
   margin-inline-start: var(--acks-sp-2);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   font-weight: var(--acks-weight-body);
   color: var(--acks-ink-faint);
 }
 
 .acks-extras-item-sheet__note {
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
 }
 
@@ -689,7 +663,7 @@
 
 .acks-extras-item-sheet__field-label {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.07em);
   text-transform: var(--acks-caps);
@@ -701,7 +675,7 @@
 .acks-extras-item-sheet .acks-input.is-xs {
   min-height: 0;
   padding-block: var(--acks-sp-1);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-item-sheet__field.is-xs .acks-input,
@@ -728,18 +702,18 @@
 }
 
 .acks-extras-item-sheet .acks-check {
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-item-sheet__empty--tight {
-  padding: calc(14px * var(--acks-extras-k)) var(--acks-sp-4);
+  padding: var(--acks-sp-5) var(--acks-sp-4);
 }
 
 /* --- Named item pips ------------------------------------------------------ */
 
 .acks-extras-item-sheet__pips {
   display: flex;
-  gap: calc(3px * var(--acks-extras-k));
+  gap: var(--acks-sp-1);
 }
 
 .acks-extras-item-sheet__pip {
@@ -779,7 +753,7 @@
   padding: 0 var(--acks-sp-1);
   background: var(--acks-paper-pure);
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.12em);
   text-transform: var(--acks-caps);
@@ -839,48 +813,10 @@
 
 .acks-extras-item-sheet .acks-extras-item-sheet__spells {
   font-family: var(--acks-font-mono);
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
 }
 
 /* --- Appearance ----------------------------------------------------------- */
-
-.acks-extras-item-sheet__steps {
-  display: flex;
-  padding-block: var(--acks-sp-4);
-}
-
-.acks-extras-item-sheet__step {
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-3);
-  padding: calc(5px * var(--acks-extras-k)) calc(10px * var(--acks-extras-k));
-  border: var(--acks-rule-hair) solid var(--acks-spot);
-  margin-inline-start: calc(var(--acks-rule-hair) * -1);
-  background: transparent;
-  color: var(--acks-spot);
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10px * var(--acks-extras-k));
-  font-weight: var(--acks-caps-weight, var(--acks-weight-medium));
-  letter-spacing: var(--acks-caps-tracking, 0.07em);
-  text-transform: var(--acks-caps);
-  cursor: pointer;
-}
-
-.acks-extras-item-sheet__step:first-child {
-  margin-inline-start: 0;
-}
-
-.acks-extras-item-sheet__step > .acks-nums {
-  opacity: 0.7;
-}
-
-.acks-extras-item-sheet__step.is-on::after {
-  content: "";
-  width: calc(7px * var(--acks-extras-k));
-  height: calc(7px * var(--acks-extras-k));
-  background: var(--acks-spot);
-  transform: rotate(45deg);
-}
 
 .acks-extras-item-sheet__mask {
   display: grid;
@@ -890,7 +826,7 @@
 
 .acks-extras-item-sheet__mask-desc {
   font-family: var(--acks-font-body);
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   line-height: 1.4;
   color: var(--acks-ink-soft);
 }
@@ -906,7 +842,7 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-4);
-  padding-block: calc(4px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-2);
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
   margin: 0;
 }
@@ -914,7 +850,7 @@
 .acks-extras-item-sheet__mount .form-group > label {
   flex: 0 0 40%;
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.07em);
   text-transform: var(--acks-caps);
@@ -924,7 +860,7 @@
 .acks-extras-item-sheet__mount h3,
 .acks-extras-item-sheet__mount h4 {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.1em);
   text-transform: var(--acks-caps);
@@ -935,21 +871,13 @@
 
 .acks-extras-item-sheet__mount .hint {
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
 }
 
 .acks-extras-item-sheet__mount .acks-location-btn {
   min-height: calc(22px * var(--acks-extras-k));
   padding: var(--acks-sp-2) var(--acks-sp-3);
-  border: var(--acks-rule-hair) solid var(--acks-spot);
-  background: var(--acks-tint);
-  color: var(--acks-spot);
-  font-family: var(--acks-font-ui);
-  font-size: var(--acks-fs-fine);
-  letter-spacing: var(--acks-tracking-caps);
-  text-transform: var(--acks-caps);
-  cursor: pointer;
 }
 
 /* --- Construction --------------------------------------------------------- */
@@ -964,12 +892,12 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-4);
-  padding-block: calc(4px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-2);
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
 .acks-extras-item-sheet__prop:has(+ .acks-extras-item-sheet__prop.is-note) {
-  padding-block-end: calc(2px * var(--acks-extras-k));
+  padding-block-end: var(--acks-sp-1);
   border-block-end: none;
 }
 
@@ -980,7 +908,7 @@
 .acks-extras-item-sheet__prop-label {
   flex: 0 0 40%;
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.07em);
   text-transform: var(--acks-caps);
@@ -991,7 +919,7 @@
   flex: 1;
   min-width: 0;
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
 }
 
@@ -1013,7 +941,7 @@
   min-width: 0;
   min-height: 0;
   padding-block: var(--acks-sp-1);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
 }
 
 /* The free-text tag box sits among the chips and takes the room a word needs. */
@@ -1038,15 +966,15 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-2);
-  padding: calc(2px * var(--acks-extras-k)) calc(7px * var(--acks-extras-k));
+  padding: var(--acks-sp-1) var(--acks-sp-3);
   border: var(--acks-rule-hair) solid var(--acks-spot);
   margin-inline-start: calc(var(--acks-rule-hair) * -1);
   background: transparent;
   color: var(--acks-spot);
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9px * var(--acks-extras-k));
-  font-weight: var(--acks-caps-weight, var(--acks-weight-medium));
-  letter-spacing: var(--acks-caps-tracking, 0.06em);
+  font-family: var(--acks-extras-button-font);
+  font-size: var(--acks-extras-button-size-small);
+  font-weight: var(--acks-extras-button-weight);
+  letter-spacing: var(--acks-tracking-caps);
   text-transform: var(--acks-caps);
   cursor: pointer;
 }
@@ -1055,12 +983,10 @@
   margin-inline-start: 0;
 }
 
-.acks-extras-item-sheet__seg.is-on::after {
-  content: "";
-  width: calc(6px * var(--acks-extras-k));
-  height: calc(6px * var(--acks-extras-k));
-  background: var(--acks-spot);
-  transform: rotate(45deg);
+.acks-extras-item-sheet__seg.is-on {
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-item-sheet__variations {
@@ -1068,12 +994,12 @@
 }
 
 .acks-extras-item-sheet__variations .acks-tag {
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
 }
 
 /* Concealed is a fact about who may see it, not a disabled control. */
 .acks-extras-item-sheet__variations .acks-tag.is-hidden {
-  opacity: 0.6;
+  color: var(--acks-ink-faint);
   font-style: italic;
 }
 
@@ -1088,28 +1014,9 @@
   flex: 1 1 calc(180px * var(--acks-extras-k));
 }
 
-.acks-extras-item-sheet__tag-x {
-  display: inline-grid;
-  place-items: center;
-  width: calc(14px * var(--acks-extras-k));
-  height: calc(14px * var(--acks-extras-k));
-  padding: 0;
-  margin-inline-start: var(--acks-sp-1);
-  border: none;
-  background: transparent;
-  color: inherit;
-  font-size: calc(9px * var(--acks-extras-k));
-  cursor: pointer;
-  opacity: 0.8;
-}
-
-.acks-extras-item-sheet__tag-x:hover {
-  opacity: 1;
-}
-
 .acks-extras-item-sheet__accept {
   display: grid;
-  gap: calc(5px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
   padding: var(--acks-sp-4) var(--acks-sp-5);
   border: var(--acks-rule-hair) solid var(--acks-tint-2);
   background: var(--acks-tint);
@@ -1117,7 +1024,7 @@
 
 .acks-extras-item-sheet__chip-toggle {
   cursor: pointer;
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
 }
 
 .acks-extras-item-sheet__chip-toggle.acks-tag--ghost {
@@ -1134,10 +1041,6 @@
   border-color: var(--acks-spot);
   background: var(--acks-tint);
   color: var(--acks-spot);
-}
-
-.acks-extras-item-sheet__chip-toggle.is-locked {
-  opacity: 0.75;
 }
 
 .acks-extras-item-sheet__chip-toggle:disabled {

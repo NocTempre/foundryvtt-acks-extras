@@ -5,7 +5,6 @@
  * Every skill name, rung combination and sentence here is INVENTED, shaped like
  * a table without being the printed one; no value is read off a book.
  */
-import assert from "node:assert";
 import {
   ARMOUR_LIMIT_KIND, THIEF_LIMITS_TABLE, armourLimitSource, armourLimitsTableFigure, armourLimitedAbilities, ceilingBelow, ceilingOf, importedLimitRow,
   isArmourLimitRow, limitRowsFor, limitsSkill, parseArmourLimits, resolveArmourGate, withImportedLimit,
@@ -17,15 +16,11 @@ import { buildLoadoutChanges } from "../scripts/equipment/effects.mjs";
 import { gateVerdict } from "../scripts/lib/typed-modifiers.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { BUILDER_DOC_ID } from "../scripts/classes/builder-logic.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { passed as pass, same as eq } from "./suite.mjs";
 
 /** A character carrying the gear stamp the tables hold now, as the figure keeper stores it. */
 const holder = () => ({ type: "character", flags: { "acks-extras": { gearRules: gearRulesTableFigure() } } });
-
-let pass = 0;
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
 
 /** The class-builder document holding an invented `thiefLimits` table at one layer. */
 const register = (table, priority = PRIORITY.WORLD, cites = { [THIEF_LIMITS_TABLE]: "XX p.1" }) =>
@@ -79,7 +74,7 @@ eq("a row stating its own rung ignores the table", resolveArmourGate({ kind: ARM
 eq("a row stating its own rung states its own shield rule", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND, armourMax: "heavy", noShield: true }, holder()), { armourMax: "heavy", noShield: true });
 eq("a shield rule alone is no figure, so the table answers", resolveArmourGate({ kind: ARMOUR_LIMIT_KIND, noShield: false }, holder()), { armourMax: "light", noShield: true });
 eq("the import's page is the source", armourLimitSource(holder()), { cite: "XX p.1" });
-register({ skills: "Gliding", forbidden: "medium armour", noShield: "a cloak. the" }, PRIORITY.OVERRIDE, {});
+judgeEdit({ id: BUILDER_DOC_ID, tables: { [THIEF_LIMITS_TABLE]: { skills: "Gliding", forbidden: "medium armour", noShield: "a cloak. the" } } });
 eq("an override wins, and is the Judge's, not a page's", [resolveArmourGate({ kind: ARMOUR_LIMIT_KIND }, holder()), armourLimitSource(holder())], [{ armourMax: "light", noShield: false }, { judge: true }]);
 eq("an override's skills are the limited ones", [limitsSkill("Gliding", armourLimitsTableFigure()), limitsSkill("Perching", armourLimitsTableFigure())], [true, false]);
 resetTables();
@@ -95,6 +90,7 @@ eq("a pick suffix does not change the name", limitRowsFor("Gliding (north)", "de
 const own = { type: "limitation", gate: { kind: ARMOUR_LIMIT_KIND, armourMax: "medium" } };
 const other = { type: "modifier", target: "ac" };
 eq("upserting adds the row once, and twice is the same list", [withImportedLimit([other], true), withImportedLimit(withImportedLimit([other], true), true)], [[other, importedLimitRow()], [other, importedLimitRow()]]);
+eq("a row stamped before stays as stored, where it stands", withImportedLimit([{ ...importedLimitRow(), note: "" }, other], true), [{ ...importedLimitRow(), note: "" }, other]);
 eq("a skill no longer named loses the imported row, and a Judge's own row is kept either way", [withImportedLimit([other, importedLimitRow()], false), withImportedLimit([own], false), withImportedLimit([own], true)], [[other], [own], [own, importedLimitRow()]]);
 resetTables();
 eq("no table, no stamp", limitRowsFor("Gliding", "def.skill.gliding"), []);

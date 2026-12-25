@@ -8,18 +8,18 @@
     <button type="button" class="acks-location-btn" data-spell-sell data-tooltip-text="{{sellTip}}"><i class="fas fa-hand-sparkles"></i> {{localize "ACKS-MARKETS.spells.sell"}}</button>
     {{/if}}
     {{#if canRoll}}
-    <button type="button" class="acks-location-btn" data-spell-roll data-tooltip="ACKS-MARKETS.spells.rollHint" {{#if busy}}disabled{{/if}}><i class="fas fa-dice"></i> {{localize "ACKS-MARKETS.spells.roll"}}</button>
+    <button type="button" class="acks-location-btn acks-btn--roll" data-spell-roll data-tooltip="ACKS-MARKETS.spells.rollHint" {{#if busy}}disabled{{/if}}><i class="fas fa-dice"></i> {{localize "ACKS-MARKETS.spells.roll"}}</button>
     {{/if}}
   </div>
   {{#if rolled}}
-  <table class="acks-extras-markets-table acks-extras-markets-spell-grid">
+  <table class="acks-table acks-table--compact acks-extras-markets-table acks-extras-markets-spell-grid">
     <thead><tr><th scope="col">{{localize "ACKS-MARKETS.spells.level"}}</th>{{#each levels}}<th scope="col">{{this}}</th>{{/each}}</tr></thead>
     <tbody>
       {{#each kinds}}
       <tr>
         <th scope="row">{{label}}</th>
         {{#each cells}}
-        <td>{{#if (and none (not @root.isGM))}}<span data-tooltip-text="{{tip}}">{{localize "ACKS-MARKETS.spells.none"}}</span>{{else}}<button type="button" data-spell-hire="{{service}}" aria-label="{{label}}" data-tooltip-text="{{tip}}"><strong class="acks-nums">{{left}}</strong><span class="acks-nums">{{costGp}}gp</span></button>{{/if}}</td>
+        <td>{{#if (and none (not @root.isGM))}}<span data-tooltip-text="{{tip}}">{{localize "ACKS-MARKETS.spells.none"}}</span>{{else}}<button type="button" data-spell-hire="{{service}}" aria-label="{{label}}" data-tooltip-text="{{tip}}"><strong class="acks-nums">{{left}}</strong><span class="acks-nums">{{costGp}}{{localize "ACKS-LIB.unit.gp"}}</span></button>{{/if}}</td>
         {{/each}}
       </tr>
       {{/each}}
@@ -29,7 +29,7 @@
   {{#each selling}}<p class="hint">{{this}}</p>{{/each}}
   {{#if perpetual.length}}
   <h4>{{localize "ACKS-MARKETS.spells.perpetual"}}</h4>
-  <table class="candidates-table acks-extras-markets-table">
+  <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table">
     <thead><tr>
       <th scope="col">{{localize "ACKS-MARKETS.spells.spell"}}</th>
       <th scope="col">{{localize "ACKS-MARKETS.spells.for"}}</th>
@@ -43,9 +43,9 @@
       <tr>
         <td>{{spell}}</td>
         <td>{{buyerName}}</td>
-        <td class="acks-nums" data-tooltip-text="{{monthlyTip}}">{{monthlyGp}}gp</td>
-        <td>{{localize "ACKS-MARKETS.imports.etaDays" days=dueDays}}</td>
-        <td class="acks-nums">{{#if owedGp}}<strong data-tooltip="ACKS-MARKETS.spells.owedTip">{{owedGp}}gp</strong>{{/if}}</td>
+        <td class="acks-nums" data-tooltip-text="{{monthlyTip}}">{{monthlyGp}}{{localize "ACKS-LIB.unit.gp"}}</td>
+        <td data-tooltip="ACKS-MARKETS.tip.eta">{{localize "ACKS-MARKETS.imports.etaDays" days=dueDays}}</td>
+        <td class="acks-nums">{{#if owedGp}}<strong data-tooltip="ACKS-MARKETS.spells.owedTip">{{owedGp}}{{localize "ACKS-LIB.unit.gp"}}</strong>{{/if}}</td>
         <td class="row-actions">
           {{#if owedGp}}<button type="button" data-spell-pay="{{id}}">{{localize "ACKS-MARKETS.spells.pay"}}</button>{{/if}}
           <button type="button" data-spell-end="{{id}}" data-tooltip="ACKS-MARKETS.spells.endHint">{{localize "ACKS-MARKETS.spells.end"}}</button>

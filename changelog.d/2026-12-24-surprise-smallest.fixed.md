@@ -1,0 +1,1 @@
+- **A monster's stealth no longer carries its whole side on the Surprise Matrix** (Combat Tracker tab → start the encounter → **Surprise Matrix**). The smallest penalty on a side is now the one used, and a creature that imposes none leaves the side with none, as characters already worked (RR 282). A notice names any figure set aside.

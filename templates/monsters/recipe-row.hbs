@@ -13,7 +13,7 @@
       {{#if countBlank}}<span class="acks-extras-recipe-blank" {{#if countTip}}tabindex="0" aria-label="{{countTip}}" data-tooltip=""{{/if}}></span>{{else}}<span class="acks-extras-recipe-fig" data-tooltip-text="{{countTip}}">{{countText}}</span>{{/if}}
     </span>
     {{#unless isUnits}}<span class="acks-extras-recipe-when" {{#if whenTip}}data-tooltip-text="{{whenTip}}"{{/if}}>{{whenText}}</span>{{/unless}}
-    <span class="acks-extras-recipe-from">{{#if hand}}{{fromText}}{{else}}{{#unless isUnits}}{{fromText}} {{/unless}}<span class="acks-extras-recipe-cite">{{cite}}</span>{{/if}}</span>
+    <span class="acks-extras-recipe-from">{{#if hand}}{{fromText}}{{else}}{{#unless isUnits}}{{fromText}} {{/unless}}<span data-cited="{{cite}}" class="acks-extras-recipe-cite">{{cite}}</span>{{/if}}</span>
     {{#if @root.canWrite}}
     <button type="button" class="acks-extras-recipe-iconbtn" data-action="editPart" data-key="{{key}}" data-tooltip="" aria-label="{{editLabel}}" aria-pressed="{{#if inEdit}}true{{else}}false{{/if}}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
     {{/if}}
@@ -75,7 +75,7 @@
       {{#if edit.link.entries.length}}
       <ul class="acks-extras-recipe-entries">
         {{#each edit.link.entries as |e|}}
-        <li><span>{{e.name}}</span> <button type="button" data-action="linkEntry" data-uuid="{{e.uuid}}" data-name="{{e.name}}" aria-label="{{e.aria}}">{{localize "ACKS-MONSTERS.recipe.link.link"}}</button></li>
+        <li><span>{{e.name}}</span> <button type="button" data-action="linkEntry" data-uuid="{{e.uuid}}" data-variant="{{e.variant}}" data-name="{{e.name}}" aria-label="{{e.aria}}">{{localize "ACKS-MONSTERS.recipe.link.link"}}</button></li>
         {{/each}}
       </ul>
       {{/if}}

@@ -13,8 +13,10 @@ import { MODULE_ID } from "../constants.mjs";
 import { knownSource as knownRule, visitStartDay as visitRule } from "../rules/known.mjs";
 import { dayOfWorldTime } from "../../lib/world-time.mjs";
 import { now } from "../../henchmen/time.mjs";
+import { disreputableAt } from "./capital.mjs";
 import { partyOf } from "./parties.mjs";
 import { marketMonthStart } from "./trade.mjs";
+import { marketLedger } from "../../location/data/market-log.mjs";
 
 const FLAG = "markets";
 
@@ -28,7 +30,7 @@ export function knownMarketsOf(actor) {
 function recordOf(location) {
   const market = location.system.market;
   return {
-    ledger: market.marketLog ?? [],
+    ledger: marketLedger(location),
     actions: market.goods?.actions ?? [],
     ventures: market.goods?.ventures ?? [],
   };
@@ -57,9 +59,9 @@ export function knownSource(location, actor, { at = now(), visitStartDay = null 
   );
 }
 
-/** Had this actor been in this market before the current visit? Options as `knownSource`. */
+/** Had this actor been in this market before the current visit, and kept their name there (`disreputableAt`)? Options as `knownSource`. */
 export function marketKnownTo(location, actor, options = {}) {
-  return knownSource(location, actor, options) !== null;
+  return !disreputableAt(location, actor) && knownSource(location, actor, options) !== null;
 }
 
 /** The trader's owner (the Judge included) lists or delists a market on the trader. It writes the actor's flag, so a seat that does not own the actor is refused. */

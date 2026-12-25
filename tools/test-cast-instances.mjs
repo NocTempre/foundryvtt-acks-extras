@@ -8,6 +8,8 @@
  * Usage: node tools/test-cast-instances.mjs
  */
 import assert from "node:assert/strict";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
+import { FakeItem } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key }, user: { targets: new Set() } };
@@ -24,18 +26,11 @@ globalThis.Roll = class {
     return this;
   }
 };
-/** A weapon item as the carrier builds one: a document whose system answers the weapon's questions. */
-class FakeItem {
-  constructor(data, { parent } = {}) {
-    this.type = data.type;
-    this.parent = parent;
-    this.system = { ...data.system, getDamageFormula() { return this.damage.base.formula; }, getDamageModifiers() { return []; } };
-  }
-}
 globalThis.CONFIG = { Item: { documentClass: FakeItem } };
 
-const { instanceCount, scaledRoll, instanceRow, allocate, wholeSplit, assignedOf, instancesTip } = await import("../scripts/magic/cast-instances.mjs");
-const { withOnlyTarget, throwInstances, instancesState, splitFor, requestOf, pendingRequests, OFF_SCENE } = await import("../scripts/magic/cast-throw.mjs");
+const { instanceCount, scaledRoll, instanceRow, thrownRow, allocate, wholeSplit, assignedOf, instancesTip } = await import("../scripts/magic/cast-instances.mjs");
+const { withOnlyTarget } = await import("../scripts/lib/one-target.mjs");
+const { throwInstances, instancesState, splitFor, requestOf, pendingRequests, OFF_SCENE } = await import("../scripts/magic/cast-throw.mjs");
 const { castVerdicts, blocked, VERDICT } = await import("../scripts/magic/cast-plan.mjs");
 const { checkApplyRequest, applyOnTarget, undoEntry } = await import("../scripts/magic/cast-apply.mjs");
 const { castCardView } = await import("../scripts/magic/cast-card.mjs");
@@ -43,18 +38,6 @@ const { castSpellRun, rowSpecOf } = await import("../scripts/magic/cast-spell.mj
 const { dialogContext } = await import("../scripts/magic/apps/cast-dialog-model.mjs");
 const Tables = await import("../scripts/lib/tables.mjs");
 const { DEFENSES_DOC, RESISTANCE_TABLE, resistanceTableFigures } = await import("../scripts/lib/defenses.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const flat = (v) => ({ kind: "flat", flat: v });
 const perLevel = (base, per) => ({ kind: "perLevel", base, per });
@@ -103,6 +86,13 @@ t("a single dice term multiplies its dice; any other formula repeats; one leaves
   assert.equal(scaledRoll(null, 3), "");
   assert.deepEqual(instanceRow({ key: "r", roll: "1d6", value: flat(3) }, 5).roll, "3d6");
   assert.equal(instanceRow({ key: "r", roll: "1d6", value: flat(3), unread: ["value"] }, 5).roll, "", "a blank count leaves no roll");
+});
+
+t("a hit of a thrown row rolls its dice as many times over as its caster's level says, held to its most", () => {
+  const row = { key: "r", roll: "1d8", value: flat(2), throwDice: { kind: "perLevel", base: 1, per: 1 }, throwDiceMax: flat(4) };
+  assert.deepEqual([1, 3, 9].map((level) => thrownRow(row, level).roll), ["1d8", "3d8", "4d8"]);
+  assert.equal(thrownRow({ ...row, rollBonus: flat(1) }, 3).roll, "3d8 + 3", "a bonus is added for each");
+  assert.equal(thrownRow({ key: "r", roll: "1d8", value: flat(2) }, 3).roll, "1d8", "a row that names no count rolls once a hit");
 });
 
 t("the default split is round-robin in the order given; whole splits and sums read what a seat typed", () => {
@@ -527,6 +517,35 @@ await ta("a no-throw row rolls once for its count: the scaled formula, here and 
   const fire = { key: "burn", type: "damage", roll: "1d4", damage: ["fire"], value: flat(2) };
   assert.equal((await rowSpecOf(caster, {}, { casterLevel: { value: 3 } }, { row: fire, key: "burn" })).formula, "2d4", "a damage row's roll is scaled too");
   assert.equal((await rowSpecOf(caster, {}, { casterLevel: { value: 3 } }, { row: { ...fire, delivery: "missile" }, key: "burn" })).formula, "1d4", "a thrown row's spec is that of one throw");
+});
+
+await ta("a spell heals so many days of rest at its patient's rate where the system works rates out", async () => {
+  const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
+  const doc = { id: "optionalRules", tables: { magicalHealing: { row2: { label: "Mend Bone" } }, healingDays: { row2: 3 } } };
+  registerTable(doc, { priority: PRIORITY.WORLD, source: "test" });
+  const world = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (globalThis));
+  const uuids = world["fromUuidSync"];
+  const patient = (/** @type {string} */ bhr) => ({ actor: { type: "character", system: { hp: { bhr } } } });
+  const folkBy = new Map([["a", patient("1d4")], ["b", patient("2d6")]]);
+  world["fromUuidSync"] = (/** @type {string} */ uuid) => folkBy.get(uuid);
+  const mend = { key: "mend", type: "heal", roll: "1d6" };
+  const dice = async (/** @type {string} */ name, /** @type {object} */ targets) => {
+    const spec = /** @type {{formula: string} | null} */ (await rowSpecOf({ getRollData: () => ({}) }, { name }, { targets }, { row: mend, key: "mend" }));
+    return spec?.formula;
+  };
+  try {
+    Object.assign(game, { settings: { get: () => false } });
+    assert.equal(await dice("Mend Bone", { a: {} }), "1d6", "the setting is off");
+    Object.assign(game, { settings: { get: (/** @type {string} */ _scope, /** @type {string} */ key) => key === "bhr" } });
+    assert.equal(await dice("Mend Bone", { a: {} }), "3d4");
+    assert.equal(await dice("mend bone", { b: {} }), "6d6");
+    assert.equal(await dice("Mend Bone", { a: {}, b: {} }), "1d6", "patients of two rates share one roll");
+    assert.equal(await dice("Other", { a: {} }), "1d6", "a spell the table does not list");
+  } finally {
+    Object.assign(game, { settings: undefined });
+    world["fromUuidSync"] = uuids;
+    unregisterTable("optionalRules");
+  }
 });
 
 /* ------------------------------------------------------------------ */

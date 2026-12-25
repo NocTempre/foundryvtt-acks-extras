@@ -22,12 +22,14 @@
  *
  * `fromDocs` returns the JSON the equipment feature's readers parse. Where this
  * is stored and why is `docs/equipment/DECISIONS.md`, "The equipment tables are
- * rules-compendium tables, and the shield's weight is stored on the loadout".
+ * rules-compendium tables, and a shield's weight is stored on the loadout
+ * effect (T4c)".
  */
 import { SHIELD_VARIANTS_DOC_ID } from "../importer/transforms/shield-variants.mjs";
 import { rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import {
+  LISTED,
   MISSING_COLUMN,
   assertUniqueParts,
   col,
@@ -102,6 +104,15 @@ function scavengedCodec(tableId) {
         out[part] = { ...(category ? { category } : {}), ...readCols(main, result, read, ["effect", "value"]), ...(min !== null ? { min } : {}), ...(max !== null ? { max } : {}) };
       }
       return out;
+    },
+    grows: () => LISTED,
+    grow(table) {
+      const held = isRecord(table) ? table : {};
+      let n = 0;
+      while (Object.hasOwn(held, `b${n}`)) n += 1;
+      const edges = Object.values(held).filter(isRecord).map((row) => Number(row["max"] ?? row["min"]) || 0);
+      const at = Math.max(0, ...edges) + 1;
+      return { ...held, [`b${n}`]: { min: at, max: at } };
     },
   };
 }

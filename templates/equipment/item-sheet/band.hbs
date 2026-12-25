@@ -1,14 +1,14 @@
 {{!-- The title band: rendered as a part, then moved into the window header by
       the sheet so Foundry's drag handle and buttons stay where they are. --}}
-<div class="acks-extras-item-sheet__band{{#if band.condition}} is-{{band.condition}}{{/if}}">
+<div class="acks-extras-item-sheet__band">
   {{#if band.showQty}}
   {{!-- Its own form name: the Record panel binds the document path, and two
         inputs of one name reach FormDataExtended as an array. The sheet maps
         this to the quantity path only when THIS control fired the change. --}}
   <input class="acks-extras-item-sheet__qty acks-nums" type="number" name="acksBandQty" value="{{band.qty}}" min="0" step="1"
-         data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.band.quantity'}}" {{disabled (not editing)}}>
+         data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.band.quantity'}}" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.band.quantity'}}" {{disabled (not editing)}}>
   {{/if}}
-  <input class="acks-input acks-input--line acks-extras-item-sheet__name" type="text" name="{{namePath}}" value="{{band.name}}"
+  <input class="acks-input acks-input--line acks-extras-item-sheet__name" type="text" name="{{namePath}}" value="{{band.name}}" aria-label="{{localize 'Name'}}"
          {{disabled (not editing)}}>
   {{#if band.scene}}
   <button type="button" class="acks-extras-item-sheet__chip acks-extras-item-sheet__chip--link" data-action="openScene"
@@ -29,7 +29,7 @@
     <span class="acks-extras-item-sheet__badge-label">{{localize 'ACKS-EQUIPMENT.itemSheet.band.value'}}</span>
     <input class="acks-extras-item-sheet__badge-input is-gp acks-nums" type="number" name="acksBandValue" value="{{band.listed}}" min="0" step="any"
            aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.band.valueHint'}}">
-    <span class="acks-extras-item-sheet__badge-note acks-nums">{{#if band.valueDiffers}}{{band.value}}{{else}}gp{{/if}}</span>
+    <span class="acks-extras-item-sheet__badge-note acks-nums">{{#if band.valueDiffers}}{{band.value}}{{else}}{{localize "ACKS-LIB.unit.gp"}}{{/if}}</span>
   </span>
   {{else}}
   <span class="acks-extras-item-sheet__badge" data-tooltip="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.value.' band.valueTip)}}">
@@ -47,9 +47,9 @@
     {{#if editing}}
     <input class="acks-extras-item-sheet__badge-input acks-nums" type="number" name="acksBandPerStone" value="{{band.coin.declared}}" placeholder="{{band.coin.system}}" min="1" step="any"
            aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.band.perStoneHint'}}">
-    <span class="acks-extras-item-sheet__badge-note acks-nums">{{#if band.coin.weighs}}{{band.carried}} st{{else}}{{band.coin.perStone}}{{/if}}</span>
+    <span class="acks-extras-item-sheet__badge-note acks-nums">{{#if band.coin.weighs}}{{band.carried}} {{localize "ACKS-LIB.unit.stone"}}{{else}}{{band.coin.perStone}}{{/if}}</span>
     {{else}}
-    <span class="acks-extras-item-sheet__badge-value acks-nums">{{band.coin.perStone}}{{#if band.coin.weighs}} · {{band.carried}} st{{/if}}</span>
+    <span class="acks-extras-item-sheet__badge-value acks-nums">{{band.coin.perStone}}{{#if band.coin.weighs}} · {{band.carried}} {{localize "ACKS-LIB.unit.stone"}}{{/if}}</span>
     {{/if}}
   </span>
   {{else}}

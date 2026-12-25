@@ -10,6 +10,7 @@
  * what stands in the way, a declaration's note naming its fight, the visibility, Cancel and Cast (or Declare, with a Judge's Cast now between them). A
  * verdict that blocks a Player disables the button, and a Judge reads it as a
  * warning. Cancel and a closed window both answer null, so nothing is spent.
+ * A right click on Cast opens it whole, as the override board, with Save changes; a click opens it only on what the cast cannot go without (`cast-click.mjs`).
  *
  * The bucket IS the seat's `game.user.targets`, and nothing else is kept: X
  * releases that token's target, a dropped Actor or Token targets it, "Add my
@@ -28,6 +29,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { BUCKETS_KEY, PICKED_KEY } from "../cast-procedure.mjs";
 import { entriesFromAnswer, entryFromDrop, nextFit, BUCKET_ACTIONS, BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE } from "../../lib/bucket.mjs";
 import { dialogContext, initialState, answerOf, bucketsOf, resolveDrop, resolveActor, addTarget, untarget } from "./cast-dialog-model.mjs";
+import { askedView, castNeeds, changeOf } from "../cast-click.mjs";
 import { SUMMON_SOURCE_TYPES, sourceReadable } from "../../lib/summons-logic.mjs";
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { endBusy } from "../../lib/busy-mark.mjs";
@@ -47,19 +49,37 @@ const REFRESH_MS = 40;
 
 /** The cast dialog. */
 export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
-  /** The cast's context; `refresh()` on it reads the bucket again. */
+  /**
+   * The cast's context; `refresh()` on it reads the bucket again.
+   * @type {import("./cast-dialog-model.mjs").DialogCtx}
+   */
   #ctx;
-  /** The seat's answer so far. Never named `state`: ApplicationV2 owns that name. */
+  /**
+   * The seat's answer so far. Never named `state`: ApplicationV2 owns that name.
+   * @type {import("./cast-dialog-model.mjs").DialogState}
+   */
   #answer;
   #resolve;
   #settled = false;
   #hook = null;
   #timer = null;
   #dragDrop;
+  /**
+   * The parts of the window a click asked for (`NEED`); null shows them all.
+   * @type {Set<string> | null}
+   */
+  #asked;
 
-  constructor(ctx, resolve, options = {}) {
+  /**
+   * @param {import("./cast-dialog-model.mjs").DialogCtx} ctx
+   * @param {(answer: ReturnType<typeof answerOf> | null) => void} resolve
+   * @param {string[] | null} [asked]
+   * @param {object} [options]
+   */
+  constructor(ctx, resolve, asked = null, options = {}) {
     super(options);
     this.#ctx = ctx;
+    this.#asked = asked && new Set(asked);
     this.#resolve = resolve;
     this.#answer = initialState(ctx, { visibility: game.settings.get("core", "messageMode") });
     this.#dragDrop = (this.options.dragDrop ?? []).map(
@@ -76,14 +96,16 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-frame-vars", "acks-extras-cast"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-frame-vars", "acks-extras-cast", "acks-extras-flush", "acks-extras-panes", "acks-extras-win--form"],
     tag: "form",
     window: { icon: "fa-solid fa-wand-sparkles", resizable: true },
-    position: { width: 580, height: "auto" },
+    position: { height: "auto" },
     form: { handler: CastDialog.#onForm, submitOnChange: true, closeOnSubmit: false },
     actions: {
       cast: CastDialog.#onCast,
       castNow: CastDialog.#onCastNow,
+      keep: CastDialog.#onKeep,
+      clearSaved: CastDialog.#onClearSaved,
       cancel: CastDialog.#onCancel,
       untarget: CastDialog.#onUntarget,
       pickWeapon: CastDialog.#onPickWeapon,
@@ -105,11 +127,12 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
    * Ask for a cast's choices. Resolves with the answer (`answerOf`) or null where
    * the seat cancels or closes the window.
    * @param {object} ctx  the cast's context (`askContext` in `cast-spell.mjs`)
+   * @param {string[]|null} [asked]  the parts a click could not go without (`castNeeds`); null shows the whole board
    * @returns {Promise<ReturnType<typeof answerOf>|null>}
    */
-  static wait(ctx) {
+  static wait(ctx, asked = null) {
     return new Promise((resolve) => {
-      new CastDialog(ctx, resolve).render({ force: true });
+      new CastDialog(ctx, resolve, asked).render({ force: true });
     });
   }
 
@@ -146,7 +169,10 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
         view.invocation.show = view.invocation.fields.length > 0;
       }
     }
-    return { ...context, ...view };
+    if (!this.#asked || this.#ctx.ritual) return { ...context, ...view, board: this.#ctx.board === true };
+    // An answer can open a question of its own (an option that takes a target): it joins what is shown.
+    for (const need of castNeeds(this.#ctx, this.#answer)) this.#asked.add(need);
+    return { ...context, ...askedView(view, [...this.#asked]) };
   }
 
   /** @override */
@@ -160,10 +186,15 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
-  /** @override */
-  _onRender(context, options) {
-    super._onRender?.(context, options);
-    for (const dragDrop of this.#dragDrop) dragDrop.bind(this.element);
+  /**
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners?.(partId, element, options);
+    for (const dragDrop of this.#dragDrop) dragDrop.bind(element);
   }
 
   /** @override */
@@ -205,10 +236,13 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const mode = form.querySelector('input[name="mode"]:checked');
     if (mode) a.mode = mode.value;
     for (const radio of form.querySelectorAll("input[data-pick]:checked")) a.picks[radio.dataset.pick] = radio.value;
-    for (const name of ["pickKind", "casterLevel", "invocationLevel", "situational", "visibility", "ritualLocation"]) {
+    for (const name of ["pickKind", "invocationLevel", "situational", "amount", "visibility", "ritualLocation"]) {
       const el = field(name);
       if (el) a[name] = el.value;
     }
+    // The board's level field opens on the worked-out one, which is no level set by hand.
+    const level = field("casterLevel");
+    if (level) a.casterLevel = level.value === String(this.#ctx.level?.value ?? "") ? "" : level.value;
     // The tradition's controls, by the name `procedure.<key>`: a field of its band, or a control of its own band partial. The buckets' key is no control's: an entry comes by a drag alone.
     for (const el of form.querySelectorAll('[name^="procedure."]')) {
       const key = el.name.slice("procedure.".length);
@@ -271,7 +305,7 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const states = bucketsOf(this.#ctx, this.#answer);
     const lists = Object.fromEntries(states.map((s) => [s.key, s.list.map((e) => ({ ...e }))]));
     // Only the seat's own picks are held: a pick the cast opened on is read again each time, so it follows the level and the rows.
-    const picked = { ...this.#answer.procedure?.[PICKED_KEY] };
+    const picked = { ...this.#answer.procedure[PICKED_KEY] };
     const mine = states.find((s) => s.key === key);
     if (!mine) return;
     change({ list: lists[key], lists, picked, policy: mine.policy });
@@ -344,6 +378,21 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const { footer } = dialogContext(this.#ctx, this.#answer);
     if (footer.blocked || !footer.castNow) return;
     this.#settle({ ...answerOf(this.#ctx, this.#answer), castNow: true });
+    this.close();
+  }
+
+  /** Save changes: what the board holds is kept on the spell for later casts, and nothing is cast. */
+  static async #onKeep() {
+    this.#capture();
+    await this.#ctx.keep?.(changeOf(this.#ctx, this.#answer, game.settings.get("core", "messageMode")));
+    notifyGuidance("info", loc("dialog.kept"));
+    this.close();
+  }
+
+  /** Forget what the spell keeps: later clicks cast with the worked-out values and ask again. */
+  static async #onClearSaved() {
+    await this.#ctx.keep?.(null);
+    notifyGuidance("info", loc("dialog.cleared"));
     this.close();
   }
 

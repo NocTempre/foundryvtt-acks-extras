@@ -4,10 +4,6 @@ The system's own `ability` item, given a real model: several throws instead of
 one, targets that scale with level or rank, and selections that light up the
 matching proficiency pills.
 
-![](../releases/v3.0.0/ability-sheet.png)
-
-*An ability item's sheet, with its rolls and mechanics.*
-
 ## The sheet
 
 Beyond core's fields, an **ability** item's sheet carries two tabs:
@@ -40,22 +36,11 @@ it:
   read it in their own windows;
 - **not applied** — no field to write, or it sets or caps a figure.
 
-![](../releases/v11.14.0/abilities-typed-modifiers.png)
-
-*An imported fighting style's Mechanics tab: each modifier row marked
-"applied when met", with its Start button for a quick effect.*
-
 The same goes for the limits, mishaps and falls a row names (*a use limit*,
 *a mishap*) and the condition on a reroll, sense, capability or companion
 row. A row that belongs to one of the ability's throws carries a second chip
 naming it (*Lockpicking only*); it modifies that throw on the Rolls tab and no
 other.
-
-![](../releases/v11.14.0/abilities-conditions.png)
-
-*A proficiency's Mechanics tab: a modifier read elsewhere, labelled with the
-kind of condition and its page, and outcome rows each naming the throw they
-belong to.*
 
 A row marked **unverified** was read by the generic scan rather than by a
 extraction checked against the page. It still applies. A modifier's tooltip on the
@@ -93,6 +78,10 @@ ability:
 
 1. Open the **Mechanics** tab. Press **Start** on **Initiative**. You see **effect on**.
 
+   ![](../releases/v11.14.0/abilities-typed-modifiers.png)
+
+   *The Mechanics tab: a modifier row, started as an effect.*
+
 A situational or conditional row's effect starts turned off, under *Effects*, for
 the moment its circumstance holds. *effect stale* after a level change comes with
 **Refresh**, which rewrites the figure.
@@ -112,27 +101,22 @@ and adopts one with no import id by its name.
 
 On the character's sheet:
 
-1. Open the **Abilities** tab. Press **General proficiency**.
+1. Open the **Class → Abilities** tab. Press **General proficiency**.
 2. Press **Blank**. You see **New general proficiency**.
+
+   ![](../releases/v3.3.0/classes-category-tabs.png)
+
+   *A general proficiency just added, open on its own sheet.*
 
 Where the world has imported proficiencies, the window offers the general list, or
 the class's own from **Class proficiency**, beside *Blank*.
-
-![](../releases/v3.3.0/classes-category-tabs.png)
-
-*The ability list's filter bar: all, fighting, thief skills, general, class, powers, racial.*
 
 ## Multiple rolls
 
 Core stores **one** roll per ability. This module owns the ability roll path
 and routes every way into a roll — the sheet's proficiency row, a chat card
-button, `item.use()`, a hotbar macro — to the same place. Add as many throws
-as the ability has; they all work from everywhere, and the Rolls tab lists all
-of them.
-
-![](../releases/v3.4.0/abilities-throws.png)
-
-*Every throw an ability offers, each rolling its own.*
+button, `item.use()`, a hotbar macro — to the same place. An ability holds as many throws as it needs; they all work from everywhere, and the
+Rolls tab lists all of them.
 
 ## Typing in a throw
 
@@ -156,6 +140,11 @@ Husbandry, Naturalism — are read against **rank**.
 On the ability's sheet:
 
 1. Open the **Rolls** tab. Press **Edit this throw** on **Read the trail**. Type `12` under **Target Number**. Press **Close Window**.
+
+   ![](../releases/v3.0.0/ability-sheet.png)
+
+   *An ability's sheet on its Rolls tab, with one throw.*
+
 2. Press **Delete this throw** on **Read the trail**. Press **Yes**. You see **Add a throw**.
 
 ## A throw against an ability score
@@ -184,22 +173,21 @@ shapes a book prints:
 2. Pick **Per Level** under **Target**. Type `18` under **At the First Step**. Type `-1` under **Change Per Step**.
 3. Pick **Progression** under **Target**. You see **Progresses As**.
 
+   ![](../releases/v4.8.0/abilities-ladder-picker.png)
+
+   *A throw whose target is read from a progression.*
+
 A *Breakpoints* step holds until the next one begins, so it takes one for each
 point where the printed number changes. *Per Level* moves down where a target gets
 easier. *Progression* is for a throw rated off another class's table, read at a
 fraction of the character's level.
-
-![](../releases/v4.8.0/abilities-ladder-picker.png)
-
-*A progression throw naming a ladder the class publishes, beside the
-attack-throw default.*
 
 ## Show an ability to the table
 
 A power that grants a bonus rather than a throw posts its card, with its
 description. On the character's sheet:
 
-1. Open the **Abilities** tab. Press **Show** on **Tracking**. The chat shows **Tracking**.
+1. Open the **Class → Abilities** tab. Press **Show** on **Tracking**. The chat shows **Tracking**.
 
 Dragged to the hotbar, an ability that makes no throw posts the same card.
 
@@ -207,30 +195,34 @@ Dragged to the hotbar, an ability that makes no throw posts the same card.
 
 On the character's sheet:
 
-1. Open the **Abilities** tab. Press **Roll** on **Tracking**.
-2. Type `2` under **Situational modifier**. Press **Roll**. The chat shows **Tracking**.
+1. Open the **Class → Abilities** tab. Press **Roll** on **Tracking**. The chat shows **Tracking**.
+2. Open the **Rolls** tab. Right-click **Tracking**. You see **Roll once**.
+
+   ![](../releases/v8.2.0/abilities-roll-dialog.png)
+
+   *The throw's board: its modifier and target, open to change.*
+
+3. Press **Roll once**. The chat shows **Tracking**.
+
+   ![](../releases/v8.2.0/abilities-roll-card.png)
+
+   *The card it posts: the natural die, what was added and the total, above the
+   dice.*
+
+A click rolls at once and the card says what moved the target. A right click
+opens the throw's board first: the modifier and the target, both open to change,
+and a box for each modifier that waits on its condition, such as a penalty for
+moving fast. **Roll once** throws with what the board holds; **Save changes**
+keeps the figures on the ability for every later throw and rolls nothing. The
+boxes are ticked for one throw and never saved.
 
 The card is the one the system uses for every other roll, with the verdict and
 the target it was read against, `Success (14+)`, and the book's condition on the
 throw under it. A throw on a shared compendium item says so instead of scoring
 itself, because there is no character to read its ladder against.
 
-![](../releases/v3.7.0/abilities-throw-card.png)
-
-*A throw posted on the system's own card: banner, portrait, condition, verdict.*
-
-Holding Shift, or whichever key the system's skip-dialog setting names, rolls at
-once. A throw the Judges see always rolls blind, and the window says so instead of
-asking. On a throw that succeeds low, a positive modifier makes it harder.
-
-![](../releases/v8.2.0/abilities-roll-dialog.png)
-
-*What a click on a throw asks: a situational modifier and who sees the roll.*
-
-![](../releases/v8.2.0/abilities-roll-card.png)
-
-*The card it posts: the natural die, what was added and the total, above the
-dice.*
+A throw the Judges see always rolls blind. On a throw that succeeds low, a
+positive modifier typed on the board makes it harder.
 
 ## Selections
 
@@ -240,12 +232,11 @@ fighting style, a manoeuvre, a discipline. On the ability's sheet:
 1. Open the **Mechanics** tab. Pick **Weapon Proficiency** under **Category**. Tick **Axes**.
 2. Type `Axes, Sword` under **Other selections**.
 
+   ![](../releases/v3.9.0/combat-trickery.png)
+
+   *The Mechanics tab: the category, and the selections a grant reads.*
+
 The ability's name follows the pick, and the matching proficiency pill lights.
-
-![](../releases/v3.9.0/combat-trickery.png)
-
-*A proficiency's Mechanics tab: classification, the selections a grant reads,
-and its Active Effects.*
 
 **The open families**, Art/Craft, Profession, Labor and Performance, show no boxes
 until your Revised Rulebook's rules tables are imported
@@ -259,10 +250,18 @@ Martial Training takes its boxes from the martial options your import read,
 one per option. Languages are not on this list either: they are documents you
 fill slots with, not words you tick.
 
-![](../releases/v4.10.1/abilities-language-slots.png)
+### Fill an open language slot
 
-*The open slots a character still has, and the tongue one of them bought — a
-real language document on the character.*
+On the ability **Languages (open)**, which a character is given with their class:
+
+1. Open the **Mechanics** tab. Press **Add a language**. Type `Reed tongue` under **…or name one**. Press **Confirm**. You see **Reed tongue**.
+
+   ![](../releases/v4.10.1/abilities-language-slots.png)
+
+   *The open slots a character still has, and the tongue one of them bought — a
+   real language document on the character.*
+
+### Weapon proficiency and other picks
 
 **Weapon proficiency** offers *Any weapon*, *All missile weapons* and one box per
 melee size beside the weapon groups. A single weapon is a name in the line and

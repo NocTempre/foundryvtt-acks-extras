@@ -1,0 +1,31 @@
+<div class="acks-extras-missing-body">
+  <p class="hint">{{localize "ACKS-LOCATION.missing.intro"}}</p>
+  {{#if groups.length}}
+  <label class="acks-extras-missing-find">
+    <span>{{localize "ACKS-LOCATION.missing.find"}}</span>
+    <input type="search" name="find" data-find value="{{filter}}" autocomplete="off">
+  </label>
+  <p class="hint" data-no-match hidden>{{localize "ACKS-LOCATION.missing.noMatch"}}</p>
+  {{#each groups}}
+  <details data-doc="{{docId}}"{{#if open}} open{{/if}}>
+    <summary><strong>{{label}}</strong> <span data-tooltip-text="{{countTip}}">({{rows.length}})</span></summary>
+    <table class="acks-table acks-table--compact">
+      <tbody>
+        {{#each rows}}
+        <tr data-table="{{tableId}}">
+          <th class="acks-extras-missing-name" scope="row">{{label}}</th>
+          <td class="acks-extras-missing-act">
+            <button type="button" data-action="createTable" aria-label="{{createLabel}}" data-tooltip="ACKS-LOCATION.missing.createTip">
+              <i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.missing.create"}}
+            </button>
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </details>
+  {{/each}}
+  {{else}}
+  <p>{{localize "ACKS-LOCATION.missing.none"}}</p>
+  {{/if}}
+</div>

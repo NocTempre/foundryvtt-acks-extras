@@ -12,9 +12,7 @@ import {
   FLIGHT_DOC, FLIGHT_LOADS, flightMultiplier, flightLoadBand, flightReady,
 } from "../scripts/formation/flight.mjs";
 import { composeMovement } from "../scripts/lib/movement-modes.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const SAMPLE = {
   id: FLIGHT_DOC,

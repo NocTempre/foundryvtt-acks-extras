@@ -4,21 +4,7 @@ Re-issued 2026-11-14.
 
 Rulings are [DECISIONS.md](DECISIONS.md).
 
-- **Venture logistics a vehicle would carry** — moorage and stabling by the
-  day, cargo handling time, warehousing and hiring a hold out as a carrier
-  (RR §VIII.6) are `docs/markets/ROADMAP.md` (Venture logistics). The deploy
-  record and the hold are the pieces each would read.
-- **War machines** — a ballista or catapult rides on a vessel as cargo with its
-  own stone cost, and the damage share table already knows what each class of
-  engine does to a hull. What is missing is the engine as a THING: an item that
-  occupies its cargo stone, names its damage class, and needs a crew to lay and
-  loose it. Siege engines proper are their own chapter and are not this.
-- **Voyage-day surfaces** — `voyageDay`/`canSailRoundTheClock` derive but
-  nothing offers the day: a voyage panel (the journey panel's sea mirror)
-  would wire the officer seats' consequences (no navigator, no
-  round-the-clock) to a visible control, roll the daily wind from the
-  imported rows, and log the leg. River current bands and draft gates, and
-  the scurvy/morale calamity prompts, arrive with it.
+- **The rest of a voyage** — river current bands and draft gates.
 - **Automatons are not vehicles.** BtA ch. 6 is a crafting economy — the
   machinist's design / build / repair project system, with blueprints, a
   proficiency throw that eases with level, major/minor ability tiers,

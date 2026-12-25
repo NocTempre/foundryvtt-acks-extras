@@ -370,6 +370,7 @@
   },
   {
     "id": "ax2.locD2",
+    "lines": {"0": {"attacks": [{"name": [45, 50], "throw": [51, 52], "dmg": [87, 93]}, {"name": [57, 73], "throw": [74, 75], "dmg": [109, 114]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location D2",

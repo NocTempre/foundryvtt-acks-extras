@@ -22,7 +22,7 @@ export const EVERYTHING_MODES = Object.freeze(["drop", "repair", "force"]);
  * @param {{label: string, run: (ask: Function) => Promise<unknown>}[]} o.parts
  * @param {(asked: {label: string, lines: string[], title: string}[]) => Promise<boolean>} o.confirm
  *   the one confirm, shown only when a part asked
- * @param {() => Promise<unknown>} [o.before] run once after the confirm's Yes and
+ * @param {(asked: number) => Promise<unknown>} [o.before] handed how many parts asked; run once after the confirm's Yes and
  *   ahead of the first part's run, never on a No and never when no part asked:
  *   a read of what the parts will leave standing, taken while they have written nothing
  * @param {(pass: () => Promise<void>) => Promise<void>} [o.asking] runs the
@@ -46,7 +46,7 @@ export async function reimportEverything({ mode, parts, confirm, before = null, 
   });
   if (!asked.length) return { mode, asked: 0, parts: [], before: null };
   if (!(await confirm(asked.map(({ label, lines, title }) => ({ label, lines, title }))))) return null;
-  const prior = before ? await before() : null;
+  const prior = before ? await before(asked.length) : null;
   const done = [];
   for (const { part, label } of asked) done.push({ label, result: await part.run(async () => true) });
   return { mode, asked: asked.length, parts: done, before: prior };

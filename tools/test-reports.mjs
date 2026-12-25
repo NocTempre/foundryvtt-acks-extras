@@ -8,18 +8,8 @@
  *
  * Run: npm test
  */
-import assert from "node:assert";
 import fs from "node:fs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const same = (label, actual, expected) => {
-  assert.deepStrictEqual(actual, expected, label);
-  pass++;
-};
+import { holds as check, passed as pass, same } from "./suite.mjs";
 
 const {
   REPORT_OUTCOMES,

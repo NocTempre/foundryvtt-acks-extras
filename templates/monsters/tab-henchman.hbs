@@ -12,7 +12,7 @@
         <div class="form-group"><label>{{localize "ACKS.Loyalty"}}</label>
           <div class="form-fields"><input type="number" name="system.retainer.loyalty" value="{{system.retainer.loyalty}}" min="{{loyaltyBounds.min}}" max="{{loyaltyBounds.max}}"/></div></div>
         <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.wage"}}</label>
-          <div class="form-fields"><input type="text" name="system.retainer.wage" value="{{system.retainer.wage}}" placeholder="gp"/></div></div>
+          <div class="form-fields"><input type="text" name="system.retainer.wage" value="{{system.retainer.wage}}" placeholder="{{localize 'ACKS-LIB.unit.gp'}}"/></div></div>
         <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.quantity"}}</label>
           <div class="form-fields"><input type="number" name="system.retainer.quantity" value="{{system.retainer.quantity}}" min="1"/></div></div>
       </div>
@@ -27,13 +27,16 @@
       <legend>{{localize "ACKS-MONSTERS.section.henchmanSummary"}}</legend>
       <p class="acksm-hint">{{localize "ACKS-MONSTERS.hint.henchmanSummary"}}</p>
       <div class="flexrow acksm-readout">
-        <div class="acksm-ro"><span class="acksm-ro-label">{{localize "ACKS.HitDiceShort"}}</span><span>{{acksExtrasVal extras.hd.count}}{{#if extras.hd.bonus}}+{{extras.hd.bonus}}{{/if}}</span></div>
-        <div class="acksm-ro"><span class="acksm-ro-label">HP</span><span>{{acksExtrasVal system.hp.value}}/{{acksExtrasVal system.hp.max}}</span></div>
-        <div class="acksm-ro"><span class="acksm-ro-label">AC</span><span>{{acksExtrasVal system.ac.value}}</span></div>
-        <div class="acksm-ro"><span class="acksm-ro-label">{{localize "ACKS.details.morale"}}</span><span>{{acksExtrasVal system.details.morale}}</span></div>
-        <div class="acksm-ro"><span class="acksm-ro-label">XP</span><span>{{acksExtrasVal system.details.xp}}</span></div>
-        <div class="acksm-ro"><span class="acksm-ro-label">{{localize "ACKS-MONSTERS.field.alignment"}}</span><span>{{acksExtrasVal system.details.alignment}}</span></div>
+        <div class="acksm-ro" data-tooltip-text="{{localize (ifThen susCite 'ACKS-MONSTERS.tip.entry' 'ACKS-MONSTERS.tip.entryBare') tab=(localize 'ACKS-MONSTERS.tab.classification') cite=susCite}}"><span class="acksm-ro-label">{{localize "ACKS.HitDiceShort"}}</span><span>{{acksExtrasVal extras.hd.count}}{{#if extras.hd.bonus}}+{{extras.hd.bonus}}{{/if}}</span></div>
+        <div class="acksm-ro" data-tooltip-text="{{localize (ifThen susCite 'ACKS-MONSTERS.tip.entry' 'ACKS-MONSTERS.tip.entryBare') tab=(localize 'ACKS-MONSTERS.tab.classification') cite=susCite}}"><span class="acksm-ro-label">{{localize "ACKS.HealthShort"}}</span><span>{{acksExtrasVal system.hp.value}}/{{acksExtrasVal system.hp.max}}</span></div>
+        <div class="acksm-ro" data-tooltip-text="{{localize (ifThen susCite 'ACKS-MONSTERS.tip.entry' 'ACKS-MONSTERS.tip.entryBare') tab=(localize 'ACKS-MONSTERS.tab.classification') cite=susCite}}"><span class="acksm-ro-label">{{localize "ACKS.AscArmorClassShort"}}</span><span>{{acksExtrasVal system.ac.value}}</span></div>
+        <div class="acksm-ro" data-tooltip-text="{{localize (ifThen susCite 'ACKS-MONSTERS.tip.entry' 'ACKS-MONSTERS.tip.entryBare') tab=(localize 'ACKS-MONSTERS.tab.classification') cite=susCite}}"><span class="acksm-ro-label">{{localize "ACKS.details.morale"}}</span><span>{{acksExtrasVal system.details.morale}}</span></div>
+        <div class="acksm-ro" data-tooltip-text="{{localize (ifThen susCite 'ACKS-MONSTERS.tip.entry' 'ACKS-MONSTERS.tip.entryBare') tab=(localize 'ACKS-MONSTERS.tab.classification') cite=susCite}}"><span class="acksm-ro-label">{{localize "ACKS.details.experience.baseshort"}}</span><span>{{acksExtrasVal system.details.xp}}</span></div>
+        <div class="acksm-ro" data-tooltip-text="{{localize (ifThen susCite 'ACKS-MONSTERS.tip.entry' 'ACKS-MONSTERS.tip.entryBare') tab=(localize 'ACKS-MONSTERS.tab.classification') cite=susCite}}"><span class="acksm-ro-label">{{localize "ACKS-MONSTERS.field.alignment"}}</span><span>{{acksExtrasVal system.details.alignment}}</span></div>
       </div>
+      {{#if editable}}
+      <button type="button" class="acks-btn acks-btn--sm acks-btn--roll" data-action="gainDie" data-tooltip="ACKS-MONSTERS.growth.gainTip">{{localize "ACKS-MONSTERS.growth.gain"}}</button>
+      {{/if}}
     </fieldset>
 
     {{!-- The record read from the hireling's side: the henchmen feature's

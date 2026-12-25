@@ -1,6 +1,7 @@
 [
   {
     "id": "ax1.fort1",
+    "lines": {"0": {"attacks": [{"name": [70, 75], "dmg": [65, 68]}, {"name": [79, 84], "dmg": [65, 68]}]}, "1": {"attacks": [{"dmg": [60, 64]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 1",
@@ -53,6 +54,7 @@
   },
   {
     "id": "ax1.fort5-8",
+    "lines": {"0": {"attacks": [{"name": [73, 76], "dmg": [68, 71]}, {"name": [80, 88], "dmg": [68, 71]}]}, "1": {"attacks": [{"name": [65, 70], "dmg": [60, 63]}, {"name": [74, 79], "dmg": [60, 63]}]}, "2": {"attacks": [{"dmg": [79, 82]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 5-8",
@@ -83,6 +85,16 @@
     "meta": {
       "space": "ax1.fort",
       "parent": "ax1.fort"
+    },
+    "pool": {
+      "lines": [
+        { "of": "ax1.fort22", "index": 3, "count": { "in": "ax1.fort9", "at": [1272, 1274] }, "trunk": { "in": "ax1.fort9b", "at": [547, 563] } },
+        { "of": "ax1.fort22", "index": 1, "count": { "in": "ax1.fort9", "at": [1290, 1291] }, "trunk": { "in": "ax1.fort9b", "at": [609, 615] } },
+        { "of": "ax1.fort22", "index": 0, "count": { "in": "ax1.fort9", "at": [1309, 1310] }, "trunk": { "in": "ax1.fort9b", "at": [609, 615] } }
+      ],
+      "draws": { "in": "ax1.fort9b", "at": [111, 116] },
+      "night": true,
+      "rooms": ["ax1.fort9b-rs1", "ax1.fort9b-rs2", "ax1.fort9b-rs3", "ax1.fort9b-rs4", "ax1.fort9b-rs5", "ax1.fort9b-rs6", "ax1.fort9b-rs7", "ax1.fort9b-rs8", "ax1.fort9b-rs9", "ax1.fort9b-rs10"]
     }
   },
   {
@@ -362,6 +374,10 @@
   },
   {
     "id": "ax1.fort11t",
+    "things": [
+      {"kind": "fixture", "holds": [{"good": [194, 208], "cost": {"gp": [210, 212]}}]},
+      {"kind": "container", "name": [729, 741], "holds": [{"coin": "gp", "at": [806, 809]}, {"coin": "sp", "at": [813, 815]}, {"coin": "cp", "at": [823, 825]}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 11t",
@@ -374,7 +390,8 @@
     ],
     "meta": {
       "space": "ax1.fort",
-      "parent": "ax1.fort11"
+      "parent": "ax1.fort11",
+      "roster": ["ax1.npc3"]
     }
   },
   {
@@ -396,6 +413,10 @@
   },
   {
     "id": "ax1.fort12-13",
+    "things": [
+      {"kind": "fixture", "name": [1181, 1188], "holds": [{"good": [1204, 1216], "at": [1198, 1203], "cost": {"gp": [1218, 1223]}, "weight": {"at": [1233, 1238], "unit": [1239, 1244]}, "lot": true}, {"good": [1251, 1267], "at": [1247, 1250], "cost": {"gp": [1269, 1272]}, "weight": {"at": [1276, 1281], "unit": [1282, 1287]}, "lot": true}, {"good": [1293, 1315], "at": [1290, 1292], "cost": {"gp": [1317, 1320]}, "weight": {"at": [1324, 1327], "unit": [1328, 1333]}, "lot": true}, {"good": [1339, 1360], "at": [1336, 1338], "cost": {"gp": [1362, 1364]}, "weight": {"at": [1368, 1371], "unit": [1372, 1377]}, "lot": true}, {"good": [1383, 1404], "at": [1380, 1382], "cost": {"gp": [1406, 1409]}, "weight": {"at": [1413, 1416], "unit": [1417, 1422]}, "lot": true}, {"good": [1429, 1443], "at": [1425, 1428], "cost": {"gp": [1445, 1448]}, "weight": {"at": [1452, 1455], "unit": [1456, 1461]}, "lot": true}, {"good": [1472, 1495], "at": [1468, 1471], "cost": {"gp": [1497, 1499]}, "weight": {"at": [1503, 1505], "unit": [1506, 1511]}, "lot": true}]},
+      {"kind": "fixture", "name": [1181, 1188], "holds": [{"good": [1204, 1216], "at": [1198, 1203], "cost": {"gp": [1218, 1223]}, "weight": {"at": [1233, 1238], "unit": [1239, 1244]}, "lot": true}, {"good": [1251, 1267], "at": [1247, 1250], "cost": {"gp": [1269, 1272]}, "weight": {"at": [1276, 1281], "unit": [1282, 1287]}, "lot": true}, {"good": [1293, 1315], "at": [1290, 1292], "cost": {"gp": [1317, 1320]}, "weight": {"at": [1324, 1327], "unit": [1328, 1333]}, "lot": true}, {"good": [1339, 1360], "at": [1336, 1338], "cost": {"gp": [1362, 1364]}, "weight": {"at": [1368, 1371], "unit": [1372, 1377]}, "lot": true}, {"good": [1383, 1404], "at": [1380, 1382], "cost": {"gp": [1406, 1409]}, "weight": {"at": [1413, 1416], "unit": [1417, 1422]}, "lot": true}, {"good": [1429, 1443], "at": [1425, 1428], "cost": {"gp": [1445, 1448]}, "weight": {"at": [1452, 1455], "unit": [1456, 1461]}, "lot": true}, {"good": [1472, 1495], "at": [1468, 1471], "cost": {"gp": [1497, 1499]}, "weight": {"at": [1503, 1505], "unit": [1506, 1511]}, "lot": true}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 12-13",
@@ -427,6 +448,16 @@
     "meta": {
       "space": "ax1.fort",
       "parent": "ax1.fort"
+    },
+    "pool": {
+      "lines": [
+        { "of": "ax1.fort22", "index": 5, "count": { "in": "ax1.fort", "at": [4445, 4447] }, "trunk": { "in": "ax1.fort14a", "at": [388, 404] } },
+        { "of": "ax1.fort22", "index": 6, "count": { "in": "ax1.fort", "at": [4518, 4520] }, "trunk": { "in": "ax1.fort14a", "at": [310, 326] } },
+        { "of": "ax1.fort22", "index": 7, "count": { "in": "ax1.fort", "at": [4587, 4589] }, "trunk": { "in": "ax1.fort14a", "at": [388, 404] } }
+      ],
+      "draws": { "in": "ax1.fort14", "at": [698, 699] },
+      "night": true,
+      "rooms": ["ax1.fort14b-r1", "ax1.fort14b-r2", "ax1.fort14b-r3", "ax1.fort14b-r4", "ax1.fort14b-r5", "ax1.fort14b-r6", "ax1.fort14b-r7", "ax1.fort14b-r8", "ax1.fort14b-r9", "ax1.fort14b-r10", "ax1.fort14b-r11", "ax1.fort14b-r12"]
     }
   },
   {
@@ -465,6 +496,9 @@
   },
   {
     "id": "ax1.fort14c",
+    "things": [
+      {"kind": "container", "name": [92, 106], "holds": [{"coin": "gp", "at": [160, 161]}, {"coin": "sp", "at": [165, 166]}, {"coin": "cp", "at": [174, 176]}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 14c",
@@ -516,6 +550,9 @@
   },
   {
     "id": "ax1.fort14f",
+    "things": [
+      {"kind": "container", "name": [217, 229], "holds": [{"coin": "gp", "at": [534, 536]}, {"coin": "sp", "at": [540, 542]}, {"coin": "cp", "at": [550, 553]}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 14f",
@@ -602,6 +639,13 @@
   },
   {
     "id": "ax1.fort18c",
+    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}},
+    "things": [
+      {"kind": "exit", "name": [1543, 1558], "hidden": true},
+      {"kind": "container", "name": [1616, 1639], "copies": [1665, 1669], "holds": [{"coin": "cp", "at": [1682, 1687]}]},
+      {"kind": "container", "name": [1616, 1639], "copies": [1696, 1701], "holds": [{"coin": "sp", "at": [1714, 1719]}]},
+      {"kind": "container", "name": [1616, 1639], "copies": [1741, 1744], "holds": [{"coin": "gp", "at": [1775, 1780]}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 18c",
@@ -654,6 +698,9 @@
   },
   {
     "id": "ax1.fort18f",
+    "things": [
+      {"kind": "fixture", "holds": [{"good": [195, 211], "at": [192, 194], "cost": {"gp": [213, 215]}, "weight": {"at": [225, 227], "unit": [228, 233]}, "lot": true}, {"good": [238, 260], "at": [236, 237], "cost": {"gp": [262, 264]}, "weight": {"at": [274, 276], "unit": [277, 282]}, "lot": true}, {"good": [287, 307], "at": [285, 286], "cost": {"gp": [309, 312]}, "weight": {"at": [322, 323], "unit": [324, 329]}, "lot": true}, {"good": [334, 354], "at": [332, 333], "cost": {"gp": [356, 358]}, "weight": {"at": [368, 369], "unit": [370, 375]}, "lot": true}, {"good": [380, 394], "at": [378, 379], "cost": {"gp": [396, 398]}, "weight": {"at": [408, 411], "unit": [412, 417]}, "lot": true}, {"good": [422, 445], "at": [420, 421], "cost": {"gp": [447, 450]}, "weight": {"at": [460, 463], "unit": [464, 469]}, "lot": true}, {"good": [475, 502], "at": [472, 474], "gear": true}, {"good": [507, 514], "at": [504, 506], "gear": true}, {"good": [519, 525], "at": [516, 518], "gear": true}, {"good": [530, 544], "at": [527, 529], "gear": true}, {"good": [550, 556], "at": [546, 549], "gear": true}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 18f",
@@ -705,6 +752,7 @@
   },
   {
     "id": "ax1.fort19a",
+    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19a",
@@ -740,6 +788,7 @@
   },
   {
     "id": "ax1.fort19c",
+    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19c",
@@ -757,6 +806,7 @@
   },
   {
     "id": "ax1.fort19d",
+    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}, "2": {"attacks": [{"name": [38, 44], "dmg": [49, 50]}, {"name": [38, 44], "dmg": [51, 52]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19d",
@@ -827,6 +877,7 @@
   },
   {
     "id": "ax1.fort19h",
+    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19h",
@@ -896,6 +947,7 @@
   },
   {
     "id": "ax1.fort19l",
+    "lines": {"0": {"attacks": [{"name": [77, 82], "dmg": [70, 75]}, {"name": [86, 91], "dmg": [70, 75]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19l",
@@ -913,6 +965,11 @@
   },
   {
     "id": "ax1.fort19m",
+    "things": [
+      {"kind": "container", "name": [75, 98], "copies": [168, 171], "holds": [{"coin": "cp", "at": [184, 189]}]},
+      {"kind": "container", "name": [75, 98], "holds": [{"coin": "sp", "at": [214, 219]}]},
+      {"kind": "container", "name": [75, 98], "holds": [{"coin": "gp", "at": [248, 253]}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 19m",
@@ -1050,6 +1107,9 @@
   },
   {
     "id": "ax1.fort20b",
+    "things": [
+      {"kind": "container", "name": [215, 230], "holds": [{"coin": "cp", "at": [387, 390]}, {"coin": "sp", "at": [394, 397]}, {"coin": "gp", "at": [401, 404]}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 20b",
@@ -1067,6 +1127,9 @@
   },
   {
     "id": "ax1.fort20c",
+    "things": [
+      {"kind": "fixture", "holds": [{"good": [552, 564], "cost": {"gp": [568, 573]}}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 20c",
@@ -1085,6 +1148,10 @@
   },
   {
     "id": "ax1.fort20d",
+    "things": [
+      {"kind": "fixture", "holds": [{"good": [293, 310], "cost": {"gp": [571, 576]}}]},
+      {"kind": "fixture", "holds": [{"good": [839, 869], "cost": {"gp": [871, 874]}}, {"good": [879, 895], "cost": {"gp": [897, 900]}}, {"good": [908, 929], "at": [905, 907], "cost": {"gp": [931, 933]}}, {"good": [945, 970], "at": [943, 944], "cost": {"gp": [972, 975]}}, {"good": [991, 1017], "at": [989, 990], "cost": {"gp": [1019, 1021]}}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 20d",
@@ -1171,6 +1238,10 @@
   },
   {
     "id": "ax1.fort20m",
+    "things": [
+      {"kind": "container", "name": [213, 236], "holds": [{"coin": "cp", "at": [300, 303]}, {"coin": "sp", "at": [307, 309]}, {"coin": "gp", "at": [317, 319]}]},
+      {"kind": "container", "name": [418, 433], "holds": [{"good": [449, 475], "cost": {"gp": [477, 480]}}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 20m",
@@ -1188,6 +1259,9 @@
   },
   {
     "id": "ax1.fort20n",
+    "things": [
+      {"kind": "fixture", "holds": [{"good": [133, 187], "cost": {"gp": [189, 192]}}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 20n",
@@ -1205,6 +1279,9 @@
   },
   {
     "id": "ax1.fort20o",
+    "things": [
+      {"kind": "container", "name": [287, 306], "holds": [{"coin": "cp", "at": [329, 332]}, {"coin": "sp", "at": [336, 338]}, {"coin": "gp", "at": [346, 348]}, {"good": [358, 389], "cost": {"gp": [440, 442]}}]}
+    ],
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 20o",
@@ -1239,6 +1316,7 @@
   },
   {
     "id": "ax1.fort22",
+    "lines": {"0": {"attacks": [{"name": [83, 88], "dmg": [75, 81]}, {"name": [98, 103], "dmg": [91, 96]}, {"name": [107, 120], "dmg": [91, 96]}]}, "1": {"attacks": [{"name": [72, 77], "dmg": [66, 70]}, {"name": [87, 92], "dmg": [82, 85]}, {"name": [96, 109], "dmg": [82, 85]}]}, "2": {"attacks": [{"dmg": [61, 64]}]}, "3": {"attacks": [{"name": [78, 86], "dmg": [73, 76]}, {"name": [90, 103], "dmg": [73, 76]}]}, "4": {"attacks": [{"dmg": [41, 44]}]}, "5": {"attacks": [{"name": [81, 86], "dmg": [74, 79]}, {"name": [90, 95], "dmg": [74, 79]}]}, "6": {"attacks": [{"name": [70, 75], "dmg": [65, 68]}, {"name": [79, 84], "dmg": [65, 68]}]}, "7": {"attacks": [{"name": [78, 81], "dmg": [73, 76]}, {"name": [85, 93], "dmg": [73, 76]}]}},
     "kind": "kind.location",
     "book": "ax1",
     "name": "Fort 22",
@@ -1321,6 +1399,30 @@
     "meta": {
       "space": "ax1.fort",
       "parent": "ax1.fort23"
+    },
+    "assists": {
+      "descAppend": [
+        {"x0": 234, "x1": 432, "y0": 479.7, "y1": 485.7},
+        {"x0": 234, "x1": 432, "y0": 492.1, "y1": 498.1},
+        {"x0": 234, "x1": 432, "y0": 504.6, "y1": 510.6},
+        {"x0": 234, "x1": 432, "y0": 517.0, "y1": 523.0},
+        {"x0": 234, "x1": 432, "y0": 529.5, "y1": 535.5},
+        {"x0": 234, "x1": 432, "y0": 541.9, "y1": 547.9},
+        {"x0": 234, "x1": 432, "y0": 554.4, "y1": 560.4},
+        {"x0": 234, "x1": 432, "y0": 566.8, "y1": 572.8},
+        {"x0": 234, "x1": 432, "y0": 579.3, "y1": 585.3},
+        {"x0": 234, "x1": 432, "y0": 591.7, "y1": 597.7},
+        {"x0": 440, "x1": 575, "y0": 479.7, "y1": 485.7},
+        {"x0": 440, "x1": 575, "y0": 492.1, "y1": 498.1},
+        {"x0": 440, "x1": 575, "y0": 504.6, "y1": 510.6},
+        {"x0": 440, "x1": 575, "y0": 517.0, "y1": 523.0},
+        {"x0": 440, "x1": 575, "y0": 529.5, "y1": 535.5},
+        {"x0": 440, "x1": 575, "y0": 541.9, "y1": 547.9},
+        {"x0": 440, "x1": 575, "y0": 554.4, "y1": 560.4},
+        {"x0": 440, "x1": 575, "y0": 566.8, "y1": 572.8},
+        {"x0": 440, "x1": 575, "y0": 579.3, "y1": 585.3},
+        {"x0": 440, "x1": 575, "y0": 591.7, "y1": 597.7}
+      ]
     }
   },
   {

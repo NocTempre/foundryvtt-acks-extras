@@ -46,13 +46,13 @@
     {{#if editing}}
       <div class="acks-extras-org-card__foot">
         <button type="button" data-action="orgRemove" data-tooltip="ACKS-LIB.org.edit.removeTip" aria-label="{{localize 'ACKS-LIB.org.edit.remove'}}"><i class="fa-solid fa-xmark" aria-hidden="true"></i> {{localize "ACKS-LIB.org.edit.remove"}}</button>
-        {{#if edit.canDelete}}<button type="button" class="acks-extras-org-card__delete" data-action="orgDelete" data-tooltip="ACKS-LIB.org.edit.deleteTip" aria-label="{{localize 'ACKS-LIB.org.edit.deleteLabel'}}"><i class="fa-solid fa-trash" aria-hidden="true"></i> {{localize "ACKS-LIB.org.edit.delete"}}</button>{{/if}}
+        {{#if edit.canDelete}}<button type="button" class="acks-extras-harm-btn" data-action="orgDelete" data-tooltip="ACKS-LIB.org.edit.deleteTip" aria-label="{{localize 'ACKS-LIB.org.edit.deleteLabel'}}"><i class="fa-solid fa-trash" aria-hidden="true"></i> {{localize "ACKS-LIB.org.edit.delete"}}</button>{{/if}}
         <button type="button" data-action="orgEditDone" data-tooltip="ACKS-LIB.org.edit.doneTip">{{localize "ACKS-LIB.org.edit.done"}}</button>
       </div>
     {{else if groupGone}}
     <div class="acks-extras-org-card__foot">
       {{#if canEdit}}
-        {{#if canRoll}}<button type="button" data-action="orgRoll" data-tooltip="ACKS-LIB.org.card.rollTip"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-LIB.org.card.roll"}}</button>{{/if}}
+        {{#if canRoll}}<button type="button" class="acks-btn--roll" data-action="orgRoll" data-tooltip="ACKS-LIB.org.card.rollTip"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-LIB.org.card.roll"}}</button>{{/if}}
         <button type="button" data-action="orgRemove" data-tooltip="ACKS-LIB.org.edit.removeTip" aria-label="{{localize 'ACKS-LIB.org.edit.remove'}}"><i class="fa-solid fa-xmark" aria-hidden="true"></i> {{localize "ACKS-LIB.org.edit.remove"}}</button>
       {{/if}}
     </div>
@@ -64,8 +64,8 @@
         {{#if isOut}}<span class="acks-extras-org-card__out" data-tooltip="ACKS-LIB.org.service.outTip">{{localize "ACKS-LIB.org.card.out" place=out.[0]}}</span>{{/if}}
         {{#if holderUuid}}<button type="button" data-action="orgOpen" data-uuid="{{holderUuid}}" data-tooltip="ACKS-LIB.org.service.openTip">{{localize "ACKS-LIB.org.card.open"}}</button>{{/if}}
         {{#if canSend}}
-          {{#if canRecall}}<button type="button" data-action="orgRecall" data-tooltip="ACKS-LIB.org.service.recallTip" aria-label="{{localize 'ACKS-LIB.org.card.recall'}}"><i class="fas fa-rotate-left" aria-hidden="true"></i></button>{{/if}}
-          <button type="button" data-action="orgSendOut" data-tooltip="ACKS-LIB.org.service.sendTip" aria-label="{{localize 'ACKS-LIB.org.card.send'}}"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
+          {{#if canRecall}}<button type="button" class="acks-extras-ctl" data-action="orgRecall" data-tooltip="ACKS-LIB.org.service.recallTip" aria-label="{{localize 'ACKS-LIB.org.card.recall'}}"><i class="fas fa-rotate-left" aria-hidden="true"></i></button>{{/if}}
+          <button type="button" class="acks-extras-ctl" data-action="orgSendOut" data-tooltip="ACKS-LIB.org.service.sendTip" aria-label="{{localize 'ACKS-LIB.org.card.send'}}"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
         {{/if}}
       {{/if}}
     </div>
@@ -74,14 +74,14 @@
       {{#if isOut}}<span class="acks-extras-org-card__out" data-tooltip="ACKS-LIB.org.card.outTip">{{localize "ACKS-LIB.org.card.out" place=out.[0]}}</span>{{/if}}
       {{#if holderUuid}}<button type="button" data-action="orgOpen" data-uuid="{{holderUuid}}" data-tooltip="ACKS-LIB.org.card.openTip">{{localize "ACKS-LIB.org.card.open"}}</button>{{/if}}
       {{#if canEdit}}
-        {{#if canRoll}}<button type="button" data-action="orgRoll" data-tooltip="ACKS-LIB.org.card.rollTip"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-LIB.org.card.roll"}}</button>{{/if}}
-        <button type="button" data-action="orgAdd" data-tooltip="ACKS-LIB.org.card.addTip" aria-label="{{localize 'ACKS-LIB.org.card.add'}}"><i class="fas fa-plus" aria-hidden="true"></i></button>
-        <button type="button" data-action="orgEdit" data-tooltip="{{#if empty}}ACKS-LIB.org.card.fillTip{{else}}ACKS-LIB.org.card.editTip{{/if}}" aria-label="{{localize 'ACKS-LIB.org.card.edit'}}"><i class="fas fa-pen" aria-hidden="true"></i></button>
+        {{#if canRoll}}<button type="button" class="acks-btn--roll" data-action="orgRoll" data-tooltip="ACKS-LIB.org.card.rollTip"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-LIB.org.card.roll"}}</button>{{/if}}
+        <button type="button" class="acks-extras-ctl" data-action="orgAdd" data-tooltip="ACKS-LIB.org.card.addTip" aria-label="{{localize 'ACKS-LIB.org.card.add'}}"><i class="fas fa-plus" aria-hidden="true"></i></button>
+        <button type="button" class="acks-extras-ctl" data-action="orgEdit" data-tooltip="{{#if empty}}ACKS-LIB.org.card.fillTip{{else}}ACKS-LIB.org.card.editTip{{/if}}" aria-label="{{localize 'ACKS-LIB.org.card.edit'}}"><i class="fas fa-pen" aria-hidden="true"></i></button>
         {{#unless empty}}
           {{#if canRecall}}
-            <button type="button" data-action="orgRecall" data-tooltip="ACKS-LIB.org.card.recallTip" aria-label="{{localize 'ACKS-LIB.org.card.recall'}}"><i class="fas fa-rotate-left" aria-hidden="true"></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="orgRecall" data-tooltip="ACKS-LIB.org.card.recallTip" aria-label="{{localize 'ACKS-LIB.org.card.recall'}}"><i class="fas fa-rotate-left" aria-hidden="true"></i></button>
           {{/if}}
-          <button type="button" data-action="orgSendOut" data-tooltip="ACKS-LIB.org.card.sendTip" aria-label="{{localize 'ACKS-LIB.org.card.send'}}"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="orgSendOut" data-tooltip="ACKS-LIB.org.card.sendTip" aria-label="{{localize 'ACKS-LIB.org.card.send'}}"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></button>
         {{/unless}}
       {{/if}}
     </div>

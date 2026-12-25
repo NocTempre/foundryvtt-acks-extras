@@ -20,6 +20,7 @@
  * spell kinds are registered table content, so their keys are not held here).
  */
 import { ARMOR_LADDER } from "../../equipment/config.mjs";
+import { ANY, LOWEST } from "../../classes/attributes.mjs";
 import { ALIGNMENTS, ATTRIBUTES, SELECTION_VOCAB } from "../../lib/vocab.mjs";
 import { readProblems, trainingWords } from "../training-terms.mjs";
 import { foldLabel } from "../printed-name.mjs";
@@ -51,8 +52,8 @@ export const isOpenKind = (kind) => OPEN_KINDS.includes(kind);
 export const FIELD_KINDS = Object.freeze({
   name: ["name"],
   hd: ["die"],
-  keyAttributes: ["attribute", "text"],
-  requirements: ["attribute", "allAttributes", "minimum", "number", "alignment", "nothing", "text"],
+  keyAttributes: ["attribute", "lowestAttribute", "text"],
+  requirements: ["attribute", "allAttributes", "anyAttribute", "minimum", "number", "alignment", "nothing", "text"],
   weapons: ["weapon", "weaponGroup", "weaponCategory", "allWeapons", "text"],
   armor: ["armor"],
   damageBonus: ["damage", "damageQualifier", "choice", "text"],
@@ -238,6 +239,8 @@ const RUNGS = Object.fromEntries(ARMOR_LADDER.map((r) => [r.toLowerCase(), r]));
 export const VOCAB = Object.freeze({
   attribute: keyed(ATTRIBUTES, { str: "str", dex: "dex", con: "con", int: "int", wis: "wis", cha: "cha" }),
   allAttributes: Object.freeze({ allstats: "", allattributes: "", allabilityscores: "" }),
+  lowestAttribute: Object.freeze({ lowestabilityscore: LOWEST }),
+  anyAttribute: Object.freeze({ anyabilityscore: ANY }),
   alignment: keyed(ALIGNMENTS, { lawful: "lawful", neutral: "neutral", chaotic: "chaotic" }),
   nothing: Object.freeze({ none: "" }),
   section: Object.freeze({ startingclasspowers: "start", additionalclasspowers: "additional", classproficiencies: "proficiencies", secrets: "build", racialtraits: "racial" }),
@@ -274,11 +277,11 @@ export const VOCAB = Object.freeze({
   styleExcept: Object.freeze(Object.fromEntries(
     ["butnot", "butnotwith", "butnotthe", "butnotwiththe"].flatMap((lead) => ["twohandedweapon", "dualweapon", "weaponandshield", "dualwield", "dualwielding", "shield"].map((form) => [lead + form, ""])),
   )),
-  // A weapon category the family's own vocabulary names (its key, label and aliases), by the key it gives it.
+  // A weapon category the family's own vocabulary names (its aliases), by the key it gives it.
   weaponCategory: Object.freeze(Object.fromEntries(
     Object.entries(SELECTION_VOCAB.weaponProficiency)
       .filter(([key, def]) => key !== "all" && def && typeof def === "object")
-      .flatMap(([key, def]) => [def.label, ...(def.aliases ?? [])].map((form) => [foldLabel(form), key]))
+      .flatMap(([key, def]) => (/** @type {{aliases?: string[]}} */ (def).aliases ?? []).map((/** @type {string} */ form) => /** @type {[string, string]} */ ([foldLabel(form), key])))
       .concat([["bludgeons", "flailhammermace"], ["allbludgeons", "flailhammermace"]]),
   )),
   spellKind: Object.freeze({ arcane: "", divine: "", eldritch: "" }),

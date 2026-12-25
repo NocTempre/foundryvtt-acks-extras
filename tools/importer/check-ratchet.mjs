@@ -15,21 +15,28 @@
  * `{"*": "*"}` is as unaudited as a null one.
  * `adapter` and `transform` name the files that take over, null while none has.
  *
- * Two state rules read the tree:
+ * Three state rules read the tree:
  *
  *   read   a use of a read binding outside an adapter, at a (path, symbol) no
  *          row names or above the row's count. No excuse comment.
  *   stale  a row whose reads fell, whose symbol is gone, or whose `sources`
  *          and `sourceReads` are both empty (the row is finished: delete it).
+ *   census a row that lists a book holding none of its `kinds`, where the
+ *          cookbooks hold entries of every one of them (a kind of scene, zone
+ *          or link has none): the listing was never true, and the book goes.
+ *          A book that prints the kind and stands on no row is not judged: it
+ *          may have migrated, or the code may never reach it.
  *
  * Three diff rules read a change (`--diff <from> <to>`, git revisions or tree
  * ids, both read from git objects and never from the working tree). They are
  * skipped where `from` holds no ratchet:
  *
- *   parse  a word-bearing RegExp or literal `.split` added, under
- *          `scripts/importer/`, in a new file or one holding a row, outside a
- *          listed symbol. `// ratchet-ok: <reason>` on its line or the line
- *          above excuses it.
+ *   parse  a read of a text by its words added under `scripts/importer/`,
+ *          outside a listed symbol: a word-bearing RegExp, built ones too, or
+ *          a `split`, `indexOf`, `includes`, `startsWith` or the like given a
+ *          word (`regexesOf`, which says what it cannot see). A module that
+ *          is an adapter is judged only as it is added.
+ *          `// ratchet-ok: <reason>` on its line or the line above excuses it.
  *   touch  a listed symbol's tokens changed, and its row did not shrink: its
  *          read counts fall, or sources leave it, each with a transform that is
  *          in the change, reads no source, and names the id. An entry id is
@@ -40,7 +47,9 @@
  *          The transform is the one the tip's row names. A row deleted in the
  *          change names none, and an emptied row cannot stay to name one
  *          (`stale`), so its base row's transform or any module of the change
- *          that holds no row may carry its sources. A symbol gone from its place
+ *          that holds no row may carry its sources; over a range of commits,
+ *          only a module written in a commit that changed the row, so another
+ *          slice's transform never answers for it. A symbol gone from its place
  *          is followed into every module the change touches: what it became is
  *          each symbol of its kind a module gained that holds half its words in
  *          order, or that took over a use of its name (a symbol that used the
@@ -54,7 +63,10 @@
  *          whose code reads nothing on either side by the classifier the run
  *          holds (miscounted, or finished),
  *          and code moved into a module holding no row is judged as a transform
- *          of its own. A row may go with its code, renamed or moved, under its
+ *          of its own. A row whose sources are carried still stays while a
+ *          word pattern (what `parse` names) its code
+ *          held stands in that code, an adapter's and an excused line's
+ *          apart: naming a book in a transform moves no read. A row may go with its code, renamed or moved, under its
  *          id. A kept row whose sources narrowed is judged the same way
  *          whether its code changed, only lost tokens or was not touched; a
  *          row not yet audited (`sources` null or `{"*": "*"}`) is judged only when its code
@@ -69,11 +81,22 @@
  *          whichever book it is in (a book no row lists yet goes through the
  *          reader just the same), with no such transform in the change naming
  *          it. A row whose `kinds` is empty is generic: this rule does not
- *          consult it. A row that went with its code (above) is held to the
+ *          consult it. One correction is no growth: in a change that leaves
+ *          the row's file alone, a book may join the row that already printed
+ *          one of its kinds before the change, since the code served it unlisted
+ *          (`onlyRelisted`). Another is no growth either: a word row, below, for a
+ *          symbol that read a text by its words before the change, in a file the
+ *          change leaves alone. A row that went with its code (above) is held to the
  *          base row of its id.
  *
+ * A word row lists a symbol that reads no source and picks a text by its words:
+ * `reads` is `records`, `sources` null, `sourceReads` empty, `transform` null
+ * (`isWordRow`). It holds no book, so no transform has to name one: a change to
+ * the symbol's code takes its every such read out, excused ones too, and
+ * deletes the row (`touch`), and one that holds none is `stale`.
+ *
  * Each problem is one line that opens with its rule, `read:`, `stale:`,
- * `touch:`, `grow:` or `parse:`. `--skip <rule,...>` leaves out the diff
+ * `census:`, `touch:`, `grow:` or `parse:`. `--skip <rule,...>` leaves out the diff
  * rules it names: the commit tool passes `parse` alone, where the owner's
  * quoted ask stands it down (`.claude/skills/acks-commit/commit-own-hunks.mjs`,
  * `asked`). No quote stands `touch` or `grow` down: a change that reaches a
@@ -191,6 +214,15 @@ function kept(was, now) {
 
 const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
 
+/** @type {(row: Listing) => boolean} Whether a row lists a symbol for the words it reads a text by, and for no source. */
+const isWordRow = (row) => row.reads === "records" && row.sources === null && row.transform === null && sum(row.sourceReads) === 0;
+
+/** @type {(ranges: [number, number][], at: number) => boolean} */
+const holdsAt = (ranges, at) => ranges.some(([x, y]) => at >= x && at < y);
+
+/** @type {(s: {parsed: ReturnType<typeof parseModule>}, sym: {ranges: [number, number][]}|null|undefined) => ReturnType<typeof regexesOf>} The reads of a text by its words a symbol makes, excused ones too. */
+const wordReadsIn = (s, sym) => regexesOf(s.parsed).filter((r) => !sym || holdsAt(sym.ranges, r.offset));
+
 /* ----------------------------------------------------------------- state */
 
 /**
@@ -210,14 +242,96 @@ export function scanFile(source, rel, has, listed, watched) {
 }
 
 /**
- * The state rules over a tree: `read` and `stale`.
+ * Whether a file is one of the cookbooks that hold entries.
+ * @param {string} p
+ */
+const isCookbook = (p) => /^cookbook\/[^/]+\.json$/u.test(p) && p !== "cookbook/index.json";
+
+/** @typedef {{name: string, ranges: [number, number][]}} Listed a top-level symbol of a module */
+
+/**
+ * Every cookbook entry of a tree, by id: a creature's other form, held on its
+ * first's entry (`otherForm`), counts as an entry of its own.
  *
- * @param {object[]} rows
+ * @param {Iterable<string>} files
+ * @param {(p: string) => string|null} read
+ * @returns {Map<string, {kind: string, book: string}>}
+ */
+function entriesOf(files, read) {
+  /** @type {Map<string, {kind: string, book: string}>} */
+  const m = new Map();
+  for (const f of files) {
+    const text = isCookbook(f) ? read(f) : null;
+    if (text === null) continue;
+    const doc = /** @type {{book?: string|{id: string}, entries?: Record<string, {kind: string, book?: string, otherForm?: {id: string}}>}} */ (JSON.parse(text));
+    const whole = typeof doc.book === "string" ? doc.book : doc.book?.id;
+    for (const [id, e] of Object.entries(doc.entries ?? {})) {
+      const held = { kind: e.kind, book: e.book ?? whole ?? "" };
+      m.set(id, held);
+      if (e.otherForm) m.set(e.otherForm.id, held);
+    }
+  }
+  return m;
+}
+
+/** @typedef {{id: string, path: string, symbol: string, reads: string, kinds: string[], sources: Record<string, string|string[]>|null, sourceReads: Record<string, number>, transform: string|null, note: string}} Listing a ratchet row, as its list is judged */
+
+/**
+ * The books that print each kind.
+ *
+ * @param {Map<string, {kind: string, book: string}>} entries
+ * @returns {Map<string, Set<string>>}
+ */
+function booksOfKinds(entries) {
+  /** @type {Map<string, Set<string>>} */
+  const printed = new Map();
+  for (const { kind, book } of entries.values()) printed.set(kind, (printed.get(kind) ?? new Set()).add(book));
+  return printed;
+}
+
+/**
+ * Whether a change only corrects what a row lists: the row's place and reads
+ * stand, no book leaves but one that printed none of its kinds, a kindless row
+ * alone gains kinds, and each book added printed one of them before the change.
+ * The caller holds that the row's file is not in the change.
+ *
+ * @param {Listing} base
+ * @param {Listing} row
+ * @param {Map<string, Set<string>>} printed before the change
+ */
+function onlyRelisted(base, row, printed) {
+  if (base.id !== row.id || !base.sources || !row.sources || base.reads !== row.reads) return false;
+  if (JSON.stringify(base.sourceReads) !== JSON.stringify(row.sourceReads)) return false;
+  if (base.kinds.length > 0 && base.kinds.join(" ") !== row.kinds.join(" ")) return false;
+  const holds = (/** @type {string} */ book) => row.kinds.some((k) => printed.get(k)?.has(book));
+  const { sources } = row;
+  return Object.entries(base.sources).every(([book, v]) => JSON.stringify(sources[book]) === JSON.stringify(v) || (!(book in sources) && !holds(book)))
+    && Object.keys(sources).every((book) => book in (base.sources ?? {}) || holds(book));
+}
+
+/**
+ * The state rule `census`: a listed book that holds none of its row's kinds.
+ *
+ * @param {Listing[]} rows
+ * @param {Map<string, {kind: string, book: string}>} entries
+ * @returns {string[]}
+ */
+function censusProblems(rows, entries) {
+  const printed = booksOfKinds(entries);
+  return rows.filter((r) => r.sources !== null && r.kinds.length > 0 && r.kinds.every((k) => printed.has(k))).flatMap((r) =>
+    Object.keys(r.sources ?? {}).filter((b) => b !== "*" && r.kinds.every((k) => !printed.get(k)?.has(b)))
+      .map((b) => `census: ${r.id} ${r.path} ${r.symbol} lists ${b}, whose cookbook holds no ${r.kinds.join(" or ")}; take the book off the row`));
+}
+
+/**
+ * The state rules over a tree: `read`, `stale` and `census`.
+ *
+ * @param {Listing[]} rows
  * @param {{files: string[], read: (p: string) => string|null}} tree
  * @returns {string[]} one line per problem
  */
 export function stateProblems(rows, tree) {
-  const problems = [];
+  const problems = censusProblems(rows, entriesOf(tree.files, tree.read));
   const present = new Set(tree.files);
   const has = (p) => present.has(p);
   const index = byPath(rows);
@@ -253,10 +367,14 @@ export function stateProblems(rows, tree) {
       problems.push(`stale: ${row.id} ${row.path} is gone; delete the row`);
       continue;
     }
-    const scan = scans.get(row.path);
+    const scan = /** @type {ReturnType<typeof scanFile>|undefined} */ (scans.get(row.path));
     if (!scan) continue;
     if (row.symbol !== "*" && scan.symbols.every((s) => !(s.name === row.symbol))) {
       problems.push(`stale: ${row.id} ${row.path} ${row.symbol} is gone; delete the row`);
+      continue;
+    }
+    if (isWordRow(row) && !wordReadsIn(scan, scan.symbols.find((s) => s.name === row.symbol)).length) {
+      problems.push(`stale: ${row.id} ${row.path} ${row.symbol} reads no text by its words; delete the row`);
       continue;
     }
     const have = actual.get(row.id) ?? {};
@@ -293,10 +411,11 @@ const names = (literal, id) => literal === id || literal.startsWith(`${id}.`) ||
  * @param {{rows: object[]|null, read: (p: string) => string|null, has: (p: string) => boolean}} c.from
  * @param {{rows: object[]|null, read: (p: string) => string|null, has: (p: string) => boolean}} c.to
  * @param {(side: "from"|"to") => Map<string, {kind: string, book: string}>} c.entries cookbook entries of a side
+ * @param {((id: string) => Set<string>)|null} [c.writtenWith] over a range of commits, the modules written in the commits that changed a row; null where the change is one
  * @param {(line: string) => void} [c.note] where a skipped (row, book) is printed; stdout by default
  * @returns {string[]} one line per problem; empty where `from` holds no ratchet
  */
-export function diffProblems({ changes, from, to, entries, note = (line) => console.log(line) }) {
+export function diffProblems({ changes, from, to, entries, writtenWith = null, note = (line) => console.log(line) }) {
   if (!from.rows) return [];
   const problems = [];
   const toRows = to.rows ?? [];
@@ -487,7 +606,7 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
     return parts.length ? { b, before, parts } : null;
   };
   const followed = new Map();
-  for (const base of from.rows) {
+  for (const base of /** @type {Listing[]} */ (from.rows)) {
     const tipPath = tipOf(base.path);
     const tipRow = toIdx.get(tipPath)?.get(base.symbol);
     // A kept row that shed sources is judged though its module is untouched.
@@ -503,14 +622,33 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
     return rel === row.path && sym?.name === row.symbol && (rel !== tipOf(base.path) || sym.name !== base.symbol) ? base : null;
   };
 
+  /** @type {(row: Listing) => boolean} Whether a new row is a word row for code that stood before the change, in a file the change leaves alone. */
+  const standsUnlisted = (row) => {
+    if (!isWordRow(row) || changed.has(row.path) || isAdapter(row.path)) return false;
+    const was = /** @type {ReturnType<typeof scanFile>|null} */ (scan(F, row.path));
+    const sym = was?.symbols.find((x) => x.name === row.symbol);
+    if (!was || !sym) return false;
+    const ok = excusedLines(was.parsed.comments).lines;
+    return wordReadsIn(was, sym).some((r) => !ok.has(r.line));
+  };
+
   /* grow: rows */
-  for (const row of toRows) {
-    const base = fromIdx.get(baseOf(row.path))?.get(row.symbol) ?? travelled(row);
+  for (const row of /** @type {Listing[]} */ (toRows)) {
+    const base = /** @type {Listing|null|undefined} */ (fromIdx.get(baseOf(row.path))?.get(row.symbol) ?? travelled(row));
     if (!base) {
+      if (standsUnlisted(row)) {
+        note(`  listed: ${row.id} ${row.path} ${row.symbol} read a text by its words before this change; its file is untouched`);
+        continue;
+      }
       problems.push(`grow: ${row.id} ${row.path} ${row.symbol} is a new row; the ratchet only shrinks. New work is built on a staging-record transform, with no row`);
       continue;
     }
     for (const [key, n] of Object.entries(row.sourceReads)) if (n > (base.sourceReads[key] ?? 0)) problems.push(`grow: ${row.id} ${row.path} ${row.symbol} raises ${key} to ${n} from ${base.sourceReads[key] ?? 0}`);
+    if (!changed.has(row.path) && baseOf(row.path) === base.path && onlyRelisted(base, row, booksOfKinds(entries("from")))) {
+      const more = Object.keys(row.sources ?? {}).filter((book) => !(book in (base.sources ?? {})));
+      if (more.length) note(`  relisted: ${row.id} adds ${more.join(", ")}, which printed its kinds before this change; its code is untouched`);
+      continue;
+    }
     const was = booksOf(base.sources);
     const now = booksOf(row.sources);
     const wide = (() => {
@@ -554,7 +692,8 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
   };
   /** Whether a module holds no row on either side: a reader's own module is never its transform. */
   const rowless = (rel) => !toIdx.has(rel) && !fromIdx.has(baseOf(rel));
-  const skipOf = (s, rows, selves) => (rows ?? []).filter((r) => !selves.includes(r.symbol) && r.symbol !== "*").flatMap((r) => s.symbols.filter((x) => x.name === r.symbol).flatMap((x) => x.ranges));
+  /** @type {(s: ReturnType<typeof scanFile>, rows: Iterable<{symbol: string}>|undefined, selves: (string|undefined)[]) => [number, number][]} */
+  const skipOf = (s, rows, selves) => [...(rows ?? [])].filter((r) => !selves.includes(r.symbol) && r.symbol !== "*").flatMap((r) => s.symbols.filter((x) => x.name === r.symbol).flatMap((x) => x.ranges));
   const within = (ranges, inner) => (ranges === null ? true : inner.every(([x, y]) => ranges.some(([a, z]) => x >= a && y <= z)));
   /* The reads one symbol makes on one side, scanned with it the only listed symbol so a read in a nested function counts for it; `*` is the whole file. */
   const readsIn = (side, rel, name) => {
@@ -563,16 +702,38 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
     const s = scanFile(text, rel, side.has, new Set([name]), isWatched(rel));
     return s.reads.filter((r) => name === "*" || r.symbol === name).reduce((n, r) => n + r.n, 0);
   };
-  for (const base of from.rows) {
+  /**
+   * The word patterns of some ranges of a module, less the ranges of other listed symbols and the excused lines.
+   * @param {{parsed: ReturnType<typeof parseModule>}} s
+   * @param {Listed|null} sym
+   * @param {[number, number][]} skip
+   * @returns {string[]}
+   */
+  const patternsIn = (s, sym, skip) => {
+    const ok = excusedLines(s.parsed.comments).lines;
+    return wordReadsIn(s, sym).filter((r) => !holdsAt(skip, r.offset) && !ok.has(r.line)).map((r) => r.key);
+  };
+  /**
+   * The word patterns a base row's code held that its code in the tip still holds; one in an adapter reads a source where it may.
+   * @param {{parsed: ReturnType<typeof parseModule>}} before
+   * @param {Listed|null} b
+   * @param {[number, number][]} skip
+   * @param {{rel: string, scan: ReturnType<typeof scanFile>, sym: Listed|null}[]} parts
+   */
+  const patternsStanding = (before, b, skip, parts) => {
+    const now = new Set(parts.filter((p) => !isAdapter(p.rel)).flatMap((p) => patternsIn(p.scan, p.sym, skipOf(p.scan, [...(toIdx.get(p.rel)?.values() ?? [])], [p.sym?.name]))));
+    return [...new Set(patternsIn(before, b, skip))].filter((k) => now.has(k));
+  };
+  for (const base of /** @type {Listing[]} */ (from.rows)) {
     const at = followed.get(base.id);
     if (!at) continue;
-    const { b, before, parts } = at;
+    const { b, before, parts } = /** @type {{b: Listed|null, before: ReturnType<typeof scanFile>, parts: {rel: string, scan: ReturnType<typeof scanFile>, sym: Listed|null}[]}} */ (at);
     const tipPath = tipOf(base.path);
     const single = parts.length === 1 ? parts[0] : null;
     const moved = parts.some((p) => p.rel !== tipPath || (p.sym !== null && p.sym.name !== base.symbol));
     const goneTo = moved ? ` as ${parts.map((p) => `${p.rel} ${p.sym.name}`).join(", ")}` : "";
     const travelling = single && toIdx.get(single.rel)?.get(single.sym?.name);
-    const row = toIdx.get(tipPath)?.get(base.symbol) ?? (travelling?.id === base.id ? travelling : null);
+    const row = /** @type {Listing|null} */ (toIdx.get(tipPath)?.get(base.symbol) ?? (travelling?.id === base.id ? travelling : null));
     const baseSkip = skipOf(before, [...(fromIdx.get(base.path)?.values() ?? [])], [base.symbol]).filter((r) => within(b ? b.ranges : null, [r]));
     let wasStream = streamOf(before.parsed, b, baseSkip);
     const nowStream = parts.map((p) => streamOf(p.scan.parsed, p.sym, skipOf(p.scan, [...(toIdx.get(p.rel)?.values() ?? [])], [base.symbol, p.sym?.name]).filter((r) => within(p.sym ? p.sym.ranges : null, [r])))).join("\u0000");
@@ -585,18 +746,27 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
     if (row !== null && same && !removed.length && !kindsOut.length) continue;
     const label = `${base.id} ${tipPath} ${base.symbol}`;
     const held = `its row holds ${sum(base.sourceReads)} read(s) and serves ${base.sources === null ? "sources not yet audited" : Object.keys(base.sources).join(", ") || "none"} (${base.note})`;
+    if (isWordRow(base) && (row === null || isWordRow(row))) {
+      const left = [...new Set(parts.filter((p) => !isAdapter(p.rel)).flatMap((p) => wordReadsIn(p.scan, p.sym).map((r) => r.key)))];
+      if (left.length) problems.push(`touch: ${label} ${row === null ? "left the ratchet" : "changed"} while its code${goneTo} still reads a text by its words (${left.join(", ")}). Read it by position or shape, or by a key the staging record holds, and delete the row (${base.note})`);
+      continue;
+    }
     // A row still in the tip is judged on the transform it names; the base's names one only for a row deleted in this change.
     const transform = (row === null ? base.transform : row.transform) ?? null;
     // Code moved into a module that holds no row is judged as that module's: a clean transform naming the sources is the migration itself.
     const homes = [...new Set(parts.map((p) => p.rel))].filter((rel) => rel !== tipPath && rowless(rel));
     // A deleted row names no transform of its own, and an emptied one cannot stay to name it (`stale`), so any rowless transform in the change may carry its sources.
-    const pool = row === null ? [transform, ...homes, ...changedModules.filter(rowless)] : [transform, ...homes];
+    const pool = row === null ? [transform, ...homes, ...changedModules.filter((rel) => rowless(rel) && (writtenWith === null || writtenWith(base.id).has(rel)))] : [transform, ...homes];
     const loose = removed.filter((gone) => pool.every((rel) => !evidenced(rel, gone, base.kinds))).map((gone) => gone.id);
     if (row === null) {
       // A source row whose code reads nothing on either side, by the classifier this run holds, leaves with nothing to name where no source left it: it counted reads (miscounted), or was never audited (sources null or only `{"*": "*"}`) and so held a row for nothing but its reads (finished). An audited row at no reads holds one for its parser, and a row that also reads records keeps them listed.
       const misread = base.reads === "source" && (sum(base.sourceReads) > 0 || unaudited(base)) && readsIn(F, base.path, base.symbol) === 0 && parts.every((p) => readsIn(T, p.rel, p.sym?.name ?? "*") === 0);
       // A row leaves only with its code, or with its sources taken over: its code standing anywhere in the tip keeps them listed.
       if (loose.length && !misread) problems.push(`touch: ${label} left the ratchet while its code stands${goneTo}, and ${loose.length} source(s) left without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}). Keep the row, moving it with its code under its id, or take them off through a transform the row names. ${held}`);
+      else if (!misread) {
+        const standing = patternsStanding(before, b, baseSkip, parts);
+        if (standing.length) problems.push(`touch: ${label} left the ratchet while ${standing.length} word pattern(s) of its code stand${goneTo} (${standing.join(", ")}). The row leaves once its records are read by position and the patterns are gone. ${held}`);
+      }
       continue;
     }
     const readsDown = sum(row.sourceReads) < sum(base.sourceReads);
@@ -616,7 +786,7 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
   const held = new Set([...fromIdx.keys(), ...toIdx.keys()].map((p) => tipOf(p)));
   for (const [rel, ch] of changed) {
     if (!rel.startsWith("scripts/importer/") || !rel.endsWith(".mjs")) continue;
-    if (ch.status !== "A" && !held.has(rel)) continue;
+    if (ch.status !== "A" && !held.has(rel) && isAdapter(rel)) continue;
     const after = scan(T, rel);
     if (!after) continue;
     const before = ch.status === "A" ? null : scan(F, ch.old ?? rel);
@@ -640,7 +810,7 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
       if (extra <= 0 || nth <= (now.get(r.key) ?? 0) - extra) continue;
       if (star || listed.has(symbolAt(after.symbols, r.offset, listed)?.name)) continue;
       if (ok.lines.has(r.line)) continue;
-      problems.push(`parse: ${rel}:${r.line} adds a pattern (${r.key.slice(0, 40)}) outside a listed symbol. A transform reads staged records and matches no words; if this one is mechanical, say why with \`// ratchet-ok: <reason>\``);
+      problems.push(`parse: ${rel}:${r.line} reads a text by its words (${r.key.slice(0, 40)}) outside a listed symbol. A transform reads staged records and matches no words; if this one is mechanical, say why with \`// ratchet-ok: <reason>\``);
     }
   }
   return problems;
@@ -650,8 +820,14 @@ export function diffProblems({ changes, from, to, entries, note = (line) => cons
 
 const git = (args, root = ROOT) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
 
-/** The text a revision holds at a path, or null where it holds none. */
-function show(rev, rel, root = ROOT) {
+/**
+ * The text a revision holds at a path, or null where it holds none.
+ * @param {string} rev
+ * @param {string} rel
+ * @param {string} [root]
+ * @returns {string|null}
+ */
+export function show(rev, rel, root = ROOT) {
   try {
     return git(["show", `${rev}:${rel}`], root);
   } catch {
@@ -664,6 +840,63 @@ function sideOf(rev, root = ROOT) {
   const files = new Set(git(["ls-tree", "-r", "--name-only", rev], root).split("\n").filter(Boolean));
   const text = show(rev, RATCHET_PATH, root);
   return { rows: text === null ? null : parseRows(text).rows, has: (p) => files.has(p), read: (p) => (files.has(p) ? show(rev, p, root) : null), files };
+}
+
+/**
+ * A revision's ratchet lines by row id.
+ * @param {string} rev
+ * @param {string} root
+ * @returns {Map<string, string>}
+ */
+const rowLines = (rev, root) => new Map((show(rev, RATCHET_PATH, root) ?? "").split("\n").filter(Boolean).map((l) => [/** @type {{id: string}} */ (JSON.parse(l)).id, l]));
+
+/**
+ * The modules a commit wrote, the ratchet file among them. A module it renamed is added under its new name to every set of `written` that holds the old one.
+ * @param {string} sha
+ * @param {string} root
+ * @param {Map<string, Set<string>>} written
+ * @returns {string[]}
+ */
+function pathsWritten(sha, root, written) {
+  const out = /** @type {string} */ (git(["diff-tree", "-r", "-m", "--root", "--no-commit-id", "--name-status", "-M", "-z", sha, "--", "scripts", RATCHET_PATH], root)).split("\0").filter(Boolean).values();
+  const paths = [];
+  for (const status of out) {
+    const first = String(out.next().value);
+    const to = /^[CR]/u.test(status) ? String(out.next().value) : first;
+    paths.push(to);
+    if (to !== first) for (const set of written.values()) if (set.has(first)) set.add(to);
+  }
+  return paths;
+}
+
+/**
+ * Over a range of commits, the modules written in the commits that changed a
+ * ratchet row, by row id, under the names the tip knows them by. Null where the
+ * range is one change: a tree, or a commit and its parent.
+ *
+ * @param {string} fromRev
+ * @param {string} toRev
+ * @param {string} root
+ * @returns {((id: string) => Set<string>)|null}
+ */
+function rangeOf(fromRev, toRev, root) {
+  /** @type {string[]} */
+  let commits;
+  try {
+    commits = /** @type {string} */ (git(["rev-list", "--reverse", "--topo-order", `${fromRev}..${toRev}`], root)).split("\n").filter(Boolean);
+  } catch {
+    return null; // a tree id has no commits
+  }
+  if (commits.length < 2) return null;
+  /** @type {Map<string, Set<string>>} */
+  const written = new Map();
+  for (const sha of commits) {
+    const paths = pathsWritten(sha, root, written);
+    if (!paths.includes(RATCHET_PATH)) continue;
+    const now = rowLines(sha, root);
+    for (const [id, line] of rowLines(`${sha}~1`, root)) if (now.get(id) !== line) written.set(id, new Set([...(written.get(id) ?? []), ...paths]));
+  }
+  return (id) => written.get(id) ?? new Set();
 }
 
 /**
@@ -697,19 +930,11 @@ export function diffBetween(fromRev, toRev, root = ROOT, rows = {}) {
   const entries = (side) => {
     if (!entryCache[side]) {
       const s = side === "from" ? from : to;
-      const m = new Map();
-      for (const f of s.files) {
-        if (!/^cookbook\/[^/]+\.json$/.test(f) || f === "cookbook/index.json") continue;
-        const text = s.read(f);
-        if (text === null) continue;
-        const doc = JSON.parse(text);
-        for (const [id, e] of Object.entries(doc.entries ?? {})) m.set(id, { kind: e.kind, book: e.book ?? doc.book?.id ?? doc.book });
-      }
-      entryCache[side] = m;
+      entryCache[side] = entriesOf(s.files, s.read);
     }
     return entryCache[side];
   };
-  return diffProblems({ changes, from, to, entries });
+  return diffProblems({ changes, from, to, entries, writtenWith: rows.from || rows.to ? null : rangeOf(fromRev, toRev, root) });
 }
 
 /** 64 MiB of git's list. */

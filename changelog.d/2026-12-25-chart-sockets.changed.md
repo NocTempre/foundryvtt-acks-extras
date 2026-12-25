@@ -1,0 +1,1 @@
+- **The charts a custom spell is built from sit in sockets.** On a spell's sheet, **Build** tab, each part shows the chart its list comes from: click its name to open it, or drop a table with the same columns in, or use the list button beside its heading, to read another for the whole world. X puts the imported one back. The creature a row animates sits in a socket too. (JJ 339)

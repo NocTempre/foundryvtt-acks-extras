@@ -28,7 +28,8 @@ import * as CFG from "./config.mjs";
 import { creatureLoad } from "../lib/capacity.mjs";
 import { defaultScore } from "../lib/load-rule.mjs";
 import { letterOf } from "../treasure/search-logic.mjs";
-import { hdFormula, inService } from "../lib/actor-read.mjs";
+import { dealsByType, treasureFacts } from "./statblock-treasure.mjs";
+import { hdFormula, inService, isNoncombatant } from "../lib/actor-read.mjs";
 import { countView } from "../lib/stack-count.mjs";
 import { printedFrequencyText } from "../lib/magic-vocab.mjs";
 import { appearingChanges, countText } from "../lib/encounter-line.mjs";
@@ -43,11 +44,12 @@ import { statblockColumns, rollRows, attackReading, attackRowOf, hdRating, bodyF
 import { bodyFormView } from "./body-forms.mjs";
 import { importedKits } from "./kits.mjs";
 import { openHpTool } from "../lib/apps/hp-app.mjs";
-import { makeLoc, numOrNull, plainRoll, toNum as num } from "../lib/util.mjs";
+import { makeLoc, numOrNull, toNum as num } from "../lib/util.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { itemCite } from "../lib/library.mjs";
 import { loyaltyBounds } from "../lib/score-bounds.mjs";
 import { useWithBusy } from "../lib/busy-mark.mjs";
+import { useStrike } from "../equipment/poison.mjs";
 import { FLAG_RECORD } from "../henchmen/constants.mjs";
 import { buildServicePanel } from "../henchmen/service-view.mjs";
 import { openLoyaltyRoll, openObedienceRoll, payWagesFor, setPermanentCompensated } from "../henchmen/engine/events.mjs";
@@ -56,19 +58,37 @@ import { blankedFigures, blankUnreadRows } from "./unread-figures.mjs";
 import { monsterSaveCite, monsterSaveRow, saveTargetView, saveTargetWrites } from "./save-progressions.mjs";
 import { classDocuments } from "../classes/registry.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
+import { xpValueOf, xpValuePath } from "../lib/monster-xp.mjs";
+import { pressBody } from "./body-press.mjs";
+import { diceMark, pressDie, pressGrowth } from "./growth-press.mjs";
+import { saveInitials, storedSaves } from "./stored-saves.mjs";
+import { trainingPanel } from "./training-facts.mjs";
+import { pressMeeting, pressTraining } from "./training-press.mjs";
+import { pressMonsterXp } from "./xp-press.mjs";
 import { escapeEntries, escapeMenuOf, freeChip, freeMenuAction, holderLine, rollEscapeId } from "../equipment/escape.mjs";
-import { bindItemRunRows, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
+import { bindItemRunRows, openItemRunCard, pressHasBoard, pressItemRun } from "../lib/item-run-row-view.mjs";
+import { asksBoard, rollAction } from "../lib/throw-dialog.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { buildEquipmentTab, GEAR_TAB_TEMPLATES, isListed } from "../equipment/gear-tab.mjs";
 import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, gearWatchList, notePileReach, openPilesOf, pinDroppedPlace } from "../equipment/gear-tab-actions.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
+import { boardOptions, pressWeapon } from "../lib/attack-board.mjs";
+import { pressAppearing, pressFormula, pressHitDice, pressInitiative, pressSave, pressSurprise, rollHasBoard } from "../lib/sheet-throws.mjs";
+import { onOpenLedger } from "../lib/ledger.mjs";
+import { TabGroupsMixin } from "../lib/tab-groups.mjs";
 
 const T = `modules/${MODULE_ID}/templates/monsters`;
 const loc = makeLoc("ACKS-MONSTERS");
 const frameLoc = makeLoc(FRAME_LANG_PREFIX);
 const animalLoc = makeLoc(ANIMAL_LANG_PREFIX);
+
+/** The marks a defence carries beside its kinds, each to the key of its word. */
+const DEFENCE_MARKS = Object.freeze({ silverFlaw: "field.silverFlaw", incorporeal: "enum.specialAbility.incorporeal" });
+
+/** @type {(side: unknown) => string[]} The words of the marks a defence carries. */
+const defenceMarks = (side) => Object.entries(DEFENCE_MARKS).filter(([key]) => /** @type {Record<string, unknown> | undefined} */ (side)?.[key]).map(([, word]) => loc(word));
 
 /** @typedef {{damage?: string[], effects?: string[], conditions?: string[]}} DefenseSide One column of the defences the monster stores. */
 
@@ -177,18 +197,6 @@ const attr = (o) => Object.entries(o).map(([k, v]) => `data-${k}="${foundry.util
 const localize = (key) => (key ? game.i18n.localize(key) : "");
 const labelOf = (table, key) => (key ? localize(table?.[key]?.label ?? key) : "");
 
-/** The five stored save targets by key (what a submit writes back, never an effect's result). */
-const storedSaves = (actor) => Object.fromEntries(SAVE_KEYS.map((k) => [k, (actor._source ?? actor).system?.saves?.[k]?.value]));
-
-/** The schema's initial figure for each save target: core's row for a creature nothing was written to. */
-function saveInitials(actor) {
-  return Object.fromEntries(SAVE_KEYS.map((k) => {
-    const schema = CONFIG.Actor.dataModels[actor.type]?.schema ?? actor.system.schema;
-    const initial = schema?.getField?.(`saves.${k}.value`)?.initial;
-    return [k, typeof initial === "function" ? initial() : initial];
-  }));
-}
-
 /**
  * The creature's load for the Statblock: `creatureLoad`'s figures with the word
  * for where the load stands.
@@ -220,6 +228,7 @@ function choices() {
   return {
     types: CFG.choicesOf(CFG.MONSTER_TYPES),
     size: CFG.choicesOf(CFG.SIZES),
+    age: CFG.choicesOf(CFG.AGE_CATEGORIES),
     saveClass: CFG.choicesOf(CFG.SAVE_CLASSES),
     movement: CFG.choicesOf(CFG.MOVEMENT_TYPES),
     vision: CFG.choicesOf(CFG.VISION_TYPES),
@@ -229,6 +238,7 @@ function choices() {
     intervalUnit: CFG.choicesOf(CFG.INTERVAL_UNITS),
     trainedRole: CFG.choicesOf(CFG.TRAINED_ROLES),
     treasure: CFG.choicesOf(CFG.TREASURE_TYPES),
+    hoard: CFG.choicesOf(CFG.TREASURE_LETTERS),
     damage: CFG.choicesOf(CFG.DAMAGE_TYPES),
     effect: CFG.choicesOf(CFG.EFFECT_KEYS),
     condition: CFG.choicesOf(CFG.CONDITION_KEYS),
@@ -245,24 +255,26 @@ const linkUuid = (link) => (/@UUID\[([^\]]+)\]/.exec(String(link ?? "")))?.[1] ?
  * @param {foundry.applications.api.HandlebarsApplicationMixin.Mix<typeof foundry.applications.sheets.ActorSheetV2>} Base  The system's monster sheet class.
  */
 export function createFullMonsterSheet(Base) {
-  return class FullMonsterSheet extends SecretsMixin(FrameMixin(WatchMixin(PicksMixin(RulesMixin(Base))))) {
+  return class FullMonsterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(WatchMixin(PicksMixin(RulesMixin(Base)))))) {
     static DEFAULT_OPTIONS = {
       // no-scroll: this sheet scrolls at its content box, the `is-parted` rule in
       // styles/lib-frame.css, which the shared contract would duplicate. The parts
       // are its siblings and a part's redraw replaces only that part, so the content
       // box keeps its scroll position through every render.
-      classes: ["acks-ui", "acks", "actor-v2", "monster-v2", "acks-extras", FRAME_CLASS, "acks-extras-monster"],
+      classes: ["acks-ui", "acks", "actor-v2", "monster-v2", "acks-extras", FRAME_CLASS, "acks-extras-monster", "acks-extras-flush", "acks-extras-win--sheet"],
       // Scalars overwrite up the chain: without this the system's opening size wins.
-      position: { width: 900, height: "auto" },
+      position: { height: "auto" },
       window: { resizable: true, contentClasses: [`${FRAME_CLASS}__content`, "is-parted"] },
       actions: {
         ...ACTIONS,
         ...DISGUISE_ACTIONS,
+        openLedger: onOpenLedger,
         ...GEAR_TAB_ACTIONS,
-        ...monsterSets.sheet.actions({ roll: FullMonsterSheet.#onRoll, pinRoll: FullMonsterSheet.#onPinRoll }),
-        itemUse: FullMonsterSheet.#onItemUse,
-        reachStripSave: (_event, target) => pressStripSave(target),
-        itemRunPress: (_event, target) => pressItemRun(target),
+        ...monsterSets.sheet.actions({ roll: rollAction(FullMonsterSheet.#onRoll, rollHasBoard), pinRoll: FullMonsterSheet.#onPinRoll }),
+        itemUse: rollAction(FullMonsterSheet.#onItemUse),
+        rollAttack: rollAction(FullMonsterSheet.#onRollAttack),
+        reachStripSave: rollAction((event, target) => pressStripSave(target, event)),
+        itemRunPress: rollAction((event, target) => pressItemRun(target, event), pressHasBoard),
         itemRunCard: (_event, target) => openItemRunCard(target),
         hpCell: FullMonsterSheet.#onHpCell,
         moveMenu: FullMonsterSheet.#onMoveMenu,
@@ -280,6 +292,12 @@ export function createFullMonsterSheet(Base) {
         toggleCompensated: FullMonsterSheet.#onToggleCompensated,
         changeArt: FullMonsterSheet.#onChangeArt,
         editTags: FullMonsterSheet.#onEditTags,
+        ...monsterSets.experience.actions({ workOutXp: rollAction(FullMonsterSheet.#onWorkOutXp) }),
+        workOutBody: rollAction(FullMonsterSheet.#onWorkOutBody),
+        workOutFigures: rollAction(FullMonsterSheet.#onWorkOutFigures),
+        gainDie: rollAction(FullMonsterSheet.#onGainDie),
+        tameOrTrain: rollAction(FullMonsterSheet.#onTameOrTrain),
+        takeInHand: rollAction(FullMonsterSheet.#onTakeInHand),
         makeEncounter: FullMonsterSheet.#onMakeEncounter,
         organisation: FullMonsterSheet.#onOrganisation,
       },
@@ -288,18 +306,25 @@ export function createFullMonsterSheet(Base) {
     /** Actions a read-only seat keeps: the frame's, the rolls and the menus, and what only opens or shows. */
     static VIEW_ACTIONS = new Set([...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS, ...GEAR_TAB_VIEW_ACTIONS, "roll", "moveMenu", "escapeMenu", "senseMenu", "groupSelect", "employer", "serviceEmployer", "itemShow", "toggleSummary", "dealTreasure", "organisation"]);
 
-    /** The folded card is narrower than a character's: the rails and the portrait alone. */
-    static FRAME_WIDTHS = Object.freeze({ open: 900, folded: 348 });
-
     /** The title band, then the art row, the reach strip, the tab strip and one part for each tab: siblings in the window content. */
     static PARTS = {
       band: { template: `modules/${MODULE_ID}/templates/lib/frame/band.hbs` },
       art: { template: `modules/${MODULE_ID}/templates/character-sheet/art.hbs` },
       strip: { template: `modules/${MODULE_ID}/templates/character-sheet/strip.hbs` },
       nav: { template: `modules/${MODULE_ID}/templates/character-sheet/nav.hbs` },
-      // no-scroll: a part's classes, not a window's; the window scrolls at its content box.
-      ...Object.fromEntries(TAB_LIST.map((tab) => [tab.id, { template: `${T}/part-tab.hbs`, classes: ["tab", "acks-tab-panel", "acks-extras-frame__panel"], ...(tab.id === "effects" ? { templates: ["systems/acks/templates/items/v2/common/item-active-effects.hbs"] } : {}) }])),
+      // no-scroll: a part's classes, not a window's; the pane scrolls at its own root.
+      ...Object.fromEntries(TAB_LIST.map((tab) => [tab.id, { template: `${T}/part-tab.hbs`, classes: ["tab", "acks-tab-panel", "acks-extras-frame__panel"], scrollable: [""], ...(tab.id === "effects" ? { templates: ["systems/acks/templates/items/v2/common/item-active-effects.hbs"] } : {}) }])),
     };
+
+    /** The tabs' groups down the side (lib/tab-groups.mjs). */
+    static TAB_GROUPS = [
+      { id: "statblock", icon: "fa-person acks-extras-gi--person", label: "ACKS-LIB.tabGroup.statblock", tabs: ["statblock", "classification", "animal"] },
+      { id: "combat", icon: "fa-shield-halved", label: "ACKS-LIB.tabGroup.combat", tabs: ["attacks", "defenses", "spells"] },
+      { id: "abilities", icon: "fa-hand-sparkles", label: "ACKS-LIB.tabGroup.abilities", tabs: ["abilities", "effects"] },
+      { id: "gear", icon: "fa-backpack acks-extras-gi--knapsack", label: "ACKS-LIB.tabGroup.gear", tabs: ["inventory", "spoils"] },
+      { id: "lore", icon: "fa-leaf", label: "ACKS-LIB.tabGroup.lore", tabs: ["ecology", "description"] },
+      { id: "service", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.service", tabs: ["henchman"] },
+    ];
 
     static TABS = { primary: { tabs: [...TAB_LIST], initial: "statblock" } };
 
@@ -415,6 +440,7 @@ export function createFullMonsterSheet(Base) {
         // The Attacks tab's weapon rows take the same count view: a stack of several weapons prints `×N` beside its name.
         weaponCounts: Object.fromEntries((context.owned?.weapons ?? []).map((i) => [i._id, countView(i)])),
         choices: choices(),
+        xpAward: { path: xpValuePath(actor), value: xpValueOf(actor) },
         // The Henchman tab's loyalty input holds the range this actor's own field does.
         loyaltyBounds: loyaltyBounds(actor.type),
         canDealTreasure: game.user.can("CARDS_CREATE"),
@@ -493,7 +519,7 @@ export function createFullMonsterSheet(Base) {
           disguiseChip(actor, "description"),
         ].filter(Boolean),
         bar: null,
-        reading: { label: loc("frame.xpAward", { xp: num(sys.details.xp) }), title: loc("frame.xpTitle") },
+        reading: { label: loc("frame.xpAward", { xp: num(xpValueOf(this.actor)) }), title: loc("frame.xpTitle") },
       };
     }
 
@@ -581,7 +607,7 @@ export function createFullMonsterSheet(Base) {
           const animal = this.#animalData;
           return Object.assign(ctx, {
             animal: animal
-              ? { training: animal.training ?? "", mountable: Boolean(animal.mountable), trainingView: trainingView(animal.training, animalLoc, loc("field.animalTraining")), imported: Boolean(actor.flags[MODULE_ID]?.cookbook) }
+              ? { species: animal.species ?? "", cost: animal.cost ?? "", training: animal.training ?? "", mountable: Boolean(animal.mountable), trainingView: trainingView(animal.training, animalLoc, loc("field.animalTraining")), imported: Boolean(actor.flags[MODULE_ID]?.cookbook) }
               : null,
           });
         }
@@ -590,6 +616,8 @@ export function createFullMonsterSheet(Base) {
           notePileReach(this);
           return Object.assign(ctx, { gear });
         }
+        case "ecology":
+          return Object.assign(ctx, { taming: trainingPanel(actor) });
         case "henchman":
           return Object.assign(ctx, { service: buildServicePanel(actor, { pins: sheetFlag(actor).pins ?? [] }) });
         default:
@@ -634,6 +662,7 @@ export function createFullMonsterSheet(Base) {
         // The placeholder of a blank attribute: the imported default, or nothing.
         defaultScore: defaultScore() ?? "",
         saveRows,
+        diceMark: diceMark(this.actor),
         // A class named with no imported row for its level: the page that prints the tables, nothing in place of a figure.
         noSaveProgression: Boolean(saveAs.class) && !saveRow,
       };
@@ -725,7 +754,7 @@ export function createFullMonsterSheet(Base) {
         ...Array.from(b?.damage ?? []).map((k) => labelOf(CFG.DAMAGE_TYPES, k)),
         ...(b?.mundane ? [loc("field.mundane")] : []),
         ...(b?.extraordinary ? [loc("field.extraordinary")] : []),
-        ...(silverFlawToo && b?.silverFlaw ? [loc("field.silverFlaw")] : []),
+        ...(silverFlawToo ? defenceMarks(b) : []),
         ...Array.from(b?.effects ?? []).map((k) => labelOf(CFG.EFFECT_KEYS, k)),
         ...Array.from(b?.conditions ?? []).map((k) => labelOf(CFG.CONDITION_KEYS, k)),
       ];
@@ -749,10 +778,12 @@ export function createFullMonsterSheet(Base) {
         loyalty: serving ? (numOrNull(retainer.loyalty) ?? "") : null,
         initiative: sys.initiative?.mod ?? sys.initiative?.value,
         surpriseOthers: sys.surprise?.surpriseothers,
+        entryCite: itemCite(this.actor),
         surpriseAvoid: sys.surprise?.avoidsurprise,
         encounter: { dungeon: side("dungeon", sys.details?.appearing?.d), wilderness: side("wilderness", sys.details?.appearing?.w) },
         lairChance: extras.encounter?.lairChance,
-        treasure: { type: sys.details?.treasure?.type ?? "", linked: Boolean(sys.details?.treasure?.table) },
+        treasure: treasureFacts(sys, game.user.can("CARDS_CREATE")),
+        noncombatant: isNoncombatant(actor),
         saveLevel: saveAs.level,
         derived: extras.derived ?? {},
         kit: extras.kit ?? null,
@@ -809,7 +840,7 @@ export function createFullMonsterSheet(Base) {
     #railCells(snap) {
       const saves = saveCells({ saves: snap.saves });
       const left = [
-        { key: "reaction", action: "rollReaction", cls: "is-btn", icon: "fa-solid fa-comments", title: loc("frame.rail.reaction") },
+        { key: "reaction", action: "roll", attrs: attr({ roll: "reaction" }), cls: "is-btn", icon: "fa-solid fa-comments", title: loc("frame.rail.reaction") },
         ...saves.map((c) => ({
           key: `save-${c.key}`,
           action: "roll",
@@ -836,7 +867,7 @@ export function createFullMonsterSheet(Base) {
           title: hp.zero ? loc("frame.rail.hpZero") : loc(owner ? "frame.rail.hp" : "frame.rail.hpTab", { value: num(snap.hp.value), max: num(snap.hp.max) }),
           inside: { icon: "fa-solid fa-heart", n: hp.n },
         },
-        { key: "ac", cls: "", title: derivationTips(snap, loc).acTip || loc("frame.rail.ac", { n: num(snap.ac) }), inside: { icon: "fa-solid fa-shield-halved", n: num(snap.ac) } },
+        { key: "ac", cls: "", title: derivationTips(snap, loc).acTip || loc("frame.rail.ac", { n: num(snap.ac) }), inside: { icon: "fa-solid fa-shield", n: num(snap.ac) } },
         {
           key: "move",
           action: "moveMenu",
@@ -852,7 +883,8 @@ export function createFullMonsterSheet(Base) {
           cls: attackThrow.cell ? "is-hi" : "is-pad",
           title: attackThrow.title,
           disabled: !attackThrow.cell,
-          inside: { icon: "fa-solid fa-hand-fist", n: attackThrow.cell },
+          icon: "fa-solid fa-hand-fist",
+          sub: attackThrow.cell,
         },
         {
           key: "senses",
@@ -908,8 +940,7 @@ export function createFullMonsterSheet(Base) {
             notifyGuidance("warn", game.i18n.format("ACKS-MONSTERS.notify.noSave", { save: a }));
             return false;
           }
-          await actor.rollSave(a, { event });
-          return true;
+          return pressSave(actor, a, event);
         }
         case "reaction":
           await actor.rollReaction({ event });
@@ -918,50 +949,39 @@ export function createFullMonsterSheet(Base) {
           await actor.rollMorale({ event });
           return true;
         case "loyalty":
-          await actor.rollLoyalty({ event });
+          await actor.rollLoyalty({ event, press: true });
           return true;
-        case "init": {
-          // A token's synthetic actor answers for its own token's combatant, a linked actor for its own
-          // (the world actor's sheet leaves out the combatants of unlinked tokens, as `Actor#rollInitiative` does).
-          const combatants = (game.combat?.getCombatantsByActor(actor) ?? []).filter((c) => actor.isToken || c.actor === actor);
-          if (combatants.length) {
-            await game.combat.rollInitiative(combatants.map((c) => c.id));
-            return true;
-          }
-          const formula = CONFIG.Combat?.initiative?.formula || "1d6 + @initiative.mod";
-          await plainRoll(actor, formula, actor.getRollData?.() ?? sys, game.i18n.localize("ACKS.Initiative"));
-          return true;
-        }
-        case "surprise": {
-          const mod = num(a === "others" ? sys.surprise?.surpriseothers : sys.surprise?.avoidsurprise);
-          await plainRoll(actor, `1d6 + ${mod}`, {}, game.i18n.localize(a === "others" ? "ACKS.SurpriseOthers" : "ACKS.AvoidSurprise"));
-          return true;
-        }
+        case "init":
+          return pressInitiative(actor, "1d6 + @initiative.mod", event);
+        case "surprise":
+          return pressSurprise(actor, a, event);
         case "enc": {
           // Core's roll hands the formula to `Roll`, which throws on a blank one.
           if (!sys.details?.appearing?.[a === "wilderness" ? "w" : "d"]) return false;
-          await actor.rollAppearing({ event, check: a === "wilderness" ? "wilderness" : "dungeon" });
-          return true;
+          return pressAppearing(actor, a === "wilderness" ? "wilderness" : "dungeon", loc(`statblock.row.${a === "wilderness" ? "wilderness" : "dungeon"}`), event);
         }
         case "lair": {
           const chance = lairChanceOf(actor);
           if (chance == null) return false;
-          await plainRoll(actor, "1d100", {}, loc("statblock.row.lairFlavor", { n: num(chance) }));
+          await pressFormula(actor, { id: "lair", title: loc("statblock.row.lair"), formula: "1d100", target: num(chance), flavor: (n) => loc("statblock.row.lairFlavor", { n }), event });
           return true;
         }
         case "treasure": {
           const uuid = linkUuid(sys.details?.treasure?.table);
+          if (!uuid && dealsByType(sys)) {
+            await ACTIONS.dealTreasure.call(this);
+            return true;
+          }
           const table = uuid ? await fromUuid(uuid) : null;
           if (!table?.draw) return false;
           await table.draw();
           return true;
         }
         case "hp":
-          await ACTIONS.rollHitPoints.call(this);
-          return true;
-        case "hd":
-          await actor.rollHitDice({ event });
-          return true;
+        case "hd": {
+          if (kind === "hp") await this.submit();
+          return pressHitDice(actor, { keep: kind === "hp", event });
+        }
         case "wpn": {
           // A weapon row of the Inventory tab: the item's own roll key is the whole remainder of the id.
           const key = String(id).split(":").slice(2).join(":");
@@ -982,7 +1002,8 @@ export function createFullMonsterSheet(Base) {
           }
           const item = actor.items.get(a);
           if (!item) return false;
-          await item.use({ skipDialog });
+          if (kind === "atk" && asksBoard(event)) return pressWeapon(actor, item, event);
+          await item.use({ skipDialog, event });
           return true;
         }
         case "post": {
@@ -1005,7 +1026,8 @@ export function createFullMonsterSheet(Base) {
     /**
      * The system's `itemUse` (an item's icon on the Spells, Attacks and
      * inventory lists), kept as it does it: the item's `use`, the skip key read
-     * off the click. A spell's press also shows the busy mark while its cast
+     * off the click. A right click opens the board of a spell or of an ability that
+     * forces a save, and a spell's press also shows the busy mark while its cast
      * window is not yet open (`lib/busy-mark.mjs`).
      */
     static #onItemUse(event, target) {
@@ -1013,8 +1035,14 @@ export function createFullMonsterSheet(Base) {
       const item = id ? this.actor.items.get(id) : null;
       if (typeof item?.use !== "function") return;
       const options = { skipDialog: skipDialogFor(event) };
-      if (item.type === "spell") void useWithBusy(item, target, options);
-      else void item.use(options);
+      if (item.type === "spell") void useWithBusy(item, target, { ...options, event });
+      // No other item on these lists has a board, so its right click does nothing.
+      else if (!useStrike(item, event) && !asksBoard(event)) void item.use(options);
+    }
+
+    /** The rail's fist: the creature's attack throw with no weapon, as the system's own control makes it. */
+    static #onRollAttack(event, target) {
+      void this.actor.makeAttackThrow({ attackType: target.dataset.attack ?? (asksBoard(event) ? "melee" : null), ...boardOptions(event) });
     }
 
     static async #onRoll(event, target) {
@@ -1140,16 +1168,78 @@ export function createFullMonsterSheet(Base) {
       await openRecipeEditor(this.actor);
     }
 
-    /** Alignment and the XP award, the two tags the art row prints that have no other pen on the frame. */
+    /**
+     * Work out the XP award from the Hit Dice; a right click opens the figures.
+     * @this {FullMonsterSheet}
+     * @param {Event} event
+     */
+    static async #onWorkOutXp(event) {
+      await pressMonsterXp(this.actor, event);
+    }
+
+    /**
+     * Work the figures out from its age, attributes and Hit Dice gained; a right click opens them.
+     * @this {FullMonsterSheet}
+     * @param {Event} event
+     */
+    static async #onWorkOutFigures(event) {
+      await this.submit();
+      await pressGrowth(this.actor, event);
+    }
+
+    /**
+     * Gain a Hit Die for the experience earned; a right click opens its hit points.
+     * @this {FullMonsterSheet}
+     * @param {Event} event
+     */
+    static async #onGainDie(event) {
+      await this.submit();
+      await pressDie(this.actor, event);
+    }
+
+    /**
+     * Begin the lesson the Ecology tab names, or write what a finished one taught; a right click opens its figures.
+     * @this {FullMonsterSheet}
+     * @param {Event} event
+     */
+    static async #onTameOrTrain(event) {
+      await this.submit();
+      await pressTraining(this.actor, event);
+    }
+
+    /**
+     * Throw for a handler who meets the tame creature off the leash; a right click opens the throw.
+     * @this {FullMonsterSheet}
+     * @param {Event} event
+     */
+    static async #onTakeInHand(event) {
+      await this.submit();
+      await pressMeeting(this.actor, event);
+    }
+
+    /**
+     * Work out what the body is worth; a right click opens what it is worked out from.
+     * @this {FullMonsterSheet}
+     * @param {Event} event
+     */
+    static async #onWorkOutBody(event) {
+      await pressBody(this.actor, event);
+    }
+
+    /**
+     * Alignment and the XP award, the two tags the art row prints that have no other pen on the frame.
+     * @this {FullMonsterSheet}
+     */
     static async #onEditTags() {
-      const d = this.actor.system?.details ?? {};
+      const { actor } = this;
+      const { alignment } = actor.system.details;
       const Dialog = foundry.applications.api.DialogV2;
       const options = Object.keys(choices().alignment)
-        .map((k) => `<option value="${k}" ${k === d.alignment ? "selected" : ""}>${foundry.utils.escapeHTML(k)}</option>`)
+        .map((k) => `<option value="${k}" ${k === alignment ? "selected" : ""}>${foundry.utils.escapeHTML(k)}</option>`)
         .join("");
       const content
         = `<div class="form-group"><label>${game.i18n.localize("ACKS.details.alignment")}</label><div class="form-fields"><select class="acks-input" name="alignment"><option value=""></option>${options}</select></div></div>`
-          + `<div class="form-group"><label>${game.i18n.localize("ACKS.details.experience.award")}</label><div class="form-fields"><input class="acks-input" type="number" name="xp" value="${foundry.utils.escapeHTML(String(d.xp ?? ""))}"></div></div>`;
+          + `<div class="form-group"><label>${game.i18n.localize("ACKS.details.experience.award")}</label><div class="form-fields"><input class="acks-input" type="number" name="xp" value="${foundry.utils.escapeHTML(String(xpValueOf(actor) ?? ""))}"></div></div>`;
       const result = await Dialog.prompt({
         classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
         window: { title: loc("frame.tags.title") },
@@ -1165,7 +1255,7 @@ export function createFullMonsterSheet(Base) {
       if (!result) return;
       await this.actor.update({
         "system.details.alignment": result.alignment,
-        ...(Number.isFinite(result.xp) ? { "system.details.xp": result.xp } : {}),
+        ...(Number.isFinite(result.xp) ? { [xpValuePath(actor)]: result.xp } : {}),
       });
     }
 

@@ -1,6 +1,6 @@
 /**
  * The caster level a cast scales with, resolved and never defaulted: a figure
- * the caster typed, else the class tradition that cast the spell (its
+ * the caster typed, else a magic item's own, else the class tradition that cast the spell (its
  * caster-level ladder at the class level, or the class level itself where the
  * ladder is blank), else a monster's own spellcasting level. A level nothing
  * answers is null, and the dialog asks for one. The invocation level a cast
@@ -39,11 +39,16 @@ function rungAt(ladder, level) {
  * @param {number} [from.classLevel]
  * @param {{values: Array<{atLevel: number, value: number}>}|null} [from.ladder]  the tradition's caster-level ladder, null when it names none
  * @param {number|string} [from.monsterLevel]
- * @returns {{value: number|null, source: "hand"|"ladder"|"class"|"monster"|null, parts: Array<{key: string, value: number}>}}
+ * @param {{lowest: number|null, bonus: number}|null} [from.item]  a magic item's power: the lowest level that casts its spell, and what the item adds; the user's own levels are not read
+ * @returns {{value: number|null, source: "hand"|"item"|"ladder"|"class"|"monster"|null, parts: Array<{key: string, value: number}>}}
  */
-export function casterLevel({ override, matched = false, classLevel, ladder = null, monsterLevel } = {}) {
+export function casterLevel({ override, matched = false, classLevel, ladder = null, monsterLevel, item = null } = {}) {
   const typed = positive(override);
   if (typed) return { value: typed, source: "hand", parts: [{ key: "hand", value: typed }] };
+  if (item) {
+    const lowest = positive(item.lowest);
+    return lowest ? { value: lowest + item.bonus, source: "item", parts: [{ key: "lowest", value: lowest }, { key: "bonus", value: item.bonus }] } : { value: null, source: null, parts: [] };
+  }
   const level = positive(classLevel);
   if (matched && level) {
     if (!ladder) return { value: level, source: "class", parts: [{ key: "classLevel", value: level }] };
@@ -78,7 +83,7 @@ export function levelNeeded(extras, rows) {
   if (scaled(target?.count) || scaled(target?.range) || scaled(target?.area?.size) || scaled(target?.area?.width)) return true;
   if (Number(target?.countStep?.every) > 0) return true;
   if (scaled(target?.hdCap) || scaled(target?.hdBelow) || scaled(extras?.save?.exemptBelowHd)) return true;
-  return (rows ?? []).some((row) => scaled(row?.value) || scaled(row?.max));
+  return (rows ?? []).some((row) => [row.value, row.max, row.rollBonus, row.rollBonusMax, row.throwDice, row.throwDiceMax].some(scaled));
 }
 
 /**

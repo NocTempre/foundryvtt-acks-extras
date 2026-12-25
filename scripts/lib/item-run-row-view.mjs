@@ -15,7 +15,7 @@
 import { FLAG_ITEM_RUN, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { engagedStateOf } from "./aura-reach.mjs";
 import { readReach } from "./aura-reach-logic.mjs";
-import { itemCite, itemRunOf, itemRunRowsOf, itemRunUsedUp, litCountOf, litStateOf } from "./item-run-logic.mjs";
+import { itemCite, itemRunOf, itemRunRowsOf, itemRunUsedUp, litCountOf, litStateOf, useHasBoard } from "./item-run-logic.mjs";
 import { stackCountOf } from "./item-model.mjs";
 import { gearConcealed } from "./gear-concealment.mjs";
 import { roundSeconds } from "./time-unit.mjs";
@@ -113,6 +113,13 @@ export function itemRunRowFor(item) {
   return { ...model, itemUuid: item.uuid, presses: model.presses.map((p) => ({ ...p, itemUuid: item.uuid })) };
 }
 
+/**
+ * `useHasBoard` for the item a press button names.
+ * @param {HTMLElement} button
+ * @returns {boolean}
+ */
+export const pressHasBoard = (button) => useHasBoard(fromUuidSync(button.dataset["itemUuid"] ?? ""));
+
 /** The item a press button names, where the seat owns it; otherwise the refusal is told and null answers. */
 function itemOfPress(button) {
   const item = fromUuidSync(button?.dataset?.itemUuid ?? "");
@@ -126,15 +133,16 @@ function itemOfPress(button) {
 /**
  * A row's Raise, Lower or Use, from the sheet: `Item#use`, the door the hotbar
  * macro goes through. A press that is off does nothing; the button is held off
- * while the use runs, so a double press is one.
+ * while the use runs, so a double press is one. A right click's `event` opens a
+ * fuse's override board, and asks nothing of any other use (`pressHasBoard`).
  */
-export async function pressItemRun(button) {
+export async function pressItemRun(button, event = null) {
   if (button?.getAttribute?.("aria-disabled") === "true" || button?.dataset?.busy === "1") return null;
   const item = itemOfPress(button);
   if (!item) return null;
   button.dataset.busy = "1";
   try {
-    return await item.use();
+    return await item.use({ event });
   } finally {
     if (button.isConnected) delete button.dataset.busy;
   }

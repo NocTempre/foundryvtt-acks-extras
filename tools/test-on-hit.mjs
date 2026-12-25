@@ -10,6 +10,9 @@
  */
 import assert from "node:assert/strict";
 import { TURN_SECONDS } from "./time-unit-fixture.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { passed, testAsync as t } from "./suite.mjs";
+import { agedBy, daysApplied, effectsLeft, poisonUse, poisonedBy, readPoison } from "../scripts/equipment/poison-logic.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 class ForcedDeletion {}
@@ -22,13 +25,6 @@ const { onHitPost, onHitOutcome, settleShot, installOnHit } = await import("../s
 const { ITEM_FLAGS, MODULE_ID } = await import("../scripts/equipment/constants.mjs");
 const { FLAG_DELAYED_DAMAGE, FLAG_DRINK } = await import("../scripts/lib/constants.mjs");
 const { WEAPON_CATEGORY } = await import("../scripts/equipment/config.mjs");
-
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
 
 const FLAG = { saveKind: "sk", saveMod: -2, formula: "3d5", delayTurns: 4, source: "Row Q", cite: "XX p. 9" };
 const stackOf = (flag, over = {}) => ({
@@ -104,7 +100,7 @@ await t("an override registered after the stack was flagged is what the hit read
   register({ sk: "qk", sm: -3, dmg: "2d7", turns: 5 });
   const stack = stackOf(REF_FLAG);
   assert.equal(onHitPost({ stack, isHit: true, target, attacker }).facts.formula, "2d7");
-  register({ dmg: "4d3", turns: 2, sm: 1 }, PRIORITY.OVERRIDE);
+  judgeEdit({ id: "zdoc", tables: { ztable: { zrow: { dmg: "4d3", turns: 2, sm: 1 } } } });
   const post = onHitPost({ stack, isHit: true, target, attacker });
   assert.equal(post.facts.formula, "4d3");
   assert.equal(post.facts.delayTurns, 2);
@@ -236,6 +232,27 @@ await t("a failed spend or a failed post is logged and never thrown", async () =
     console.error = saved;
   }
   assert.equal(logged.length, 2);
+});
+
+const VENOM = { saveMod: -1, injury: { time: "3", unit: "round" }, effects: [{ kind: "damage", amount: "5d3" }, { kind: "paralyzed", amount: "2", unit: "turn" }], appliedAt: 1000 };
+
+await t("a poisoned weapon calls for the target's save on a hit, and pricks an untrained hand on a 1", () => {
+  const coat = readPoison(VENOM);
+  const asks = (/** @type {boolean} */ isHit, /** @type {number} */ natural, trained = false, poison = coat) => poisonedBy({ poison, isHit, natural, trained });
+  assert.deepEqual([asks(true, 12), asks(false, 12), asks(false, 1), asks(false, 1, true)], ["target", null, "attacker", null]);
+  assert.equal(asks(false, 1, false, readPoison({ ...VENOM, appliedAt: null })), null, "a creature's own venom does not prick it");
+  assert.equal(asks(true, 12, false, readPoison({ ...VENOM, injury: null, ingestion: { time: "1", unit: "hour" } })), null, "a poison that must be eaten does nothing on a blade");
+});
+
+await t("a coat weakens by the day: an easier save, then no damage, its conditions kept", () => {
+  const figures = { secondSave: 3, secondShare: 0.25, thirdSave: 6 };
+  const coat = readPoison(VENOM);
+  assert.deepEqual([1000, 1099, 1100, 1250].map((now) => daysApplied(coat, now, 100)), [0, 0, 1, 2]);
+  const use = (/** @type {number} */ days, given = figures) => poisonUse(coat, { days, figures: given });
+  assert.deepEqual([0, 1, 2, 5].map((days) => [use(days).saveMod, use(days).share, use(days).effects.length]), [[-1, 1, 2], [2, 0.25, 2], [5, 0, 1], [5, 0, 1]]);
+  assert.equal(use(5).effects[0].kind, "paralyzed");
+  assert.deepEqual(agedBy(1, null), { bonus: 0, share: 1, blank: true }, "with no figure it stands as printed, and says so");
+  assert.deepEqual([effectsLeft(coat, true).length, effectsLeft(coat, false).length, effectsLeft({ ...coat, pass: "half" }, true).length], [0, 2, 1]);
 });
 
 console.log(`\n${passed} passed`);

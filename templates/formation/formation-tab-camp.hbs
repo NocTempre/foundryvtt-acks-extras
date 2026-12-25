@@ -41,7 +41,7 @@
       &middot; {{localize "ACKS-FORMATION.camp.water"}}:
       <strong class="{{#if strip.supplies.short}}acks-extras-formation-camp-short{{/if}}"
               data-tooltip-text="{{strip.supplies.waterTip}}" data-tooltip-class="acks-extras-camp-tip">{{#if strip.supplies.known}}{{strip.supplies.waterDays}}{{else}}—{{/if}}</strong>
-      <span class="hint">{{localize "ACKS-FORMATION.camp.days" mouths=strip.supplies.mouths.total}}</span>
+      <span class="hint" data-tooltip="ACKS-FORMATION.tip.mouths">{{localize "ACKS-FORMATION.camp.days" mouths=strip.supplies.mouths.total}}</span>
       {{#if travel.camp.thirstyWeather}}
       <span class="acks-extras-formation-camp-short"
             data-tooltip="{{localize 'ACKS-FORMATION.camp.thirstyHint'}}">{{localize "ACKS-FORMATION.camp.thirsty"}}</span>

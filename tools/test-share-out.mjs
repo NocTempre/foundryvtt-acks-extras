@@ -3,18 +3,8 @@
  * held, the coin pour, the settlements and what stays undivided. Every name,
  * count and rate here is this file's own invention, in copper.
  */
-import assert from "node:assert/strict";
 import { planShareOut } from "../scripts/lib/share-out.mjs";
-
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 const mem = (id, share = 1) => ({ id, share });
 const lot = (id, worthCp, over = {}) => ({ id, worthCp, holderId: null, pick: null, ...over });

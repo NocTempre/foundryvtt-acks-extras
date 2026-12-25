@@ -32,6 +32,7 @@ import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { marketCard, postCard } from "./receipt.mjs";
+import { opposedBargain, pricedByHand } from "./by-hand.mjs";
 import { ownerOf } from "../../lib/storage.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
@@ -50,9 +51,9 @@ import { deliverItems } from "../../lib/bundles.mjs";
 import { goodsForRow } from "../../lib/bundles-logic.mjs";
 import { quantityOf } from "../../lib/storage-logic.mjs";
 import { partyOf, partySize } from "./parties.mjs";
-import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
 import { marketRules, bargaining, magicPrices, stepFractionFor, printedError } from "./printed.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { alreadyWritten } from "./market-ledger.mjs";
 
 /** Item types the goods market trades. */
 export const TRADE_TYPES = Object.freeze([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item, ITEM_TYPE.bundle]);
@@ -167,18 +168,6 @@ export function buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain 
 const d100 = async () => (await new Roll("1d100").evaluate()).total;
 
 /**
- * Opposed Bargaining reaction rolls (2d6 + CHA + the printed per-rank bonus
- * for each side's ranks); higher takes the discount, a tie moves nothing.
- * Natural extremes need no special floors here — only the comparison matters.
- */
-async function opposedBargain({ trader, partyRanks, merchantRanks, merchantCha, rankBonus }) {
-  const mine = (await new Roll("2d6").evaluate()).total + adapter.getChaMod(trader) + rankBonus * partyRanks;
-  const theirs = (await new Roll("2d6").evaluate()).total + Number(merchantCha ?? 0) + rankBonus * merchantRanks;
-  const winner = mine > theirs ? "party" : theirs > mine ? "merchant" : null;
-  return { winner, detail: `opposed Bargaining ${mine} vs ${theirs}` };
-}
-
-/**
  * A whisper for the GM alone: roll records and diagnostics a receipt must not
  * carry. Blind from a Player's seat (the trade written there with no GM
  * connected), so the trader reads the receipt and not these lines.
@@ -195,10 +184,10 @@ async function postGmNote({ location, trader, html }) {
 const gmDetailLines = ({ existRow }) =>
   [existRow ? `${game.i18n.localize(`${LANG}.trade.existence`)}: ${existRow.detail}` : null].filter(Boolean);
 
-/** Append a market-log line, capped to the recent past. */
+/** Add a line to the market's ledger. */
 function appendLog(logRows, entry) {
   logRows.push(entry);
-  return logRows.slice(-MARKET_LOG_CAP);
+  return logRows;
 }
 
 const err = (error, data = {}) => ({ error, ...data });
@@ -428,7 +417,7 @@ async function writePurchase(location, payload) {
 
   // Idempotency: a resolution delivered twice (two GM windows) applies once.
   const log = (location.system.market.marketLog ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
-  if (resolutionId && log.some((l) => l.ref === resolutionId)) return err("duplicate");
+  if (alreadyWritten(location, resolutionId)) return err("duplicate");
 
   // A held row names an item already on the location: it must still be there
   // and never a character's stored goods.
@@ -477,10 +466,10 @@ async function writePurchase(location, payload) {
   if (!magic && (partyRanks > 0 || merchantRanks > 0) && !swing) return printedError("bargainingProse");
   let opposed = null;
   if (swing && partyRanks > 0 && merchantRanks > 0) {
-    opposed = await opposedBargain({ trader: buyer, partyRanks, merchantRanks, merchantCha, rankBonus: swing.rankBonus });
+    opposed = await opposedBargain({ trader: buyer, partyRanks, merchantRanks, merchantCha, rankBonus: swing.rankBonus, payload });
   }
   const bargain = magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: opposed?.winner ?? null });
-  const priced = buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain });
+  const priced = pricedByHand(buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain }), payload);
   if (priced.error) return priced;
   const totalGp = toGp(priced.unitCp * qty);
 
@@ -770,9 +759,8 @@ function noteGridFallback() {
 
 /**
  * The atomic sale: same monthly cells as buying, charged to the independent
- * `sold` counters. The sold document is destroyed. See
- * docs/markets/DECISIONS.md, "a sale destroys the sold item document
- * (quantity decrement for stacks); only a purchase creates one." Runs inside
+ * `sold` counters. The sold document is destroyed, a stack's count lowered
+ * (docs/markets/DECISIONS.md, on what a sale destroys). Runs inside
  * the market's write chain; a relayed request acts for its user, who must own
  * the seller, and a sale over the month's cap that the world's setting allows
  * reports `capWaived` as a purchase does.
@@ -806,7 +794,7 @@ async function writeSale(location, payload) {
   if (marketsFlag(itemData).merchandise) return err("untradeable");
 
   const log = (location.system.market.marketLog ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
-  if (resolutionId && log.some((l) => l.ref === resolutionId)) return err("duplicate");
+  if (alreadyWritten(location, resolutionId)) return err("duplicate");
 
   // A sale counts units off the row and makes no second row, so every row that
   // holds a count sells by it, one that cannot be divided included.
@@ -822,11 +810,11 @@ async function writeSale(location, payload) {
   if (!flag.magic && (partyRanks > 0 || merchantRanks > 0) && !swing) return printedError("bargainingProse");
   let opposed = null;
   if (swing && partyRanks > 0 && merchantRanks > 0) {
-    opposed = await opposedBargain({ trader: seller, partyRanks, merchantRanks, merchantCha, rankBonus: swing.rankBonus });
+    opposed = await opposedBargain({ trader: seller, partyRanks, merchantRanks, merchantCha, rankBonus: swing.rankBonus, payload });
   }
   const bargain = flag.magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: opposed?.winner ?? null });
   // The price is the one the requesting seat reads, whichever client runs the write.
-  const plan = salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), bargain, costGp: costSeenBy(item, { gm: judgeDeclares(requestUserId) }) });
+  const plan = pricedByHand(salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), bargain, costGp: costSeenBy(item, { gm: judgeDeclares(requestUserId) }) }), payload);
   if (plan.missing) return printedError(plan.missing);
   if (!(plan.unitCp > 0) || !(plan.bandValueGp > 0)) return err("untradeable");
 
@@ -976,7 +964,7 @@ export async function resolveSearchDayActions(location, t = now()) {
     "system.market.goods.actions": actions,
     "system.market.goods.partyMonths": goods.partyMonths,
     "system.market.goods.existenceRolls": goods.existenceRolls,
-    "system.market.marketLog": log.slice(-MARKET_LOG_CAP),
+    "system.market.marketLog": log,
   });
   return due.length;
 }

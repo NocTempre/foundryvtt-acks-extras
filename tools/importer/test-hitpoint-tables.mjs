@@ -1,27 +1,18 @@
 /** LOCAL-ONLY: the hit-point extraction vs the real RR PDF. Skips without the ref lib. */
-import assert from "node:assert";
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable, findPage } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
-import { FILES, referenceComplete } from "./reference-lib.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
-if (!referenceComplete()) {
-  console.log("test-hitpoint-tables: reference PDFs absent — skipped.");
-  process.exit(0);
-}
+if (booksMissing("test-hitpoint-tables")) process.exit(0);
 
 const { doc } = await openBook(fs.readFileSync(FILES.rr));
 const readPage = (p) => pageItems(doc, p);
 const extraction = TABLE_EXTRACTIONS.hitPoints.tables.firstLevel;
 
 const found = await findPage({ ...extraction, searchRadius: 4 }, doc.numPages, readPage);
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 
 // A null find means the locate no longer matches this printing — the failure
 // mode that otherwise presents as "the floor quietly stopped applying".

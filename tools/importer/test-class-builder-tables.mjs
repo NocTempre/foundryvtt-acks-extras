@@ -10,20 +10,17 @@
  * `tools/rules-tests/` (gitignored, run by `run-tests.mjs` on machines that
  * hold the book).
  */
-import assert from "node:assert";
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable, findPage } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { assembleBuilderTables, buildRaceWords, matchBuildClass, parseBuild, parseSavesMap, parseSavesPrecedence } from "../../scripts/importer/builder-binding.mjs";
-import { FILES, referenceComplete } from "./reference-lib.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const CLASSES = JSON.parse(fs.readFileSync(new URL("../../cookbook/classes.json", import.meta.url), "utf8")).entries;
 
-if (!referenceComplete()) {
-  console.log("test-class-builder-tables: reference PDFs absent — skipped.");
-  process.exit(0);
-}
+if (booksMissing("test-class-builder-tables")) process.exit(0);
 
 const { doc } = await openBook(fs.readFileSync(FILES.jj));
 const readPage = (p) => pageItems(doc, p);
@@ -50,12 +47,6 @@ for (const [tableId, extraction] of Object.entries(extractions)) {
   }
   raw[tableId] = extractTable(found.items, extraction);
 }
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 
 const isInt = (v) => Number.isInteger(v);
 const isPosInt = (v) => Number.isInteger(v) && v > 0;

@@ -1,0 +1,1 @@
+- **A begrudged task takes its penalty**: when a hireling obeys begrudgingly (the **Hireling Obedience** window, opened from character sheet → **Followers** → **Roster**), a Judge's card puts the penalty on their proficiency throws for the printed time, and a right click changes both first (RR 167). Import the Revised Rulebook's tables again to fill it.

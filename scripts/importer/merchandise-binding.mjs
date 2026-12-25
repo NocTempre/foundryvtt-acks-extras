@@ -23,6 +23,7 @@ import {
 import { bookText } from "./prose.mjs";
 import { stampForEntry } from "./importing/state.mjs";
 import { MODULE_ID } from "./constants.mjs";
+import { said } from "./notice.mjs";
 
 /** The good whose price and tariff follow the printed procedure for staple food. */
 const STAPLE_KEY = "grainVegetables";
@@ -73,19 +74,39 @@ export function parseDemand(raw) {
 }
 
 /**
- * A random-table band: a range, a single figure (a range of one), or the
- * word that marks a special result, which has no range. Null when the cell is
- * none of those.
+ * A random-table band: a range, or a single figure (a range of one). A row the
+ * extraction states as the special result prints no figure and has no range.
+ * Null when the cell is none of those.
  * @param {*} raw
+ * @param {boolean} [special] whether the row is stated as the special result
  * @returns {{min: number|null, max: number|null, special: boolean}|null}
  */
-export function parseBand(raw) {
+export function parseBand(raw, special = false) {
   const text = normalizeGoodLabel(raw).replace(MINUSES, "-");
-  if (/^special$/i.test(text)) return { min: null, max: null, special: true };
+  if (special) return text && !/\d/.test(text) ? { min: null, max: null, special: true } : null;
   const range = /^(\d+)\s*-\s*(\d+)$/.exec(text);
   if (range) return { min: Number(range[1]), max: Number(range[2]), special: false };
   const single = /^(\d+)$/.exec(text);
   return single ? { min: Number(single[1]), max: Number(single[1]), special: false } : null;
+}
+
+/**
+ * A random-table row's band, its special result as the transform marked it.
+ * @param {unknown} row
+ */
+function bandOfRow(row) {
+  const { cells, facts } = /** @type {{cells?: {band?: unknown}, facts?: {special?: boolean}}} */ (row);
+  return parseBand(cells?.band, facts?.special);
+}
+
+/**
+ * A race's demand groups as the transform read them, or its whole sentence as `stray` where it read none.
+ * @param {unknown} row
+ * @returns {{groups: {amount: number, goods: string[]}[], stray: string}}
+ */
+function racialOf(row) {
+  const { cells, facts } = /** @type {{cells?: {text?: string}, facts?: ReturnType<typeof racialOf>}} */ (row);
+  return facts ?? { groups: [], stray: normalizeGoodLabel(cells?.text) };
 }
 
 /** The label as the item's name: footnote marks off, spacing repaired, first letter capital. */
@@ -93,48 +114,6 @@ const nameOf = (label) =>
   normalizeGoodLabel(label)
     .replace(/\s*,\s*/g, ", ")
     .replace(/^[a-z]/, (c) => c.toUpperCase());
-
-/**
- * Split a demand-modifier cell's prose into its groups: each is a signed
- * amount and the goods it applies to. The amount opens a group and the goods
- * run to the next amount (or the end). Text ahead of the first amount, and a
- * cell with no amount at all, come back in `stray` for the caller to report.
- * @param {*} text
- * @returns {{groups: Array<{amount: number, goods: string[]}>, stray: string}}
- */
-export function parseRacialGroups(text) {
-  const source = normalizeGoodLabel(text).replace(MINUSES, "-");
-  const header = /([+-]\s*\d+(?:\.\d+)?(?:\s+\d\/\d|\s*\/\s*\d)?)\s*(?:demand\s*)?(?:modifiers?\s*)?(?:to|for)\b\s*/gi;
-  const marks = [...source.matchAll(header)];
-  if (!marks.length) return { groups: [], stray: source };
-  const groups = [];
-  marks.forEach((mark, i) => {
-    const end = i + 1 < marks.length ? marks[i + 1].index : source.length;
-    const list = source.slice(mark.index + mark[0].length, end);
-    const { value } = parseDemand(mark[1]);
-    groups.push({ amount: value, goods: splitGoods(list) });
-  });
-  return { groups: groups.filter((g) => g.amount !== null), stray: source.slice(0, marks[0].index).trim() };
-}
-
-/**
- * A list of goods as printed: comma-separated with a closing "and". A chunk
- * that names no good whole is tried again split at "and", so a name that holds
- * "and" survives as one when the vocabulary knows it whole.
- */
-function splitGoods(list) {
-  const chunks = String(list ?? "")
-    .replace(/[.;]\s*$/, "")
-    .split(/\s*,\s*(?:and\s+)?/)
-    .map((c) => c.replace(/^\s*and\s+/i, "").trim())
-    .filter(Boolean);
-  const out = [];
-  for (const chunk of chunks) {
-    if (merchandiseKeyOf(chunk) || !/\sand\s/i.test(chunk)) out.push(chunk);
-    else out.push(...chunk.split(/\s+and\s+/i).map((c) => c.trim()).filter(Boolean));
-  }
-  return out;
-}
 
 /** The rows of a grid the executor read, or none. */
 const rowsOf = (grids, name) => grids?.[name]?.rows ?? [];
@@ -148,7 +127,7 @@ const rowsOf = (grids, name) => grids?.[name]?.rows ?? [];
  *
  * @param {object} grids the entry's materialized `fields.grids`
  * @returns {{rows: Array<{key: string, tier: string, label: string, cells: object, facts: object|null, random: object|null}>,
- *   unmapped: Array<{where: string, label: string, reason: string}>}}
+ *   unmapped: Array<{where: string, label: string, reason: string, of?: string}>}}
  */
 export function planMerchandise(grids) {
   const unmapped = [];
@@ -159,11 +138,11 @@ export function planMerchandise(grids) {
       const label = nameOf(row.label);
       const key = merchandiseKeyOf(label);
       if (!key) {
-        unmapped.push({ where: tier, label, reason: "no key" });
+        unmapped.push({ where: tier, label, reason: "noKey" });
         continue;
       }
       if (byKey.has(key)) {
-        unmapped.push({ where: tier, label, reason: `duplicate of ${key}` });
+        unmapped.push({ where: tier, label, reason: "duplicate", of: key });
         continue;
       }
       const planned = { key, tier, label, cells: row.cells ?? {}, facts: row.facts ?? null, random: null };
@@ -177,12 +156,12 @@ export function planMerchandise(grids) {
       const key = merchandiseKeyOf(label);
       const planned = key ? byKey.get(key) : null;
       if (!planned) {
-        unmapped.push({ where: name, label, reason: key ? `no good for ${key}` : "no key" });
+        unmapped.push({ where: name, label, ...(key ? { reason: "noGood", of: key } : { reason: "noKey" }) });
         continue;
       }
-      const band = parseBand(row.cells?.band);
+      const band = bandOfRow(row);
       if (!band) {
-        unmapped.push({ where: name, label, reason: "unreadable band" });
+        unmapped.push({ where: name, label, reason: "unreadableBand" });
         continue;
       }
       planned.random = { table, ...band };
@@ -209,6 +188,8 @@ export function bindMerchandiseRow(planned, entry, id) {
   const cells = planned.cells ?? {};
   const container = normalizeGoodLabel(cells.container);
   const dailyStones = Array.from({ length: MARKET_CLASS_COUNT }, (_, i) => parseQuantity(cells[`c${i + 1}`]));
+  // A figure the page marks is offered only at an extreme of demand (RR p. 374, the table's footnote).
+  const scarceIn = Array.from({ length: MARKET_CLASS_COUNT }, (_, i) => String(cells[`c${i + 1}`] ?? "").trim().endsWith("*"));
   const staple = planned.key === STAPLE_KEY;
   const ties = entry?.meta?.goods?.[planned.key] ?? {};
   return {
@@ -225,6 +206,7 @@ export function bindMerchandiseRow(planned, entry, id) {
       pricePerStoneGp: planned.facts?.pricePerStoneGp ?? null,
       priceStepGp: planned.facts?.priceStepGp ?? null,
       dailyStones,
+      ...(scarceIn.includes(true) ? { scarceIn } : {}),
       ...(planned.random ? { random: { table: planned.random.table, min: planned.random.min, max: planned.random.max, special: planned.random.special } } : {}),
       ...(staple ? { tariffExempt: true, seasonalPrice: true } : {}),
       ...(ties.sharesDemandOf ? { sharesDemandOf: ties.sharesDemandOf } : {}),
@@ -238,14 +220,15 @@ export function bindMerchandiseRow(planned, entry, id) {
  * Read the demand grids into the layers each good takes.
  *
  * `environment` rows map by label to a good and give a modifier per column;
- * `racial` rows are prose naming goods after each signed amount. The age-band
+ * `racial` rows carry the amounts and the goods each names, read by the
+ * transform (`transforms/merchandise-records.mjs` `racialGroups`). The age-band
  * header text the environment grid carries is returned as printed. Everything
  * that maps to no good, every unreadable cell, and every good named twice for
  * one race is reported in `unmapped`.
  *
  * @param {object} grids the demand entry's materialized `fields.grids`
  * @returns {{byKey: Map<string, {environment: object, racial: object}>,
- *   ageHeaders: object, unmapped: Array<{where: string, label: string, reason: string}>}}
+ *   ageHeaders: object, unmapped: Array<{where: string, label: string, reason: string, of?: string}>}}
  */
 export function planDemand(grids) {
   const unmapped = [];
@@ -259,7 +242,7 @@ export function planDemand(grids) {
     const label = nameOf(row.label);
     const key = merchandiseKeyOf(label);
     if (!key) {
-      unmapped.push({ where: "environment", label, reason: "no key" });
+      unmapped.push({ where: "environment", label, reason: "noKey" });
       continue;
     }
     const target = layer(key).environment;
@@ -267,7 +250,7 @@ export function planDemand(grids) {
       const raw = row.cells?.[column];
       if (raw === undefined || raw === null) continue;
       const { value, bad } = parseDemand(raw);
-      if (bad) unmapped.push({ where: "environment", label: `${label} / ${column}`, reason: `unreadable cell "${normalizeGoodLabel(raw)}"` });
+      if (bad) unmapped.push({ where: "environment", label: `${label} / ${column}`, reason: "unreadableCell", of: normalizeGoodLabel(raw) });
       else target[column] = value;
     }
   }
@@ -275,18 +258,18 @@ export function planDemand(grids) {
   for (const row of rowsOf(grids, "racial")) {
     const race = String(row.key ?? row.label ?? "").trim().toLowerCase();
     const where = `racial:${race}`;
-    const { groups, stray } = parseRacialGroups(row.cells?.text);
-    if (stray) unmapped.push({ where, label: stray, reason: groups.length ? "text ahead of the first modifier" : "no modifier found" });
+    const { groups, stray } = racialOf(row);
+    if (stray) unmapped.push({ where, label: stray, reason: groups.length ? "textAhead" : "noModifier" });
     for (const group of groups) {
       for (const good of group.goods) {
         const key = merchandiseKeyOf(good);
         if (!key) {
-          unmapped.push({ where, label: good, reason: "no key" });
+          unmapped.push({ where, label: good, reason: "noKey" });
           continue;
         }
         const target = layer(key).racial;
         if (race in target && target[race] !== group.amount) {
-          unmapped.push({ where, label: good, reason: "named under two modifiers" });
+          unmapped.push({ where, label: good, reason: "namedTwice" });
           continue;
         }
         target[race] = group.amount;
@@ -303,7 +286,7 @@ export function planDemand(grids) {
 /**
  * One line per unmapped item, for a console report and the notification: the
  * grid it came from, the printed text, and why it was left out.
- * @param {Array<{where: string, label: string, reason: string}>} unmapped
+ * @param {Array<{where: string, label: string, reason: string, of?: string}>} unmapped
  * @returns {string[]}
  */
-export const describeUnmapped = (unmapped) => unmapped.map((u) => `${u.where}: ${u.label} (${u.reason})`);
+export const describeUnmapped = (unmapped) => unmapped.map((u) => `${u.where}: ${u.label} (${said(`unmapped.${u.reason}`, { of: u.of })})`);

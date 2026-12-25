@@ -18,16 +18,16 @@
  * "Deleted from ACKS II" (deliberately removed).
  *
  * Requires the LOCAL-ONLY reference PDF. Usage:
- *   node tools/harvest-conversions.mjs [--write]
+ *   node tools/importer/harvest-conversions.mjs [--write]
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
+import { FILES } from "./reference-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FILE
-  = "C:\\Proj\\acks-reference\\ACKSII\\ACKSII_System_Compatibility_Guide_FINAL_r4_2nd_Printing.pdf";
+const FILE = FILES.scg;
 const OUT = path.join(HERE, "..", "..", "register", "_refs", "conversion.json");
 const PAGES = [8, 9, 10, 11, 12];
 const CATEGORIES = ["attribute", "class", "monster", "spell", "magicitem"];
@@ -127,7 +127,7 @@ if (process.argv.includes("--write")) {
       {
         registry: "conversion",
         shape: "table",
-        note: "OGL/OSR name -> ACKS II name, harvested offline from the System Compatibility Guide (tools/harvest-conversions.mjs). The guide is understood once by the chefs; only the conclusion ships. status: renamed | absent (omitted, may return) | deleted (deliberately removed). Lets a legacy or foreign token be redirected at its ACKS II equivalent.",
+        note: "OGL/OSR name -> ACKS II name, harvested offline from the System Compatibility Guide (tools/importer/harvest-conversions.mjs). The guide is understood once by the chefs; only the conclusion ships. status: renamed | absent (omitted, may return) | deleted (deliberately removed). Lets a legacy or foreign token be redirected at its ACKS II equivalent.",
         table,
       },
       null,

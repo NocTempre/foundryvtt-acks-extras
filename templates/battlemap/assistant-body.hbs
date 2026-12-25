@@ -4,7 +4,7 @@
       says what a click will DO, and carries the way out. }}
   {{#if armedLabel}}
     <div class="acks-extras-battlemap-armed">
-      <span><i class="fa-solid fa-crosshairs"></i> {{armedLabel}}</span>
+      <span><i class="fa-solid fa-bullseye-arrow acks-extras-gi--archery-target"></i> {{armedLabel}}</span>
       <button type="button" data-action="disarm">{{localize "ACKS-BATTLEMAP.mode.off"}}</button>
     </div>
     {{#if armedHint}}<div class="acks-extras-battlemap-sub">{{armedHint}}</div>{{/if}}
@@ -139,7 +139,7 @@
           </label>
           {{/if}}
           {{/unless}}
-          <button type="button" data-action="deleteSample" data-kind="squares" data-index="{{index}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.drop'}}" data-tooltip=""><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="deleteSample" data-kind="squares" data-index="{{index}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.drop'}}" data-tooltip=""><i class="fa-solid fa-trash"></i></button>
         </li>
       {{/each}}
     </ul>
@@ -150,7 +150,7 @@
       {{#each cornerRows}}
         <li>
           <span data-tooltip-text="{{tip}}">{{label}}</span>
-          <button type="button" data-action="deleteSample" data-kind="corners" data-index="{{index}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.drop'}}" data-tooltip=""><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="deleteSample" data-kind="corners" data-index="{{index}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.drop'}}" data-tooltip=""><i class="fa-solid fa-trash"></i></button>
         </li>
       {{/each}}
     </ul>
@@ -165,7 +165,7 @@
           <input type="number" name="scaleValue" min="0" step="any" value="{{opts.scaleValue}}">
           <span>{{unitLabel}}</span>
         </label>
-        <button type="button" data-action="deleteSample" data-kind="scale" data-index="0" aria-label="{{localize 'ACKS-BATTLEMAP.samples.drop'}}" data-tooltip=""><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="deleteSample" data-kind="scale" data-index="0" aria-label="{{localize 'ACKS-BATTLEMAP.samples.drop'}}" data-tooltip=""><i class="fa-solid fa-trash"></i></button>
       </li>
     </ul>
   {{/if}}
@@ -296,7 +296,7 @@
       {{#each sizeChips}}
         <button type="button" data-action="sizeChip" data-key="{{key}}" data-w="{{w}}" data-h="{{h}}" aria-label="{{aria}}" data-tooltip-text="{{tip}}">{{label}}</button>
       {{/each}}
-      <button type="button" data-action="resetFootprints" aria-label="{{resetAria}}" data-tooltip-text="{{resetTip}}"><i class="fa-solid fa-rotate-left"></i></button>
+      <button type="button" class="acks-extras-ctl" data-action="resetFootprints" aria-label="{{resetAria}}" data-tooltip-text="{{resetTip}}"><i class="fa-solid fa-rotate-left"></i></button>
     </div>
 
     <div class="acks-extras-battlemap-row">
@@ -304,7 +304,7 @@
         <span>{{localize "ACKS-BATTLEMAP.tokens.custom"}}</span>
         <input type="number" name="customFeet" min="0" step="any" value="{{opts.customFeet}}">
       </label>
-      <button type="button" data-action="applyCustomSize" aria-label="{{customAria}}" data-tooltip-text="{{customTip}}">
+      <button type="button" class="acks-extras-ctl" data-action="applyCustomSize" aria-label="{{customAria}}" data-tooltip-text="{{customTip}}">
         <i class="fa-solid fa-check"></i>
       </button>
     </div>

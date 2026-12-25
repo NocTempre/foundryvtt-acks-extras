@@ -27,10 +27,15 @@ import { cookbookId } from "../lib/library.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { isMagical, magicKindOf } from "../lib/item-model.mjs";
 import { itemWorthTrue } from "../lib/item-worth.mjs";
+import { xpAwardOf } from "../lib/monster-xp.mjs";
 import { ITEM_FLAG } from "../markets/constants.mjs";
 import { docOf as resolve, makeLoc } from "../lib/util.mjs";
 import { postInChatMode } from "../lib/roll-audience.mjs";
-import { signed } from "../lib/frame-model.mjs";
+import { gpText } from "../lib/figure-text.mjs";
+import { changedOf, savedThrow, throwSources } from "./research-throw.mjs";
+import { isCreatureKind } from "./research-creature.mjs";
+import { efficientEntries, timesOf } from "./research-experiment.mjs";
+import { aftermathCard, aftermathDice, createdCreature, creatureLine, madeItem, readCreationTables, throwTable } from "./research-aftermath.mjs";
 
 /** A string of the research lang group. */
 const RESEARCH_PREFIX = `${LANG_PREFIX}.research`;
@@ -56,9 +61,9 @@ export const subjectTypeOf = (uuid) => resolve(uuid)?.type ?? null;
 export function partXpOf(doc) {
   const flags = doc?.flags?.[MODULE_ID];
   if (doc?.documentName !== "Item" || !flags?.component) return null;
+  /** @type {{system?: unknown} | null} */
   const monster = doc.parent?.documentName === "Actor" && doc.parent.type === ACTOR_TYPE.monster ? doc.parent : null;
-  const xp = Number(monster?.system?.details?.xp);
-  return { xp: Number.isFinite(xp) && xp > 0 ? xp : null, effects: Array.isArray(flags.researchEffects) ? flags.researchEffects : [] };
+  return { xp: xpAwardOf(monster), effects: Array.isArray(flags.researchEffects) ? flags.researchEffects : [] };
 }
 
 /**
@@ -84,7 +89,7 @@ export async function projectEntries(project, { settle = false } = {}) {
     const entry = kind && actor ? powerApi.row(actor, kind, { amount: row.qty, fit: powerRowFit(row.fit), value: powerRowValue() }) : null;
     if (entry) powers.push(entry);
   }
-  return [...docs, ...powers];
+  return efficientEntries([...docs, ...powers], timesOf(project, readCreationTables(), "efficiency"));
 }
 
 /** The spell or item a known subject names, and the researcher who is to have it. */
@@ -164,18 +169,22 @@ export async function failBandOf(uuid) {
 export function outcomeDeps({ chatMode = null } = {}) {
   return {
     band: failBandOf,
+    savedChange: savedThrow,
     subject: async (project) => {
       const doc = await resolveAsync(project.subject.uuid);
-      return doc?.documentName === "Item" ? { type: doc.type, cookbookId: cookbookId(doc) } : null;
+      return doc?.documentName === (isCreatureKind(project.kind) ? "Actor" : "Item") ? { type: doc.type, cookbookId: cookbookId(doc) } : null;
     },
     entries: (project) => projectEntries(project, { settle: true }),
     formulas: async (uuid) => formulasOf(uuid),
     /** The die, rolled here as `{die, rolled, roll}` (its first face and its whole total, which differ where the twenties explode); the roll rides on to the card. */
     roll: async (formula) => {
       const { explodedD20, rollThrow } = await import("../lib/throws.mjs");
-      const { roll, natural, total } = await rollThrow({ formula: explodedD20(formula) });
+      // The modifier typed on the board is in the plan (`handThrown`), which `throwResult` adds to this die.
+      const { roll, natural, total } = await rollThrow({ formula: explodedD20(formula), asked: null });
       return { die: natural ?? total, rolled: total, roll };
     },
+    table: throwTable,
+    creature: createdCreature,
     deliver: async (project) => {
       const { doc, actor } = await parties(project);
       const { deliverDrop } = await import("../lib/bundles.mjs");
@@ -205,6 +214,7 @@ export function outcomeDeps({ chatMode = null } = {}) {
       const spell = project.kind === PROJECT_KIND.spell;
       const data = { name: project.subject.name || loc(`kind.${project.kind}`), type: spell ? "spell" : "item" };
       if (project.subject.img) data.img = project.subject.img;
+      if (!spell) Object.assign(data, madeItem(project));
       if (spell && project.level !== null) data.system = { lvl: project.level };
       const item = await Item.create(data);
       // The Judge finishes it: the sheet opens on a Judge's client, which is where a document is made for a Player's project.
@@ -266,19 +276,13 @@ export function outcomeDeps({ chatMode = null } = {}) {
       await ChatMessage.create({ content, speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
     },
     /** The outcome as one card through lib's roll card, posted in the poster's chat message mode. */
-    card: async ({ project, plan, result, rolled, written, failed, settled, made }) => {
+    card: async ({ project, plan, result, rolled, written, failed, settled, made, aftermath }) => {
       const { renderRollCard } = await import("../lib/roll-card.mjs");
       const actor = resolve(project.researcher);
       const name = project.subject.name || loc(`kind.${project.kind}`);
       const modifier = plan.modifier;
       // A Finish with no throw carries no die, total or target, and its outcome strip says how it was made.
-      const parts = result.noThrow ? [] : [
-        plan.levelRaise ? loc("throwPartLevel", { n: plan.levelRaise }) : "",
-        plan.int !== null ? loc("throwPartInt", { n: signed(plan.int) }) : "",
-        plan.bonusRead ? loc("throwPartBonus", { n: plan.bonus }) : "",
-        plan.substituted && plan.penalty !== null ? loc("throwPartPenalty", { n: plan.penalty, cite: loc("cite.prose") }) : "",
-        plan.formula.known ? (plan.formula.used ? loc("throwPartFormula") : loc("throwPartFormulaOff")) : "",
-      ].filter(Boolean);
+      const parts = result.noThrow ? [] : throwSources(plan, project);
       const lines = [];
       if (result.auto) lines.push(loc("card.auto", { cite: loc("cite.prose") }));
       for (const w of written) {
@@ -287,6 +291,8 @@ export function outcomeDeps({ chatMode = null } = {}) {
         else if (w.what === "item") lines.push(loc("card.itemDelivered", { name: w.name, actor: w.actor }));
         else if (w.what === "blank") lines.push(loc("card.blank", { name: w.name }));
         else if (w.what === "formula") lines.push(loc("card.formula", { name: w.name, actor: w.actor }));
+        else if (w.what === "library") lines.push(loc("card.library", { gp: gpText(w.gp), cite: loc("cite.library") }));
+        else if (w.what === "creature") lines.push(creatureLine(w));
         else if (w.what === "ritual") lines.push(loc("card.ritualCast", { name: w.name }));
       }
       if (settled && (settled.spent || settled.marked || settled.power.some((p) => p?.ok))) lines.push(loc("card.settled", { spent: settled.spent + settled.power.filter((p) => p?.ok).length, marked: settled.marked }));
@@ -301,11 +307,12 @@ export function outcomeDeps({ chatMode = null } = {}) {
             targetSuffix: "+",
             targetTooltip: plan.by === "hand" ? loc("throwTipHand") : loc("throwTip", { cite: loc("cite.ladder") }),
             detail: parts.join(" · "),
+            changed: changedOf(plan),
             tooltipText: loc("card.dieTip", { die: result.die, modifier: modifier >= 0 ? `+${modifier}` : String(modifier) }),
             ...outcome,
           };
-      const content = renderRollCard({ title: loc("card.title", { name }), subtitle: loc(`kind.${project.kind}`), sections: [{ rows: [row] }], footnote: lines.join(" ") || undefined });
-      await postInChatMode({ content, rolls: rolled?.roll ? [rolled.roll] : [], speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined }, chatMode);
+      const content = renderRollCard({ title: loc("card.title", { name }), subtitle: loc(`kind.${project.kind}`), sections: [{ rows: [row] }], footnote: lines.join(" ") || undefined, ...aftermathCard(aftermath) });
+      await postInChatMode({ content, rolls: aftermathDice(rolled, aftermath), speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined }, chatMode);
 
       return made;
     },

@@ -12,6 +12,10 @@
  * is the word's, and the save level is the share of the Hit Dice's save level,
  * rounded up (`docs/importer/DECISIONS.md`, 2026-12-11).
  *
+ * A creature whose post states a weight and no size takes the size the world's
+ * imported weight bands put that weight in (RR p. 20); with no bands imported
+ * its size stays blank.
+ *
  * An attack group's names and damage, each a slash-separated list, pair off in
  * order; a stated count repeats a lone name and its damage that many times.
  */
@@ -19,6 +23,7 @@ import { stemNw } from "../executor.mjs";
 import { saveLevelOf } from "../leader-roles.mjs";
 import { sizeKeyOf } from "../transforms/stat-block-figures.mjs";
 import { MONSTER_TYPES, SAVE_CLASSES } from "../../monsters/config.mjs";
+import { sizeOfWeight } from "../../monsters/sizes.mjs";
 import { PD_RULE_FIELDS } from "../pd/extract.mjs";
 
 /** The id prefix of the actors a community post's creatures are imported as. */
@@ -46,6 +51,33 @@ const leadingFigure = (s) => {
   }
   return digits ? Number(digits) : null;
 };
+
+/** The pounds of each unit a post states a weight in; its ton is the short ton. */
+const UNIT_POUNDS = Object.freeze({ lb: 1, pound: 1, ton: 2000 });
+
+/**
+ * The stone of a stated weight, on the figure the sheet's own two weight fields are filled by (`blockFigures`); null where there is no figure or its unit, the last word, is none of `UNIT_POUNDS`.
+ * @param {string | null} text
+ * @returns {number | null}
+ */
+function stoneOfWeight(text) {
+  const figure = leadingFigure(text);
+  const unit = keyOfWord(UNIT_POUNDS, fold(text).split(" ").at(-1));
+  return figure && unit ? (figure * UNIT_POUNDS[unit]) / 10 : null;
+}
+
+/**
+ * The size cell a stat block would hold: the size stated, else the one the weight falls in, with the weight in its parenthesis.
+ * @param {{field: string, value: string}[]} records the creature's own records
+ * @returns {{key?: string, text: string, paren?: {text: string}[]} | null}
+ */
+function sizeCell(records) {
+  const text = records.find((r) => r.field === "size")?.value ?? null;
+  const stone = stoneOfWeight(records.find((r) => r.field === "weight")?.value ?? null);
+  const key = /** @type {string | null} */ ((text ? sizeKeyOf({ text }) : null) ?? sizeOfWeight(stone));
+  if (!key && !stone) return null;
+  return { ...(key ? { key } : {}), text: text ?? "", ...(stone ? { paren: [{ text: `${stone} stone` }] } : {}) };
+}
 
 /** The key of a vocabulary a word names, read as printed or as its plural. */
 function keyOfWord(vocab, word) {
@@ -148,9 +180,8 @@ export function communityMonster({ row, records, post }) {
   const xp = leadingFigure(one("xp"));
   if (xp != null) stats.xp = xp;
   for (const field of ["speedLand", "speedSwim", "speedFly"]) if (one(field)) stats[field] = one(field);
-  const sizeText = one("size");
-  const sizeKey = sizeText ? sizeKeyOf({ text: sizeText }) : null;
-  if (sizeKey) stats.size = { key: sizeKey, text: sizeText };
+  const size = sizeCell(own);
+  if (size) stats.size = size;
   const morale = one("morale");
   if (morale != null) {
     const n = Number(String(morale).replaceAll(" ", ""));
@@ -177,7 +208,7 @@ export function communityMonster({ row, records, post }) {
 
   const have = {
     hitDice: Boolean(stats.hitDice), armorClass: stats.armorClass != null, xp: stats.xp != null,
-    speed: ["speedLand", "speedSwim", "speedFly"].some((f) => stats[f]), size: Boolean(stats.size),
+    speed: ["speedLand", "speedSwim", "speedFly"].some((f) => stats[f]), size: Boolean(size?.key),
     save: Boolean(stats.save), morale: stats.morale != null, attacks: segments.length > 0,
   };
   return { id, name, node, blanks: REPORTED.filter((k) => !have[k]) };

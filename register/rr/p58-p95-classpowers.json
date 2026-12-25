@@ -264,7 +264,7 @@
       {
         "type": "capability",
         "frequency": "perDay",
-        "note": "Counts as one rank of the Laying on Hands proficiency; the module does not combine their uses per day."
+        "note": "Counts as one rank of the Laying on Hands proficiency; each keeps its own count of uses."
       }
     ],
     "audited": "2026-07-28"
@@ -325,7 +325,7 @@
       {
         "type": "capability",
         "frequency": "perDay",
-        "note": "Counts as one rank of the Laying on Hands proficiency; the module does not combine their uses per day."
+        "note": "Counts as one rank of the Laying on Hands proficiency; each keeps its own count of uses."
       }
     ],
     "audited": "2026-07-28"
@@ -366,7 +366,7 @@
       {
         "type": "capability",
         "frequency": "perDay",
-        "note": "Counts as one rank of the Laying on Hands proficiency; the module does not combine their uses per day."
+        "note": "Counts as one rank of the Laying on Hands proficiency; each keeps its own count of uses."
       }
     ],
     "audited": "2026-07-28"

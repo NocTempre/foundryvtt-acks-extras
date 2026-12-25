@@ -368,31 +368,37 @@ function standardCoinName(cv) {
   return `${game.i18n.localize("ACKS-LIB.money.gpName")} (${cv})`;
 }
 
-/** Compendium coins already looked for this session, by `name|rate`. */
+/**
+ * Compendium coins already looked for this session, by `name|rate`.
+ * @type {Map<string, Item.Implementation|null>}
+ */
 const shelfCoins = new Map();
 
 /**
- * The coin a new row is copied from, as plain item data, or null when the
- * world has none. A row built from nothing would carry no art, no description
+ * The coin document a new row is copied from, or null when the world has
+ * none. A row built from nothing would carry no art, no description
  * and no stated weight; a copy carries its kind's. The coin is wanted by its
  * rate, by its name, or by both — a caller that knows only what a coin is
  * CALLED never has to state what it is worth. A NAMED coin is looked for in
  * the world's own items first (a Judge's re-skinned Gold is theirs), then on
  * the shelves; a coin wanted only by its rate takes the system's own first,
  * because that is the standard denomination.
- * @param {{cv?: number|null, name?: string|null}} want
+ * @param {{cv?: number|null, name?: string|null}} [want]
+ * @returns {Promise<Item.Implementation|null>}
  */
-export async function coinTemplate({ cv = null, name = null } = {}) {
+export async function coinDoc({ cv = null, name = null } = {}) {
   const wanted = name == null ? null : String(name).trim().toLowerCase();
   if (cv == null && wanted === null) return null;
   const fits = (i) =>
     i?.type === ITEM_TYPE.money && (cv == null || coinRate(i) === cv) && (wanted === null || String(i.name ?? "").trim().toLowerCase() === wanted);
-  const inWorld = () => game.items?.find(fits)?.toObject() ?? null;
+  const inWorld = () => /** @type {Item.Implementation|null} */ (/** @type {unknown} */ (game.items?.find(fits) ?? null));
 
   const key = `${wanted ?? "*"}|${cv ?? "*"}`;
   const onShelf = async (ofSystem) => {
     const slot = `${ofSystem ? "system" : "other"}|${key}`;
-    if (shelfCoins.has(slot)) return shelfCoins.get(slot);
+    const known = shelfCoins.get(slot);
+    if (known !== undefined) return known;
+    /** @type {Item.Implementation|null} */
     let found = null;
     const packs = openPacks("Item").filter((p) => (p.metadata?.packageType === "system") === ofSystem);
     for (const pack of packs) {
@@ -402,7 +408,7 @@ export async function coinTemplate({ cv = null, name = null } = {}) {
       const coins = index?.filter((e) => e.type === ITEM_TYPE.money && (wanted === null || String(e.name ?? "").trim().toLowerCase() === wanted)) ?? [];
       for (const entry of coins) {
         const doc = await pack.getDocument(entry._id).catch(() => null);
-        if (doc && fits(doc)) found = doc.toObject();
+        if (doc && fits(doc)) found = doc;
         if (found) break;
       }
       if (found) break;
@@ -414,6 +420,12 @@ export async function coinTemplate({ cv = null, name = null } = {}) {
   if (wanted !== null) return inWorld() ?? (await onShelf(true)) ?? (await onShelf(false));
   return (await onShelf(true)) ?? inWorld() ?? (await onShelf(false));
 }
+
+/**
+ * The coin `coinDoc` finds, as plain item data.
+ * @param {{cv?: number|null, name?: string|null}} [want]
+ */
+export const coinTemplate = async (want) => (await coinDoc(want))?.toObject() ?? null;
 
 /** Plain data for a new coin row of `count` coins, copied from `base`. */
 function coinRowData(base, count) {

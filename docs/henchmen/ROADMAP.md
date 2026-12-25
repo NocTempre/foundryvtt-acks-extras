@@ -31,20 +31,11 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   `retainBonus` flag only adds to a limit that exists
   ([DECISIONS.md](DECISIONS.md), 2026-10-23). A Judge-set Charisma modifier
   or limit, from a flag or an Active Effect, would close the gap.
-- **Apparent level from an adventurer's spending.** Not built: an optional
-  world rule, off by default, under which a hireling's loyalty checks read the
-  level an employer's monthly spending implies (RR 173) beside the level the
-  employer holds. It wants a setting that gates a read of the imported wage
-  ladder in the loyalty roll, and a tooltip on the roll naming which level
-  answered.
 - **A hire gets no languages.** `henchmen/engine/hire.mjs` grants no language and
   nothing calls `grantLanguages` on a hire, so a hireling carries no tongue, the
   homeland's included (`classes/languages.mjs`, `settleHomelandLanguage`). The
   hire would take its class's and race's tongues and, for a human, the people it
   rolled (`lib/vitals.mjs`, `homelandOf`).
 - **Hired mercenaries as army units** (RR ch. 10-11). A mercenary hire stays
-  a group on the payroll; nothing turns it into a unit with a unit scale,
-  troop type and battle rating. The unit would be built from the group actor,
-  with the printed figures imported, and exported to the official battles tool:
-  resolving the battle here is out of scope
-  ([DECISIONS](../DECISIONS-through-v11.14.5.md), §15).
+  a group on the payroll; the Battles tab of a place rates its units by people
+  and troop type, typed there, and reads no payroll and no domain's garrison.

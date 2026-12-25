@@ -449,7 +449,7 @@ test("the blank is a fresh copy of the open sheet, and nothing when it is not op
 
 section("official sheet: a class the world cannot bind");
 globalThis.Hooks ??= { on() {}, once() {}, callAll() {} };
-const { classUnbound, matchClass, typedGearMatch } = await import("../scripts/character-sheet/pdf/match.mjs");
+const { answerGear, classUnbound, matchAbility, matchClass, stackAnswering, typedGear, typedGearMatch } = await import("../scripts/character-sheet/pdf/match.mjs");
 
 test("a short base name resolves by exact match", () => {
   const world = [{ name: "Staff" }, { name: "Quarterstaff" }];
@@ -501,6 +501,9 @@ test("a name only a stub answers matches the stub, which binds nothing and is re
     assert.equal(stub?.name, "Lampwright", "the key fallback returns the stub");
     assert.equal(classUnbound(stub, true), true, "a stub is unbound however the bind went");
     assert.equal(matchClass("Ashen Tinker"), null);
+    const two = ["def.power.x", "def.prof.x"].map((id) => ({ name: "Kiln Sense", type: "ability", flags: { "acks-extras": { cookbook: { id } } } }));
+    const picks = [two, two.toReversed()].map((items) => Boolean(Object.assign(globalThis.game, { items })) && ["classProf", "feature"].map((kind) => String(matchAbility({ name: "Kiln Sense", selection: null, kind })?.ref)).join());
+    assert.deepEqual(picks, ["def.prof.x,def.power.x", "def.prof.x,def.power.x"], "whatever the order, a proficiency box takes the proficiency");
     assert.equal(classUnbound(null, false), true, "no class at all is unbound");
   } finally {
     globalThis.game.items = held;
@@ -554,7 +557,6 @@ test("a weapon's damage box holds the formula, whatever shape the item stores it
 
 section("official sheet: a stack on a gear line");
 test("a line counting three daggers is answered by the row in hand and the rest beside it, so a re-import reports no mismatch", async () => {
-  const { stackAnswering } = await import("../scripts/character-sheet/pdf/match.mjs");
   const dagger = (id, qty, equipped, extra = {}) => ({ id, name: "Dagger", type: "weapon", system: { cost: 3, weight6: 1, equipped, quantity: qty }, flags: {}, ...extra });
   const drawn = dagger("drawn", 1, true);
   const rest = dagger("rest", 2, false);
@@ -568,8 +570,7 @@ test("a line counting three daggers is answered by the row in hand and the rest 
   assert.equal(stackAnswering([dagger("fx", 1, false, { effects: [{ id: "e" }] })]), null, "a row with effects of its own is a copy, never counted into a stack");
 });
 
-test("every line of a name a stack answers is counted against the stack, and a re-import of the same lines owes nothing", async () => {
-  const { answerGear } = await import("../scripts/character-sheet/pdf/match.mjs");
+test("every line of a name a stack answers is counted against the stack, and a re-import of the same lines owes nothing", () => {
   const row = (id, name, qty, extra = {}) => ({ id, name, type: "item", system: { cost: 1, weight6: 1, quantity: qty }, flags: {}, ...extra });
   const dagger = (id, qty, equipped, extra = {}) => ({ id, name: "Dagger", type: "weapon", system: { cost: 3, weight6: 1, equipped, quantity: qty }, flags: {}, ...extra });
   const owed = (answers) => answers.map((a) => a.owed);
@@ -673,7 +674,7 @@ test("two hand lines naming a stack of two place two different rows, and the sec
     foundry: {
       abstract: { DataModel: Stub, TypeDataModel: Stub },
       data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-      utils: { escapeHTML: (v) => v, deepClone: (v) => v, flattenObject: (o) => o, Semaphore },
+      utils: { escapeHTML: (v) => v, deepClone: (v) => v, flattenObject: (o) => o, setProperty: (/** @type {{system: object}} */ doc, /** @type {string} */ key, /** @type {unknown} */ value) => Object.assign(doc.system, { [key.replace("system.", "")]: value }), Semaphore },
       applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, handlebars: {} },
     },
   });
@@ -684,6 +685,11 @@ test("two hand lines naming a stack of two place two different rows, and the sec
   assert.notEqual(bench.calls.placed[0].id, bench.calls.placed[1].id, "the off hand takes the resting row, not the one in the main hand");
   assert.deepEqual(bench.calls.placed.map((c) => c.slot), ["mainHand", "offHand"]);
   assert.deepEqual(bench.report.checks, [], "two lines of one against two carried is no mismatch");
+});
+test("a magic staff the sheet attacks with lands as the staff its page describes, and otherwise as the item", async () => {
+  const doc = (/** @type {string} */ type, /** @type {string} */ name, /** @type {object} */ system, /** @type {object} */ flags) => ({ type, name, system, flags: { "acks-extras": flags }, getFlag: (/** @type {string} */ _scope, /** @type {string} */ key) => /** @type {Record<string, unknown>} */ (flags)[key], toObject: () => ({ type, name, system, flags: { "acks-extras": flags } }) });
+  Object.assign(globalThis.game, { items: [doc("weapon", "Staff", { cost: 1, damage: "1d4" }, { cookbook: { id: "def.weapon.staff" } }), doc("item", "Staff of Mending", { cost: 90 }, { cookbook: { id: "x.item1" }, markets: { magic: true } })] });
+  for (const wielded of [true, false]) assert.partialDeepStrictEqual((await typedGear("Staff of Mending", { wielded })).data, { type: wielded ? "weapon" : "item", name: "Staff of Mending", system: { cost: 90, ...(wielded ? { damage: "1d4" } : {}) }, flags: { "acks-extras": { cookbook: { id: "x.item1" } } } });
 });
 test("a hand line and a backpack line naming one stack store a row other than the one drawn", async () => {
   const bench = gearBench([daggerRow("d", 2), backpack]);
@@ -763,9 +769,7 @@ test("every placement is made with the actor's hands held, the settle runs befor
 });
 test("a placement that throws still clears the hold, and the error reaches the caller", async () => {
   const bench = gearBench([daggerRow("a", 1)]);
-  bench.deps.placeItem = async () => {
-    throw new Error("equip failed");
-  };
+  bench.deps.placeItem = () => Promise.reject(new Error("equip failed"));
   await assert.rejects(bench.land([mainLine]), /equip failed/);
   assert.equal("handsSettling" in bench.actor.flags, false, "the actor is not left unguarded");
 });

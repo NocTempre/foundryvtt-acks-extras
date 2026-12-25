@@ -24,7 +24,12 @@ import {
   blankDomain, hexCountOf, ledgerOf, normalizeDomain, peasantFamiliesOf, strongholdValueOf, tributeInOf,
   urbanFamiliesOf,
 } from "./domain-logic.mjs";
+import * as services from "../lib/services.mjs";
+import { domainIncome, domainMonth, monthSet, runMonth, workedLedger } from "./month.mjs";
+import { installCourt } from "./court.mjs";
+import { installLand } from "./apps/land-board.mjs";
 import { hexCountFor, installDomainMap, territoryOf } from "./domain-map.mjs";
+import { raisedBy } from "./site.mjs";
 
 /** The picture a domain is made with when its maker names none: core's castle. */
 const DOMAIN_IMG = "icons/svg/castle.svg";
@@ -32,7 +37,7 @@ const DOMAIN_IMG = "icons/svg/castle.svg";
 const TEMPLATES = [
   "domain-band", "domain-frame", "domain-tabs",
   "domain-tab-overview", "domain-tab-territory", "domain-tab-holdings", "domain-tab-ledger", "domain-tab-realm", "domain-tab-notes",
-  "domain-lines", "domain-bonds",
+  "domain-lines", "domain-bonds", "month-card", "site-tab",
 ].map((name) => `modules/${MODULE_ID}/templates/domains/${name}.hbs`);
 
 Hooks.once("init", () => {
@@ -40,8 +45,11 @@ Hooks.once("init", () => {
   // owns the sub-type.
   CONFIG.Actor.dataModels[DOMAIN_TYPE] = DomainData;
   registerDomainSheet();
+  services.register("campaign-income.domains", { of: domainIncome });
   registerDomainSheetRefresh();
   installDomainMap();
+  installCourt();
+  installLand();
 
   foundry.applications.handlebars
     .loadTemplates(TEMPLATES)
@@ -72,8 +80,10 @@ Hooks.once("init", () => {
     if (Object.keys(changes).length) doc.updateSource(changes);
   });
 
+  services.register("campaign-income.construction", { of: raisedBy });
+
   acksExtras.domains = {
-    apiVersion: 3,
+    apiVersion: 4,
     DOMAIN_TYPE,
     CLASSIFICATIONS,
     HOLDING_ROLES,
@@ -113,5 +123,9 @@ Hooks.once("init", () => {
     release,
     promoteVassal,
     foundSettlement,
+    // The month: the ledger with its unset lines worked out, the figures a
+    // month opens on, and the press that runs it.
+    ...monthSet.api({ workedLedger, domainMonth }),
+    runMonth,
   };
 });

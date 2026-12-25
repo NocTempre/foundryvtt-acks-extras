@@ -4,9 +4,11 @@
  * generating the people is not this feature's job (docs/ROADMAP.md § Henchmen).
  */
 import { MODULE_ID, HOOKS, FLAG_RECORD } from "../constants.mjs";
+import { patchCandidate } from "../rules/candidate-patch.mjs";
 import { henchmanWage, hiredMorale, monthlyWage, officerTitle } from "../rules/wages.mjs";
 import { optResultText } from "../rules/tables.mjs";
 import { henchmenSets, refuseAnswer } from "../rules.mjs";
+import { noticeCard } from "../../lib/roll-card.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { foldName } from "../../lib/name-match.mjs";
 
@@ -436,6 +438,10 @@ export const enrollHenchman = henchmenSets.pay.command(async (employer, actor, {
   return { actor };
 }, { refuse: refuseAnswer });
 
+/** The henchmen of `employer` that take a place under the limit. */
+export const countedHenchmen = (employer) => hirelingsOf(employer).henchmen.filter((actor) =>
+  ((actor.system?.retainer?.category ?? "") === "" || actor.system.retainer.category === "henchman") && !actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.noSlot);
+
 /**
  * Henchman-limit check for an employer: `adapter.getRetainMax` against core
  * the henchmen the Followers tab shows (`hirelingsOf`), minus record.special.noSlot members
@@ -447,13 +453,7 @@ export const enrollHenchman = henchmenSets.pay.command(async (employer, actor, {
  */
 export function checkHenchmanLimit(employer) {
   const max = adapter.getRetainMax(employer);
-  let count = 0;
-  for (const actor of hirelingsOf(employer).henchmen) {
-    if (actor.system?.retainer?.category && actor.system.retainer.category !== "henchman") continue;
-    const record = actor.getFlag(MODULE_ID, FLAG_RECORD);
-    if (record?.special?.noSlot) continue;
-    count += 1;
-  }
+  const count = countedHenchmen(employer).length;
   return { count, max, why: adapter.retainGap(employer), ok: max === null || count < max, unvalued: unvaluedPowers(employer, "retainBonus") };
 }
 
@@ -714,7 +714,7 @@ export const hireHere = henchmenSets.recruit.command(async (location, candidateI
     const entry = { time: now(), type: "hire", note: `${actor.name} → ${employer.name} (${wageGp ?? "?"}gp)`, actorUuid: employer.uuid };
     // The log is replaced whole, so its read sits inside the market's write chain.
     await serializeMarketWrite(location, async () => {
-      const log = (location.system.marketLog ?? []).map((l) => l.toObject?.() ?? l);
+      const log = (location.system.market?.marketLog ?? []).map((l) => l.toObject?.() ?? l);
       await location.update({ "system.market.marketLog": appendMarketLog(log, entry) });
     });
   } catch {
@@ -732,11 +732,7 @@ export const hireHere = henchmenSets.recruit.command(async (location, candidateI
   Hooks.callAll(HOOKS.HIRED, { employer, actor, location, record: actor.getFlag(MODULE_ID, FLAG_RECORD) ?? null, candidate });
   Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
   void ChatMessage.create({
-    content: game.i18n.format("ACKS-HENCHMEN.hire.hiredChat", {
-      name: actor.name,
-      employer: employer.name,
-      wage: wageGp ?? "?",
-    }),
+    content: noticeCard("hired", `<p>${game.i18n.format("ACKS-HENCHMEN.hire.hiredChat", { name: actor.name, employer: employer.name, wage: wageGp ?? "?" })}</p>`),
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
   return { actor };
@@ -767,7 +763,7 @@ export function slanderEntry(employer, npcName) {
 export function tryAgainContent(employer) {
   const line = game.i18n.format("ACKS-HENCHMEN.recruit.tryAgainChat", { employer: employer.name });
   const words = optResultText("reactionToHiring", "tryAgain");
-  return words ? `<p>${line}</p><p>${esc(words)}</p>` : line;
+  return noticeCard("tryAgain", `<p>${line}</p>${words ? `<p>${esc(words)}</p>` : ""}`);
 }
 
 /** How long a claim waits for a rival's write to land before it reads the row again. */
@@ -851,6 +847,7 @@ const ROW_LISTS = {
   slander: { fields: ["subject", "npcName", "note"], blank: () => ({ subject: { scope: "all", uuid: "" }, npcName: "", time: now(), note: "" }) },
   demographics: { fields: ["culture", "weight"], blank: () => ({ culture: "", weight: 1 }) },
   rarityOverrides: { fields: ["classKey", "rarity"], blank: () => ({ classKey: "", rarity: RARITY_TIERS[0] }) },
+  classShifts: { fields: ["steps", "months", "note"], blank: () => ({ steps: 0, months: 1, since: now(), note: "" }) },
 };
 
 /**
@@ -860,7 +857,7 @@ const ROW_LISTS = {
  * rows. Every writer of a whole list spreads these rows, so the first write
  * stores the ids the open forms show.
  * @param {Actor} location
- * @param {"slander"|"demographics"|"rarityOverrides"} list
+ * @param {"slander"|"demographics"|"rarityOverrides"|"classShifts"} list
  * @returns {object[]}
  */
 export function marketRows(location, list) {
@@ -909,6 +906,7 @@ const LIST_OPS = {
     location.update({
       "system.market.candidates": (location.system.candidates ?? []).map((c) => c.toObject?.() ?? c).filter((c) => c.id !== id),
     }),
+  patchCandidate,
   takeHeads: (location, { candidateId, count }) =>
     location.update({
       "system.market.candidates": (location.system.candidates ?? []).flatMap((c) => {

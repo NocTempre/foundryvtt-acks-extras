@@ -38,7 +38,7 @@ export const STAMP_KEYS = Object.freeze({
   record: Object.freeze(["sums", "sum", "read", "printed", "printedBy", "type", "writtenAt", "sourcesHash"]),
   relations: Object.freeze(["sibling", "follows", "leadersOf", "controls", "contents", "maps"]),
   scene: Object.freeze(["zone", "link", "links", "light", "n", "indoors", "place", "pixelsPerPoint"]),
-  row: Object.freeze(["part"]),
+  row: Object.freeze(["part", "added"]),
   retiring: Object.freeze([]),
 });
 

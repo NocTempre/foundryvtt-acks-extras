@@ -26,8 +26,9 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { isPrimaryGM } from "./util.mjs";
-import { HOURS_PER_DAY, SECONDS_PER_DAY, SECONDS_PER_HOUR } from "./time-unit.mjs";
+import { HOURS_PER_DAY, SECONDS_PER_DAY, SECONDS_PER_HOUR, roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { simpleCalendarSeason } from "./simple-calendar.mjs";
 
 /** @typedef {{hoursPerDay?: unknown, minutesPerHour?: unknown, secondsPerMinute?: unknown, daysPerYear?: unknown, values?: unknown[]}} CalendarDays The calendar's day division and weekday list. */
 /** @typedef {{name?: string, days?: unknown, leapDays?: unknown}} CalendarMonth One entry of a calendar's month list. */
@@ -37,6 +38,7 @@ import { notifyGuidance } from "./notify.mjs";
  * @typedef {object} CalendarLike
  * @property {CalendarDays | null} [days]
  * @property {{values?: CalendarMonth[]} | null} [months]
+ * @property {{yearZero?: unknown} | null} [years]
  * @property {{values?: {name?: unknown}[]} | null} [seasons]
  * @property {(time: number) => CalendarComponents} [timeToComponents]
  * @property {(components: Record<string, number>) => number} [componentsToTime]
@@ -89,7 +91,7 @@ function i18nNow() {
   return typeof game === "undefined" ? undefined : game.i18n;
 }
 
-/** World setting gating every `game.time.advance` this module performs. */
+/** World setting gating every `game.time.advance` this module performs of its own accord; a clock the Judge sets by hand is not one. */
 export const SETTING_ADVANCE_WORLD_TIME = "advanceWorldTime";
 
 /**
@@ -533,6 +535,27 @@ export function spanSecondsOf(value, unit, cal) {
  */
 export const spanSeconds = (value, unit) => spanSecondsOf(value, unit, currentCalendar());
 
+/** The units a stretch of play is told in, the module's two and the calendar's two. */
+export const SPAN_UNITS = Object.freeze(/** @type {const} */ (["round", "turn", "hour", "day"]));
+
+/** @typedef {typeof SPAN_UNITS[number]} SpanUnit */
+
+/**
+ * @param {string} word
+ * @returns {word is SpanUnit}
+ */
+export const isSpanUnit = (word) => SPAN_UNITS.some((unit) => unit === word);
+
+/**
+ * A stretch of play in seconds; null for hours or days with no calendar.
+ * @param {{count: number, unit: SpanUnit}} span
+ * @returns {number | null}
+ */
+export function passageSeconds({ count, unit }) {
+  if (unit === "round") return count * roundSeconds();
+  return unit === "turn" ? count * turnSeconds() : spanSeconds(count, unit);
+}
+
 /**
  * A lifetime `{count, unit}` as whole days, rounded up: a day is itself, a week
  * the calendar's weekdays, a month `monthsToDaysOf`, a year its days. Null for no
@@ -805,6 +828,22 @@ function dateTimeInYear(cal, year, { month, day }) {
 }
 
 /**
+ * The world time of a date and an hour on a calendar, the year in the
+ * calendar's own count (before `yearZero`). Null with no usable calendar or a
+ * date it lacks.
+ * @param {{year: number, month: number, day: number, hour: number, minute: number}} parts  the month and the day of it from 0
+ * @param {CalendarLike | null | undefined} cal
+ * @returns {number | null}
+ */
+export function timeOfDateOf({ year, month, day, hour, minute }, cal) {
+  const calendar = usableCalendarOf(cal);
+  if (!calendar || ![year, month, day, hour, minute].every(Number.isInteger)) return null;
+  const start = dateTimeInYear(calendar, year, { month, day });
+  const perMinute = Number(calendar.days.secondsPerMinute);
+  return start === null ? null : start + (hour * Number(calendar.days.minutesPerHour) + minute) * perMinute;
+}
+
+/**
  * A date as `dateLabel` prints it on the calendar's months ("<month name> <day>"),
  * read back as `dateOfYearOf`'s `{month, day}`. The month is matched by its
  * localized name, ignoring case and accents. Null with no usable calendar, for a
@@ -1014,11 +1053,14 @@ export function daysUntil(t1, t0 = Math.floor(game.time.worldTime)) {
 /**
  * The season the calendar says it is: the index into its season list, the
  * season's localized name and how many seasons the calendar declares. Null
- * when the calendar declares none or no season matches today.
+ * when the calendar declares none or no season matches today. Simple Calendar's
+ * season answers where that module runs, since its calendar is the one on screen.
  * @returns {{index: number, name: string, count: number}|null}
  */
 export function calendarSeason() {
   const time = clock();
+  const theirs = simpleCalendarSeason(Number(time?.worldTime));
+  if (theirs) return theirs;
   const index = time?.components?.season;
   const values = time?.calendar?.seasons?.values;
   if (typeof index !== "number" || !Number.isInteger(index) || !Array.isArray(values) || !values.length) return null;

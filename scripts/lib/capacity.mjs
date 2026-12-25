@@ -26,10 +26,12 @@ import {
 import { riderOf } from "./mount.mjs";
 import { bodyCount } from "./group-logic.mjs";
 import { expectTables, getDoc, hasDoc, inHand, optOrigin } from "./tables.mjs";
-import { loadRule, loadStanding } from "./load-rule.mjs";
+import { loadRule, loadStanding, speedUnder } from "./load-rule.mjs";
 import { speedMath, subjectOf } from "./conditions.mjs";
 import { positiveFigure, tenths } from "./util.mjs";
 import { isRecord } from "./sheet-rows.mjs";
+import { isMonsterChassis } from "./actor-read.mjs";
+import { ownSpeeds } from "./movement-scales.mjs";
 import { vitalsOf } from "./vitals.mjs";
 
 /** @typedef {import("./attachment.mjs").AttachActor & import("./effect-scan.mjs").ScanActor & {documentName: "Actor", type: string, isOwner: boolean, flags: object, system: unknown, items: Iterable<Item.Implementation> | null}} LoadActor an actor, as far as its load, its capacity and its speeds read it */
@@ -139,7 +141,7 @@ export function riderBodySource(holder = null) {
 
 /**
  * The body weight a creature states for itself, in stone: a character's own
- * vitals (`vitals.stone`), any other creature's stat block (`extras.mass.stone`,
+ * vitals (`vitals.stone`), a vehicle's own model (`bodyStone`), any other creature's stat block (`extras.mass.stone`,
  * one body's own mass whatever the stack holds). Null when blank or no weight
  * above nothing.
  * @param {MaybeActor} actor
@@ -147,7 +149,7 @@ export function riderBodySource(holder = null) {
  */
 export function statedBodyStone(actor) {
   if (actor?.type === ACTOR_TYPE.character) return vitalsOf(actor).stone;
-  return positiveFigure(recordOf(extrasOf(actor)["mass"])["stone"]);
+  return positiveFigure(recordOf(actor?.system)["bodyStone"]) ?? positiveFigure(recordOf(extrasOf(actor)["mass"])["stone"]);
 }
 
 /**
@@ -353,7 +355,7 @@ function riderLine(rider) {
  * the load in stone (a mounted rider at body weight plus kit; null where that
  * weight is unknown), the creature's own normal load and maximum, the bar's
  * fill and tick, where the load stands, and the speed share it leaves. The
- * multiple and the speed share are the load rule the actor stores, null where it
+ * multiple and the speed share are the load rule the actor stores for its type, null where it
  * stores none, and the bar then fills against the larger of the load and the
  * normal load. An unstated normal load leaves the standing unknown.
  * @param {LoadActor} actor
@@ -364,7 +366,7 @@ export function creatureLoad(actor) {
   const rider = riderOf(actor);
   const normal = finiteOrNull(monsterLoadSpec(actor)["normal"]);
   const max = capacityStone(actor);
-  const { maxMultiple, speedShare } = loadRule(actor);
+  const { maxMultiple, steps } = loadRule(actor);
   let state = "unknown";
   let speedFactor = null;
   let pct = null;
@@ -376,7 +378,7 @@ export function creatureLoad(actor) {
     normalPct = Math.min(100, (normal / standing.denom) * 100);
     if (state === "unencumbered") speedFactor = 1;
     else if (state === "overloaded") speedFactor = 0;
-    else speedFactor = speedShare;
+    else speedFactor = speedUnder(stone, normal, steps);
   }
   return { stone: stone === null ? null : tenths(stone), normal, max, maxMultiple, pct, normalPct, state, speedFactor, rider: rider ? riderLine(rider) : null };
 }
@@ -534,6 +536,14 @@ export function characterSpeeds(actor) {
     run: bearing?.running ?? finiteOrNull(own["chargerun"]) ?? positiveFigure(core["base"]),
   };
 }
+
+/**
+ * Anybody's speeds: a creature on the monster chassis moves at its own
+ * (`ownSpeeds`), anyone else at what every seat reads (`characterSpeeds`).
+ * @param {MaybeActor} actor
+ * @returns {{exploration: number|null, combat: number|null, run: number|null}}
+ */
+export const speedsOf = (actor) => (isMonsterChassis(actor) ? ownSpeeds(/** @type {Parameters<typeof ownSpeeds>[0]} */ (/** @type {unknown} */ (actor))) : characterSpeeds(actor));
 
 /**
  * The speeds the system's calculation gives the load a character bears, cut by

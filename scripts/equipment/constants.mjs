@@ -6,7 +6,7 @@
  * as hardcoded name lists. The effect collector in effects.mjs reads them.
  */
 
-import { MODULE_ID, FLAG_DRINK, FLAG_DISGUISE } from "../lib/constants.mjs";
+import { MODULE_ID, FLAG_DRINK, FLAG_DISGUISE, FLAG_LUCK } from "../lib/constants.mjs";
 export { MODULE_ID };
 
 /** The feature's lang root — every `ACKS-EQUIPMENT.*` key hangs off it. */
@@ -114,6 +114,7 @@ export const ITEM_FLAGS = Object.freeze({
   MATERIAL: "material", // primary material, for the item-loss materials table
   HOOKED: "hooked", // true = a hooked weapon: its disarm takes the `hookedWeapon` table's parts (also the `hooked` tag in core's customTags)
   DESTROYED: "destroyed", // the item is wrecked — struck through, tagged, still carried
+  BROKEN_SHAFT: "brokenShaft", // true = a long weapon whose shaft broke: it strikes as what is left of it until mended (long-weapon.mjs)
   // The archer's declaration: fire THIS stack next, ahead of the plain-first
   // rule. Its own flag because `system.equipped` cannot carry it — an
   // ammunition stack is an `item`, and only weapon/armor have that field.
@@ -128,6 +129,8 @@ export const ITEM_FLAGS = Object.freeze({
   // successHealDice, swigDice, ownKind}`, each figure a reference to a gear
   // row's figure read at the swig (`lib/swig-logic.mjs` `readDrink`).
   DRINK: FLAG_DRINK,
+  POISON: "poison", // a dose, a coat or a venom: `{saveMod, injury, ingestion, effects, forage, source, cite, appliedAt}` (`poison-logic.mjs`)
+  STRIKE: "strike", // what a creature's attack or ability forces: the same shape with `{save, type, pass, sized, from}` (`readStrike`)
   LOSS_CATEGORY: "lossCategory", // explicit position in the item-loss order
   ITEM_LOSS_AC: "itemLossAc", // armour class an armour has lost to item loss: a lasting layer, apart from the scavenged record
   LAYER: "layer", // clothing: "over" | "under" (armour)
@@ -152,6 +155,7 @@ export const ITEM_FLAGS = Object.freeze({
 export const SHEET_FLAGS = Object.freeze({
   PINS: "pins", // roll ids pinned to the art, oldest first
   VALUE_MODE: "valueMode", // "priced" | "unknown" | "na"
+  LUCK: FLAG_LUCK, // the item is a luck token: spent for one throw again
   DISGUISABLE: "disguisable", // the Appearance tab's disguise drop target is offered
   DESTROYED: ITEM_FLAGS.DESTROYED, // the item is wrecked — struck through, tagged, still carried
 });
@@ -165,6 +169,8 @@ export const ACTOR_FLAGS = Object.freeze({
   UNARMED_DIE: "unarmedDie", // the one NdM die this character's Unarmed Strike rolls, written by its owner from the strike's prompt
   HANDS_SETTLING: "handsSettling", // true while an import places gear; hand enforcement stands aside until it settles the hands once (hands-settle.mjs)
   WEAPON_SETS: "weaponSets", // {melee, ranged}, each {main, off, grip}: item ids the character's two hand-sets name (weapon-sets.mjs); a plan, never state
+  MOUNT_ATTACK: "mountedAttack", // {combatId, round} of the last attack made on or by a mount
+  MOUNT_MOVE: "mountedMove", // {combatId, round} a mount or its rider last moved in
 });
 
 /** World/client settings keys. */
@@ -188,6 +194,8 @@ export const SETTINGS = Object.freeze({
   OVERLAY_NAMED: "overlayNamed",
   OVERLAY_SCAVENGED: "overlayScavenged",
   OVERLAY_ENCLOSING_HELM: "overlayEnclosingHelm",
+  LARGE_ATTACKERS: "largeAttackers",
+  UNIT_CLEAVES: "unitCleaves",
 });
 
 /** Enforcement behaviours. */

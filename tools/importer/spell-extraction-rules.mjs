@@ -19,8 +19,8 @@
 import { LOCATABLE_FIELDS } from "../../scripts/importer/executor.mjs";
 import {
   AREA_SHAPES, CONDITION_KEYS, EFFECT_DELIVERIES, EFFECT_LASTS, EFFECT_RECURRENCES, EFFECT_RECUR_MOMENTS, EFFECT_RECUR_SAVES, EFFECT_RECUR_TARGETS,
-  EFFECT_KEYS, EFFECT_MODES, EFFECT_SUBJECTS, EFFECT_TYPES, HEAL_KINDS, MODIFIER_TARGETS,
-  SAVE_EFFECTS, SAVE_KINDS, TARGET_MODELS, ALIGNMENTS, SCOPE_ALIGNMENT_MODES, SCOPE_ALIGNMENT_REFERENCES, SCOPE_BRANCH_FIELDS, hasScope, isCapabilityToken,
+  EFFECT_KEYS, EFFECT_MODES, EFFECT_SUBJECTS, EFFECT_TYPES, HEAL_KINDS, MODIFIER_TARGETS, MOVEMENT_TYPES,
+  SAVE_EFFECTS, SAVE_KINDS, TARGET_MODELS, TIME_UNITS, VISION_TYPES, ALIGNMENTS, SCOPE_ALIGNMENT_MODES, SCOPE_ALIGNMENT_REFERENCES, SCOPE_BRANCH_FIELDS, hasScope, isCapabilityToken, SELECTION_VOCAB_BY_ABILITY,
 } from "../../scripts/lib/vocab.mjs";
 import { ENDS_ON_CAUSES } from "../../scripts/lib/ends-on.mjs";
 import { ATTACK_KINDS } from "../../scripts/lib/conditions.mjs";
@@ -32,11 +32,11 @@ const ROW_KEYS = new Set([
   "pick", "pickOption", "reversed", "summonFormat", "control", "controlEnd",
   "vsAlignment", "vsAlignmentMode", "vsAlignmentOf", "vsEnemy", "vsKinds", "anyOf", "stacksWith", "notStacksWith", "ref", "refs", "forWhat", "condition", "note", "from", "onMiss",
   "conditionFrom", "noteFrom", "audited", "gate", "each", "endsOn", "untimed",
-  "ifHas", "appliesToRoll", "attackKinds", "ownSave", "pickKind", "invocationFrom", "invocationTo",
+  "ifHas", "appliesToRoll", "attackKinds", "ownSave", "pickKind", "invocationFrom", "invocationTo", "movementMode", "vision", "lastsFor", "timesVs",
 ]);
 
 /** The keys that bound the invocation levels a row applies at (`effectField`'s `invocationFrom` and `invocationTo`). */
-const INVOCATION_KEYS = ["invocationFrom", "invocationTo"];
+const INVOCATION_KEYS = new Set(["invocationFrom", "invocationTo"]);
 
 /**
  * The gate kinds a spell row may name. A gate says WHEN a row stands, and its
@@ -55,8 +55,10 @@ export const SPELL_GATE_KINDS = Object.freeze(["weaponMundane", "weaponMagical"]
  * a spell the importer wrote, so the lint refuses it.
  */
 export const SPELL_NARROWING_WORDS = Object.freeze(["necromancy"]);
+/** The elements a spell or a row may name: the picks of Elementalism. */
+const ELEMENT_WORDS = Object.freeze(Object.keys(SELECTION_VOCAB_BY_ABILITY.elementalism));
 /** The keys a `values` spec may carry. */
-const VALUE_KEYS = new Set(["save", "target", "from", "onMiss", "note", "reversedDurationFromNote", "corruption"]);
+const VALUE_KEYS = new Set(["save", "target", "from", "onMiss", "note", "reversedDurationFromNote", "corruption", "type", "schools", "elements"]);
 /** The loc keys that hold a literal figure; a spell locator never carries one. */
 const FIGURE_LOC_KEYS = ["per", "steps", "flat", "base", "count", "increment", "rungs"];
 
@@ -97,10 +99,42 @@ function anyOfProblems(anyOf, label, out) {
   }
 }
 
+/**
+ * What is wrong with a row's own lasting (`lastsFor`) or its amount multiplied against kinds (`timesVs`).
+ * @param {{lasts?: string, lastsFor?: {unit?: string, perLevel?: boolean}, timesVs?: {kinds?: string[]}}} spec
+ * @returns {string[]}
+ */
+function ownFigureProblems({ lasts, lastsFor, timesVs }) {
+  const out = [];
+  if ((lasts === "own") !== (lastsFor !== undefined)) out.push("lastsFor goes with a lasts of own, and only with it");
+  if (lastsFor && !(Object.keys(lastsFor).every((k) => k === "unit" || k === "perLevel") && Object.hasOwn(TIME_UNITS, lastsFor.unit ?? "") && [undefined, true].includes(lastsFor.perLevel))) out.push("lastsFor is a time unit, with perLevel true or absent");
+  const kinds = timesVs?.kinds;
+  if (timesVs && !(Object.keys(timesVs).join(",") === "kinds" && Array.isArray(kinds) && kinds.length && kinds.every(Boolean))) out.push("timesVs is a non-empty list of kinds");
+  return out;
+}
+
+/** @typedef {{into?: string, pattern?: string, flags?: string, on?: string, [key: string]: unknown}} Locator */
+
+/**
+ * A spec's `from` as a list: one locator, several or none.
+ * @param {Locator|Array<Locator|null>|undefined} from
+ * @returns {Array<Locator|null>}
+ */
+const locatorsOf = (from) => (Array.isArray(from) ? from : from === undefined ? [] : [from]);
+
+/**
+ * What is wrong with a locator's reading switches, each true or absent.
+ * @param {Locator|null} loc
+ * @param {string} into
+ */
+function switchProblems(loc, into) {
+  const wrong = ["articles", "accumulate", "sumGroups", "below", "whole"].filter((key) => loc?.[key] !== undefined && loc[key] !== true).map((key) => `${key} is true or absent`);
+  return loc?.below === true && !INVOCATION_KEYS.has(into) ? [...wrong, `below bounds an invocation level and "${into}" is not one`] : wrong;
+}
+
 /** The problems in one spec's `from` (one locator or a list): known `into`, a compiling pattern, no literal figure. */
 function locatorProblems(from, allow, label, out) {
-  const list = Array.isArray(from) ? from : from === undefined ? [] : [from];
-  for (const [i, loc] of list.entries()) {
+  for (const [i, loc] of locatorsOf(from).entries()) {
     const at = `${label}.from[${i}]`;
     const into = loc?.into ?? "value";
     if (!Object.hasOwn(LOCATABLE_FIELDS, into)) out.push(`${at}.into "${into}" is not a locatable field`);
@@ -117,8 +151,9 @@ function locatorProblems(from, allow, label, out) {
     for (const key of FIGURE_LOC_KEYS) if (loc?.[key] !== undefined) out.push(`${at}.${key} is a literal figure; read it from the page`);
     // A reading option is a switch, never a figure: `articles` reads "a" or "an" as one
     // inside this locator, and `accumulate` adds each captured rung's value to the one before.
+    // `below` reads one under the figure, for a bound the page prints as the next level's heading.
     // `sumGroups` adds every capture group of a figure locator, for an extent the page prints as increments.
-    for (const key of ["articles", "accumulate", "sumGroups"]) if (loc?.[key] !== undefined && loc[key] !== true) out.push(`${at}.${key} is true or absent`);
+    out.push(...switchProblems(loc, into).map((said) => `${at}.${said}`));
     if (loc?.accumulate === true && !loc.on) out.push(`${at}.accumulate reads a ladder and needs "on"`);
     if (loc?.sumGroups === true && !["integer", "number"].includes(LOCATABLE_FIELDS[into])) out.push(`${at}.sumGroups adds figures and "${into}" is not an integer or a number field`);
   }
@@ -202,6 +237,8 @@ export function spellExtractionProblems({ effects, values } = {}) {
     if (!inTable(SUMMON_FORMATS, spec.summonFormat)) out.push(`${label}.summonFormat "${spec.summonFormat}" is not a summon format`);
     if (!inTable(CONTROL_KINDS, spec.control)) out.push(`${label}.control "${spec.control}" is not a control kind`);
     if (!inTable(CONTROL_ENDS, spec.controlEnd)) out.push(`${label}.controlEnd "${spec.controlEnd}" is not a control end`);
+    if (!inTable(MOVEMENT_TYPES, spec.movementMode)) out.push(`${label}.movementMode "${spec.movementMode}" is not a kind of movement`);
+    if (!inTable(VISION_TYPES, spec.vision)) out.push(`${label}.vision "${spec.vision}" is not a kind of sight`);
     if (spec.type === "modifier" && !inTable(MODIFIER_TARGETS, spec.target)) out.push(`${label}.target "${spec.target}" is not a modifier target`);
     scopeProblems(spec, label, out);
     if (spec.anyOf !== undefined) anyOfProblems(spec.anyOf, label, out);
@@ -242,8 +279,10 @@ export function spellExtractionProblems({ effects, values } = {}) {
     if (!inTable(EFFECT_RECUR_TARGETS, spec.recurTarget)) out.push(`${label}.recurTarget "${spec.recurTarget}" is not a recurrence target`);
     const recurs = spec.recur === "eachRound" || spec.recur === "laterRounds";
     for (const key of ["recurAt", "recurSave", "recurTarget"]) if (spec[key] !== undefined && !recurs) out.push(`${label}.${key} needs a recur of eachRound or laterRounds`);
+    // A lasting of its own states its unit, a multiplied amount the kinds it is multiplied against; both figures are located.
+    out.push(...ownFigureProblems(spec).map((said) => `${label}.${said}`));
     // A `rounds` lasting counts a located formula, and a located formula is read for nothing else.
-    const locatesRounds = (Array.isArray(from) ? from : from === undefined ? [] : [from]).some((loc) => loc?.into === "rounds");
+    const locatesRounds = locatorsOf(from).some((loc) => loc?.into === "rounds");
     if (spec.lasts === "rounds" && !locatesRounds) out.push(`${label}.lasts is rounds and no locator reads its rounds`);
     if (locatesRounds && spec.lasts !== "rounds") out.push(`${label} locates rounds and its lasts is not rounds`);
     figureProblems(structure, label, out);
@@ -252,7 +291,7 @@ export function spellExtractionProblems({ effects, values } = {}) {
     // and figures arrive from the page or stay blank.
     // `conditions` is the exception: a row may author its condition keys as structure,
     // and only one that also locates them states the field twice.
-    const locatesConditions = (Array.isArray(from) ? from : from === undefined ? [] : [from]).some((loc) => loc?.into === "conditions");
+    const locatesConditions = locatorsOf(from).some((loc) => loc?.into === "conditions");
     if (locatesConditions && spec.conditions !== undefined) out.push(`${label}.conditions is located from the page and also written in the extraction`);
     for (const into of Object.keys(LOCATABLE_FIELDS)) {
       const head = into.split(".", 1)[0];
@@ -284,14 +323,17 @@ export function spellExtractionProblems({ effects, values } = {}) {
     if (!inTable(AREA_SHAPES, target.area?.shape)) out.push(`${label}.target.area.shape "${target.area?.shape}" is not an area shape`);
     if (spec.reversedDurationFromNote !== undefined && spec.reversedDurationFromNote !== true) out.push(`${label}.reversedDurationFromNote is true or absent`);
     if (!inTable(CORRUPTION_KINDS, spec.corruption)) out.push(`${label}.corruption "${spec.corruption}" is not a corruption kind`);
+    if (!inTable(SPELL_TYPES, spec.type)) out.push(`${label}.type "${spec.type}" is not a spell type`);
+    for (const word of /** @type {string[]} */ (spec.schools ?? [])) if (!Object.hasOwn(SPELL_TYPES, word)) out.push(`${label}.schools names "${word}", which is no spell type`);
+    for (const word of /** @type {string[]} */ (spec.elements ?? [])) if (!ELEMENT_WORDS.includes(word)) out.push(`${label}.elements names "${word}", which is no element`);
     figureProblems(structure, label, out);
     locatorProblems(from, (into) => into.startsWith("save.") || into.startsWith("target."), label, out);
   }
   return out;
 }
 
-/** The three things a `spellcastingMod` row changes; the cast matcher reads no other target. */
-const SPELLCASTING_TARGETS = Object.freeze(["casterLevel", "save", "damage"]);
+/** The things a `spellcastingMod` row changes; the cast matcher reads no other target. */
+const SPELLCASTING_TARGETS = Object.freeze(["casterLevel", "save", "damage", "ceremony"]);
 
 /** The narrowing keys that carry a list of words, each one a folded, lowercase word. */
 const WORD_LISTS = ["schools", "elements", "saveCategories"];
@@ -336,8 +378,8 @@ export function spellcastingModProblems(effects, { selfId, tokenKnown } = {}) {
     for (const word of isWordList(spec.schools) ? spec.schools : []) {
       if (!Object.hasOwn(SPELL_TYPES, word) && !SPELL_NARROWING_WORDS.includes(word)) out.push(`${label}.schools names "${word}", which is no spell type and not an allowed narrowing word`);
     }
-    for (const word of isWordList(spec.elements) ? spec.elements : []) {
-      if (!SPELL_NARROWING_WORDS.includes(word)) out.push(`${label}.elements names "${word}", which is not an allowed narrowing word`);
+    for (const word of /** @type {string[]} */ (isWordList(spec.elements) ? spec.elements : [])) {
+      if (!SPELL_NARROWING_WORDS.includes(word) && !ELEMENT_WORDS.includes(word)) out.push(`${label}.elements names "${word}", which is not an allowed narrowing word`);
     }
     for (const word of isWordList(spec.saveCategories) ? spec.saveCategories : []) {
       if (word === "none" || !Object.hasOwn(SAVE_CATEGORIES, word)) out.push(`${label}.saveCategories names "${word}", which is no save category`);

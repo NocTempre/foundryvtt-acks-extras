@@ -155,5 +155,138 @@
     "no-descending-specificity": {
       "count": 4
     }
+  },
+  "../styles/abilities.css": {
+    "no-descending-specificity": {
+      "count": 1
+    }
+  },
+  "../styles/battlemap.css": {
+    "no-descending-specificity": {
+      "count": 6
+    }
+  },
+  "../styles/classes.css": {
+    "no-descending-specificity": {
+      "count": 14
+    },
+    "no-duplicate-selectors": {
+      "count": 1
+    }
+  },
+  "../styles/domains.css": {
+    "no-descending-specificity": {
+      "count": 2
+    }
+  },
+  "../styles/equipment-item-sheet.css": {
+    "no-descending-specificity": {
+      "count": 2
+    }
+  },
+  "../styles/equipment.css": {
+    "no-duplicate-selectors": {
+      "count": 2
+    }
+  },
+  "../styles/factions.css": {
+    "font-family-no-missing-generic-family-keyword": {
+      "count": 1
+    },
+    "no-descending-specificity": {
+      "count": 2
+    }
+  },
+  "../styles/formation.css": {
+    "no-descending-specificity": {
+      "count": 61
+    },
+    "no-duplicate-selectors": {
+      "count": 3
+    }
+  },
+  "../styles/henchmen.css": {
+    "no-descending-specificity": {
+      "count": 6
+    }
+  },
+  "../styles/importer.css": {
+    "no-descending-specificity": {
+      "count": 3
+    }
+  },
+  "../styles/influence.css": {
+    "no-descending-specificity": {
+      "count": 1
+    }
+  },
+  "../styles/lib-bucket.css": {
+    "no-descending-specificity": {
+      "count": 3
+    }
+  },
+  "../styles/lib-frame.css": {
+    "no-descending-specificity": {
+      "count": 15
+    },
+    "no-duplicate-selectors": {
+      "count": 1
+    }
+  },
+  "../styles/lib-org-chart.css": {
+    "no-duplicate-selectors": {
+      "count": 1
+    }
+  },
+  "../styles/lib-sheet-theme.css": {
+    "no-descending-specificity": {
+      "count": 4
+    }
+  },
+  "../styles/lib.css": {
+    "declaration-property-value-disallowed-list": {
+      "count": 1
+    },
+    "no-descending-specificity": {
+      "count": 26
+    }
+  },
+  "../styles/location.css": {
+    "no-descending-specificity": {
+      "count": 6
+    }
+  },
+  "../styles/magic.css": {
+    "no-descending-specificity": {
+      "count": 5
+    },
+    "no-duplicate-selectors": {
+      "count": 1
+    }
+  },
+  "../styles/markets.css": {
+    "no-descending-specificity": {
+      "count": 1
+    }
+  },
+  "../styles/monsters.css": {
+    "no-descending-specificity": {
+      "count": 20
+    }
+  },
+  "../styles/scene-search.css": {
+    "no-descending-specificity": {
+      "count": 3
+    }
+  },
+  "../styles/treasure.css": {
+    "no-descending-specificity": {
+      "count": 5
+    }
+  },
+  "../styles/vehicles.css": {
+    "no-descending-specificity": {
+      "count": 4
+    }
   }
 }

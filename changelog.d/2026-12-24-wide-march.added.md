@@ -1,0 +1,1 @@
+- A marching order wider than the wild allows (RR p. 273) is slower off grassland, has no use of a road, is easier to surprise and harder to get away with. Party sheet → set how many march abreast; the Journey speed tile names it, and a right click on Evade on the encounter card opens it as a tick. Import the tables again for its figures.

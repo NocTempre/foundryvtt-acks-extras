@@ -4,5 +4,5 @@
 <footer class="form-footer acks-extras-kits-foot">
   <span class="acks-extras-kits-status" aria-live="polite">{{foot.note}}</span>
   <button type="button" data-action="close"><i class="fa-solid fa-xmark" aria-hidden="true"></i> {{foot.cancel}}</button>
-  <button type="button" data-action="{{foot.action}}" {{#if foot.disabled}}disabled{{/if}}><i class="fa-solid fa-dice" aria-hidden="true"></i> {{foot.primary}}</button>
+  <button type="button" class="acks-btn{{#if foot.rolls}} acks-btn--roll{{/if}}" data-action="{{foot.action}}" {{#if foot.disabled}}disabled{{/if}}>{{#if foot.rolls}}<i class="fa-solid fa-dice" aria-hidden="true"></i> {{/if}}{{foot.primary}}</button>
 </footer>

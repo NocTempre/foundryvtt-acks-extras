@@ -11,9 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { actorsHolding } from "../scripts/lib/record-holders.mjs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const KEY = "acks-extras";
 const wants = (effect) => effect?.flags?.[KEY]?.marker !== undefined;

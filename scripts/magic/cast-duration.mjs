@@ -25,7 +25,7 @@
  * unchanged and the cast reads the rest.
  */
 import { TIME_UNITS } from "../lib/magic-vocab.mjs";
-import { turnSeconds } from "../lib/time-unit.mjs";
+import { roundSeconds, turnSeconds } from "../lib/time-unit.mjs";
 import { daysPerWeek } from "../lib/world-time.mjs";
 
 /** Why a duration yields no effect duration. Ids, not user-visible strings. */
@@ -118,6 +118,60 @@ function concentration(duration, level) {
 export function heldByConjuration(duration, conjuration) {
   if (conjuration !== true || !duration || duration.none || !Number.isFinite(Number(duration.value)) || !duration.units) return duration;
   return { none: NONE.untimed, held: "mobile", cap: { value: duration.value, units: duration.units } };
+}
+
+/** @typedef {{lasts?: string, lastsFor?: {value?: number|null, unit?: string, perLevel?: boolean}}} LastingRow */
+
+/**
+ * The duration object of a row's own lasting (`lastsFor`), in the shapes `castDuration` reads.
+ * @type {(row: LastingRow|null|undefined) => {shape: string, value: number|null, unit: string}}
+ */
+export const ownDurationShape = (row) => ({ shape: row?.lastsFor?.perLevel === true ? "perLevel" : "fixed", value: row?.lastsFor?.value ?? null, unit: row?.lastsFor?.unit ?? "" });
+
+/**
+ * Does this row stand for a clock counted in time: the spell's, or its own?
+ * @type {(row: LastingRow|null|undefined) => boolean}
+ */
+export const lastsOnClock = (row) => row?.lasts === "duration" || row?.lasts === "own";
+
+/**
+ * How long one row of a cast stands: its own lasting where it states one, else the cast's `duration`.
+ * @param {LastingRow|null|undefined} row
+ * @param {{none?: string, [key: string]: unknown}|null|undefined} duration  the cast's duration (`castDuration`'s answer)
+ * @param {number|null|undefined} casterLevel
+ */
+export const rowDuration = (row, duration, casterLevel) => (row?.lasts === "own" ? castDuration(ownDurationShape(row), { casterLevel: casterLevel ?? undefined }) : duration);
+
+/** The shapes a magic item's longest time does not touch: an effect over at once, and one that never ends. */
+const UNCAPPED = new Set(["instantaneous", "perpetual"]);
+
+/**
+ * A duration held to a magic item's own longest times: the item's maximum, dice
+ * included (JJ 142), and the seconds left before its period resets (TT 56). The
+ * shortest stands; an effect with no time of its own takes it, and a held
+ * concentration takes it as its longest hold.
+ *
+ * @param {ReturnType<typeof castDuration>} duration  `castDuration`'s answer
+ * @param {{shape?: string, cap?: {dice: string, unit: string}, reset?: number|null, roll?: (formula: string) => number, secondsOf: (value: number, units: string) => number|null}} by
+ *   `secondsOf` is a calendar duration in seconds
+ * @returns {ReturnType<typeof castDuration>}
+ */
+export function cappedDuration(duration, { shape = "", cap, reset = null, roll, secondsOf }) {
+  if (UNCAPPED.has(shape)) return duration;
+  const most = cap?.dice ? castDuration({ shape: "dice", dice: cap.dice, unit: cap.unit }, { roll }) : null;
+  if (most?.none === NONE.noRoll) return most;
+  /** @type {(timed: unknown) => number} */
+  const seconds = (timed) => {
+    const d = /** @type {{value?: number, units?: string}|null|undefined} */ (timed);
+    if (!d?.value) return Infinity;
+    if (d.units === "seconds") return d.value;
+    return d.units === "rounds" ? d.value * roundSeconds() : (secondsOf(d.value, String(d.units)) ?? Infinity);
+  };
+  const longest = Math.min(seconds(most), reset ?? Infinity);
+  const own = seconds("held" in duration ? duration.cap : duration);
+  if (!Number.isFinite(longest) || own <= longest || (duration.none && duration.none !== NONE.untimed)) return duration;
+  const held = { value: longest, units: "seconds" };
+  return "held" in duration ? { ...duration, cap: held } : held;
 }
 
 /**

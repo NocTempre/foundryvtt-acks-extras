@@ -26,6 +26,7 @@
  * single-turn ones and keeps the multi-turn ones' progress, on one card
  * (`cancelPlanForCombat`).
  */
+import { atBase } from "./base-logic.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
@@ -46,7 +47,7 @@ import { advanceTurns, postNotesCard } from "./turn-engine.mjs";
 import { attemptDisarm, disarmGate, disarmRefusal, knownPlacementsNear } from "./trap-zone.mjs";
 import { postThrowCard } from "./turn-throw.mjs";
 import { DOOR_ORDER, doorRefusalHeld, flushDoorGroup, isDoorGroup, isDoorKey, postDoorsCard } from "./door-plan.mjs";
-import { doorsNear, seatOf } from "./door-reach.mjs";
+import { locksNear, seatOf } from "./door-reach.mjs";
 
 /** The party actor's flag holding the plan. */
 export const PLAN_FLAG = "turnPlan";
@@ -67,6 +68,13 @@ const GROUP_CHECKS = Object.freeze({
  * bash (RR pp. 265, 267).
  */
 const ROUND_GROUPS = new Set(["searchHasty", "listen", "dungeonbashing"]);
+
+/**
+ * What a hand changed about a member's own throw on the plan's board, or null.
+ * @param {{id: string}} actor
+ * @param {{edits?: import("../lib/throw-dialog.mjs").ThrowEdits|null}} ctx
+ */
+const editOf = (actor, ctx) => ctx.edits?.[actor.id] ?? null;
 
 /** The two Trapbreaking columns, by activity key. */
 const TRAPBREAKS = Object.freeze({ trapbreakHasty: "hasty", trapbreakMethodical: "methodical" });
@@ -179,6 +187,8 @@ function registerTrapbreak(key, mode) {
         mode,
         targetUuid: option.id,
         spend: false,
+        extra: editOf(actor, ctx)?.by ?? 0,
+        edit: editOf(actor, ctx),
         askUserId: entry?.by ?? null,
         judge: game.users?.get?.(entry?.by)?.isGM === true,
       }),
@@ -381,13 +391,14 @@ function takingPart(formation) {
  * @param {object} formation
  * @param {object} [opts]
  * @param {boolean} [opts.resting] The Judge's own Rest.
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits|null} [opts.edits] figures changed on the override board, by member; each activity that throws reads its own from `ctx.edits`
  * @returns {Promise<object|null>} `runPlanTurn`'s answer, with `round`, the
  *   round resolution's answer; null off a GM client
  */
-export async function resolvePlanTurn(formation, { resting = false } = {}) {
+export async function resolvePlanTurn(formation, { resting = false, edits = null } = {}) {
   if (!game.user.isGM || !formation) return null;
   const fid = formation.id;
-  const round = await resolvePlanRound(formation);
+  const round = await resolvePlanRound(formation, { edits });
   const outcome = await runPlanTurn({
     plan: readPlan(formation),
     memberIds: takingPart(formation),
@@ -397,7 +408,7 @@ export async function resolvePlanTurn(formation, { resting = false } = {}) {
     turnOf: () => (getFormation(fid) ?? formation).clock.turnsTotal,
     writePlan: (plan) => writePlan(getFormation(fid) ?? formation, plan),
     actorOf: (id) => (memberOf(getFormation(fid) ?? formation, id) ? memberActorById(getFormation(fid) ?? formation, id) : null),
-    ctx: { formation },
+    ctx: { formation, edits },
     flush: (groups) => flushGroups(getFormation(fid) ?? formation, groups),
   });
   await postUnresolved(formation, outcome.results);
@@ -416,11 +427,12 @@ export async function resolvePlanTurn(formation, { resting = false } = {}) {
  * the next Turn or Rest drops it and rolls nothing twice. Group checks the
  * entries queued roll once on one card, as a turn's do.
  * @param {object} formation
+ * @param {{edits?: import("../lib/throw-dialog.mjs").ThrowEdits|null}} [opts] as `resolvePlanTurn`'s
  * @returns {Promise<{turn: number, due: object[], progressed: object[], results: object[], flushed: *}|null>}
  *   `runPlanTurn`'s answer shape without the rest fields (`results` is the
  *   caller's); null off a GM client
  */
-export async function resolvePlanRound(formation) {
+export async function resolvePlanRound(formation, { edits = null } = {}) {
   if (!game.user.isGM || !formation) return null;
   const fid = formation.id;
   const current = () => getFormation(fid) ?? formation;
@@ -432,7 +444,7 @@ export async function resolvePlanRound(formation) {
     isRound: (key) => turnActivity(key)?.length === "round",
     writePlan: (plan) => writePlan(current(), plan),
     actorOf: (id) => (memberOf(current(), id) ? memberActorById(current(), id) : null),
-    ctx: { formation },
+    ctx: { formation, edits },
     flush: (groups) => flushGroups(current(), groups),
   });
   await postUnresolved(formation, outcome.results);
@@ -625,7 +637,7 @@ export function declaredActivity(formation, { actorId, key, option = null }) {
 export function planView(formation) {
   const plan = readPlan(formation);
   const ctx = { formation, plan, user: game.user, doorMemo: new Map() };
-  const rows = realMembers(formation).map((member) => {
+  const rows = realMembers(formation).filter((member) => !atBase(member)).map((member) => {
     const actor = getMemberActor(member);
     const owned = actor?.isOwner ?? false;
     const { state } = memberState(formation, member.actorId);
@@ -653,7 +665,7 @@ export function planView(formation) {
         // A choice that carries a tip of its own (an ability throw) is named by its option; the others by their activity.
         label: chosen?.option?.tip ? optionLabel(chosen) : activityLabel(entry.key),
         // A door no longer offered (opened since) is named from the viewer's own listing of every door, so a Player is never told a secret one's name.
-        where: chosen?.option?.group ?? (isDoorKey(entry.key) ? doorsNear(formation, { user: game.user }).find((d) => d.id === entry.option)?.label ?? "" : ""),
+        where: chosen?.option?.group ?? (isDoorKey(entry.key) ? locksNear(formation, { user: game.user }).find((d) => d.id === entry.option)?.label ?? "" : ""),
         figure,
         done,
         remaining: entry.remaining,

@@ -1,0 +1,2 @@
+- Sheets with many pages list them in groups down the side, and the open group's pages stand as tabs across the top: the place, monster, character, faction and class sheets (open one from the Actors or Items sidebar tab). The group column folds to icons with the arrow at its top.
+- Every window of the module opens at one of six widths, with the same header, resize corner and space around its content. Each size fits a 1366 by 768 screen.

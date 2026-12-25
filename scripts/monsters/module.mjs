@@ -25,7 +25,8 @@ import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
 import { followerCardTips } from "./statblock.mjs";
 import { expectTables } from "../lib/tables.mjs";
 import { monsterSets } from "./rules.mjs";
-import { TEMPLATE_HOOKS } from "../lib/constants.mjs";
+import { ANIMAL_TYPE, TEMPLATE_HOOKS } from "../lib/constants.mjs";
+import { stateForm } from "../lib/stored-form.mjs";
 import { applyGeneratedKit, importedKits } from "./kits.mjs";
 import { GEAR_AXIS, NO_TRAIT, NO_TROOP, applyGeneratedLeaderGrade, applyGeneratedOrganisation, carriedGearItems, gearCarryOf, importedOrganisation, matchProficiency } from "./organisation.mjs";
 import { registerTemplateCarry } from "../lib/template-bands.mjs";
@@ -38,6 +39,8 @@ import { serviceRowControls } from "../henchmen/service-row.mjs";
 import { trainRowControls } from "../henchmen/train-row.mjs";
 import { registerKitSuits } from "./kit-suits.mjs";
 import { importedThrowLadder } from "../importer/leader-roles.mjs";
+import { dropGroupLines } from "./role-encounter.mjs";
+import { applyAbilities } from "../importer/template-abilities.mjs";
 import { libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
 import { addGenerateReady } from "../lib/template-generate.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
@@ -101,6 +104,9 @@ function carriedNow(_group, _stackKey, rowKey) {
 
 /** `carriedNow` as an entry of the `generate` set: the organisation table loads first, and none is carried where it did not. */
 const carriedFor = monsterSets.generate.command(carriedNow, { refuse: () => null });
+
+stateForm(MONSTER_TYPE, FLAG_EXTRAS, MonsterExtras.normalize);
+stateForm(ANIMAL_TYPE, FLAG_EXTRAS, MonsterExtras.normalize);
 
 Hooks.once("init", () => {
   registerHelpers();
@@ -174,7 +180,7 @@ Hooks.once("init", () => {
   // written.
   // The leader table's grade is written first, since the kit reads the leader's
   // armour class and damage modifier; the troop and trait figures follow the kit.
-  Hooks.on(TEMPLATE_HOOKS.RESOLVED, ({ resolved, template, choices }) => {
+  Hooks.on(TEMPLATE_HOOKS.RESOLVED, ({ resolved, template, choices, menuPicks }) => {
     try {
       const org = importedOrganisation();
       const variantOption = variantOptionOf(template, choices?.variant);
@@ -202,6 +208,12 @@ Hooks.once("init", () => {
       });
     } catch (error) {
       console.warn(`${MODULE_ID} | organisation not applied`, error);
+    }
+    dropGroupLines(resolved, choices);
+    try {
+      applyAbilities(resolved, { template, choices, picks: menuPicks });
+    } catch (error) {
+      console.warn(`${MODULE_ID} | rolled abilities not applied`, error);
     }
   });
 

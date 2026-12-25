@@ -8,12 +8,7 @@ import assert from "node:assert";
 import { leafMap, sharedFields, copyUpdate } from "../../scripts/importer/copy-offers.mjs";
 import { mergedRepair } from "../../scripts/importer/merged-repair.mjs";
 import { mergedTally, repairWrite } from "../../scripts/importer/refresh.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 const before = { name: "Lamp", img: "pictures/old.webp", system: { cost: { gp: 5 }, tags: ["a"], blank: {}, quantity: 1 } };
 const after = { name: "Lamp", img: "pictures/new.webp", system: { cost: { gp: 7 }, tags: ["a", "b"], blank: {}, quantity: 1 } };

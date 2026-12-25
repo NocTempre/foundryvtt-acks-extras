@@ -22,19 +22,31 @@ export { subjectsOf, matchesSubject };
 
 /**
  * The standing a ledger holds toward a subject set: the sum of every matching
- * row's value, optionally of one source only.
+ * row's value, optionally of one source only, and of the hidden rows or the
+ * shown ones only.
+ * @param {unknown} rows the ledger's rows, or nothing
+ * @param {unknown} subjects
+ * @param {{source?: string | null, hidden?: boolean}} [only]
+ * @returns {number}
  */
-export function sumStanding(rows, subjects, { source = null } = {}) {
+export function sumStanding(rows, subjects, { source = null, hidden } = {}) {
   let total = 0;
-  for (const row of rows ?? []) {
+  for (const row of /** @type {({subject?: object, value?: number, source?: string, hidden?: boolean} | null)[] | null | undefined} */ (rows) ?? []) {
     if (source && row?.source !== source) continue;
+    if (hidden !== undefined && Boolean(row?.hidden) !== hidden) continue;
     if (!matchesSubject(row?.subject, subjects)) continue;
     total += Number(row?.value) || 0;
   }
   return total;
 }
 
-/** The rows of a ledger that name this subject set, in ledger order. */
+/**
+ * The rows of a ledger that name this subject set, in ledger order.
+ * @param {unknown} rows
+ * @param {unknown} subjects
+ * @param {{source?: string|null}} [options]
+ * @returns {unknown[]}
+ */
 export function rowsFor(rows, subjects, { source = null } = {}) {
   return (rows ?? []).filter((row) => (!source || row?.source === source) && matchesSubject(row?.subject, subjects));
 }

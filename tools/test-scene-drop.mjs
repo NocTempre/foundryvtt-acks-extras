@@ -5,13 +5,7 @@
  * drop's point, onto a bare Region makes the place first, and a sheet drop has
  * no point. Every name here is this file's own invention.
  */
-import assert from "node:assert/strict";
-
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
+import { passed as checks, sameAs as eq } from "./suite.mjs";
 
 class ForcedReplacement {
   constructor(value) {

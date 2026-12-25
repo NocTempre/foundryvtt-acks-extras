@@ -8,10 +8,9 @@
  * sheet) and the Node tooling import it alike.
  *
  * Each enumeration is a plain object keyed by the stored value; the value
- * carries an English `label`. A row holds no printed figure: sizes, rates and
- * modifiers arrive through the importer from the Judge's own copy. Labels are
- * plain strings; the sheet's `{{selectOptions ... localize=true}}` passes
- * unknown strings through unchanged. `choicesOf()` derives the `{ key: label }`
+ * carries a `label`, its word in `lang/en.json`. A row holds no printed figure:
+ * sizes, rates and modifiers arrive through the importer from the Judge's own
+ * copy. `choicesOf()` derives the `{ key: label }`
  * map that DataModel `choices` and `<select>` builders use.
  */
 
@@ -31,82 +30,91 @@ export {
   CONDITION_KEYS,
   SPELL_LIKE_FREQ as USAGE,
 } from "../lib/vocab.mjs";
+import { worded } from "../lib/words.mjs";
 
 /* -------------------------------------------- */
 /*  Type, size, alignment, intelligence         */
 /* -------------------------------------------- */
 
 /** Monster types (MM Overview p.9; Creation Monster Type table p.389). */
-export const MONSTER_TYPES = {
-  animal: { label: "Animal" },
-  beastman: { label: "Beastman" },
-  construct: { label: "Construct" },
-  enchanted: { label: "Enchanted Creature" },
-  giant: { label: "Giant" },
-  humanoid: { label: "Humanoid" },
-  incarnation: { label: "Incarnation" },
-  monstrosity: { label: "Monstrosity" },
-  ooze: { label: "Ooze" },
-  plant: { label: "Plant" },
-  undead: { label: "Undead" },
-  vermin: { label: "Vermin" },
-};
+export const MONSTER_TYPES = worded("ACKS-MONSTERS.enum.monsterType.", {
+  animal: {},
+  beastman: {},
+  construct: {},
+  enchanted: {},
+  giant: {},
+  humanoid: {},
+  incarnation: {},
+  monstrosity: {},
+  ooze: {},
+  plant: {},
+  undead: {},
+  vermin: {},
+});
 
 /**
  * Size categories (MM Overview p.11; Creation Mass & Size table p.390), in
  * ascending order. The frontage each occupies on a battle grid is imported
  * (`sizes.mjs`), never held here.
  */
-export const SIZES = {
-  small: { label: "Small" },
-  man: { label: "Man-Sized" },
-  large: { label: "Large" },
-  huge: { label: "Huge" },
-  gigantic: { label: "Gigantic" },
-  colossal: { label: "Colossal" },
-};
+export const SIZES = worded("ACKS-MONSTERS.enum.size.", {
+  small: {},
+  man: { names: ["man-sized"] },
+  large: {},
+  huge: {},
+  gigantic: {},
+  colossal: {},
+});
 
 /** Degree of intelligence (Creation p.396). */
-export const INTELLIGENCE = {
-  mindless: { label: "Mindless" },
-  bestial: { label: "Bestial" },
-  semiSapient: { label: "Semi-Sapient" },
-  sapient: { label: "Sapient" },
-};
+export const INTELLIGENCE = worded("ACKS-MONSTERS.enum.intelligence.", {
+  mindless: {},
+  bestial: {},
+  semiSapient: {},
+  sapient: {},
+});
 
 /* -------------------------------------------- */
 /*  Saves, treasure, ages                       */
 /* -------------------------------------------- */
 
 /** Save-as class progressions (MM Rules; abbreviations MM Overview p.12). */
-export const SAVE_CLASSES = {
-  fighter: { label: "Fighter (F)", abbr: "F" },
-  crusader: { label: "Crusader (C)", abbr: "C" },
-  mage: { label: "Mage (M)", abbr: "M" },
-  thief: { label: "Thief (T)", abbr: "T" },
-  dwarvenVaultguard: { label: "Dwarven Vaultguard (D)", abbr: "D" },
-  dwarvenCraftpriest: { label: "Dwarven Craftpriest", abbr: "DC" },
-  elvenSpellsword: { label: "Elven Spellsword (E)", abbr: "E" },
-  elvenNightblade: { label: "Elven Nightblade", abbr: "EN" },
-};
+export const SAVE_CLASSES = worded("ACKS-MONSTERS.enum.saveClass.", {
+  fighter: { abbr: "F" },
+  crusader: { abbr: "C" },
+  mage: { abbr: "M" },
+  thief: { abbr: "T" },
+  dwarvenVaultguard: { abbr: "D", also: "DV" },
+  dwarvenCraftpriest: { abbr: "DC" },
+  elvenSpellsword: { abbr: "E", also: "ES" },
+  elvenNightblade: { abbr: "EN" },
+  venturer: { abbr: "V" },
+  // The class item the register numbers 21; the world's copy carries its printed name.
+  class21: { abbr: "Z" },
+});
+
+/** The lettered treasure types, A to R (MM p. 15). */
+export const TREASURE_LETTERS = Object.fromEntries("ABCDEFGHIJKLMNOPQR".split("").map((letter) => [letter, { label: letter, letter }]));
 
 /** Treasure types A–R plus "none" (MM Overview p.15; Creation p.400). */
 export const TREASURE_TYPES = {
-  none: { label: "None" },
-  ...Object.fromEntries("ABCDEFGHIJKLMNOPQR".split("").map((letter) => [letter, { label: letter, letter }])),
+  ...worded("ACKS-MONSTERS.enum.treasureType.", {
+    none: {},
+  }),
+  ...TREASURE_LETTERS,
 };
 
 /** Age categories that make up a lifespan (MM Overview p.14; Creation p.399). */
-export const AGE_CATEGORIES = {
-  baby: { label: "Baby" },
-  juvenile: { label: "Juvenile" },
-  adolescent: { label: "Adolescent" },
-  adult: { label: "Adult" },
-  middleAged: { label: "Middle-Aged" },
-  old: { label: "Old" },
-  ancient: { label: "Ancient" },
-  maximum: { label: "Maximum" },
-};
+export const AGE_CATEGORIES = worded("ACKS-MONSTERS.enum.ageCategory.", {
+  baby: {},
+  juvenile: {},
+  adolescent: {},
+  adult: {},
+  middleAged: {},
+  old: {},
+  ancient: {},
+  maximum: {},
+});
 
 /**
  * What an encounter recipe part is made of (`extras.encounter.recipe`): the
@@ -118,18 +126,18 @@ export const AGE_CATEGORIES = {
  * adds; the vocabulary is shared by the data model, the reader and the recipe
  * editor.
  */
-export const RECIPE_ROLES = {
-  body: { label: "Body" },
-  unit: { label: "Unit" },
-  leader: { label: "Leader" },
-  young: { label: "Young" },
-  dependant: { label: "Dependant" },
-  guard: { label: "Guard" },
-  captive: { label: "Captive" },
-  caster: { label: "Caster" },
-  mount: { label: "Mount" },
-  beast: { label: "Beast" },
-};
+export const RECIPE_ROLES = worded("ACKS-MONSTERS.recipe.role.", {
+  body: {},
+  unit: {},
+  leader: {},
+  young: {},
+  dependant: {},
+  guard: {},
+  captive: {},
+  caster: {},
+  mount: {},
+  beast: {},
+});
 
 /**
  * The `count.ratioOf` word that names every body of a unit, whatever kind each
@@ -150,34 +158,36 @@ export const RECIPE_PLACES = { dungeon: {}, wilderness: {} };
 export const RECIPE_ROUNDS = { up: {}, down: {} };
 
 /** Roles a tamed monster can be trained for (MM Overview p.14). */
-export const TRAINED_ROLES = {
-  guard: { label: "Guard" },
-  warMount: { label: "War Mount" },
-  mount: { label: "Mount" },
-  workbeast: { label: "Workbeast" },
-  hunter: { label: "Hunter" },
-  herald: { label: "Herald" },
-  other: { label: "Other" },
-};
+export const TRAINED_ROLES = worded("ACKS-MONSTERS.enum.trainedRole.", {
+  guard: {},
+  warMount: {},
+  mount: {},
+  workbeast: {},
+  hunter: {},
+  herald: {},
+  other: {},
+});
 
 /** Reproduction offspring kinds. */
-export const YOUNG_TYPES = {
-  egg: { label: "Egg" },
-  infant: { label: "Infant" },
-  juvenile: { label: "Juvenile" },
-  live: { label: "Live Young" },
-  litter: { label: "Litter" },
-  spawn: { label: "Spawn" },
-};
+export const YOUNG_TYPES = worded("ACKS-MONSTERS.enum.youngType.", {
+  egg: {},
+  infant: {},
+  juvenile: {},
+  live: {},
+  litter: {},
+  spawn: {},
+});
 
 /** Time units for reproduction intervals & the like. */
-export const INTERVAL_UNITS = {
-  day: { label: "Day(s)" },
-  week: { label: "Week(s)" },
-  month: { label: "Month(s)" },
-  season: { label: "Season(s)" },
-  year: { label: "Year(s)" },
-};
+export const INTERVAL_UNITS = worded("ACKS-MONSTERS.enum.intervalUnit.", {
+  day: {},
+  week: {},
+  month: {},
+  season: {},
+  year: {},
+  century: {},
+  lifetime: {},
+});
 
 /* -------------------------------------------- */
 /*  Ability scores                              */
@@ -196,52 +206,52 @@ export { ATTRIBUTES as ABILITY_SCORES } from "../lib/vocab.mjs";
 /* -------------------------------------------- */
 
 /** Special-ability categories used to tag `ability` items. */
-export const SPECIAL_ABILITIES = {
-  acid: { label: "Acid" },
-  aura: { label: "Aura" },
-  berserk: { label: "Berserk" },
-  bonusAttack: { label: "Bonus Attack" },
-  breathWeapon: { label: "Breath Weapon" },
-  charge: { label: "Charge" },
-  classPowers: { label: "Class Powers / Proficiencies" },
-  damageImmunity: { label: "Damage Immunity" },
-  damageResistance: { label: "Damage Resistance" },
-  disease: { label: "Disease" },
-  diveAttack: { label: "Dive Attack" },
-  dreadful: { label: "Dreadful" },
-  effectImmunity: { label: "Effect Immunity" },
-  effectResistance: { label: "Effect Resistance" },
-  enervation: { label: "Enervation" },
-  enslave: { label: "Enslave" },
-  flying: { label: "Flying" },
-  gazeAttack: { label: "Gaze Attack" },
-  grabRestrain: { label: "Grab / Restrain" },
-  horrific: { label: "Horrific" },
-  hug: { label: "Hug" },
-  immunity: { label: "Immunity" },
-  incorporeal: { label: "Incorporeal" },
-  infectious: { label: "Infectious" },
-  invisibility: { label: "Invisibility" },
-  lightningReflexes: { label: "Lightning Reflexes" },
-  magicResistance: { label: "Magic Resistance" },
-  ongoingDamage: { label: "Ongoing Damage" },
-  paralysis: { label: "Paralysis" },
-  petrification: { label: "Petrification" },
-  poison: { label: "Poison" },
-  regeneration: { label: "Regeneration" },
-  resistance: { label: "Resistance" },
-  specialSenses: { label: "Special Senses" },
-  spellcasting: { label: "Spellcasting" },
-  spellLike: { label: "Spell-like Abilities" },
-  stealth: { label: "Stealth" },
-  susceptibility: { label: "Susceptibility" },
-  swallowAttack: { label: "Swallow Attack" },
-  swift: { label: "Swift" },
-  terrifying: { label: "Terrifying" },
-  toppleAndFling: { label: "Topple and Fling" },
-  tough: { label: "Tough" },
-  trample: { label: "Trample" },
-  triggeredAttack: { label: "Triggered Attack" },
-  viciousAttack: { label: "Vicious Attack" },
-  unusual: { label: "Unusual" },
-};
+export const SPECIAL_ABILITIES = worded("ACKS-MONSTERS.enum.specialAbility.", {
+  acid: {},
+  aura: {},
+  berserk: {},
+  bonusAttack: {},
+  breathWeapon: {},
+  charge: {},
+  classPowers: {},
+  damageImmunity: {},
+  damageResistance: {},
+  disease: {},
+  diveAttack: {},
+  dreadful: {},
+  effectImmunity: {},
+  effectResistance: {},
+  enervation: {},
+  enslave: {},
+  flying: {},
+  gazeAttack: {},
+  grabRestrain: {},
+  horrific: {},
+  hug: {},
+  immunity: {},
+  incorporeal: {},
+  infectious: {},
+  invisibility: {},
+  lightningReflexes: {},
+  magicResistance: {},
+  ongoingDamage: {},
+  paralysis: {},
+  petrification: {},
+  poison: {},
+  regeneration: {},
+  resistance: {},
+  specialSenses: {},
+  spellcasting: {},
+  spellLike: {},
+  stealth: {},
+  susceptibility: {},
+  swallowAttack: {},
+  swift: {},
+  terrifying: {},
+  toppleAndFling: {},
+  tough: {},
+  trample: {},
+  triggeredAttack: {},
+  viciousAttack: {},
+  unusual: {},
+});

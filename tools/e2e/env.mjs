@@ -38,6 +38,18 @@ export function blocked(reason) {
   throw new Error(`BLOCKED: ${reason}`);
 }
 
+/**
+ * Refuse a run whose command line gives a reporter, which replaces
+ * `reporter.mjs` and leaves no record and no details file, whatever script
+ * started it. A listing runs no test, and neither does a tool that loads the
+ * config without the `test` command. A worker has a command line of its own.
+ */
+export function keepReporter() {
+  const given = process.argv.some((arg) => arg === "--reporter" || arg.startsWith("--reporter="));
+  if (process.env.TEST_WORKER_INDEX !== undefined || !given || !process.argv.includes("test") || process.argv.includes("--list")) return;
+  throw new Error("--reporter replaces tools/e2e/reporter.mjs, so this run would leave no record. Drop it: the config's reporter prints each test's result. It is for a --list run only.");
+}
+
 /** The machine's values. Blocks naming the first variable that is missing. */
 export function machine() {
   const need = (name) => process.env[name] || blocked(`${name} is not set: the machine's live-test values are in its TEST_ENVIRONMENT.md`);

@@ -9,11 +9,8 @@
  *
  * No book text is reproduced. The values below are invented.
  */
-import assert from "node:assert";
 import { bindVariation } from "../../scripts/importer/importing.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const entry = {
   name: "Fine Blade (Attack)",

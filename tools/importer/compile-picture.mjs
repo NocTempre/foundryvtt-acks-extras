@@ -25,7 +25,12 @@ import { placedBoxOfSize } from "../../scripts/importer/ocr.mjs";
 import { citeFor } from "../../scripts/importer/books.mjs";
 import { pictureRuns, seedPictureRead } from "../../scripts/importer/picture-text.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
+import { descriptionText } from "../../scripts/importer/text-spans.mjs";
+import { textOccupants } from "../../scripts/importer/transforms/place-occupants.mjs";
+import { isListedRoom } from "../../scripts/importer/transforms/place-rooms.mjs";
+import { thingsProblems } from "../../scripts/importer/transforms/place-things.mjs";
 import { loadRead } from "./ocr-author-read.mjs";
+import { isRoomRow } from "./reference-lib.mjs";
 
 /** The register kind whose rows are page extractions. */
 export const PICTURE_KIND = "kind.picture";
@@ -51,12 +56,50 @@ export function ocrInstruction(page, spec) {
   return { op: "ocr", page, then, ...(unread ? { unread } : {}) };
 }
 
-/** An entry row as the cookbook carries it: its identity and one `ocr` instruction per field. */
+/** @typedef {{things?: Parameters<typeof thingsProblems>[0], occupantsInText?: Parameters<typeof textOccupants>[0]}} HeldRow a place's row, for what it holds */
+/** @typedef {{fields: {description?: {text?: string}[]}}} HeldRead a place's executed read */
+
+/**
+ * What a place's row states of its text by position, as its entry keeps it.
+ * @type {(row: HeldRow) => HeldRow}
+ */
+const heldParts = ({ things, occupantsInText }) => ({ ...(things ? { things } : {}), ...(occupantsInText ? { occupantsInText } : {}) });
+
+/**
+ * What does not prove of those, on an executed read.
+ * @type {(row: HeldRow, res: HeldRead) => string[]}
+ */
+function heldProblems({ things, occupantsInText }, { fields }) {
+  const text = descriptionText(fields.description ?? []);
+  return [...(things ? thingsProblems(things, text) : []), ...textOccupants(occupantsInText, text).problems];
+}
+
+/**
+ * An entry row as the cookbook carries it: its identity and one `ocr` instruction per field.
+ * @param {HeldRow & {kind: string, name: string, book: string, pages: number[], meta?: object, ocr: Record<string, object>}} row
+ */
 export function ocrEntry(row) {
   const page = row.pages[0];
   const fields = {};
   for (const [field, spec] of Object.entries(row.ocr)) fields[field] = ocrInstruction(page, spec);
-  return { kind: row.kind, name: row.name, cite: citeFor(row.book, page), pages: row.pages, ...(row.meta ? { meta: row.meta } : {}), fields };
+  return { kind: row.kind, name: row.name, cite: citeFor(row.book, page), pages: row.pages, ...(row.meta ? { meta: row.meta } : {}), ...heldParts(row), fields };
+}
+
+/** @typedef {{id: string, meta?: {parent?: string, room?: string}, ocr?: Record<string, object>}} PictureRow */
+
+/**
+ * The register rows with each room of a picture-read entry (`meta.room`) reading its entry's own `ocr`, so that it compiles
+ * and is checked as an entry row. Any other row is handed back as it is.
+ * @param {PictureRow[]} list
+ * @returns {PictureRow[]}
+ */
+export function readPictureRooms(list) {
+  const read = new Map(list.map((row) => [row.id, row.ocr]));
+  return list.map((row) => {
+    const ocr = isRoomRow(row) ? read.get(row.meta?.parent ?? "") : undefined;
+    if (ocr && !isListedRoom(row.id)) throw new Error(`${row.id}: the room is not listed in place-rooms.mjs`);
+    return ocr ? { ...row, ocr } : row;
+  });
 }
 
 /** The boxes an instruction reads through, wherever its shape keeps them. */
@@ -86,6 +129,7 @@ function kindProblems(entry, res) {
     case "kind.location":
     case "kind.prose":
     case "kind.adventureItem":
+    case "kind.door":
       if (!wordsOf(f.description)) out.push("the description read no words");
       break;
     case "kind.npc":
@@ -138,7 +182,7 @@ async function checkAgainstRead({ row, entries, registers, warn, load }) {
     const doc = {};
     seedPictureRead(doc, page, block, reads);
     const res = await executeEntry(doc, { schema: "acks-cookbook/2", entries: { [e.id]: entry }, pictures: { [page]: block } }, registers, e.id, {});
-    for (const problem of kindProblems(entry, res)) warn(`${e.id}: replayed on the author's read, ${problem}`);
+    for (const problem of [...kindProblems(entry, res), ...heldProblems(entry, res)]) warn(`${e.id}: replayed on the author's read, ${problem}`);
     // A hashed heading is read with `names` set, which hands on the title of a header that names nothing too.
     const hashed = Object.entries(entry.fields).filter(([, i]) => i.then.op === "heading" && i.then.hash);
     if (hashed.length) {

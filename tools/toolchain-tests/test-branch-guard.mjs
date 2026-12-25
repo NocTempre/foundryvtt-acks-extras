@@ -21,6 +21,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import url from "node:url";
+import { collecting } from "../suite.mjs";
 
 const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const arg = process.argv[2] === "--hook" ? process.argv[3] : process.argv[2];
@@ -67,21 +68,8 @@ const bare = path.join(tmp, "not-a-repo");
 fs.mkdirSync(bare);
 const sha = git(main, "rev-parse", "HEAD").trim();
 
-const results = [];
-function test(name, body) {
-  const problems = [];
-  const check = (what, ok, detail = "") => {
-    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
-  };
-  try {
-    body(check);
-  } catch (error) {
-    problems.push(`threw: ${error.stack ?? error}`);
-  }
-  results.push(!problems.length);
-  console.log(`${problems.length ? "FAIL" : "ok"} - ${name}`);
-  for (const p of problems) console.log(`    ${p}`);
-}
+const results = /** @type {boolean[]} */ ([]);
+const test = collecting(results);
 
 /** Runs the hook in a mode and answers its exit status and parsed stdout (null when none). */
 function run(mode, { cwd = main, input = "" } = {}) {

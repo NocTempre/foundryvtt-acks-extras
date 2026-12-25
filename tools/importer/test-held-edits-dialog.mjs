@@ -6,15 +6,9 @@
  * button's callback a form whose controls are read the way core's are; every
  * value is invented.
  */
-import assert from "node:assert";
 import { editGroups, valueView, decisionFrom, chooseHeldEditsDialog, applyBulk, actorNote } from "../../scripts/importer/apps/held-edits-dialog.mjs";
 import { decides, heldEdit, playStamp, pregenAnswer, pregenDefault } from "../../scripts/importer/held-edits.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 const edits = [
   heldEdit({ uuid: "Actor.a", name: "Room", path: "system.roster", current: [{ q: 5 }], page: [{ q: 2 }], cite: "ZZ 3", unstamped: true }),

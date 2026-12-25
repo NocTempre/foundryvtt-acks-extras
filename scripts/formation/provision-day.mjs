@@ -16,8 +16,10 @@
  * Only the journey calls this; a dungeon delve keeps its own ration bookkeeping.
  */
 import { MODULE_ID, WATER_PATTERN } from "./constants.mjs";
-import { getMemberActor, mouthsOf, patchFormation, realMembers } from "./formation-model.mjs";
+import { getMemberActor, patchFormation, realMembers, vesselOf } from "./formation-model.mjs";
+import { mealsOf, rationed, settleAboard, storesLeft, writeCrewState } from "./sea-stores.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
+import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import {
   EPSILON, LEVEL_SHARE, SETTING_SHARE_POLICY, daysCarried, dealProvisions, provisionDay, provisionOf, tidy, unsizedProvisions,
 } from "./provisions.mjs";
@@ -41,8 +43,9 @@ import { STONE, isWorn, sumWeight6, weight6Of } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { conditionStacksOf, setConditionStacks } from "../lib/status-effects.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { saveThrow } from "../lib/saves.mjs";
 import { naturalDecidedLine } from "../lib/throws.mjs";
+import { editedSave } from "../lib/throw-dialog.mjs";
+import { keyOf } from "./edit-keys.mjs";
 import { postToTable } from "../lib/roll-audience.mjs";
 import { makeLoc, numOrNull } from "../lib/util.mjs";
 
@@ -59,12 +62,16 @@ export const FOOD_SOURCES = Object.freeze({ kind: "food" });
 /** What counts as water: whatever `provisionOf` reads as water, foraged deposits included. */
 export const WATER_SOURCES = Object.freeze({ kind: "water" });
 
-/** Food days an actor carries: provisions plus hunted game, which is its own kind. An unsized item adds none. */
+/**
+ * Food days an actor carries: provisions plus hunted game, which is its own kind. An unsized item adds none.
+ */
 export function foodDaysOf(actor) {
-  return daysCarried(actor, FOOD_SOURCES) + daysCarried(actor, { kind: "hunt" });
+  return [FOOD_SOURCES, { kind: "hunt" }].reduce((days, source) => days + daysCarried(actor, source), 0);
 }
 
-/** Water days an actor carries: what its vessels hold now, and the water it has found. An unsized vessel adds none. */
+/**
+ * Water days an actor carries: what its vessels hold now, and the water it has found. An unsized vessel adds none.
+ */
 export function waterDaysOf(actor) {
   return daysCarried(actor, WATER_SOURCES);
 }
@@ -78,9 +85,12 @@ function policy() {
   }
 }
 
-/** Does this body carry something that keeps the cold out? Each item reads by `shelterOf`: a hand's word first, then its name. */
-export function sheltered(actor) {
-  return (actor?.items ?? []).some((i) => shelterOf(i)?.kind === "shelter");
+/**
+ * Does this body have something that keeps the cold out: a vessel under the whole
+ * party (RR p. 321), or an item, each read by `shelterOf` (a hand's word first, then its name)?
+ */
+export function sheltered(actor, formation) {
+  return Boolean(vesselOf(formation)) || (actor?.items ?? []).some((i) => shelterOf(i)?.kind === "shelter");
 }
 
 /**
@@ -97,15 +107,36 @@ const SAVAGE_RESILIENCE = /savage resilience/i;
 
 /** One roll's total. */
 async function throwDie(formula) {
-  return (await new Roll(formula).evaluate()).total;
+  return (await new Roll(String(formula)).evaluate()).total;
 }
+
+/** The save the day's weather asks of a body, as its row on End day's board is keyed. */
+export const WEATHER_SAVE = "weatherSave";
 
 /**
  * One death save of a body's, the target the way `lib/saves.mjs` reads it, so
- * the body's conditions and save records count. Nothing is thrown, and
- * `success` is null, where the sheet states no target.
+ * the body's conditions, save records and saved change count, with what a hand
+ * changed on End day's board. Nothing is thrown, and `success` is null, where
+ * the sheet states no target.
+ * @param {object} actor
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdit|null} edit
  */
-const throwDeath = (actor) => saveThrow(actor, "death", { magical: false });
+const throwDeath = (actor, edit) => editedSave(/** @type {Parameters<typeof editedSave>[0]} */ (actor), "death", { magical: false }, edit);
+
+/**
+ * Whether the day about to close may ask a body the weather's save: the heat's
+ * where the worn armour owes it, or the cold's, whose exposure is only known
+ * once the hours are walked.
+ * @param {{weather?: {temperature?: string}, ground?: string, camp: {heads: Record<string, object|undefined>}}} travel  `travelOf`'s answer
+ * @param {Actor} actor
+ * @param {string} actorId
+ * @returns {boolean}
+ */
+export function weatherSaves(travel, actor, actorId) {
+  const burden = heatBurden({ band: travel.weather?.temperature ?? "", armourStone: wornArmourStone(actor) });
+  if (burden.armourSave && headOf(travel.camp.heads[actorId]).hours > 0) return true;
+  return Boolean(weatherEffects(conditionsOf(travel.weather), { terrain: travel.ground }).frostbite);
+}
 
 /** The weather's runs of consecutive days on the record, as whole numbers keyed by condition. */
 function weatherRunsOf(formation) {
@@ -155,8 +186,10 @@ async function damageActor(actor, amount) {
  * What the sky does to one body beyond its meals: the sun's burn, the heat's
  * armour save, the cold's mark and the week's disease. Each outcome is a field
  * on the returned object only when it happened.
+ * @param {import("./party-record.mjs").MemberActor} actor
+ * @param {{fx: ReturnType<typeof weatherEffects>, band: string, hours: number, warm: boolean, state: {exposure?: string}, dueDiseases: unknown[], edit: import("../lib/throw-dialog.mjs").ThrowEdit|null}} day
  */
-async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases }) {
+async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases, edit }) {
   const toll = {};
 
   const sun = fx.sunburn;
@@ -178,9 +211,11 @@ async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases })
     let last = null;
     let target = null;
     let decided = null;
+    let changed = "";
     for (let h = 1; h <= hours && failedAt == null; h++) {
-      const made = await throwDeath(actor);
+      const made = await throwDeath(actor, edit);
       if (made.success === null) break;
+      changed = made.changed;
       last = made.total;
       decided = naturalDecidedLine(made);
       target = made.target;
@@ -190,15 +225,15 @@ async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases })
     if (failedAt != null) {
       await setConditionStacks(actor, "fatigued", conditionStacksOf(actor, "fatigued") + 1);
     }
-    if (thrown) toll.heatSaves = { hours: thrown, failedAt, total: last, target, ...(decided ? { decided } : {}) };
+    if (thrown) toll.heatSaves = { hours: thrown, failedAt, total: last, target, ...(changed ? { changed } : {}), ...(decided ? { decided } : {}) };
   }
 
   if (fx.frostbite && state.exposure === "hypothermic") {
-    const made = await throwDeath(actor);
+    const made = await throwDeath(actor, edit);
     if (made.success !== null) {
       if (!made.success) await actor.toggleStatusEffect("frostbitten", { active: true });
       const decided = naturalDecidedLine(made);
-      toll.frostbite = { total: made.total, target: made.target, failed: !made.success, ...(decided ? { decided } : {}), die: fx.frostbite.die ?? null, row: fx.frostbite.row ?? null };
+      toll.frostbite = { total: made.total, target: made.target, ...(made.changed ? { changed: made.changed } : {}), failed: !made.success, ...(decided ? { decided } : {}), die: fx.frostbite.die ?? null, row: fx.frostbite.row ?? null };
     }
   }
 
@@ -216,7 +251,14 @@ async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases })
   return toll;
 }
 
-/** The "weather's toll" rows of a day's report, one section per kind of harm. */
+/** @typedef {{name: string, sunburn?: {damage: number}, held?: Record<string, string[]>, diseaseThrows?: Array<{total: number, pct: number, caught: boolean}>}} ReportRow The rest of a body's row the toll reads. */
+
+/** @typedef {{total: number|null, target: number|null, decided?: string, changed?: string}} SaveMade A weather save as the card prints it. */
+
+/**
+ * The "weather's toll" rows of a day's report, one section per kind of harm.
+ * @param {Array<ReportRow & {heatSaves?: SaveMade & {hours: number, failedAt: number|null}, frostbite?: SaveMade & {failed: boolean, die: string|null, row: string|null}}>} report
+ */
 function tollSections(report) {
   const rowsFor = (pick) => report.filter((r) => pick(r)).map((r) => ({ name: r.name, ...pick(r) }));
   const sections = [];
@@ -228,12 +270,12 @@ function tollSections(report) {
   add("heat", rowsFor((r) => r.heatSaves && {
     total: r.heatSaves.total ?? "", target: r.heatSaves.target,
     detail: loc("toll.heat.detail", { hours: r.heatSaves.hours }),
-    decided: r.heatSaves.decided,
+    decided: r.heatSaves.decided, changed: r.heatSaves.changed,
     outcome: loc(r.heatSaves.failedAt == null ? "toll.saved" : "toll.heat.failed", { hour: r.heatSaves.failedAt }),
     emphasis: r.heatSaves.failedAt == null ? "success" : "failure",
   }));
   add("frostbite", rowsFor((r) => r.frostbite && {
-    total: r.frostbite.total, target: r.frostbite.target, decided: r.frostbite.decided,
+    total: r.frostbite.total, target: r.frostbite.target, decided: r.frostbite.decided, changed: r.frostbite.changed,
     detail: r.frostbite.failed && (r.frostbite.die || r.frostbite.row)
       ? loc("toll.frostbite.detail", { die: r.frostbite.die ?? "", row: r.frostbite.row ?? "" }) : undefined,
     outcome: loc(r.frostbite.failed ? "toll.frostbite.failed" : "toll.saved"),
@@ -298,7 +340,7 @@ async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, w
   let unrolled = false;
   let worsened = false;
   for (let h = 0; h < hours; h++) {
-    const coldRoll = die ? (await new Roll(die).evaluate()).total : null;
+    const coldRoll = die ? (await new Roll(String(die)).evaluate()).total : null;
     const step = advanceExposureHour(s, { band, protectedFrom, atHeatSource, wet, coldRoll });
     s = step.state;
     drain += step.drain;
@@ -311,6 +353,10 @@ async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, w
 /**
  * Feed the order for one day, spend what was dealt and walk every ladder one
  * step.
+ *
+ * `rations` cuts what each mouth may have of either (`{food, water}`, a ration
+ * level each). Aboard a vessel everyone else she carries eats too, as one row
+ * (`mealsOf`), and `stores` says what is left.
  *
  * The pool is every member's sized food and water, a dead member's, a wagon's
  * and a mule's included. Mouths are `mouthsOf`: a stack is one row that eats by
@@ -334,15 +380,19 @@ async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, w
  * Returns a per-row report: what it got, what was drawn for it, where it left
  * it, and what it cost. Nothing is written when there is nobody to feed.
  *
+ * @param {unknown} party  the formation record
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [edits]  what a hand changed on End day's board (`askNight`)
+ * @param {{rations?: {food?: string, water?: string}}} [cut]
  * @returns {Promise<object|null>} `{report, weatherRuns, short, food, water,
  *   pooled, spent: {food, water}, exposure: {band}}`; `spent` is the days drawn, and
  *   each report row's `spent` is `{food: {days, from}, water: {days, from}}`,
  *   `from` listing `{name, owner, days}`. A row's `held` is `{food?, water?}`,
  *   the unsized items named, where a ladder was held.
  */
-export async function runProvisionDay(formation) {
+export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) {
+  const formation = /** @type {{id?: string, name?: string}|null|undefined} */ (party);
   if (!game.user?.isGM) return null;
-  const rows = mouthsOf(formation ?? {}).rows.filter((r) => r.actor);
+  const rows = mealsOf(formation ?? {}).rows.filter((r) => r.actor);
   const actors = rows.map((r) => r.actor);
   const bodies = rows.map((r) => r.bodies);
   if (bodies.every((n) => !(n > 0))) return null;
@@ -356,10 +406,15 @@ export async function runProvisionDay(formation) {
   const water = actors.reduce((n, a) => n + waterDaysOf(a), 0);
   // The band comes from the day's own weather.
   const burden = heatBurden({ band: travel.weather?.temperature ?? "" });
+  const foodMouths = bodies.filter((_, i) => !fedToday[i]);
   const day = provisionDay({
     mouths: bodies,
-    foodMouths: bodies.filter((_, i) => !fedToday[i]),
-    food, water, policy: policy(), waterNeed: burden.waterNeed,
+    foodMouths,
+    food: rationed(food, foodMouths, rations.food),
+    water: rationed(water, bodies, rations.water, burden.waterNeed),
+    // A cut ration is everyone's cut, whatever a short pool would be dealt by.
+    policy: rations.food || rations.water ? "even" : policy(),
+    waterNeed: burden.waterNeed,
   });
 
   // A row fed a whole day is full and takes no share. One fed part of a day
@@ -373,7 +428,7 @@ export async function runProvisionDay(formation) {
     let share = 0;
     if (!fedToday[i]) {
       const dealt = day.food.levels[nextFood++] ?? "none";
-      share = Math.min(LEVEL_SHARE[dealt], tidy(1 - given[i]));
+      share = Math.min(Number(LEVEL_SHARE[dealt]), tidy(1 - Number(given[i])));
       level = given[i] > EPSILON ? dealProvisions({ mouths: 1, supply: tidy(given[i] + share), policy: "even" }).levels[0] : dealt;
     }
     foodShares.push(bodies[i] * share);
@@ -386,7 +441,7 @@ export async function runProvisionDay(formation) {
     foodShares,
     (actor, days) => spendFood(actor, days, { kinds: FOOD_AND_GAME }),
   );
-  const waterDrawn = await spendShares(actors, meals.map((m, i) => bodies[i] * LEVEL_SHARE[m.water] * burden.waterNeed), spendWater);
+  const waterDrawn = await spendShares(actors, bodies.map((n, i) => n * (day.water.shares[i] ?? 0) * burden.waterNeed), spendWater);
   const sum = (rows) => tidy(rows.reduce((n, r) => n + r.days, 0));
 
   // The ladder is pure, so the dice are thrown here, one per body.
@@ -408,6 +463,7 @@ export async function runProvisionDay(formation) {
     });
   }
 
+  const atSea = Boolean(vesselOf(formation));
   const report = [];
   for (const [i, actor] of actors.entries()) {
     // A row of no bodies eats nothing, so no ladder or toll is walked for it.
@@ -415,7 +471,7 @@ export async function runProvisionDay(formation) {
     const head = headOf(travel.camp.heads[rows[i].member.actorId]);
     const hours = head.hours;
     const meal = meals[i];
-    const before = survivalOf(actor.getFlag(MODULE_ID, SURVIVAL_FLAG) ?? freshSurvival());
+    const before = survivalStateOf(actor);
     const thirstRoll = die ? (await new Roll(die).evaluate()).total : null;
     // A ladder short of its day, with food or water on the body that has no
     // size, is held: the day it would count is not known. A stack carries no
@@ -435,7 +491,7 @@ export async function runProvisionDay(formation) {
     });
 
     // The cold runs on its own clock, walked after the day's meal.
-    const warm = sheltered(actor);
+    const warm = sheltered(actor, formation);
     let state = step.state;
     let chill = { drain: 0, unrolled: false, worsened: false };
     if (hours > 0) {
@@ -450,12 +506,17 @@ export async function runProvisionDay(formation) {
       state = chill.state;
     }
 
+    const aboard = await settleAboard(rows[i], {
+      before, state, atSea, full: meal.food === "full", known: foodUnsized.length === 0 && !fedToday[i], from: foodDrawn[i].from,
+    });
+    ({ state } = aboard);
     await actor.setFlag(MODULE_ID, SURVIVAL_FLAG, state);
-    const toll = await weatherToll(actor, { fx, band, hours, warm, state, dueDiseases: due });
+    // What the sky does to a vessel's crew below decks is the Judge's.
+    const toll = rows[i].crew ? {} : await weatherToll(actor, { fx, band, hours, warm, state, dueDiseases: due, edit: edits[keyOf(WEATHER_SAVE, rows[i].member.actorId)] ?? null });
     report.push({
       ...toll,
       actorId: actor.id,
-      name: actor.name,
+      ...aboard.said,
       meal,
       spent: {
         food: { days: foodDrawn[i].days, from: foodDrawn[i].from },
@@ -506,6 +567,7 @@ export async function runProvisionDay(formation) {
     pooled: { food, water },
     spent: { food: sum(foodDrawn), water: sum(waterDrawn) },
     exposure: { band },
+    ...(atSea ? { stores: storesLeft(formation, report, { foodOf: foodDaysOf, waterOf: waterDaysOf, waterNeed: burden.waterNeed }) } : {}),
   };
 }
 
@@ -528,5 +590,6 @@ export async function setBodyRung(actor, ladder, rung) {
   const next = setRung(survivalStateOf(actor), ladder, rung);
   if (!next) return null;
   await actor.setFlag(MODULE_ID, SURVIVAL_FLAG, next);
+  if (actor.type === VEHICLE_TYPE) await writeCrewState(actor, next);
   return next;
 }

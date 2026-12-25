@@ -16,27 +16,12 @@
  */
 import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { Coll, setProperty } from "./foundry-mock.mjs";
+import { passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
 /* -------------------------------------------- */
-
-class Coll extends Map {
-  get contents() { return [...this.values()]; }
-  find(fn) { return this.contents.find(fn); }
-  filter(fn) { return this.contents.filter(fn); }
-  map(fn) { return this.contents.map(fn); }
-  some(fn) { return this.contents.some(fn); }
-  [Symbol.iterator]() { return this.values(); }
-}
-
-const setProperty = (obj, path, value) => {
-  const parts = path.split(".");
-  let node = obj;
-  for (const key of parts.slice(0, -1)) node = node[key] ??= {};
-  node[parts.at(-1)] = value;
-  return true;
-};
 
 const warnings = [];
 const cards = [];
@@ -169,23 +154,20 @@ const goldHeld = (actor) => actor.items.filter((i) => i.type === "money").reduce
 // The tier bonuses are the Judge's import; these are INVENTED.
 const { registerTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const TIER_BONUS = { 1: 5, 2: 7, 3: 9 };
-registerTable({ id: "influence", tables: { bribeTiers: { tier1: TIER_BONUS[1], tier2: TIER_BONUS[2], tier3: TIER_BONUS[3] } } }, { priority: PRIORITY.WORLD });
+const MIDDLING = { bands: [{ min: null, max: 4 }, { min: 5, max: 6 }, { min: 7, max: 8 }, { min: 9, max: 11 }, { min: 12, max: null }] };
+registerTable({ id: "influence", tables: { diplomacyReaction: MIDDLING, bribeTiers: { tier1: TIER_BONUS[1], tier2: TIER_BONUS[2], tier3: TIER_BONUS[3] } } }, { priority: PRIORITY.WORLD });
 
 const { default: InfluenceApp } = await import("../scripts/influence/influence-app.mjs");
 const { openingTarget } = await import("../scripts/influence/actor-data.mjs");
 
-let passed = 0;
-const test = async (name, fn) => {
+const test = testRound(() => {
   serial = 0;
   warnings.length = 0;
   cards.length = 0;
   hookCalls.length = 0;
   targets = [];
   worldActors.clear();
-  await fn();
-  passed++;
-  console.log(`  ok - ${name}`);
-};
+});
 
 /** A Diplomacy roll with the bribe tier and fee set, rolled; returns the card's context. */
 async function rollBribe({ payer, tier, fee }) {
@@ -224,7 +206,7 @@ await test("a bribe the payer cannot cover is left off the roll, and the card sa
   assert.equal(card.bribePaid, null, "no payment is stated");
   assert.equal(goldHeld(payer), 3, "no coin moved");
   assert.equal(card.rawNotes.includes("ACKS-INFLUENCE.note.bribeUnpaid"), true, "the card says the bribe was not paid");
-  assert.equal(card.rawNotes.includes("ACKS-INFLUENCE.note.bribeRisk"), false, "an unarmed bribe carries no bribery risk note");
+  assert.equal(card.rawNotes.includes("ACKS-INFLUENCE.note.bribeSoured"), false, "an unarmed bribe costs the attitude nothing");
   assert.deepEqual(warnings, ["ACKS-INFLUENCE.bribe.unarmed"], "the resolving seat is told once");
 });
 

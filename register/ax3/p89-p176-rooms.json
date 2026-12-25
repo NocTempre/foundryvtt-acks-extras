@@ -1,0 +1,56 @@
+[
+  {"id": "ax3.special11u-8-9-r8", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 8/9 8", "pages": [90], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u-8-9", "group": "Rooms", "room": "8"}},
+  {"id": "ax3.special11u-8-9-r9", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 8/9 9", "pages": [90], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u-8-9", "group": "Rooms", "room": "9"}},
+  {"id": "ax3.special11u-12-13-r12", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 12/13 12", "pages": [90], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u-12-13", "group": "Rooms", "room": "12"}},
+  {"id": "ax3.special11u-12-13-r13", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 12/13 13", "pages": [90], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u-12-13", "group": "Rooms", "room": "13"}},
+  {"id": "ax3.special13u-2-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 2 1", "pages": [91], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u-2", "group": "Rooms", "room": "1"}, "occupants": [{"index": 0}]},
+  {"id": "ax3.special13u-2-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 2 2", "pages": [91], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u-2", "group": "Rooms", "room": "2"}, "occupants": [{"index": 0}]},
+  {"id": "ax3.special13u-2-r3", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 2 3", "pages": [91], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u-2", "group": "Rooms", "room": "3"}, "occupants": [{"index": 0}]},
+  {"id": "ax3.special13u-2-r4", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 2 4", "pages": [91], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u-2", "group": "Rooms", "room": "4"}, "occupants": [{"index": 0}]},
+  {"id": "ax3.special13u-3-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 3 1", "pages": [91], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u-3", "group": "Rooms", "room": "1"}},
+  {"id": "ax3.special13u-3-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 3 2", "pages": [91], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u-3", "group": "Rooms", "room": "2"}},
+  {"id": "ax3.special14u-6-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 14u 6 1", "pages": [96], "meta": {"space": "ax3.special14u", "parent": "ax3.special14u-6", "group": "Rooms", "room": "1"}, "things": [
+      {"kind": "trap", "name": [0, 9], "hidden": true, "trap": {"text": [104, 491], "damage": [407, 410], "trigger": [142, 180], "underfoot": true}}
+    ]},
+  {"id": "ax3.special14u-6-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 14u 6 2", "pages": [96], "meta": {"space": "ax3.special14u", "parent": "ax3.special14u-6", "group": "Rooms", "room": "2"}, "things": [
+      {"kind": "trap", "name": [0, 9], "hidden": true, "trap": {"text": [104, 491], "damage": [407, 410], "trigger": [142, 180], "underfoot": true}}
+    ]},
+  {"id": "ax3.special28u-3-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 28u 3 1", "pages": [126], "meta": {"space": "ax3.special28u", "parent": "ax3.special28u-3", "group": "Rooms", "room": "1"}, "things": [
+      {"kind": "trap", "name": [83, 93], "hidden": true, "trap": {"text": [427, 564], "trigger": [478, 499], "underfoot": true}}
+    ]},
+  {"id": "ax3.special28u-3-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 28u 3 2", "pages": [126], "meta": {"space": "ax3.special28u", "parent": "ax3.special28u-3", "group": "Rooms", "room": "2"}, "things": [
+      {"kind": "trap", "name": [83, 93], "hidden": true, "trap": {"text": [427, 564], "trigger": [478, 499], "underfoot": true}}
+    ]},
+  {"id": "ax3.special36u-10-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 36u 10 1", "pages": [137], "meta": {"space": "ax3.special36u", "parent": "ax3.special36u-10", "group": "Rooms", "room": "1"}},
+  {"id": "ax3.special36u-10-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 36u 10 2", "pages": [137], "meta": {"space": "ax3.special36u", "parent": "ax3.special36u-10", "group": "Rooms", "room": "2"}},
+  {"id": "ax3.special36u-11-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 36u 11 1", "pages": [137], "meta": {"space": "ax3.special36u", "parent": "ax3.special36u-11", "group": "Rooms", "room": "1"}},
+  {"id": "ax3.special36u-11-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 36u 11 2", "pages": [137], "meta": {"space": "ax3.special36u", "parent": "ax3.special36u-11", "group": "Rooms", "room": "2"}},
+  {"id": "ax3.special68u-4-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 68u 4 1", "pages": [173], "meta": {"space": "ax3.special68u", "parent": "ax3.special68u-4", "group": "Rooms", "room": "1"}},
+  {"id": "ax3.special68u-4-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 68u 4 2", "pages": [173], "meta": {"space": "ax3.special68u", "parent": "ax3.special68u-4", "group": "Rooms", "room": "2"}},
+  {"id": "ax3.special68u-9-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 68u 9 1", "pages": [174], "meta": {"space": "ax3.special68u", "parent": "ax3.special68u-9", "group": "Rooms", "room": "1"}},
+  {"id": "ax3.special68u-9-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 68u 9 2", "pages": [174], "meta": {"space": "ax3.special68u", "parent": "ax3.special68u-9", "group": "Rooms", "room": "2"}},
+  {"id": "ax3.special69u-1-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 69u 1 1", "pages": [176], "meta": {"space": "ax3.special69u", "parent": "ax3.special69u-1", "group": "Rooms", "room": "1"}, "things": [
+      {"kind": "trap", "name": [165, 173], "hidden": true, "trap": {"text": [142, 215], "trigger": [187, 215], "underfoot": true}}
+    ]},
+  {"id": "ax3.special69u-1-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 69u 1 2", "pages": [176], "meta": {"space": "ax3.special69u", "parent": "ax3.special69u-1", "group": "Rooms", "room": "2"}, "things": [
+      {"kind": "trap", "name": [165, 173], "hidden": true, "trap": {"text": [142, 215], "trigger": [187, 215], "underfoot": true}}
+    ]},
+  {"id": "ax3.special69u-3-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 69u 3 1", "pages": [176], "meta": {"space": "ax3.special69u", "parent": "ax3.special69u-3", "group": "Rooms", "room": "1"}, "occupantsInText": [{"ref": "ax3.npc100", "count": [33, 38]}]},
+  {"id": "ax3.special69u-3-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 69u 3 2", "pages": [176], "meta": {"space": "ax3.special69u", "parent": "ax3.special69u-3", "group": "Rooms", "room": "2"}, "occupantsInText": [{"ref": "ax3.npc101", "count": [33, 38]}]},
+  {"id": "ax3.special11-6-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 6 1", "pages": [86], "meta": {"space": "ax3.special11", "parent": "ax3.special11-6", "group": "Rooms", "room": "1"}},
+  {"id": "ax3.special11-6-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 6 2", "pages": [86], "meta": {"space": "ax3.special11", "parent": "ax3.special11-6", "group": "Rooms", "room": "2"}},
+  {"id": "ax3.special11-6-r3", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 6 3", "pages": [86], "meta": {"space": "ax3.special11", "parent": "ax3.special11-6", "group": "Rooms", "room": "3"}},
+  {"id": "ax3.special11-6-r4", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 6 4", "pages": [86], "meta": {"space": "ax3.special11", "parent": "ax3.special11-6", "group": "Rooms", "room": "4"}},
+  {"id": "ax3.special11-6-r5", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 6 5", "pages": [86], "meta": {"space": "ax3.special11", "parent": "ax3.special11-6", "group": "Rooms", "room": "5"}},
+  {"id": "ax3.special11-6-r6", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 6 6", "pages": [86], "meta": {"space": "ax3.special11", "parent": "ax3.special11-6", "group": "Rooms", "room": "6"}},
+  {"id": "ax3.special11-6-r7", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 6 7", "pages": [86], "meta": {"space": "ax3.special11", "parent": "ax3.special11-6", "group": "Rooms", "room": "7"}},
+  {"id": "ax3.special11-6-r8", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 6 8", "pages": [86], "meta": {"space": "ax3.special11", "parent": "ax3.special11-6", "group": "Rooms", "room": "8"}},
+  {"id": "ax3.special11-6-r9", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 6 9", "pages": [86], "meta": {"space": "ax3.special11", "parent": "ax3.special11-6", "group": "Rooms", "room": "9"}},
+  {"id": "ax3.special25-7-r1", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 7 1", "pages": [121], "meta": {"space": "ax3.special25", "parent": "ax3.special25-7", "group": "Rooms", "room": "1"}},
+  {"id": "ax3.special25-7-r2", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 7 2", "pages": [121], "meta": {"space": "ax3.special25", "parent": "ax3.special25-7", "group": "Rooms", "room": "2"}},
+  {"id": "ax3.special25-7-r3", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 7 3", "pages": [121], "meta": {"space": "ax3.special25", "parent": "ax3.special25-7", "group": "Rooms", "room": "3"}},
+  {"id": "ax3.special25-7-r4", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 7 4", "pages": [121], "meta": {"space": "ax3.special25", "parent": "ax3.special25-7", "group": "Rooms", "room": "4"}},
+  {"id": "ax3.special25-7-r5", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 7 5", "pages": [121], "meta": {"space": "ax3.special25", "parent": "ax3.special25-7", "group": "Rooms", "room": "5"}},
+  {"id": "ax3.special25-7-r6", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 7 6", "pages": [121], "meta": {"space": "ax3.special25", "parent": "ax3.special25-7", "group": "Rooms", "room": "6"}},
+  {"id": "ax3.special25-7-r7", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 7 7", "pages": [121], "meta": {"space": "ax3.special25", "parent": "ax3.special25-7", "group": "Rooms", "room": "7"}}
+]

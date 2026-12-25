@@ -50,6 +50,9 @@
  * compiled instruction address the PDF page; `citeFor` applies the offset where
  * a page number is shown to a reader. Every book carries one.
  *
+ * `chapters`: the printed folio each chapter or appendix opens on, for a
+ * reference that names a chapter and no page.
+ *
  * `REGISTRY` is every book this file knows, the answer to a question about an
  * id a world, a flag or a citation already holds. `BOOKS` names the books the
  * module offers.
@@ -62,6 +65,7 @@ export const REGISTRY = {
     pages: 553,
     titleRe: /Revised Rulebook/i,
     printedOffset: 2,
+    chapters: Object.freeze({ 1: 13, 2: 23, 3: 101, 4: 123, 5: 179, 6: 263, 7: 315, 8: 333, 9: 427, 10: 447, 11: 461, 12: 473, A: 487, B: 507 }),
   },
   jj: {
     label: "ACKS II Judges Journal",
@@ -70,6 +74,7 @@ export const REGISTRY = {
     pages: 489,
     titleRe: /Judges Journal/i,
     printedOffset: 2,
+    chapters: Object.freeze({ 1: 11, 2: 35, 3: 97, 4: 123, 5: 179, 6: 197, 7: 213, 8: 235, 9: 245, 10: 275, 11: 281, 12: 289, 13: 333, 14: 339, 15: 365, 16: 387 }),
     judge: true,
   },
   bta: {
@@ -95,6 +100,7 @@ export const REGISTRY = {
     pages: 441,
     titleRe: /Monstrous Manual/i,
     printedOffset: 2,
+    chapters: Object.freeze({ 1: 9, 2: 23, 3: 349, 4: 387, 5: 405 }),
   },
   tt: {
     label: "ACKS II Treasure Tome",
@@ -226,6 +232,18 @@ export const REGISTRY = {
     // object (`figureRuns` splits it); a gap of two points glues nothing else.
     typography: { figureRuns: true, cellGap: 2 },
   },
+  // Its metadata title is a working one, so the pattern takes that and the filename's; the
+  // spreads printing is refused by filename and page count. Page 18 is a whole placeholder page.
+  oys: {
+    label: "The Shucked Oyster",
+    line: "The Shucked Oyster",
+    short: "OYS",
+    pages: 274,
+    titleRe: /^(?!.*Spreads).*(?:Shucked|Fixing\s*the)\s*Oyster/iu,
+    judge: true,
+    printedOffset: 9,
+    typography: { bodyPt: 11, labelColon: true, splitDigits: { endings: ["st", "nd", "rd", "th"] }, strays: { page: 18, keys: ["16a95ah", "1870pat", "1ec1j66"] } },
+  },
   // The conversion instrument. The metadata title carries a misspelling of
   // "Compatibility", so the regex gates on the stem both spellings share.
   scg: {
@@ -291,6 +309,19 @@ export const REGISTRY = {
     titleRe: /Heroic\s*Fantasy\s*Handbook/i,
     printedOffset: 0,
   },
+  // The loose pages of the Judge's screen, landscape and with no printed folio: a page is
+  // cited by the file's own label, which counts from the page after the cover. It prints no footer, and its tables run to the trim.
+  jsi: {
+    label: "ACKS II Judges Screen Inserts",
+    short: "JSI",
+    published: 2024,
+    pages: 24,
+    titleRe: /Judge.?s\s*Screen/iu,
+    printedOffset: 1,
+    judge: true,
+    // A damage icon reads as its word; the space keeps it from being fused to its neighbours as a ligature is.
+    typography: { footless: true, glyphs: { "\u{E902}": "bludgeoning ", "\u{E906}": "fire ", "\u{E90B}": "piercing " } },
+  },
 };
 
 /**
@@ -300,6 +331,14 @@ export const REGISTRY = {
  * a world, a flag or a citation reads `REGISTRY`.
  */
 export const BOOKS = { ...REGISTRY };
+
+/**
+ * The tag that tells apart two books' things of one name: "(XX)", set after the name
+ * and a space, as `reconcileByName` writes it.
+ * @param {string} bookId
+ * @returns {string}
+ */
+export const bookTag = (bookId) => `(${/** @type {Record<string, {short?: string}>} */ (BOOKS)[bookId]?.short ?? bookId})`;
 
 /**
  * The picture-file sources, beside `REGISTRY` and never inside it: a book is a
@@ -364,7 +403,11 @@ export const registryBookOf = (id, registry = REGISTRY) => {
  * the raw page.
  * See docs/importer/DECISIONS-through-v11.14.5.md, "A citation names the printed folio; everything else names the PDF page (2026-08-27)".
  */
-export const citeFor = (bookId, page) => `${REGISTRY[bookId]?.short ?? bookId} p.${page - (REGISTRY[bookId]?.printedOffset ?? 0)}`;
+export function citeFor(bookId, page) {
+  const { short = String(bookId), printedOffset = 0 } = /** @type {Record<string, {short?: string, printedOffset?: number}|undefined>} */ (REGISTRY)[bookId] ?? {};
+  // A page before the first printed folio is cited as the PDF counts it.
+  return page > printedOffset ? `${short} p.${page - printedOffset}` : `${short} PDF p.${page}`;
+}
 
 /**
  * The inverse of `citeFor`: the book id and PDF page a citation names, or null

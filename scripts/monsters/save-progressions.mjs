@@ -18,8 +18,8 @@ const MONSTERS_DOC = "monsters";
 /** The class key whose line the monster table holds; a creature stating no class saves on it by its Hit Dice. */
 const FIGHTER = "fighter";
 
-/** The abbreviation a creature that saves as a normal human prints; its class is the fighter's at level 0. */
-const NORMAL_HUMAN = "NH";
+/** The abbreviations a creature that saves as a normal human prints (`NM` in the first-edition books); its class is the fighter's at level 0. */
+export const NORMAL_HUMAN = new Set(["NH", "NM"]);
 
 /** The rows of the imported fighter line, or `[]` where none is imported. A row's band is `{min, max}`. */
 function fighterBands() {
@@ -31,7 +31,7 @@ function fighterBands() {
 
 /**
  * The class key a printed save abbreviation names (any letter case), from the
- * abbreviations `SAVE_CLASSES` carries; `NH` is the fighter. Null for a blank
+ * abbreviations `SAVE_CLASSES` carries; `NORMAL_HUMAN` is the fighter. Null for a blank
  * or an abbreviation no class owns, so a caller can tell the two apart from a
  * class that simply has nothing imported.
  * @param {string} abbr
@@ -40,8 +40,8 @@ function fighterBands() {
 export function saveClassOfAbbr(abbr) {
   const want = String(abbr ?? "").trim().toUpperCase();
   if (!want) return null;
-  if (want === NORMAL_HUMAN) return FIGHTER;
-  return Object.entries(SAVE_CLASSES).find(([, c]) => c.abbr?.toUpperCase() === want)?.[0] ?? null;
+  if (NORMAL_HUMAN.has(want)) return FIGHTER;
+  return Object.entries(SAVE_CLASSES).find(([, c]) => [c.abbr, c.also].includes(want))?.[0] ?? null;
 }
 
 /**

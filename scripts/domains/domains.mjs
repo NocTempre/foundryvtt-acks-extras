@@ -12,10 +12,11 @@
 import { DOMAIN_TYPE, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import {
   domainHolding, domainRecord, figure, holdConflict, ledgerOf, normalizeHolding, peasantFamiliesOf, promoteVassalRow,
-  rowsOf, urbanFamiliesOf,
+  urbanFamiliesOf,
 } from "./domain-logic.mjs";
 import { ancestorUuids, indexPlaces, wouldCycle as indexWouldCycle } from "../lib/place-logic.mjs";
 import { loadIds, packDocsWhere } from "../lib/library.mjs";
+import { rowsOf } from "../lib/sheet-rows.mjs";
 import { allPlaces, placePackOf } from "../lib/place.mjs";
 import { docOf } from "../lib/util.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
@@ -236,7 +237,8 @@ export async function promoteVassal(liege, rowId, { label } = {}) {
     name: name || game.i18n.localize(`${LANG_PREFIX}.sheet.unnamed`),
     type: DOMAIN_TYPE,
     folder: liege.folder?.id ?? null,
-    system,
+    // The realm it heads is planned from the families the row gave it.
+    system: /** @type {object} */ ({ ...system, realm: { families: /** @type {number | null} */ (row.realmFamilies) } }),
     ...creatorOwns(),
   });
   if (!domain) return { ok: false, reason: "notCreated" };

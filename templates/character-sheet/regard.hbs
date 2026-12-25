@@ -1,0 +1,84 @@
+{{!-- Who thinks what of the character (`influence/regard.mjs`): organisations,
+      people, animals and companies, each row opening on what its figure is
+      made of. A picture opens that document; a name opens the stored
+      relationship. The nearest `data-key` names the row. --}}
+{{#*inline "powers"}}{{#each powers}}<span class="acks-tag acks-extras-regard__power">{{this}}</span>{{/each}}{{/inline}}
+{{#*inline "face"}}<button type="button" class="acks-extras-regard__face" data-action="regardOpen" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-INFLUENCE.regard.open' name=name}}"><img src="{{img}}" alt=""></button>{{/inline}}
+{{#*inline "fold"}}<button type="button" class="acks-extras-ctl" data-action="regardToggle" aria-expanded="{{#if open}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-INFLUENCE.regard.reasons' name=name}}"><i class="fa-solid fa-chevron-{{#if open}}up{{else}}down{{/if}}" inert></i></button>{{/inline}}
+
+{{#if regard.factions.length}}
+<div class="acks-extras-frame__rule is-spaced">
+  <span class="acks-extras-frame__rule-title">{{localize "ACKS-INFLUENCE.regard.factions"}}</span>
+  <span class="acks-extras-frame__rule-note">{{localize "ACKS-INFLUENCE.regard.factionsNote"}}</span>
+</div>
+{{#each regard.factions}}
+<div class="acks-extras-frame__row acks-extras-regard" data-key="{{key}}">
+  {{> face}}
+  <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{name}}</span></span>
+  {{#if member}}<span class="acks-tag">{{localize "ACKS-INFLUENCE.regard.member"}}</span>{{/if}}
+  {{#if wanted}}<span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{localize "ACKS-INFLUENCE.regard.wanted"}}</span>{{/if}}
+  {{#if hidden}}<span class="acks-tag acks-extras-regard__hidden">{{localize "ACKS-INFLUENCE.regard.hiddenTotal" value=hidden}}</span>{{/if}}
+  <span class="acks-extras-frame__row-value">{{value}}</span>
+  {{> fold}}
+  {{#if open}}<div class="acks-extras-regard__lines">{{> "modules/acks-extras/templates/influence/regard-reasons.hbs"}}</div>{{/if}}
+</div>
+{{/each}}
+{{/if}}
+
+{{#each regard.known}}
+{{#if shown}}
+<div class="acks-extras-frame__rule is-spaced">
+  <span class="acks-extras-frame__rule-title">{{title}}</span>
+  {{> powers}}
+  <span class="acks-extras-frame__rule-note">{{note}}</span>
+</div>
+{{#each rows}}
+<div class="acks-extras-frame__row acks-extras-regard{{#if id}} draggable{{/if}}" data-key="{{key}}" {{#if id}}data-item-id="{{id}}"{{/if}}>
+  {{> face}}
+  <span class="acks-extras-frame__row-text">
+    {{#if id}}<a class="acks-extras-frame__row-name" data-action="relationshipOpen">{{name}}</a>{{else}}<span class="acks-extras-frame__row-name">{{name}}</span>{{/if}}
+    {{#if near}}<span class="acks-extras-frame__row-line">{{near}}</span>{{/if}}
+    <span class="acks-extras-regard__tags">{{#each ties}}<span class="acks-tag">{{this}}</span>{{/each}}{{#each favors.tags}}<span class="acks-tag">{{this}}</span>{{/each}}</span>
+  </span>
+  <div class="acks-extras-regard__scales">
+    {{#if scale}}{{> "modules/acks-extras/templates/lib/scale.hbs" scale}}{{/if}}
+    {{#if lesson}}{{> "modules/acks-extras/templates/influence/regard-lesson.hbs" lesson}}{{/if}}
+  </div>
+  {{#if id}}{{> fold}}{{/if}}
+  {{#if open}}
+  <div class="acks-extras-regard__lines">{{> "modules/acks-extras/templates/influence/favor-list.hbs"}}</div>
+  <div class="acks-extras-regard__foot">
+    {{#if canWrite}}
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="favorAdd"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-INFLUENCE.favor.add"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="regardInfluence" data-uuid="{{uuid}}"><i class="fa-solid fa-comments" inert></i> {{localize "ACKS-INFLUENCE.regard.influence"}}</button>
+    <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="relationshipDelete" data-tooltip-text="{{localize 'ACKS.Delete'}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+    {{/if}}
+  </div>
+  {{/if}}
+</div>
+{{/each}}
+{{#unless rows.length}}<div class="acks-extras-frame__hint">{{localize "ACKS-INFLUENCE.attitude.none"}}</div>{{/unless}}
+{{/if}}
+{{/each}}
+
+{{#if regard.companies.length}}
+<div class="acks-extras-frame__rule is-spaced">
+  <span class="acks-extras-frame__rule-title">{{localize "ACKS-INFLUENCE.regard.troops"}}</span>
+  {{> powers powers=regard.troopPowers}}
+  <span class="acks-extras-frame__rule-note">{{localize "ACKS-INFLUENCE.regard.troopsNote"}}</span>
+</div>
+{{#each regard.companies}}
+<div class="acks-extras-frame__row acks-extras-regard" data-key="{{key}}">
+  {{> face}}
+  <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{name}}</span>
+    <span class="acks-extras-frame__row-line">{{bodies}}{{#if employer}}. {{localize "ACKS-INFLUENCE.regard.employer" name=employer}}{{/if}}</span></span>
+  <div class="acks-extras-regard__scales">
+    {{#if loyalty}}<div class="acks-extras-regard__score"><span>{{localize "ACKS-INFLUENCE.regard.loyalty"}}</span>{{> "modules/acks-extras/templates/lib/scale.hbs" loyalty.scale}}</div>{{/if}}
+    <div class="acks-extras-regard__score"><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="regardMorale" data-uuid="{{uuid}}"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-INFLUENCE.regard.morale"}}</button>{{> "modules/acks-extras/templates/lib/scale.hbs" morale.scale}}</div>
+    {{#each lessons}}{{> "modules/acks-extras/templates/influence/regard-lesson.hbs"}}{{/each}}
+  </div>
+  {{> fold}}
+  {{#if open}}<div class="acks-extras-regard__lines">{{> "modules/acks-extras/templates/influence/regard-reasons.hbs"}}</div>{{/if}}
+</div>
+{{/each}}
+{{/if}}

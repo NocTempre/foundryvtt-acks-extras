@@ -15,8 +15,9 @@
  * the pot holds (dropping cards, buckets, removing a card, Add a value) is a
  * Judge's direct write, refused to anyone else in `pot.mjs`.
  */
+import { dealGroup } from "./printed-hoards.mjs";
 import { pickOne } from "../lib/ask.mjs";
-import { makeLoc } from "../lib/util.mjs";
+import { docOf, makeLoc } from "../lib/util.mjs";
 import { actingActors } from "../lib/acting-actors.mjs";
 import { providers } from "../lib/storage.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
@@ -28,6 +29,12 @@ import { TEXTURE, backArt, backDress, faceArt, faceDress, textureArt } from "./c
 import { canBrowseTables, dealLines, dealMessages, dealOptionsView, lairWarning, listDealt, monsterRows, planTableOpen, tableWaiting } from "./deal-logic.mjs";
 import { armsSource, dealLettersIntoPot } from "./deal.mjs";
 import { armsBandParts } from "./magic-deal-logic.mjs";
+import { askDeal } from "./deal-board.mjs";
+import { listXp } from "./deal-terms.mjs";
+import { STYLE_TABLE, typesNear } from "./hoard-map.mjs";
+import { TREASURE_DOC_ID } from "../importer/treasure-binding.mjs";
+import { optTable } from "../lib/tables.mjs";
+import { asksBoard, rollAction } from "../lib/throw-dialog.mjs";
 import { hoardTypes, styleCite } from "./hoard.mjs";
 import { treasureSets } from "./rules.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
@@ -61,6 +68,12 @@ export function report(result) {
   else if (result.warn) notifyGuidance("warn", loc("refuse.judgeGave"));
 }
 
+/** @type {(finder: import("./pot-logic.mjs").Finder|null) => string} Who found a card and where, in words. */
+function foundWords(finder) {
+  if (!finder?.at) return "";
+  return finder.name ? loc("card.foundBy", { name: finder.name, at: finder.at }) : loc("card.foundAt", { at: finder.at });
+}
+
 /** What a Quick grab did: the pace the party now keeps, the cards that fit nobody and the members who took nothing. */
 function reportGrab(result) {
   if (!result?.ok) return report(result);
@@ -72,16 +85,18 @@ function reportGrab(result) {
   }
 }
 
+/** @typedef {{uuid: string, name: string, mayTake: boolean, load6: number|null, capacity6: number|null}} Taker  A member a Take may go to. */
+
 /** The pot's window. Chosen per pot by `flags.core.sheetClass`; never the default sheet for a pile. */
 export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(DocumentSheetV2)) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-treasure"],
+    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-treasure", "acks-extras-win--sheet", "acks-extras-win--tall"],
     tag: "div",
-    position: { width: 940, height: 640 },
     window: { icon: "fa-solid fa-gem", resizable: true },
     actions: {
       flip: PotSheet.#onFlip,
       take: PotSheet.#onTake,
+      pickTaker: PotSheet.#onPickTaker,
       grab: PotSheet.#onGrab,
       setMode: PotSheet.#onSetMode,
       toggleDeal: PotSheet.#onToggleDeal,
@@ -93,7 +108,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       dealSpecial: PotSheet.#onDealSpecial,
       dealLair: PotSheet.#onDealLair,
       dealTables: PotSheet.#onDealTables,
-      dealRun: PotSheet.#onDealRun,
+      dealRun: rollAction(PotSheet.#onDealRun, (target) => target.dataset.board === "true"),
       dealConfirm: PotSheet.#onDealConfirm,
       dealCancel: PotSheet.#onDealCancel,
       openTable: PotSheet.#onOpen,
@@ -112,6 +127,13 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
 
   /** Card ids this window has already shown turned, so a render animates only a card that has just turned. */
   #shown = null;
+
+  /** What a hand typed over the picker's worth fields; null reads the listed monsters' own experience and the imported ratio. */
+  /** @type {{xp: number | null, ratio: number | null}} */
+  #match = { xp: null, ratio: null };
+
+  /** The figures the board answered, waiting on the lair warning a deal stopped at; null deals by the pot's own. */
+  #edits = null;
 
   /** Whether the lair warning has been asked for by a Deal press and not yet answered; the warning shows only while this holds and the warning still stands. */
   #warned = false;
@@ -133,6 +155,12 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
 
   /** Whether the treasure-type picker is open. Window state: it is not stored and a re-render keeps it. */
   #picking = false;
+
+  /**
+   * The member a Take goes to, by actor uuid, once this seat has picked one. Window state: it is not stored.
+   * @type {string|null}
+   */
+  #taker = null;
 
   /** The deal list's writes in the order they were pressed, so a second press reads the pot the first one wrote. */
   #writes = serialLane();
@@ -210,8 +238,10 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     context.bands = Array.from({ length: BAND_COUNT }, (_, rank) => ({ rank, name: loc(`band.${rank}`) }));
     const takenBy = new Map();
     for (const p of deal?.replace ?? []) for (const id of p.struck) takenBy.set(id, bucketNameOf(view, p.seedId));
+    const party = open ? this.#partyContext(view) : null;
+    const taker = party ? this.#takerOf(party) : null;
     context.cards = seat.map((v) => ({
-      ...this.#cardContext(v, { open, staging }),
+      ...this.#cardContext(v, { open, staging, taker }),
       struck: struck.has(v.id),
       struckText: takenBy.has(v.id) ? loc("card.replacedBy", { name: takenBy.get(v.id) }) : loc("card.struck"),
     }));
@@ -224,7 +254,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     context.deal = (staging && isGM) || ownerStage ? this.#dealContext(pot) : null;
     context.waiting = waiting.waiting ? this.#waitingContext(waiting.count) : null;
     context.offer = (staging && isGM) || ownerStage ? this.#offerContext(pot) : null;
-    context.party = open ? this.#partyContext(view) : null;
+    context.party = party ? { ...party, members: party.members.map((m) => ({ ...m, picked: m === taker })) } : null;
     context.modeJudge = pot.mode === MODE.judge;
     context.modeTable = pot.mode === MODE.table;
     context.modeHint = loc(pot.mode === MODE.judge ? "judge.modeJudgeHint" : "judge.modeTableHint");
@@ -303,12 +333,40 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       types: types.map((letter) => ({ letter, listed: listed.has(letter), label: loc("deal.pickLabel", { letter }), tip: loc("deal.tip.pick", { letter, cite: pickCite }) })),
       picking: this.#picking && types.length > 0,
       canAdd: types.length > 0,
+      match: this.#picking ? this.#matchContext(deal) : null,
       addTip: types.length ? "" : cite,
       runText: lines.length ? loc(lines.length === 1 ? "deal.runOne" : "deal.runN", { n: lines.length }) : loc("deal.run"),
       ...options,
+      board: game.user.isGM && !pot.offered && lines.length > 0,
       dealTip: loc("deal.tip.deal"),
       warning: standing ? { body: loc("deal.warn.body", { toggle: loc("deal.lair") }), tip: cite } : null,
     };
+  }
+
+  /**
+   * The picker's worth fields: the listed monsters' experience, the gold each
+   * point of it asks for, and the type of each category whose average comes
+   * nearest their product (JJ 124). With no ratio nothing is matched.
+   */
+  #matchContext(deal) {
+    const xp = this.#match.xp ?? listXp(deal.monsters, (id) => game.actors.get(id)?.system.details?.xp);
+    const ratio = this.#match.ratio ?? optTable("stocking", "figures")?.gpPerXp ?? null;
+    const aim = xp > 0 && ratio > 0 ? xp * ratio : null;
+    const near = aim === null ? [] : typesNear(optTable(TREASURE_DOC_ID, STYLE_TABLE[deal.style]), aim);
+    return {
+      xp,
+      ratio: ratio ?? "",
+      cite: loc("cite.match"),
+      aimText: aim === null ? "" : loc("match.aim", { gp: gpText(aim) }),
+      types: near.map((type) => ({ letter: type.letter, label: loc("match.type", { ...type, gp: gpText(type.gp) }) })),
+    };
+  }
+
+  /** A worth field changed: a figure of zero or more is held for this window, a cleared one goes back to its own. */
+  #setMatch(key, value) {
+    const n = Number(value);
+    this.#match[key] = value.trim() && n >= 0 ? n : null;
+    void this.render();
   }
 
   /**
@@ -382,6 +440,9 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       return {
         name: m.name,
         uuid: m.uuid,
+        load6: m.load6,
+        capacity6: m.capacity6,
+        mayTake: Boolean(m.uuid) && (game.user.isGM || docOf(m.ownerUuid)?.isOwner === true),
         drop: Boolean(m.uuid),
         counted: m.hasDocument && !m.casualty && speed !== null,
         speed,
@@ -411,6 +472,27 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
   }
 
   /**
+   * The member a Take goes to: the one picked, else the only one of the party this seat may give goods to.
+   * @param {{members: Taker[]}} party
+   * @returns {Taker|null}
+   */
+  #takerOf(party) {
+    const mine = party.members.filter((m) => m.mayTake);
+    return mine.find((m) => m.uuid === this.#taker) ?? (mine.length === 1 ? mine[0] : null);
+  }
+
+  /**
+   * What a card's Take says: who it goes to and what they would then carry, or the plain word where nobody is picked.
+   * @param {Taker|null} taker
+   * @param {number|null} weight6
+   */
+  #takeWords(taker, weight6) {
+    if (!taker) return { takeText: loc("card.take"), takeTip: "" };
+    const { load6: held, capacity6: cap } = taker;
+    return { takeText: loc("card.takes", { name: taker.name }), takeTip: held === null || cap === null ? "" : loc("tip.wouldCarry", { name: taker.name, load: stoneLabel(held + (weight6 ?? 0)), cap: stoneLabel(cap), cite: loc("cite.pace") }) };
+  }
+
+  /**
    * What a replace seed takes, worded for its bucket row: the lots by their
    * true names and how far they overshoot, with a tooltip of the figures. A seed
    * the lots cannot cover, or one stating no worth, takes none and says so. The
@@ -432,8 +514,12 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     return v.worthGp == null ? loc("card.worthUnknown") : loc("card.worth", { gp: gpText(v.worthGp) });
   }
 
-  /** One card as the template reads it: the view, worded. */
-  #cardContext(v, { open, staging }) {
+  /**
+   * One card as the template reads it: the view, worded.
+   * @param {ReturnType<typeof cardView>} v
+   * @param {{open: boolean, staging: boolean, taker?: Taker|null}} seat
+   */
+  #cardContext(v, { open, staging, taker = null }) {
     const pool = v.look === "cursed" ? loc("card.cursed") : loc(`pool.${v.poolKey}`);
     const backPool = loc(`pool.${v.backKey}`);
     const bandName = loc(`band.${v.band}`);
@@ -455,6 +541,8 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       worthText: this.#worthText(v),
       weightText: v.weight6 ? stoneText(v.weight6) : loc("card.weightless"),
       stateText: loc(v.up ? "card.stateUp" : "card.stateDown"),
+      foundText: foundWords(v.finder),
+      ...this.#takeWords(taker, v.weight6),
       canFlip: open && v.down && !v.claimed && v.found,
       canTake: open && v.up && !v.claimed,
       dragUuid: open && v.up && !v.claimed ? (this.document.cards.get(v.id)?.uuid ?? "") : "",
@@ -532,6 +620,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     root.dataset.choiceBound = "1";
     writeOnChange(root, (field) => {
       if (field?.matches?.("[data-pot-party]")) void setPotParty(this.document, field.value);
+      else if (field.matches("[data-deal-match]")) this.#setMatch(field.dataset.dealMatch, field.value);
       else if (this.document.isOwner && field?.matches?.("[data-deal-arms]")) void setDealOption(this.document, "armsSetting", field.value);
     });
   }
@@ -616,8 +705,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       notifyGuidance("warn", loc("deal.dropKind"));
       return;
     }
-    const [row] = monsterRows([{ actorId: actor.id, name: actor.name, count: 1, letter: actor.system?.details?.treasure?.type ?? null }]);
-    await this.#queue(() => addDealMonster(this.document, row));
+    for (const row of monsterRows([dealGroup(actor)])) await this.#queue(() => addDealMonster(this.document, row));
   }
 
   /** Items dropped on the pot become cards; on a bucket, seed cards of that bucket. Anything else is said not to be taken. */
@@ -644,9 +732,20 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
 
   /** Pick an actor the seat may give goods to, then ask the relay to put the card on it. */
   static async #onTake(_event, target) {
-    const actorUuid = await this.#chooseActor();
+    const actorUuid = this.#takerOf(this.#partyContext(viewOf(this.document)))?.uuid ?? (await this.#chooseActor());
     if (!actorUuid) return;
     report(await executeAsGM(POT_HANDLER, { potId: this.document.id, op: "claim", cardId: target.dataset.cardId, actorUuid }));
+  }
+
+  /**
+   * Pick the member every Take goes to; pressing the picked one again asks each time instead.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static #onPickTaker(_event, target) {
+    const { actorUuid } = target.dataset;
+    this.#taker = this.#taker === actorUuid ? null : actorUuid;
+    this.render();
   }
 
   /** Ask the relay to share what is turned across the party; it plans again on the Judge's client. */
@@ -726,15 +825,26 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     this.render();
   }
 
-  /** A seat with the permission to modify world settings: open the Ruledata Browser on the treasure tables the deal reads. */
+  /** A seat with the permission to modify world settings: open the rules compendium on the treasure tables the deal reads. */
   static async #onDealTables() {
     if (!canBrowseTables(game.user)) return;
-    await globalThis.acksExtras?.location?.openRuledataBrowser?.({ focus: [...TREASURE_TABLE_DOCS] });
+    await globalThis.acksExtras?.location?.openRulesTables?.([...TREASURE_TABLE_DOCS]);
   }
 
-  /** Deal. A Judge is shown the lair warning, in place of the deal, while one stands; any other owner asks the relay. */
-  static #onDealRun() {
-    return this.#deal({ confirmed: false });
+  /**
+   * Deal. A Judge is shown the lair warning, in place of the deal, while one
+   * stands; any other owner asks the relay. A Judge's right click opens the
+   * hoards' figures first, and deals by them unless it was closed or saved.
+   */
+  static async #onDealRun(event) {
+    this.#edits = null;
+    if (asksBoard(event)) {
+      const { deal } = potOf(this.document);
+      const edits = await askDeal(this.document, { style: deal.style, letters: dealLines(deal).map((line) => line.letter) });
+      if (!edits) return;
+      this.#edits = edits;
+    }
+    await this.#deal({ confirmed: false });
   }
 
   /** Judge: Deal anyway, from the lair warning. */
@@ -745,6 +855,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
   /** Judge: Cancel, from the lair warning. Nothing is dealt and nothing is said. */
   static #onDealCancel() {
     this.#warned = false;
+    this.#edits = null;
     this.render();
   }
 
@@ -777,7 +888,8 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
         report(await executeAsGM(POT_HANDLER, { potId: this.document.id, op: "deal", lair: confirmed }));
         return;
       }
-      const outcome = await dealLettersIntoPot(this.document, { letters, style: deal.style, special: deal.special, confirmLair: confirmed ? () => true : undefined });
+      const outcome = await dealLettersIntoPot(this.document, { letters, style: deal.style, special: deal.special, edits: this.#edits, confirmLair: confirmed ? () => true : undefined });
+      this.#edits = null;
       for (const m of dealMessages(outcome)) (m.fault ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
     } catch (error) {
       console.error(`${MODULE_ID} | treasure deal failed`, error);

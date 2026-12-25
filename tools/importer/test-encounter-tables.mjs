@@ -23,10 +23,10 @@ import {
   signedCell,
   treasureLetters,
 } from "../../scripts/importer/encounters-binding.mjs";
+import { assembleWandering } from "../../scripts/importer/transforms/wandering-monsters.mjs";
+import { assembleBedRest } from "../../scripts/importer/transforms/bed-rest.mjs";
 import { parseTargetPlus } from "../../scripts/importer/binding-parse.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 /* --- the cell parsers ---------------------------------------------------- */
 check("a range band parses", parseBand("3 – 9").min === 3 && parseBand("3 – 9").max === 9);
@@ -250,5 +250,15 @@ const partial = assembleEncounterTables({
   // No size prose: no way to bound the bands — the table is omitted whole.
 });
 check("evasion without its size header assembles nothing", !("evasion" in partial));
+
+/* --- the delve's wandering monsters ----------------------------------------- */
+assert.deepEqual(assembleWandering({ monsterLevelsRaw: { 2: { 1: "1 – 4", 2: "5", 3: "-" } }, wanderingUpperRaw: { 1: { 1: "qq, small (2d4)", 2: null }, 2: { 1: "QQ" } }, wanderingLowerRaw: { 1: { 4: "Big QQ (1)" } } }), {
+  monsterLevels: { 2: [{ min: 1, max: 4, level: 1 }, { min: 5, max: 5, level: 2 }] },
+  wandering: { 1: [{ min: 1, max: 1, name: "Qq, Small (2d4)" }, { min: 2, max: 2, name: "QQ" }], 4: [{ min: 1, max: 1, name: "Big QQ (1)" }] },
+}, "a blank or dashed cell leaves its band out, and both halves of the lists join");
+assert.deepEqual(assembleWandering({}), {}, "nothing read, nothing assembled");
+assert.deepEqual(assembleBedRest({ bedRestRaw: { band1: { count: null }, band3: { count: 9, unit: "week" }, band4: { night: "and", nights: "two", altCount: 5, altUnit: "week" }, band5: { night: "or", nights: "three" }, band6: { night: "and" } }, bedRestProse: { healsTo: 4 } }), { bedRestHeal: { healsTo: 4 }, bedRest: {
+  band3: { count: 9, unit: "week" }, band4: { count: 5, unit: "week", magicDays: 2 }, band5: { count: 3, unit: "day", magicDays: 0 },
+} }, "nights joined to magic by 'and' leaves the longer rest; joined by 'or' it is the rest; a cell with neither states none");
 
 console.log(`test-encounter-tables: all ${pass} checks passed`);

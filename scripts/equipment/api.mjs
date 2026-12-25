@@ -13,9 +13,9 @@ import {
   mountedCombatCard,
   whoMayAct,
   vehicleTransportersMayAct,
-  riderWaivers,
   hasMilitarySaddle,
 } from "./overlays/mounted.mjs";
+import { riderWaivers } from "../lib/mount.mjs";
 import { classifyWeapon, handCost, focusGroup, weaponKey, weaponIdentity, isUnidentifiedWeapon, inferredGrips, equipmentClass, inferGear, inferredGearFlag, wearableSlots, isHelmet, isShield, perStoneStated } from "./profiles.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
 import { capacityOf, bundleSizeOf, gearOf, isCurrency, declaresSlots, reliefOf } from "../lib/item-model.mjs";
@@ -55,6 +55,7 @@ import { stripModuleData } from "./uninstall.mjs";
 import { collectEffectModifiers, sumEffectModifiers, collectStringFlags, hasEffectFlag } from "./effects.mjs";
 import { bridgeContributions } from "./abilities-bridge.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { gateVerdict } from "../lib/typed-modifiers.mjs";
 import { weaponRow } from "../lib/weapons.mjs";
 import { heldGrip } from "./attack-mods.mjs";
 import { heldDieTip } from "./weapon-figures.mjs";
@@ -198,6 +199,8 @@ export function buildApi() {
     },
     // Model
     getLoadout,
+    // Whether an effect row's gate stands for the actor as it is dressed and laden now; false where it cannot be decided.
+    gateHolds: (/** @type {Actor.Stored} */ actor, /** @type {object} */ gate) => gateVerdict(actor, gate, { loadout: getLoadout(actor) }) === true,
     handBudget,
     // Free hands right now — read by the formation feature before it lights a source
     // (a light needs a hand to hold). The write half of the two-way hook.

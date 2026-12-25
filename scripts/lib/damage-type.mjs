@@ -16,6 +16,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { getPath } from "./dotted-path.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { locOr } from "./util.mjs";
+import { wordOf } from "./words.mjs";
 import { DAMAGE_TYPES, ITEM_TYPE } from "./vocab.mjs";
 import { referredName } from "./item-model.mjs";
 
@@ -50,19 +51,15 @@ const isDamageKey = (key) => typeof key === "string" && Object.hasOwn(DAMAGE_TYP
 const gameNow = () => (typeof game === "undefined" ? undefined : game);
 
 /**
- * The icon classes for a damage type key: the system's own symbol-font class
- * (`acks-icon acks-icon-<key>`, the key in kebab-case, `varies` being the
- * system's `variesByWeapon`), the one core draws on its weapon cards. The
- * system's stylesheet defines the class unscoped. A key the vocabulary does not
- * hold, or none, answers `UNTYPED_ICON`. An `.acks-ui` surface draws the design
- * system's glyph instead — see `DAMAGE_GLYPHS` below.
+ * The icon classes for a damage type key: the book's own symbol, by
+ * `DAMAGE_GLYPHS`. A key the vocabulary does not hold, or none, answers
+ * `UNTYPED_ICON`.
  * @param {string | null | undefined} key
  * @returns {string}
  */
 export function damageTypeIcon(key) {
   if (!key || !Object.hasOwn(DAMAGE_TYPES, key)) return UNTYPED_ICON;
-  const core = key === "varies" ? CORE_VARIES : key;
-  return `acks-icon acks-icon-${core.replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
+  return `acks-dmg acks-dmg--${DAMAGE_GLYPHS[key]}`;
 }
 
 /**
@@ -70,12 +67,12 @@ export function damageTypeIcon(key) {
  * (`vendor/acks-design/glyphs.css`, `data-acks-dmg`). The font's letters are
  * case-sensitive selectors, so the mapping is explicit — never a lowercased
  * key passed through, which renders a different valid icon rather than
- * failing.
+ * failing. Its `alchemical` is the letter the book prints for arcane (MM 14).
  * @type {Readonly<Partial<Record<string, string>>>}
  */
 export const DAMAGE_GLYPHS = Object.freeze({
   acidic: "acid",
-  arcane: "magic",
+  arcane: "alchemical",
   bludgeoning: "bludgeoning",
   cold: "cold",
   electrical: "electricity",
@@ -309,11 +306,11 @@ export function attackOptionsFor(actor) {
   for (const w of actor?.items.contents ?? []) options.push(...weaponOptions(actor, w));
   if (options.length) return options;
 
-  /** @type {(k: string, d: string) => string} */
-  const L = (k, d) => locOr(`ACKS-LIB.attack.${k}`, d);
+  /** @type {(k: string) => string} */
+  const L = (k) => wordOf(`ACKS-LIB.attack.${k}`);
   return [
-    { key: "unarmed", label: L("unarmed", "Unarmed"), type: "melee", itemId: null, damageType: "bludgeoning", icon: damageTypeIcon("bludgeoning"), damage: "", at: 1 },
-    { key: "improvised", label: L("improvised", "Improvised"), type: "melee", itemId: null, damageType: null, icon: UNTYPED_ICON, damage: "", at: 1 },
-    { key: "improvisedThrown", label: L("improvisedThrown", "Improvised (thrown)"), type: "missile", itemId: null, damageType: null, icon: UNTYPED_ICON, damage: "", at: 1 },
+    { key: "unarmed", label: L("unarmed"), type: "melee", itemId: null, damageType: "bludgeoning", icon: damageTypeIcon("bludgeoning"), damage: "", at: 1 },
+    { key: "improvised", label: L("improvised"), type: "melee", itemId: null, damageType: null, icon: UNTYPED_ICON, damage: "", at: 1 },
+    { key: "improvisedThrown", label: L("improvisedThrown"), type: "missile", itemId: null, damageType: null, icon: UNTYPED_ICON, damage: "", at: 1 },
   ];
 }

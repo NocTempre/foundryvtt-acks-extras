@@ -19,8 +19,8 @@
         <input type="number" step="any" class="acks-input{{#if r.hand}} is-edited{{/if}}" data-rung-value="{{r.index}}" value="{{r.value}}" placeholder="—"
                aria-label="{{r.valueLabel}}"{{#if r.tip}} data-tooltip-text="{{r.tip}}"{{/if}}{{#unless ../editable}} readonly{{/unless}}>
         {{#if ../editable}}
-          <button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rungRemove" data-rung-key="{{../key}}" data-index="{{r.index}}" aria-label="{{r.removeLabel}}">
-            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          <button type="button" class="acks-extras-ctl" data-action="rungRemove" data-rung-key="{{../key}}" data-index="{{r.index}}" aria-label="{{r.removeLabel}}">
+            <i class="fa-solid fa-trash" aria-hidden="true"></i>
           </button>
         {{else}}
           <span></span>

@@ -51,11 +51,11 @@ other VTTs) while cookbooks stay valid.
   draws from its own visual register so a sidebar row announces what it is
   before its name is read, no two differently-named entries share a path, and
   `icons/svg/*` is banned — generated documents that have no entry behind them
-  take `DEFAULT_IMG` (`scripts/constants.mjs`) instead. The registers, the
+  take `DEFAULT_IMG` (`scripts/importer/constants.mjs`) instead. The registers, the
   same-name rule and what was rejected: [DECISIONS.md](DECISIONS.md)
-  2026-09-01. State and gate: `npm run icons` (`tools/icon-ledger.mjs`,
+  2026-09-01. State and gate: `npm run icons` (`tools/importer/icon-ledger.mjs`,
   ledger `register/_icons.json`).
-- **UI:** the materialized-text shape (`scripts/prose.mjs` — the entry's
+- **UI:** the materialized-text shape (`scripts/importer/prose.mjs` — the entry's
   paragraphs, page reference last, stamped so a re-import can tell its own
   writing from a Judge's), concept→examples surfacing, the audit dialog.
 - **Possession model:** per-seat book connection, fingerprint gate, and world
@@ -85,7 +85,7 @@ other VTTs) while cookbooks stay valid.
 
 ## Contract with the executor
 
-The binding embeds the dumb executor (`scripts/executor.mjs`) and calls it per
+The binding embeds the dumb executor (`scripts/importer/executor.mjs`) and calls it per
 node id; it receives extract JSON and builds documents from it. The binding
 must treat executor stubs/misses as renderable states (citation alone), never
 errors. What may read a source is PIPELINE.md, "Pipeline terms".

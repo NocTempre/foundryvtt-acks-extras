@@ -15,6 +15,7 @@
  * howdah. `hold.mjs` totals the load these feed.
  */
 
+import { servesAsEngine } from "./engine.mjs";
 import { VOYAGES_DOC } from "./vehicle-speed.mjs";
 import { optTable } from "../lib/tables.mjs";
 
@@ -54,7 +55,7 @@ export const COMPLEMENT_MEANS = Object.freeze({
 export function complementMeans(vehicle) {
   const stated = vehicle?.crew?.means;
   if (stated === "driver" || stated === "warriors" || stated === "passengers" || stated === "crew") return stated;
-  return vehicle?.kind === "sea" ? "crew" : "driver";
+  return servesAsEngine(vehicle) || vehicle?.kind === "sea" ? "crew" : "driver";
 }
 
 /**

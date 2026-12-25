@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { divideXp, shareFor, SHARE_REASON } from "../scripts/formation/xp-shares.mjs";
+import { advanceLimit, beforeBonus, typedGain } from "../scripts/formation/xp-limit.mjs";
 import * as tables from "../scripts/lib/tables.mjs";
 
 /* A character henchman's experience share is the sheet's own field; a monster
@@ -153,10 +154,12 @@ assert.equal(d.shares, 1.5);
 assert.equal(d.rows[0].xp, 2000);
 assert.equal(d.rows[1].xp, 1000);
 
-/* --- rounding is DOWN, per character ------------------------------------ */
-d = divideXp([pc("A"), pc("B"), pc("C")], 100);
-assert.deepEqual(d.rows.map((r) => r.xp), [33, 33, 33]);
-assert.equal(d.awarded, 99, "the remainder is the Judge's rounding, not a debt");
+/* --- rounding is to the nearest point, per character (RR 10) ------------- */
+for (const [total, each] of [[100, 33], [200, 67]]) {
+  d = divideXp([pc("A"), pc("B"), pc("C")], total);
+  assert.deepEqual(d.rows.map((r) => r.xp), [each, each, each]);
+  assert.equal(d.awarded, each * 3, "the remainder is the Judge's rounding, not a debt");
+}
 
 /* --- nobody to pay ------------------------------------------------------- */
 d = divideXp([beast("Cart", "acks-extras.vehicle")], 5000);
@@ -209,5 +212,17 @@ assert.equal(shareFor(beast("Wagon", "acks-extras.vehicle"), treasure).reason, S
 assert.equal(shareFor(beast("Summoned Bear"), treasure).reason, SHARE_REASON.notAPerson);
 assert.deepEqual(shareFor(null, treasure), { share: 0, reason: SHARE_REASON.notAPerson });
 assert.equal(shareFor(pc("Vitellia", 100, { system: { details: { xp: { share: 100 } }, hp: { value: 0 } } }), treasure).share, 1, "a fallen character still takes a share");
+
+/* --- one adventure, one new level ----------------------------------------- */
+const rungs = [0, 0, 700, 1500];
+const ladder = { system: { levelRow: (/** @type {number} */ n) => ({ xp: rungs[n] }) } };
+const pupil = /** @type {Actor} */ (/** @type {unknown} */ ({ name: "Pupil", type: "character", system: { details: { level: 1, xp: { share: 100, value: 200 } } }, getFlag: () => null }));
+assert.equal(advanceLimit(pupil, ladder), 1299, "one short of the second level above");
+assert.equal(advanceLimit({ type: "character", system: { details: { level: 2 } } }, ladder), null, "no second level left, no limit");
+const dealt = (/** @type {number|null} */ typed) => JSON.stringify(divideXp([pupil], 5000, { bonusOf: () => ({ bonus: 7, source: "tweaks" }), limitOf: () => 1299, typedOf: () => typed }).rows);
+assert.match(dealt(null), /"worked":5350,"xp":1299,"held":true/u, "held at the limit");
+assert.match(dealt(typedGain("4,000")), /"xp":4000,"held":false,"typed":true/u, "unless a hand says otherwise");
+assert.equal(typedGain(" "), null, "a blank field is no figure");
+assert.ok(Math.floor(beforeBonus({ xp: 1299, bonus: 7 }) * 1.07) <= 1299, "the system's own percentage never carries a held gain past it");
 
 console.log("test-xp-shares: OK (full, own terms, imported share, not imported, mercenaries, sheet category, non-persons, dead, rounding, treasure kind)");

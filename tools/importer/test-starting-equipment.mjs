@@ -5,11 +5,8 @@
  *
  * No book text is reproduced. The names below are invented.
  */
-import assert from "node:assert";
 import { liftBookSpells, classRepertoireFor, templateOption } from "../../scripts/importer/importing.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 /* --- A book's printed contents become the spell list ----------------------- */
 const lifted = [{ name: "Ancient prayer book with loud bang, cold hearth, and quiet step", note: "" }];

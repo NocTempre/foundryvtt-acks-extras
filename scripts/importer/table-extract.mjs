@@ -13,12 +13,20 @@
  */
 import { BOOKS } from "./books.mjs";
 import { cellPatternOf } from "./cell-types.mjs";
+import { extractPageCells } from "./page-cells.mjs";
 import { findHeading, holdsKey, keyTokenAt } from "./printed-name.mjs";
-import { extractProseRows, rowTake } from "./prose-rows.mjs";
+import { readStatedRow, readStatedRows, rowTake } from "./prose-rows.mjs";
 
-/** Cluster a page's text items into rows by y proximity. */
+/**
+ * Cluster a page's text items into rows by y proximity.
+ * @template {{x: number, y: number}} T
+ * @param {T[]} items
+ * @param {number} [tol]
+ * @returns {{y: number, items: T[]}[]}
+ */
 export function rowsByY(items, tol = 3) {
   const sorted = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
+  /** @type {{y: number, items: T[]}[]} */
   const rows = [];
   for (const it of sorted) {
     const last = rows[rows.length - 1];
@@ -352,6 +360,84 @@ export function splitCell(text, split, set = {}) {
   return split.parts.map(({ key, pattern = "raw" }, i) => [key, bits[i] ? applyCellPattern(bits[i], pattern) : null]);
 }
 
+/** The words that are a number of their own in a label. */
+const NUMBER_WORDS = Object.freeze({ half: "0.5", halve: "0.5", halves: "0.5", double: "2", triple: "3" });
+
+/**
+ * The numbers a label prints, dice whole and in the page's order, a comma between each.
+ * @param {string} text
+ * @returns {string}
+ */
+export function numbersIn(text) {
+  const said = text.toLowerCase().replaceAll(/[a-z]+/gu, (word) => /** @type {Record<string, string>} */ (NUMBER_WORDS)[word] ?? word);
+  // A minus is set as any dash, a bonus with spaces round it, and a thousand with its comma.
+  // A fraction is one number, and none of the dice it is added to.
+  const whole = said.replaceAll(/\+\s*(?=\d+\/)/gu, " ").replaceAll(/\d+\/\d+/gu, (part) => {
+    const [over, under] = part.split("/").map(Number);
+    return String((over ?? 0) / (under ?? 1));
+  });
+  const plain = whole.replaceAll(/\s?[−–-]\s?(?=\d)/gu, "-").replaceAll(/\s?\+\s?(?=\d)/gu, "+").replaceAll(/(?<=\d),(?=\d{3})/gu, "");
+  return [...plain.matchAll(/\d+d\d+(?:[+-]\d+\b)?|\d+(?:\.\d+)?/gu)].map(([number]) => number).join(", ");
+}
+
+/** A cell that opens with a multiplication sign before its figure. */
+const TIMES_MARK = /^\s*[×x]\s*\d/u;
+
+/**
+ * The number a cell prints where it is one plain figure, a multiplication sign or a sign before it allowed; null where it says more.
+ * @param {string} text the joined cell
+ * @returns {number | null}
+ */
+function plainFigure(text) {
+  // A space after a digit parts two figures, so the cell is not one.
+  if (/[\d.,]\s/u.test(text.trim())) return null;
+  const printed = text.replaceAll(/\s/gu, "");
+  if (!/^[×x]?[+−–-]?\d[\d,]*(?:\.\d+)?$/u.test(printed)) return null;
+  return Number(printed.replaceAll(/[×x+,]/gu, "").replace(/[−–]/u, "-"));
+}
+
+/**
+ * The runs with each raised one, an ordinal's ending set small above its line, put on the line of the run it follows,
+ * so it joins the word it belongs to. A raised run opens where that run ends, is smaller, and stands within `lift` points above it.
+ * With no `lift` the runs are returned as they are.
+ * @template {{str: string, x: number, y: number, w?: number, h?: number}} T
+ * @param {T[]} runs
+ * @param {number} [lift]
+ * @returns {T[]}
+ */
+function raisedRuns(runs, lift) {
+  if (!lift) return runs;
+  return runs.map((run) => {
+    const base = runs.find((it) => (it.h ?? 0) > (run.h ?? 0) && Math.abs(it.x + (it.w ?? 0) - run.x) < 1 && it.y > run.y && it.y - run.y <= lift);
+    return base ? { ...run, y: base.y } : run;
+  });
+}
+
+/**
+ * Whether a run at `x` stands in the label zone: left of `labelMaxX`, and not left of `labelMinX` where one is stated.
+ * @param {number} x
+ * @param {{labelMinX?: number, labelMaxX: number}} extraction
+ * @returns {boolean}
+ */
+const inLabelZone = (x, { labelMinX = -Infinity, labelMaxX }) => x >= labelMinX && x < labelMaxX;
+
+/**
+ * Fills each blank cell of a `down` column with the cell above it.
+ * @param {Record<string, Record<string, unknown>>} rows
+ * @param {{key: string, down?: boolean}[]} columns
+ * @returns {void}
+ */
+function repeatDown(rows, columns) {
+  for (const { key } of columns.filter(({ down }) => down)) {
+    /** @type {unknown} */
+    let above = null;
+    for (const row of Object.values(rows)) {
+      if ((row[key] ?? "") === "") row[key] = above;
+      above = row[key];
+    }
+  }
+}
+
 /**
  * The PDF page an extraction's search starts on: its `pdfPage`, else its
  * `printedPage` moved past its book's front matter (`printedOffset`). An extraction
@@ -427,14 +513,21 @@ function centreWrapLines(rows, claimed, blocks, start, end, extraction, tol) {
  * it by y, and one outside them joins only within `wrapRows.tol` (default 12).
  * A line holding a label-zone run — a heading, prose, another table's label —
  * is never a continuation. `wrapRows.floorKey` names the row spec that opens
- * the body, so a line above its claim joins only within `tol`. `wrapRows.centered`
- * joins by row heights instead (`centreWrapLines`). Returns claimed row index → its lines, top to
+ * the body, so a line above its claim joins only within `tol`. `wrapRows.below`
+ * joins a line to the claimed row above it, for a label printed on its cell's
+ * first line. `wrapRows.centered` joins by row heights instead (`centreWrapLines`). Returns claimed row index → its lines, top to
  * bottom; empty unless the extraction asks. Windowed `cellColumns` read the lines.
+ * @param {{y: number, items: GridRun[]}[]} rows
+ * @param {{spec: {key: string}, idx: number}[]} claims
+ * @param {GridSpec} extraction
+ * @param {number} start
+ * @param {number} end
+ * @returns {Map<number, {y: number, items: GridRun[]}[]>}
  */
 function wrapLines(rows, claims, extraction, start, end) {
   const blocks = new Map();
   if (!extraction.wrapRows) return blocks;
-  const claimed = claims.filter((c) => c.idx >= 0).map((c) => c.idx);
+  const claimed = /** @type {{idx: number}[]} */ (claims).filter((c) => c.idx >= 0).map((c) => c.idx);
   if (!claimed.length) return blocks;
   const tol = extraction.wrapRows.tol ?? 12;
   const first = Math.min(...claimed);
@@ -452,13 +545,14 @@ function wrapLines(rows, claims, extraction, start, end) {
   for (let i = start; i < end; i++) {
     if (blocks.has(i)) continue;
     const r = rows[i];
-    if (!r.items.length || r.items.some((it) => it.x < extraction.labelMaxX)) continue;
+    if (!r.items.length || r.items.some((it) => inLabelZone(it.x, extraction))) continue;
     let best = null;
     for (const idx of claimed) {
+      if (extraction.wrapRows.below && idx > i) continue;
       const d = Math.abs(rows[idx].y - r.y);
       if (!best || d < best.d) best = { idx, d };
     }
-    if ((i < first || i > last) && best.d > tol) continue;
+    if (!best || ((i < first || i > last) && best.d > tol)) continue;
     blocks.get(best.idx).push(r);
   }
   for (const lines of blocks.values()) lines.sort((a, b) => a.y - b.y);
@@ -480,6 +574,70 @@ export function capitalInitials(runs, gap) {
     return flush ? { ...run, str: run.str.toUpperCase() } : run;
   });
 }
+
+/** @typedef {{str: string, x: number, y: number, w?: number, h?: number}} GridRun a page run */
+
+/**
+ * One printed row a grid claims, and what it adds to the row it reads.
+ * @typedef {object} GridRowSpec
+ * @property {string} key
+ * @property {string} labelRe
+ * @property {boolean} [unlabelled]
+ * @property {boolean} [optional]
+ * @property {number} [labelLines]
+ * @property {string} [cellPattern]
+ * @property {string} [labelPattern]
+ * @property {string} [numbersKey] where the numbers its label prints are kept too
+ * @property {Record<string, unknown>} [set]
+ */
+
+/**
+ * One column of a grid, by where the page prints it.
+ * @typedef {object} GridColumn
+ * @property {string} key
+ * @property {number} x
+ * @property {number} [w]
+ * @property {string} [pattern]
+ * @property {boolean} [row]
+ * @property {boolean} [down]
+ * @property {number} [joinGap]
+ * @property {string} [figure]
+ * @property {Parameters<typeof splitCell>[1]} [split]
+ */
+
+/**
+ * A grid's extraction, as its reader's own steps take it.
+ * @typedef {object} GridSpec
+ * @property {{xMin?: number, xMax?: number, yMin?: number, yMax?: number}} [column]
+ * @property {GridRowSpec[]} rows
+ * @property {number} labelMaxX
+ * @property {number} [labelMinX]
+ * @property {number} [rowTol]
+ * @property {number} [raised]
+ * @property {boolean} [loneCapitals]
+ * @property {number} [smallCaps]
+ * @property {number} [labelGap]
+ * @property {number} [joinGap]
+ * @property {number} [joinCellGap]
+ * @property {number} [columnTol]
+ * @property {number} [minCells]
+ * @property {string} [startAfter]
+ * @property {string} [stopAt]
+ * @property {string} [anchor]
+ * @property {string} [cellPattern]
+ * @property {string} [cellsKey]
+ * @property {string} [markKey]
+ * @property {boolean} [omitNullCells]
+ * @property {boolean} [keyByLabel]
+ * @property {boolean} [rawLabel]
+ * @property {unknown} [headerColumns]
+ * @property {GridColumn[]} [cellColumns]
+ * @property {string[]} [cellKeys]
+ * @property {number} [marketCells]
+ * @property {{key: string, pattern?: string}[]} [leading]
+ * @property {{key: string, pattern?: string, expand?: boolean}[]} [trailing]
+ * @property {{tol?: number, floorKey?: string, centered?: boolean, below?: boolean}} [wrapRows]
+ */
 
 /**
  * `gridRows`: a label column followed by N market-class cells, with optional
@@ -511,30 +669,40 @@ export function capitalInitials(runs, gap) {
  * `markKey` names a boolean each row carries, true where a lone footnote mark
  * sits in its cell band (the runs the cells themselves never keep). A windowed
  * column's `split` stores a cell that holds several figures as one typed cell
- * for each (`splitCell`).
+ * for each (`splitCell`), and its `figure` names a second cell for the number a
+ * cell prints where it is one plain figure (`plainFigure`), its `times` a third
+ * that is true where the cell multiplies (`TIMES_MARK`), and a column with
+ * `down` repeats the cell above into a blank one, for a name printed once over
+ * its several rows. `loneCapitals` reads a cell of one small capital as the
+ * capital it is, where no run follows to tell it by. `labelMinX` bounds the label zone on its left, where a
+ * column stands before the one the rows are claimed by. `raised` puts an
+ * ordinal's raised ending on its line (`raisedRuns`).
  * `headerColumns` takes the column keys from the page's header rows instead
  * of `cellColumns` (`extractHeaderColumns`).
+ * @param {GridRun[]} items
+ * @param {GridSpec} extraction
  */
 export function extractGridRows(items, extraction) {
   if (extraction.headerColumns) return extractHeaderColumns(items, extraction);
   const { xMin = 0, xMax = Infinity, yMin = -Infinity, yMax = Infinity } = extraction.column ?? {};
-  items = items.filter((it) => it.x >= xMin && it.x <= xMax && it.y >= yMin && it.y <= yMax);
-  const rows = rowsByY(items, extraction.rowTol ?? 3);
+  const inBox = raisedRuns(items.filter((it) => it.x >= xMin && it.x <= xMax && it.y >= yMin && it.y <= yMax), extraction.raised);
+  const rows = rowsByY(inBox, extraction.rowTol ?? 3);
   const out = {};
   let cursor = 0;
   // startAfter: a page may STACK two grids in the same print column with the
   // same row labels (RR p160); skipping to the marker row stops the upper grid
   // from answering for the lower one. The pairs/bandGrid shapes use the same convention.
-  if (extraction.startAfter) {
-    const idx = rows.findIndex((r) => r.items.some((it) => it.str.includes(extraction.startAfter)));
+  const { startAfter, stopAt } = extraction;
+  if (startAfter) {
+    const idx = rows.findIndex((r) => r.items.some((it) => it.str.includes(startAfter)));
     if (idx >= 0) cursor = idx + 1;
   }
   // stopAt: the same stacking seen from the upper grid — the lower grid's band
   // labels would otherwise answer for rows the upper one does not have.
   const start = cursor;
   let end = rows.length;
-  if (extraction.stopAt) {
-    const idx = rows.findIndex((r, i) => i >= start && r.items.some((it) => it.str.includes(extraction.stopAt)));
+  if (stopAt) {
+    const idx = rows.findIndex((r, i) => i >= start && r.items.some((it) => it.str.includes(stopAt)));
     if (idx >= 0) end = idx;
   }
   const claims = extraction.rows.map((spec) => {
@@ -543,7 +711,7 @@ export function extractGridRows(items, extraction) {
     // is empty and which carries a cell.
     const re = spec.unlabelled ? null : new RegExp(spec.labelRe, "i");
     for (let i = cursor; i < end; i++) {
-      const label = joinRuns(capitalInitials(rows[i].items.filter((it) => it.x < extraction.labelMaxX), extraction.smallCaps), extraction.labelGap ?? null);
+      const label = joinRuns(capitalInitials(rows[i].items.filter((it) => inLabelZone(it.x, extraction)), extraction.smallCaps), extraction.labelGap ?? null);
       const hit = re ? !!label && re.test(label) : !label && rows[i].items.some((it) => it.x >= extraction.labelMaxX);
       if (hit) {
         // minCells: a prose line can echo a row label (JJ repeats tier names
@@ -562,7 +730,7 @@ export function extractGridRows(items, extraction) {
         let last = i;
         const tails = [];
         for (let j = i + 1; need > 0 && j < end; j++) {
-          const tail = joinRuns(capitalInitials(rows[j].items.filter((it) => it.x < extraction.labelMaxX), extraction.smallCaps), extraction.labelGap ?? null);
+          const tail = joinRuns(capitalInitials(rows[j].items.filter((it) => inLabelZone(it.x, extraction)), extraction.smallCaps), extraction.labelGap ?? null);
           if (!tail) continue;
           whole = /-$/.test(whole) ? `${whole}${tail}` : `${whole} ${tail}`;
           last = j;
@@ -606,7 +774,7 @@ export function extractGridRows(items, extraction) {
     const anchorX = (it) => (extraction.anchor === "center" ? it.x + (it.w ?? 0) / 2 : it.x);
     // Footnote markers (*, †, ‡) sit between rows and can y-merge into one;
     // they are never a cell value, so drop lone-marker runs from the band.
-    let cellRuns = lineItems.filter((it) => anchorX(it) >= extraction.labelMaxX && !/^[*†‡]+$/.test(it.str.trim()));
+    let cellRuns = lineItems.filter((it) => !inLabelZone(anchorX(it), extraction) && !/^[*†‡]+$/.test(it.str.trim()));
     // `markKey`: whether the row carries a footnote mark in its cell band, as a
     // boolean beside its cells. A row that prints none is `false`, so a table
     // read without the option has no such key and reads as unknown, never as
@@ -694,11 +862,12 @@ export function extractGridRows(items, extraction) {
           if (!byLine.has(line)) byLine.set(line, []);
           byLine.get(line).push(run);
         }
-        const joined = [...byLine.keys()].sort((a, b) => a - b).map((line) => joinLine(byLine.get(line))).join(" ").trim();
+        const whole = [...byLine.keys()].sort((a, b) => a - b).map((line) => joinLine(byLine.get(line))).join(" ").trim();
+        const joined = extraction.loneCapitals && /^[a-z]$/u.test(whole) ? whole.toUpperCase() : whole;
         // A column with `split` stores each of its figures as a cell of its own (`splitCell`).
         const read = col.split
           ? splitCell(joined, col.split, spec.set)
-          : [[col.key, applyCellPattern(joined, cellPatternOf(spec, col, extraction))]];
+          : [[col.key, applyCellPattern(joined, cellPatternOf(spec, col, extraction))], ...(col.figure ? [[col.figure, plainFigure(joined)]] : []), ...(col.times ? [[col.times, TIMES_MARK.test(joined)]] : [])];
         for (const [key, v] of read) {
           if (col.row) row[key] = v;
           else obj[key] = v;
@@ -741,11 +910,13 @@ export function extractGridRows(items, extraction) {
     // labelPattern: the label itself carries data (a cost band) — parsed
     // fields merge onto the row beside the cells.
     if (spec.labelPattern) Object.assign(row, applyCellPattern(matchedLabel, spec.labelPattern) ?? {});
+    if (spec.numbersKey) row[spec.numbersKey] = numbersIn(matchedLabel);
     if (spec.set) Object.assign(row, spec.set);
     if (extraction.markKey) row[extraction.markKey] = marked;
     if (extraction.keyByLabel) row.label = extraction.rawLabel ? matchedLabel : tidyRowName(matchedLabel.replace(/\W+$/, ""));
     out[key] = row;
   }
+  repeatDown(out, extraction.cellColumns ?? []);
   return out;
 }
 
@@ -1339,8 +1510,7 @@ function takeActionCost(window, spec) {
 
 /**
  * One `take` micro-pattern applied to a lowercased text window: the figure the
- * named take reads from it, or undefined. A `proseValues` extraction and a seat-side
- * scan that reads the same kind of figure (the executor's `defenseScan`) share it.
+ * named take reads from it, or undefined.
  */
 export function takeProse(window, take, spec = {}, extraction = null) {
   const num = (s) => Number(s.replace(/,/g, ""));
@@ -1675,6 +1845,20 @@ function takePassage(v, at, cased, stop) {
 }
 
 /**
+ * Put the figure a value's own token table (`words`) gives its captured word.
+ * @param {unknown} value
+ * @param {string|null} word
+ * @param {Record<string, unknown>} out
+ * @returns {boolean} whether the value is read this way
+ */
+function takeWord(value, word, out) {
+  const { key, words } = /** @type {{key: string, words?: Record<string, number>}} */ (value);
+  const figure = words?.[(word ?? "").trim()];
+  if (figure !== undefined) out[key] = figure;
+  return Boolean(words);
+}
+
+/**
  * `proseValues`: values the book states in running prose rather than a grid.
  * Each capture is an ANCHOR PHRASE (never containing the value) plus a `take`
  * micro-pattern applied to the text window after it (or before, with
@@ -1702,15 +1886,14 @@ function takePassage(v, at, cased, stop) {
  * of the match (0 the whole match) instead of from the text after it, so a
  * phrase around the figure anchors it and the figure is the capture.
  *
+ * A value with `words` reads its capture through that token table (a count
+ * spelled out), and nothing where the table lacks the word.
+ *
  * A value with `take: "passage"` reads the page's words from its anchor to its
  * bound (`takePassage`), and the extraction's `exclude` boxes keep a table set
  * between two halves of a paragraph out of the flow.
- *
- * An extraction with `rowsFrom` reads one paragraph per row instead of one flat
- * object, and takes `span`, the pages of its span (`prose-rows.mjs`).
  */
 export function extractProseValues(items, extraction) {
-  if (extraction.rowsFrom) return extractProseRows(extraction.span ?? [items], extraction, { extractGridRows, extractProseValues, slugLabel, tidyRowName });
   const split = extraction.colSplit ?? 300;
   const { xMin = 20, xMax = 600 } = extraction.column ?? {};
   // `exclude`: boxes `{xMin, xMax, yMin, yMax}` whose runs are left out of the
@@ -1774,8 +1957,10 @@ export function extractProseValues(items, extraction) {
       if (word) out[v.key] = word;
       continue;
     }
-    const span = v.span ?? 90;
+    // `words`: the capture is a word of the value's own token table, which gives its figure.
     const captured = v.group != null ? String(found.match?.[v.group] ?? "") : null;
+    if (takeWord(v, captured, out)) continue;
+    const span = v.span ?? 90;
     const window = captured ?? (v.before ? text.slice(Math.max(0, idx - span), idx) : text.slice(idx + len, idx + len + span));
     // `runins` is read from the page's own case; every other take reads the
     // lowercased window.
@@ -1850,7 +2035,22 @@ export function extractIndentTree(items, extraction) {
   return { rows: out };
 }
 
-const SHAPES = { indentTree: extractIndentTree, gridRows: extractGridRows, pairs: extractPairs, nameList: extractNameList, bandGrid: extractBandGrid, harvestPairs: extractHarvestPairs, bandList: extractBandList, proseValues: extractProseValues };
+/** @typedef {import("./prose-rows.mjs").StatedRow} StatedRow */
+/** @typedef {import("./prose-rows.mjs").Run[]} Runs */
+
+/**
+ * `statedRows`: paragraphs read by position, a row each, over the pages of the extraction's span (`prose-rows.mjs`).
+ * @type {(items: Runs, extraction: {rows: StatedRow[], span?: Runs[], set?: object, locate?: string}) => object}
+ */
+const extractStatedRows = (items, extraction) => readStatedRows(extraction.span ?? [items], extraction, slugLabel);
+
+/**
+ * `statedRow`: the one paragraph of a value block, read the same way; empty where it does not read.
+ * @type {(items: Runs, extraction: {row: StatedRow, locate?: string}) => object}
+ */
+const extractStatedRow = (items, extraction) => readStatedRow([items], extraction.row, slugLabel, extraction.locate ?? "") ?? {};
+
+const SHAPES = { indentTree: extractIndentTree, gridRows: extractGridRows, pairs: extractPairs, nameList: extractNameList, bandGrid: extractBandGrid, harvestPairs: extractHarvestPairs, bandList: extractBandList, proseValues: extractProseValues, statedRows: extractStatedRows, statedRow: extractStatedRow, pageCells: extractPageCells };
 
 /**
  * A page set on its side, as the table's reading frame sees it: `"cw"` for text
@@ -1868,11 +2068,47 @@ function turnItems(items, turn) {
   return items.map((it) => (turn === "cw" ? { ...it, x: it.y, y: box.width - it.x } : { ...it, x: box.height - it.y, y: it.x }));
 }
 
+/** The top face of percentile dice, printed "00". */
+const PERCENTILE = 100;
+
+/**
+ * Rows whose first band has no least figure and whose last has no greatest, however the page words that.
+ * @param {Record<string, unknown>[]} rows
+ * @returns {Record<string, unknown>[]}
+ */
+function openBands(rows) {
+  return rows.map(({ label, ...row }, i) => {
+    const figures = [...String(label).matchAll(/\d+/gu)].map(Number);
+    return { ...row, ...(i > 0 ? { min: figures[0] } : {}), ...(i < rows.length - 1 ? { max: figures.at(-1) } : {}) };
+  });
+}
+
+/**
+ * A read grid as rolled lists of the die bands its labels print (`emit.bands`). A row with no band is left out,
+ * and a lone "00" that closes a list is the top face of percentile dice. A list thrown with modifiers (`emit.dice`,
+ * the prose value that names its roll) is open at both ends, its labels read by their figures alone (`openBands`).
+ * @param {Record<string, Record<string, unknown>>} raw
+ * @param {{emit: {bands: "rows" | "columns", dice?: object}, cellColumns: {key: string}[]}} extraction
+ * @param {unknown} items the page's runs
+ * @returns {Record<string, unknown>}
+ */
+function bandLists(raw, { emit, cellColumns }, items) {
+  const wordsOf = (/** @type {unknown} */ cell) => (typeof cell === "string" ? cell : "");
+  const read = emit.dice ? openBands(Object.values(raw)) : Object.values(raw).filter((row) => row.min !== undefined);
+  const rows = read.map((row, i) => (i && row.max === 0 ? { ...row, min: PERCENTILE, max: PERCENTILE } : row));
+  const listOf = (/** @type {string} */ key, /** @type {{key: string}[]} */ beside) => rows.map((row) => ({ min: row.min, max: row.max, text: wordsOf(row[key]), ...Object.fromEntries(beside.map((column) => [column.key, wordsOf(row[column.key])])) }));
+  if (emit.bands === "columns") return Object.fromEntries(cellColumns.map(({ key }) => [key, listOf(key, [])]));
+  const [first, ...beside] = cellColumns;
+  return { rows: listOf(first.key, beside), ...(emit.dice ? extractProseValues(items, { values: [emit.dice] }) : {}) };
+}
+
 /**
  * Shape the raw keyed extraction into the ruledata table's JSON, per
  * `extraction.emit`: `{container:"rows", keyField}` → `{rows:[{<keyField>, …}]}`
  * (each spec key becomes a row); `{wrap:"byMarketClass"}` → `{byMarketClass:
- * <keyed>}`; absent → the keyed object as-is.
+ * <keyed>}`; `{bands:"rows"}` → `{rows:[{min, max, text, …}]}`, a rolled list whose
+ * text is the first column and whose other columns stand beside it;
+ * `{bands:"columns"}` → one rolled list per column, by its key; absent → the keyed object as-is.
  *
  * `extraction.turn` (`"cw"` or `"ccw"`) first maps the items of a page printed
  * sideways, and of a `span`'s pages, into the table's reading frame
@@ -1891,6 +2127,7 @@ export function extractTable(items, extraction) {
     const kf = extraction.emit.keyField;
     return { [extraction.emit.container]: extraction.rows.map((s) => (kf ? { [kf]: s.key, ...raw[s.key] } : raw[s.key])) };
   }
+  if (extraction.emit?.bands) return bandLists(raw, extraction, items);
   if (extraction.emit?.wrap) return { [extraction.emit.wrap]: raw };
   if (extraction.emit?.path) {
     // Nest the keyed result at a path, deep-merging any static structure

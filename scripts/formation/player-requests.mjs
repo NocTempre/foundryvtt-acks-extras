@@ -1,21 +1,26 @@
 /* global game, foundry, ChatMessage, ui, fromUuid, fromUuidSync */
+import { noticeCard } from "../lib/roll-card.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { addMember, arrowDelta, getFormation, getFrontage, getPartyActor, getPartyScene, memberActorById, removeMember, swapCells, toggleRole } from "./formation-model.mjs";
 import { ROLE_LABELS, LIGHT_SOURCES } from "./constants.mjs";
+import { baseRelay } from "./base.mjs";
+import { applyFoes } from "./foes.mjs";
+import { participantsOf } from "./xp-shares.mjs";
 import { anchorMap } from "./map-items.mjs";
 import { toggleDetachMember, toggleMemberLeft } from "./deployment.mjs";
 import { chooseConveyance, rideLabel } from "./conveyance.mjs";
-import { bringInRefusal, refusalText, takeOutRefusal, userOwnsMember } from "./membership.mjs";
+import { bringInRefusal, mayEditThrow, refusalText, takeOutRefusal, userOwnsMember } from "./membership.mjs";
 import { executeAsGM, registerHandler, requesterOf } from "../lib/sockets.mjs";
+import { rollAsked } from "./ask-card.mjs";
 import { rollPartyCheck, PARTY_CHECKS } from "./party-rolls.mjs";
 import { attemptDisarm, attemptRearm } from "./trap-zone.mjs";
 import {
-  CROSSING_KINDS, JUMP_KIND, SQUEEZE_KIND, SWIM_KIND, balanceFor, beginCrossing, crossingMembers, crossingReadsReady, endCrossing, haulToSurface, heldMembers, jumpFor, jumpPressRefusal, kindLabel, landFor, readCrossing, relayRefusalWords, reportLanding, rescueCheck, rescueRefusalWords, rowFor, saveEvent, setPace, setRescuer, squeezePress, throwAll, throwFor,
+  CROSSING_KINDS, JUMP_KIND, SQUEEZE_KIND, SWIM_KIND, askCrossing, askJump, balanceFor, beginCrossing, crossingMembers, crossingReadsReady, endCrossing, haulToSurface, heldMembers, jumpFor, jumpPressRefusal, kindLabel, landFor, readCrossing, relayRefusalWords, reportLanding, rescueCheck, rescueRefusalWords, rowFor, saveEvent, setPace, setRescuer, squeezePress, throwAll, throwFor,
 } from "./crossing.mjs";
 import { DROWNING, FOOTINGS, paceStep } from "./crossing-logic.mjs";
 import { PACES } from "./climb-pace.mjs";
 import { OBSTACLES } from "./obstacles.mjs";
-import { belayPressRefusal, hookPressRefusal, rigPress, rigPressRefusal, setBelay, throwHook } from "./crossing-rope.mjs";
+import { askHook, belayPressRefusal, hookPressRefusal, rigPress, rigPressRefusal, setBelay, throwHook } from "./crossing-rope.mjs";
 import { addLight, addSpell, toggleLight, toggleShield } from "./turn-engine.mjs";
 import { activityLabel, declaredActivity, lockPlan, lockPlanMany, reasonText, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { turnActivity } from "../lib/turn-activities.mjs";
@@ -25,6 +30,8 @@ import { TABLES_UNLOADED, formationSets, refuseAnswer } from "./rules.mjs";
 import { travelOf } from "./travel.mjs";
 import { PARTY_FORM_SAYS, applyPartyForm, pickPartyForm } from "./party-form.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { mayEditKeyed } from "./edit-keys.mjs";
+import { readEdit, readEdits } from "../lib/throw-dialog.mjs";
 
 /**
  * Player-declared party actions. All formation state lives in a world setting
@@ -67,7 +74,7 @@ async function whisperCrossingRefusal(formation, user, reason, actor, words = re
   const said = words(reason, actor);
   if (!said) return;
   await ChatMessage.create({
-    content: foundry.utils.escapeHTML(said),
+    content: noticeCard("declined", `<p>${foundry.utils.escapeHTML(said)}</p>`),
     whisper: [user.id],
     speaker: { alias: formation.name ?? "" },
   });
@@ -199,12 +206,39 @@ async function belayRelay(formation, user, actor, payload, crossingId) {
 }
 
 /**
+ * One entry of a request as it was sent.
+ * @param {unknown} payload
+ * @param {string} key
+ * @returns {unknown}
+ */
+const entryOf = (payload, key) => (payload !== null && typeof payload === "object" ? Reflect.get(payload, key) : undefined);
+
+/**
+ * The figures a crossing's board sent, each kept only for a body its sender may change.
+ * @param {unknown} formation
+ * @param {unknown} user
+ * @param {unknown} payload
+ */
+const editsSent = (formation, user, payload) => readEdits(entryOf(payload, "edits"), mayEditKeyed(formation, user));
+
+/**
+ * What the sender changed about one member's throw, or null where this user may change nothing of theirs.
+ * @param {unknown} formation
+ * @param {unknown} user
+ * @param {unknown} payload the request, its member under `actorId`
+ */
+function editSent(formation, user, payload) {
+  const actorId = entryOf(payload, "actorId");
+  return typeof actorId === "string" && mayEditThrow(formation, user, actorId) ? readEdit(entryOf(payload, "edit")) : null;
+}
+
+/**
  * A grappling hook thrown for a member the seat owns. The GM client's own throw
  * reads the row for a player, and the answer is `ok` or the refusal alone: the
  * chat says nothing and the card goes to the Judges, since a hook that seems fast may not be.
  */
-async function hookRelay(formation, user, actor, crossingId) {
-  const out = await throwHook(formation, actor.id, { player: !user.isGM, crossingId });
+async function hookRelay(formation, user, actor, crossingId, edit) {
+  const out = await throwHook(formation, actor.id, { player: !user.isGM, crossingId, edit });
   if (!out.ok) {
     await whisperCrossingRefusal(formation, user, out.refused, actor);
     return { ok: false, refused: out.refused };
@@ -227,6 +261,19 @@ async function rigRelay(formation, user, actor, payload, crossingId) {
   }
   await announceDeclaration(formation, user, loc(RIG_STEPS[step], { name: foundry.utils.escapeHTML(actor.name) }));
   return { ok: true };
+}
+
+/**
+ * An edit of the rows of defeated creatures, from a seat that may deal the experience: a Judge, or one owning every member who takes a share.
+ * @param {{id: string}} formation
+ * @param {User} user
+ * @param {unknown} payload
+ * @returns {Promise<{ok: boolean, refused?: string}>}
+ */
+async function foesRelay(formation, user, payload) {
+  const actors = participantsOf(formation);
+  const owns = actors.length > 0 && actors.every((actor) => actor.testUserPermission(user, "OWNER"));
+  return user.isGM || owns ? applyFoes(formation.id, payload) : { ok: false, refused: "notOwner" };
 }
 
 /**
@@ -295,7 +342,7 @@ async function crossingRunRelay(formation, user, payload) {
     await announceDeclaration(formation, user, loc("request.crossingEnd"));
     return { ok: true };
   }
-  const out = await throwAll(formation, { asUser: user });
+  const out = await throwAll(formation, { asUser: user, edits: editsSent(formation, user, payload) });
   if (out.thrown) await announceDeclaration(formation, user, loc("request.crossingThrowAll"));
   return { ok: true, thrown: out.thrown, left: out.left };
 }
@@ -315,7 +362,7 @@ async function planMany(formation, user, payload) {
   const { locked, refused } = await lockPlanMany(formation, ids, { key: payload.key, by: user.id });
   for (const { actorId, reason } of refused) {
     const said = reasonText(reason, game.actors.get(actorId));
-    if (said) await ChatMessage.create({ content: foundry.utils.escapeHTML(said), whisper: [user.id], speaker: { alias: formation.name ?? "" } });
+    if (said) await ChatMessage.create({ content: noticeCard("declined", `<p>${foundry.utils.escapeHTML(said)}</p>`), whisper: [user.id], speaker: { alias: formation.name ?? "" } });
   }
   if (!locked.length) return;
   await announceDeclaration(formation, user, loc("plan.request.lock", {
@@ -335,6 +382,9 @@ const executeRequest = formationSets.party.command(runRequest, { refuse: refuseA
 
 /** The request kinds whose callers say a refusal themselves (`sayPressAnswer`, the crossing's own words). */
 const SAID_BY_CALLER = new Set(["partyPress", "partyForm", "crossingRun"]);
+
+/** @type {Readonly<Record<string, (formation: unknown, user: User, payload: unknown) => Promise<object>>>} The requests a function of their own answers: the crossing's Begin, End and Throw all, a press of the party's, an edit of the defeated. */
+const RELAYS = Object.freeze({ crossingRun: crossingRunRelay, partyPress: partyPressRelay, foes: foesRelay, base: baseRelay });
 
 /** The request's answer, saying `tablesUnloaded` here when no caller will. */
 function answered(type, answer) {
@@ -397,7 +447,7 @@ async function runRequest(formation, user, type, payload) {
         const said = reasonText(result.reason, game.actors.get(payload.actorId));
         if (said) {
           await ChatMessage.create({
-            content: foundry.utils.escapeHTML(said),
+            content: noticeCard("declined", `<p>${foundry.utils.escapeHTML(said)}</p>`),
             whisper: [user.id],
             speaker: { alias: formation.name ?? "" },
           });
@@ -411,6 +461,14 @@ async function runRequest(formation, user, type, payload) {
       }));
       break;
     }
+    case "askedThrow": {
+      // A row of the card a Judge posted, for a member the sender owns.
+      const messageId = entryOf(payload, "messageId");
+      const actorIds = [entryOf(payload, "actorIds")].flat().filter((actorId) => typeof actorId === "string" && userOwnsMember(formation, user, actorId));
+      if (typeof messageId !== "string" || actorIds.length === 0) return;
+      await rollAsked(messageId, actorIds, editsSent(formation, user, payload));
+      break;
+    }
     case "check": {
       if (!userOwnsMember(formation, user)) return;
       // Closed set: the key names both a localization entry and a roll route.
@@ -419,9 +477,13 @@ async function runRequest(formation, user, type, payload) {
       if (PARTY_CHECKS[payload.key].solo) return;
       // A judgeOnly check is the Judge's to call; a seat's declaration of it is dropped.
       if (PARTY_CHECKS[payload.key].judgeOnly && !user.isGM) return;
+      // A check for some members is for the sender's own; a list with none of them rolls nothing.
+      const only = /** @type {unknown} */ (Reflect.get(payload, "only"));
+      const named = Array.isArray(only) ? /** @type {unknown[]} */ (only).filter((actorId) => typeof actorId === "string" && userOwnsMember(formation, user, actorId)) : null;
+      if (named?.length === 0) return;
       const label = game.i18n.localize(`ACKS-FORMATION.rolls.${payload.key}`);
       await announceDeclaration(formation, user, loc("request.check", { check: label }));
-      await rollPartyCheck(formation, payload.key);
+      await rollPartyCheck(formation, payload.key, { only: named, edits: readEdits(entryOf(payload, "edits"), (actorId) => mayEditThrow(formation, user, actorId)) });
       break;
     }
 
@@ -488,7 +550,7 @@ async function runRequest(formation, user, type, payload) {
       // declaring seat is told, since it believes the request is in flight.
       if (!result) {
         await ChatMessage.create({
-          content: loc("request.detachDeclined"),
+          content: noticeCard("declined", `<p>${loc("request.detachDeclined")}</p>`),
           whisper: [user.id],
           speaker: { alias: formation?.name ?? "" },
         });
@@ -571,11 +633,11 @@ async function runRequest(formation, user, type, payload) {
       await announceDeclaration(formation, user, loc(type === "trapRearm" ? "request.trapRearm" : "request.trapbreak", {
         name: foundry.utils.escapeHTML(actor.name),
       }));
-      if (type === "trapRearm") await attemptRearm(formation, actor, { targetUuid: payload.targetUuid });
+      if (type === "trapRearm") await attemptRearm(formation, actor, { targetUuid: payload.targetUuid, edit: editSent(formation, user, payload) });
       else {
         // The modifier the seat typed: a finite number, else none. `judge` is never passed.
         const extra = Number.isFinite(payload.extra) ? payload.extra : 0;
-        await attemptDisarm(formation, actor, { mode, extra, targetUuid: payload.targetUuid, askUserId: user.id });
+        await attemptDisarm(formation, actor, { mode, extra, targetUuid: payload.targetUuid, askUserId: user.id, edit: editSent(formation, user, payload) });
       }
       break;
     }
@@ -599,12 +661,13 @@ async function runRequest(formation, user, type, payload) {
       }
       // The crossing id the requester saw, or "" for none, which matches no crossing.
       const crossingId = typeof payload.crossingId === "string" ? payload.crossingId : "";
+      const edit = editSent(formation, user, payload);
       // A swimmer's rescuer is named or cleared; nothing is thrown.
       if (step === "rescue") return rescueStep(formation, user, actor, payload, crossingId);
       // A climber's pace is set or cleared; nothing is thrown.
       if (step === "pace") return paceRelay(formation, user, actor, payload, crossingId);
       // A hook thrown for a member the seat owns: no declaration, since the table is not told whether it holds.
-      if (step === "hook") return hookRelay(formation, user, actor, crossingId);
+      if (step === "hook") return hookRelay(formation, user, actor, crossingId, edit);
       // A rope's rig step: declared to the table once taken, since a rig is built in the open.
       if (step === "rig") return rigRelay(formation, user, actor, payload, crossingId);
       // A climber's belayer named or cleared; nothing is thrown, and the table is told who belays whom.
@@ -625,20 +688,19 @@ async function runRequest(formation, user, type, payload) {
       const beforeRoll = () => announceDeclaration(formation, user, loc({ attempt: "request.crossingJump", climbUp: "request.crossingClimbUp", wiggle: "request.crossingWiggle", push: "request.crossingPush" }[step] ?? "request.crossing", {
         name: foundry.utils.escapeHTML(actor?.name ?? "?"),
       }));
+      const edits = editsSent(formation, user, payload);
       const out = JUMP_STEPS.includes(step)
-        ? await jumpFor(formation, actorId, { step, player: !user.isGM, crossingId, beforeRoll })
-        : await throwFor(formation, actorId, { player: !user.isGM, crossingId, beforeRoll, step });
+        ? await jumpFor(formation, actorId, { step, player: !user.isGM, crossingId, beforeRoll, edit, edits })
+        : await throwFor(formation, actorId, { player: !user.isGM, crossingId, beforeRoll, step, edits });
       if (!out.ok) return refuse(out.refused);
       return { ok: true };
     }
 
-    /* --- The crossing as a whole: Begin, End and Throw all, for a seat that owns the party actor --- */
+    /* --- The crossing as a whole, the party's own press, and the rows of defeated creatures --- */
     case "crossingRun":
-      return crossingRunRelay(formation, user, payload);
-
-    /* --- The party's own press: the pace, a hop, the next hex, a day's work --- */
     case "partyPress":
-      return partyPressRelay(formation, user, payload);
+    case "foes":
+      return RELAYS[type](formation, user, payload);
 
     /* --- The party's own fields: written from a closed list, blocked where the Judge is warned --- */
     case "partyForm": {
@@ -717,35 +779,49 @@ export async function requestTakeOut(formation, actorId) {
 }
 
 /**
+ * Why a member's crossing throw cannot be pressed on this seat, or null: the row read as the seat sees it.
+ * @returns {unknown}
+ */
+function crossingThrowRefusal(formation, crossing, entry, step) {
+  if (!crossing) return "closed";
+  if (!entry) return "member";
+  if (crossing.kind === JUMP_KIND) return step ? jumpPressRefusal(formation, crossing, entry, step) : JUMP_KIND;
+  if (crossing.kind === SQUEEZE_KIND) return squeezePress({ ...entry, ...rowFor(formation, crossing, entry) }, step).refused;
+  if (step) return "stale";
+  /** @type {{row: {can?: unknown, refusal?: {reason?: string}|null}}} */
+  const { row } = rowFor(formation, crossing, entry);
+  return row.can ? null : row.refusal?.reason ?? "member";
+}
+
+/**
  * A seat's press on a member's crossing throw. The row is read for this seat
  * first and a refusal is said here, so a press that cannot succeed is never
  * sent; the GM client reads the row again and is the one that rolls, writes
  * and posts. The request names the formation, the crossing the seat saw, the
  * member and, over a gap, the step pressed (`attempt` or `climbUp`) or, for a stuck
- * squeezer, the way out (`wiggle` or `push`), and nothing else.
- * @returns {Promise<{ok: boolean, refused?: string}>} whether the request was
- *   sent and the GM client took it, or why not
+ * squeezer, the way out (`wiggle` or `push`), what was changed on the throw's
+ * board (`askJump`, `askCrossing`), and nothing else.
+ * @param {import("./party-record.mjs").PartyRecord} formation
+ * @param {string} actorId
+ * @param {string|null} [step]
+ * @param {unknown} [event]
+ * @returns {Promise<{ok: boolean, refused?: string, held?: boolean}>} whether the request was
+ *   sent and the GM client took it, or why not; `held` where the board was closed or saved and nothing was sent
  */
-export async function requestCrossingThrow(formation, actorId, step = null) {
+export async function requestCrossingThrow(formation, actorId, step = null, event = null) {
   await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
-  let refused = null;
-  if (!crossing) refused = "closed";
-  else if (!entry) refused = "member";
-  else if (crossing.kind === JUMP_KIND) refused = step ? jumpPressRefusal(formation, crossing, entry, step) : JUMP_KIND;
-  else if (crossing.kind === SQUEEZE_KIND) refused = squeezePress({ ...entry, ...rowFor(formation, crossing, entry) }, step).refused;
-  else if (step) refused = "stale";
-  else {
-    const { row } = rowFor(formation, crossing, entry);
-    if (!row.can) refused = row.refusal?.reason ?? "member";
-  }
+  const refused = crossingThrowRefusal(formation, crossing, entry, step);
   if (refused) {
     const said = relayRefusalWords(refused, entry?.actor ?? game.actors.get(actorId));
     if (said) notifyGuidance("warn", said);
     return { ok: false, refused };
   }
-  const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, ...(step ? { step } : {}) });
+  const jumping = step === "attempt";
+  const edits = jumping ? await askJump(formation, actorId, event) : await askCrossing(formation, { actorId, step, event });
+  if (!edits) return { ok: true, held: true };
+  const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, ...(step ? { step } : {}), [jumping ? "edit" : "edits"]: edits });
   return answer?.ok === false ? { ok: false, refused: answer.refused } : { ok: true };
 }
 
@@ -865,9 +941,12 @@ export async function requestCrossingPace(formation, actorId, pick) {
 
 /**
  * A seat's press of the grappling hook for a member it owns. The press is checked for this seat first and a refusal said here; the GM client checks it again and is the one that throws.
+ * @param {import("./party-record.mjs").PartyRecord} formation
+ * @param {string} actorId
+ * @param {unknown} [event]
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
-export async function requestCrossingHook(formation, actorId) {
+export async function requestCrossingHook(formation, actorId, event = null) {
   await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
   const refused = hookPressRefusal(formation, actorId);
@@ -876,7 +955,9 @@ export async function requestCrossingHook(formation, actorId) {
     if (said) notifyGuidance("warn", said);
     return { ok: false, refused };
   }
-  const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "hook" });
+  const edit = await askHook(formation, actorId, event);
+  if (!edit) return { ok: true };
+  const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "hook", edit });
   return answer?.ok === false ? { ok: false, refused: answer.refused } : { ok: true };
 }
 
@@ -941,10 +1022,10 @@ export function sayCrossingRunAnswer(answer) {
  * said here and returned.
  * @param {object} formation
  * @param {"begin"|"end"|"throwAll"} step
- * @param {{kind?: string}} [extra]
+ * @param {{kind?: string, edits?: import("../lib/throw-dialog.mjs").ThrowEdits}} [extra] `edits` is what a hand changed before Throw all (`askCrossing`)
  * @returns {Promise<{ok: boolean, refused?: string, thrown?: number, left?: number}|undefined>}
  */
-export async function requestCrossingRun(formation, step, { kind = null } = {}) {
+export async function requestCrossingRun(formation, step, { kind = null, edits = null } = {}) {
   const crossing = readCrossing(formation);
   if (step === "end" && !game.user.isGM) {
     const held = heldMembers(formation);
@@ -954,7 +1035,7 @@ export async function requestCrossingRun(formation, step, { kind = null } = {}) 
       return answer;
     }
   }
-  const payload = step === "begin" ? { step, kind } : { step, crossingId: crossing?.id ?? "" };
+  const payload = step === "begin" ? { step, kind } : { step, crossingId: crossing?.id ?? "", ...(edits ? { edits } : {}) };
   const answer = await requestPartyAction(formation.id, "crossingRun", payload, { sent: false });
   sayCrossingRunAnswer(answer);
   return answer;

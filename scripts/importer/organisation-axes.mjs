@@ -12,7 +12,8 @@
  * restores it.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { SOURCE, SOURCE_AXIS, roleAxis, roleKeyOf } from "./leader-roles.mjs";
+import { SOURCE, SOURCE_AXIS, roleAxis } from "./leader-roles.mjs";
+import { roleNamed } from "./placed-values.mjs";
 import { KIT_AXIS } from "../monsters/kits.mjs";
 import { GEAR_AXIS, GRADE_SOURCE, NO_TRAIT, NO_TROOP, ORGANISATION_AXES, ORGANISATION_DOC, ORGANISATION_TABLES, TRAIT_AXIS, TROOP_AXIS } from "../monsters/organisation.mjs";
 
@@ -144,7 +145,7 @@ function naturalAttackCells({ keys, cells, org }) {
 function leaderGradeCells({ keys, axes, cells, org, labels, out }) {
   const found = new Set();
   for (const row of org?.leaders?.rows ?? []) {
-    const role = roleKeyOf(row.label);
+    const role = roleNamed(String(row.label ?? ""));
     if (!GRADE_ROLES.has(role)) continue;
     for (const key of keys) {
       if (!row.cells[key]) continue;

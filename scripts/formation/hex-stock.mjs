@@ -18,6 +18,7 @@
 import { ENCOUNTERS_DOC, monsterDraw, rarityThrow, rollDice, terrainEncounterDraw } from "./encounters.mjs";
 import { hexKeyOf } from "../battlemap/terrain-paint.mjs";
 import { uniform } from "../lib/dice-random.mjs";
+import { roundHalfEven } from "../lib/hp-logic.mjs";
 import { bracketRow, optTable } from "../lib/tables.mjs";
 import { calendarDayOf } from "../lib/world-time.mjs";
 
@@ -50,14 +51,13 @@ export function hexStockKey({ offset, label } = {}) {
 
 /**
  * A settled territory's share of a rolled lair count, rounded to the nearest
- * whole lair with a tie going down. A missing or invalid share (not in
+ * whole lair, a half to the even one (RR p. 10; JJ p. 69 names no other rounding). A missing or invalid share (not in
  * (0, 1]) leaves the rolled count unchanged.
  */
 export function settledCount(rolled, share) {
   const n = Number(rolled);
   if (!Number.isFinite(n) || !validShare(share)) return rolled;
-  const scaled = Math.round(n * share * 1e9) / 1e9;
-  return Math.max(0, Math.ceil(scaled - 0.5));
+  return Math.max(0, roundHalfEven(n * share));
 }
 
 /** The kind the substitution band holding `roll` names, or null off the table. */

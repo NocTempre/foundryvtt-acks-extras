@@ -6,7 +6,31 @@
     "name": "Vehicles",
     "anchor": { "display": "Vehicles" },
     "pages": [136],
-    "meta": { "category": "vehicle", "kindOfVehicle": "land" },
+    "meta": {
+      "category": "vehicle",
+      "kindOfVehicle": "land",
+      "rows": [
+        { "carriage": "pulled" },
+        { "carriage": "pulled" },
+        { "carriage": "pulled" },
+        { "carriage": "pulled" },
+        { "carriage": "pulled", "cover": "heavyChariot" },
+        { "carriage": "pulled" },
+        { "carriage": "pulled", "cover": "mediumChariot" },
+        { "carriage": "backCarried", "cover": "howdahColossal" },
+        { "carriage": "backCarried", "cover": "howdahGigantic" },
+        { "carriage": "backCarried", "cover": "howdahHuge" },
+        { "carriage": "backCarried", "cover": "howdahColossal" },
+        { "carriage": "backCarried", "cover": "howdahGigantic" },
+        { "carriage": "backCarried", "cover": "howdahHuge" },
+        { "carriage": "handCarried" },
+        { "carriage": "handCarried", "cover": "mediumPalanquin" },
+        { "carriage": "handCarried" },
+        { "carriage": "handCarried" },
+        { "carriage": "pulled" },
+        { "carriage": "pulled" }
+      ]
+    },
     "icon": "icons/environment/settlement/wagon.webp",
     "crewCells": {
       "rows": [

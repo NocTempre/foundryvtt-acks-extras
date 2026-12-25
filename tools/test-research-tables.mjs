@@ -8,6 +8,8 @@
  * Usage: node tools/test-research-tables.mjs
  */
 import assert from "node:assert/strict";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { passed as n, test as t } from "./suite.mjs";
 
 const { PRIORITY, registerTable, resetTables } = await import("../scripts/lib/tables.mjs");
 const R = await import("../scripts/magic/research-tables.mjs");
@@ -15,13 +17,6 @@ const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extraction
 const { researchExtractions } = await import("../scripts/importer/books/rr/table-extractions-research.mjs");
 const { extractTable } = await import("../scripts/importer/table-extract.mjs");
 const RESEARCH = TABLE_EXTRACTIONS[R.RESEARCH_DOC_ID];
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /* ----------------------------- invented tables ----------------------------- */
 
@@ -418,7 +413,7 @@ t("the lifetimes and the power's multiplier read; an arcane lifetime has a unit 
 t("a Judge's override replaces the table, carries byHand and no page", () => {
   resetTables();
   register();
-  register({ researchProse: { ancillaryFraction: "1/9", autoFailBand: [1, 1], penalty: -5, penaltyMinimum: -2 } }, PRIORITY.OVERRIDE);
+  judgeEdit({ id: R.RESEARCH_DOC_ID, tables: { researchProse: { ancillaryFraction: "1/9", autoFailBand: [1, 1], penalty: -5, penaltyMinimum: -2 } } });
   const p = R.readResearchProse();
   assert.equal(p.penalty, -5);
   assert.equal(p.byHand, true);
@@ -497,6 +492,121 @@ t("every folio the extractions read is named in the document's source pages", ()
   const named = new Set();
   for (const [, a, b] of RESEARCH.source.pages.matchAll(/(\d+)(?:-(\d+))?/g)) for (let p = Number(a); p <= Number(b ?? a); p++) named.add(p);
   for (const [id, extraction] of Object.entries(RESEARCH.tables)) assert.ok(named.has(extraction.printedPage), `${id} p${extraction.printedPage}`);
+});
+
+/* ------------------------------ an item's design ------------------------------ */
+
+const D = await import("../scripts/magic/item-design.mjs");
+const V = await import("../scripts/magic/item-design-view.mjs");
+const { assembleItemDesign } = await import("../scripts/importer/transforms/item-design.mjs");
+const DESIGN = {
+  effects: [
+    { id: "oneUse", kind: "oneUse", name: "Once", gp: 70, times: null, level: null },
+    { id: "charged", kind: "charged", name: "Charge", gp: 70, times: null, level: null },
+    { id: "rare", kind: "activated", name: "Seldom*", gp: 70, times: 3, level: null },
+    { id: "often", kind: "activated", name: "Often", gp: 70, times: 11, level: null },
+    { id: "bonus1", kind: "bonus", name: "One", gp: 900, times: null, level: 2 },
+    { id: "bonus2", kind: "bonus", name: "Two", gp: 1300, times: null, level: 5 },
+  ],
+  implements: [{ id: "wand", least: 7, most: 9, casterLevel: 4 }],
+  rarities: [{ id: "common", most: 1000, pages: 3, worth: 7 }, { id: "legendary", most: null, pages: 13, worth: 30 }],
+  rules: { second: 0.6, third: 0.3, rest: 0.1, foe: 0.4, darts: 3, arrows: 13, drawbackPower: 0.4, drawbackItem: 0.7, consumed: 0.8, moderate: 0.9, challenging: 0.2, cursedBonus: 1, potionChoice: 4 },
+};
+const effect = (/** @type {string} */ type, /** @type {number} */ level, more = {}) => ({ id: `${type}${level}`, name: `${type} ${level}`, type, level, ...more });
+/** @typedef {import("../scripts/magic/item-design.mjs").ItemDesign} ItemDesign */
+const designed = (/** @type {object} */ design) => /** @type {ItemDesign} */ (D.cleanDesign(design));
+const worked = (/** @type {object} */ design) => D.workDesign(designed(design), DESIGN);
+const near = (/** @type {number | null} */ got, /** @type {number} */ want) => {
+  assert.ok(Math.abs(Number(got) - want) < 1e-6, `${got} is not ${want}`);
+};
+
+t("effects of their own are added up, and those of one power are paid dearest first", () => {
+  near(worked({ effects: [effect("rare", 2), effect("often", 1)] }).cost, 420 + 770);
+  const one = worked({ effects: [effect("rare", 2, { power: "A" }), effect("often", 1, { power: "A" }), effect("rare", 1, { power: "A" }), effect("rare", 1, { power: "A", id: "fourth" })] });
+  near(one.cost, 770 + 420 * 0.6 + 210 * 0.3 + 210 * 0.1);
+  near(one.level, 2 + 0.6 + 0.3 + 0.1);
+  near(worked({ effects: [effect("rare", 2, { share: 25 })] }).cost, 105);
+});
+t("charged effects share one set of charges, a recharge counting as one more of them", () => {
+  near(worked({ charges: 8, effects: [effect("charged", 3), effect("charged", 2)] }).cost, (3 + 2 * 0.6) * 70 * 8);
+  near(worked({ charges: 8, recharge: "moderate", effects: [effect("charged", 3)] }).cost, (3 + 2.7 * 0.6) * 70 * 8);
+  const split = worked({ form: "wand", charges: 9, effects: [effect("charged", 4, { uses: 4 }), effect("charged", 1)] });
+  near(split.level, 4);
+  assert.deepEqual(split.warnings.map(({ key }) => key), ["cheapImplement"]);
+  assert.deepEqual(worked({ form: "wand", charges: 6, effects: [effect("charged", 1)] }).warnings, [{ key: "fewCharges", data: { n: 7 } }]);
+  near(worked({ breaksIn: 5, effects: [effect("charged", 1)] }).cost, 350);
+  near(worked({ breaksIn: 5, breaksFirst: true, effects: [effect("charged", 1)] }).cost, 280);
+});
+t("one-use effects past the imported choice are a warning, and none is given where the figure is not imported", () => {
+  const uses = (/** @type {number} */ count) => worked({ effects: Array.from({ length: count }, (_, i) => effect("oneUse", i + 1)) }).warnings;
+  assert.deepEqual([uses(4), uses(5)], [[], [{ key: "oneUseChoice", data: { n: 4 } }]]);
+  assert.deepEqual(D.workDesign(designed({ effects: [1, 2, 3, 4, 5].map((level) => effect("oneUse", level)) }), { ...DESIGN, rules: {} }).warnings, []);
+});
+t("a bonus climbs by its steps, and what the item is spent on is weighed against it", () => {
+  near(worked({ bonus: 2 }).cost, 2200);
+  near(worked({ bonus: 1, foe: 1, ammunition: "arrows" }).cost, (900 + 1300 * 0.4) / 13);
+  assert.equal(worked({ bonus: 1, foe: 1 }).level, 5);
+  near(worked({ bonus: 1, effects: [effect("oneUse", 5, { consumes: true })] }).cost, 900 + 350 * 0.8);
+  near(worked({ bonus: 1, effects: [effect("oneUse", 20, { consumes: true })] }).cost, 900 * 0.8 + 1400);
+  near(worked({ bonus: 1, charges: 1, cursed: true, effects: [effect("charged", 2)] }).cost, 140);
+  assert.equal(worked({ bonus: 3 }).cost, null);
+});
+t("drawbacks are held to a part of their effect and of the item, and a set shares the cost", () => {
+  const effects = [effect("often", 2)];
+  near(worked({ effects, drawbacks: [{ id: "d", name: "", type: "often", level: 1, on: "often2" }] }).cost, 1540 - 616);
+  near(worked({ effects, drawbacks: [{ id: "d", name: "", type: "often", level: 2, on: "" }] }).cost, 1540 * 0.3);
+  near(worked({ effects, pieces: 4 }).cost, 385);
+});
+t("the rarity and the formula follow the cost, and a typed figure stands over the one worked out", () => {
+  const { rarity, pages, worth } = worked({ effects: [effect("oneUse", 9)] });
+  assert.deepEqual([rarity, pages], ["common", 9]);
+  near(worth, 630 * 0.07);
+  const typed = worked({ cost: 4000, effectLevel: 6.5, effects: [effect("oneUse", 1)] });
+  assert.deepEqual([typed.cost, typed.level, typed.rarity], [4000, 6.5, "legendary"]);
+  assert.deepEqual(V.projectPatch(designed({ cost: 4000, effectLevel: 6.5 }), DESIGN).costs, { material: 4000, component: 4000, research: 4000 });
+  assert.equal(V.projectPatch(designed({ effectLevel: 6.5 }), DESIGN).level, 7);
+  assert.equal("costs" in V.projectPatch(designed({}), DESIGN), false);
+});
+t("the window's model names the types without their footnote marks and draws with no table imported", () => {
+  const at = { tables: DESIGN, loc: (/** @type {string} */ key) => key, gold: String, number: String, editable: true };
+  assert.deepEqual(V.designView(designed({ effects: [effect("rare", 1)] }), at).effects[0].types.map(({ label }) => label), ["", "Once", "Charge", "Seldom", "Often"]);
+  const bare = V.designView(designed({ effects: [effect("rare", 1)] }), { ...at, tables: { effects: [], implements: [], rarities: [], rules: {} } });
+  assert.deepEqual([bare.blank, bare.effects[0].cost, bare.result.boxes[0].worked], [true, "null", ""]);
+});
+t("the Tome's figures stand over the Rulebook's, whose rows keep their ids", () => {
+  const grid = (/** @type {number} */ count, /** @type {number} */ gp) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`row${i + 1}`, { label: `Row ${i + 1}`, gp, times: i }]));
+  const assembled = (/** @type {Parameters<typeof assembleItemDesign>[0]} */ raw) => /** @type {Record<string, {rows: Record<string, string | number | null>[]}>} */ (assembleItemDesign(raw));
+  const rulebook = assembled({ costGrid: grid(18, 11), effectProse: { second: 0.6, bonusLevel1: 4 } });
+  assert.deepEqual(rulebook.effects.rows.map(({ id }) => id).filter((id) => String(id).startsWith("activated")), ["activated1", "activated3", "activated4", "activated6", "activated7", "activated8", "activated9"]);
+  assert.equal(rulebook.effects.rows.find(({ id }) => id === "bonus1")?.level, 4);
+  assert.equal(rulebook.rarities, undefined);
+  const both = assembled({ costGrid: grid(18, 11), tomeCostGrid: grid(24, 13), effectProse: { second: 0.6, foe: 0.4 }, tomeEffectProse: { second: 0.7 }, tomeRarityProse: { commonGp: 5 } });
+  assert.deepEqual([both.effects.rows.length, both.effects.rows[0].gp, both.rules.rows[0].second, both.rules.rows[0].foe], [24, 13, 0.7, 0.4]);
+  assert.deepEqual(both.rarities.rows.map(({ most }) => most), [5, null, null, null, null]);
+});
+
+t("a design with no cost says what it wants and cannot be used, and one with a cost shows how it adds up", () => {
+  const at = { tables: DESIGN, loc: (/** @type {string} */ key) => key, gold: String, number: String, editable: true };
+  const seen = (/** @type {object} */ design, tables = DESIGN) => {
+    const { usable, warnings, result } = V.designView(designed(design), { ...at, tables });
+    return [usable, warnings.map(({ text }) => text).join(), result.sum];
+  };
+  assert.deepEqual(seen({ effects: [effect("charged", 2)] }), [false, "past.noCharges", ""]);
+  assert.deepEqual(seen({ effects: [{ id: "new" }] }), [false, "past.noRow", ""]);
+  assert.deepEqual(seen({ bonus: 3 }), [false, "past.noFigure", ""]);
+  assert.deepEqual(seen({}), [false, "", ""]);
+  assert.deepEqual(seen({ cost: 90, effects: [effect("charged", 2)] }), [true, "", ""]);
+  assert.deepEqual(seen({ bonus: 1, effects: [effect("oneUse", 2)], drawbacks: [{ id: "d", type: "oneUse", level: 1, on: "" }] }), [true, "", "900 + 140 − 70"]);
+});
+const P = /** @type {Record<string, (...args: unknown[]) => Record<string, unknown>>} */ (/** @type {unknown} */ (await import("../scripts/magic/research-project.mjs")));
+t("a substituted share that comes to whole points takes no point more, and days credited in thirds reach the whole", () => {
+  const { share } = P.substitutedShare([{ fit: "substitute", value: { gp: 800 }, qty: 1 }], 1200);
+  assert.equal(R.substitutionPenalty({ penalty: -2, penaltyMinimum: -1 }, { level: 3, share: Number(share) }), -4);
+  const amounts = [1, 2, 3].map((day) => ({ day, by: "a", amount: 333.333333333 }));
+  const at = { today: 9, tables: {}, levelOf: () => null };
+  const base = P.cleanProject({ id: "p", kind: "item", researcher: "a", assistants: [], subject: {}, costs: { material: 1, component: 0, research: 1000 }, credited: amounts });
+  assert.equal(P.progressOf(base, at).complete, true);
+  assert.equal(P.progressOf({ ...base, credited: amounts.slice(1) }, at).complete, false);
 });
 
 resetTables();

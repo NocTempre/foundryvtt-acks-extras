@@ -5,7 +5,7 @@
  * statline and `ROWS` only (`text-spans.mjs`): it opens no book, matches no word
  * and guesses no name.
  *
- * `ROWS` holds, for each person's cookbook id, positions and no words: `class`,
+ * An entry's own `facts`, or `ROWS` by its cookbook id, holds positions and no words: `class`,
  * `level` and `save`, the character spans `[from, to)` of the line that hold them (a
  * class names the library's class by its own printed words, so a qualifier or a
  * following "of ..." stands outside its span, and the class and the level are
@@ -27,12 +27,26 @@ import { noteBlank } from "../blank-reads.mjs";
 import { printKey } from "../printed-name.mjs";
 import { readPersonFacts, personFactsProblems } from "../text-spans.mjs";
 
+/** The people whose own entries state their facts (`facts`): each is refused without them. */
+const STATED = new Set([
+  "ax1.npc11", "ax1.npc12", "ax1.npc13", "ax1.npc14", "ax1.npc15", "ax1.npc16",
+  "le.npc1", "le.npc2", "le.npc3", "le.npc4", "le.npc5", "le.npc6", "le.npc7", "le.npc8", "le.npc9", "le.npc10", "le.npc11",
+  "le.npc12", "le.npc13", "le.npc14", "le.npc15", "le.npc16", "le.npc17", "le.npc18", "le.npc19", "le.npc20", "le.npc21",
+  "oys.npc2", "oys.npc4", "oys.npc6", "oys.npc7", "oys.npc8", "oys.npc11", "oys.npc12",
+  "oys.npc14", "oys.npc15", "oys.npc16", "oys.npc17", "oys.npc18", "oys.npc19", "oys.npc20",
+  "ax3.npc80", "ax3.npc81", "ax3.npc82", "ax3.npc83", "ax3.npc84", "ax3.npc85", "ax3.npc86", "ax3.npc87", "ax3.npc88",
+  "ax3.npc89", "ax3.npc90", "ax3.npc91", "ax3.npc92", "ax3.npc93", "ax3.npc94", "ax3.npc95", "ax3.npc96", "ax3.npc97",
+  "ax3.npc98", "ax3.npc99", "ax3.npc100", "ax3.npc101", "ax3.npc102", "ax3.npc103", "ax3.npc104", "ax3.npc105",
+  "ax3.npc106", "ax3.npc107", "ax3.npc108",
+  "ax4.npc1", "ax4.npc2", "ax4.npc3", "ax4.npc4", "ax4.npc5", "ax4.npc6", "ax4.npc7",
+]);
+
 /** What a printed save code is, by the `printKey` of the code: `normal` is the code of a person with no adventuring class (level 0). */
 const SAVES = {
   qp1gwk: { normal: true }, // normalPerson
 };
 
-/** The stated facts of each person, by cookbook id. */
+/** The stated facts of each person whose entry carries none (`facts`), by cookbook id. */
 const ROWS = {
   "ax3.npc1": { class: [0, 8], level: [9, 11], save: [164, 167], list: [301, 444], profs: [{ name: [301, 316] }, { name: [318, 328] }, { name: [330, 345] }, { name: [347, 366] }, { name: [368, 377] }, { name: [379, 391] }, { name: [393, 402], selection: [404, 420], rank: [422, 423] }, { name: [425, 444] }], perDay: [{ count: [454, 455], level: [456, 457] }, { count: [461, 462], level: [463, 464] }], repertoire: [{ level: [480, 481], names: [[486, 498], [500, 512], [514, 519]] }, { level: [521, 522], names: [[527, 546], [548, 559]] }] },
   "ax3.npc2": { class: [0, 4], level: [5, 6], save: [189, 191], list: [310, 389], profs: [{ name: [310, 323] }, { name: [325, 340] }, { name: [342, 353] }, { name: [355, 368], selection: [370, 377] }, { name: [380, 389] }] },
@@ -116,13 +130,27 @@ const ROWS = {
 };
 
 /**
- * What is wrong with one person's row against its executed line (`personFactsProblems`).
- * @param {string} id the person's cookbook id
- * @param {object} sl the executed statline
- * @returns {string[]|null} the problems, empty for a sound row; null for an id with no row
+ * A person's row: its entry's own, else the one held here.
+ * @param {unknown} id
+ * @param {unknown} own the entry's `facts`
+ * @returns {{class: number[]|null}|undefined}
  */
-export function personFactsRowProblems(id, sl) {
-  return Object.hasOwn(ROWS, id) ? personFactsProblems(ROWS[id], sl) : null;
+function rowOf(id, own) {
+  const rows = /** @type {Record<string, {class: number[]|null}>} */ (ROWS);
+  return /** @type {{class: number[]|null}|undefined} */ (own) ?? rows[String(id)];
+}
+
+/**
+ * What is wrong with one person's row against its executed line (`personFactsProblems`).
+ * @param {unknown} id the person's cookbook id
+ * @param {object} sl the executed statline
+ * @param {unknown} [own] the entry's own `facts`
+ * @returns {string[]|null} the problems, empty for a sound row; null for a person with no row
+ */
+export function personFactsRowProblems(id, sl, own) {
+  const row = rowOf(id, own);
+  if (row) return personFactsProblems(row, sl);
+  return STATED.has(String(id)) ? ["the entry states no facts"] : null;
 }
 
 /**
@@ -130,16 +158,18 @@ export function personFactsRowProblems(id, sl) {
  * @param {object} c
  * @param {string} c.id the person's cookbook id
  * @param {object} c.sl the executed statline
+ * @param {unknown} [c.own] the entry's own `facts`
  * @param {{resolve: Function, nameOf: Function}} c.lookup the library's answer for a printed proficiency, as `readProfCell` takes it
  * @returns {{class: {name: string, level: number}|null, save: string, unclassed: boolean, proficiencies: object[], perDay: Record<string, number>, repertoire: Array<{level: number, names: string[]}>}|null}
  *   null for a person this transform holds no row for, which the line's own reading answers; `unclassed` is a person
  *   whose row states no class and whose save is a normal person's. A fact that does not read is blank, and one
  *   blank note (`noteBlank`) names every such fact
  */
-export function personFactsOf({ id, sl, lookup }) {
-  if (!Object.hasOwn(ROWS, id)) return null;
-  const { blank, ...facts } = readPersonFacts(ROWS[id], sl, lookup);
+export function personFactsOf({ id, sl, lookup, own }) {
+  const row = rowOf(id, own);
+  if (!row) return null;
+  const { blank, ...facts } = readPersonFacts(row, sl, lookup);
   if (blank.length) noteBlank(id, `${blank.join(", ")} not read at the stated positions, left blank`);
   // The row says whether there is a class: a class that did not read is not a person without one.
-  return { ...facts, unclassed: ROWS[id].class === null && SAVES[printKey(facts.save)]?.normal === true };
+  return { ...facts, unclassed: row.class === null && SAVES[printKey(facts.save)]?.normal === true };
 }

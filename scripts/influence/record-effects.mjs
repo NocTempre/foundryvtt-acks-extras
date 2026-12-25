@@ -24,7 +24,7 @@
  */
 import { ROLL_FAMILY } from "./constants.mjs";
 import { recordParts, rollModsOf } from "../lib/roll-mods.mjs";
-import { resolveStacking } from "../lib/typed-modifiers.mjs";
+import { resolveStacking, stackingPart } from "../lib/typed-modifiers.mjs";
 import { scopeApplies } from "../lib/vocab.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { moraleLine } from "../lib/item-run-card-logic.mjs";
@@ -142,9 +142,22 @@ export function getRecordReactionMods(subject, { tone = null, kinds = [], alignm
 }
 
 /**
- * Which ticked record rows contribute: the ticked ones, those of a live record
- * only, resolved among themselves, so the larger of two ticked figures stands
- * and the other adds nothing.
+ * The part a row stacks as: a record's or an ability's own, or for a
+ * proficiency's box that proficiency, which a power may name in
+ * `notStacksWith`. Null for a row that always adds.
+ * @param {{stackPart?: object|null, auto?: string, heldFrom?: string, disabled?: boolean}} mod
+ * @returns {object|null}
+ */
+export function partOfRow(mod) {
+  if (mod.stackPart) return mod.stackPart;
+  const prof = mod.heldFrom ?? (mod.auto?.startsWith("prof:") ? mod.auto.slice("prof:".length) : null);
+  return prof && !mod.disabled ? { ...stackingPart({ label: mod.auto, ref: { id: `def.prof.${prof}` } }), caps: [] } : null;
+}
+
+/**
+ * Which ticked rows that stack (`partOfRow`) contribute: a record's only while it
+ * is live, resolved among themselves, so the larger of two that do not stack
+ * stands and the other adds nothing.
  *
  * @param {object[]} mods  every row of the page, flat
  * @param {Record<string, unknown>} values  the page's ticked values by row key
@@ -152,8 +165,8 @@ export function getRecordReactionMods(subject, { tone = null, kinds = [], alignm
  * @returns {Set<string>} the keys of the rows that count
  */
 export function keptRecordRows(mods, values, alive = null) {
-  const live = (mods ?? []).filter((m) => m.record && values?.[m.key] && (!alive || alive.has(m.effectId)));
-  const { kept } = resolveStacking(live.map((m) => ({ ...m.stackPart, value: m.value, rowKey: m.key })));
+  const live = (mods ?? []).filter((m) => partOfRow(m) && values?.[m.key] && (!m.record || !alive || alive.has(m.effectId)));
+  const { kept } = resolveStacking(live.map((m) => ({ ...partOfRow(m), value: m.value, rowKey: m.key })));
   return new Set(kept.map((p) => p.rowKey));
 }
 

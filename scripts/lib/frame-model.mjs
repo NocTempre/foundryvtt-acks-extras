@@ -4,8 +4,7 @@
  * rail cell reads and in what tone, what the band's bar says, which tab
  * survives, what is pinned. Every sheet on the frame feeds these its own
  * snapshot — the character sheet's `view-model.mjs` adds the cells only a
- * character has (grip, light) and the monster sheet its own — and
- * `tools/test-character-sheet.mjs` pins them without a running world.
+ * character has (grip, light) and the monster sheet its own.
  *
  * A cell's shape is what `templates/lib/frame/cell.hbs` draws: the sheet
  * turns these readings into `{key, action, attrs, cls, fill, title, icon,
@@ -48,8 +47,8 @@ export { SAVE_KEYS };
  * @type {Readonly<Record<string, string>>}
  */
 export const SAVE_ICONS = Object.freeze({
-  paralysis: "fa-solid fa-snowflake",
-  death: "fa-solid fa-skull",
+  paralysis: "fa-solid fa-spider-web acks-extras-gi--spider-web",
+  death: "fa-solid fa-crow acks-extras-gi--raven",
   blast: "fa-solid fa-burst",
   implements: "fa-solid fa-wand-magic",
   spell: "fa-solid fa-hat-wizard",
@@ -61,10 +60,10 @@ export const SAVE_ICONS = Object.freeze({
  */
 export const MOVE_MODES = Object.freeze(/** @type {const} */ ([
   { key: "exploration", icon: "fa-solid fa-map", unit: "perTurn" },
-  { key: "combat", icon: "fa-solid fa-crosshairs", unit: "perRound" },
+  { key: "combat", icon: "fa-solid fa-swords acks-extras-gi--crossed-swords", unit: "perRound" },
   { key: "chargerun", icon: "fa-solid fa-person-running", unit: "perRound" },
   { key: "expedition", icon: "fa-solid fa-person-hiking", unit: "perDay" },
-  { key: "stealth", icon: "fa-solid fa-user-ninja", unit: "perRound" },
+  { key: "stealth", icon: "fa-solid fa-mask acks-extras-gi--hood", unit: "perRound" },
   { key: "climb", icon: "fa-solid fa-mountain", unit: "perRound" },
 ]));
 

@@ -25,7 +25,7 @@ import { libraryVariationOrWarn } from "./printed-layers.mjs";
 import { unset } from "../lib/util.mjs";
 import { weaponBaseDamage } from "../lib/damage-type.mjs";
 import { isMissingRow } from "../lib/tables.mjs";
-import { skipDialogFor } from "../lib/roll-dialog.mjs";
+import { boardOptions } from "../lib/attack-board.mjs";
 import { rollThrow } from "../lib/throws.mjs";
 import { OPENS_SECRETS } from "../lib/secrets.mjs";
 import { trueIdentityOf, disguisePatch, revealPatch, maskDescription } from "./disguise-logic.mjs";
@@ -166,7 +166,8 @@ export const isUnarmedStrike = (item) => item !== null && typeof item === "objec
 export function rollUnarmed(actor, options = {}) {
   const weapon = unarmedStrike(actor);
   if (!weapon) return null;
-  return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialogFor(options.event) });
+  const { skipDialog, acksLib } = boardOptions(options.event);
+  return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialog, acksLib });
 }
 
 /**
@@ -259,7 +260,8 @@ function throwNatural(actor, entry, options = {}) {
     notifyGuidance("warn", game.i18n.format("ACKS-EQUIPMENT.action.naturalNoDie", { name: entry.item.name }));
     return null;
   }
-  return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialogFor(options.event) });
+  const { skipDialog, acksLib } = boardOptions(options.event);
+  return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialog, acksLib });
 }
 
 /** `throwNatural` as an entry of the monsters' `generate` set: the damage types of the natural weapons load first. */
@@ -731,8 +733,10 @@ async function chooseScavengedRow(item, tableKey, bandMax) {
   return cond;
 }
 
+/** @typedef {ReturnType<typeof accumulateImported>} Condition a scavenged condition, its landed rows added up */
+
 /** The entry of the `gear` set that sets a scavenged condition (`chooseScavengedRow`); null where the tables did not load. */
-export const setScavengedRow = equipmentSets.gear.command(chooseScavengedRow, { refuse: refuseNull });
+export const setScavengedRow = /** @type {(item: object, tableKey: string, bandMax: number | string) => Promise<Condition | null>} */ (equipmentSets.gear.command(chooseScavengedRow, { refuse: refuseNull }));
 
 /**
  * Roll a scavenged condition (RR p.160) onto any weapon or armour.
@@ -744,7 +748,7 @@ export const setScavengedRow = equipmentSets.gear.command(chooseScavengedRow, { 
  *
  * Fields are written by recomputeItemFields, so a re-roll never compounds and a
  * coexisting masterwork survives. `roll` is injectable for tests.
- * @returns {Promise<{rolls:number[], tableKey:string, cond:object}|null>}
+ * @returns {Promise<{rolls:number[], tableKey:string, cond:Condition}|null>}
  */
 async function rollScavenged(item, { roll } = {}) {
   if (!item || (item.type !== ITEM_TYPE.weapon && item.type !== ITEM_TYPE.armor)) return null;
@@ -761,8 +765,8 @@ async function rollScavenged(item, { roll } = {}) {
     let v;
     if (roll) v = roll();
     else {
-      // A real d20 through Foundry's roller, so dice-so-nice and the roll log see it. A table face is no throw: the plain die.
-      v = (await rollThrow({ formula: "1d20" })).total;
+      // A real d20 through Foundry's roller, so dice-so-nice and the roll log see it. A table face is no throw: the plain die, with no modifier to type; a row is picked by hand instead (`setScavengedRow`).
+      v = (await rollThrow({ formula: "1d20", asked: null })).total;
     }
     rolls.push(v);
     if (importedNeedsReroll(tableKey, v)) queue.push(0, 0);
@@ -774,7 +778,7 @@ async function rollScavenged(item, { roll } = {}) {
 }
 
 /** The entry of the `gear` set that rolls a scavenged condition (`rollScavenged`); null where the tables did not load. */
-export const scavengeItem = equipmentSets.gear.command(rollScavenged, { refuse: refuseNull });
+export const scavengeItem = /** @type {(item: object, options?: { roll?: () => number | undefined }) => ReturnType<typeof rollScavenged>} */ (equipmentSets.gear.command(rollScavenged, { refuse: refuseNull }));
 
 /* -------------------------------------------------------------------------- */
 /*  Apparent value / disguise (GM tool): show mundane, keep the truth hidden    */

@@ -1,4 +1,4 @@
-/* global game, Hooks, ChatMessage */
+/* global ChatMessage */
 /**
  * Overlay: mounted combat (RR p. 308; equipment RULES.md §15).
  * Gated by the `overlayMounted` world setting. The lib's attachment layer
@@ -9,9 +9,9 @@
  *    a ridden mount, a rider without Riding or Mounted Combat owes a
  *    Paralysis save (the post-attack seam, `POST_ATTACK_HOOK`). Whenever the
  *    rider or the mount takes damage, a rider without a military saddle owes
- *    one too, waived only by holding BOTH proficiencies. The prompt is
- *    whispered to the Judge and the rider's player; rolling it stays at the
- *    table.
+ *    one too, waived only by holding BOTH proficiencies; a rider or a mount out
+ *    of hit points takes everyone off. `mounted-seat.mjs` posts the save card
+ *    and writes what a failed save costs.
  *  - **The action-economy card.** Who may act ({rider, passengers, mount} by
  *    {mount moved, stationary, charged}, a war-trained mount joining the
  *    charge) and the vehicle mirror for transporters, rendered as a chat card
@@ -19,17 +19,9 @@
  *
  * See docs/equipment/DECISIONS.md, "The mounted overlay ships its structure; the numbers wait".
  */
-import { overlayGate } from "../settings.mjs";
-import { SETTINGS } from "../constants.mjs";
-import { POST_ATTACK_HOOK } from "../../lib/patches/attack-throw.mjs";
-import { mountOf, riderOf } from "../../lib/mount.mjs";
+import { mountOf, riderOf, riderWaivers } from "../../lib/mount.mjs";
 import { roleKey } from "../../lib/animal-training.mjs";
-import { abilityRank } from "../../lib/capabilities.mjs";
-import { onHpFall } from "../../lib/status-effects.mjs";
-import { isPrimaryGM, judgesAndOwners, makeLoc } from "../../lib/util.mjs";
-
-/** Whether the `overlayMounted` world setting is on. */
-export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_MOUNTED);
+import { makeLoc } from "../../lib/util.mjs";
 
 const MOUNTED_PREFIX = "ACKS-EQUIPMENT.mounted";
 const L = makeLoc(MOUNTED_PREFIX);
@@ -83,16 +75,13 @@ export function vehicleTransportersMayAct({ carriage = "pulled", charged = false
 /*  Foundry reads                                                       */
 /* -------------------------------------------------------------------- */
 
-/** Riding or Mounted Combat, read from the rider's real abilities. */
-export function riderWaivers(rider) {
-  const riding = abilityRank(rider, "Riding", "kw:riding") > 0;
-  const mountedCombat = abilityRank(rider, "Mounted Combat", "kw:mountedcombat") > 0;
-  return { riding, mountedCombat, either: riding || mountedCombat, both: riding && mountedCombat };
-}
-
-/** A military saddle among the MOUNT's own gear (the saddle is tack). */
+/**
+ * A military saddle among the MOUNT's own gear (the saddle is tack).
+ * @param {{items?: Iterable<{name?: string | null}>} | null | undefined} mount
+ * @returns {boolean}
+ */
 export function hasMilitarySaddle(mount) {
-  return (mount?.items ?? []).some((it) => /military\s+saddle|saddle,\s*military/i.test(it.name ?? ""));
+  return [...(mount?.items ?? [])].some((it) => /military\s+saddle|saddle,\s*military/i.test(it.name ?? ""));
 }
 
 /**
@@ -114,54 +103,8 @@ export function looksWarTrained(mount) {
 }
 
 /* -------------------------------------------------------------------- */
-/*  Prompts and the card                                                */
+/*  The card                                                            */
 /* -------------------------------------------------------------------- */
-
-async function whisperSave(rider, mount, reasonKey) {
-  await ChatMessage.create({
-    speaker: { alias: L("speaker") },
-    whisper: judgesAndOwners(rider),
-    content: `<p><b>${L("saveTitle", { rider: rider.name })}</b></p><p>${L(reasonKey, { rider: rider.name, mount: mount?.name ?? "?" })}</p><p class="hint">${L("saveHint")}</p>`,
-  });
-}
-
-/** After a fall of hit points: the save either half's damage costs, said by the primary GM's client alone. */
-function promptOnHpFall(actor) {
-  const asRider = mountOf(actor) ? { rider: actor, mount: mountOf(actor) } : null;
-  const asMount = riderOf(actor) ? { rider: riderOf(actor), mount: actor } : null;
-  const pair = asRider ?? asMount;
-  if (!pair) return;
-  const waivers = riderWaivers(pair.rider);
-  if (damageSaveDue({ militarySaddle: hasMilitarySaddle(pair.mount), hasBothProficiencies: waivers.both })) {
-    void whisperSave(pair.rider, pair.mount, "onDamage");
-  }
-}
-
-/**
- * Register the overlay's hooks (called once by the equipment feature's
- * module.mjs); every handler gates on the world setting, so the toggle works
- * without a reload.
- */
-export function registerMountedOverlay() {
-  // After every attack: the attacker as rider, or the attacker as mount.
-  Hooks.on(POST_ATTACK_HOOK, (actor) => {
-    if (!overlayEnabled()) return;
-    const mount = mountOf(actor);
-    if (mount) {
-      if (attackSaveDue({ hasWaiver: riderWaivers(actor).either })) void whisperSave(actor, mount, "afterAttack");
-      return;
-    }
-    const rider = riderOf(actor);
-    if (rider && attackSaveDue({ hasWaiver: riderWaivers(rider).either })) {
-      void whisperSave(rider, actor, "afterMountAttack");
-    }
-  });
-
-  // On damage to either half of the pair. The hit-point listener reaches every
-  // client, and only the primary GM's speaks, so the prompt is said once
-  // whoever dealt the damage.
-  onHpFall(promptOnHpFall, { where: () => overlayEnabled() && isPrimaryGM() });
-}
 
 /**
  * The action-economy card for an actor's current seat: a rider's mount
@@ -188,7 +131,7 @@ export async function mountedCombatCard(actor) {
     speaker: { alias: L("speaker") },
     content:
       `<p><b>${L("cardTitle", { rider: rider?.name ?? "?", mount: (mount === actor ? actor : mount).name })}</b></p>`
-      + `<table><tr><th>${L("state.header")}</th><th>${L("economy.header")}</th></tr>${rows}</table>`
+      + `<table class="acks-table acks-table--compact"><thead><tr><th>${L("state.header")}</th><th>${L("economy.header")}</th></tr></thead><tbody>${rows}</tbody></table>`
       + `<p class="hint">${saves.join(" ")}</p><p class="hint">${L("bonusesHint")}</p>`,
   });
 }

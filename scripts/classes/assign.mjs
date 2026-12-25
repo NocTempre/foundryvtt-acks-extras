@@ -63,7 +63,7 @@ function onRenderCharacterSheet(app, element) {
   const btn = document.createElement("a");
   btn.className = "acks-extras-classes-pick";
   btn.dataset.tooltip = game.i18n.localize(`${LANG_PREFIX}.pick.tooltip`);
-  btn.innerHTML = '<i class="fa-solid fa-graduation-cap"></i>';
+  btn.innerHTML = '<i class="fa-solid fa-staff acks-extras-gi--spears"></i>';
   btn.addEventListener("click", (event) => {
     event.preventDefault();
     void openClassPicker(doc);

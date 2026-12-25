@@ -1,0 +1,1 @@
+- **A ship short of sailors slows under sail, and one short of rowers only at the oars (RR 322).** The vessel sheet's **Travel** tab says which bench is short. By day a ship keeps full sail speed down to the share of sailors the book names, and the worse of crew and hull now governs a day under sail. Import the Revised Rulebook's rules tables again to get that share.

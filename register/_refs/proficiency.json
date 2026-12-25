@@ -125,6 +125,18 @@
       "key": "animalHusbandry",
       "ref": "def.prof.animalHusbandry"
     },
+    "Labor": {
+      "key": "labor",
+      "ref": "def.prof.labor"
+    },
+    "combat trickery": {
+      "key": "combatTrickery",
+      "ref": "def.prof.combatTrickery"
+    },
+    "Knowledge": {
+      "key": "knowledge",
+      "ref": "def.prof.knowledge"
+    },
     "Labor (vintner)": {
       "key": "laborVintner"
     },
@@ -642,6 +654,33 @@
     },
     "def.prof.bargaining": {
       "name": "Bargaining",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.labor": {
+      "name": "Labor",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.combatTrickery": {
+      "name": "Combat Trickery",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.knowledge": {
+      "name": "Knowledge",
       "editions": {
         "acks2": {
           "book": "rr",

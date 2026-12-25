@@ -16,6 +16,7 @@ import { readTurnLife } from "../lib/turn-life.mjs";
 import { readEndsOn } from "../lib/ends-on.mjs";
 import { sealMark } from "./cast-seal.mjs";
 import { magicLightRecord } from "../lib/light.mjs";
+import { splitPowerUuid } from "./power-uuid.mjs";
 
 /** The two sides of a cast a record can sit on. */
 export const SPELL_EFFECT_ROLES = Object.freeze(["caster", "recipient"]);
@@ -80,6 +81,7 @@ const sameData = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * @param {object} [cast.resist]  `{kind, category, total, target, success}` of the recipient's saving throw.
  * @param {string} [cast.sourceAlignment]  The caster's alignment key, read by a row scoped to it.
  * @param {number} [cast.invocationLevel]  The whole invocation level the cast was made at; not written where it is no whole number from one up.
+ * @param {number} [cast.casterLevel]  The caster level the cast was made at, which a dispelling is thrown against (`cast-dispel.mjs`).
  * @param {number} [cast.startTime]  World time the record began; makes it flag-timed.
  * @param {{id: string, name: string}} [cast.item]  The weapon a buff names.
  * @param {"mobile"|"stationary"} [cast.held]  Marks the caster's record of a concentration spell, naming the kind held.
@@ -112,6 +114,7 @@ export function spellEffectData({
   resist,
   sourceAlignment,
   invocationLevel,
+  casterLevel,
   startTime,
   item,
   rollMods,
@@ -142,13 +145,14 @@ export function spellEffectData({
   if (resist) mark.resist = resist;
   if (sourceAlignment) mark.sourceAlignment = String(sourceAlignment);
   if (Number.isInteger(invocationLevel) && invocationLevel >= 1) mark.invocationLevel = invocationLevel;
+  if (Number.isFinite(casterLevel)) mark.casterLevel = casterLevel;
   if (item?.id) mark.item = { id: String(item.id), name: String(item.name ?? "") };
   const sealed = role === "caster" ? sealMark(seal) : null;
   if (sealed) mark.seal = sealed;
   const data = {
     name: name ?? spell.name,
     img: spell.img,
-    origin: spell.uuid,
+    origin: splitPowerUuid(spell.uuid).uuid,
     transfer,
     disabled: false,
     changes: written,
@@ -175,7 +179,7 @@ export function spellEffectData({
 
 /**
  * The record an Active Effect carries, `{ spellUuid, castId, casterUuid, role }` and
- * whichever of `rowKey`, `resist`, `sourceAlignment`, `invocationLevel`, `item`, `held`, `tail`, `pending` (with its `lost` stamp where the declaration was lost), `seal` (a caster's: `{sceneId, wallId}`), `startTime` and `duration` it was written with,
+ * whichever of `rowKey`, `resist`, `sourceAlignment`, `invocationLevel`, `casterLevel`, `item`, `held`, `tail`, `pending` (with its `lost` stamp where the declaration was lost), `seal` (a caster's: `{sceneId, wallId}`), `startTime` and `duration` it was written with,
  * or null for an effect no cast made (or one whose mark is incomplete). A
  * record whose end has been announced also carries `ended`, the world time it
  * was stamped at (`cast-expiry.mjs`). A buff record's `rollMods` is read back
@@ -197,7 +201,9 @@ export function spellEffectOf(effect) {
   if (raw.rowKey) record.rowKey = String(raw.rowKey);
   if (raw.resist && typeof raw.resist === "object") record.resist = raw.resist;
   if (raw.sourceAlignment) record.sourceAlignment = String(raw.sourceAlignment);
-  if (Number.isInteger(raw.invocationLevel) && raw.invocationLevel >= 1) record.invocationLevel = raw.invocationLevel;
+  const { invocationLevel, casterLevel } = /** @type {{invocationLevel?: number, casterLevel?: number}} */ (raw);
+  if (Number.isInteger(invocationLevel) && invocationLevel >= 1) record.invocationLevel = invocationLevel;
+  if (Number.isFinite(casterLevel)) record.casterLevel = casterLevel;
   if (raw.item && typeof raw.item === "object" && raw.item.id) record.item = { id: String(raw.item.id), name: String(raw.item.name ?? "") };
   if (raw.held) record.held = raw.held === "stationary" ? "stationary" : "mobile";
   if (raw.tail && typeof raw.tail === "object") record.tail = raw.tail;

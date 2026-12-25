@@ -21,6 +21,7 @@ import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
 import { damageTypeOf, extraordinaryOf } from "../lib/damage-type.mjs";
 import { isNaturalMark } from "../lib/vocab.mjs";
 import { FLAG_EXTRAS, MODULE_ID } from "./constants.mjs";
+import { treasureLine } from "./statblock-treasure.mjs";
 
 /**
  * The glyph a body form puts on the band, keyed by `printKey` of the form's
@@ -170,7 +171,8 @@ export function attackRowOf(weapon, damageLabel) {
  * without it, never a stand-in.
  */
 export function attackReading(snap, loc) {
-  const n = numOrNull(snap.attackThrow);
+  // A creature that does not fight still stores the throw core's model starts at; a weapon given to it by hand brings the throw back.
+  const n = snap.noncombatant && !snap.attacks?.length ? null : numOrNull(snap.attackThrow);
   if (n == null) return { cell: "", note: loc("statblock.note.attacksNoThrow"), title: loc("frame.rail.attackNoThrow") };
   return { cell: `${n}+`, note: loc("statblock.note.attacks", { n }), title: loc("frame.rail.attack", { n }) };
 }
@@ -482,11 +484,9 @@ export function statblockColumns(snap, loc) {
       encRow("enc:wilderness", loc("statblock.row.wilderness"), snap.encounter?.wilderness),
       row(pins, "lair", loc("statblock.row.lair"), snap.lairChance != null ? `${num(snap.lairChance)}%` : "", { rollable: snap.lairChance != null }),
       row(pins, "treasure", loc("statblock.row.treasure"), "", {
-        line: treasure.linked
-          ? loc("statblock.row.treasureLinked", { type: treasure.type || "—" })
-          : treasure.type ? loc("statblock.row.treasureType", { type: treasure.type }) : loc("statblock.row.treasureNone"),
+        line: treasureLine(treasure, loc),
         post: true,
-        rollable: Boolean(treasure.linked),
+        rollable: Boolean(treasure.linked) || Boolean(treasure.deals),
       }),
     ],
   };
@@ -625,8 +625,34 @@ export function statblockColumns(snap, loc) {
     [attacks, hitPoints, abilities],
     [movement, senses, loadGroup, defences, ...(spells ? [spells] : [])],
   ];
+  sourceRows(groups, snap, loc);
   const ids = groups.flatMap((g) => (g.kind === "rolls" || g.kind === "attacks" ? g.rows.map((r) => r.id) : []));
   return { columns, ids };
+}
+
+/** The sheet tab each Statblock group's figures are fields of; a row named here overrides its group. */
+const FIELD_TAB = Object.freeze(/** @type {Record<string, string>} */ ({
+  saves: "classification", reactions: "classification", loyalty: "henchman", encounter: "ecology", attacks: "classification",
+  hitPoints: "classification", movement: "classification", senses: "classification",
+}));
+
+/**
+ * Give each figure that names no source of its own the field it is read from, with the page of the creature's entry.
+ * @param {{key: string, rows?: {id?: string, value?: string, valueTip?: string, damage?: string, damageTip?: string}[]}[]} groups
+ * @param {{entryCite?: string}} snap
+ * @param {(key: string, data?: object) => string} loc
+ */
+function sourceRows(groups, snap, loc) {
+  const field = (/** @type {string | undefined} */ tab) => loc(snap.entryCite ? "tip.entry" : "tip.entryBare", { tab: loc(`tab.${tab}`), cite: snap.entryCite });
+  for (const group of groups) {
+    for (const figure of group.rows ?? []) {
+      if (group.key === "attacks" && figure.damage !== "—" && !figure.damageTip) figure.damageTip = loc("tip.weaponDie");
+      if (!figure.value || figure.valueTip) continue;
+      if (group.key === "abilities") figure.valueTip = loc("tip.abilityTarget");
+      else if (group.key === "load") figure.valueTip = loc("tip.riderWeight");
+      else figure.valueTip = field(FIELD_TAB[figure.id ?? ""] ?? FIELD_TAB[group.key]);
+    }
+  }
 }
 
 /** Every roll row across the columns, flat. */

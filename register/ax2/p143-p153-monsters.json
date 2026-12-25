@@ -49,6 +49,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy Lord",
+    "defenseCells": {"immunities":{"effects":[[1517,1522],[1524,1529],[1535,1539]],"mundane":[1449,1454]},"resistances":{"extraordinary":[1449,1454]}},
     "anchor": {
       "display": "MUMMY LORD"
     },
@@ -136,6 +137,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Faewyrd, Lesser",
+    "defenseCells": {"immunities":{"effects":[[3228,3233],[3235,3240]],"mundane":[3118,3123],"silver":[3108,3114]}},
     "anchor": {
       "display": "FAEWYRD"
     },
@@ -159,6 +161,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Faewyrd, Greater",
+    "defenseCells": {"immunities":{"effects":[[3228,3233],[3235,3240]],"mundane":[3118,3123]}},
     "anchor": {
       "display": "FAEWYRD"
     },
@@ -182,6 +185,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Flailing Spirit",
+    "defenseCells": {"immunities":{"damage":[[424,428],[444,450]],"effects":[[383,388],[390,395],[400,404],[444,450]],"mundane":[295,300]}},
     "anchor": {
       "display": "FLAILING SPIRIT"
     },
@@ -203,6 +207,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Golem, Undead Bone (Lesser)",
+    "defenseCells": {"immunities":{"damage":[[1091,1097],[1133,1143],[1146,1150],[1157,1161]],"effects":[[1058,1063],[1065,1069],[1075,1080],[1091,1097]],"mundane":[1108,1116]}},
     "anchor": {
       "display": "GOLEM, UNDEAD BONE"
     },
@@ -225,6 +230,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Golem, Undead Bone (Greater)",
+    "defenseCells": {"immunities":{"damage":[[1091,1097],[1133,1143],[1146,1150],[1157,1161]],"effects":[[1058,1063],[1065,1069],[1075,1080],[1091,1097]],"mundane":[1108,1116]}},
     "anchor": {
       "display": "GOLEM, UNDEAD BONE"
     },
@@ -269,6 +275,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Incarnation of Terror",
+    "defenseCells": {"immunities":{"damage":[[3474,3480]],"effects":[[3440,3445],[3447,3452],[3458,3462],[3474,3480]],"mundane":[3372,3377]}},
     "anchor": {
       "display": "INCARNATION OF TERROR"
     },
@@ -290,6 +297,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Jackal of Darkness",
+    "defenseCells": {"immunities":{"damage":[[869,875]],"effects":[[869,875],[883,888],[890,894],[899,904]]}},
     "anchor": {
       "display": "JACKAL OF DARKNESS"
     },
@@ -313,6 +321,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Baboon",
+    "defenseCells": {"immunities":{"damage":[[517,523]],"effects":[[483,488],[490,495],[501,505],[517,523]],"mundane":[566,571]}},
     "anchor": {
       "display": "MUMMY, ANIMAL"
     },
@@ -342,6 +351,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Cat",
+    "defenseCells": {"immunities":{"damage":[[517,523]],"effects":[[483,488],[490,495],[501,505],[517,523]],"mundane":[566,571]}},
     "anchor": {
       "display": "MUMMY, ANIMAL"
     },
@@ -371,6 +381,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Crocodile",
+    "defenseCells": {"immunities":{"damage":[[517,523]],"effects":[[483,488],[490,495],[501,505],[517,523]],"mundane":[566,571]}},
     "anchor": {
       "display": "MUMMY, ANIMAL"
     },
@@ -400,6 +411,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Jackal",
+    "defenseCells": {"immunities":{"damage":[[517,523]],"effects":[[483,488],[490,495],[501,505],[517,523]],"mundane":[566,571]}},
     "anchor": {
       "display": "MUMMY, ANIMAL"
     },
@@ -429,6 +441,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Panther",
+    "defenseCells": {"immunities":{"damage":[[517,523]],"effects":[[483,488],[490,495],[501,505],[517,523]],"mundane":[566,571]}},
     "anchor": {
       "display": "MUMMY, ANIMAL"
     },
@@ -458,6 +471,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Rat",
+    "defenseCells": {"immunities":{"damage":[[517,523]],"effects":[[483,488],[490,495],[501,505],[517,523]],"mundane":[566,571]}},
     "anchor": {
       "display": "MUMMY, ANIMAL"
     },
@@ -487,6 +501,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Viper",
+    "defenseCells": {"immunities":{"damage":[[517,523]],"effects":[[483,488],[490,495],[501,505],[517,523]],"mundane":[566,571]}},
     "anchor": {
       "display": "MUMMY, ANIMAL"
     },
@@ -516,6 +531,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Mummy, Wolf",
+    "defenseCells": {"immunities":{"damage":[[517,523]],"effects":[[483,488],[490,495],[501,505],[517,523]],"mundane":[566,571]}},
     "anchor": {
       "display": "MUMMY, ANIMAL"
     },
@@ -545,6 +561,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Sarcophagal Worm",
+    "defenseCells": {"immunities":{"damage":[[1399,1405]],"effects":[[1372,1377],[1383,1387],[1399,1405]],"mundane":[1477,1482]}},
     "anchor": {
       "display": "SARCOPHAGAL WORM"
     },
@@ -568,6 +585,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Statue, Animated (Bronze)",
+    "defenseCells": {"immunities":{"damage":[[422,428]],"effects":[[422,428],[430,435],[437,442],[448,452]],"mundane":[658,666]},"resistances":{"extraordinary":[692,699]}},
     "anchor": {
       "display": "STATUTE, ANIMATED"
     },
@@ -592,6 +610,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax2",
     "name": "Statue, Animated (Chryselephantine)",
+    "defenseCells": {"immunities":{"damage":[[422,428]],"effects":[[422,428],[430,435],[437,442],[448,452]],"mundane":[658,666]},"resistances":{"extraordinary":[692,699]}},
     "anchor": {
       "display": "STATUTE, ANIMATED"
     },

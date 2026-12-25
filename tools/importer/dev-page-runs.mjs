@@ -9,7 +9,7 @@
  * short run fragments and coordinates and is never shipped, never pasted into
  * a repo.
  *
- * Usage: node tools/dev-page-runs.mjs <book> <page> [substring]
+ * Usage: node tools/importer/dev-page-runs.mjs <book> <page> [substring]
  */
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";

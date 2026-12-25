@@ -1,0 +1,1 @@
+- **Hireling Loyalty, Hireling Obedience and Morale open on the first press**: in a world where the morale tables had not loaded yet, the buttons did nothing (character sheet → **Followers** → **Roster**; a creature's **Morale** button by right click).

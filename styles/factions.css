@@ -2,59 +2,16 @@
    sizes are ramp steps so the type-size knob reaches them. */
 
 .acks-extras-faction-sheet .faction-sheet-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-2);
+  row-gap: var(--acks-sp-3);
 }
 
-/* The tab row wraps: its seven tabs run past a narrow window, and the frame hides
-   sideways overflow, so a row that does not wrap clips its last tabs out of reach. */
-.acks-extras-faction-sheet nav.sheet-tabs {
-  flex-wrap: wrap;
+/* The banner and the column of groups run to the window's edge; the pages bring their own space. */
+.acks-extras-faction-sheet .faction-sheet-body > :is(nav.tabs, .faction-tab) {
+  padding-inline: var(--acks-extras-win-pad);
 }
 
-.acks-extras-faction-sheet .faction-header {
-  display: flex;
-  gap: var(--acks-sp-3);
-  align-items: flex-start;
-}
-
-.acks-extras-faction-sheet .faction-header .profile {
-  flex: 0 0 auto;
-  width: 5em;
-  height: 5em;
-  object-fit: cover;
-  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
-  border-radius: var(--acks-radius);
-  cursor: pointer;
-}
-
-.acks-extras-faction-sheet .header-fields {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-1);
-}
-
-.acks-extras-faction-sheet .faction-name {
-  font-size: var(--acks-fs-h3);
-  font-weight: bold;
-  width: 100%;
-}
-
-.acks-extras-faction-sheet .faction-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-1);
-  align-items: center;
-}
-
-.acks-extras-faction-sheet .faction-kind {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--acks-sp-1);
-  font-size: var(--acks-fs-label);
+.acks-extras-faction-sheet .faction-sheet-body > .faction-tab {
+  padding-block-end: var(--acks-extras-win-pad);
 }
 
 /* Holdings: label, value, and the clear control on one line each. */
@@ -84,13 +41,10 @@
 
 .acks-extras-faction-sheet .is-missing {
   text-decoration: line-through;
-  opacity: 0.7;
+  color: var(--acks-ink-faint);
 }
 
 /* The places beyond the seat, under the seat/leader/parent block. */
-.acks-extras-faction-sheet .faction-places {
-  margin-top: var(--acks-sp-2);
-}
 
 /* A row's own editable field. It fills its cell and wraps with the table
    rather than forcing a width the window has to grow to. */
@@ -105,6 +59,11 @@
   font-size: inherit;
 }
 
+.acks-extras-faction-sheet .acks-extras-faction-table td.row-count input {
+  width: 4em;
+  font-size: inherit;
+}
+
 .acks-extras-faction-sheet .faction-controls {
   list-style: none;
   margin: 0;
@@ -115,8 +74,12 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-1);
-  padding: 0.15em 0;
+  padding: var(--acks-sp-1) 0;
   border-top: var(--acks-rule-hair) dotted var(--acks-rule-color-soft);
+}
+
+.acks-extras-faction-sheet .faction-controls > li::before {
+  content: none;
 }
 
 .acks-extras-faction-sheet .faction-control-pick {
@@ -142,7 +105,7 @@
 
 .acks-extras-faction-sheet .acks-extras-faction-table td,
 .acks-extras-faction-sheet .acks-extras-faction-table th {
-  padding: 0.15em 0.4em;
+  padding: var(--acks-sp-1) var(--acks-sp-3);
   text-align: left;
   border-top: var(--acks-rule-hair) dotted var(--acks-rule-color-soft);
 }
@@ -160,11 +123,20 @@
 }
 
 .acks-extras-faction-sheet .acks-extras-faction-table td.row-actions a {
-  margin-left: 0.35em;
+  margin-left: var(--acks-sp-2);
 }
 
-.acks-extras-faction-sheet tr.is-hidden {
-  opacity: 0.6;
+.acks-extras-faction-sheet .acks-extras-faction-deeds input[type="number"] {
+  width: 4em;
+}
+
+.acks-extras-faction-sheet .acks-extras-faction-deeds :is(td:first-child, .row-actions) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.acks-extras-faction-sheet tr.is-hidden > td {
+  color: var(--acks-ink-soft);
 }
 
 /* The strength table is figures: counts sit right-aligned under narrow
@@ -176,13 +148,14 @@
 }
 
 .acks-extras-faction-sheet .acks-extras-faction-strength th input {
-  width: 100%;
+  /* The column's own delete control stands beside it. */
+  width: calc(100% - 2em);
   min-width: 4em;
   font-size: inherit;
 }
 
 .acks-extras-faction-sheet .acks-extras-faction-strength th a {
-  margin-left: 0.25em;
+  margin-left: var(--acks-sp-2);
 }
 
 .acks-extras-faction-sheet .acks-extras-faction-strength td.strength-head {
@@ -195,7 +168,7 @@
 }
 
 .acks-extras-faction-sheet .acks-extras-faction-strength td.strength-head input.strength-level {
-  width: 3.5em;
+  width: 4.5em;
 }
 
 .acks-extras-faction-sheet .acks-extras-faction-strength td.strength-head input[type="text"] {
@@ -227,8 +200,8 @@
   content: "\f2f6";
   font-family: "Font Awesome 6 Free";
   font-weight: 900;
-  margin-right: 0.35em;
-  color: var(--acks-spot);
+  margin-right: var(--acks-sp-2);
+  color: var(--acks-extras-harm-ink);
 }
 
 /* Standing is signed, and the sign is what a Judge reads first. */
@@ -237,7 +210,7 @@
 }
 
 .acks-extras-faction-sheet .is-bad {
-  color: var(--acks-spot);
+  color: var(--acks-extras-harm-ink);
 }
 
 .acks-extras-faction-sheet .faction-totals {
@@ -254,4 +227,297 @@
 
 .acks-extras-faction-sheet .acks-extras-faction-notes {
   min-height: 6em;
+}
+
+/* The Hijinks tab: labelled fields in as many columns as fit, and a card for each hijink and each arrest. */
+.acks-extras-faction-sheet .syndicate-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13em, 1fr));
+  gap: var(--acks-sp-1) var(--acks-sp-3);
+}
+
+.acks-extras-faction-sheet .syndicate-fields > * {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  min-width: 0;
+  min-height: 1.8em;
+  margin: 0;
+}
+
+.acks-extras-faction-sheet .syndicate-fields > * > span {
+  flex: 0 0 7em;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-faction-sheet .syndicate-fields :where(input:not([type="checkbox"], [type="radio"])),
+.acks-extras-faction-sheet .syndicate-fields :where(select) {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.acks-extras-faction-sheet .syndicate-hijink {
+  padding: var(--acks-sp-2) 0;
+  border-top: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+}
+
+.acks-extras-faction-sheet .syndicate-hijink > header {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  margin-bottom: var(--acks-sp-1);
+}
+
+.acks-extras-faction-sheet .syndicate-hijink > header h4 {
+  margin: 0;
+  border: 0;
+}
+
+.acks-extras-faction-sheet .syndicate-hijink > header .acks-extras-ctl {
+  margin-left: auto;
+}
+
+.acks-extras-faction-sheet .syndicate-hijink table {
+  margin: var(--acks-sp-2) 0 var(--acks-sp-1);
+}
+
+.acks-extras-faction-sheet .syndicate-hijink table :where(td) {
+  vertical-align: middle;
+}
+
+.acks-extras-faction-sheet .syndicate-hijink table :where(input) {
+  max-width: 5em;
+}
+
+.acks-extras-faction-sheet .syndicate-hijink > summary {
+  cursor: pointer;
+}
+
+/* The aims of a senator or of a petition: each a tag, then the picker that adds another. */
+.acks-extras-faction-sheet .senate-aims {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-1) var(--acks-sp-2);
+  margin: var(--acks-sp-1) 0;
+}
+
+.acks-extras-faction-sheet .senate-aims > span:first-child {
+  flex: 0 0 7em;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-faction-sheet .senate-aims :where(select) {
+  flex: 0 1 16em;
+  width: auto;
+}
+
+.acks-extras-faction-sheet .syndicate-sentence {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--acks-sp-1);
+  font-size: var(--acks-fs-label);
+}
+
+/* The banner every tab shares: the faction's picture, or its colour with its emblem on it. */
+.acks-extras-faction-sheet .faction-banner {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3);
+  align-items: flex-end;
+  min-height: 5.5em;
+  padding: var(--acks-sp-3) var(--acks-extras-win-pad);
+  overflow: hidden;
+  background: var(--acks-extras-head-fill);
+  color: var(--acks-extras-head-ink);
+}
+
+.acks-extras-faction-sheet .faction-banner.has-picture {
+  --acks-extras-head-ink: white;
+
+  min-height: 11em;
+}
+
+.acks-extras-faction-sheet .faction-banner > .faction-banner-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.acks-extras-faction-sheet .faction-banner > .faction-banner-crest {
+  flex: none;
+  width: 4em;
+  height: 4em;
+  border: 0;
+  object-fit: contain;
+}
+
+/* Words over a picture stand on a shade of their own, so any picture carries them. */
+.acks-extras-faction-sheet .has-picture > div {
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  background: rgb(0 0 0 / 65%);
+}
+
+.acks-extras-faction-sheet .faction-banner > div {
+  position: relative;
+}
+
+.acks-extras-faction-sheet .faction-banner-words {
+  flex: 1 1 14em;
+  min-width: 0;
+}
+
+.acks-extras-faction-sheet .faction-banner-words > p {
+  margin: 0;
+}
+
+.acks-extras-faction-sheet .faction-banner-toward > small {
+  color: inherit;
+}
+
+/* The button that adds to a list stands clear of its last line. */
+.acks-extras-faction-sheet .section > .acks-btn {
+  margin-block-start: var(--acks-sp-2);
+}
+
+/* A section's heading, in the books' display face over the books' rule. */
+.acks-extras-faction-sheet :is(.faction-tab, .faction-columns, .faction-column) > .section > summary {
+  margin: var(--acks-sp-3) 0 var(--acks-sp-2);
+  border-bottom: var(--acks-border);
+  color: var(--acks-spot);
+  font-family: var(--acks-font-display);
+  font-size: var(--acks-fs-h3);
+  cursor: pointer;
+}
+
+.acks-extras-faction-sheet p.faction-holding {
+  margin: 0;
+}
+
+.acks-extras-faction-sheet.application .faction-banner .faction-banner-link {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.acks-extras-faction-sheet.acks-ui.application .faction-banner input.faction-name.faction-name {
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+  font-family: var(--acks-font-display);
+  font-size: var(--acks-extras-fs-title);
+  font-weight: bold;
+}
+
+.acks-extras-faction-sheet .faction-banner-toward {
+  display: grid;
+  justify-items: center;
+}
+
+.acks-extras-faction-sheet .faction-banner-toward > strong {
+  font-size: var(--acks-extras-fs-title);
+  line-height: 1;
+}
+
+.acks-extras-faction-sheet .faction-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr));
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-faction-sheet .faction-person {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: center;
+}
+
+.acks-extras-faction-sheet .faction-person > :is(img, i) {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3em;
+  height: 3em;
+  border: var(--acks-border-hair);
+  background: var(--acks-tint);
+  color: var(--acks-spot);
+  object-fit: cover;
+  object-position: top;
+}
+
+.acks-extras-faction-sheet .faction-person > div {
+  min-width: 0;
+}
+
+.acks-extras-faction-sheet .faction-person > div > .acks-extras-faction-hint {
+  display: block;
+}
+
+.acks-extras-faction-sheet .faction-unknown {
+  display: inline-flex;
+  flex: none;
+  gap: var(--acks-sp-2);
+  align-items: center;
+  padding: 0 var(--acks-sp-2);
+  border: var(--acks-rule-hair) dashed var(--acks-ink-soft);
+  color: var(--acks-ink-soft);
+  font-size: var(--acks-fs-fine);
+  white-space: nowrap;
+}
+
+/* An aim, and a thing done between it and the party: a line each, its acts at the right. */
+.acks-extras-faction-sheet :is(.faction-aim, .faction-deal) {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  padding: var(--acks-sp-2) 0;
+  border-bottom: var(--acks-border-soft);
+}
+
+.acks-extras-faction-sheet .faction-aim > div {
+  flex: 1 1 auto;
+  max-width: var(--acks-extras-line);
+  margin-inline-end: auto;
+}
+
+.acks-extras-faction-sheet .faction-aim .faction-aim-when {
+  display: block;
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-faction-sheet .faction-deal > strong {
+  flex: 0 0 2.5em;
+}
+
+.acks-extras-faction-sheet .faction-deal .faction-deal-why {
+  flex: 1 1 auto;
+}
+
+/* A page's subjects stand side by side, and one under the other only where the window is too narrow. */
+.acks-extras-faction-sheet .faction-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18em), 1fr));
+  gap: 0 var(--acks-sp-5);
+  align-items: start;
+}
+
+.acks-extras-faction-sheet .faction-columns > * {
+  min-width: 0;
+}
+
+.acks-extras-faction-sheet .faction-column > .faction-holding {
+  margin-block-end: var(--acks-sp-2);
+}
+
+.acks-extras-faction-sheet .faction-aim > [data-cited] {
+  white-space: nowrap;
 }

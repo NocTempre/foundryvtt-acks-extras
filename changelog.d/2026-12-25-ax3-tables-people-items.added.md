@@ -1,0 +1,1 @@
+- **AX3's encounter lists, arena lists and tavern tables import as roll tables** (Rollable Tables sidebar tab), with the people and creatures of its underground levels (Actors sidebar tab) and the magic items of its appendix (Items sidebar tab).

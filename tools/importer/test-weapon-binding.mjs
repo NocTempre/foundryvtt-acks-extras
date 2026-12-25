@@ -6,14 +6,11 @@
  * the real page is `test-weapon-tables.mjs`. Every figure here is invented; a
  * row the transform names is called by its table's common word.
  */
-import assert from "node:assert";
 import { WEAPON_TABLE, bindWeaponRow, bindAmmoRow, ammoLoad, settleQualities } from "../../scripts/importer/weapon-tables.mjs";
 import { weaponRows, qualitiesOf } from "../../scripts/importer/transforms/weapon-grid-records.mjs";
 import { gridRows, gridFit } from "../../scripts/importer/grid-press.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const row = (name, { melee = false, missile = false, size = null, damage = "", special = "", enc = "1/6", cost = "1gp", short = "", med = "", long = "" } = {}) =>
   ({ name, label: name, melee, missile, ammunition: false, size, cells: { damage, special, enc, cost, short, med, long }, qualities: qualitiesOf(special) });

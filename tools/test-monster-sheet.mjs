@@ -14,13 +14,8 @@ import {
   hdRating, bodyFormIcon, BODY_FORM_ICONS, DEFAULT_GLYPH, feet, moveReading, sensesReading, loadReading, statblockColumns, rollRows, attackReading, attackRowOf,
 } from "../scripts/monsters/statblock.mjs";
 import { printKey } from "../scripts/importer/printed-name.mjs";
-
-let passed = 0;
-const test = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`  ✓ ${name}`);
-};
+import { passed, test } from "./suite.mjs";
+import { treasureLine } from "../scripts/monsters/statblock-treasure.mjs";
 
 /** A localizer that returns the key with its data, so a row's words can be asserted without a language file. */
 const loc = (key, data) => (data ? `${key}:${JSON.stringify(data)}` : key);
@@ -146,7 +141,7 @@ const snap = () => ({
 test("an attack's damage tag carries the creature's own modifier, and its tooltip names both parts", () => {
   const plain = statblockColumns(snap(), loc).columns[1][0].rows;
   assert.equal(plain[0].damage, "1d4");
-  assert.equal(plain[0].damageTip, "");
+  assert.equal(plain[0].damageTip, "tip.weaponDie");
   const modded = statblockColumns({ ...snap(), damageMod: 2 }, loc).columns[1][0].rows;
   assert.equal(modded[0].damage, "1d4 +2");
   assert.equal(modded[0].damageTip, 'statblock.row.damageWithMod:{"formula":"1d4","mod":"+2"}');
@@ -165,7 +160,7 @@ test("a leader's kit damage is named on the attack even at none, and a blank one
   const blankNull = tipOf({ missing: true, value: null }, null);
   assert.equal(blankNull.damage, "1d4", "a field left blank adds nothing to the die and prints no figure");
   assert.equal(blankNull.damageTip, "QQ p.41");
-  assert.equal(tipOf({ value: null, missing: false }, 0).damageTip, "", "an empty record names nothing");
+  assert.equal(tipOf({ value: null, missing: false }, 0).damageTip, "tip.weaponDie", "an empty record names the attack's own die alone");
 });
 test("a weapon's own damage bonus shows in the tag and the tooltip names it beside the creature's modifier", () => {
   const rowOf = (over, bonusDamage) => statblockColumns({ ...snap(), ...over, attacks: [{ ...snap().attacks[0], bonusDamage }] }, loc).columns[1][0].rows[0];
@@ -205,7 +200,7 @@ test("the Loyalty row: none for a creature that serves nobody, blank with the pa
   assert.equal(blank[0].value, "", "no figure stands in");
   assert.ok(blank[0].valueTip, "and the tooltip names the page");
   assert.equal(loyaltyRows({ ...snap(), loyalty: 0 })[0].value, "+0", "a score of zero is a score");
-  assert.equal(loyaltyRows({ ...snap(), loyalty: -2 })[0].valueTip ?? "", "");
+  assert.equal(loyaltyRows({ ...snap(), loyalty: -2 })[0].valueTip, 'tip.entryBare:{"tab":"tab.henchman"}', "a score names the field that holds it");
 });
 test("three columns: throws, attacks and abilities, then the readings", () => {
   const { columns } = statblockColumns(snap(), loc);
@@ -243,6 +238,7 @@ test("the encounter rows: the sides' figures on the line, the lair chance only w
   assert.equal(bare.columns[0][2].rows[2].rollable, false);
   assert.equal(bare.columns[0][2].rows[3].rollable, false);
   assert.equal(bare.columns[0][2].rows[3].line, "statblock.row.treasureNone");
+  assert.equal(treasureLine({ type: "Q", linked: false, deals: true }, String), "statblock.row.treasureDeals", "a lettered type is dealt from the row");
 });
 test("an encounter row rolls only a formula; a count in units reads and offers no roll", () => {
   const { columns } = statblockColumns(snap(), loc);
@@ -283,6 +279,8 @@ test("an attack throw that is not a number shows no figure: an empty cell, the c
     assert.deepEqual(group.rows.map((r) => r.id), ["atk:w1", "atk:w2"], "the rows are still there to roll");
   }
   assert.equal(attackReading({ ...snap(), attackThrow: 0 }, loc).cell, "0+", "a stored zero is a number");
+  assert.equal(attackReading({ ...snap(), noncombatant: true, attacks: [] }, loc).cell, "", "a creature that does not fight shows no throw");
+  assert.equal(attackReading({ ...snap(), noncombatant: true }, loc).cell, "7+", "and shows it again once it holds an attack");
 });
 test("an ability with a throw rolls it; one without posts its card", () => {
   const { columns } = statblockColumns(snap(), loc);

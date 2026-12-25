@@ -15,7 +15,8 @@
  * The partial `formation-camp-heads.hbs` reads `campHeads` at the sheet's root.
  */
 import { headOf } from "./camp-head.mjs";
-import { mouthsOf } from "./formation-model.mjs";
+import { mouthsOf, restsAwake } from "./formation-model.mjs";
+import { healerChoices } from "./healers.mjs";
 import { sheltered } from "./provision-day.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
@@ -46,10 +47,13 @@ function hoursBite(t, fx) {
 export function campHeadsView(formation, t, { isGM, gmConnected }) {
   const loc = makeLoc(LANG_PREFIX);
   const fx = weatherEffects(conditionsOf(t.weather ?? {}), { terrain: t.ground });
-  const rows = mouthsOf(formation).rows.filter((r) => r.actor && r.bodies > 0).map(({ member, actor }) => {
+  // A day of rest alone heals, so the column stands on one, with a healer in the party.
+  const healers = healerChoices(formation, t);
+  const rows = mouthsOf(formation).rows.filter((r) => r.actor && r.bodies > 0).map((/** @type {{member: {actorId: string}, actor: Actor}} */ { member, actor }) => {
     const head = headOf(t.camp.heads[member.actorId]);
+    const meditated = head.noSleep && restsAwake(actor);
     const night = restfulNight({
-      noSleep: head.noSleep, rest: fx.rest, atHeatSource: head.fire, sheltered: sheltered(actor), armour: null,
+      noSleep: head.noSleep && !meditated, rest: fx.rest, atHeatSource: head.fire, sheltered: sheltered(actor, formation), armour: null,
     });
     let dawn;
     if (!night.restful) {
@@ -61,12 +65,13 @@ export function campHeadsView(formation, t, { isGM, gmConnected }) {
         note: isGM ? loc("camp.heads.dawn.carrying", { stone: stoneLabel(borneWeight6(actor)) }) : "",
       };
     } else {
-      dawn = { state: "rested", label: loc("rest.restful") };
+      dawn = { state: "rested", label: loc("rest.restful"), tip: meditated ? loc("rest.meditated") : "" };
     }
     return {
       actorId: member.actorId,
       name: actor.name,
       ...head,
+      healer: healers.get(member.actorId),
       editable: Boolean(actor.isOwner),
       dawn,
     };
@@ -76,6 +81,7 @@ export function campHeadsView(formation, t, { isGM, gmConnected }) {
   const disabled = !isGM && !gmConnected;
   return {
     rows,
+    healers: healers.size > 0,
     anyEditable: rows.some((r) => r.editable),
     disabled,
     // The hours field is greyed on a mild day, and with every other control.

@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { deriveXpBonus, withXpBonus } from "../scripts/classes/xp-bonus.mjs";
+import { amountForNearest } from "../scripts/lib/patches/experience-award.mjs";
 import { assembleExperienceTables, parseAdjustment } from "../scripts/importer/experience-binding.mjs";
 import { divideXp, awardXp } from "../scripts/formation/xp-shares.mjs";
 import * as libTables from "../scripts/lib/tables.mjs";
@@ -46,8 +47,14 @@ assert.deepEqual(deriveXpBonus(scores, ["str"], null), { attr: "str", score: 15,
   "no table: no adjustment, and the attribute still named");
 assert.equal(deriveXpBonus(scores, [], rows).bonus, null, "no key attribute, nothing to read");
 
-/* --- applied to a gain, rounded down ------------------------------------- */
-assert.equal(withXpBonus(333, 8), 359);
+/* --- applied to a gain, to the nearest point (RR 10) --------------------- */
+assert.equal(withXpBonus(333, 8), 360);
+assert.equal(withXpBonus(25, 10), 28, "a half goes to the even point");
+/* What core then writes, `floor(v + v * bonus / 100)`, is that same figure. */
+for (const [value, bonus] of [[333, 8], [25, 10], [333, 0], [333.4, -7], [1, 5], [0, 10], [1_234_567, 10]]) {
+  const v = Number(amountForNearest(value, bonus));
+  assert.equal(Math.floor(v + (bonus * v) / 100), withXpBonus(value, bonus), `${value} at ${bonus}%`);
+}
 assert.equal(withXpBonus(400, 0), 400);
 
 /* --- the division carries each row's adjustment -------------------------- */

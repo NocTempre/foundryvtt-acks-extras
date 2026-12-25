@@ -61,6 +61,16 @@ const EVEN = { turn: "cw", cond: 129, heads: [216, 304, 391, 479, 566, 654] };
 const ODD = { turn: "ccw", cond: 111, heads: [198, 286, 373, 461, 548, 636] };
 
 /**
+ * How long each band of a Mortal Wounds table keeps the wounded in bed, read out
+ * of the same condition cell: `count` and `unit`, or `night` and `nights` where a
+ * count of nights does, with `altCount` and `altUnit` where the cell gives a longer rest instead.
+ */
+const REST_COLUMN = { x: 125, w: 87, row: true, split: {
+  at: "you\\s+need\\s+(\\d+)\\s+(\\w+)\\s+of\\s+bed|(and|or)\\s+(\\w+)\\s+nights?\\s+of\\s+bed\\s+rest(?:,\\s+or\\s+(\\d+)\\s+(\\w+)\\s+of\\s+rest)?",
+  parts: [{ key: "before", pattern: "dashNull" }, { key: "count", pattern: "int" }, { key: "unit", pattern: "wagePeriod" }, { key: "night" }, { key: "nights" }, { key: "altCount", pattern: "int" }, { key: "altUnit", pattern: "wagePeriod" }],
+} };
+
+/**
  * The Revised Rulebook's contribution for `wounds`, `{docId: {pages, tables}}`:
  * `scarring`, one prose table of five figures, each anchored on the words that
  * lead into it. `minorsPerNotable` and `notablesPerGruesome` are the counts
@@ -71,7 +81,7 @@ const ODD = { turn: "ccw", cond: 111, heads: [198, 286, 373, 461, 548, 636] };
  */
 export const woundsExtractions = {
   wounds: {
-    pages: "RR 517-528",
+    pages: "RR 301, 517-528",
     tables: {
       scarring: {
         shape: "proseValues",
@@ -85,6 +95,14 @@ export const woundsExtractions = {
           { key: "gruesomeOtherReactions", find: "impossible to impersonate another character and imposes a", take: "signed", span: 10 },
         ],
       },
+      bedRestProse: {
+        shape: "proseValues",
+        printedPage: 301,
+        locate: "period of bed rest",
+        column: { xMin: 320, xMax: 570 },
+        values: [{ key: "healsTo", findRe: "healed\\s+above\\s+(\\d+)\\s+hit\\s+point", group: 1, take: "int" }],
+      },
+      bedRestRaw: { ...woundTable("mortalAcid", { ...EVEN, printedPage: 518, locate: "Mortal Wounds – Acid" }), cellColumns: [REST_COLUMN], cellsKey: undefined, emit: undefined },
       mortalAcid: woundTable("mortalAcid", { ...EVEN, printedPage: 518, locate: "Mortal Wounds – Acid" }),
       mortalArcane: woundTable("mortalArcane", { ...ODD, printedPage: 519, locate: "Mortal Wounds – Arcane" }),
       mortalCold: woundTable("mortalCold", { ...EVEN, printedPage: 520, locate: "Mortal Wounds – Cold" }),

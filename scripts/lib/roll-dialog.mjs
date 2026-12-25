@@ -46,14 +46,14 @@ export function skipDialogKey() {
  * Whether a roll skips its dialog: an explicit `true` from the caller, or the
  * system's skip key held on the triggering event. Anything else shows it, as
  * core's own rolls do.
- * @param {object | null | undefined} event
+ * @param {unknown} event
  * @param {unknown} [explicit]
  * @returns {boolean}
  */
 export function skipDialogFor(event, explicit) {
   if (explicit === true) return true;
   const key = skipDialogKey();
-  return Boolean(event && key && Reflect.get(event, key));
+  return event !== null && typeof event === "object" && key !== null && Boolean(Reflect.get(event, key));
 }
 
 /** The label a situational modifier carries as a roll term. */
@@ -118,7 +118,7 @@ function controlHtml(field) {
  * @param {DialogField} field
  * @returns {string}
  */
-function fieldHtml(field) {
+export function fieldHtml(field) {
   return `<div class="form-group"><label>${esc(field.label)}</label><div class="form-fields">${controlHtml(field)}</div>${field.hint ? `<p class="hint">${esc(field.hint)}</p>` : ""}</div>`;
 }
 
@@ -156,6 +156,13 @@ function formValue(button, name) {
 function chatModes() {
   return { ...CONFIG.ChatMessage.modes };
 }
+
+/**
+ * The roll's face for a dialog's button, where its press rolls.
+ * @param {boolean} rolls
+ * @returns {{class?: string}}
+ */
+const rollFace = (rolls) => (rolls ? { class: "acks-btn--roll" } : {});
 
 /**
  * Ask for a situational modifier and a visibility mode, and any fields the
@@ -203,6 +210,7 @@ export async function rollDetailsDialog({ title, formula, messageMode, lockMode 
     content,
     ok: {
       label: okLabel || loc("roll"),
+      ...rollFace(bonusField),
       callback: (/** @type {PointerEvent | SubmitEvent} */ _ev, /** @type {HTMLButtonElement} */ button) => ({
         bonus: bonusField ? Math.trunc(Number(formValue(button, "bonus"))) || 0 : 0,
         messageMode: lockMode ? mode : formValue(button, "messageMode") || mode,
@@ -257,16 +265,40 @@ export function auditOf(roll) {
 }
 
 /**
- * "Natural 14 + 2 (Situational) = 16" — `auditOf` as the line a card prints,
- * or "" when there is nothing to audit.
+ * A die and what was added to it as the line a card prints: "Natural 14 + 2
+ * (Situational) = 16", a part of zero left out, or "Natural 14" for a bare die;
+ * "" where the natural die is not known.
+ * @param {{natural: number | null | undefined, parts?: Array<{value: number, label?: string}>, total?: number | null}} thrown
+ * @returns {string}
+ */
+export function traceOf({ natural, parts = [], total = null }) {
+  if (typeof natural !== "number") return "";
+  const terms = parts
+    .filter((part) => part.value !== 0)
+    .map((part) => ` ${part.value < 0 ? "−" : "+"} ${Math.abs(part.value)}${part.label ? ` (${part.label})` : ""}`)
+    .join("");
+  return terms ? loc("audit", { natural, terms, total: total ?? "" }) : loc("bare", { natural });
+}
+
+/**
+ * `auditOf` as the line a card prints, or "" when there is nothing to audit.
  * @param {AuditRoll | null | undefined} roll
  * @returns {string}
  */
 export function auditLine(roll) {
   const audit = auditOf(roll);
-  if (!audit) return "";
-  const terms = audit.terms
-    .map((t) => ` ${t.value < 0 ? "−" : "+"} ${Math.abs(t.value)}${t.label ? ` (${t.label})` : ""}`)
-    .join("");
-  return loc("audit", { natural: audit.natural, terms, total: audit.total });
+  return audit ? traceOf({ natural: audit.natural, parts: audit.terms, total: audit.total }) : "";
+}
+
+/**
+ * The die behind a card's result, always worded: `auditLine`, or the natural
+ * result of a bare die, or the formula where the roll is no plain sum.
+ * @param {(AuditRoll & {formula?: string}) | null | undefined} roll
+ * @returns {string}
+ */
+export function traceLine(roll) {
+  const line = auditLine(roll);
+  if (line || !roll) return line;
+  const [only, ...rest] = roll.terms ?? [];
+  return rest.length === 0 && Array.isArray(only?.results) ? traceOf({ natural: Number(roll.total) }) : roll.formula ?? "";
 }

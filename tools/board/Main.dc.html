@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Key to the look</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./kit/acks.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#fff}
+.board{min-width:1180px;box-sizing:border-box;padding:28px 32px 40px;background:#fff;color:#231f20;font:14px/1.4 var(--acks-font-ui)}
+.board h1{margin:0;font:600 28px/1.2 var(--acks-font-display);color:#231f20;border:0}
+.top{display:grid;grid-template-columns:1fr 480px;gap:32px;align-items:start;margin-bottom:20px}
+.top p{margin:6px 0 0;max-width:62ch;color:#55504f}
+.changes{display:grid;gap:8px}
+.changes label{font-weight:600}
+.changes textarea{width:100%;height:76px;box-sizing:border-box;resize:vertical;padding:8px;border:1px solid #8a8583;border-radius:4px;background:#fff;color:#231f20;font:12px/1.45 ui-monospace,Consolas,monospace}
+.changes div{display:flex;gap:8px}
+.tool{padding:7px 14px;border:1px solid #231f20;border-radius:4px;background:#fff;color:#231f20;font:600 13px/1.2 var(--acks-font-ui);cursor:pointer}
+.tool:hover{background:#eeebea}
+.tool:focus-visible,.sw input:focus-visible,.size input:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
+.key{display:grid;grid-template-columns:230px minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(@COUNT@,auto);column-gap:16px}
+.col{display:grid;grid-row:1/-1;grid-template-rows:subgrid;min-width:0}
+.col.paper{border:1px solid #8a8583}
+.col>*{border-top:1px solid #d9d5d3;padding:12px 0;min-width:0}
+.col.paper>*{border-top-color:var(--acks-rule-color-soft);padding:12px 16px}
+.col>:first-child{border-top:0}
+.colhead{font:600 15px/1.2 var(--acks-font-ui)}
+.means b{display:block;font:600 16px/1.25 var(--acks-font-ui)}
+.means p{margin:3px 0 0;font-size:13px;line-height:1.35;color:#55504f}
+.cell{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.sws{display:grid;grid-template-columns:repeat(4,62px);gap:6px}
+.sw{display:grid;gap:3px;align-content:start;cursor:pointer;font:12px/1.15 var(--acks-font-ui);color:var(--acks-ink)}
+.sw input{width:56px;height:30px;padding:0;border:1px solid var(--acks-ink);border-radius:3px;background:none;cursor:pointer}
+.sw input::-webkit-color-swatch-wrapper{padding:0}
+.sw input::-webkit-color-swatch{border:0;border-radius:2px}
+.size{display:grid;grid-template-columns:84px 1fr 34px;gap:8px;align-items:center;margin-top:6px;font-size:13px}
+.size input{width:100%;min-width:0;accent-color:#231f20}
+.part{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rows{display:grid;flex:1}
+.row{display:flex;align-items:center;gap:8px;padding:5px 9px;font:15px/1.3 var(--acks-font-body)}
+.row span{flex:1}
+.words{display:grid;font:15px/1.35 var(--acks-font-body);color:var(--acks-ink)}
+.words b{font:600 17px/1.2 var(--acks-font-display);color:var(--acks-spot)}
+.words small{font:13px/1.3 var(--acks-font-ui);color:var(--acks-ink-soft)}
+.empty{padding:6px 10px;border:1px dashed var(--acks-extras-empty-ink);font:14px/1.2 var(--acks-font-ui);color:var(--acks-extras-empty-ink)}
+.badge{padding:3px 8px;background:var(--acks-extras-badge-fill);color:var(--acks-extras-badge-ink);font:600 12px/1.2 var(--acks-font-ui)}
+.sample{position:static;width:100%;max-width:440px}
+</style>
+</helmet>
+<div class="board">
+<div class="top">
+<div><h1>Key to the look</h1><p>Each row is one meaning. Press a swatch to change its color, and every part on this page that uses it follows. Changes stay in this browser and change nothing in the module: copy the list and paste it into the thread to have them built.</p></div>
+<div class="changes"><label for="changes">Your changes</label><textarea id="changes" readonly ref="{{box}}" value="{{list}}"></textarea><div><button type="button" class="tool" onClick="{{copy}}">{{copyWord}}</button><button type="button" class="tool" onClick="{{reset}}">Put everything back</button></div></div>
+</div>
+<div class="key">
+<div class="col" style="grid-column: 1"><div class="colhead">What it means</div>@MEANS@</div>
+@PAPERS@
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2360}}'>
+const KEYS = @KEYS@;
+const STORE = "acks-look-key";
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+let kept = {};
+try { kept = JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { kept = {}; }
+this.state = { picked: Object.fromEntries(Object.entries(kept).filter(([key]) => key in KEYS)), copied: "" };
+this.box = { current: null };
+}
+pick(key, value) {
+this.setState(({ picked }) => {
+const next = { ...picked };
+if (value === null || String(value) === String(KEYS[key].value)) delete next[key];
+else next[key] = value;
+this.keep(next);
+return { picked: next, copied: "" };
+});
+}
+keep(picked) {
+try { localStorage.setItem(STORE, JSON.stringify(picked)); } catch { /* a private window keeps nothing */ }
+}
+shown(key) {
+const { from, value } = KEYS[key];
+return this.state.picked[key] ?? (from ? this.shown(from) : value);
+}
+async copy() {
+const box = this.box.current;
+let copied = false;
+try { await navigator.clipboard.writeText(this.list()); copied = true; } catch {
+box?.focus();
+box?.select();
+copied = document.execCommand("copy");
+}
+this.setState({ copied: copied ? "Copied" : "Press Ctrl+C" });
+}
+list() {
+return Object.entries(this.state.picked).map(([key, value]) => `${KEYS[key].says}: ${KEYS[key].value}${KEYS[key].unit} to ${value}${KEYS[key].unit} (${KEYS[key].token})`).join("\n");
+}
+renderVals() {
+const vals = { box: this.box, list: this.list() || "Nothing changed yet.", copyWord: this.state.copied || "Copy the list", copy: () => this.copy(), reset: () => { this.keep({}); this.setState({ picked: {}, copied: "" }); } };
+for (const [key, { raw, wrap, unit }] of Object.entries(KEYS)) {
+const picked = this.state.picked[key];
+vals[key] = { shown: this.shown(key), css: picked === undefined ? raw : wrap.replace("@", `${picked}${unit}`), pick: (event) => this.pick(key, event.target.value) };
+}
+return vals;
+}
+}
+</script>
+</body>
+</html>

@@ -4,13 +4,13 @@
  * resizes it and closes, a core window that asks for no corner gets none, a
  * monster's full sheet opens from its card, a window title its header cuts
  * short shows whole on a hover and a press on it dismisses that tooltip, and the player's seat
- * opens a sheet it may see and finds the guide and bug-form links under Help
+ * opens a sheet it may see and finds the guide link and the button that copies a problem report under Help
  * and Documentation, and its load after a system update shows the system's
  * welcome and writes no world setting. The
  * checks every test makes (fixtures.mjs) fail it on a thrown or logged error,
  * a raw lang key in a window and a dialog left open.
  */
-import { coreLabel, corner, dialog, expect, live, openSheet, opens, putSetting, resizes, secondWindow, settingsMenus, sheetTypes, shut, sidebarTab, storedSetting, test } from "./fixtures.mjs";
+import { coreLabel, corner, dialog, expect, label, live, openSheet, opens, probeError, opensReportPage, putSetting, resizes, secondWindow, settingsMenus, sheetTypes, shut, sidebarTab, storedSetting, test } from "./fixtures.mjs";
 
 live(import.meta.url);
 
@@ -78,14 +78,20 @@ test("the player's seat opens a sheet it may see", replaces, async ({ ledger, pl
   await shut(win);
 });
 
-test("the player's seat finds the guide and the bug form under Help and Documentation", replaces, async ({ player }) => {
+test("the player's seat finds the guide and the problem report under Help and Documentation", replaces, async ({ player }) => {
+  /** @type {import("@playwright/test").Locator} */
   const docs = (await sidebarTab(player, "settings")).locator("section[data-help-docs]");
   const guide = docs.locator('a[href="https://noctempre.github.io/foundryvtt-acks-extras/"]');
-  const bug = docs.locator('a[href="https://github.com/NocTempre/foundryvtt-acks-extras/issues/new?template=bug_report.yml"]');
   await expect(guide).toHaveCount(1);
-  await expect(bug).toHaveCount(1);
   await expect(guide).toHaveAttribute("target", "_blank");
-  await expect(bug).toHaveAttribute("target", "_blank");
+  const version = await probeError(player);
+  await opensReportPage(player, () => docs.getByRole("button", { name: label("ACKS-LIB.help.bug.label") }).click());
+  const search = (await sidebarTab(player, "actors")).locator("input[type=search]");
+  await search.press("ControlOrMeta+v");
+  await expect(search).toHaveValue(new RegExp(RegExp.escape(`acks-extras ${version}`), "u"));
+  await expect(search).toHaveValue(/smoke probe at <address> in <world>/u);
+  await expect(search).not.toHaveValue(/could not be read/u);
+  await search.fill("");
 });
 
 test("the player's load after a system update shows the welcome and writes no world setting", { annotation: { type: "replaces", description: "lib-welcome-version" } }, async ({ judge, player }) => {

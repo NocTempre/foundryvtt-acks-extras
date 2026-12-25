@@ -50,27 +50,28 @@
  *     map. A stage list that waits for a category whose subtables a later batch
  *     adds is reported, not failed.
  *
- * Requires the LOCAL Judges Journal, so it SKIPS (exit 0) where it is absent,
- * CI included; the Treasure Tome side is skipped where that book is absent.
+ * Requires the LOCAL Judges Journal, so it says NOT RUN (exit 0) where it is absent,
+ * CI included; the Treasure Tome side says so alone where that book is absent.
  * Output names extraction keys, bands and columns, never a cell's text.
  *
  * Usage: node tools/importer/check-magic-item-tables.mjs   (also via `npm run validate`)
  */
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
+import { CONTENT_SPANS } from "../../scripts/importer/table-extractions-item-contents.mjs";
+import { contentProblems } from "../../scripts/importer/transforms/item-contents.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
-import { locatePageNumber } from "../../scripts/importer/tables-binding.mjs";
+import { locatePageNumber } from "../../scripts/importer/table-press.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { MAGIC_ITEM_EXTRACTIONS } from "../../scripts/importer/table-extractions-magic-items.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
-import { ARMS_RAW_KEYS, SETTING_COLUMNS, assembleNested, declarationsOf, magicItemPlacement } from "../../scripts/importer/magic-item-binding.mjs";
-import { FILES } from "./reference-lib.mjs";
+import { REF_TABLES, assembleNested, declarationsOf, magicItemPlacement } from "../../scripts/importer/magic-item-binding.mjs";
+import { ARMS_RAW_KEYS, BOOKS, SETTING_COLUMNS } from "../../scripts/importer/transforms/arms-grids.mjs";
+import { armsDrift } from "./draft-hoard-spans.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
 
-if (!fs.existsSync(FILES.jj)) {
-  console.log("magic item tables: SKIPPED — the local Judges Journal is not on this machine.");
-  process.exit(0);
-}
+if (booksMissing("magic item tables", ["jj"])) process.exit(0);
 
 /** The faces a list may end on: the standard dice. */
 const DICE = new Set([4, 6, 8, 10, 12, 20, 100]);
@@ -80,14 +81,16 @@ const PROSE = new Set(["text", "content", "cues"]);
 const faults = [];
 const fail = (where, why) => faults.push(`${where}: ${why}`);
 
+/** @type {Record<string, import("../../scripts/importer/table-extractions.mjs").Extraction>} */
 const sharedExtractions = MAGIC_ITEM_EXTRACTIONS.tables;
 const allExtractions = TABLE_EXTRACTIONS.magicItemTables.tables;
+/** @type {Record<string, {numPages: number}>} */
 const books = { jj: (await openBook(fs.readFileSync(FILES.jj), { book: "jj" })).doc };
 const sides = ["jj"];
-if (fs.existsSync(FILES.tt)) {
+if (!booksMissing("magic item tables, the Treasure Tome side", ["tt"])) {
   books.tt = (await openBook(fs.readFileSync(FILES.tt), { book: "tt" })).doc;
   sides.push("tt");
-} else console.log("magic item tables: the local Treasure Tome is not on this machine; its side is skipped.");
+}
 
 const pageCache = new Map();
 /** A page's items, read once per book. */
@@ -147,7 +150,8 @@ async function checkSide(side) {
 
   const rowsRead = {};
   let listsChecked = 0;
-  const { units } = declarationsOf(bookMap);
+  /** @type {{table: string, columns: Record<string, string[]>, from: string | null, hops: string | null}[]} */
+  const units = declarationsOf(bookMap).units;
   const place = magicItemPlacement(raw, { books: bookMap });
   const assembled = place.engine;
 
@@ -165,7 +169,7 @@ async function checkSide(side) {
           }
           if (!Number.isFinite(row.min) || !Number.isFinite(row.max)) fail(at(`${k} ${rowKey}`), "band label did not parse");
           for (const [col, text] of Object.entries(row)) {
-            if (["min", "max", "parent", "sub", "label"].includes(col)) continue;
+            if (["min", "max", "parent", "sub", "label", "spans", "arms"].includes(col)) continue;
             const bad = cellFault(col, text);
             // A bare outer face has no cells at all, so an empty row is the face, not a hole.
             if (bad && !(Object.keys(row).length === 2 && bad === "empty cell")) fail(at(`${k} ${row.min}-${row.max} ${col}`), bad);
@@ -185,6 +189,15 @@ async function checkSide(side) {
       const head = raw[keys[0]]?.caption;
       if (unit.table !== "scrollSpellLevels" && !flat(head?.label)) fail(at(label), "no caption read for the list");
       if (unit.table === "scrollSpellLevels" && !flat(head?.level)) fail(at(label), "no header figure read for the list");
+    }
+  }
+
+  const read = /** @type {Record<string, Record<string, {item?: string, detail?: string}> | undefined>} */ (raw);
+  for (const [key, rows] of Object.entries(CONTENT_SPANS)) {
+    for (const [row, places] of read[key] ? Object.entries(rows) : []) {
+      const { item, detail } = read[key]?.[row] ?? {};
+      const problems = item === undefined && !detail ? ["places are stated for a row the page does not have"] : contentProblems(item ?? "", places);
+      for (const problem of problems) fail(at(`${key} ${row}`), problem);
     }
   }
 
@@ -296,6 +309,15 @@ async function checkSide(side) {
   }
 
   /* --- arms links: every grid is reachable from a row, and the kind list leads to a grid -- */
+  // Each link the extraction states is the one the row's words give, over the lists that stand and each book's own.
+  if (!BOOKS[side]) fail(at("arms links"), "the transform serves no arms grid of this book");
+  for (const { table, columns, from, hops: linksOn } of units) {
+    if (linksOn || ![...REF_TABLES, "weaponKinds"].includes(table)) continue;
+    for (const [column, keys] of Object.entries(columns)) {
+      const stands = from !== null || place.keysOf[`${table}.${column}`] === keys;
+      for (const k of stands ? keys : []) for (const rowKey of armsDrift(raw, k, { table, column })) fail(at(`${k} ${rowKey}`), "its stated arms link is not the one its words give");
+    }
+  }
   const armsLinks = {};
   for (const table of ["classic", "heroic", "subtables"]) {
     for (const [column, bands] of Object.entries(assembled[table] ?? {})) {

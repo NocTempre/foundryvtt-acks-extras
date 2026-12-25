@@ -1,4 +1,8 @@
 /* global game, foundry, document, CSS */
+import { skillsView } from "./skills-view.mjs";
+import { ATTITUDE_TYPE } from "../influence/constants.mjs";
+import { STANDING_TAB_ACTIONS, standingTabView, stirsStanding } from "./standing-view.mjs";
+import { REGARD_VIEW_ACTIONS, openRows } from "../influence/regard-actions.mjs";
 import { MODULE_ID, PANEL_FLAG, PARTY_TYPE } from "./constants.mjs";
 import { CROSSING_CHANGES, SHARED_ACTIONS, dropMember, onChangeForm } from "./formation-actions.mjs";
 import { GROUP_CHANGES, bindGroups } from "./subgroup-actions.mjs";
@@ -6,6 +10,7 @@ import { TRAIN_CHANGES, bindTrain } from "./train-actions.mjs";
 import { changesOnlyFeed, sightingsView } from "./sightings.mjs";
 import { MEASURE_OVERRIDE_FLAG } from "./measure-fuzz.mjs";
 import { MEASURE_CHANGES, buildMeasureView } from "./measure-override.mjs";
+import { SEA_CHANGES } from "./sea-actions.mjs";
 import { ALL_KINDS, buildFeedView } from "./sightings-tab.mjs";
 import { leftOutOf } from "./subgroups.mjs";
 import { treeTotals } from "../lib/group-logic.mjs";
@@ -20,7 +25,9 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { buildFormationView, buildGMExtras, buildPlayerPanel, buildSpellTracker, hostileReadingMoved } from "./formation-view.mjs";
 import { userOwnsMember } from "./membership.mjs";
 import { participantsOf } from "./xp-shares.mjs";
-import { MODE_TEMPLATES, TAB_IDS, buildFrameView, framePartIds, frameTabs } from "./frame-view.mjs";
+import { TabGroupsMixin } from "../lib/tab-groups.mjs";
+import { MODE_TEMPLATES, TAB_IDS, buildFrameView, framePartIds, frameTabs, modeTabOf } from "./frame-view.mjs";
+import { aboard } from "./sea.mjs";
 import { drawPlate } from "./plate.mjs";
 import { attachPlanNotes } from "./turn-plan.mjs";
 import { travelOf } from "./travel.mjs";
@@ -31,11 +38,11 @@ import { moveBandIntoHeader } from "../lib/header-band.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
-import { atTypeScale } from "../lib/util.mjs";
 import { clockText } from "../lib/world-time.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { onOpenLedger } from "../lib/ledger.mjs";
 import { formationSets } from "./rules.mjs";
 
 /**
@@ -49,7 +56,7 @@ import { formationSets } from "./rules.mjs";
 export { PARTY_TYPE };
 
 /** The controls the sheet writes by itself on a change, by selector: the first whose selector the changed control matches handles it. */
-const CHANGE_HANDLERS = Object.entries({ ...CROSSING_CHANGES, ...GROUP_CHANGES, ...TRAIN_CHANGES, ...MEASURE_CHANGES, ...LIGHT_CAST_CHANGES });
+const CHANGE_HANDLERS = Object.entries({ ...CROSSING_CHANGES, ...GROUP_CHANGES, ...TRAIN_CHANGES, ...MEASURE_CHANGES, ...LIGHT_CAST_CHANGES, ...SEA_CHANGES });
 
 /**
  * The party actor's data model: the compat stub from the lib's
@@ -128,7 +135,7 @@ const T = `modules/${MODULE_ID}/templates/formation`;
  * DocumentSheetV2 disables every form control on a read-only sheet; these are
  * re-enabled after it does.
  */
-const VIEW_ACTIONS = new Set(["tab", "goTab", "togglePanel", "toggleKey", "openSheet", "stationChipOpen", "openMapItem", "sightingsKind", "sightingCard"]);
+const VIEW_ACTIONS = new Set(["tab", "goTab", "togglePanel", "toggleKey", "openSheet", "stationChipOpen", "openMapItem", "sightingsKind", "sightingCard", ...Object.keys(REGARD_VIEW_ACTIONS)]);
 
 const enrich = (html, actor) =>
   foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: actor, secrets: seesSecrets() });
@@ -199,7 +206,7 @@ function stackRows(formation) {
  * The band renders as a part and is then MOVED into `.window-header`. Every
  * part renders inside the one form, so an inactive tab's inputs still submit.
  */
-export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)))) {
+export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2))))) {
   /** A procedure console: the party's rules tables load when it opens, and it writes nothing of its own (its presses are entries). */
   static RULE_SETS = [formationSets.party];
 
@@ -210,8 +217,8 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     // scroll per part, so the tabs' `scrollable: [""]` below would stop
     // working on a sheet whose fields submit on every change. The scroller
     // lives in styles/formation.css, "The frame".
-    classes: ["acks-ui", "acks-extras", "acks-extras-party-sheet", "party-sheet"],
-    position: { width: 920, height: "auto" },
+    classes: ["acks-ui", "acks-extras", "acks-extras-party-sheet", "party-sheet", "acks-extras-scroll", "acks-extras-flush", "acks-extras-win--sheet"],
+    position: { height: "auto" },
     tag: "form",
     window: { contentClasses: ["acks-extras-party-sheet__content"] },
     // Replace the document sheet's submit pipeline: form inputs configure the
@@ -220,6 +227,9 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     form: { submitOnChange: true, closeOnSubmit: false, handler: formationSets.party.command(onChangeForm) },
     actions: {
       ...formationSets.party.actions(SHARED_ACTIONS),
+      openLedger: onOpenLedger,
+      ...REGARD_VIEW_ACTIONS,
+      ...STANDING_TAB_ACTIONS,
       goTab: PartySheet.#onGoTab,
       togglePanel: PartySheet.#onTogglePanel,
       toggleKey: PartySheet.#onToggleKey,
@@ -241,10 +251,13 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       template: `${T}/${MODE_TEMPLATES.journey}`,
       templates: [
         `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-camp-heads.hbs`, `${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
+        `${T}/formation-sky.hbs`, `${T}/formation-day.hbs`, `${T}/formation-camp-stores.hbs`,
       ],
       scrollable: [""],
     },
     order: { template: `${T}/formation-tab-order.hbs`, scrollable: ["", ".members"] },
+    skills: { template: `${T}/formation-tab-skills.hbs`, scrollable: ["", ".acks-extras-party-grid"] },
+    standing: { template: `${T}/formation-tab-standing.hbs`, scrollable: ["", ".acks-extras-party-grid"] },
     kit: { template: `${T}/formation-tab-kit.hbs`, scrollable: [""] },
     sightings: { template: `${T}/formation-tab-sightings.hbs`, scrollable: [""] },
     camp: { template: `${T}/formation-tab-camp.hbs`, templates: [`${T}/formation-camp-heads.hbs`], scrollable: [""] },
@@ -255,23 +268,19 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     },
   };
 
+  /** The tabs' groups down the side (lib/tab-groups.mjs). */
+  static TAB_GROUPS = [
+    { id: "expedition", icon: "fa-shoe-prints", label: "ACKS-LIB.tabGroup.expedition", tabs: ["mode", "sightings", "camp"] },
+    { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["order", "skills", "standing"] },
+    { id: "gear", icon: "fa-backpack acks-extras-gi--knapsack", label: "ACKS-LIB.tabGroup.gear", tabs: ["kit"] },
+    { id: "judge", icon: "fa-eye", label: "ACKS-LIB.tabGroup.judge", tabs: ["judge"] },
+  ];
+
   static TABS = {
     primary: { tabs: TAB_IDS.map((id) => ({ id })), initial: "mode" },
   };
 
   tabGroups = { primary: "mode" };
-
-  /**
-   * Open at the canvas width for the seat's type size. `DEFAULT_OPTIONS` is
-   * evaluated before settings exist, so the scale is applied here at
-   * construction instead; core clamps the result to the viewport. `min-width`
-   * does not follow (styles/formation.css, "The frame").
-   */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    return opts;
-  }
 
   /** Sheet-local state that survives the re-render every form change causes. */
   #ui = { keyOpen: false, magical: true };
@@ -329,9 +338,9 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   /** Stamp the generation before `_configureRenderParts`, the render's first read of the formation. */
   _configureRenderOptions(options) {
     this.#readAt = PartySheet.#generation;
-    // Core redraws every part on each update of the party actor; a write that changed only the feed redraws the tab row and the Sightings tab.
+    // Core redraws every part on each update of the party actor; a write that changed only the feed redraws the tab row, the Sightings tab and the mode tab, which prints the last foraging.
     if (this.rendered && this.formation && !options.parts && options.renderContext === "updateActor" && changesOnlyFeed(options.renderData)) {
-      options.parts = ["tabs", "sightings"];
+      options.parts = ["tabs", "mode", "sightings"];
     }
     super._configureRenderOptions(options);
   }
@@ -375,13 +384,13 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     // effect's `isOwner`, which changes with no other write.
     // A member's spell list and class record move the light-cast row's offers and their slot lines.
     const castChanged = (changes) => foundry.utils.hasProperty(changes, "system.spells") || foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${FLAG_CLASSES}`);
-    const onActor = (actor, changes) => isMember(actor?.id) && (foundry.utils.hasProperty(changes, "system.hp") || foundry.utils.hasProperty(changes, "ownership") || seatChanged(changes) || castChanged(changes));
+    const onActor = (/** @type {{id: string}|null} */ actor, /** @type {object} */ changes) => isMember(actor?.id) && (foundry.utils.hasProperty(changes, "system.hp") || foundry.utils.hasProperty(changes, "ownership") || seatChanged(changes) || castChanged(changes) || (this.#readsMembers && ["system", "flags"].some((path) => foundry.utils.hasProperty(changes, path))));
     // A member's deployed token turning hostile or hidden moves the hostile-member warning.
     const isMemberToken = (token) => (this.formation?.members ?? []).some((m) => m?.deployedTokenId === token?.id && m.deployedSceneId === token?.parent?.id);
     const onToken = (token, changes) => (isMember(token?.actorId) && foundry.utils.hasProperty(changes, "delta.system.hp")) || (hostileReadingMoved(changes) && isMemberToken(token));
     // A magic light's state follows where its item sits (worn, in a container),
     // and the primary GM's item refresh does not reach other seats either.
-    const onItem = (item) => Boolean(item?.effects?.size) && isMember(item.parent?.id);
+    const onItem = (/** @type {{effects?: {size: number}, type: string, parent: {id: string}|null}} */ item) => (Boolean(item.effects?.size) || (this.#readsMembers && [ITEM_TYPE.ability, ATTITUDE_TYPE].includes(item.type))) && isMember(item.parent?.id);
     // A member's spell is drawn in the light-cast row: its slot spent (`system.cast`), its list, its light row and its name. An update names what it changed; a create or a delete passes no changes.
     const onSpell = (item, changes) => {
       if (item?.type !== ITEM_TYPE.spell || !isMember(item.parent?.id)) return false;
@@ -400,7 +409,10 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     const onPlacedLight = (light) => onPartyScene(light?.parent?.id);
     const onLightToken = (token, changes) => onPartyScene(token?.parent?.id) && tokenStirsLight(token, changes, this.formation?.tokenId);
     const onTokenPresence = (token) => onPartyScene(token?.parent?.id) && tokenStirsLight(token, null, this.formation?.tokenId);
+    // The Standing tab reads organisations, animals and companies that are no member.
+    const onRegard = (/** @type {{type: string}} */ actor) => this.tabGroups.primary === "standing" && stirsStanding(actor);
     return [
+      ["updateActor", onRegard],
       ["updateActor", onActor],
       ["updateToken", onToken],
       // The warning reads the scene the seat is viewing, and drawing another scene changes it.
@@ -433,7 +445,7 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     const parts = super._configureRenderParts(options);
     const formation = this.formation;
     // The parts are chosen before `_prepareContext` loads the party set, so the mode is read where a pending table answers blank and refuses nothing.
-    const { keep, mode } = peeking(() => ({ keep: new Set(this.#partIds(formation)), mode: parts.mode ? travelOf(formation).mode : null }));
+    const { keep, mode } = peeking(() => ({ keep: new Set(this.#partIds(formation)), mode: parts.mode ? modeTabOf(travelOf(formation).mode, aboard(formation)) : null }));
     for (const id of Object.keys(parts)) if (!keep.has(id)) delete parts[id];
     if (parts.mode) parts.mode.template = `${T}/${MODE_TEMPLATES[mode] ?? MODE_TEMPLATES.delve}`;
     // An open description editor lives in the frame part, and replacing the part
@@ -465,6 +477,7 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     const tabs = frameTabs({
       mode: formation ? travelOf(formation).mode : "delve",
       isGM: game.user.isGM,
+      atSea: aboard(formation),
       camp: campTabStands(formation),
       sightings: formation ? sightingsView(formation).count : 0,
     });
@@ -531,6 +544,38 @@ export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       panelHidden: context.panelHidden,
     });
     return context;
+  }
+
+  /** Whether the tab showing is one that reads every member's sheet, so a change to any of them moves it. */
+  get #readsMembers() {
+    return ["skills", "standing"].includes(this.tabGroups.primary);
+  }
+
+  /**
+   * A tab that reads every member is worked out only while it shows.
+   * @override
+   * @param {string} partId
+   * @param {{formation?: unknown, seat: {isGM: boolean}, skills?: unknown, standing?: unknown}} context
+   * @param {{parts?: string[]}} options
+   */
+  async _preparePartContext(partId, context, options) {
+    const part = await super._preparePartContext(partId, context, options);
+    if (partId === "skills" && context.formation && this.#readsMembers) part.skills = await skillsView(context.formation, context.seat);
+    if (partId === "standing" && context.formation && this.#readsMembers) part.standing = standingTabView(context.formation, openRows(this));
+    return part;
+  }
+
+  /**
+   * A tab worked out only while it shows is drawn as it is opened.
+   * @override
+   * @param {string} tab
+   * @param {string} group
+   * @param {object} [options]
+   */
+  changeTab(tab, group, options) {
+    const before = this.tabGroups[group];
+    super.changeTab(tab, group, options);
+    if (this.rendered && group === "primary" && this.#readsMembers && before !== tab) void this.render({ parts: [tab] });
   }
 
   /**

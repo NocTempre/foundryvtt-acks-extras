@@ -42,6 +42,7 @@ import { AURA_BEHAVIOR_TYPE, FLAG_DRINK, FLAG_FUSE, FLAG_ITEM_RUN, FLAG_ITEM_RUN
 import { carriesItem, figureNumber, isEngagedActivation, momentKey, pulseAct, readAuraConfig, readReach, reachAdmits, refTablesOf, resolveFigure } from "./aura-reach-logic.mjs";
 import { ensure } from "./tables.mjs";
 import { currentStamp, dispatchReachMoment, holdReachMoment, lowerReach, raiseReach, reachSnapshot, releaseReachMoment, setReachHandler, setReachTeardown } from "./aura-reach.mjs";
+import { restoreArrangement } from "./attachment.mjs";
 import { behaviorsUnder } from "./regions.mjs";
 import {
   actionPartRecordData, activationRecordIds, alwaysOn, blastOf, burstAmount, checkApplyRequest, checkPressRequest, chooseBearerToken, claimsItemUse, conditionRecordData, entryStateOf, fuseDue, fuseFlag, fuseLight, fuseRecordData, fuseSpot, fuseStep, fuseToWorld, fuseWorldFlag,
@@ -64,8 +65,10 @@ import { actorsHolding, flaggedEffects } from "./record-holders.mjs";
 import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { messageModeOr, seatMessageMode } from "./roll-audience.mjs";
-import { saveSpec, saveThrow } from "./saves.mjs";
+import { saveSpec } from "./saves.mjs";
+import { LONE, askThrow, askThrows, editedSave, editedThrow, mayEditThrows, readEdit, saveChanged, saveRow, saveSource, savedChange, savedSaveChange } from "./throw-dialog.mjs";
 import { executeAsGM, judgeDeclares, registerHandler, relayToGM, requesterOf, senderOwns } from "./sockets.mjs";
+import { withSwap } from "./table-swaps.mjs";
 import { attackDie, rollThrow, throwsSet } from "./throws.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { actorOfUuid, actorTokens, isPrimaryGM, makeLoc, plainRoll, unset, viewedTokenOf } from "./util.mjs";
@@ -137,6 +140,12 @@ export function setFuseBurst(fn) {
 const outcomes = new Map();
 
 /**
+ * The rules tables a kind's outcome rolls on, by `card.kind`.
+ * @type {Map<string, ((actor: object) => string[]) | null>}
+ */
+const outcomeTables = new Map();
+
+/**
  * Register what writes a card kind's outcome, keyed on the stored card's `kind`
  * (`installItemRun` registers `burst`). The common press (`pressHere`) keeps its
  * lock, its verdict, its relay and its entry, and asks `fn` what to write:
@@ -147,7 +156,9 @@ const outcomes = new Map();
  *   entry's (default "applied"): a kind that writes at an explicit Apply answers
  *   `state: "rolled"` and writes nothing here. A verdict that writes may also
  *   answer `hp` (stored on the entry, which an Undo gives back) and `amount`
- *   (stored on the entry). `judge: true` at the verdict leaves nothing written,
+ *   (stored on the entry), and `elsewhere: [{uuid, id}]`, the effects it put on
+ *   another actor than the subject, which an Undo takes off, and `seats`, the
+ *   attachments it undid (`snapshotArrangement`), which an Undo puts back. `judge: true` at the verdict leaves nothing written,
  *   whatever else the answer holds, and the entry in state "judge" with `why`.
  * - `phase` "apply" is the Apply press (`applyEntry`), over an entry in state
  *   "rolled": the answer's `records` are created on the subject's actor,
@@ -157,9 +168,15 @@ const outcomes = new Map();
  *
  * A kind with an outcome also holds its own save and facts on the card: the
  * press reads them there and not off the item, which may be gone. A
- * non-function clears the kind.
+ * non-function clears the kind. `tables(actor)` names the rules tables the
+ * writer rolls on for a subject (codec keys), which the save's board then shows.
+ *
+ * @param {string} cardKind
+ * @param {((press: never) => unknown)|null} fn
+ * @param {{tables?: ((actor: object) => string[]) | null}} [opts]
  */
-export function registerPressOutcome(cardKind, fn) {
+export function registerPressOutcome(cardKind, fn, { tables = null } = {}) {
+  outcomeTables.set(cardKind, tables);
   if (typeof fn === "function") outcomes.set(cardKind, fn);
   else outcomes.delete(cardKind);
 }
@@ -175,6 +192,9 @@ let structureDamage = null;
 export function registerStructureDamage(fn) {
   structureDamage = typeof fn === "function" ? fn : null;
 }
+
+/** What writes a structure's damage (`registerStructureDamage`), or null. */
+export const structureWriter = () => structureDamage;
 
 /* -------------------------------------------- */
 /*  The use                                      */
@@ -296,10 +316,10 @@ async function runOnce({ item, run, token, judge }) {
  * the actor's one linked token on any scene (`chooseBearerToken`). The tables
  * the item's figure references name load before the runner reads them.
  *
- * @param {{itemUuid: string, tokenUuid?: string, requestUserId?: string|null, mode?: string|null}} p `mode`: the asking seat's chat message mode
+ * @param {{itemUuid: string, tokenUuid?: string, requestUserId?: string|null, mode?: string|null, edit?: object|null}} p `mode`: the asking seat's chat message mode; `edit`: what that seat changed about the throw (`askLight`)
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
-export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null, mode = null }) {
+export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null, mode = null, edit = null }) {
   const item = fromUuidSync(itemUuid);
   const run = itemRunOf(item);
   const actor = item?.actor ?? null;
@@ -320,10 +340,42 @@ export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null, m
   });
   if (!chosen.ok) return refuse(chosen.reason);
   const token = chosen.token;
-  const result = await runner({ item, run, actor, token, judge: !requestUserId, mode });
+  const result = await runner({ item, run, actor, token, judge: !requestUserId, mode, edit: mayEditThrows(requesterOf(requestUserId)) ? readEdit(edit) : null });
   if (!result.ok) return refuse(result.reason ?? "refused");
   if (!result.presented) await presenter?.(result);
   return result;
+}
+
+/** @typedef {{proficient?: boolean, bonus: number, parts?: {label: string, value: number, cite?: string}[], read?: boolean}} Proficiency What a reader answers (`setProficiencyReader`). */
+
+/**
+ * The light throw's figures: its target with the bearer's proficiency taken off, and the reads it came from.
+ * @returns {Promise<{target: number|null, word: number|string|null, prof: Proficiency|null, effective: number|null}>}
+ */
+async function lightFigures(activation, actor) {
+  const target = figureNumber(activation.throw);
+  const word = resolveFigure(activation.proficiency);
+  const read = await proficiencyReader(actor, word);
+  return { target, word, prof: read, effective: target === null ? null : target - (read?.bonus ?? 0) };
+}
+
+/** The id a saved change to a fuse's light throw is kept under on the item. */
+const LIGHT_THROW = "light";
+
+/**
+ * The override board of a fuse's light throw, on the seat that pressed; a saved
+ * change is kept on the item. A use of
+ * another kind, or one whose figures are blank, asks nothing.
+ * @returns {Promise<import("./throw-dialog.mjs").ThrowEdit|null>} `runUse`'s `edit`; null when the board was closed or saved
+ */
+async function askLight(item, event) {
+  const run = itemRunOf(item);
+  if (run?.activation.kind !== "fuse" || !item.actor) return {};
+  await Promise.all([...refTablesOf(run)].map(([doc, tables]) => ensure(doc, [...tables])));
+  const { target, prof, effective } = await lightFigures(run.activation, item.actor);
+  if (effective === null || figureNumber(run.activation.fumble) === null) return {};
+  const source = [target, ...(prof?.parts ?? []).map((p) => `${p.label} ${p.value}`)].join(" · ");
+  return askThrow({ title: `${referredName(item)}: ${loc("itemRun.press.light")}`, name: item.actor.name, source, target: effective, holder: item, id: LIGHT_THROW, event });
 }
 
 /**
@@ -331,12 +383,15 @@ export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null, m
  * Player's seat, whose window then tells the Player a refusal the GM's window
  * answered. The request carries the uuid of the bearer's token as this
  * window resolves it, so the GM's window, which may view another scene, runs
- * against the token the seat sees.
+ * against the token the seat sees. With `ask` a right click's `event` opens a
+ * fuse's override board first; that board closed or saved answers `{ok: false, reason: "closed"}`.
  */
-export async function useItem(item) {
+export async function useItem(item, { ask = false, event = null } = {}) {
+  const edit = ask ? await askLight(item, event) : null;
+  if (ask && !edit) return { ok: false, reason: "closed" };
   const tokenUuid = viewedTokenOf(item.actor)?.uuid ?? "";
-  if (game.user.isGM) return runUse({ itemUuid: item.uuid, tokenUuid });
-  const result = (await executeAsGM(HANDLER.use, { itemUuid: item.uuid, tokenUuid, mode: seatMessageMode() })) ?? { ok: false, reason: "relay" };
+  if (game.user.isGM) return runUse({ itemUuid: item.uuid, tokenUuid, edit });
+  const result = (await executeAsGM(HANDLER.use, { itemUuid: item.uuid, tokenUuid, mode: seatMessageMode(), edit })) ?? { ok: false, reason: "relay" };
   // The GM's window that ran the use told its own seat; the Player's seat is told here.
   if (result.ok === false && REFUSALS.has(result.reason)) notifyGuidance("warn", loc(`itemRun.refused.${result.reason}`));
   return result;
@@ -359,6 +414,7 @@ const subjectOf = (uuid) => fromUuidSync(uuid);
  * The actor a subject stands for: a token's own, or the actor itself where the
  * subject's uuid names a world actor (an outcome card for a character that
  * stands on no scene).
+ * @returns {import("./throw-dialog.mjs").Saver|null}
  */
 export const subjectActor = (doc) => (doc?.documentName === "Actor" ? doc : (doc?.actor ?? null));
 
@@ -440,22 +496,25 @@ async function pressHere(payload) {
     const row = itemRunRowsOf(item).find((r) => r?.key === rowKey) ?? (outcome ? { key: rowKey } : null);
     const subjectToken = subjectOf(subjectUuid);
     const actor = subjectActor(subjectToken);
-    const spec = actor && row ? (outcome ? (card.saveName ? saveSpec(actor, card.saveName, cardSaveOptions(card)) : null) : saveSpecOf(actor, row)) : null;
+    const saveName = row ? String((outcome ? card.saveName : saveNameOf(row)) ?? "") : "";
+    const spec = actor && saveName ? saveSpec(actor, saveName, outcome ? cardSaveOptions(card) : {}) : null;
     const key = asked || (waiting ? freshKey(card.entries, safeKey(momentKey({ ...fightNow(), subjectUuid, kindKey: kindKeyOf(item, row) }) ?? subKey)) : subKey);
     const figures = row ? reachFigures(row) : null;
     const timed = figures?.lastsNamed === true;
     // A declared verdict is taken only on an outcome card that names no save; a card that names one is thrown for.
     const declared = typeof payload.declared === "boolean" ? payload.declared : undefined;
     if (declared !== undefined && !(outcome && !card.saveName)) return { ok: false, reason: "figure" };
+    const edit = mayEditThrows(requesterOf(requestUserId)) ? readEdit(payload.edit) : null;
     const verdict = checkPressRequest(
-      { requestUserId, total, natural, target, declared },
+      { requestUserId, total, natural, target, declared, edit },
       {
-        item, row, subjectOwnerIds: ownerIdsOf(subjectToken), target: spec?.target ?? null, entryState: entryStateOf(card, key), waiting, judge: judgeDeclares(requestUserId),
+        item, row, subjectOwnerIds: ownerIdsOf(subjectToken), target: spec?.target ?? null, savedTarget: spec ? savedSaveChange(actor, saveName)?.target ?? 0 : 0, entryState: entryStateOf(card, key), waiting, judge: judgeDeclares(requestUserId),
         struck: card?.kind !== "once" && !outcome && Boolean(asked) && Boolean(card?.entries) && !card.entries[asked],
         blankLasts: timed && figures.lasts === null,
       },
     );
     if (!verdict.ok) return verdict;
+    const changed = spec && !verdict.declared ? saveChanged(spec, edit, actor, saveName) : "";
     if (requestUserId && !card) return { ok: false, reason: "noCard" };
     const flags = { source: itemUuid, activationId, rowKey };
     const records = [];
@@ -466,14 +525,18 @@ async function pressHere(payload) {
     let hp = null;
     let amount = null;
     let why = "";
+    let elsewhere = [];
+    let seats = [];
     if (outcome) {
-      const done = await outcome({ phase: "verdict", card, entry: card.entries?.[key] ?? null, key, saved: verdict.saved, subjectToken, actor, userId: requestUserId });
+      const done = await outcome({ phase: "verdict", card, entry: card.entries?.[key] ?? null, key, saved: verdict.saved, verdict, subjectToken, actor, userId: requestUserId });
       // A writer that answers `judge` at the verdict writes nothing: the entry holds the verdict and the Judge settles the rest.
       if (!done?.judge) {
         records.push(...(done?.records ?? []));
         names.push(...(done?.names ?? []));
         life = done?.life ?? life;
         hp = done?.hp ?? null;
+        elsewhere = done?.elsewhere ?? [];
+        seats = done?.seats ?? [];
         if (Number.isFinite(done?.amount)) amount = done.amount;
       }
       state = done?.judge ? "judge" : (done?.state ?? "applied");
@@ -516,7 +579,7 @@ async function pressHere(payload) {
     }
     const made = !records.length ? [] : timed ? await actor.createEmbeddedDocuments("ActiveEffect", records, { keepId: true }) : await actor.createEmbeddedDocuments("ActiveEffect", records);
     const prior = card?.entries?.[key] ?? {};
-    const entry = { ...prior, subject: subjectUuid, state, saved: verdict.saved, ...(verdict.declared ? { declared: true } : { total: verdict.total, target: verdict.target, natural: verdict.natural }), recordIds: made.map((e) => e.id), names, life, presser: requestUserId ?? (payload.presser || game.user?.id) ?? "", ...(hp ? { hp } : {}), ...(amount !== null ? { amount } : {}), ...(why ? { why } : {}), ...(immune !== null ? { immune } : {}), ...(verdict.early ? { early: true } : {}) };
+    const entry = { ...prior, subject: subjectUuid, state, saved: verdict.saved, ...(verdict.declared ? { declared: true } : { total: verdict.total, target: verdict.target, natural: verdict.natural, source: spec ? saveSource(spec) : "", changed }), recordIds: made.map((e) => e.id), names, life, presser: requestUserId ?? (payload.presser || game.user?.id) ?? "", ...(hp ? { hp } : {}), ...(elsewhere.length ? { elsewhere } : {}), ...(seats.length ? { seats } : {}), ...(amount !== null ? { amount } : {}), ...(why ? { why } : {}), ...(immune !== null ? { immune } : {}), ...(verdict.early ? { early: true } : {}) };
     if (prior.momentKey) releaseReachMoment(prior.momentKey);
     if (message && card) {
       const patch = { [`entries.${key}`]: entry };
@@ -526,12 +589,6 @@ async function pressHere(payload) {
     await pressListener?.({ message, key, entry, early: verdict.early === true, item, row, subjectToken });
     return { ok: true, saved: verdict.saved, entry };
   });
-}
-
-/** The save's spec for a subject: the row's save name through `saveSpec`. */
-function saveSpecOf(actor, row) {
-  const name = saveNameOf(row);
-  return name ? saveSpec(actor, name) : null;
 }
 
 /**
@@ -585,10 +642,36 @@ function fightNow() {
  * `judgeOnly` and a card that names a save `figure`, and the verdict goes to the
  * writer as the declared one.
  *
+ * With `ask` a right click's `event` opens the save's override board first; what was
+ * changed rides as `edit` beside the target as worked out, and that board closed or
+ * saved answers `{ok: false, reason: "closed"}`.
+ *
  * @param {{itemUuid: string, rowKey: string, activationId: string, subject: string, messageId?: string, entryKey?: string, declared?: boolean}} p
+ * @param {{ask?: boolean, event?: Event|null}} [opts]
  * @returns {Promise<{ok: boolean, entry?: object, reason?: string}>}
  */
-export async function pressRoll(p) {
+export const pressRoll = (p, { ask = false, event = null } = {}) => withSwap((swap) => pressRollOn(p, { ask, event, swap }));
+
+/**
+ * The outcome's tables a press's board shows: on the primary GM's window alone,
+ * where the outcome is written and "Roll once" is read.
+ * @param {{kind?: string}|null} stored
+ * @param {object} actor
+ * @param {import("./table-swaps.mjs").TableSwap} swap
+ * @returns {import("./table-swaps.mjs").BoardTables|null}
+ */
+function boardTables(stored, actor, swap) {
+  const keys = isPrimaryGM() ? outcomeTables.get(stored?.kind ?? "")?.(actor) : null;
+  return keys ? { keys, swap } : null;
+}
+
+/**
+ * `pressRoll`, with what its board put in place of a table.
+ * @param {Parameters<typeof pressRoll>[0]} p
+ * @param {{ask: boolean, event: Event|null, swap: import("./table-swaps.mjs").TableSwap}} opts
+ * @returns {ReturnType<typeof pressRoll>}
+ */
+async function pressRollOn(p, { ask, event, swap }) {
   const item = fromUuidSync(p.itemUuid);
   const row = itemRunRowsOf(item).find((r) => r?.key === p.rowKey);
   const actor = subjectActor(subjectOf(p.subject));
@@ -603,9 +686,18 @@ export async function pressRoll(p) {
   if (!actor || !name) return { ok: false, reason: "noFigure" };
   const figures = stored ? null : reachFigures(row);
   if (figures?.lastsNamed === true && figures.lasts === null && !judgeDeclares()) return { ok: false, reason: "noFigure" };
-  const thrown = await saveThrow(actor, name, cardSaveOptions(stored));
+  const options = cardSaveOptions(stored);
+  let edit = null;
+  if (ask) {
+    await throwsSet.load();
+    const shown = saveRow(LONE, actor.name, actor, name, options);
+    const edits = shown ? await askThrows({ title: game.i18n.localize(`ACKS.saves.${name}.long`), rows: [shown], tables: boardTables(stored, actor, swap), event }) : {};
+    if (!edits) return { ok: false, reason: "closed" };
+    edit = edits[LONE] ?? null;
+  }
+  const thrown = await editedSave(actor, name, options, edit);
   if (thrown.target === null) return { ok: false, reason: "noFigure" };
-  const payload = { itemUuid: p.itemUuid, rowKey: p.rowKey, activationId: p.activationId, subject: p.subject, messageId: p.messageId ?? "", entryKey: p.entryKey ?? "", total: thrown.total, natural: thrown.natural, target: thrown.target };
+  const payload = { itemUuid: p.itemUuid, rowKey: p.rowKey, activationId: p.activationId, subject: p.subject, messageId: p.messageId ?? "", entryKey: p.entryKey ?? "", total: thrown.total, natural: thrown.natural, target: thrown.figured, ...(edit ? { edit } : {}) };
   return pressOnPrimary(payload);
 }
 
@@ -643,12 +735,17 @@ async function pressOnPrimary(payload) {
  * @returns {Promise<{ok: boolean, removed: string[], restored?: Array<{uuid: string, amount: number, ok: boolean}>}>}
  */
 export async function undoEntry({ subject, entry, entryKey }) {
-  const actor = subjectOf(subject)?.actor;
+  const actor = subjectActor(subjectOf(subject));
   const present = new Map([...(actor?.effects ?? [])].map((e) => [e.id, e]));
   const plan = undoPlan(entry, [...present.keys()]);
   if (!actor && !plan.hp.length) return { ok: false, removed: [] };
   const ids = !actor ? [] : entryKey === undefined ? plan.ids : undoGuard(plan.ids, (id) => present.get(id), entryKey);
   if (ids.length) await deleteRecords(actor, ids, managedDelete());
+  for (const { uuid, id } of entry.elsewhere ?? []) {
+    const other = fromUuidSync(uuid);
+    if (other) await deleteRecords(other, [id], managedDelete());
+  }
+  await restoreArrangement(entry.seats);
   if (!plan.hp.length) return { ok: true, removed: ids };
   const restored = await giveBackHp(plan.hp);
   return { ok: restored.every((r) => r.ok), removed: ids, restored };
@@ -1477,7 +1574,8 @@ function spotAt(token) {
  * - `light` is `fuseLight`'s answer, which `outcome` equals unless a lit fuse
  *   could not be written (`outcome` null);
  * - `roll` is `{natural, total, formula, target, base, modifiers, proficient,
- *   proficiencyRead, proficiency}`: the die, the target it was read against (null
+ *   proficiencyRead, proficiency, [figured], [changed]}` (the last two where `edit`
+ *   changed the throw: the target before it, and the card's line): the die, the target it was read against (null
  *   when blank), `base` the item's own figure, `modifiers` `[{label, value,
  *   cite}]`, `proficiencyRead` false where no reader answered (the bearer's
  *   proficiency was not looked up, so `proficient` and `modifiers` say nothing)
@@ -1485,23 +1583,21 @@ function spotAt(token) {
  * - `fuse` is `{count, combat, dueAt?, spot}` for a lit fuse (`combat` true on the
  *   bearer's combat clock, else `dueAt` the world-clock moment it is due), else null.
  */
-async function runFuse({ item, run, actor, token, judge = false, mode = /** @type {string|null} */ (null) }) {
+async function runFuse({ item, run, actor, token, judge = false, mode = /** @type {string|null} */ (null), edit = null }) {
   const second = secondLight({ lit: litCountOf(actor?.effects, item.uuid), held: stackCountOf(item), judge });
   if (second === "refuse") return { ok: false, reason: "noSpare" };
   if (second === "warn") notifyGuidance("warn", loc("itemRun.warn.noSpare", { item: referredName(item) }));
   const a = run.activation;
   const result = { ok: true, kind: "fuse", outcome: null, light: null, activationId: foundry.utils.randomID(), itemUuid: item.uuid, tokenUuid: token.uuid, roll: null, fuse: null, blank: [] };
-  const target = figureNumber(a.throw);
+  const { target, word, prof, effective } = await lightFigures(a, actor);
   const fumble = figureNumber(a.fumble);
   result.blank = [...(target === null ? ["throw"] : []), ...(fumble === null ? ["fumble"] : [])];
   if (fumble === null) return result;
-  const word = resolveFigure(a.proficiency);
-  const prof = await proficiencyReader(actor, word);
-  const { roll: die, natural, total } = await rollThrow();
+  const thrown = editedThrow({ target: effective }, edit, savedChange(item, LIGHT_THROW));
+  const { roll: die, natural, total } = await rollThrow({ asked: thrown.asked });
   await die.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: referredName(item) }, modeOptions(mode));
-  const effective = target === null ? null : target - (prof?.bonus ?? 0);
-  result.light = fuseLight({ natural, total, target: effective, fumble, proficient: prof?.proficient === true });
-  result.roll = { natural, total, formula: attackDie(), target: effective, base: target, modifiers: prof?.parts ?? [], proficient: prof?.proficient === true, proficiencyRead: prof != null && prof.read !== false, proficiency: word === null ? "" : String(word) };
+  result.light = fuseLight({ natural, total, target: thrown.target, fumble, proficient: prof?.proficient === true });
+  result.roll = { natural, total, formula: thrown.by === 0 ? attackDie() : die.formula, target: thrown.target, ...(thrown.changed ? { figured: effective, changed: thrown.changed } : {}), base: target, modifiers: prof?.parts ?? [], proficient: prof?.proficient === true, proficiencyRead: prof != null && prof.read !== false, proficiency: word === null ? "" : String(word) };
   result.outcome = result.light;
   const spot = spotAt(token);
   if (result.light === "fumble") {
@@ -1640,11 +1736,24 @@ export async function burstFuse({ actor, record, mode = /** @type {string|null} 
  */
 async function burstOutcome({ phase, card, saved, actor, subjectToken }) {
   if (phase === "verdict") return { records: [], names: [], life: "raised", state: "rolled" };
-  const stage = defenseStage(actorDefenses(actor), { types: card.types ?? [] }, defenseFigures(actor));
-  const plan = burstAmount({ rolled: card.rolled, saved, reduction: card.reduction, stages: [stage] });
+  return dealToSubject({ rolled: card.rolled, types: card.types, saved, reduction: card.reduction, actor, subjectToken });
+}
+
+/**
+ * Write rolled damage on one subject of a card, through its save's `reduction`
+ * and its defenses against `types`, and answer what an outcome writer answers
+ * for it (`burstOutcome`): the amount, the hit points an Undo gives back and the
+ * steps, or the Judge's reason with nothing written. With no `subjectToken` the
+ * actor's own hit points are the ones written.
+ *
+ * @param {{rolled: number, types?: string[], saved: boolean, reduction: number|null, actor: object, subjectToken: object|null}} p
+ */
+export async function dealToSubject({ rolled, types, saved, reduction, actor, subjectToken }) {
+  const stage = defenseStage(actorDefenses(actor), { types: types ?? [] }, defenseFigures(actor));
+  const plan = burstAmount({ rolled, saved, reduction, stages: [stage] });
   if (plan.judge) return { judge: true, why: "figure" };
   // A party or stack token resolves to several bodies, which this one token's place in the area does not place: the Judge settles it.
-  const targets = resolveTargets({ tokens: [subjectToken] });
+  const targets = resolveTargets(subjectToken ? { tokens: [subjectToken] } : { actors: [actor] });
   const target = targets.length === 1 ? targets[0] : null;
   if (!target || target.reason) return { judge: true, why: targets.length > 1 ? "several" : (target?.reason ?? "gone") };
   let taken = 0;
@@ -1762,7 +1871,7 @@ async function healDrinker({ actor, token = null, dice, flavor = "", mode = /** 
   if (!target || target.reason) return { ok: false, judge: true, why: targets.length > 1 ? "several" : (target?.reason ?? "gone") };
   const total = Number((await plainRoll(actor, formula, {}, flavor, modeOptions(mode))).total);
   const rolled = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0;
-  const [written] = await adjustHp([{ target, amount: rolled }], { mode: HP_MODE.heal });
+  const [written] = await adjustHp([{ target, amount: rolled }], { mode: HP_MODE.heal, nonlethal: true });
   if (!written?.ok) return { ok: false, judge: true, why: written?.why ?? "failed" };
   return { ok: true, dice: formula, rolled, amount: written.after - written.before, uuid: target.key };
 }
@@ -2227,6 +2336,6 @@ export function registerItemRunClaimant() {
   addItemUseClaimant({
     key: "itemRun",
     claims: (item) => claimsItemUse(item, runners.keys()),
-    run: async (item) => void (await useItem(item)),
+    run: async (item, options) => void (await useItem(item, { ask: true, event: options?.event ?? null })),
   });
 }

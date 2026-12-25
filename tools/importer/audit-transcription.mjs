@@ -11,13 +11,13 @@
  * The rule this enforces: an entry earns its printed name by binding a
  * MECHANIC to it. An entry whose every field is that same name is not a
  * locator for content, it IS the content, and content is read from the
- * reader's own book (see `scripts/language-binding.mjs` for the shape that
+ * reader's own book (see `scripts/importer/language-binding.mjs` for the shape that
  * replaces it — an extraction of geometry, extracted at import time).
  *
  * So a kind may ship a handful of name-only entries; it may not ship a
  * catalogue of them.
  *
- * Usage: node tools/audit-transcription.mjs   (also runs via `npm run validate`)
+ * Usage: node tools/importer/audit-transcription.mjs   (also runs via `npm run validate`)
  */
 import fs from "node:fs";
 import path from "node:path";

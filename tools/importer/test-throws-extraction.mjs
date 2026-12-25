@@ -10,13 +10,7 @@
 import assert from "node:assert";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
-
-let passed = 0;
-const t = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok - ${name}`);
-};
+import { passed, test as t } from "../suite.mjs";
 
 const extraction = TABLE_EXTRACTIONS.throws.tables.throwProse;
 const page = (lines) => lines.map((str, i) => ({ x: 100, y: 100 + i * 12, str }));

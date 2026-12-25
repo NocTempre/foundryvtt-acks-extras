@@ -35,7 +35,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-20 — [A whole-record write is an update, never an insert](DECISIONS-through-v11.14.5.md#2026-08-20--a-whole-record-write-is-an-update-never-an-insert)
 - 2026-08-28 — [Travel state lives on the formation record, as a mode](DECISIONS-through-v11.14.5.md#2026-08-28--travel-state-lives-on-the-formation-record-as-a-mode) — superseded in part by "2026-10-09 — A drag on a journey spends miles, and the world clock runs with it" (a section of the 2026-09-07 entry); "2026-11-11 — The ancillary slot count and the obstacle outcomes are imported"
 - 2026-08-28 — [Weather: the sky's structure ships, its numbers do not](DECISIONS-through-v11.14.5.md#2026-08-28--weather-the-skys-structure-ships-its-numbers-do-not)
-- 2026-08-28 — [Encounters: the chain ships, the tables import, surprise stays core's](DECISIONS-through-v11.14.5.md#2026-08-28--encounters-the-chain-ships-the-tables-import-surprise-stays-cores)
+- 2026-08-28 — [Encounters: the chain ships, the tables import, surprise stays core's](DECISIONS-through-v11.14.5.md#2026-08-28--encounters-the-chain-ships-the-tables-import-surprise-stays-cores) — superseded in part by "2026-12-24 — A night's rest rolls its own country's column" (the night shift on a rest)
 - 2026-08-29 — [Lost: the players hold the reckoning, and strict RAW governs the return](DECISIONS-through-v11.14.5.md#2026-08-29--lost-the-players-hold-the-reckoning-and-strict-raw-governs-the-return) — superseded in part by "2026-10-16 — The party is shown the hex it believes in, and the day's throw comes at its first step"
 - 2026-08-29 — [Weather is derived from date and climate, not stored on the formation](DECISIONS-through-v11.14.5.md#2026-08-29--weather-is-derived-from-date-and-climate-not-stored-on-the-formation)
 - 2026-08-29 — [Straggling ships on](DECISIONS-through-v11.14.5.md#2026-08-29--straggling-ships-on)
@@ -647,7 +647,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 
 **Cost.** An obstacle needs a place. A Region with none gets one made quietly by its first drop, and a Region that already carries a behaviour is not made a place by a map drop. A condition changed on the place mid-crossing changes nothing the open crossing holds. A swim's `penaltyPick` and `movement`, a squeeze's `shape` and any kind's `judgeMod` are on no thing, so a crossing begun from a card opens on the defaults for them (ROADMAP, H4). S1's work on the topic was written and then dropped.
 
-## 2026-11-18 — Traps live on the place, not on the Region
+## 2026-11-18 — Traps live on the place, not on the Region — SUPERSEDED IN PART 2026-12-24 (a trap that waits for a hand is not sprung through the place's Region)
 
 **Ruled.** The owner, on where traps live, relayed verbatim: "Everything to a place that can apply effects to a region. All to region if easiest". Board decisions 1, 3 and 4 were not answered, so their defaults as drawn stand. An architect picked the place over all-on-region on build cost: imported keyed rooms are places with no Region, and the shape co-signed with scene search already keeps things on the place.
 
@@ -1570,3 +1570,271 @@ The owner: "ACKS Extras Hazards compendium is also hard coded in a way that need
 - A picker on the place's row in place of the items: a drop of a hazard Item is the row's one way in (`thingOfDrop`), and a picker is a second one to keep.
 
 **Cost.** A compendium link to a hazard from an earlier version (`Compendium.acks-extras.hazards.Item.<id>`) points at nothing. Alpha data, no migration.
+
+## 2026-12-22 — The season follows the calendar on screen and can be set by hand, and the Journey tab moves the clock (T-1415, T-1416)
+
+The owner: "Automation should prefill the correct values, but the user should always have the option to edit the inputs and the final result". Example: a world running Simple Calendar Reborn in its autumn showed Summer on the Journey tab, in a select that was locked while the calendar answered.
+
+**Ruled.** `calendarSeason` reads Simple Calendar's season where that module runs, by its own rule over its own month and day at the world time, since it keeps a second calendar over the same clock and never writes core's (its source, v2.6.1). The select's first choice, "From the calendar", follows the clock and is the default; a season picked where the calendar names one is marked `weather.seasonSet` and stands over it until the first choice is picked again. The Sky section shows the date and time and steps them for a seat that may change world settings, whatever the module's own clock setting says: that setting is about moves the module makes, and this is the Judge's.
+
+**Rejected.** Writing Simple Calendar's months into core's calendar (strongest counter, medium: every date the module prints would then agree with it; but it is another module's configuration, and wages and markets hold anchors on core's months). Its current-season call (it moves its date in a hook that may run after ours, so the first day of a season would roll the old one's weather).
+
+**Cost.** Dates printed elsewhere (`dateLabel`) still name core's months in such a world.
+
+## 2026-12-23 — The Rewards window adds up what the party defeated, from the imported table (T-1286)
+
+The owner asked for it from a list of features ("All 5"), under the standing rule that automation prefills and every input and the result can be edited.
+
+**Built.** RR p. 310's table is imported into the `experience` document. A creature ending a fight at 0 hit points or marked defeated is counted on the formation's record, once, when the fight is deleted or it leaves it. The Judge edits the count, the figure and the total.
+
+**Chosen in the building, not by the owner.** A figure on the creature's sheet stands over the worked-out one, since some stat blocks print a figure the table does not give. A 0 there is the sheet's starting value, so it is worked out. Every party with a member in the fight gets the rows, and a creature that got away stays listed at a count of none, since the rule also pays for one outsmarted. Rows leave once dealt.
+
+**Not built.** Advancing a monster henchman (`docs/ROADMAP.md`), and experience from treasure.
+
+## 2026-12-24 — A night's rest rolls its own country's column
+
+The owner: "The module must be brought into alignment with the book where it differs". Example: a party camped in borderlands that presses End day has its night's throw rolled on the borderlands column, not one wilder.
+
+**Ruled.** JJ p. 42 shifts the column for a party travelling at night, so `postEncounterThrow` shifts every night throw but a rest's. A zone's target after dark is still read for a rest.
+
+**Supersedes in part** 2026-08-28, "Encounters: the chain ships, the tables import, surprise stays core's". Its shift for night rests was a session's reading, not the owner's.
+
+**Left.** A camp beside a road keeps the "+ Road" column, though the page speaks of travelling along one.
+
+## 2026-12-24 — Running's saves are read as the runner's turn ends
+
+**Built** (RR p. 263), all of it the session's choices. The run is the token's running status, whoever set it. The rounds in a row are a flag on the runner, so the status may be lifted and set again each round. Difficult ground is Foundry's own: a path that costs more than its length. Nothing rolls by itself, as with a swimmer's throw.
+
+**Left.** Characters alone are asked, since the page speaks of adventurers. A Judge moves a fallen runner back to the halfway point by hand.
+
+## 2026-12-24 — A rest day names who tends each patient
+
+**Built** (RR p. 112), on the night's rows and the one day-of-rest healing. How many a healer tends and the die are his own Healing's rows, editable there.
+
+**Chosen in the building, not by the owner.** Tending is a dedicated activity (RR p. 112), and so is a day of rest, so a healer with patients does not recover that day; a hurt healer is therefore never suggested, only named. A named healer stands past his number, since the Judge may allow it.
+
+**With it.** End day follows the owner's click rule for the bodies' own dice: a right click opens the armoured sleepers' throws and the healing. A seat other than the Judge's is not shown what a sleeper throws against. With no such roll the right click ends nothing.
+
+**Left.** Animal Husbandry's care of animals; whether the ground is sanitary is the Judge's to say, by choosing nobody.
+
+## 2026-12-24 — A night encounter is seen by the light the Judge sets
+
+**Built** (RR pp. 273, 281, 284). The night figures were imported and unread. The Sky section now holds the night's light, and the card reads it.
+
+**Chosen in the building, not by the owner.** Nothing in the world declares a moon, so none is worked out: with none set the card reads daylight, as before, and says so. A flame or a camp fire is seen far beyond any encounter's opening, so a lit party is capped by nothing and no figure is kept for it. Core's matrix cannot roll for an empty side, so a sleeper stays in the roll and its result is taken back.
+
+## 2026-12-24 — A terrain find is applied from its line on the encounter card
+
+**Built** (JJ pp. 63, 64, 66): found food, a fountain, a shortcut, rough going and spoilage. Food goes through foraging's own deposit, water through the refill, loss through the day's own spend, and a hex's pace through the encounter zone's multiplier, on a Region the Judge can edit or delete.
+
+**Chosen in the building, not by the owner.** A shortcut quickens the whole hex, which the page allows for simplicity, and not one line across it. Each pack loses the rolled share of its own food. A line is applied once; a mistake is mended on the items or the Region.
+
+**Left.** A fountain's daily limit, met only by a company; a foul fountain, which the Judge plays from the page.
+
+## 2026-12-24 — A disease is a save card with a delayed end
+
+**Built** (JJ pp. 66, 84). The save card is the poison card's, and the onset, the illness and a death are the delayed records its onset uses, so Undo is the cure. The diseases are one imported table.
+
+**Chosen in the building, not by the owner.** A player's card never names the disease. A holder of Divine Health opens unticked. Everyone in the marching order saves for themselves; the page's one roll for a group of followers is left to the board's ticks.
+
+**Left.** The Healing throws that name a disease or tell how it ends; a cure spell lifting it by itself; the illness End day's weather brings, which keeps its own mark.
+
+## 2026-12-24 — Dense country shortens sight in an encounter
+
+**Built** (RR p. 273). One percent for each encounter terrain, imported and editable, taken off after the light, the size and the weather's share, and before a weather that states its own distance. Each side is seen by the country it stands in.
+
+**Left.** Sight of terrain and of a fire, and what height adds to it (ROADMAP).
+
+## 2026-12-24 — A vista, a haven, herbs and a way around are applied from the encounter card
+
+**Built** (JJ pp. 64-66), on the terrain finds of the same day. The encounter zone gained two fields a Judge can set on any Region: how far a body is seen in it, and whether a party resting in it is found. A vista and enshrouding terrain set the first, a safe haven the second. Useful herbs go into a pack as the library's own item, and a challenge or a hazard throws for the hours its way around costs.
+
+**Chosen in the building, not by the owner.** The Naturalism throw that names an herb stays on the character's own sheet, and the Judge presses once it is made. The hours of a way around are told and not taken from the day.
+
+**Left.** A cache and a ruin (their treasure and value are rolled by hand from the lines on the card), poison found growing, a foul fountain, a wasteland's lower land value and foraging, and what either ground does to an army.
+
+## 2026-12-24 — The party is counted once for sight and once for evasion
+
+A troop counts by its bodies and a creature by its size category, for both (RR p. 284). A character with Passing Without Trace is left out of the evasion alone (RR p. 116), since nothing says a body that leaves no track is harder to see.
+
+**Chosen in the building, not by the owner.** A mount in the marching order is not counted beside its rider, who is counted as mounted. A vehicle is not counted; its team is not either.
+
+## 2026-12-24 — A dungeon level alone draws the book's wandering monsters
+
+A zone that states a dungeon level draws from the imported tables only where neither it nor the party names one (JJ pp. 36-37): a named table is the Judge's choice, and a zone that names only a place still draws nothing. The lists are the rules compendium's own RollTables, drawn by the path every other table takes.
+
+**Chosen in the building, not by the owner.** A dungeon level past the last row draws nothing, since the page prints none; a Judge can add the row.
+
+## 2026-12-24 — Experience from treasure reads the pot, and the party remembers what was paid
+
+This supersedes the "Not built" of 2026-12-23's Rewards entry. RR p. 310's rate and least worth per stone are imported into the `experience` document. The From treasure field shows what the open pot comes to, and a typed figure stands over it. The choices below are the session's, not the owner's.
+
+- **What counts:** every lot in the pot with a worth, whoever of the party took it, at the worth the Treasure section shows. A lot held by somebody outside the party does not count. What a member holds outside the pot goes under Other experience.
+- **Paid once.** A pot stays open after its experience is dealt, so the party's record keeps the worth paid for by pot (`treasurePaid`). A flag on the pot was rejected: a player's seat cannot write one.
+- **The Judge says when.** The page pays on the return to civilization, and the press is that moment.
+
+## 2026-12-24 — A dungeon or a wilderness encounter is settled by one roll from the place's sheet
+
+**Built** (JJ pp. 275-286), for the owner's "Build out the infrastructure for the missing procedures and then make them work too": a Forays tab on the location sheet, with a row for each dungeon level and each group of monsters. The rows are fields of the place, so no document type is new. Every figure is imported and every one can be typed over.
+
+**Chosen in the building, not by the owner.**
+
+- A strength below or above the whole table reads as its nearest band.
+- Encounters that hold treasure are cleared before the ones that came later without any.
+- A foray that ends with everyone lost clears nothing, and the deaths are told on the card and applied by hand.
+- What a party has faced today is summed over every row of the place.
+- A unit keeps its own level; one with no save stated is named on the card as owing it.
+- A wounded character is marked as staying behind, and the Judge opens Mortal Wounds from the card.
+- Taking the winnings home adds one row to the party's defeated creatures and opens one treasure pile; neither is paid out by the press.
+
+**Left.** Monster parts taken in trade, and a modifier for a key role, which goes in the row's own modifier (ROADMAP).
+
+## 2026-12-24 — An NPC party is met from the party sheet's Judge tab
+
+**Built** (JJ pp. 259-260), for the owner's "Build out the infrastructure for the missing procedures and then make them work too": one press rolls the number, levels, classes, henchmen, magic items and treasure of an NPC party, makes its members as character actors and gathers them in a party actor. Classes, templates, henchmen, treasure and magic items go through the tools that already make them. Every figure is imported and every one can be typed over on a right click.
+
+**Chosen in the building, not by the owner.**
+
+- The level comes from the dungeon level underfoot, else from the market class of the place underfoot. In the wilds, where neither is known, a click opens the board.
+- A class's lowest attributes raise a roll that falls short of them, and the starting package is drawn at random.
+- The highest-level member stays when others are replaced, and leads.
+- The divisor of magic items is applied as printed, so a lone item can come to none. It can be changed on the board.
+- A class that is not imported, or one the table leaves to the Judge, gives a person with a level and a note to pick the class.
+- Mounts are told on the card and added by hand.
+
+## 2026-12-24 — A dungeon is stocked room by room from the place's sheet
+
+**Built** (JJ pp. 235-243), for the same words of the owner's: a press on the Forays tab throws what each new room holds, its monsters, their lair and the treasure, and lists it in editable rows.
+
+**Chosen in the building, not by the owner.**
+
+- Monsters come in the number their list prints, with no shift for a wandering band.
+- A kind that lairs in groups and came up more than once has its lair in the first of its rooms.
+- A unique room is left to the Judge, with the page's creatures offered as its field is typed in.
+- Treasure is dealt from the room's own pot, so stocking makes none. The level's line uses the classic averages.
+
+## 2026-12-24 — A settlement's buildings are met one at a time from the place's sheet
+
+**Built** (JJ pp. 223-232), for the same words of the owner's: a press on a market's Buildings tab throws what the next building is, who is in it, how it is made and what it trades in, and lists it in editable fields.
+
+**Chosen in the building, not by the owner.**
+
+- Who is here is the page's own line with its dice thrown and each chance settled, kept as words.
+- Coin and goods are worked out from monthly wages the Judge types. The goods follow the page's sentence (JJ 232), which its example does not (`jj-p232-shop-goods`).
+- A kind picked in a size the page has no people for takes the nearest size's.
+
+## 2026-12-24 — A settlement is worked out from its families on the place's sheet
+
+**Built** (JJ pp. 213-221), for the same words of the owner's: a press on a market's Buildings tab fills how large the settlement is, who of note lives there by class and level, and what its docks, bank, amphitheater, guild, temple and library hold.
+
+**Chosen in the building, not by the owner.**
+
+- A press fills only what is blank. The board has a tick that works all of it out again.
+- The page's count of each class is scaled to the families. One or more is rounded; less than one is a chance thrown for one person.
+- Only the largest market's docks and bank grow with its families, as the page's note says; a guild follows the market class alone.
+- Every crusader is taken to serve the temple and every mage the tower. The counts can be changed, and level 0 added, before the press.
+- A week's wages are the calendar's share of the month's, by the owner's ruling on months (2026-12-01).
+
+## 2026-12-24 — The Revised Rulebook's own battles are fought on a place's sheet
+
+**The owner** chose "Build the rulebook's quick version" on a card asking "Should the module run the Revised Rulebook's battles and sieges (RR 461-482)?". Its text: "Battles and siege assaults run turn by turn from a place's sheet, by RR rules. Domains at War: Battles stays out." That is what is new since the ruling of 2026-07 which left every battle to the publisher's own tool.
+
+**Built** (RR pp. 461-471): a Battles tab for the Judge on a place. A press fights the phase that is due for both armies; others set how they meet, start a heroic foray, pursue and count the cost.
+
+**Chosen in the building, not by the owner.**
+
+- The units a phase costs are suggested, the least rating that covers the hits. Each unit's state is a field, so the general's own choice is made there.
+- A phase in which neither army can throw is passed over.
+- Regrouping and redeploying are done on the units' zones and states. More units than a commander leads is marked, never refused.
+- An attack or pursuit throw misses on the lowest face and hits on the highest, as other attack throws do.
+- Light troops, slingers and bowmen are marked as able to withdraw when added; the mark is a press on the unit's row.
+- The pursuit bonus for a beaten army without horse applies when none of its horse still stands.
+- The table of situations is procedure and ships; every figure in it that is thrown against is imported.
+- Morale and wage are filled for human troops, whose figures the wages table holds; the rest are typed.
+
+## 2026-12-24 — Earshot is shown with the listening throw, and hired troops are a reminder
+
+The distances (RR p. 266) are shown to the Judge and settle nothing, because only the Judge knows what makes the sound and where. The coordinating session's picks, not the owner's: earshot sits on the throw's card, and mercenaries in a dungeon or unsettled land (RR p. 169) are named on a card and never blocked. The reminder is sent once for a place and again when the troops change; a reload forgets it.
+
+## 2026-12-24 — A siege is kept day by day on a place's sheet
+
+**Built** (RR pp. 473-485), for the same choice of the owner's: a Sieges tab for the Judge on a place, with the stronghold, the ring around it, both armies' engines and the mines. Its presses size a stronghold up, close it off, let days pass, work out a siege's length, and begin an assault. An assault is a battle with one zone at the walls, fought on the Battles tab.
+
+**Chosen in the building, not by the owner.**
+
+- Units that go in through a breach, or out against the besieger, take neither the climbers' nor the defenders' modifier. The climbers' penalty falls on the last of the dice.
+- Galleries and mantlets take the losses first by themselves. A hook pulls at the best defender for that phase.
+- Siege equipment has no rating of its own and does not count toward the break point.
+- Units that rout in an assault lose by the battle's own shares.
+- An assault under ground is melee alone; its entrances are not fought one by one.
+- The presses for agents and for blows on the walls always ask, since both need something typed.
+- "Go by the length" wears the walls down evenly over the days.
+- The end of a stormed place, a last stand or a surrender, is left to the Judge's hand.
+
+## 2026-12-24 — A party aboard a vessel sails from its own sheet
+
+The owner, asked where a day at sea is played: "Party sheet". Example: a party seated on a ship opens an **At sea** tab where the Wilderness tab was, and **End day** rolls the wind and the course, prices the miles and posts them.
+
+**Built.** `sea-day.mjs` closes the day with the march's own End day; the pace is the vessel's (`vehicles/sea-pace.mjs`), and the ship's Travel tab stays. Every figure is imported (RR 317-320) and blank without its import. A lost course offers the march's lost episode.
+
+**Chosen in the building, not by the owner.** A wind already rolled for the day is not rolled again. What a night's sailing also needs is a hint and never a lock. A gale's damage dice are told on the card and applied by hand, and a captain's throws under oar are by hand. Miles dragged on the map stand over the priced ones, and typed ones over both. The wind that blew is kept even on "Roll once". The Sky, Day and Camp sections stay on the tab. Everyone aboard who is none of the party eats as one row, kept on the vessel, and all eat from one store. A day at sea without a full fresh ration counts toward scurvy, whatever was eaten instead; what it takes is told and applied by hand. Fishing has no once-a-day lock.
+
+## 2026-12-24 — A wide marching order costs a party on the journey, and beasts are told by name
+
+**Chosen in the building, not by the owner.** The width is the widest rank at the imported frontages; a party too wide for a road is read as off it, for pace, navigation and encounters, and its record keeps the road (RR p. 273). The surprise figure is told on the encounter card, since the Surprise Matrix does not know which party a combatant marches with. Mountains are easier only where every body is a sure-footed beast or rides one (RR p. 147). The dungeon card for other beasts tells and stops nothing.
+
+## 2026-12-24 — A trap on a chest or a door waits for a hand; a Region that is a trap springs underfoot
+
+**Ruled.** The owner, on whether imported chests and traps stand on the map as tokens: "no lean into the scene tool", then "the exception is a region that is a trap should trigger on walk over".
+
+**Chosen in the building, not by the owner.**
+
+- A trap thing's `params.handled` says that walking in never springs it, nor does the walking search find it. The import, save for a trap whose row says a step springs it (`underfoot`), and a drop on the place's own sheet write it; a drop on a Region or on the map does not, and a list made before it springs as it did.
+- "Goes off when the party walks in", on the trap in Things here, turns it either way, and **Set it off** there springs it on the member the Judge names.
+- A trap a scene search has shown counts as found, so Trapbreaking may be pointed at it.
+
+**Supersedes in part** "Traps live on the place, not on the Region" (2026-11-18): such a trap no longer springs through its place's Region.
+
+## 2026-12-24 — What everyone rolls is a tab, and those not walking have names of their own
+
+The owner, on the drawn board: "Party view looks good, but rolls should be clickable and follow the design language", "build it all, and fold in little tools that were doing it separately if found instead of restart from scratch". On secret throws: "The result and need to throw is secret, not the value they'd roll at". Example: a player reads Tace's Listen target, and never that the Judge rolled it.
+
+**Built.** The Skills tab (`skills-view.mjs`) draws every target from the readings the rolls make. The Party checks dialog is gone, its rail button opens the tab, and the Skill audit's Resolution table is the tab's; the audit keeps the rulings.
+
+**Chosen in the building, not by the owner.** A player's press on a party throw still asks the Judge's client, for their own members alone. The two Trapbreaking rows are read and not pressed, since the throw is made at the trap. An ability with no target for anyone has no row. The tab is worked out only while it shows.
+
+**Names.** The owner: "Some renames might be in order". Detach is Send ahead, Leave behind is Leave the fallen, and Leave out is Sit out with Bring back. The owner called a first wording of the last, which said they had left the party, "contradictory".
+
+## 2026-12-24 — The Standing tab is one table, and it scores nothing
+
+The owner, on the drawn board: "It does all look good", and "Things with tokens should probably show on the standing page far left before names?"
+
+**Built.** `standing-view.mjs` sets `influence/regard.mjs`'s rows side by side: organisations, people, animals and troops down the side, members across, a picture first in every row.
+
+**Chosen in the building, not by the owner.** One table in place of four, so a member keeps one column. A row about everyone counts in the party's column alone. Which organisations hold the party's place is told to a Judge only, since a holding may be hidden, and a row about an organisation whose membership is hidden is left out of a player's figures.
+
+**The asked card.** `ask-card.mjs` posts one open ability to the table, a row a holder, and each row waits for its player. The dice fall on the Judge's side, as every relayed throw's do. Party throws are not asked this way: their results are the Judge's.
+
+## 2026-12-24 — The base is a place with a token, and its guards stay in the party
+
+The owner: "Those at the wagon train/base remain tracked with the part but not part of the marching order, a positive form of left behind", and "At base is a separate token, currently there is something like that already that needs rolled in".
+
+**Built.** `base*.mjs`: a deployed wagon is the base, or a camp made for the party. Its guards stand last in `members` with `left` and `base` set, so pace, load and throws pass over them while food, lights and the clock do not.
+
+**Chosen in the building, not by the owner.** The books print no procedure for a base or an errand to it, so the errand's turns are filled in from the tokens' distance and the walker's pace, and are typed over. A straight line is a floor, since the module does not know the way walked. Make camp stays the night's rest. End day feeds everyone from one pool; only the Supplies press keeps the base's food apart.
+
+## 2026-12-24 — One encounter socket on a scene or a zone, and its rows are assigned there
+
+The owner: "the scene should hold a roll for the canvas as well", "an empty and no roll need treated differently", and "selectively pull those rows in to assign for the use without modifying the socketed object". Example: a sanctum marked No roll inside a hostile scene rolls nothing, and emptied, it takes the scene's table again.
+
+**Built.** `lib/table-walk.mjs` reads any table as a tree; each table's row comes from a fact of the place, a fixed number or a throw. The assignments are kept on the zone or the scene. A fault stops the reading, names nothing met, and is told ("catch errors, don't fault"). **Rejected:** a socket per monster level (it "overfits a specific type of encounter table"), and a row picker on the table's own window.
+
+**Chosen in the building, not by the owner.** The order is zone, scene, party sheet, then the book. A fact's rows start on those that name it plainly, and one that would be a guess stays unset.
+
+## 2026-12-25 — A door type is an item, and a door on a map points at one
+
+The owner: "setup door types as objects, then figure out how to apply them to doors", and "the dot will tell the importer the nearest door's type, but will rely on the map import to know where and orientation etc". Example: a dot beside a traced door makes it a stone slab, and neither draws nor moves it.
+
+**Built.** `acks-extras.door`, an Item sub-type after the trap's, in a socket of the door window. A map's recipe lists `doors` (`importer/door-dots.mjs`): a dot, the type, and what that one door is (locked, stuck, open, double). An entry with no dot is the map's general rule, and a dot overrides it. "If you use closest can use some noise to protect the IP": each dot is moved once at random before it is first saved, and the recipe check refuses one whose nearest door is not clear.
+
+**Chosen in the building, not by the owner.** A helper's Strength penalty lends nothing where the type adds each helper's own bonus. A door is found standing open only while it is shut and not held. A door held by magic is marked locked and nothing more.

@@ -17,6 +17,7 @@ live(import.meta.url);
 
 const OBSERVER = 2;
 const replaces = { annotation: { type: "replaces", description: "henchmen-owner-controls" } };
+/** @type {(key: string, data?: Record<string, string | number>) => string} */
 const H = (key, data) => label(`ACKS-HENCHMEN.${key}`, data);
 const RECORD = "flags.acks-extras.record";
 const FOUR = ["calamity", "penalty", "transfer", "dismiss"];
@@ -41,9 +42,14 @@ const hireMonster = (ledger, { tag, employer }, name, ownership, category = "hen
   ownership,
 });
 
-/** The employer's Roster, opened from its sheet's Followers tab on a seat. */
+/**
+ * The employer's Roster, opened from its sheet's Followers tab on a seat.
+ * @param {import("@playwright/test").Page} page
+ * @param {unknown} employer
+ */
 async function rosterOf(page, employer) {
-  const sheet = await openSheet(page, employer.uuid);
+  const { uuid } = /** @type {{uuid: string}} */ (employer);
+  const sheet = await openSheet(page, uuid);
   await tab(sheet, "followers");
   return { sheet, roster: await opens(sheet.locator('[data-action="roster"]')) };
 }
@@ -97,13 +103,13 @@ test("a Roster row offers its owner the controls its kind has, and the Judge the
   await enrolled(judge, ctx);
   const asPlayer = await rosterOf(player, ctx.employer);
 
-  // A henchman: its four controls and no dice. A mercenary: morale, transfer and dismiss, and no calamity or penalty.
+  // A henchman: its four controls and no dice. A mercenary keeps a loyalty too: the same four, and morale.
   const hand = asPlayer.roster.locator(`[data-actor-id="${ctx.hand.id}"]`);
   for (const action of FOUR) await expect(control(hand, action)).toBeVisible();
   for (const action of DICE) await expect(control(hand, action)).toHaveCount(0);
   const row = asPlayer.roster.locator(`[data-actor-id="${merc.id}"]`);
-  for (const action of ["moraleRoll", "transfer", "dismiss"]) await expect(control(row, action)).toBeVisible();
-  for (const action of ["calamity", "penalty", ...DICE]) await expect(control(row, action)).toHaveCount(0);
+  for (const action of ["moraleRoll", ...FOUR]) await expect(control(row, action)).toBeVisible();
+  for (const action of DICE) await expect(control(row, action)).toHaveCount(0);
   await expect(control(asPlayer.roster, "payWages")).toBeVisible();
 
   // The Judge's row for the same henchman adds the dice.
@@ -169,7 +175,7 @@ test("an owner compensates a ledger entry from the Service tab and restores it i
   await stored(judge, ctx.hand.uuid, entry).not.toBe(true);
 
   // The Service tab draws the one toggle; pressing it suspends the entry, which stays in the ledger, and logs an adjustment.
-  const sheet = await openSheet(player, ctx.hand.uuid);
+  const sheet = await openSheet(player, String(ctx.hand.uuid));
   await tab(sheet, "service");
   await expect(control(sheet, "toggleCompensated")).toHaveCount(1);
   await control(sheet, "toggleCompensated").click();

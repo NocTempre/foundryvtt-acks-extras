@@ -6,13 +6,7 @@
  * on a spent card reopening it, and what a Judge is told. Every name here
  * is this file's own invention.
  */
-import assert from "node:assert/strict";
-
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
+import { passed as checks, sameAs as eq } from "./suite.mjs";
 
 const notes = [];
 globalThis.game = { user: { isGM: true }, i18n: { localize: (k) => k, format: (k) => k, has: () => true }, settings: { get: () => ({}) } };

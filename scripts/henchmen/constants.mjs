@@ -19,11 +19,15 @@ export const LOYALTY_WRITE_OPTION = "acksExtrasLoyaltyWrite";
 export const FLAG_RETAIN_BONUS = "retainBonus";
 /** Flag key on employer actors: the latest wage-month boundary its wages-due card has reminded the Judge of. */
 export const FLAG_WAGE_REMINDED = "wageRemindedThrough";
+/** Flag key on a character: its living expenses, the month they are for and the level the last month made it seem. */
+export const FLAG_LIVING = "livingExpenses";
+/** World setting key: whether living expenses are kept (an optional rule, RR 173). */
+export const SETTING_LIVING = "livingExpenses";
 
 /**
  * Book-table document ids checked at `ready` and named to the GM when the
  * tables declared for them are not all readable. `throws` is not here — it is
- * this module's own roll-automation config (scripts/data/throws-data.mjs,
+ * this module's own roll-automation config (scripts/henchmen/data/throws-data.mjs,
  * registered at setup).
  * Must match the `expectTables` declarations in module.mjs. See
  * docs/henchmen/DECISIONS.md, "The ready-time table check names only ids an

@@ -8,8 +8,11 @@ import { executeEntry } from "../executor.mjs";
 import { holdingLive, verifyDoc } from "../book-handle.mjs";
 import { holdingPresses } from "../entry-press.mjs";
 import { data, ctx, cookbookEntry, bookOf, bookLabel } from "./state.mjs";
-import { notifyGuidance } from "../../lib/notify.mjs";
-import { startBlanks, takeBlanks } from "../blank-reads.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import * as services from "../../lib/services.mjs";
+import { lostEntries, startBlanks, takeBlanks } from "../blank-reads.mjs";
+import { runLost, runNotes } from "../progress.mjs";
+import { said } from "../notice.mjs";
 
 /** The open read hold (`holdingReads`): executed nodes by session doc, then entry id, and the counts it logs. */
 let heldReads = null;
@@ -17,28 +20,60 @@ let heldReads = null;
 /** What the open run owes for want of the PDF, by book id: `{pictures, entries}` counts. */
 const owed = new Map();
 
+/** The labels of the books a rules-table read wanted and did not have open. */
+const owedTables = /** @type {Set<string>} */ (new Set());
+
 /** How many `noticingOwed` scopes stand; the outermost one's end says what is owed. */
 let owedScopes = 0;
 
+/** How many lost entries the notice names; the console names every one. */
+const LOST_NAMED = 12;
+
+/**
+ * The line that counts and names the entries a run could not write.
+ * @param {string[]} ids
+ * @returns {string}
+ */
+function lostLine(ids) {
+  const names = ids.slice(0, LOST_NAMED).map((id) => /** @type {{entry?: {name?: string}}|null} */ (cookbookEntry(id))?.entry?.name ?? id).join(", ");
+  const more = ids.length - LOST_NAMED;
+  return game.i18n.format(`${LANG_PREFIX}.ui.${more > 0 ? "lostEntriesMore" : "lostEntries"}`, { n: ids.length, names, more });
+}
+
 /**
  * Say once what the run owes, then forget it: the pictures it could not read, the picture-read
- * entries it could not make, and the entries holding a part that did not read where its book
- * prints it (`blank-reads.mjs`, whose tally this closes).
+ * entries it could not make, the books its rules tables wanted, and the entries holding a part that did not read where its book
+ * prints it (`blank-reads.mjs`, whose tally this closes). The entries it could not write are said first, as a fault.
  */
 function sayOwed() {
+  const tell = (/** @type {string} */ line) => {
+    runNotes.push(line);
+    notifyGuidance("warn", `${MODULE_ID} | ${line}`);
+  };
   const say = (key, field) => {
     const books = [...owed].filter(([, n]) => n[field]);
     if (!books.length) return;
     const n = books.reduce((sum, [, count]) => sum + count[field], 0);
-    notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, books: books.map(([id]) => bookLabel(id)).join(", ") })}`);
+    tell(game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, books: books.map(([id]) => bookLabel(id)).join(", ") }));
   };
+  const lost = lostEntries();
   const blanks = takeBlanks();
   try {
+    if (lost.length) {
+      const line = lostLine(lost);
+      for (const id of lost) runLost.add(id);
+      runNotes.push(line);
+      notifyFault("warn", `${MODULE_ID} | ${line}`);
+      console.warn(`${MODULE_ID} | not written: ${lost.join(", ")}`);
+    }
     say("owedPictures", "pictures");
     say("owedEntries", "entries");
-    if (blanks) notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.blankReads`, { n: blanks })}`);
+    if (owedTables.size) tell(game.i18n.format(`${LANG_PREFIX}.tables.missingBooks`, { books: [...owedTables].join(", ") }));
+    if (blanks) tell(game.i18n.format(`${LANG_PREFIX}.ui.blankReads`, { n: blanks }));
   } finally {
     owed.clear();
+    owedTables.clear();
+    owedIds.clear();
   }
 }
 
@@ -53,14 +88,65 @@ function owe(bookId, field, n) {
 /** Count `n` pictures of `bookId` that could not be read for want of the PDF. */
 export const owePictures = (bookId, n = 1) => owe(bookId, "pictures", n);
 
-/** Count one entry of `bookId` that could not be made because its text is read from a picture and the PDF is not here. */
-export const oweEntry = (bookId) => owe(bookId, "entries", 1);
+/**
+ * Count the books, by label, that a rules-table read wanted and this seat has not connected.
+ * @param {string[]} [labels]
+ * @returns {void}
+ */
+export function oweTables(labels = []) {
+  for (const label of labels) owedTables.add(label);
+  if (!owedScopes) sayOwed();
+}
+
+/** The entries already counted by id, so one read again in the same run is owed once. */
+const owedIds = /** @type {Set<string>} */ (new Set());
+
+/**
+ * Count one entry of `bookId` that could not be made because its text is read from a picture and the PDF is not here.
+ * @param {unknown} bookId
+ * @param {unknown} id the entry's id: a run may meet it twice
+ * @returns {void}
+ */
+export function oweEntry(bookId, id) {
+  if (owedIds.has(String(id))) return;
+  owedIds.add(String(id));
+  owe(bookId, "entries", 1);
+}
+
+/**
+ * `oweEntry` where a press came back empty for want of the PDF; nothing for any other reason.
+ * @param {unknown} reason the press's
+ * @param {unknown} bookId
+ * @param {unknown} id
+ * @returns {void}
+ */
+export function oweUnread(reason, bookId, id) {
+  if (reason === "needs-pdf") oweEntry(bookId, id);
+}
+
+/**
+ * Puts to the Judge the changes to the rules tables a run left standing, and brings what is built from a
+ * table they reset up to it. Never awaited: an import left running alone ends with the question open.
+ * @returns {Promise<void>}
+ */
+async function askHeldTables() {
+  try {
+    const provider = /** @type {{askHeld?: () => Promise<string[]>} | null | undefined} */ (services.get("ruledata-import"));
+    const imported = ((await provider?.askHeld?.()) ?? []).map((docId) => ({ docId, tables: [] }));
+    const { importer } = /** @type {{importer: {cookbookImportTables: (only: null, options: object) => Promise<unknown>}}} */ (/** @type {unknown} */ (globalThis.acksExtras));
+    if (imported.length) await importer.cookbookImportTables(null, { phase: "apply", read: { imported } });
+  } catch (error) {
+    console.error(`${MODULE_ID} | asking about the edited rules tables failed`, error);
+    notifyFault("error", `${MODULE_ID} | ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
 
 /**
  * Run `run` with what it owes for want of the PDF (`owePictures`, `oweEntry`) counted into one
  * notice, said when the outermost scope ends, so a chain of steps speaks once. A count made
  * outside every scope is said at once. Nothing is said for a run that owed nothing. The
  * entries noted blank (`noteBlank`) inside the scope are counted into one notice of their own.
+ * The changes to the rules tables the run left standing are asked about at the same end.
  */
 export async function noticingOwed(run) {
   if (!owedScopes) startBlanks();
@@ -68,7 +154,10 @@ export async function noticingOwed(run) {
   try {
     return await run();
   } finally {
-    if (!--owedScopes) sayOwed();
+    if (!--owedScopes) {
+      sayOwed();
+      void askHeldTables();
+    }
   }
 }
 
@@ -196,8 +285,7 @@ export async function readForImport(id, opts = {}) {
 /**
  * What an import run passed over with nothing read, counted by
  * `readForImport`'s reason. `count` records one and returns null, so a build
- * returns it; `lines` says each count in a notice's words, and `clause` is
- * those lines ready to follow a notice's own counts.
+ * returns it, and `lines` says each count in a notice's words.
  */
 export function passedOver() {
   const counts = { "book-closed": 0, "no-match": 0, "needs-pdf": 0 };
@@ -217,13 +305,10 @@ export function passedOver() {
     },
     get lines() {
       const out = [];
-      if (counts["book-closed"]) out.push(`${counts["book-closed"]} passed over — this world holds no text of their book and its PDF is not on this seat`);
-      if (counts["no-match"]) out.push(`${counts["no-match"]} passed over — their page did not match the cookbook`);
+      if (counts["book-closed"]) out.push(said("passedClosed", { n: counts["book-closed"] }));
+      if (counts["no-match"]) out.push(said("passedMismatch", { n: counts["no-match"] }));
       if (counts["needs-pdf"]) out.push(game.i18n.format(`${LANG_PREFIX}.ui.passedNeedsPdf`, { n: counts["needs-pdf"] }).replace(/\.$/, ""));
       return out;
-    },
-    get clause() {
-      return this.lines.map((l) => `; ${l}`).join("");
     },
   };
 }

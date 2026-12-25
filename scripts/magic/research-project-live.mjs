@@ -18,13 +18,17 @@
 import { MODULE_ID, LANG_PREFIX, FLAG_MAGIC, PROJECT_HANDLER } from "./constants.mjs";
 import { PROJECT_KIND, PROJECT_KINDS, FACILITY, FACILITY_KEYS, PROJECT_OP, PACE, PACES, KIND_FACILITIES, UPDATE_FIELDS, RANGE_MAX, THROW_DIE, COMPONENT_FIT, PLACEMENT, projectOps, readRecord, facilityVerdicts, facilityGate, linksFor, openProjects, progressOf, daysText, throwPlan, subjectRef, knowsFormula } from "./research-project.mjs";
 import { outcomeDeps, canFinish, canPlace, projectEntries, formulasOf, cookbookOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-outcome-live.mjs";
+import { giftedOf, readCreationTables } from "./research-aftermath.mjs";
 import { readResearchTables } from "./research-tables.mjs";
 import { commandOps, magicSets } from "./rules.mjs";
-import { dayOfWorldTime, onWorldTimeAdvanced } from "../lib/world-time.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
+import * as services from "../lib/services.mjs";
+import { dayOfWorldTime, onWorldTimeAdvanced, secondsPerDay } from "../lib/world-time.mjs";
 import { docOf as resolve, makeLoc, primaryGMSettled } from "../lib/util.mjs";
 import { isLocation, rosterFor } from "../lib/place.mjs";
 import { sceneOfLocation } from "../location/scene-link.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
+import { groundOf } from "./research-ground.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { seatMessageMode } from "../lib/roll-audience.mjs";
 
@@ -89,9 +93,13 @@ export const intBonusOf = (uuid) => {
   return mod === null || mod === undefined || mod === "" || !Number.isFinite(Number(mod)) ? null : Number(mod);
 };
 
+/** Each location's ops on this client, one at a time: a Finish throws and writes other documents while it holds its turn. */
+const turn = keyedLanes();
+
 /** The dependencies of `projectOps` as this client has them. */
 export const liveDeps = () => ({
   read: (location) => location?.flags?.[MODULE_ID]?.[FLAG_MAGIC],
+  turn,
   write: (location, patch) => location.update(Object.fromEntries(Object.entries(patch).map(([key, value]) => [`flags.${MODULE_ID}.${FLAG_MAGIC}.${key}`, value]))),
   // Whether Foundry lets this user write the location, never whether the user owns it: a GM writes every actor.
   canWrite: (location) => location?.canUserModify?.(game.user, "update") === true,
@@ -105,14 +113,16 @@ export const liveDeps = () => ({
   linked: (location) => linkedCharacters(location).map((a) => a.uuid),
   levelOf,
   intBonusOf,
-  tables: () => readResearchTables(),
+  groundOf,
+  giftedOf,
+  tables: () => ({ ...readResearchTables(), ...readCreationTables() }),
   newId: () => foundry.utils.randomID(),
   canFinish,
   canPlace,
   outcome: outcomeDeps(),
 });
 
-export { projectEntries, formulasOf, cookbookOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow };
+export { projectEntries, formulasOf, cookbookOf, giftedOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow };
 
 /** The ops whose `apply` branch reads the research tables. */
 const TABLE_OPS = ["create", "credit", "finish", "post", "postRange", "update"];
@@ -180,12 +190,29 @@ let registered = false;
 export function registerProjects() {
   if (registered) return;
   registered = true;
+  services.register("campaign-income.research", { of: researchIncome });
   void import("../lib/sockets.mjs").then(({ registerHandler }) => registerHandler(PROJECT_HANDLER, projectHandler));
   const sweep = () => creditPassedDays().catch((error) => console.error(`${MODULE_ID} | crediting research days failed`, error));
   onWorldTimeAdvanced(() => void sweep());
   Hooks.once("ready", async () => {
     if (await primaryGMSettled()) void sweep();
   });
+}
+
+/** @typedef {{researcher: string, credited: {day: number, amount: number, by: string}[], costs: {research: number | null}, outcome: {day: number | null, breakthrough?: number} | null}} Worked what a stored project says of the work done on it */
+
+/**
+ * The research an actor did, each day credited to it, and the breakthroughs of its own projects (`campaign-income.research`).
+ * @param {{uuid: string}} actor
+ * @returns {import("../classes/campaign-xp-logic.mjs").Income[]}
+ */
+function researchIncome({ uuid }) {
+  const day = secondsPerDay();
+  const projects = /** @type {Worked[]} */ (worldEntries().flatMap((entry) => /** @type {unknown[]} */ (entry.projects)));
+  return projects.flatMap(({ researcher, credited, costs, outcome }) => [
+    ...credited.filter(({ by }) => by === uuid).map((row) => ({ key: researcher === uuid ? "research" : "assisting", at: row.day * day, gp: row.amount })),
+    ...(researcher === uuid && outcome?.breakthrough && outcome.day !== null && costs.research ? [{ key: "breakthrough", at: outcome.day * day, gp: costs.research, degree: outcome.breakthrough }] : []),
+  ]);
 }
 
 /** Tell the user what a refused or warned write came to. */
@@ -244,7 +271,7 @@ export const researchApi = {
   create: (location, spec) => ops().create(location, spec),
   /**
    * A project's fields changed: `update(location, id, patch)`, the patch's keys from `UPDATE_FIELDS`. `common` is a boolean on a spell
-   * project, written by an owner of the researcher (another kind's is refused `field`); a common spell is finished with no throw.
+   * project, written by an owner of the researcher (another kind's is refused `field`); a common spell is finished with no throw. `sample` is a boolean on an item project, written the same way: it is worked from a sample.
    */
   update: (location, id, patch) => ops().update(location, id, patch),
   /** A project closed; it stays on the record and counts for no facility. */
@@ -290,17 +317,17 @@ export const researchApi = {
   /** A facility's value in gold, null to blank it (the Judge's). */
   setFacility: (location, key, gp) => ops().setFacility(location, key, gp),
   /**
-   * A project finished: `finish(location, id)` throws the research throw (a natural `THROW_DIE` and the throw's modifiers
+   * A project finished: `finish(location, id, edit)` throws the research throw (a natural `THROW_DIE` and the throw's modifiers
    * against the target), closes the project with the outcome stamped, and on success writes the result by kind: a known item
    * delivered to the researcher, a known spell added to their repertoire, an item marked fully identified, or a blank
    * document made and opened for the Judge where the subject names none; a spell or an item's formula is recorded on the
    * researcher. The components bucket is settled on every outcome and the result is one chat card. It is refused (`notComplete`,
-   * `componentsShort`, `throwUnread`, `intUnread`, `bonusUnread`, `penaltyUnread`, `subject`, `bucketOwner`, `subjectOwner`) before anything is rolled or written, and a Player's
+   * `componentsShort`, `throwUnread`, `intUnread`, `bonusUnread`, `penaltyUnread`, `sampleUnread`, `subject`, `bucketOwner`, `subjectOwner`) before anything is rolled or written, and a Player's
    * request keeps a Player's rules where the GM's client runs it. A project with no throw to make (an item whose formula is known and applied, or a spell marked `common` through `update`) rolls
    * nothing and succeeds. Answers `{ok, id, outcome, die, total, target, auto, modifier, formula, noThrow, written, failed, settled}`
    * (`die`, `total` and `target` null with no throw).
    */
-  finish: (location, id) => ops().finish(location, id),
+  finish: (location, id, edit = null) => ops().finish(location, id, edit),
   /**
    * Where a cast ritual's effect goes: `place(location, id, {mode, itemUuid})` with `mode` one of `PLACEMENT` (`now`, `scroll`, `charge`)
    * answers a closed ritual project that waits on it (refused `notAwaiting` otherwise). `scroll` makes a scroll item for the
@@ -312,7 +339,7 @@ export const researchApi = {
   place: (location, id, { mode, itemUuid } = {}) => ops().place(location, id, { mode, itemUuid }),
   /**
    * The throw as the project stands, `{target, by, levelRaise, int, intUnread, bonus, bonusRead, bonusUnread, share, substituted,
-   * penalty, penaltyUnread, modifier, formula: {known, used}, noThrow, components}` (`throwPlan`); null for a project that is not on the location.
+   * penalty, penaltyUnread, sample, modifier, formula: {known, used}, noThrow, components}` (`throwPlan`); null for a project that is not on the location.
    */
   async plan(location, id) {
     const record = recordOf(location);
@@ -321,7 +348,7 @@ export const researchApi = {
     const tables = liveDeps().tables();
     const known = knowsFormula(formulasOf(project.researcher), project.kind, subjectRef(project.subject, cookbookOf(project.subject.uuid)));
     const verdicts = facilityVerdicts(project, { facilities: record.facilities, projects: record.projects, tables });
-    return throwPlan(project, { tables, levelOf, intBonusOf, verdicts, entries: await projectEntries(project, { settle: true }), known });
+    return throwPlan(project, { tables, levelOf, intBonusOf, verdicts, entries: await projectEntries(project, { settle: true }), known, groundOf });
   },
   /** The formulas an actor has researched, `[{kind, key, name, uuid, cookbookId, day, project}]`. */
   formulas: (actor) => formulasOf(actor?.uuid),

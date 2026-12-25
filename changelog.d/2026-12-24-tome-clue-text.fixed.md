@@ -1,0 +1,1 @@
+- **The Treasure Tome's map clue tables keep each entry's last line** (Compendium Packs → the rules tables → Treasure Maps). The end of a long entry was read into the one below it. Import the Tome's tables again.

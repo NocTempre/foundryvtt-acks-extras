@@ -38,13 +38,21 @@ function holds(actor, id) {
  * actor is only current once the writes before it have come back. A write that
  * throws leaves the actor's queue running for the next.
  * @template T
- * @param {Actor} actor
+ * @param {object} actor the document its turn is taken on, held by identity
  * @param {() => Promise<T>} run
  * @returns {Promise<T>} what `run` answered
  */
 export function inTurn(actor, run) {
   return turns(actor, run);
 }
+
+/**
+ * Wait for every write this client has queued on `doc`. A mouse press takes the focus from a typed field, so the field's
+ * own write is already on its way when the press begins: a press that reads what was typed waits for it here.
+ * @param {object} doc
+ * @returns {Promise<void>}
+ */
+export const writesLanded = (doc) => turns(doc, () => undefined);
 
 /**
  * Delete the effects `ids` name from `actor`, after every write this client

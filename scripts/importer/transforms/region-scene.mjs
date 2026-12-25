@@ -75,7 +75,7 @@ const bookOfRow = (id) => {
  * no answer from `pictureOf`, `figuresOf` or `wallsOf`.
  */
 export const MAP_BOOKS = {
-  ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, cat: true, jj: true, le: true,
+  ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, cat: true, jj: true, le: true, oys: true,
 };
 
 /**

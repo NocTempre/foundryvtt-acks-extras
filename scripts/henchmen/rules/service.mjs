@@ -20,8 +20,8 @@ export function bucketOf(category) {
   return "henchmen";
 }
 
-/** Whether a hireling of this category keeps a loyalty score and takes a henchman's throws. */
-export const keepsLoyalty = (category) => bucketOf(category) === "henchmen";
+/** Whether a hireling of this category is a henchman, who takes a slot and a wage off the ladder. Loyalty is every hireling's (RR 166). */
+export const isHenchman = (category) => bucketOf(category) === "henchmen";
 
 /**
  * The wage clock's reading. `lastPaid` null is a clock never started (an
@@ -161,7 +161,7 @@ export function shareKind(fraction) {
 export function termsOf(record, { sheetWage = null, ladder = 0, ladderStamp = null, category = "henchman", shares = {}, xpShare = { value: null, from: null } } = {}) {
   const terms = record?.terms ?? {};
   const set = Number(sheetWage);
-  const wage = set > 0 ? set : keepsLoyalty(category) ? num(ladder) : 0;
+  const wage = set > 0 ? set : isHenchman(category) ? num(ladder) : 0;
   const wageFrom = set > 0 ? (ladderStamp !== null && set === Number(ladderStamp) ? "ladder" : "sheet") : wage > 0 ? "ladder" : null;
   const treasure = resolveShare(terms.treasureShare, shares.treasure);
   const xp = xpShare;
@@ -264,7 +264,7 @@ export function offersClassPick(rolled, boundClass, { isOwner = false } = {}) {
  * Mirrors the count `checkHenchmanLimit` keeps.
  */
 export function slotOf(record, category = "henchman") {
-  if (!keepsLoyalty(category)) return "none";
+  if (!isHenchman(category)) return "none";
   return record?.special?.noSlot ? "noSlot" : "counted";
 }
 

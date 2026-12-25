@@ -10,12 +10,15 @@
  */
 import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID, BUILDER_TABLE_IDS, derivePlan } from "./builder-logic.mjs";
+import { castingEntries } from "./builder-powers.mjs";
+import { chassisKeyMap, heldParts, partLines, powerDocs, powerDocsReady } from "./builder-held.mjs";
 import { classByKey, classByPrintedName, classDocuments, findByRef, ladderRungs, laddersOf, chassisBands, redrawClassReaders } from "./registry.mjs";
-import { LANG_PREFIX, MODULE_ID, CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS } from "./constants.mjs";
+import { LANG_PREFIX, MODULE_ID, CLASS_TYPE, MAGIC_TYPE, RACE_TYPE, CHASSIS_KEYS } from "./constants.mjs";
 import { libraryHeld, libraryDocsWhere } from "../lib/library.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { classesSets, refuseUnloaded } from "./rules.mjs";
+import { withMagicTypes } from "./magic-types.mjs";
 
 const DERIVED_PREFIX = `${LANG_PREFIX}.builder.derived`;
 
@@ -99,9 +102,10 @@ export function raceOfCharacterClass(name) {
   return raceKeyOfClass(name) ?? "human";
 }
 
-/** The builder ruledata tables, or null when no world layer carries them. */
+/** The builder ruledata tables with the world's own magic types among theirs (`withMagicTypes`), or null when no world layer carries them. */
 export function builderTables() {
-  return hasDoc(BUILDER_DOC_ID) ? (getDoc(BUILDER_DOC_ID).tables ?? null) : null;
+  const tables = hasDoc(BUILDER_DOC_ID) ? getDoc(BUILDER_DOC_ID).tables : null;
+  return tables ? withMagicTypes(tables) : null;
 }
 
 /**
@@ -109,10 +113,13 @@ export function builderTables() {
  * key → the tradition object off the progenitor class's document (the grid
  * the value's fraction scales). A type whose progenitor names no world class
  * simply stays absent — the engine reports it.
+ * @param {import("./builder-powers.mjs").Builder | undefined} builder
+ * @param {{magicTypes?: Record<string, import("./builder-powers.mjs").MagicType | undefined>} | null} tables
+ * @param {import("./builder-powers.mjs").RaceSystem | null} [race]
  */
-export function progenitorGrids(builder, tables) {
+export function progenitorGrids(builder, tables, race = null) {
   const out = new Map();
-  for (const m of builder?.magic ?? []) {
+  for (const m of castingEntries(builder, race)) {
     const typeDef = tables?.magicTypes?.[m.type];
     if (!typeDef?.progenitor) continue;
     const progenitor = classByKey(typeDef.progenitor);
@@ -167,24 +174,33 @@ export function skillLadderMap(builder) {
   return out;
 }
 
-/** Run the derivation for one class document (no writes). */
+/**
+ * Run the derivation for one class document (no writes).
+ * @param {{system: import("./builder-held.mjs").ClassSystem & {builder?: import("./builder-powers.mjs").Builder, levels?: object[]}}} classItem
+ */
 export function planFor(classItem) {
   const sys = classItem.system;
   const tables = builderTables();
-  const race = raceForClass(classItem)?.system ?? null;
+  const race = /** @type {import("./builder-powers.mjs").RaceSystem | null} */ (raceForClass(classItem)?.system ?? null);
   return derivePlan({
     builder: sys.builder,
     tables,
     race,
-    progenitors: progenitorGrids(sys.builder, tables),
+    progenitors: progenitorGrids(sys.builder, tables, race),
     chassisAttack: chassisAttackMap(),
     fighterLadders: fighterLadderMap(),
     skillLadders: skillLadderMap(sys.builder),
     titles: sys.levels ?? [],
+    powerDocs: powerDocs(sys.builder, race),
+    chassisKeys: chassisKeyMap(),
+    held: heldParts(sys),
   });
 }
 
-/** One human line per derived field, for the confirm dialog. */
+/**
+ * One human line per derived field, for the confirm dialog.
+ * @param {{update: Record<string, unknown>, summary: {baseXp: number | null}}} plan
+ */
 function planLines(plan) {
   const L = makeLoc(DERIVED_PREFIX);
   const u = plan.update;
@@ -199,6 +215,7 @@ function planLines(plan) {
   if (u["inventory.skills"]) lines.push(L("skills", { count: u["inventory.skills"].length }));
   if (u.racialTraits) lines.push(L("racialTraits", { count: u.racialTraits.length }));
   if (u.ladders) lines.push(L("ladders", { keys: u.ladders.map((l) => l.key).join(", ") }));
+  lines.push(...partLines(u));
   if (u.requirements) lines.push(L("requirements", { count: u.requirements.length }));
   return lines;
 }
@@ -231,7 +248,8 @@ export function issueLabels(issues) {
 async function applyBuilderNow(classItem) {
   // The plan reads the chassis classes and the race the class names off the
   // documents held; a write is derived from them only once both are loaded.
-  await libraryDocsWhere("Item", (row) => row.type === CLASS_TYPE || row.type === RACE_TYPE);
+  await libraryDocsWhere("Item", (row) => [CLASS_TYPE, MAGIC_TYPE, RACE_TYPE].includes(row.type));
+  await powerDocsReady(classItem, raceForClass(classItem));
   const plan = planFor(classItem);
   const lines = planLines(plan);
   const issues = issueLabels(plan.issues);

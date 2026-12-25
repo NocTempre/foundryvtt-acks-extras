@@ -1,8 +1,8 @@
 /**
  * A family template's ROLE axis: the leaders, casters and dependants a
- * member's own prose describes, read at import into the variant×role cells
- * the template engine applies (`lib/template-logic.mjs`). Pure: the locators
- * ship, every figure is read from the seat's own extracted prose, and the
+ * member's own prose describes, made into the variant×role cells
+ * the template engine applies (`lib/template-logic.mjs`). Pure: an entry states
+ * where each figure stands (`leaderCells`), the executor reads it, and the
  * figures a sentence does not print are carried over from the member's own
  * stat block by the procedure that relates them (one throw row per Hit Dice
  * row, saves at the creature's Hit Dice), never from a shipped number.
@@ -18,6 +18,8 @@ import { MODULE_ID } from "./constants.mjs";
 import { parseHitDice } from "./stats.mjs";
 import { monsterSaveRow } from "../monsters/save-progressions.mjs";
 import { hdFormula } from "../lib/actor-read.mjs";
+import { combatOfRun } from "../lib/movement-scales.mjs";
+import { roleNamed, wieldedNamed } from "./placed-values.mjs";
 import { citeOf, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 
 /** A Hit Dice rating as `{count, bonus}`: parsed text, a number, or an already-parsed rating. */
@@ -98,6 +100,16 @@ export function monsterThrowForHd(hd, rows = null) {
 }
 
 /**
+ * The system patch of the throw the imported ladder gives a rating, empty where it gives none.
+ * @param {unknown} hd
+ * @returns {{attack?: {throw: number}}}
+ */
+export function ladderAttack(hd) {
+  const target = /** @type {number|null} */ (monsterThrowForHd(hd, importedThrowLadder().rows));
+  return target === null ? {} : { attack: { throw: target } };
+}
+
+/**
  * A leader's attack throw: the member's own printed throw, moved by what the
  * ladder adds between the member's row and the leader's, so the anchor is
  * always the page's. Without a printed throw, the leader's own ladder row.
@@ -150,28 +162,20 @@ export function leaderSaves(baseSaveAs, baseHd, leaderHd) {
  * (a die of a natural attack keeps its own modifier).
  */
 export function splitWeaponModifier(damage) {
-  const m = /^\s*(by weapon)\s*(?:([+-])\s*(\d+))?\s*$/i.exec(String(damage ?? ""));
-  if (!m) return null;
-  return { formula: m[1].replace(/^b/, "B"), mod: m[2] ? (m[2] === "-" ? -1 : 1) * parseInt(m[3], 10) : 0 };
+  const [, dealt, sign, figure] = /^([^+-]*)(?:([+-])\s*(\d+))?\s*$/.exec(String(damage ?? "")) ?? [];
+  const formula = wieldedNamed(dealt);
+  if (!formula) return null;
+  return { formula, mod: sign ? (sign === "-" ? -1 : 1) * parseInt(figure, 10) : 0 };
 }
 
 /** The role keys, in the order the sheet lists them. */
 export const ROLE_ORDER = Object.freeze(["champion", "subChieftain", "chieftain", "shaman", "witchDoctor", "drudge", "whelp"]);
 
+/** The young, the mates and the others a page gives a stat block of their own (`young-roles.mjs`), in the sheet's order. */
+export const YOUNG_ROLES = Object.freeze(["mare", "tritone", "foal", "juvenile", "baby", "hatchling", "larva", "tadpole", "noncombatant"]);
+
 /** The role an unpinned generation takes. */
 export const STANDARD_ROLE = "standard";
-
-/** A printed rank word to its role key: "sub- chieftain", "subchieftain" and "sub-chieftain" alike. */
-export function roleKeyOf(word) {
-  const k = String(word ?? "").toLowerCase().replace(/[^a-z]/g, "");
-  if (k === "warrior") return STANDARD_ROLE;
-  if (k === "champion" || k === "champions") return "champion";
-  if (k === "subchieftain" || k === "subchieftains") return "subChieftain";
-  if (k === "chieftain" || k === "chieftains") return "chieftain";
-  if (k === "shaman") return "shaman";
-  if (k === "witchdoctor") return "witchDoctor";
-  return null;
-}
 
 /**
  * An XP cell that prints one figure per role, "N (role)" or "(role) N" in
@@ -182,69 +186,9 @@ export function roleXp(text) {
   const t = String(text ?? "");
   const int = (s) => parseInt(String(s).replace(/,/g, ""), 10);
   for (const m of t.matchAll(/(\d[\d,]*)\s*\(([^)]+)\)|([A-Za-z][A-Za-z -]*?)\s*\((\d[\d,]*)\)/g)) {
-    const key = roleKeyOf(m[2] ?? m[3]);
+    const key = roleNamed(m[2] ?? m[3]);
     const n = int(m[1] ?? m[4]);
     if (key && Number.isFinite(n) && out[key] == null) out[key] = n;
-  }
-  return out;
-}
-
-/* ---------------- locators (shipped; the figures are the page's) ---------------- */
-
-/** A count word or article before a rank: "a", "an", "one", or none. */
-const COUNT = String.raw`(?:(?:an?|one|two|three|\d+)\s+)?`;
-/** "N AC" or "AC N". */
-const AC = String.raw`(?:(\d+)\s*AC|AC\s*(\d+))`;
-/** A rating: "4", "4+1", "1-1", "1/2". */
-const HD = String.raw`(\d+(?:\s*[+-]\s*\d+|\/\d+)?)`;
-/** A die level, with a modifier where one is printed: "1d6", "1d4+1", "3". */
-const LEVEL = String.raw`(\d*d\d+(?:\s*[+-]\s*\d+)?|\d+)`;
-const RANK = String.raw`(champion|sub-?\s?chieftain|chieftain)s?`;
-
-const LEADER_RX = new RegExp(
-  String.raw`led by ${COUNT}${RANK} with ${AC},?\s*${HD}\s*HD,?\s*(?:and\s+)?(\d+)\s*hp(?:,?\s*and\s+an?\s+([+-]\d+)\s+damage bonus)?`,
-  "gi",
-);
-const DEPENDANT_RX = /\b(drudges and whelps|drudges|whelps) have Spd (\d+)['’]?,?\s*AC (\d+),?\s*(\d+) hp,?\s*ML (-?\d+)/gi;
-const FIGHTS_AS_RX = /\b(drudges|whelps) fight as ([a-z]+)/gi;
-const CASTER_RX = new RegExp(
-  String.raw`(shaman|witch\s*-?\s*doctor) is equivalent to (?:an?\s+)?${RANK} statistically,?\s*but has (\w+) abilities at level ${LEVEL}`,
-  "gi",
-);
-
-/**
- * Every role sentence in one member's prose, as data: leaders `{ac, hd, hp,
- * dmg}`, dependants `{speed, ac, hp, morale}` or `{as}` (another member's
- * name), casters `{as, cls, levelDie}`. A sentence it cannot read adds
- * nothing; the first sentence for a role wins.
- */
-export function readRoleSentences(text) {
-  const t = String(text ?? "").replace(/\s+/g, " ");
-  const out = {};
-  for (const m of t.matchAll(LEADER_RX)) {
-    const role = roleKeyOf(m[1]);
-    if (!role || out[role]) continue;
-    out[role] = {
-      ac: parseInt(m[2] ?? m[3], 10),
-      hd: m[4].replace(/\s+/g, ""),
-      hp: parseInt(m[5], 10),
-      dmg: m[6] != null ? parseInt(m[6], 10) : null,
-    };
-  }
-  for (const m of t.matchAll(DEPENDANT_RX)) {
-    const fig = { speed: parseInt(m[2], 10), ac: parseInt(m[3], 10), hp: parseInt(m[4], 10), morale: parseInt(m[5], 10) };
-    const who = m[1].toLowerCase();
-    if (/drudge/.test(who)) out.drudge ??= fig;
-    if (/whelp/.test(who)) out.whelp ??= fig;
-  }
-  for (const m of t.matchAll(FIGHTS_AS_RX)) {
-    const role = /drudge/i.test(m[1]) ? "drudge" : "whelp";
-    out[role] ??= { as: m[2].toLowerCase() };
-  }
-  for (const m of t.matchAll(CASTER_RX)) {
-    const role = /witch/i.test(m[1]) ? "witchDoctor" : "shaman";
-    if (out[role]) continue;
-    out[role] = { as: roleKeyOf(m[2]), cls: m[3], levelDie: m[4].replace(/\s+/g, "") };
   }
   return out;
 }
@@ -291,6 +235,29 @@ function derivation({ thr, sv, base, hd, ladderCite }) {
   return { throw: throwPart, ...(savesPart ? { saves: savesPart } : {}) };
 }
 
+/** @type {(n: number) => string} A modifier as a stat line prints it after its damage; none prints nothing. */
+const printedModifier = (n) => (n ? ` ${n > 0 ? "+" : ""}${n}` : "");
+
+/** @typedef {{merge?: {attacks?: string, attack?: {throw?: number}, damage?: {mod?: {melee?: number}}}, items?: {type?: string}[]}} MemberOption */
+
+/**
+ * The member's printed attack line with a leader's own throw and damage bonus
+ * in the places of the member's. The line stands as printed where the member
+ * has more than one attack, or its line does not hold the member's own figures.
+ * @param {MemberOption} option
+ * @param {number} thr
+ * @param {number} dmg
+ * @returns {string|undefined}
+ */
+function leaderAttackLine({ merge = {}, items = [] }, thr, dmg) {
+  const line = merge.attacks;
+  const held = `${merge.attack?.throw}+`;
+  const [routine = "", damage = "", ...more] = line?.split(" — ") ?? [];
+  const modifier = printedModifier(merge.damage?.mod?.melee ?? 0);
+  if (more.length || !routine.includes(held) || !damage.endsWith(modifier) || items.filter((item) => item.type === "weapon").length !== 1) return line;
+  return `${routine.replace(held, `${thr}+`)} — ${damage.slice(0, damage.length - modifier.length)}${printedModifier(dmg)}`;
+}
+
 /**
  * One leader's cell from its sentence: the printed AC, hit points, rating and
  * damage total (none printed is a total of 0), the throw and saves carried
@@ -315,6 +282,9 @@ export function leaderCell(option, fig, { xp = null, ladder = null, ladderCite =
   }
   const thr = hd ? leaderThrow(base.throw, base.hd, hd, ladder) : null;
   if (thr) merge.attack = { throw: thr.value };
+  /** @type {{option: MemberOption, value: number, dmg: number}|null} */
+  const line = thr && option.merge?.attacks ? { option, value: thr.value, dmg: fig.dmg ?? 0 } : null;
+  if (line) merge.attacks = leaderAttackLine(line.option, line.value, line.dmg);
   const sv = hd && base.hd ? leaderSaves(base.saveAs, base.hd, hd) : null;
   if (sv && Object.keys(sv.saves).length) merge.saves = sv.saves;
   if (Number.isInteger(xp)) merge.details = { xp };
@@ -326,27 +296,36 @@ export function leaderCell(option, fig, { xp = null, ladder = null, ladderCite =
   return { merge, flags: Object.keys(extras).length ? { [MODULE_ID]: { extras } } : {} };
 }
 
-/** A dependant that does not fight: its printed speed, AC, hit points and morale, and none of the member's weapons. */
-function dependantCell(fig) {
+/**
+ * A dependant that does not fight: its printed speed, AC, hit points and morale, and none of the member's weapons.
+ * @param {unknown} printed its figures
+ */
+function dependantCell(printed) {
+  const fig = /** @type {{speed: number, ac: number, hp: number, morale: number}} */ (printed);
   return {
     dropItemTypes: ["weapon"],
     merge: {
       movement: { base: fig.speed },
       ac: { value: fig.ac },
-      hp: { hd: "1d8", value: fig.hp, max: fig.hp },
-      details: { morale: fig.morale },
+      hp: { hd: String(fig.hp), value: fig.hp, max: fig.hp },
+      // The page prints no award: 0 is the sheet's blank, never the warrior's.
+      details: { morale: fig.morale, xp: 0 },
       damage: damageTotal(0),
       attacks: "",
     },
-    flags: { [MODULE_ID]: { extras: { noncombatant: true } } },
+    flags: { [MODULE_ID]: { extras: { noncombatant: true, hd: { ...hdOf(`${fig.hp} hp`) }, speeds: [{ type: "land", combat: combatOfRun(fig.speed), run: fig.speed, hover: false }] } } },
   };
 }
 
-/** A dependant that fights as another member: that member's combat block whole. */
-function fightsAsCell(target) {
+/**
+ * A dependant that fights as another member: that member's combat block whole.
+ * @param {unknown} other
+ */
+export function fightsAsCell(other) {
+  const target = /** @type {{merge?: {[key: string]: object}, flags?: {[scope: string]: {extras?: {hd?: object, saveAs?: object, speeds?: object[]}}}}} */ (other);
   const m = target.merge ?? {};
   const merge = {};
-  for (const key of ["ac", "hp", "attack", "saves", "movement"]) if (m[key] != null) merge[key] = structuredClone(m[key]);
+  for (const key of ["ac", "hp", "attack", "attacks", "saves", "movement"]) if (m[key] != null) merge[key] = structuredClone(m[key]);
   merge.damage = damageTotal(Number(m.damage?.mod?.melee) || 0);
   const details = {};
   if (m.details?.morale != null) details.morale = m.details.morale;
@@ -356,30 +335,26 @@ function fightsAsCell(target) {
   const extras = {};
   if (ex.hd) extras.hd = structuredClone(ex.hd);
   if (ex.saveAs) extras.saveAs = structuredClone(ex.saveAs);
+  if (ex.speeds) extras.speeds = structuredClone(ex.speeds);
   return { merge, flags: Object.keys(extras).length ? { [MODULE_ID]: { extras } } : {} };
-}
-
-/** The member a "fights as" word names: its key or its label, singular or plural. */
-function memberNamed(options, word) {
-  const w = String(word ?? "").toLowerCase();
-  const forms = new Set([w, w.replace(/es$/, ""), w.replace(/s$/, "")]);
-  return options.find((o) => forms.has(String(o.key).toLowerCase()) || forms.has(String(o.label ?? "").toLowerCase())) ?? null;
 }
 
 /**
  * Build the Role axis and its cells for a family: one cell per variant×role
- * the variant's prose prints, keyed `variant|role`, and a role on the axis
+ * the variant's prose states (`memberRoles`, by variant key: the entry's
+ * `leaderCells` as the executor read them), keyed `variant|role`, and a role on the axis
  * only where some variant has its cell. `memberXp` maps a variant key to its
  * XP cell's text, read whole. The axis's default is the standard rank and
  * file, so an unpinned generation never invents a leader (`chooseAxes`).
  * `ladder` and `ladderCite` are the imported attack-throw ladder
  * (`importedThrowLadder`). Pushes onto `axes` and `cells`, and sets
  * `out.nameFormat`; adds nothing where no variant prints a role.
+ * @param {{options: ({key: string, flags?: {[scope: string]: {cookbook?: {cite?: string}}}} & MemberOption)[], memberRoles: Map<string, import("./transforms/leader-figures.mjs").Leaders>, memberXp?: Map<string, string>, axes: unknown[], cells: unknown[], out: object, ladder?: object|null, ladderCite?: string|null}} args
  */
-export function proseLeaderRoles({ options, memberText, memberXp = new Map(), axes, cells, out, ladder = null, ladderCite = null }) {
+export function statedLeaderRoles({ options, memberRoles, memberXp = new Map(), axes, cells, out, ladder = null, ladderCite = null }) {
   const found = new Set();
   for (const option of options) {
-    const said = readRoleSentences(memberText.get(option.key) ?? "");
+    const said = memberRoles.get(option.key) ?? {};
     const xp = roleXp(memberXp.get(option.key) ?? "");
     const built = {};
     for (const role of ["champion", "subChieftain", "chieftain"]) {
@@ -392,7 +367,7 @@ export function proseLeaderRoles({ options, memberText, memberXp = new Map(), ax
       const fig = said[role];
       if (!fig) continue;
       if (fig.as) {
-        const target = memberNamed(options, fig.as);
+        const target = options.find((o) => o.key === fig.as);
         if (target && target !== option) built[role] = fightsAsCell(target);
       } else {
         built[role] = dependantCell(fig);
@@ -422,11 +397,20 @@ export function proseLeaderRoles({ options, memberText, memberXp = new Map(), ax
 export const ROLE_LABELS = {
   champion: "Champion", subChieftain: "Sub-Chieftain", chieftain: "Chieftain",
   shaman: "Shaman", witchDoctor: "Witch Doctor", drudge: "Drudge", whelp: "Whelp",
+  mare: "Mare", tritone: "Tritone", foal: "Foal", juvenile: "Juvenile", baby: "Baby",
+  hatchling: "Hatchling", larva: "Larva", tadpole: "Tadpole", noncombatant: "Noncombatant",
 };
 
 /**
+ * Whether a template's axes offer a leader or a dependant of the beastmen's list.
+ * @param {{key: string, options: {key: string}[]}[]} axes
+ * @returns {boolean}
+ */
+export const hasLeaderRole = (axes) => axes.some((axis) => axis.key === "role" && axis.options.some((option) => ROLE_ORDER.includes(option.key)));
+
+/**
  * The Role axis holding `found` roles, Standard first and the default: added
- * where the template has none, and widened in `ROLE_ORDER` where it lacks one.
+ * where the template has none, and widened in the sheet's order where it lacks one.
  * On every write the Standard option is listed, and an axis with no default
  * takes it as one; a default already set (a Judge's) is never replaced.
  */
@@ -444,7 +428,7 @@ export function roleAxis(axes, found, out) {
     axes.push(axis);
   }
   const have = new Set(axis.options.map((o) => o.key));
-  const keys = ROLE_ORDER.filter((k) => found.has(k) || have.has(k));
+  const keys = [...ROLE_ORDER, ...YOUNG_ROLES].filter((k) => found.has(k) || have.has(k));
   axis.options = [
     axis.options.find((o) => o.key === STANDARD_ROLE) ?? { key: STANDARD_ROLE, label: "Standard", nameLabel: "" },
     ...keys.map((k) => axis.options.find((o) => o.key === k) ?? { key: k, label: ROLE_LABELS[k], nameLabel: ROLE_LABELS[k] }),
@@ -559,21 +543,22 @@ export const procedureBuildsFor = (types) => (types ?? []).some((t) => String(t)
 /**
  * The Role axis for ONE entry outside a family: a template whose variant axis
  * holds the entry's own creature alone, its default, and whose role cells are
- * what its prose prints (`proseLeaderRoles`) and, where `procedure` holds, what
+ * what its prose prints (`statedLeaderRoles`) and, where `procedure` holds, what
  * the leader procedure builds beside them (`derivedLeaderRoles`). `{axes,
  * cells, out}`, or null when neither adds a role, so an entry whose page
  * names no leader mints nothing. `option` is the creature as a variant option
- * (the shape `importFamily` builds); `text` its description and `xp` its whole
- * XP cell, read as text.
+ * (the shape `importFamily` builds); `roles` what its page states of each (`fields.leaders`) and `xp` its whole
+ * XP cell, read as text. `young` adds the stat blocks of its young (`statedYoungRoles`).
  */
-export function entryLeaderTemplate({ option, text = "", xp = "", proc = null, deriveLeader = null, procedure = false, ladder = null, ladderCite = null }) {
+export function entryLeaderTemplate({ option, roles = {}, xp = "", proc = null, deriveLeader = null, procedure = false, ladder = null, ladderCite = null, young = null }) {
   const options = [option];
   const axes = [{ key: "variant", label: "Variant", roll: "", default: option.key, derive: { from: "", max: null }, options }];
   const cells = [];
   const out = { nameFormat: "{variant}" };
-  const memberText = new Map([[option.key, text]]);
+  const memberRoles = new Map([[option.key, roles]]);
   const memberXp = new Map([[option.key, xp]]);
-  proseLeaderRoles({ options, memberText, memberXp, axes, cells, out, ladder, ladderCite });
+  statedLeaderRoles({ options, memberRoles, memberXp, axes, cells, out, ladder, ladderCite });
+  young?.({ options, memberRoles, axes, cells, out });
   if (procedure && proc && deriveLeader) derivedLeaderRoles({ options, axes, cells, out, proc, deriveLeader, memberXp, ladder, ladderCite });
   return cells.length ? { axes, cells, out } : null;
 }

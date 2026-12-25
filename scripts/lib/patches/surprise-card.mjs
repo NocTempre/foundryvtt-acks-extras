@@ -60,10 +60,11 @@ const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 /** @typedef {"monsters" | "adventurers"} Group The two sides of the matrix. */
 /** @typedef {"hostile" | "neutral" | "secret" | "friendly"} PoolKey A disposition pool of the matrix. */
-/** @typedef {{id?: string, name?: string, token?: {id?: string} | null, actor?: {id?: string, system?: {surprise?: unknown}} | null}} PoolCombatant */
+/** @typedef {{id?: string, name?: string, token?: {id?: string} | null, actor?: SleeperActor | null}} PoolCombatant */
+/** @typedef {{id?: string, system?: {surprise?: unknown}, statuses?: Set<string>, toggleStatusEffect?: (id: string, options: {active: boolean}) => Promise<unknown>}} SleeperActor */
 /** @typedef {Partial<Record<PoolKey, (PoolCombatant | null | undefined)[]>>} Pools */
 /** @typedef {{rx: RegExp, surprised: boolean}} ResultReader */
-/** @typedef {{group: Group, name: string, total: string, formula: string, surprised: boolean, whisper: unknown[]}} SurpriseRow One captured result; `whisper` holds the recipients core named, passed on as sent. */
+/** @typedef {{group: Group, name: string, total: string, formula: string, surprised: boolean, asleep: boolean, whisper: unknown[]}} SurpriseRow One captured result; `whisper` holds the recipients core named, passed on as sent. */
 /** @typedef {string[]} Whisper The recipients of a message as Foundry types its field; core may name user documents, which the field cleans to ids. */
 /** @typedef {(this: SurpriseApp, event: Event, target: HTMLElement) => unknown} RollHandler */
 /** @typedef {RollHandler & {"acks-extras"?: boolean}} RollAction core's `rollSurprise`, or the wrapper standing for it */
@@ -128,6 +129,16 @@ function groupIndex(pools) {
 }
 
 /**
+ * The lang key of one row's outcome.
+ * @param {SurpriseRow} row
+ * @returns {string}
+ */
+function outcomeOf({ asleep, surprised }) {
+  if (asleep) return "surprise.asleep";
+  return surprised ? "surprise.surprised" : "surprise.notSurprised";
+}
+
+/**
  * The whole card for one audience, or "" when that audience has no rows,
  * rendered through the shared `renderRollCard` (lib/roll-card.mjs). See
  * docs/lib/DECISIONS.md, "`neutral` is a third emphasis, not a missing
@@ -146,10 +157,10 @@ function cardHtml(rows, { hidden }) {
       .filter((r) => r.group === group)
       .map((r) => ({
         name: r.name,
-        total: r.total,
-        tooltip: r.formula,
-        outcome: loc(r.surprised ? "surprise.surprised" : "surprise.notSurprised"),
-        ...(r.surprised ? { emphasis: /** @type {const} */ ("neutral") } : {}),
+        total: r.asleep ? "" : r.total,
+        tooltip: r.asleep ? "" : r.formula,
+        outcome: loc(outcomeOf(r)),
+        ...(r.surprised || r.asleep ? { emphasis: /** @type {const} */ ("neutral") } : {}),
       }));
   return renderRollCard({
     title: loc("surprise.cardTitle"),
@@ -177,6 +188,7 @@ function cardHtml(rows, { hidden }) {
  */
 async function captureRolls({ app, original, event, target }, readers, rows) {
   const { byToken, byActor } = groupIndex(app.options.pools);
+  const sleepers = new Set(sleepersIn(app.options.pools).map((c) => c.token?.id ?? c.actor?.id));
 
   /**
    * @param {unknown} _message
@@ -198,6 +210,7 @@ async function captureRolls({ app, original, event, target }, readers, rows) {
         total: match[1] ?? "",
         formula: match[2] ?? "",
         surprised: reader.surprised,
+        asleep: sleepers.has(textOf(speaker["token"]) ?? textOf(speaker["actor"])),
         whisper: Array.isArray(data.whisper) ? data.whisper : [],
       });
       return false; // captured — core's own message never reaches the log
@@ -296,6 +309,53 @@ export function leaveOutUnrollable(pools) {
   return left;
 }
 
+/** The status of a body that starts the fight asleep (RR p. 284). */
+const SLEEP_STATUS = "slumbering";
+
+/** The status core's roll puts on a combatant that fails it. */
+const SURPRISED_STATUS = "surprised";
+
+/**
+ * An id as text, or undefined.
+ * @param {unknown} id
+ * @returns {string | undefined}
+ */
+const textOf = (id) => (typeof id === "string" ? id : undefined);
+
+/**
+ * The combatants of the pools that are asleep.
+ * @param {Pools | null | undefined} pools
+ * @returns {PoolCombatant[]}
+ */
+const sleepersIn = (pools) => Object.values(pools ?? {}).flat().filter((c) => c !== null && c !== undefined).filter((c) => c.actor?.statuses?.has(SLEEP_STATUS));
+
+/**
+ * Run core's roll and keep its mark off a sleeper, who makes none. Core rolls
+ * for a whole side and throws on a pool with nobody in it, so a sleeper stays
+ * in. Core sets the mark without waiting for it, so it is refused as it is
+ * asked for and never taken back after.
+ * @param {Pools} pools
+ * @param {() => Promise<unknown>} run
+ * @returns {Promise<unknown>}
+ */
+async function sparingSleepers(pools, run) {
+  /** @type {(() => void)[]} */
+  const restore = [];
+  for (const { actor } of sleepersIn(pools)) {
+    const mark = actor?.toggleStatusEffect;
+    if (!actor || !mark) continue;
+    actor.toggleStatusEffect = (id, options) => (id === SURPRISED_STATUS ? Promise.resolve() : mark.call(actor, id, options));
+    restore.push(() => {
+      actor.toggleStatusEffect = mark;
+    });
+  }
+  try {
+    return await run();
+  } finally {
+    for (const undo of restore) undo();
+  }
+}
+
 /**
  * The sides with no combatant left in their pools.
  * @param {Pools | null | undefined} pools
@@ -337,7 +397,8 @@ function wrapRollAction(app) {
    * @returns {Promise<unknown>}
    */
   function original(event, target) {
-    return withSurpriseConditions(this.options.pools ?? {}, () => Promise.resolve(core.call(this, event, target)));
+    const pools = this.options.pools ?? {};
+    return sparingSleepers(pools, () => withSurpriseConditions(pools, () => Promise.resolve(core.call(this, event, target))));
   }
   /**
    * @this {SurpriseApp}

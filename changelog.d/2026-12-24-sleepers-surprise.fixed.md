@@ -1,0 +1,1 @@
+- **A sleeper makes no surprise roll.** On the system's **Surprise Matrix**, which opens when a combat starts, a combatant with the Slumbering condition is listed as Asleep and is no longer marked surprised (RR 284).

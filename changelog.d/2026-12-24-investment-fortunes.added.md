@@ -1,0 +1,1 @@
+- **An investment's month is looked up for you.** On a market's sheet → Ventures tab → Investments, "Settle a month" rolls, finds the row on the imported table for the investment's kind and risk, and fills in the form for the Judge to change or settle (RR 384). Import the Revised Rulebook's tables again to have it.

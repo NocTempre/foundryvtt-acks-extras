@@ -58,7 +58,7 @@ function hexGrid(type) {
     : { x: R + j * 1.5 * R, y: (i + 0.5 + (j % 2 ? 0.5 : 0)) * W });
   const first = rows ? -90 : 0;
   return {
-    type, columns: !rows, size: 2 * R,
+    type, isHexagonal: true, columns: !rows, size: 2 * R,
     getCenterPoint: centre,
     getVertices: (offset) => {
       const c = centre(offset);
@@ -206,10 +206,10 @@ const rowScene = sceneOn(rows);
 const columnScene = sceneOn(columns);
 
 ok("a grid of rows is pointy-topped, a grid of columns flat-topped; nothing else is a hex", () => {
-  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXODDR, columns: false })), "rows");
-  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXEVENR, columns: false })), "rows");
-  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXODDQ, columns: true })), "columns");
-  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXEVENQ, columns: true })), "columns");
+  assert.equal(hexOrientation(sceneOn({ isHexagonal: true, type: CONST.GRID_TYPES.HEXODDR, columns: false })), "rows");
+  assert.equal(hexOrientation(sceneOn({ isHexagonal: true, type: CONST.GRID_TYPES.HEXEVENR, columns: false })), "rows");
+  assert.equal(hexOrientation(sceneOn({ isHexagonal: true, type: CONST.GRID_TYPES.HEXODDQ, columns: true })), "columns");
+  assert.equal(hexOrientation(sceneOn({ isHexagonal: true, type: CONST.GRID_TYPES.HEXEVENQ, columns: true })), "columns");
   assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.SQUARE })), null);
   assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.GRIDLESS })), null);
   assert.deepEqual([...HEX_DIRECTIONS.rows].sort(), ["e", "ne", "nw", "se", "sw", "w"]);

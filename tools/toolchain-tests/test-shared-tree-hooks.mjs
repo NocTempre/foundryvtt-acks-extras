@@ -20,6 +20,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import url from "node:url";
+import { collecting } from "../suite.mjs";
 
 const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const option = (name, fallback) => path.resolve(process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : path.join(TEMPLATE_ROOT, fallback));
@@ -31,7 +32,7 @@ const TOOL = ".claude/skills/acks-commit/commit-own-hunks.mjs";
 const { blame, writersOf, soleWriter, readRecords, prune, ORIGIN, NOBODY } = await import(url.pathToFileURL(READER).href);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-hooks-"));
-const results = [];
+const results = /** @type {boolean[]} */ ([]);
 const BODY = Array.from({ length: 12 }, (_, n) => `line ${n + 1}`);
 const ME = "session-me";
 const PEER = "session-peer";
@@ -145,20 +146,7 @@ function fixture(name, { origin = null, tool = true } = {}) {
   return { repo, abs, git, gitDir, read, hook, write, unseen, change, hunks, blamed, writers };
 }
 
-function test(name, body) {
-  const problems = [];
-  const check = (what, ok, detail = "") => {
-    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
-  };
-  try {
-    body(check);
-  } catch (error) {
-    problems.push(`threw: ${error.stack ?? error}`);
-  }
-  results.push(!problems.length);
-  console.log(`${problems.length ? "FAIL" : "ok"} - ${name}`);
-  for (const p of problems) console.log(`    ${p}`);
-}
+const test = collecting(results);
 
 const all = (list, value) => list.length > 0 && list.every((w) => w === value);
 const show = (v) => JSON.stringify(v);

@@ -28,7 +28,7 @@ import { LOCATION_TYPE, isPlaceRole } from "../location/constants.mjs";
 import { creatureKeys } from "../lib/vocab.mjs";
 import { LAIR_KEY, lairData } from "../lib/lair-logic.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
-import { hash36 } from "./printed-name.mjs";
+import { hash36, printKey } from "./printed-name.mjs";
 import { marketEntryId } from "./market-profile-binding.mjs";
 
 /** The group suffixes a settlement book prints per quarter, and what each holds. */
@@ -205,7 +205,8 @@ export function marketPlaceId(bookId, market, entries) {
 /**
  * Actor data for one keyed point of interest. `notes` is the page's own text,
  * already materialized (`entryText`), reference last — the same text the
- * journal page carried, on the thing a place is. `roster` is its occupant rows
+ * journal page carried, on the thing a place is; `gmNotes` is that text where
+ * players open the place, as one they carouse at. `roster` is its occupant rows
  * (`lib/place.mjs:occupantRow`), where it has any. The stamp keeps the name
  * as built (`printed`), which is how a later printing taking the place over
  * tells a Judge's rename from its own (`place-pair.mjs`). `lairOf` is the
@@ -214,7 +215,7 @@ export function marketPlaceId(bookId, market, entries) {
  * whenever that monster is imported.
  */
 export function poiLocationData({
-  name, entryId, notes = "", book, bookLabel = "", district = "", parentUuid = "", folderId = null, role = "", roster = [], lairOf = "",
+  name, entryId, notes = "", gmNotes = "", book, bookLabel = "", district = "", parentUuid = "", folderId = null, role = "", roster = [], lairOf = "",
 }) {
   return {
     name,
@@ -223,7 +224,7 @@ export function poiLocationData({
     folder: folderId,
     // `role` is written only when it names a registered place role.
     system: {
-      region: district || bookLabel, notes, parentUuid, ...(isPlaceRole(role) ? { role } : {}), ...(roster.length ? { roster } : {}),
+      region: district || bookLabel, notes, ...(gmNotes ? { gmNotes } : {}), parentUuid, ...(isPlaceRole(role) ? { role } : {}), ...(roster.length ? { roster } : {}),
     },
     flags: {
       [MODULE_ID]: {
@@ -239,12 +240,13 @@ export const keySpacesOf = (entries) => new Set(Object.values(entries ?? {}).map
 
 /**
  * Whether a cookbook entry is a keyed area of a key space, or a space itself:
- * a place, never a journal page.
+ * a place, never a journal page. A place whose row states its carousing is one
+ * too, in no space.
  * @param {object} entry
  * @param {string} id the entry's cookbook id
  * @param {Set<string>} spaces the book's `keySpacesOf`
  */
-export const isKeyedPlace = (entry, id, spaces) => entry?.kind === "kind.location" && (!!entry?.meta?.space || spaces.has(id));
+export const isKeyedPlace = (entry, id, spaces) => entry?.kind === "kind.location" && (Boolean(entry.meta?.space ?? entry.carousing) || spaces.has(id));
 
 /**
  * The cookbook id of the place a keyed place sits inside: its parent, else its
@@ -298,6 +300,18 @@ export function occupantFigures({ count = null, stats = null } = {}) {
  * it was reviewed for; it ships no name.
  */
 export const CREATURE_REPLACEMENTS = "creatureReplacement";
+
+/**
+ * The cookbook id of the ACKS II spell a printed name is registered to for `bookId` (`register/_refs/spellReplacement.json`), or null.
+ * @param {string} name the spell as the page prints it
+ * @param {Record<string, {ref: string, books: string[]}>|undefined} pairs the register's table, keyed by the name's `printKey`
+ * @param {string} bookId
+ * @returns {string|null}
+ */
+export function spellReplacementOf(name, pairs, bookId) {
+  const row = pairs?.[printKey(name)];
+  return row?.books.includes(bookId) ? row.ref : null;
+}
 
 /**
  * The cookbook id of the ACKS II monster a stat-line label is registered to for

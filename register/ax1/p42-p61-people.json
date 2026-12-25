@@ -1,0 +1,119 @@
+[
+  {
+    "id": "ax1.npc12",
+    "facts": {"class": [0, 7], "level": [8, 9], "save": [117, 119], "list": [156, 212], "profs": [{"name": [156, 165]}, {"name": [167, 182]}, {"name": [184, 193]}, {"name": [195, 212]}]},
+    "kind": "kind.npc",
+    "book": "ax1",
+    "name": "NPC 12",
+    "anchor": {
+      "hash": "yzgz23",
+      "as": "label"
+    },
+    "pages": [
+      42
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "weapons": [
+      [
+        "dmg",
+        9,
+        16
+      ]
+    ]
+  },
+  {
+    "id": "ax1.npc13",
+    "facts": {"class": [0, 7], "level": [8, 9], "save": [112, 114], "list": [150, 173], "profs": [{"name": [150, 163]}, {"name": [165, 173]}]},
+    "kind": "kind.npc",
+    "book": "ax1",
+    "name": "NPC 13",
+    "anchor": {
+      "hash": "hur5ew",
+      "as": "label"
+    },
+    "pages": [
+      51
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "weapons": []
+  },
+  {
+    "id": "ax1.npc14",
+    "facts": {"class": [0, 4], "level": [5, 6], "save": [109, 111], "list": [147, 189], "profs": [{"name": [147, 159]}, {"name": [161, 180]}, {"name": [182, 189]}]},
+    "kind": "kind.npc",
+    "book": "ax1",
+    "name": "NPC 14",
+    "anchor": {
+      "hash": "1a5jk6d",
+      "as": "label"
+    },
+    "pages": [
+      51
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "weapons": []
+  },
+  {
+    "id": "ax1.npc15",
+    "facts": {"class": [0, 16], "level": [17, 18], "save": [123, 125], "list": [161, 181], "profs": [{"name": [161, 172]}, {"name": [174, 181]}]},
+    "kind": "kind.npc",
+    "book": "ax1",
+    "name": "NPC 15",
+    "anchor": {
+      "hash": "nj1y2o",
+      "as": "label"
+    },
+    "pages": [
+      51
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "weapons": []
+  },
+  {
+    "id": "ax1.npc16",
+    "facts": {"class": [0, 6], "level": [7, 8], "save": [136, 138], "list": [191, 213], "profs": [{"name": [191, 203]}, {"name": [205, 213]}], "perDay": [{"count": [169, 170], "level": [171, 172]}]},
+    "kind": "kind.npc",
+    "book": "ax1",
+    "name": "NPC 16",
+    "anchor": {
+      "hash": "1akjzkl",
+      "as": "label"
+    },
+    "pages": [
+      61
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "weapons": [
+      [
+        "dmg",
+        7,
+        14
+      ]
+    ]
+  }
+]

@@ -18,14 +18,15 @@
  * The importer keeps no label on a performance-grid row, so the invocation
  * level of a row is the number in its key (`r3` is level 3).
  */
+import { parseGp } from "./research-tables.mjs";
 import { bandDie, bracketRow, citeOf, getTable, isMissingRow, isNotInHand, isOverridden } from "../lib/tables.mjs";
 
 /**
  * The table set of each tradition kind that has a reader: the registered
  * document, the ids of the four tables the engine reads, `costs`, the id of the
  * implement cost table (read by `readImplementCosts`, shown on an implement
- * set's sheet, not by the throw), `prose`, the ids of
- * the three tables of figures the rules state in sentences (read by
+ * set's sheet, not by the throw), `trinkets`, what the object of a trinket is worth, `prose`, the ids of
+ * the tables of figures the rules state in sentences (read by
  * `readGnosisProse`, not by the throw), and `gridIncludes`, the throw parts
  * the grid already counts, which a caller therefore never adds.
  * Another kind registers its own set beside this one once it has a reader.
@@ -35,7 +36,8 @@ export const CEREMONY_SETS = Object.freeze({
     docId: "gnosis",
     tables: Object.freeze({ grid: "performanceGrid", pace: "paceTable", degrees: "ceremonyDegree", mishap: "mishapTable" }),
     costs: "implementCosts",
-    prose: Object.freeze({ botch: "botchProse", corruption: "corruptionProse", purification: "purificationProse" }),
+    trinkets: "trinketCosts",
+    prose: Object.freeze({ botch: "botchProse", corruption: "corruptionProse", purification: "purificationProse", extemporaneous: "extemporaneousProse", trinket: "trinketProse" }),
     // BTA p. 120 (what every invoker is given) and p. 127 (a supplementary bonus).
     gridIncludes: Object.freeze(["invokerAbilities", "supplementBonus"]),
   }),
@@ -320,6 +322,18 @@ export function readImplementCosts(raw, prov = {}) {
   return { present: raw != null, rows, cite: prov.cite ?? null, byHand: prov.byHand === true };
 }
 
+/**
+ * The trinket cost table: `{rows: {level: {disposable, rechargeable}}, cite,
+ * byHand}`, each cost in gold or null where its cell holds none.
+ * @param {object|null} raw
+ * @param {{cite?: string|null, byHand?: boolean}} [prov]
+ */
+function readTrinketCosts(raw, prov = {}) {
+  const real = /** @type {[string, {disposable?: unknown, rechargeable?: unknown}][]} */ (realRows(raw));
+  const rows = Object.fromEntries(real.map(([key, row]) => [ordinalOf(key), { disposable: parseGp(row.disposable), rechargeable: parseGp(row.rechargeable) }]));
+  return { rows, cite: prov.cite ?? null, byHand: prov.byHand === true };
+}
+
 /** The cost at an implement level: `{cost, cite, byHand}`, the cost null where the table, the level or its cell is absent. */
 export function implementCostAt(costs, level) {
   const cost = Number.isInteger(level) ? costs?.rows?.[level] ?? null : null;
@@ -340,6 +354,9 @@ const GNOSIS_PROSE_FIGURES = Object.freeze({
   souls: { set: "purification", key: "souls", read: positiveInt },
   rest: { set: "purification", key: "rest", read: proseText },
   rite: { set: "purification", key: "rite", read: proseText },
+  extemporaneous: { set: "extemporaneous", key: "extemporaneous", read: parseModifier },
+  storing: { set: "trinket", key: "storing", read: parseModifier },
+  substitute: { set: "trinket", key: "substitute", read: parseModifier },
 });
 
 /** The figure names `readGnosisProse` carries a cite and a `byHand` for, in the order of its result. */
@@ -348,17 +365,18 @@ export const GNOSIS_PROSE_KEYS = Object.freeze(Object.keys(GNOSIS_PROSE_FIGURES)
 /**
  * The figures the gnostic rules state in sentences: `{present, stigmaOnFailure,
  * damageOnBotch, corruption: {creates, souls}, purification: {rest, rite},
- * cites, byHand}`. `raws` is the three prose tables as the importer stored
- * them, `{botch, corruption, purification}`, each null when nothing registered
+ * extemporaneous, storing, substitute, cites, byHand}`. `raws` is the prose tables as the importer stored
+ * them, `{botch, corruption, purification, extemporaneous, trinket}`, each null when nothing registered
  * it; `prov` is each one's `{cite, byHand}`, under the same keys. A count or a
- * multiplier is a positive whole number or null; `rest` and `rite` are the
+ * multiplier is a positive whole number or null, `extemporaneous` a signed one; `rest` and `rite` are the
  * page's words, cleaned, or null, and are shown and never run. `cites` and
  * `byHand` are keyed by figure name (`GNOSIS_PROSE_KEYS`) and carry the cite
  * and the override mark of the table holding that figure, so a figure whose
  * table is absent is null with the table's cite beside it. `present` is true
- * when any of the three tables was read.
+ * when any of the tables was read.
  */
 export function readGnosisProse(raws = {}, prov = {}) {
+  /** @type {Record<string, number | string | null>} */
   const read = {};
   const cites = {};
   const byHand = {};
@@ -376,6 +394,9 @@ export function readGnosisProse(raws = {}, prov = {}) {
     damageOnBotch: read.damageOnBotch,
     corruption: { creates: read.creates, souls: read.souls },
     purification: { rest: read.rest, rite: read.rite },
+    extemporaneous: read.extemporaneous,
+    storing: read.storing,
+    substitute: read.substitute,
     cites,
     byHand,
   };
@@ -397,7 +418,7 @@ const REGISTRY_LOOKUP = Object.freeze({
 
 /**
  * Read a tradition kind's tables into the shape `resolveCeremony` takes:
- * `{set, docId, gridIncludes, grid, pace, degrees, mishap, prose}`, `prose`
+ * `{set, docId, gridIncludes, grid, pace, degrees, mishap, costs, trinkets, prose}`, `prose`
  * being `readGnosisProse`'s answer. `lookup` is
  * `{table(docId, tableId), citeOf(docId, tableId), isOverridden(docId,
  * tableId)}` and defaults to the registry; `table` answers null for a table
@@ -418,6 +439,7 @@ export function readCeremonyTables(setKey = "gnosis", lookup = {}) {
     proseRaws[part] = via.table(set.docId, tableId) ?? null;
     proseProv[part] = provOf(tableId);
   }
+  const { costs, trinkets } = set;
   return {
     set: setKey,
     docId: set.docId,
@@ -426,7 +448,8 @@ export function readCeremonyTables(setKey = "gnosis", lookup = {}) {
     pace: read(readPace, set.tables.pace),
     degrees: read(readDegrees, set.tables.degrees),
     mishap: read(readMishap, set.tables.mishap),
-    costs: read(readImplementCosts, set.costs),
+    costs: read(readImplementCosts, costs),
+    trinkets: read(readTrinketCosts, trinkets),
     prose: readGnosisProse(proseRaws, proseProv),
   };
 }

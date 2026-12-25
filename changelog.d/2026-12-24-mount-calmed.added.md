@@ -1,0 +1,1 @@
+- Calming a mount (RR p.308): a ridden mount in the Combat Tracker sidebar tab gets its own row on the Judge's Morale Rolls Due chat card. Calmed on that row makes its roll due again as the round ends.

@@ -10,6 +10,7 @@
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { DELVE_ENCOUNTER_DOC, MODULE_ID, importedLevelRate } from "./constants.mjs";
+import { reactionButton } from "./shifted-reaction.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.scaling";
 
@@ -30,15 +31,16 @@ export function tableLevel(table) {
  *
  * @param {RollTable} named the table the zone or formation names
  * @param {TableResult[]} [results] what the draw produced
+ * @param {number|null} [level] the monster level of a named table that states none
  * @returns {{table: RollTable, level: number}[]} one entry per producing
  *   table whose level resolves, in draw order
  */
-export function shiftSources(named, results = []) {
+export function shiftSources(named, results = [], level = null) {
   const sources = new Map();
   for (const result of results ?? []) {
     const table = result?.parent ?? named;
     const key = table?.uuid ?? table;
-    if (!sources.has(key)) sources.set(key, { table, level: tableLevel(table) ?? tableLevel(named) });
+    if (!sources.has(key)) sources.set(key, { table, level: tableLevel(table) ?? tableLevel(named) ?? level });
   }
   return [...sources.values()].filter((source) => source.level);
 }
@@ -82,11 +84,12 @@ export function scaleNumber(rolled, shift) {
  */
 export async function announceShift(table, { dungeonLevel, monsterLevel } = {}) {
   const shift = encounterShift({ dungeonLevel, monsterLevel, rate: importedLevelRate() });
-  if (!shift.matched || !shift.steps) return shift;
+  if (!shift.matched || !shift.steps) return;
 
-  // The reaction roll is worth making here — it is a 2d6 the Judge would
-  // otherwise roll by hand, and its modifier is the whole point of the rule.
-  const reaction = await new Roll(`2d6 + ${shift.reaction}`).evaluate();
+  // The reaction is the Influence page's roll, which counts who speaks (RR
+  // p. 286); bare dice stand in where that page could name no result.
+  const button = await reactionButton(shift.reaction);
+  const reaction = button ? null : await new Roll(`2d6 + ${shift.reaction}`).evaluate();
 
   // A card with markup of its own gets no roll box from Foundry, so the
   // reaction is drawn into the content under the line.
@@ -100,10 +103,9 @@ export async function announceShift(table, { dungeonLevel, monsterLevel } = {}) 
       direction: game.i18n.localize(`${LANG_PREFIX}.${shift.steps > 0 ? "deeper" : "shallower"}`),
       multiplier: shift.multiplier == null ? "" : `<span data-tooltip-text="${foundry.utils.escapeHTML(rateProvenance())}">${fraction(shift.multiplier)}</span>`,
       reaction: shift.reaction > 0 ? `+${shift.reaction}` : shift.reaction,
-    })}</p>${await reaction.render()}`,
-    rolls: [reaction],
+    })}</p>${reaction ? await reaction.render() : button}`,
+    rolls: reaction ? [reaction] : [],
   });
-  return { ...shift, reactionTotal: reaction.total };
 }
 
 /** Where the per-step share came from, for the multiplier's tooltip: the page it was imported from, or a Judge's override. */

@@ -1,0 +1,1 @@
+- **Trade routes between markets** (JJ 203): a market's sheet → Ventures tab → **Demand** lists the markets it trades with, each with its miles by road or water. Routes within both markets' range of trade draw their demand together, and a good moved this way shows the base it came from. A pinned good never moves. Import the Judges Journal's tables again first.

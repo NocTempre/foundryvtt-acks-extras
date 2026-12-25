@@ -1,0 +1,1 @@
+- **Repair everything no longer says it left creatures' "(leaders)" templates as they were** (Settings tab → Game Settings → ACKS II — Extras → Manage imports → **Import** tab → **Repair everything**). They were rewritten with their creature all along. A creature you deleted while its "(leaders)" template stayed is imported again by a repair.

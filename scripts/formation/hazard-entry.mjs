@@ -24,9 +24,11 @@ import { penaltyPicksOf } from "./hazard-logic.mjs";
 import { waterPenaltySteps } from "./swimming.mjs";
 import { formationSets, refuseCard } from "./rules.mjs";
 import { travelOf } from "./travel.mjs";
+import { drawOnEntry } from "../location/pool.mjs";
 import { thingsOf } from "../lib/place-things.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { isNightNow } from "../lib/world-time.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -148,7 +150,13 @@ export async function runEntryStep(formation, check) {
   const changed = !Array.isArray(before) || before.length !== now.length || before.some((uuid, i) => uuid !== now[i]);
   if (changed) await actor.setFlag(MODULE_ID, PLACES_UNDER_FLAG, now);
 
-  const mode = travelOf(formation).mode;
+  // A room draws who stands in it whatever the pace the party moves at.
+  /** @type {unknown} */
+  const travelled = travelOf(formation);
+  const { mode, hour, settlement } = /** @type {{mode: string, hour?: string, settlement?: {hour?: string}}} */ (travelled);
+  const word = { settlement: settlement?.hour, journey: hour };
+  await drawOnEntry(entered, { night: isNightNow(mode === "settlement" || mode === "journey" ? word[mode] : undefined) });
+
   if (!entered.length || mode === "journey" || mode === "settlement") return false;
   const model = entryModel(under, await hazardKeyResolver(under), entered);
   const content = model.length ? entryCard(formation, model) : "";

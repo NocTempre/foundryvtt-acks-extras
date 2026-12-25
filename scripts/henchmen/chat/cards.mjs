@@ -83,11 +83,17 @@ export async function postEventCard(o) {
 
 /** Handlers for event-card button actions, keyed by action name. */
 const _handlers = new Map();
+/** The actions whose right click opens a board. */
+const _boards = new Set();
 
-/** Register the handler `bindCardListeners` calls (with the button's payload and the click event) for a card button's action. */
-export function registerCardAction(action, handler) {
+/** Register the handler `bindCardListeners` calls (with the button's payload and the click event) for a card button's action; with `board` it hears a right click too. */
+export function registerCardAction(action, handler, { board = false } = {}) {
   _handlers.set(action, handler);
+  if (board) _boards.add(action);
 }
+
+/** The action a card's button names. */
+const actionOf = (el) => String(el.dataset.acksExtrasAction ?? "");
 
 /** Wire the click handlers of the event-card buttons under a rendered message's HTML. */
 export function bindCardListeners(html) {
@@ -97,8 +103,7 @@ export function bindCardListeners(html) {
     /** @param {Event} event */
     const onClick = async (event) => {
       event.preventDefault();
-      const action = el.dataset[`${MODULE_ID.replaceAll(/-([a-z])/g, (_, c) => c.toUpperCase())}Action`];
-      const handler = _handlers.get(action);
+      const handler = _handlers.get(actionOf(el));
       if (!handler) return;
       let payload = {};
       try {
@@ -109,6 +114,10 @@ export function bindCardListeners(html) {
       await handler(payload, event);
     };
     el.addEventListener("click", (event) => {
+      void onClick(event);
+    });
+    if (!_boards.has(actionOf(el))) return;
+    el.addEventListener("contextmenu", (event) => {
       void onClick(event);
     });
   });

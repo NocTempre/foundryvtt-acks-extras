@@ -5,16 +5,12 @@
  * window's values make, and `rollAndPost` (who may call it, what each refusal
  * says, what is posted and to whom). Every caption, cite and item is invented.
  */
-import assert from "node:assert";
 import fs from "node:fs";
 import { chainCard, rollText, stepTooltip } from "../scripts/magic-items/card-model.mjs";
 import { appliesTo, rollable, rollArgs, rollerContext } from "../scripts/magic-items/roller-options.mjs";
 import { LANG_PREFIX } from "../scripts/magic-items/constants.mjs";
 import { PRIORITY, registerTable } from "../scripts/lib/tables.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
-const eq = (label, got, want) => { assert.deepStrictEqual(got, want, label); pass++; };
+import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 // The localizer the pure model is given: a key and its values, readable in an assertion.
 const loc = (key, data) => (data && Object.keys(data).length ? `${key}[${Object.values(data).join(",")}]` : key);

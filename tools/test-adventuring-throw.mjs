@@ -15,9 +15,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "./suite.mjs";
 
 /* --- the real strings, so a key that does not exist fails here ------------- */
 const flatten = (node, prefix = "", out = {}) => {

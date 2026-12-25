@@ -15,6 +15,7 @@
  * NAMES a published table — one of the four chassis or any class document the
  * world holds — resolved through the classes registry at roll time.
  */
+import { bindClassSocket, classSocketView } from "./class-socket.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { autoText, blankRoll, citeOf, durationOf, keyOf, labelOf, measures, readRolls, rollAbility, rollsOf, scoreApplies, scoreTerm, scoreText, throwOutcome, writeRolls, scalesFor } from "./ability-rolls.mjs";
 import {
@@ -25,12 +26,12 @@ import {
   VALUE_ROUNDING,
   VALUE_SCALES,
   valueScalesFor,
-  PROGRESSION_CLASSES,
   ROLL_SECRECY,
   RUNG_OUTCOMES,
   vocabChoices,
 } from "../lib/vocab.mjs";
-import { classItems, classDocuments, laddersOf } from "../classes/registry.mjs";
+import { classDocuments, laddersOf } from "../classes/registry.mjs";
+import { rollAction } from "../lib/throw-dialog.mjs";
 import { escape } from "../lib/util.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -88,8 +89,8 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
 
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-abilities-roll-editor"],
-    position: { width: 460, height: "auto" },
+    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-abilities-roll-editor", "acks-extras-win--prompt"],
+    position: { height: "auto" },
     window: { icon: "fa-solid fa-dice-d20", contentClasses: ["standard-form"], resizable: true },
     form: { handler: AbilityRollEditor.#onChange, submitOnChange: true, closeOnSubmit: false },
     actions: { addStep: AbilityRollEditor.#onAddStep, removeStep: AbilityRollEditor.#onRemoveStep },
@@ -174,25 +175,10 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
     // The multiplier only exists once a score is named, so the window has to
     // know which state it rendered in — the same reason `#shownKind` exists.
     context.hasScore = Boolean(roll.score?.key);
-    // The class list is read whole before it is offered: a class its shelf has let
-    // go would otherwise leave the stored one out and the select would submit its
-    // first option.
+    // The classes are read whole before the socket names what it holds: a class
+    // its shelf has let go would otherwise read as a bare key.
     await classDocuments();
-    const asChoices = {
-      ...choicesOf(PROGRESSION_CLASSES),
-      ...Object.fromEntries(
-        (() => {
-          try {
-            return classItems().map((c) => [c.system.key, c.name]);
-          } catch {
-            return [];
-          }
-        })(),
-      ),
-    };
-    // A stored table stays selectable even where no class carries it.
-    const storedAs = roll.target?.as;
-    if (storedAs && !(storedAs in asChoices)) asChoices[storedAs] = storedAs;
+    context.asSocket = classSocketView(String(roll.target?.as ?? ""));
     context.choices = {
       ...common,
       rollType: choicesOf(THROW_TYPES),
@@ -205,10 +191,6 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
       scale: { ...choicesOf(valueScalesFor("ability")), ...(VALUE_SCALES[scale] ? { [scale]: VALUE_SCALES[scale].label } : {}) },
       round: choicesOf(VALUE_ROUNDING),
       outcome: choicesOf(RUNG_OUTCOMES),
-      // The four chassis, then every class DOCUMENT the world holds — a
-      // published table is named here instead of retyping its rungs. A class
-      // whose key matches a chassis takes the class's own label.
-      as: asChoices,
       // The ladders the NAMED class publishes. Blank means its attack bands.
       table: Object.fromEntries(
         (() => {
@@ -222,6 +204,27 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
     };
     context.preview = this.#preview(context.roll);
     return context;
+  }
+
+  /**
+   * @override
+   * @param {object} context
+   * @param {object} options
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    bindClassSocket(this.element, (as) => this.#lend(as));
+  }
+
+  /**
+   * Read the throw off another class's table; a ladder that class does not publish goes with the class that did.
+   * @param {string} as
+   */
+  #lend(as) {
+    return this.#apply((/** @type {{target: {as: string, table: string}}} */ { target }) => {
+      target.as = as;
+      if (!laddersOf(as).includes(target.table)) target.table = "";
+    });
   }
 
   /**
@@ -411,4 +414,4 @@ const moveRollDown = function (event, target) {
 };
 
 /** The Rolls tab's actions, mixed into the ability sheet. */
-export const ROLL_ACTIONS = { rollOne, addRoll, editRoll, deleteRoll, moveRollUp, moveRollDown };
+export const ROLL_ACTIONS = { rollOne: rollAction(rollOne), addRoll, editRoll, deleteRoll, moveRollUp, moveRollDown };

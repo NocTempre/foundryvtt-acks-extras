@@ -555,8 +555,8 @@ export function cadenceAttribution(cadence, names = {}) {
  * quarter's special list and what THAT list adds after dark.
  *
  * @param {object} [opts]
- * @param {{tableUuid?: string, placeUuid?: string}|null} [opts.zone] the answering zone's
- *   list and place (`zoneAnswers`): a zone that states a place and no list is a
+ * @param {{tableUuid?: string, placeUuid?: string, rows?: string}|null} [opts.zone] the answering zone's
+ *   list, the rows it assigned of it and place (`zoneAnswers`): a zone that states a place and no list is a
  *   place in this order, and one that states both draws its list and names the place
  * @param {{tableUuid?: string, afterDark?: number, band?: {from: number, to: number}|null}|null} [opts.city]
  *   what the map says of its own list (`sceneIncidents`)
@@ -568,7 +568,7 @@ export function pickIncidentSource({ district = null, zone = null, wanted = fals
   const candidates = [];
   if (wanted && district?.wantedTableUuid) candidates.push({ tableUuid: district.wantedTableUuid, source: "wanted" });
   if (district?.tableUuid) candidates.push({ tableUuid: district.tableUuid, source: "district" });
-  if (zone?.tableUuid) candidates.push({ tableUuid: zone.tableUuid, source: "zone", ...(zone.placeUuid ? { placeUuid: zone.placeUuid } : {}) });
+  if (zone?.tableUuid) candidates.push({ tableUuid: zone.tableUuid, source: "zone", ...(zone.rows ? { rows: zone.rows } : {}), ...(zone.placeUuid ? { placeUuid: zone.placeUuid } : {}) });
   else if (zone?.placeUuid) candidates.push({ tableUuid: null, placeUuid: zone.placeUuid, source: "place" });
   if (city?.tableUuid) {
     candidates.push({
@@ -751,6 +751,8 @@ export function readIncident(roll, { night = false, afterDark = 0, rows = null, 
   return { roll: base, afterDark: after, total, entry: row?.text ?? null, matched: Boolean(row), special };
 }
 
+/** @typedef {{target: number, everyTurns: number, everyTurnsSource?: string, targetSource?: string, modifier?: number, unpricedIntent?: boolean, entryOnly?: boolean}} Cadence How often the street is thrown for, and against what. */
+
 /**
  * One turn of city travel, resolved.
  *
@@ -758,10 +760,13 @@ export function readIncident(roll, { night = false, afterDark = 0, rows = null, 
  * happened; the caller owns the dice and the chat card. The party MOVES, then
  * the street gets its chance. `navAuto` is the general rule's verdict on the
  * navigation die (`lib/throws.mjs` `autoVerdict`): a boolean decides whether
- * the way was kept whatever the total, null leaves it to the total.
+ * the way was kept whatever the total, null leaves it to the total. `navTarget`
+ * stands in place of the priced target where a saved change moved it.
+ * @param {unknown} board
+ * @param {{headcount?: number, navRoll?: number|null, navTarget?: number|null, navAuto?: boolean|null, encounterRoll?: number|null, cadence?: Cadence|null}} [turn]
  */
 export function advanceSettlementTurn(board, {
-  headcount = 1, navRoll = null, navAuto = null, encounterRoll = null, cadence: given = null,
+  headcount = 1, navRoll = null, navTarget = null, navAuto = null, encounterRoll = null, cadence: given = null,
 } = {}) {
   const s = settlementOf({ settlement: board });
   const spec = SETTLEMENT_LOCATIONS[s.where];
@@ -778,13 +783,15 @@ export function advanceSettlementTurn(board, {
 
   // --- did they go the right way? ---
   // The navigation throw belongs to a journey, not to a party staying put.
+  /** @type {{throws: boolean, target?: number|null, modifier?: number|null}} */
   const nav = spec?.stationary
     ? { throws: false, reason: "stationary" }
     : citySpec({ pace: s.pace, route: s.route });
   if (nav.throws && nav.target != null && navRoll != null) {
-    const total = Number(navRoll) + (nav.modifier ?? 0);
-    const kept = navAuto ?? total >= nav.target;
-    next.lastThrow = { total, target: nav.target, kept };
+    const total = navRoll + (nav.modifier ?? 0);
+    const target = navTarget ?? nav.target;
+    const kept = navAuto ?? total >= target;
+    next.lastThrow = { total, target, kept };
     next.lost = !kept;
     if (!kept) {
       events.push({ kind: "strayed", blocks: strayBlocks() });
@@ -820,7 +827,7 @@ export function advanceSettlementTurn(board, {
       ...(cadence.unpricedIntent ? { unpricedIntent: true } : {}),
     };
     if (encounterRoll != null) {
-      owed.rolled = Number(encounterRoll);
+      owed.rolled = encounterRoll;
       owed.met = owed.rolled >= cadence.target;
     }
     events.push(owed);

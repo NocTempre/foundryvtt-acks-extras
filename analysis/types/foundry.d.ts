@@ -52,10 +52,17 @@ declare module "fvtt-types/configuration" {
       acksExtrasGroupRollContext: (answer: { scene: Scene.Stored | null; context: import("../../scripts/lib/group-encounter-logic.mjs").RollContext }) => void;
       /** This module's own, `lib/status-effects.mjs`: a combatant's turn began, or ended, once per real turn. */
       "acksExtras.turnBegan": (combat: Combat.Implementation, combatantId: string, details: { round: number }) => void;
-      "acksExtras.turnEnded": (combat: Combat.Implementation, combatantId: string, details: { round: number }) => void;
+      "acksExtras.turnEnded": (combat: Combat.Implementation, combatantId: string, details: { round: number; path: TokenDocument.Implementation["movementHistory"] }) => void;
       /** This module's own, `lib/template-generate.mjs`: a template's creature is resolved and not yet written. */
       "acksExtras.templateResolved": (ctx: import("../../scripts/lib/template-generate.mjs").GenerateContext) => void;
+      /** This module's own, `influence/influence-app.mjs`: an influence page gathers its rows, and its throw is made. */
+      "acksExtras.influenceModifiers": (context: { modifiers: unknown[] }) => void;
+      "acksExtras.influenceRollComplete": (payload: unknown) => void;
       "aa.getRequiredData": (data: Record<string, unknown> | null | undefined) => void;
+      /** Core's header controls of a compendium window, which a handler adds to; fvtt-types declares no per-class hook of them. */
+      getHeaderControlsCompendium: (app: { collection?: object | null | undefined }, controls: { icon: string; label: string; onClick: () => void }[]) => void;
+      /** Core's right-click menu of a RollTable directory or compendium, which a handler adds to. */
+      getRollTableContextOptions: (app: { collection?: object | null | undefined }, entries: import("../../scripts/location/pack-entries.mjs").MenuEntry[]) => void;
       /** Core's ApplicationV2 `_doEvent` before every render; fvtt-types declares only the render hooks. */
       preRenderApplicationV2: (
         app: foundry.applications.api.ApplicationV2.Any,

@@ -1,0 +1,1 @@
+- The repair tool shows how far a scan has got. In `Settings tab → Game Settings → ACKS II — Extras → Repair this world → Open the repair tool`, a scan shows the same progress bar an import does, naming the check it is on. The check for missing bullets also names the compendium it is reading, and counts what it fixes.

@@ -1,0 +1,70 @@
+# Design language: one look, one meaning (canonical)
+
+The owner, 2026-12-23: "design language in colors shapes button presses etc
+that communicate the same ideas consistently", kept "so it can be modified
+later from one style control board". The table is the session's reading of the
+design system, approved as a board the same day.
+
+| It means | It looks like | The part |
+| --- | --- | --- |
+| A window | The burgundy banner with white words for its header, a sheet's title band included, on the one paper | `lib-parts.css`, `lib-sheet-theme.css`, `moveBandIntoHeader` |
+| The main act of a window, one to a window | Filled | the footer's `ok` or `yes` button, `acks-btn` |
+| Any other act | Outlined | a plain `<button>`, `acks-btn--secondary` |
+| An act that deletes for good, in words | Outlined in red ink | `acks-extras-harm-btn` |
+| A button's size | One face, weight and size; a small one on a row or a heading | `acks-btn--sm`, `acks-extras-frame__chip` |
+| A button whose press throws dice, in words | The same in the display face; filled only as the window's main act | `acks-btn--roll`, on any button |
+| A table | A burgundy head, striped rows, one type size | `acks-table`, with `acks-table--compact` for tighter cells |
+| Whose window it is | The faction's color in place of the burgundy, on a window about that faction alone | `wearColor` (`factions/apps/front-page.mjs`), `--acks-extras-house` |
+| Where you are in a window of many pages | Groups down the side, the open one filled; its pages as tabs across the top | `lib/tab-groups.mjs` (`ui-style.md`, "Tabs") |
+| On, or picked from a few | The same fill as the main button | `aria-pressed="true"`, `is-on` |
+| One place on an ordered scale with two ends | Tabs hung from one line, the one it stands on filled and longer; gold-lined for one in force only for now | `acks-extras-scale`, `lib/scale.mjs` |
+| Yes or no, or one of a few | A square ink box, round for one of a few, with a burgundy mark when on | a plain checkbox or radio, `--acks-extras-tick-*` |
+| The picked row, card or tile | A tint and a heavy edge | `acks-extras-pick is-on` |
+| Given by another thing, or changed by a hand | Gold, with two open hands | `acks-extras-frame__chip is-gold`, the `given` names |
+| A figure that follows a book's errata, not the printed page | Blue, with the word; its icon is letters and a check | `acks-extras-frame__chip is-errata`, the `errata` names |
+| Magic: a spell, a power, a store of it | Violet, with a swirl of stars or the word | `acks-tag is-pow`, the `magic` names |
+| A kind of damage | The book's own symbol, in ink or its red, never moved | `acks-dmg` with `data-acks-dmg`, `damageTypeIcon` |
+| Empty, or not there yet | A dashed line in faded burgundy, its words the same | `--acks-extras-empty-ink` |
+| Cannot be pressed now | Grey, never faded | `disabled` |
+| Careful, then harm | Orange with a warning triangle, then red with a burst, always with the word; words on an orange ground are plain ink | `is-warn`, `is-neg` |
+| A row the pointer is on, where a press acts | A line over and under it | `--acks-extras-point-line` |
+| An act on one row | A bare glyph, filled when on | `acks-extras-ctl`, in `acks-extras-ctls` |
+| A roll | A filled die: a click rolls, a right click opens its numbers | `acks-extras-frame__mini` |
+| A page of a book | A dotted underline, in the sentence or on the line of pages under a group | `importer/page-links.mjs`, `acks-extras-pages` |
+| A result in chat | Head, result, reasons, then buttons | `lib/roll-card.mjs`, `acks-chat` |
+
+**Glyphs** are Font Awesome's, which Foundry ships. Which one means what is the
+session's choice: `fa-pen` edits, `fa-xmark` takes off a list and leaves the
+thing, `fa-trash` deletes it (with `acks-extras-ctl--danger`), `fa-plus` adds,
+`fa-star` marks a favourite, `fa-dungeon` a lair, `fa-thumbtack` keeps a thing here, `fa-dice-d20` rolls against a number, `fa-dice`
+rolls anything else, `fa-spell-check` marks errata,
+`fa-hands-holding` what is given or changed by hand, `fa-triangle-exclamation` careful,
+`fa-burst` harm, `fa-check-double` that it worked, `fa-book-bookmark` a page of a book.
+Those six are kept beside their colours on the board (`--acks-extras-*-icon`), and
+a tag, a callout's label and a result draw theirs with no markup.
+
+- **An icon of a thing or a person fits the setting** and is a game-icons drawing with a
+  Font Awesome stand-in: `fa-solid fa-crow acks-extras-gi--raven`, its file named in
+  `styles/lib-icons.css`, or `iconFor` where code draws it. The files are never copied.
+- **To change the look, change the first rules of `styles/lib-parts.css`**: the
+  board, then the colours that differ by paper. Each
+  block of it is one meaning, and every window and card reads it. A feature's
+  sheet places the parts and gives none of these meanings a colour of its own.
+- **A new meaning is added there and here first**, then used.
+- **A board is drawn from the parts**, never by hand: `node tools/board.mjs
+  <folder>` writes the key, a row for each meaning with its colours as swatches
+  and the real part on both papers, and the stylesheet a new artboard links. A
+  colour of the first rule with no row stops it; the rows are
+  `tools/board/key.mjs`.
+- **Every word, icon and control line of the board meets the contrast floor**
+  (`ui-style.md`, "The numbers") on each ground it stands on, on both papers.
+  `npm run analyze` measures it with Color.js from the `words` and `marks` of
+  `tools/board/key.mjs`; a new colour names its grounds there. The same command holds every two meanings
+  apart (`ui-style.md`, "The numbers") from the key's `apart`, words with words and
+  lines with lines; quiet words are a shade of plain ones, not a meaning.
+- `npm run analyze` refuses gold or a burgundy ground outside
+  `lib-parts.css`, an on state drawn by weight, outline or underline, a drawn
+  texture, a second glyph for a meaning above, a template's table without
+  `acks-table`, and `acks-btn--roll` on a button that is not known to roll or
+  missing from one that is (`ROLLS`, `analysis/html-validate.config.mjs`). It cannot tell whether any other right part was picked, or count main
+  buttons: the board's reviewer does.

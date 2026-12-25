@@ -4,12 +4,16 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { entryText, sumsUpdate } from "../prose.mjs";
+import { noteBlank, noteLost } from "../blank-reads.mjs";
 import { playStamp } from "../held-edits.mjs";
-import { stampPlay } from "../refresh.mjs";
+import { asMinted, stampPlay } from "../refresh.mjs";
+import { setAsideMinted } from "../earlier-ids.mjs";
 import { printedNameOf } from "../printed-name.mjs";
+import { spellReplacementOf } from "../poi-binding.mjs";
 import { recipeReadStamp } from "../ecology-recipe.mjs";
 import { BOOKS } from "../books.mjs";
 import { convertName } from "../executor.mjs";
+import { storedForm } from "../../lib/stored-form.mjs";
 import { progressBar } from "../progress.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
 import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
@@ -17,27 +21,32 @@ import { monsterSaveRow } from "../../monsters/save-progressions.mjs";
 import { pressAbility } from "../ability-press.mjs";
 import { serves, abilityDocument } from "../transforms/ability-effects.mjs";
 import { weaponsOf } from "../transforms/ax3-weapons.mjs";
+import { LINE, statedLine } from "../transforms/line-figures.mjs";
 import { equipmentOf } from "../transforms/person-equipment.mjs";
 import { personFactsOf } from "../transforms/person-facts.mjs";
 import { sheetValuesFromStatline, asPrintedBlock, abilityLabel, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries, stampForEntry, bookLabel } from "./state.mjs";
+import { coreSlotsPatch, spellPayload } from "../../magic/repertoire.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { importSpellEntry } from "./variations.mjs";
 import { noticingOwed, oweEntry, pictureOwed } from "./read.mjs";
 import { listed, pressedNode } from "./entry-import.mjs";
+import { linkForms, otherFormOf } from "../creature-forms.mjs";
+import { firstFormOf } from "../transforms/second-forms.mjs";
 import {
-  packOptsFor, isRewriting, keepsJudgeProse, createDoc, importedIndex, claimImport, importedActor, importedIdSet,
+  packOptsFor, isRewriting, keepsJudgeProse, createDoc, importedIndex, claimImport, claimActorImport, importedActor, importedIdSet,
   primaryTypeOf, actorFolderFor, prepareFolders, IMPORT_CONCURRENCY, ensureItemFolder, isDeferral,
 } from "./target.mjs";
 import { allAbilities, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
 import {
-  bindMonster, monsterProseChannels, warmCasterReads, mintLeaderTemplate, importFamily, importTemplate, deferTarget,
-  bindLegacyMonster, bindNpc, artWanted, MONSTER_SPEC, entryPicture,
+  mintLeaderTemplate, importFamily, importTemplate, deferTarget,
+  bindLegacyMonster, bindNpc, artWanted, MONSTER_SPEC, entryPicture, buildPicture, monsterBuild,
 } from "./monster.mjs";
 import { laddersForEntry, liftBookSpells, abilitySurfaceIndex } from "./classes.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { characterSheetSets, refuseThrow } from "../../character-sheet/rules.mjs";
+import { notice, unreadBook } from "../notice.mjs";
 
 /**
  * Run a list of entry ids through importOne with a progress bar, at most
@@ -62,7 +71,13 @@ export async function importMany(ids, label) {
         const bookId = bookOf(found);
         const folder = await actorFolderFor(id, found);
         const actor = await importOne(bookId, id, folder?.id ?? null).catch(
-          (err) => (isDeferral(err) || console.error(`${MODULE_ID} | import ${id}`, err), null),
+          (/** @type {unknown} */ err) => {
+            if (!isDeferral(err)) {
+              noteLost(id);
+              console.error(`${MODULE_ID} | import ${id}`, err);
+            }
+            return null;
+          },
         );
         if (actor) done++;
         bar.step(found?.entry?.name ?? id);
@@ -78,12 +93,39 @@ export async function importMany(ids, label) {
 
 /** Tells the Judge an entry was skipped because its book cannot be read on this seat; `refusal` is the book's own message, where it gave one. */
 function sayClosed(name, bookId, refusal) {
-  notifyGuidance("warn", `${MODULE_ID} | ${name}: ${bookLabel(bookId)} could not be read${refusal ? ` (${refusal})` : ""} — skipped.`);
+  notifyGuidance("warn", notice("entryClosed", { name, unread: unreadBook(bookLabel(bookId), refusal) }));
 }
 
-/** Imports one actor entry from a book the seat has open, routing each kind to its binder; returns the created actor, or null when the entry is passed over. */
+/** @typedef {import("../creature-forms.mjs").FormActor} FormActor */
+
+/**
+ * Imports one actor entry from a book the seat has open; returns the created
+ * actor, or null when the entry is passed over. A creature printed in two forms
+ * brings the other form's sheet with it, each listed on the other's Variants;
+ * two workers that reach the pair at once share the one build of each. A creature
+ * is claimed, so one an adventure's reprint made earlier in the run is not made again.
+ * @param {unknown} bookId
+ * @param {unknown} id
+ * @param {unknown} folderId
+ * @returns {Promise<FormActor|null>}
+ */
 export async function importOne(bookId, id, folderId) {
-  await warmCasterReads();
+  // The two forms of one page share its one read.
+  const held = new Map();
+  /** @type {(form: unknown) => Promise<FormActor|null>} */
+  const build = (form) => importEntry(bookId, form, folderId, held);
+  const found = /** @type {{entry?: {kind?: string}}|null} */ (cookbookEntry(id));
+  const other = otherFormOf(found);
+  /** @type {(form: unknown) => Promise<FormActor|null>} */
+  const claimed = (form) => claimActorImport(form, () => build(form));
+  if (!other) return found?.entry?.kind === "kind.monster" ? claimed(id) : build(id);
+  const [actor, otherActor] = await Promise.all([claimed(id), claimed(other)]);
+  if (actor && otherActor) await linkForms(actor, otherActor);
+  return actor;
+}
+
+/** Imports one actor entry, routing each kind to its binder. */
+async function importEntry(bookId, id, folderId, held) {
   const found = cookbookEntry(id);
   // Adventure kinds route to their own binders; journals/tables have their own
   // importers and are never built here.
@@ -95,22 +137,21 @@ export async function importOne(bookId, id, folderId) {
   // Skip the `art` op outright when the file is already on disk — see
   // docs/importer/DECISIONS.md, "The art op is skipped when the picture is
   // already on disk".
-  const artOnDisk = await ctx.cachedArt?.(id).catch(() => null);
-  const { node, reason, refusal } = await pressedNode(String(id), MONSTER_SPEC, { opts: artOnDisk ? { skipOps: ["art"] } : {} });
+  const artOnDisk = await ctx.cachedArt?.(firstFormOf(id) ?? id).catch(() => null);
+  const built = await monsterBuild(id, { opts: artOnDisk ? { skipOps: ["art"] } : {}, held });
+  const { node, reason, refusal, bound, extras, recipe, source } = built;
   if (!node) {
-    if (reason === "needs-pdf") return void oweEntry(bookId);
+    if (reason === "needs-pdf") return void oweEntry(bookId, id);
     if (reason === "book-closed") {
       sayClosed(found.entry.name, bookId, refusal);
       return null;
     }
-    ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
+    ui.notifications.warn(notice("pageMismatch", { name: found.entry.name }));
     return null;
   }
-  const { system, items, flags, prototypeToken } = bindMonster(node);
-
   // Prose routes to the Full Monster Sheet's extras flag, never to
   // system.details.biography.
-  const { extras, recipe } = monsterProseChannels(node, id, found.entry.cite);
+  const { system, items, flags, prototypeToken } = bound;
 
   // FILE IT NOW: the stat block's type decides the destination, and nothing
   // afterwards does.
@@ -146,18 +187,15 @@ export async function importOne(bookId, id, folderId) {
   });
   // Foundry returns undefined on a schema-validation failure instead of throwing.
   if (!actor) {
-    ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: the system rejected the extracted stats — skipped (see console).`);
+    ui.notifications.warn(notice("statsRejected", { name: found.entry.name }));
     return null;
   }
   // Gated on the RECIPE asking for art, not on the op having run — see
   // docs/importer/DECISIONS.md, "The art op is skipped when the picture is
   // already on disk". An art read left unread (no PDF here) imports nothing and is counted as owed.
-  const artInstr = found.entry.fields?.art ?? null;
-  if ((artInstr || node.fields.art) && ctx.uploadPageArt && artWanted(actor, id) && !(await pictureOwed(bookId, node, id))) {
-    const img = await entryPicture(id, found.entry, node, bookId);
-    if (img) await actor.update({ img, "prototypeToken.texture.src": img });
-  }
-  await mintLeaderTemplate({ id, found, node, bound: { system, items, flags, prototypeToken }, extras, recipe, folder, img: actor.img ?? "" });
+  const img = artWanted(actor, id) ? await buildPicture(built, bookId) : null;
+  if (img) await actor.update({ img, "prototypeToken.texture.src": img });
+  if (source === id) await mintLeaderTemplate({ id, found, node, bound, extras, recipe, folder, img: actor.img ?? "" });
   await stampPlay(actor);
   return actor;
 }
@@ -170,11 +208,11 @@ async function importAdventureActor(bookId, id, folderId) {
     // only filtered on the adventure id, and a world that imported the MM
     // entry directly must not get a twin.
     if ((await importedIdSet()).has(target)) {
-      ui.notifications.info(`${MODULE_ID} | ${id} defers to ${target}, which this world already has — skipped.`);
+      ui.notifications.info(notice("defersHeld", { id, target }));
       return null;
     }
     const tb = target.split(".")[0];
-    ui.notifications.info(`${MODULE_ID} | ${id} is reprinted in ${BOOKS[tb]?.label ?? tb} — importing ${target} instead.`);
+    ui.notifications.info(notice("reprinted", { id, book: BOOKS[tb]?.label ?? tb, target }));
     // File it under the book it actually came FROM, not the adventure that
     // pointed at it.
     const tFolder = await actorFolderFor(target);
@@ -183,12 +221,12 @@ async function importAdventureActor(bookId, id, folderId) {
   const found = cookbookEntry(id);
   const { node, reason, refusal } = await pressedNode(String(id), MONSTER_SPEC);
   if (!node) {
-    if (reason === "needs-pdf") return void oweEntry(bookId);
+    if (reason === "needs-pdf") return void oweEntry(bookId, id);
     if (reason === "book-closed") {
       sayClosed(found.entry.name, bookId, refusal);
       return null;
     }
-    ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
+    ui.notifications.warn(notice("pageMismatch", { name: found.entry.name }));
     return null;
   }
   const kind = found.entry.kind;
@@ -197,7 +235,9 @@ async function importAdventureActor(bookId, id, folderId) {
     await adventureActorArt(character, id, found, node);
     return character;
   }
-  const bound = kind === "kind.npc" ? bindNpc(node) : bindLegacyMonster(node);
+  const stated = kind === "kind.npc" ? statedLine(found.entry, LINE, /** @type {{statline?: import("../transforms/line-figures.mjs").Statline}} */ (node.fields).statline, id) : null;
+  const bound = stated ? bindNpc({ fields: { statline: stated } }) : bindLegacyMonster(node);
+  await giveSpells(bound, stated?.casts, { id, bookId });
   const sl = bound.statline;
   const classLine = sl?.class ? `<p><em>${sl.class.name} ${sl.class.level}${sl.class.note ? ` (${sl.class.note})` : ""}</em></p>` : "";
   bound.system.details = {
@@ -224,6 +264,7 @@ async function importAdventureActor(bookId, id, folderId) {
     flags: {
       [MODULE_ID]: {
         cookbook: stampForEntry(found, { id, cite: found.entry.cite, book: bookId, kind }),
+        ...(kind === "kind.npc" ? { extras: bound.extras } : {}),
         ...(sl
           ? {
               npc: {
@@ -319,6 +360,45 @@ function libraryNameFor({ matchClass, matchSpell }, read = [], { oneOf = new Map
   };
 }
 
+/**
+ * Give a creature the spells its line states (`statedLine`'s `casts`): the system's slot block and a copy of each named
+ * spell, imported from its book first where the library lacks it. A name nothing answers is noted against `id`.
+ * @param {{items: object[], system: object}} bound
+ * @param {import("../transforms/line-figures.mjs").Spells|undefined} casts
+ * @param {object} from
+ * @param {unknown} from.id the creature's cookbook id
+ * @param {unknown} from.bookId
+ */
+export async function giveSpells(bound, casts, { id, bookId }) {
+  if (!casts) return;
+  // Loaded on use, as `importCharacter` loads it.
+  const matchers = await import("../../character-sheet/pdf/match.mjs");
+  const rename = withPairs(bookId, libraryNameFor(matchers));
+  const names = casts.repertoire.flatMap((group) => group.names).map((name) => rename("spell", name));
+  await importSpellsNamed(names, matchers.matchSpell);
+  const docs = names.map((name) => matchers.matchSpell(name));
+  // Two printed spells may be one of ACKS II's.
+  for (const doc of new Set(docs)) if (doc) bound.items.push(asMinted(spellPayload(doc)));
+  const lacking = docs.filter((doc) => !doc).length;
+  if (lacking) noteBlank(String(id), `${lacking} of its spells answer to nothing in the library, left to its text`);
+  Object.assign(bound.system, coreSlotsPatch(casts.perDay));
+}
+
+/**
+ * A library naming (`libraryNameFor`) that first answers a spell its book is registered to replace (`spellReplacementOf`).
+ * @param {unknown} bookId
+ * @param {(kind: string, name: unknown) => string} rename
+ * @returns {(kind: string, name: unknown) => string}
+ */
+function withPairs(bookId, rename) {
+  return (kind, name) => {
+    const registers = /** @type {{tables?: {spellReplacement?: Parameters<typeof spellReplacementOf>[1]}}|undefined} */ (data.registers);
+    const ref = kind === "spell" ? spellReplacementOf(String(name), registers?.tables?.spellReplacement, String(bookId)) : null;
+    const paired = ref ? /** @type {{entry?: {name?: string}}|null} */ (cookbookEntry(ref)) : null;
+    return paired?.entry?.name ?? rename(kind, name);
+  };
+}
+
 /** The spell names a derived sheet holds: those in its spell rows and those it found no row for. */
 function spellNamesOf({ values, unplaced }) {
   return [
@@ -404,18 +484,16 @@ async function importCharacter(bookId, id, folderId, node, found) {
   if (!actor) return null;
   // A character a rewrite holds carries the items an earlier import stamped
   // `minted`; they are removed so the sheet import below grants them afresh
-  // and none stands twice. An item with no stamp is a Judge's and stays.
-  if (isRewriting(id)) {
-    const earlier = actor.items.filter((i) => i.flags?.[MODULE_ID]?.minted).map((i) => i.id);
-    if (earlier.length) await actor.deleteEmbeddedDocuments("Item", earlier);
-  }
+  // and none stands twice, and come back under the ids they had. An item with
+  // no stamp is a Judge's and stays, in the container it was put in.
+  const underEarlierIds = isRewriting(id) ? await setAsideMinted(actor) : null;
   const standing = new Set(actor.items.map((i) => i.id));
   // Loaded on use: the sheet import's tree registers hooks as it loads, and
   // this module is also loaded where no Foundry runs.
-  const [{ importSheet }, matchers] = await Promise.all([import("../../character-sheet/pdf/apply.mjs"), import("../../character-sheet/pdf/match.mjs")]);
+  const [{ importSheet }, matchers, { refreshLoadout }] = await Promise.all([import("../../character-sheet/pdf/apply.mjs"), import("../../character-sheet/pdf/match.mjs"), import("../../equipment/enforce.mjs")]);
   const read = [];
   const oneOf = new Map();
-  const rename = libraryNameFor(matchers, read, { oneOf, owns: (n) => !!matchers.ownedNamed(actor, n, [ITEM_TYPE.spell]) });
+  const rename = withPairs(bookId, libraryNameFor(matchers, read, { oneOf, owns: (n) => !!matchers.ownedNamed(actor, n, [ITEM_TYPE.spell]) }));
   // A pregen's bracketed spellbook fills its repertoire: the piece is read
   // for the spells it holds, each placed at the level the library gives it.
   const bookSpells = (piece) =>
@@ -425,7 +503,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
   const spellLevel = (n) => matchers.matchSpell(n)?.system?.lvl ?? null;
   // A specialty that lost its opening bracket in the text layer is read as the token it stands for.
   const nameIndex = abilityNameIndex();
-  const known = (name) => nameIndex.has(slug(name));
+  const known = (/** @type {string} */ name) => nameIndex.has(slug(name));
   const rebracketed = (tokens) => tokens?.map((token) => rebracket(String(token).trim(), known));
   const printedLine = {
     ...sl,
@@ -443,6 +521,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
   const facts = personFactsOf({
     id,
     sl,
+    own: found.entry.facts,
     lookup: {
       resolve: (name) => index().byKey.get(slug(name)) ?? { ref: "", name },
       nameOf: (ref) => index().menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name,
@@ -480,6 +559,10 @@ async function importCharacter(bookId, id, folderId, node, found) {
   // tell it from an item a Judge gave the character.
   const granted = actor.items.filter((i) => !standing.has(i.id) && !i.flags?.[MODULE_ID]?.minted);
   if (granted.length) await actor.updateEmbeddedDocuments("Item", granted.map((i) => ({ _id: i.id, [`flags.${MODULE_ID}.minted`]: true })));
+  await underEarlierIds?.();
+  // An equip brings the loadout effect whenever its hook lands, and a repair takes it off and brings it back, so it is
+  // settled behind the others on both.
+  await refreshLoadout(actor, { last: true });
   const moraleField = actor.system.schema?.getField?.("details.morale");
   // A two-spell rename with both spells held reaches the boxes as its unsplit
   // target, which the sheet import cannot match; its row is the finding's.
@@ -547,6 +630,7 @@ export async function abilityData(id, { folderId = null, pageCache = null } = {}
   if (!listed({ label: "ability", serves }, id)) return { data: null, reason: "unlisted" };
   const readOpts = pageCache ? { pageCache: pageCache(bookId) } : {};
   const { records, reason } = await pressAbility(id, readOpts);
+  if (reason === "no-match") noteLost(id);
   if (reason) return { data: null, reason };
   const folder = folderId ?? (await ensureItemFolder(id))?.id ?? null;
   const ladders = await laddersForEntry(found.entry, { pageCache });
@@ -554,7 +638,7 @@ export async function abilityData(id, { folderId = null, pageCache = null } = {}
   const doc = abilityDocument(found.entry, records, id, bound);
   const extras = doc.flags[MODULE_ID].extras;
   extras.effects = await resolveCompanions(extras.effects);
-  return { data: { ...doc, folder }, reason: null };
+  return { data: storedForm({ ...doc, folder }), reason: null };
 }
 
 
@@ -582,7 +666,7 @@ async function resolveCompanion(effect) {
   const bookId = bookOf(found);
   if (!ctx.sessionDocs.has(bookId)) return effect; // bookless: leave the bucket
   // No fallback folder: importOne files the creature by its extracted type.
-  const actor = await importOne(bookId, effect.ref, null).catch((err) => {
+  const actor = await importOne(bookId, effect.ref, null).catch((/** @type {unknown} */ err) => {
     console.error(`${MODULE_ID} | companion ${effect.ref}`, err);
     return null;
   });
@@ -602,7 +686,7 @@ export async function resolveCompanions(effects) {
  * Safe to re-run: a slot already holding an actor is never touched.
  */
 export async function cookbookFillCompanions() {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmOnly"));
   let filled = 0;
   // A slot that resolves imports the creature from the seat's book: an actor
   // import under another name.
@@ -619,7 +703,7 @@ export async function cookbookFillCompanions() {
   } finally {
     bar.finish();
   }
-  ui.notifications.info(`${MODULE_ID} | companions: ${filled} slot(s) linked to an actor.`);
+  ui.notifications.info(notice("companionsLinked", { n: filled }));
   return filled;
 }
 

@@ -184,8 +184,7 @@ function capturedPatches(source) {
 export class TemplateSheet extends RulesMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-template-sheet"],
-    position: { width: 520, height: 600 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-template-sheet", "acks-extras-win--form", "acks-extras-win--low"],
     window: { resizable: true, contentClasses: ["acks-lib-template-content"] },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {

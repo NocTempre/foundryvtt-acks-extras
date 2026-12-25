@@ -19,19 +19,16 @@ import { fileURLToPath } from "node:url";
 
 import { lairOfProblems, replacementProblems, scenePartProblems } from "./register-rules.mjs";
 import { isLinkRow, isRegionExtraction, isSceneExtraction, placementHolding, extractionContext, extractionProblems, sceneFrame } from "../../scripts/importer/scene-binding.mjs";
+import { passed as n, test as t } from "../suite.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, "..", "..");
 const cb = JSON.parse(fs.readFileSync(path.join(root, "cookbook", "le.json"), "utf8"));
 const entries = cb.entries ?? {};
+/** @type {{kind: string, name: string, pages: number[], fields: {description: {page: number, paras: {page?: number, box: {x0: number, x1: number}}[]}}}[]} */
+const everyEntry = Object.values(entries);
+const listings = everyEntry.filter((e) => e.kind === "kind.location");
 const scenes = cb.scenes ?? {};
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /**
  * The register's rows by id, the Monstrous Manual's and this book's.
@@ -123,7 +120,7 @@ t("every meta.of names an ACKS II monster or template, and the none are the ones
 });
 
 t("each register row is compiled, with its pages and the hash the page is read by", () => {
-  assert.deepEqual(Object.keys(entries).sort(), [...rows.values()].filter((r) => r.book === "le" && r.kind === "kind.location").map((r) => r.id).sort());
+  assert.deepEqual(Object.keys(entries).sort(), [...rows.values()].filter((r) => r.book === "le" && ["kind.location", "kind.npc"].includes(r.kind)).map((r) => r.id).sort());
   for (const r of rows.values()) {
     if (r.book !== "le" || r.kind !== "kind.location") continue;
     const e = entries[r.id];
@@ -140,7 +137,7 @@ t("each register row is compiled, with its pages and the hash the page is read b
 });
 
 t("a listing's text is read on its own pages and reaches its last one", () => {
-  for (const e of Object.values(entries)) {
+  for (const e of listings) {
     const read = new Set();
     const walk = (o) => {
       if (o && typeof o === "object") {
@@ -149,7 +146,7 @@ t("a listing's text is read on its own pages and reaches its last one", () => {
       }
     };
     walk(e.fields);
-    assert.ok(e.fields.description?.paras?.length > 0, e.name);
+    assert.ok(e.fields.description.paras.length > 0, e.name);
     assert.equal(Math.min(...read), e.pages[0], e.name);
     assert.equal(Math.max(...read), e.pages.at(-1), e.name);
   }
@@ -157,7 +154,7 @@ t("a listing's text is read on its own pages and reaches its last one", () => {
 
 t("a page's prose is read in the book's two columns, the same two on every page of a parity", () => {
   const bands = { odd: new Set(), even: new Set() };
-  for (const e of Object.values(entries)) {
+  for (const e of listings) {
     for (const p of e.fields.description.paras) {
       const page = p.page ?? e.fields.description.page;
       bands[page % 2 ? "odd" : "even"].add(`${Math.round(p.box.x0)}-${Math.round(p.box.x1)}`);
@@ -347,8 +344,8 @@ t("the creature replacements are reviewed for this book, key no name, and bind a
   const mine = Object.fromEntries(Object.entries(reg.table).filter(([, p]) => p.books.includes("le")));
   assert.deepEqual(replacementProblems(Object.fromEntries(Object.entries(mine).map(([k, p]) => [k, { ...p, books: ["le"] }])), rows), []);
   const pairs = Object.values(mine);
-  assert.equal(pairs.length, 91);
-  assert.equal(new Set(pairs.map((p) => p.ref)).size, 44);
+  assert.equal(pairs.length, 94);
+  assert.equal(new Set(pairs.map((p) => p.ref)).size, 45);
   assert.ok(pairs.every((p) => rows.get(p.ref)?.kind === "kind.monster"));
   // Whatever a lair is the lair of, its own stat line is registered to the same row where one is.
   assert.ok(lairRows.filter((r) => r.meta.of && pairs.some((p) => p.ref === r.meta.of)).length >= 20);

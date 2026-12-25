@@ -1,0 +1,1 @@
+- **Who thinks what of a character is on their sheet.** Character sheet → Notes lists organisations, people, animals and troops, each with its score on one scale and an arrow that opens the reasons. Abilities that sway them, training under way and an inspection's days left are shown there too.

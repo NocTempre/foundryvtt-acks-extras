@@ -289,6 +289,7 @@ export class BookHandle {
    * Hand the handle a document a caller already opened and fingerprinted
    * (`src` is the path it was fetched from, null for a picked file), so a
    * connect or a staging leaves the handle verified and holding it.
+   * @param {{doc: object, numPages: number, title: string, src?: string|null}} opened
    */
   adopt({ doc, numPages, title, src = null }) {
     if (this.#doc && this.#doc !== doc) releaseDoc(this.#doc).catch(() => {});
@@ -393,6 +394,11 @@ export class BookHandle {
       throw err;
     }
     const { doc, numPages, title } = await this.#open(buffer);
+    // A document adopted while this one opened is the one held.
+    if (this.isLive && !this.#gone) {
+      await releaseDoc(doc);
+      return this.live();
+    }
     if (this.#gone || this.#src !== src) {
       await releaseDoc(doc);
       throw new Error(`${this.#bookId}: the handle ${this.#gone ? "was destroyed" : "was re-pointed"} while it opened`);

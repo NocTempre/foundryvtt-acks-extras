@@ -4,102 +4,64 @@
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 2 17",
-    "anchor": {
-      "number": "17.",
-      "as": "runin"
-    },
-    "pages": [
-      19
-    ],
-    "meta": {
-      "space": "ax4.part2",
-      "parent": "ax4.part2"
-    }
+    "anchor": {"number": "17.", "as": "runin"},
+    "pages": [19],
+    "meta": {"space": "ax4.part2", "parent": "ax4.part2"}
   },
   {
     "id": "ax4.part2-18",
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 2 18",
-    "anchor": {
-      "number": "18.",
-      "as": "runin"
-    },
-    "pages": [
-      19
-    ],
-    "meta": {
-      "space": "ax4.part2",
-      "parent": "ax4.part2"
-    }
+    "anchor": {"number": "18.", "as": "runin"},
+    "pages": [19],
+    "meta": {"space": "ax4.part2", "parent": "ax4.part2"},
+    "occupantRefs": {"0": null, "1": "mm.lizardGiantHornedChameleon"},
+    "occupantsInText": [{"of": "ax4.part2-17", "index": 0, "count": [113, 114]}, {"of": "ax4.part2-17", "index": 2, "count": [137, 141]}, {"of": "ax4.part2-17", "index": 1, "count": [181, 182]}],
+    "things": [{"kind": "floor", "holds": [{"good": [217, 238], "at": [213, 216], "cost": {"gp": [240, 241]}, "weight": {"at": [250, 251], "unit": [251, 253], "per": [258, 259]}}, {"good": [287, 324], "at": [285, 286], "cost": {"gp": [326, 328]}, "weight": {"at": [332, 333], "unit": [334, 336]}}, {"good": [342, 365], "at": [339, 341], "cost": {"gp": [367, 368]}, "weight": {"at": [372, 373], "unit": [373, 375]}}, {"good": [405, 434], "at": [403, 404], "cost": {"gp": [436, 439]}, "weight": {"at": [443, 444], "unit": [444, 446]}}]}]
   },
   {
     "id": "ax4.part2-19",
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 2 19",
-    "anchor": {
-      "number": "19.",
-      "as": "runin"
-    },
-    "pages": [
-      19,
-      20
-    ],
-    "meta": {
-      "space": "ax4.part2",
-      "parent": "ax4.part2"
-    }
+    "anchor": {"number": "19.", "as": "runin"},
+    "pages": [19, 20],
+    "meta": {"space": "ax4.part2", "parent": "ax4.part2"},
+    "occupantRefs": {"0": null},
+    "occupantsInText": [{"of": "ax4.part2-17", "index": 2}, {"of": "ax4.part2-17", "index": 0, "count": [284, 285]}, {"of": "ax4.part2-17", "index": 1, "count": [310, 311]}],
+    "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [384, 402], "magic": true}, {"good": [425, 452], "at": [423, 424], "cost": {"gp": [454, 456]}, "weight": {"at": [460, 461], "unit": [462, 464]}}, {"good": [494, 515], "at": [492, 493], "cost": {"gp": [555, 559]}, "weight": {"at": [563, 566], "unit": [567, 569]}}]}]
   },
   {
     "id": "ax4.part2-20",
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 2 20",
-    "anchor": {
-      "number": "20.",
-      "as": "runin"
-    },
-    "pages": [
-      20
-    ],
-    "meta": {
-      "space": "ax4.part2",
-      "parent": "ax4.part2"
-    }
+    "anchor": {"number": "20.", "as": "runin"},
+    "pages": [20],
+    "meta": {"space": "ax4.part2", "parent": "ax4.part2"},
+    "occupantRefs": {"0": "mm.lizardGiantDraco"},
+    "occupantCounts": {"0": [0, 1]},
+    "occupantsInText": [{"of": "ax4.part2-17", "index": 1, "count": [174, 178]}, {"of": "ax4.part2-17", "index": 0}]
   },
   {
     "id": "ax4.part2-21",
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 2 21",
-    "anchor": {
-      "number": "21.",
-      "as": "runin"
-    },
-    "pages": [
-      20
-    ],
-    "meta": {
-      "space": "ax4.part2",
-      "parent": "ax4.part2"
-    }
+    "anchor": {"number": "21.", "as": "runin"},
+    "pages": [20],
+    "meta": {"space": "ax4.part2", "parent": "ax4.part2"}
   },
   {
     "id": "ax4.part2-22",
     "kind": "kind.location",
     "book": "ax4",
     "name": "Part 2 22",
-    "anchor": {
-      "number": "22.",
-      "as": "runin"
-    },
-    "pages": [
-      20
-    ],
-    "meta": {
-      "space": "ax4.part2",
-      "parent": "ax4.part2"
-    }
+    "anchor": {"number": "22.", "as": "runin"},
+    "pages": [20],
+    "meta": {"space": "ax4.part2", "parent": "ax4.part2"},
+    "occupantRefs": {"0": null},
+    "occupantsInText": [{"of": "ax4.part2-17", "index": 0, "count": [268, 272]}]
   }
 ]

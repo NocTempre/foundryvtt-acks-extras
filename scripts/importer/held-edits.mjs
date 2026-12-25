@@ -61,6 +61,22 @@ export function coversFigure(stored, page) {
   return page === undefined || stored === page;
 }
 
+/** Whether a value is one a schema writes for a field nobody filled. */
+const isBlank = (/** @type {unknown} */ v) => v === null || v === undefined || v === "" || v === false || (typeof v === "object" && Object.values(v).every(isBlank));
+
+/**
+ * Whether a stored figure is the page's with nothing added but the blanks a schema fills a row out with.
+ * @param {unknown} stored
+ * @param {unknown} page
+ * @returns {boolean}
+ */
+export function asRead(stored, page) {
+  if (Array.isArray(page)) return Array.isArray(stored) && stored.length === page.length && page.every((row, i) => asRead(stored[i], row));
+  if (!page || typeof page !== "object" || !stored || typeof stored !== "object") return stored === page;
+  const read = new Map(Object.entries(page));
+  return [...read.keys()].every((k) => k in stored) && Object.entries(stored).every(([k, v]) => (read.has(k) ? asRead(v, read.get(k)) : isBlank(v)));
+}
+
 /**
  * Whether two stored values are the same figure, whatever the order their
  * object keys were written in.

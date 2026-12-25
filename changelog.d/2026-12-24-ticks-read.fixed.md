@@ -1,0 +1,1 @@
+- **Ticks in eight windows are read.** A box ticked in one of these windows was taken as empty: who is exposed to a disease and what NPC adventurers carry (a party's sheet, Judge tab), healing herbs taken off the sheet as they are used, earnings paid into the purse, a realm plan's vassals of vassals, a settlement worked out again, and a battle unit led in person.

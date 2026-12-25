@@ -1,0 +1,1 @@
+- **An intimidated creature is no longer friendly when you turn to Diplomacy or Seduction**: it counts as Neutral there (JJ 86). The attitude item has a **Held by fear** tick to change it by hand (character sheet → **Influence** rolls store it under *Relationships*).

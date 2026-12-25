@@ -25,7 +25,17 @@ const refuse = (reason) => ({ ok: false, reason });
 const ids = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string" && x) : []);
 
 /** The deal toggles the pile's owner sets on a staged pot; each gates something when the pot opens. */
-export const DEAL_TOGGLE = Object.freeze({ noMagic: "noMagic", forceCursed: "forceCursed" });
+export const DEAL_TOGGLE = Object.freeze({ noCoin: "noCoin", noValuables: "noValuables", noMagic: "noMagic", forceCursed: "forceCursed" });
+
+/**
+ * What each striking toggle takes out of a pot, in the order they are asked: the first that is on and fits a truth takes it.
+ * @type {Readonly<Record<string, (truth: object) => boolean>>}
+ */
+const STRIKES = Object.freeze({
+  [DEAL_TOGGLE.noMagic]: (truth) => truth.magical,
+  [DEAL_TOGGLE.noCoin]: (truth) => truth.pool === POOL.coins,
+  [DEAL_TOGGLE.noValuables]: (truth) => truth.pool === POOL.gems || truth.pool === POOL.jewelry,
+});
 
 /**
  * The back icon of a card whose magic is detected or identified, from Foundry's
@@ -39,7 +49,7 @@ export const AURA_BACK_ICON = "icons/svg/aura.svg";
  */
 export const DEAL_STYLE = Object.freeze(["classic", "heroic", "gritty"]);
 
-/** The deal toggles with both keys present and nothing else kept. */
+/** The deal toggles with every key present and nothing else kept. */
 const normalizeToggles = (t) => Object.fromEntries(Object.values(DEAL_TOGGLE).map((k) => [k, t?.[k] === true]));
 
 /** The most hoards one row of the deal list asks for; a stepper stops here so a held key cannot queue a runaway deal. */
@@ -143,11 +153,15 @@ function normalizeReplaced(list) {
     .map((x) => ({ seedId: x.seedId, struck: ids(x.struck), shortGp: x.shortGp == null ? null : num(x.shortGp) }));
 }
 
-/** A pot's flag with every key present and every id list clean. */
+/** @typedef {{kind: string, sceneId?: string|null, placeUuid?: string|null, lots?: Array<{key: string, thing: string, layer: string}>, takeOff?: boolean, carried?: Record<string, {actorUuid: string, itemId: string}>, taken?: string[]}} PotOrigin  What dealt the pot, and for a scene which entry holds each lot. */
+
+/**
+ * A pot's flag with every key present and every id list clean.
+ */
 export function normalizePot(flag) {
   const f = flag && typeof flag === "object" ? flag : {};
   return {
-    phase: Object.values(PHASE).includes(f.phase) ? f.phase : PHASE.staging,
+    phase: Object.values(PHASE).includes(f.phase) ? /** @type {string} */ (f.phase) : PHASE.staging,
     mode: f.mode === MODE.table ? MODE.table : MODE.judge,
     offered: f.offered === true,
     offeredLair: f.offeredLair === true,
@@ -155,20 +169,29 @@ export function normalizePot(flag) {
     flippers: Array.isArray(f.flippers) ? ids(f.flippers) : null,
     audience: ids(f.audience),
     partyId: typeof f.partyId === "string" ? f.partyId : null,
-    origin: f.origin ?? null,
+    origin: /** @type {PotOrigin|null} */ (f.origin ?? null),
     grab: normalizeGrab(f.grab),
     deal: normalizeDeal(f.deal),
-    order: ids(f.order),
+    order: /** @type {string[]} */ (ids(f.order)),
     buckets: { add: ids(f.buckets?.add), replace: ids(f.buckets?.replace) },
     replaced: normalizeReplaced(f.replaced),
     messageId: typeof f.messageId === "string" ? f.messageId : null,
   };
 }
 
+/** @type {(raw: Record<string, unknown>|null|undefined) => Finder|null} Who found a lot and where, as stored, or null where nothing says. */
+function finderOf(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  /** @type {(key: string) => string} */
+  const read = (key) => (typeof raw[key] === "string" ? raw[key].trim() : "");
+  const finder = { actorId: read("actorId") || null, name: read("name"), key: read("key"), at: read("at") };
+  return finder.name || finder.at ? finder : null;
+}
+
 /**
  * A Card's truth flag with every key present. `found` is the scene-search mark:
  * a lot dealt behind an entry starts `false` and turns true when that entry's
- * check finds it, and a truth that states none reads as found, so a pot dealt
+ * check finds it, `finder` then saying who and where, and a truth that states none reads as found, so a pot dealt
  * any other way shows everything it holds. `lot` is the key a scene's entry
  * lists the lot under (`yields.lots`), or null for a lot no entry holds.
  * `apparent` is what a rolled magic arm ranks by while undetected: its base's
@@ -177,6 +200,7 @@ export function normalizePot(flag) {
  * rolled (a row linked by name rolled none). `divided` marks a card already
  * counted in a division of the pot's treasure by shares, so a second division
  * does not count it again.
+ * @returns {Truth}
  */
 export function normalizeTruth(flag) {
   const f = flag && typeof flag === "object" ? flag : {};
@@ -208,26 +232,45 @@ export function normalizeTruth(flag) {
     bucket: f.bucket === BUCKET.add || f.bucket === BUCKET.replace ? f.bucket : null,
     claimedBy: f.claimedBy && typeof f.claimedBy === "object" ? { ...f.claimedBy } : null,
     found: f.found !== false,
+    finder: finderOf(/** @type {Record<string, unknown>|null|undefined} */ (f.finder)),
     lot: typeof f.lot === "string" && f.lot ? f.lot : null,
     apparent,
     divided: f.divided === true,
   };
 }
 
+/** @typedef {{actorId: string|null, name: string, key: string, at: string}} Finder */
+/** @typedef {{uuid: string|null, data: Record<string, unknown>|null, variations?: object[]}} TruthSource */
+/** @typedef {{source: TruthSource, pool: string, label: string, coin: {name: string, cv: number, count: number}|null, valueGp: number|null, weight6: number, mask: {name?: string, img?: string}|null, magical: boolean, detected: boolean, identified: string, bucket: string|null, claimedBy: {actorName?: string, placeName?: string, actorUuid?: string, itemId?: string}|null, found: boolean, finder: Finder|null, lot: string|null, apparent: {baseUuid: string|null, baseGp: number, masterworkGp: number, type?: string}|null, divided: boolean}} Truth */
+/** @typedef {{id: string, face: number|null, value: number, truth: Truth}} PotCard */
+/** @typedef {{id: string, pot: ReturnType<typeof normalizePot>, cards: PotCard[]}} PotView */
+
 const isUp = (card) => card?.face !== null && card?.face !== undefined;
 
-/** The card with this id, only if the pot's `order` lists it. */
+/**
+ * The card with this id, only if the pot's `order` lists it.
+ * @param {PotView|null} view
+ * @param {string} cardId
+ * @returns {PotCard|null}
+ */
 export function cardInPot(view, cardId) {
   if (!view || typeof cardId !== "string" || !view.pot.order.includes(cardId)) return null;
   return view.cards.find((c) => c.id === cardId) ?? null;
 }
 
-/** The pot's cards in `order`, skipping an id no Card answers. */
+/**
+ * The pot's cards in `order`, skipping an id no Card answers.
+ * @param {PotView|null} view
+ * @returns {PotCard[]}
+ */
 export function potCards(view) {
   return (view?.pot.order ?? []).map((id) => view.cards.find((c) => c.id === id)).filter(Boolean);
 }
 
-/** Whether a card carries no unfound mark (`normalizeTruth`'s `found`); a card with no mark is found. */
+/**
+ * Whether a card carries no unfound mark (`normalizeTruth`'s `found`); a card with no mark is found.
+ * @param {{truth?: {found?: boolean}}|null|undefined} card
+ */
 export const isFound = (card) => card?.truth?.found !== false;
 
 /**
@@ -235,6 +278,9 @@ export const isFound = (card) => card?.truth?.found !== false;
  * found ones. This is a projection and not a secret: every seat can read every
  * Card's flag, so what is withheld is what the window, the doorway, the record
  * and the relay present or act on, never the data.
+ * @param {PotView|null} view
+ * @param {{isGM?: boolean}} [seat]
+ * @returns {PotCard[]}
  */
 export function seatCards(view, { isGM = false } = {}) {
   const cards = potCards(view);
@@ -265,7 +311,7 @@ export const apparentName = (truth) => truth.mask?.name || truth.label;
  * to the item's own picture, which would show the true item behind the name.
  */
 export const apparentImg = (truth) =>
-  truth.mask?.img || (truth.mask ? null : truth.source?.data?.img) || POOL_BACK_ICON[shownPool(truth)] || POOL_BACK_ICON.item;
+  truth.mask?.img || (truth.mask ? null : truth.source.data?.img) || POOL_BACK_ICON[shownPool(truth)] || POOL_BACK_ICON.item;
 
 /** A card's worth in gp where it states one (coin by its count and rate, or a value card), else null. */
 export function worthOf(truth) {
@@ -285,6 +331,7 @@ export function worthOf(truth) {
  * the import reads from the Judge's own copy), else, for an arm, its base's cost
  * with the masterwork cost added (`armsWorth`), else the worth derived from the
  * snapshot's own name (`derivedWorth`), else as worth nothing.
+ * @returns {number|null}
  */
 export function rankWorth(truth) {
   const stated = worthOf(truth);
@@ -419,6 +466,14 @@ export function bandsOf(worths) {
   return v.map((x) => Math.min(BAND_COUNT - 1, Math.floor((BAND_COUNT * v.filter((y) => y < x).length) / v.length)));
 }
 
+/**
+ * The band of a lot added to a pot already open: ranked against what the pot
+ * holds, and moving no other card's band.
+ * @param {PotView} view
+ * @param {Truth} truth
+ */
+export const lateBand = (view, truth) => bandsOf([...potCards(view).map((card) => rankWorth(card.truth)), rankWorth(truth)]).at(-1);
+
 /** A band clamped into the ranks that exist. */
 export const clampBand = (v) => Math.min(BAND_COUNT - 1, Math.max(0, Math.floor(num(v))));
 
@@ -505,7 +560,7 @@ export function flipUpdate(cardId, truth) {
  * Judge's view of an undetected arm also carries the type rolled for it
  * (`rolledType`) and the parts its band was ranked by (`armsParts`); a player's
  * carry a blank and null in their place.
- * @param {{id: string, face: number|null, value: number, truth: object}} card
+ * @param {PotCard} card
  * @param {{isGM?: boolean}} [seat]
  */
 export function cardView(card, { isGM = false } = {}) {
@@ -524,19 +579,20 @@ export function cardView(card, { isGM = false } = {}) {
     band: clampBand(card.value),
     name: !shows ? "" : isGM ? truth.label : apparentName(truth),
     maskName: isGM && truth.mask?.name ? truth.mask.name : "",
-    img: shows ? (isGM ? truth.source?.data?.img || apparentImg(truth) : apparentImg(truth)) : "",
-    kind: shows && (isGM || !(truth.mask?.name || (truth.magical && !truth.detected))) ? (cookbookId(truth.source?.data) || null) : null,
-    artSrc: shows ? (isGM ? truth.source?.data?.img || "" : truth.mask?.img || (truth.mask?.name ? "" : truth.source?.data?.img) || "") : "",
+    img: shows ? (isGM ? truth.source.data?.img || apparentImg(truth) : apparentImg(truth)) : "",
+    kind: shows && (isGM || !(truth.mask?.name || (truth.magical && !truth.detected))) ? (cookbookId(truth.source.data) || null) : null,
+    artSrc: shows ? (isGM ? truth.source.data?.img || "" : truth.mask?.img || (truth.mask?.name ? "" : truth.source.data?.img) || "") : "",
     worthGp: shows ? worthOf(truth) : null,
     weight6: shows ? truth.weight6 : null,
     aura: isGM ? truth.magical : up && truth.magical && truth.detected,
     seed: isGM && Boolean(truth.bucket),
-    leaks: isGM && truth.magical && !truth.detected && !(truth.mask?.name && truth.mask?.img),
+    leaks: isGM && truth.magical && !truth.detected && !(truth.mask?.name && truth.mask.img),
     leaksPicture: isGM && truth.magical && !truth.detected && Boolean(truth.mask?.name) && !truth.mask?.img,
     rolledType: isGM && truth.magical && !truth.detected ? truth.apparent?.type ?? "" : "",
     armsParts: isGM ? armsParts(truth) : null,
     claimed: Boolean(truth.claimedBy),
     found: isFound(card),
+    finder: isFound(card) ? truth.finder : null,
     claimedByName: truth.claimedBy?.actorName ?? truth.claimedBy?.placeName ?? "",
   };
 }
@@ -558,7 +614,10 @@ export function haulOf(views, { all = false } = {}) {
   return { totalGp: parts.reduce((s, p) => s + p.gp, 0), parts };
 }
 
-/** How many of the pot's found cards are turned, and how many are found (a card dealt with no mark is found). */
+/**
+ * How many of the pot's found cards are turned, and how many are found (a card dealt with no mark is found).
+ * @param {PotView|null} view
+ */
 export function turnedOf(view) {
   const cards = seatCards(view);
   return { turned: cards.filter(isUp).length, count: cards.length };
@@ -574,7 +633,7 @@ export function turnedOf(view) {
  * face down. `seated` is Foundry's own answer, read by the caller when the act
  * arrives: the sender holds LIMITED or better on the pile, which a Judge always
  * does.
- * @param {object} view
+ * @param {PotView|null} view
  * @param {string} cardId
  * @param {{sender: object, seated: boolean}} ctx
  * @returns {{ok: true, card: object, update: object}|{ok: false, reason: string}}
@@ -596,7 +655,7 @@ export function planFlip(view, cardId, { sender, seated }) {
  * seated (`planFlip`), the card is in `order`, turned and unclaimed, the
  * target exists, and a player owns it. A Judge may give to any actor; `warn`
  * says the actor is one no seat at the table owns.
- * @param {object} view
+ * @param {PotView|null} view
  * @param {string} cardId
  * @param {{sender: object, seated: boolean, hasTarget: boolean, owns: boolean, ownedByTable: boolean}} ctx
  * @returns {{ok: true, card: object, warn: boolean}|{ok: false, reason: string}}
@@ -647,6 +706,18 @@ export function planFound(view, keys) {
   const turned = new Set(ids);
   const cards = view.cards.map((c) => (turned.has(c.id) ? { ...c, truth: { ...c.truth, found: true } } : c));
   return { ok: true, view: { ...view, cards }, ids, already, missing };
+}
+
+/**
+ * The cards a Judge's hand turns back to unfound: those carrying these keys that
+ * are found and that nobody has taken.
+ * @param {PotView} view
+ * @param {string[]} keys
+ * @returns {string[]} card ids
+ */
+export function planUnfound(view, keys) {
+  const wanted = new Set(keys);
+  return potCards(view).filter((card) => card.truth.lot !== null && wanted.has(card.truth.lot) && isFound(card) && !card.truth.claimedBy).map((card) => card.id);
 }
 
 /** The pot with a card put in it (`order`) or in a bucket, during staging only. Returns the new pot, or null. */
@@ -842,7 +913,8 @@ export function replaceWarning(plans, label = (id) => id) {
  * then each survivor's band ranked within the survivors.
  *
  * "No magic" strikes every card whose truth is magic, seeds included, since a
- * by-hand pot has no roll to skip. "Force cursed" marks the snapshot of every
+ * by-hand pot has no roll to skip; "No coin" strikes every coin card and "No
+ * gems or jewelry" every card of those two pools (`STRIKES`). "Force cursed" marks the snapshot of every
  * remaining magic card cursed (`markets.cursed`), so an item created from it
  * is. A card whose magic is identified in full also gets `markets.curseKnown`,
  * since what a full identification reveals includes the curse; a card
@@ -862,8 +934,10 @@ export function dealOf(view) {
   const { pot } = view;
   const byId = new Map(view.cards.map((c) => [c.id, c]));
   const listed = [...new Set([...pot.order, ...pot.buckets.replace, ...pot.buckets.add])].filter((id) => byId.has(id));
-  const { noMagic, forceCursed } = pot.deal.toggles;
-  const removed = noMagic ? listed.filter((id) => byId.get(id).truth.magical) : [];
+  const { forceCursed } = pot.deal.toggles;
+  const striking = Object.keys(STRIKES).filter((key) => pot.deal.toggles[key]);
+  const strikerOf = (id) => striking.find((key) => STRIKES[key](byId.get(id).truth));
+  const removed = listed.filter(strikerOf);
   const kept = listed.filter((id) => !removed.includes(id));
   const forced = forceCursed
     ? kept
@@ -889,7 +963,7 @@ export function dealOf(view) {
   const bands = Object.fromEntries(held.map((id, i) => [id, ranks[i]]));
   const label = (id) => byId.get(id).truth.label;
   const audit = [];
-  if (noMagic) audit.push({ toggle: DEAL_TOGGLE.noMagic, names: removed.map(label) });
+  for (const toggle of striking) audit.push({ toggle, names: removed.filter((id) => strikerOf(id) === toggle).map(label) });
   if (forceCursed) audit.push({ toggle: DEAL_TOGGLE.forceCursed, names: forced.map((f) => label(f.id)) });
   if (plans.length) {
     audit.push({
@@ -972,6 +1046,7 @@ export function seatedOwnership(held, audience, levels) {
  * Close a pot: what is still unclaimed in `order` is the leftovers, and the
  * record lists every card the pot held and where it went. A lot never found
  * is neither left to file nor listed: the table never saw it.
+ * @param {PotView|null} view
  * @returns {{ok: true, flag: object, left: object[], record: object[]}|{ok: false, reason: string}}
  */
 export function planClose(view) {

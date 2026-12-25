@@ -1,0 +1,73 @@
+{{!-- The Construction tab of a place (scripts/domains/site-tab.mjs
+      `prepareSites`), drawn for a seat that owns it: a card for each project. A
+      field writes by its own listener (`data-work-field`), so the sheet's
+      submit-on-change never sees it. A placeholder is what a blank stands for. --}}
+{{#*inline "acksExtrasSiteFigure"}}
+<label data-tooltip="{{tip}}">{{label}}<input type="number" class="acks-input" min="0" step="{{step}}" data-work-field="{{key}}" value="{{value}}" placeholder="{{placeholder}}"></label>
+{{/inline}}
+<div class="acks-extras-foray">
+  <header class="acks-extras-foray__head">
+    <h3>{{localize "ACKS-DOMAINS.site.heading"}}</h3>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="workAdd" data-tooltip="ACKS-DOMAINS.site.addTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.site.add"}}</button>
+  </header>
+  {{#if sites.blank}}<p class="hint">{{sites.blank}}</p>{{/if}}
+  {{#unless sites.rows.length}}<p class="hint">{{localize "ACKS-DOMAINS.site.empty"}}</p>{{/unless}}
+
+  {{#each sites.rows}}
+  <article class="acks-extras-foray__row" data-work-id="{{id}}" aria-label="{{title}}">
+    <header>
+      <i class="fa-solid fa-trowel-bricks" inert></i>
+      <input type="text" class="acks-input" data-work-field="name" value="{{name}}" placeholder="{{title}}" aria-label="{{localize 'ACKS-DOMAINS.site.field.name'}}">
+      <span class="acks-extras-ctls">
+        <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="workDelete" data-tooltip="ACKS-DOMAINS.site.delete" aria-label="{{localize 'ACKS-DOMAINS.site.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+      </span>
+    </header>
+    <p class="acks-extras-foray__basis">{{progress}}</p>
+    {{#each warnings}}<p class="acks-extras-foray__basis"><span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</span></p>{{/each}}
+
+    <div class="acks-extras-foray__fields acks-extras-town__figures">
+      <label>{{localize "ACKS-DOMAINS.site.field.kind"}}<select class="acks-input" data-work-field="kind">{{#each kinds}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      {{#if engines.length}}<label data-tooltip="ACKS-DOMAINS.site.tip.engine">{{localize "ACKS-DOMAINS.site.field.engine"}}<select class="acks-input" data-work-field="engine"><option value="">—</option>{{#each engines}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
+      <label data-tooltip="ACKS-DOMAINS.site.tip.material">{{localize "ACKS-DOMAINS.site.field.material"}}<select class="acks-input" data-work-field="material"><option value="">—</option>{{#if keptMaterial}}<option value="{{keptMaterial}}" selected>{{localize "ACKS-DOMAINS.site.keptMaterial"}}</option>{{/if}}{{#each materials}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label data-tooltip="ACKS-DOMAINS.site.tip.design">{{localize "ACKS-DOMAINS.site.field.design"}}<select class="acks-input" data-work-field="design"><option value="">—</option>{{#if keptDesign}}<option value="{{keptDesign}}" selected>{{keptDesign}}</option>{{/if}}{{#each designs}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{value}}</option>{{/each}}</select></label>
+      <label data-tooltip="ACKS-DOMAINS.site.tip.curved">{{localize "ACKS-DOMAINS.site.field.curved"}}<input type="checkbox" data-work-field="curved"{{#if curved}} checked{{/if}}></label>
+      {{#each figures}}{{> acksExtrasSiteFigure}}{{/each}}
+    </div>
+    {{#if reckoned}}<p class="acks-extras-foray__basis">{{reckoned}}</p>{{/if}}
+
+    <table class="acks-table acks-table--compact acks-extras-town__people acks-extras-site__crew" aria-label="{{localize 'ACKS-DOMAINS.site.crew'}}">
+      <thead><tr><th scope="col">{{localize "ACKS-DOMAINS.site.crew"}}</th><th scope="col">{{localize "ACKS-DOMAINS.site.field.count"}}</th><th scope="col" data-tooltip="ACKS-DOMAINS.site.tip.load">{{localize "ACKS-DOMAINS.site.field.load"}}</th><th scope="col" data-tooltip="ACKS-DOMAINS.site.tip.crewRate">{{localize "ACKS-DOMAINS.site.field.crewRate"}}</th><th scope="col" data-tooltip="ACKS-DOMAINS.site.tip.wage">{{localize "ACKS-DOMAINS.site.field.wage"}}</th><th scope="col">{{localize "ACKS-DOMAINS.site.builds"}}</th><td></td></tr></thead>
+      <tbody>
+        {{#each crew}}
+        <tr>
+          <td><select class="acks-input" data-work-field="worker" data-work-crew="{{at}}" aria-label="{{localize 'ACKS-DOMAINS.site.crew'}}">{{#each workers}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+          <td><input type="number" class="acks-input" min="0" step="1" data-work-field="count" data-work-crew="{{at}}" value="{{count}}" placeholder="0" aria-label="{{localize 'ACKS-DOMAINS.site.field.count'}}"></td>
+          <td><input type="number" class="acks-input" min="0" step="any" data-work-field="load" data-work-crew="{{at}}" value="{{load}}" placeholder="—" aria-label="{{localize 'ACKS-DOMAINS.site.field.load'}}"></td>
+          <td><input type="number" class="acks-input" min="0" step="any" data-work-field="rate" data-work-crew="{{at}}" value="{{rate}}" placeholder="{{ratePage}}" aria-label="{{localize 'ACKS-DOMAINS.site.field.crewRate'}}"></td>
+          <td><input type="number" class="acks-input" min="0" step="any" data-work-field="wage" data-work-crew="{{at}}" value="{{wage}}" placeholder="{{wagePage}}" aria-label="{{localize 'ACKS-DOMAINS.site.field.wage'}}"></td>
+          <td>{{builds}}</td>
+          <td><button type="button" class="acks-extras-ctl" data-action="workCrewRemove" data-work-crew="{{at}}" data-tooltip="ACKS-DOMAINS.site.crewRemove" aria-label="{{localize 'ACKS-DOMAINS.site.crewRemove'}}"><i class="fa-solid fa-xmark" inert></i></button></td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+
+    <div class="acks-extras-foray__fields acks-extras-town__figures">
+      {{#each overseers}}{{> acksExtrasSiteFigure}}{{/each}}
+      <label data-tooltip="ACKS-DOMAINS.site.tip.mud">{{localize "ACKS-DOMAINS.site.field.mud"}}<select class="acks-input" data-work-field="mud">{{#each muds}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      {{#each magic}}{{> acksExtrasSiteFigure}}{{/each}}
+      {{#each kept}}{{> acksExtrasSiteFigure}}{{/each}}
+    </div>
+
+    <div class="acks-extras-foray__acts">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="workCrewAdd"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.site.crewAdd"}}</button>
+      {{#unless finished}}
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="workDays" data-tooltip="ACKS-DOMAINS.site.workTip"><i class="fa-solid fa-hammer" inert></i> {{localize "ACKS-DOMAINS.site.work"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="workMud" data-tooltip="ACKS-DOMAINS.site.mudTip">{{localize "ACKS-DOMAINS.site.pour"}}</button>
+      {{/unless}}
+      {{#if crude}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="workKeep" data-tooltip="ACKS-DOMAINS.site.keepTip"><i class="fa-solid fa-trowel" inert></i> {{localize "ACKS-DOMAINS.site.keep"}}</button>{{/if}}
+      {{#if enters}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="workEnter" data-tooltip="ACKS-DOMAINS.site.enterTip"><i class="fa-solid fa-chess-rook" inert></i> {{localize "ACKS-DOMAINS.site.enter"}}</button>{{/if}}
+    </div>
+  </article>
+  {{/each}}
+</div>

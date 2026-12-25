@@ -13,9 +13,7 @@
  */
 import assert from "node:assert/strict";
 import { KIT_HELD as HELD, KIT_STASHED_FLAG, kitHeld, stashedIn, stashesNow } from "../scripts/formation/mapper-kit-logic.mjs";
-
-let passed = 0;
-const test = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as test } from "./suite.mjs";
 
 globalThis.CONFIG = { statusEffects: [{ id: "vulnerable", name: "EFFECT.Vulnerable", img: "icons/svg/hazard.svg" }] };
 globalThis.game = { i18n: { localize: (key) => key } };

@@ -1,0 +1,2 @@
+- **A venturer's Expert Bargaining counts as Bargaining** (RR 40), as one rank beside any the character takes: in a market sheet's shop and sales, in haggling on its **Ventures** tab, and in which characters show the **Trade** tab on their sheet. Import the class again to refresh characters already made. The same import gives the Treachery power (RR 41) its figure on the character's list of situational modifiers.
+- **An order from another market between two bargainers is rolled off** (RR 107), as a purchase in the shop is.

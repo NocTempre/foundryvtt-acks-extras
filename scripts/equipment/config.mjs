@@ -196,6 +196,8 @@ export const CLOTHING_SLOT_PATTERNS = Object.freeze([
   { re: /\b(cloaks?|capes?|mantles?|shawls?)\b/i, slots: [SLOT.shoulders] },
   { re: /\b(hats?|caps?|skullcaps?|turbans?|veils?|crowns?|circlets?|tiaras?|coifs?|hoods?|head\s*dress(?:es)?)\b/i, slots: [SLOT.head] },
   { re: /\b(necklaces?|amulets?|torcs?|pendants?|collars?)\b/i, slots: [SLOT.neck] },
+  { re: /\b(?:helm|helmet|mask|visor)s?\b/iu, slots: [SLOT.head] },
+  { re: /\b(?:brooch|choker|medallion|periapt|scarab|talisman)(?:e?s)?\b/iu, slots: [SLOT.neck] },
   { re: /\b(rings?)\b/i, slots: [SLOT.ring] },
   // Garments worn ON THE BODY: lands in `worn` (uncapped), not `body` (the one
   // suit of armour). LAST, so every named slot above wins its own word first —

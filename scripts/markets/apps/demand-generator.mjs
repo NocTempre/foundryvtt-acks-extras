@@ -18,11 +18,11 @@
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { DEMAND_AGE_HEADERS_SETTING } from "../merchandise-keys.mjs";
 import { merchandiseCatalog } from "../engine/merchandise.mjs";
+import { baseDemandRoll } from "../engine/printed.mjs";
 import { marketSets, refuseSay } from "../rules.mjs";
 import { applyGenerated } from "../engine/demand.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import {
-  STEP_A_ROLL,
   RANDOM_GOOD_DIE,
   AGE_BANDS,
   DEMAND_WATER,
@@ -99,8 +99,7 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
   static DEFAULT_OPTIONS = {
     id: "acks-extras-markets-demand-generator-{id}",
     tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-generator"],
-    position: { width: 780, height: 720 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-generator", "acks-extras-win--board", "acks-extras-win--tall"],
     window: { resizable: true, icon: "fas fa-dice" },
     form: { handler: DemandGenerator.#onForm, submitOnChange: true, closeOnSubmit: false },
     actions: {
@@ -211,7 +210,7 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
         base: signed(step.base),
       };
     });
-    context.stepARoll = STEP_A_ROLL;
+    context.stepARoll = baseDemandRoll();
     return Promise.resolve(context);
   }
 
@@ -241,7 +240,9 @@ export class DemandGenerator extends RulesMixin(PicksMixin(HandlebarsApplication
 
   /** Roll Step A for every good and store the results. */
   static async #onRollA() {
-    for (const key of this.goodKeys) this.draft.a[key] = (await new Roll(STEP_A_ROLL).evaluate()).total;
+    const formula = baseDemandRoll();
+    if (!formula) return;
+    for (const key of this.goodKeys) this.draft.a[key] = (await new Roll(formula).evaluate()).total;
     await this.render();
   }
 

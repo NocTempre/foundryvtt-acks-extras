@@ -12,17 +12,19 @@ import { effectiveMoraleFor, employerLoyaltyMods, employerMoraleBase, wageBill }
 import { reasonKey, blankLoyaltyCite, isTamperingEntry } from "./rules/loyalty.mjs";
 import { henchmanWageCite, importedShare, importedShareCite, xpShareOf } from "./rules/wages.mjs";
 import {
-  wageClock, loyaltyParts, moraleParts, ledgerEntries, rolledOf, slotOf, keepsLoyalty, serviceBadge, ROLLED_SCORES, signingControls,
+  wageClock, loyaltyParts, moraleParts, ledgerEntries, rolledOf, slotOf, serviceBadge, ROLLED_SCORES, signingControls,
   offersClassPick,
 } from "./rules/service.mjs";
 import * as adapter from "./acks-adapter.mjs";
 import { now, daysUntil } from "./time.mjs";
 import { dateLabel, monthsBetween, monthStart, nextMonthStart, secondsPerDay } from "../lib/world-time.mjs";
+import { scaleOf, scoreSteps } from "../lib/scale.mjs";
 import { locOr, makeLoc } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { classLevel } from "../lib/actor-read.mjs";
 import { creditedExperience, keepsExperienceOnFlag } from "../lib/experience.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
+import { olderEvents } from "./service-ledger.mjs";
 
 /** The lang root of the panel's strings. */
 export const SERVICE_LANG_PREFIX = "ACKS-HENCHMEN.service";
@@ -215,20 +217,24 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
   const employer = adapter.getManager(actor);
   const category = retainer.category || "henchman";
-  const henchman = keepsLoyalty(category);
   const mods = employerLoyaltyMods(employer);
   const loyalty = loyaltyParts(record, mods, adapter.loyaltyBounds(actor.type), retainer.loyalty);
   // A blank figure shows nothing and points at the page that prints it.
   const loyaltyPage = blankLoyaltyCite();
   const morale = moraleParts(record, adapter.getMorale(actor), employerMoraleBase(employer), adapter.moraleBounds(actor.type));
   const moraleValue = signed(effectiveMoraleFor(actor));
+  /** A score on the small scale beside its figure; none where the system leaves an end open. */
+  const scoreScale = (/** @type {string} */ label, /** @type {number} */ on, /** @type {{min?: number|null, max?: number|null}} */ bounds) => {
+    const steps = scoreSteps(bounds);
+    return steps.length ? scaleOf({ label, steps, on, small: true }) : null;
+  };
   const pending = Boolean(record.special?.pendingCalamity);
 
   const standing = {
     pending,
-    henchman,
     loyalty: {
       value: loyalty.total === null ? "" : signed(loyalty.total),
+      scale: loyalty.total === null ? null : scoreScale(game.i18n.localize("ACKS.Loyalty"), loyalty.total, adapter.loyaltyBounds(actor.type)),
       tip: loyalty.total === null
         ? loyaltyPage
         : partsTip([
@@ -249,6 +255,7 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
     },
     morale: {
       value: moraleValue,
+      scale: scoreScale(game.i18n.localize("ACKS.details.morale"), effectiveMoraleFor(actor), adapter.moraleBounds(actor.type)),
       tip: partsTip([
         [loc("tip.baseSheet"), morale.base],
         [loc("tip.permanents"), morale.permanents],
@@ -323,6 +330,7 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
     employer: employerView,
     ledger: ledgerRows(record),
     events: eventRows(record),
+    eventsLink: olderEvents(actor),
     eventsNote: loc("eventsNote", { n: EVENTS_SHOWN }),
     rolled: rolled.any
       ? {

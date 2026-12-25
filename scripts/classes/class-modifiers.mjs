@@ -10,7 +10,8 @@ import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { SLOT_VOCAB } from "../lib/proficiency-strip.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { trainingEffect, grantedKeys, toggleTraining, trainingSourceName } from "./training.mjs";
-import { elementOf, locOr as loc } from "../lib/util.mjs";
+import { elementOf } from "../lib/util.mjs";
+import { wordOf } from "../lib/words.mjs";
 import { notifyFault } from "../lib/notify.mjs";
 
 // Written out rather than composed: the CSS/JS gate matches selector classes
@@ -44,7 +45,7 @@ function buildGroup(actor, effect, group, labelKey, tipKey, editable) {
     const on = granted.has(slot.key);
     const pill = el("button", `fc-pill${chip ? " chip" : ""}${on ? " on" : ""}`);
     pill.type = "button";
-    pill.dataset.tooltip = loc(slot.label, slot.fallback);
+    pill.dataset.tooltip = wordOf(slot.label);
     pill.dataset.group = group;
     pill.dataset.slot = slot.key;
     pill.setAttribute("aria-pressed", String(on));

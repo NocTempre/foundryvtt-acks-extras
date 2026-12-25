@@ -10,17 +10,20 @@
  */
 import { registerCastProcedure } from "./cast-procedure.mjs";
 import { registerCastCardHooks, postCastCard, cardOf, CARD_ACTIONS } from "./cast-card.mjs";
+import { castAbilitiesOf } from "./cast-ability-use.mjs";
 import { makeGnosisProcedure, GNOSIS_KIND } from "./cast-gnosis.mjs";
 import { wordGnosis, wordCard } from "./cast-gnosis-words.mjs";
+import { PREFIX } from "./gnosis-parts.mjs";
 import { readCeremonyTables } from "./ceremony-tables.mjs";
 import { readActorState, recordStigma, markItemDamage, recordCorruption, unrecordCast, unmarkItemDamage } from "./ceremony-state.mjs";
+import { hasCapability } from "../lib/capabilities.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
 import { explodedD20, rollThrow } from "../lib/throws.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { magicSets, refuseUnloaded, REFUSED_PERFORM } from "./rules.mjs";
 
-/** The lang root of the procedure's words. */
-const LANG_PREFIX = "ACKS-MAGIC.gnosis";
+/** The ability that lets an invoker perform an extemporaneous invocation. */
+const IMPROVISES = "def.power.extemporaneousInvocations";
 
 /** A full lang key, formatted. */
 const loc = (key, data = {}) => game.i18n.format(key, data);
@@ -36,7 +39,7 @@ const loc = (key, data = {}) => game.i18n.format(key, data);
 export async function pressMortalWounds(message, { resolve = (uuid) => fromUuidSync(uuid), open = openCoreWindow, warn = (text) => notifyGuidance("warn", text), say = (key) => game.i18n.localize(key) } = {}) {
   const actor = resolve(cardOf(message)?.casterUuid) ?? null;
   if (!actor || actor.isOwner !== true) {
-    warn(say(`${LANG_PREFIX}.notice.mortalWoundsNotOwner`));
+    warn(say(`${PREFIX}.notice.mortalWoundsNotOwner`));
     return false;
   }
   open("mortalWounds", actor);
@@ -53,7 +56,8 @@ export async function pressMortalWounds(message, { resolve = (uuid) => fromUuidS
 export function registerGnosis({ capAt = null, classFor = null } = {}) {
   const made = makeGnosisProcedure({
     rollDie: async (formula, { throw: asThrow = false } = {}) => {
-      const { roll, natural, total } = await rollThrow({ formula: asThrow ? explodedD20(formula) : formula });
+      // The invoker's typed modifier is a part `resolveCeremony` adds to this die (`situational`).
+      const { roll, natural, total } = await rollThrow({ formula: asThrow ? explodedD20(formula) : formula, asked: null });
       return { total, natural, roll };
     },
     readTables: (setKey) => readCeremonyTables(setKey),
@@ -65,6 +69,8 @@ export function registerGnosis({ capAt = null, classFor = null } = {}) {
     unmarkItemDamage,
     capAt,
     classFor,
+    abilityParts: (/** @type {{actor: object, spell: object}} */ ctx) => castAbilitiesOf(ctx.actor, ctx.spell).ceremony,
+    improvises: (/** @type {import("../lib/capabilities.mjs").AbilityHolder} */ actor) => hasCapability(actor, IMPROVISES),
     resolve: (uuid) => fromUuidSync(uuid) ?? null,
     loc,
     // The loss can run on a seat that is not the caster's: the card is spoken for the caster, and its sections are put in words here.

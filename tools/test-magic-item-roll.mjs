@@ -5,15 +5,12 @@
  * page once a Judge has overridden it), the refusals, and the contract the
  * feature publishes. Every caption, cite and item below is made up.
  */
-import assert from "node:assert";
-import { PRIORITY, registerTable, resetTables, expectedTables, unregisterTable } from "../scripts/lib/tables.mjs";
+import { PRIORITY, registerTable, resetTables, expectedTables } from "../scripts/lib/tables.mjs";
 import * as services from "../scripts/lib/services.mjs";
 import { COOKBOOK_ITEMS_CONTRACT, MAGIC_ITEM_DOC, MAGIC_ITEM_ROLL_CONTRACT } from "../scripts/magic-items/constants.mjs";
 import { MAGIC_ITEM_DOC_ID } from "../scripts/importer/magic-item-binding.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
-const eq = (label, got, want) => { assert.deepStrictEqual(got, want, label); pass++; };
+import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 // The feature's entry registers on Hooks; collect the callbacks and run them by hand.
 const hooks = { init: [], setup: [] };
@@ -94,7 +91,7 @@ eq("an unknown style is refused with nothing rolled", (await rollMagicItem({ sty
 }
 
 /* --- an override has no page ------------------------------------------------------ */
-registerTable({ id: MAGIC_ITEM_DOC, tables: { classic: { kk: [{ min: 1, max: 4, item: "Xx hand" }] } } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: MAGIC_ITEM_DOC, tables: { classic: { kk: [{ min: 1, max: 4, item: "Xx hand" }] } } });
 {
   eq("a table a Judge overrode is overridden with no cite", describeList("classic.kk"), { caption: "Zq Kk", cite: null, overridden: true });
   eq("the table is the override's unit, so its other lists are too", describeList("classic.nn").overridden, true);
@@ -104,7 +101,7 @@ registerTable({ id: MAGIC_ITEM_DOC, tables: { classic: { kk: [{ min: 1, max: 4, 
 }
 
 /* --- the lists a roll may start at -------------------------------------------------- */
-unregisterTable(MAGIC_ITEM_DOC, { priority: PRIORITY.OVERRIDE });
+undoJudgeEdit(MAGIC_ITEM_DOC);
 {
   const s = starts();
   eq("classic categories are labelled by their captions", s.classic.map((e) => [e.id, e.caption]), [["classic.kk", "Zq Kk"], ["classic.nn", "Zq Nn"]]);
@@ -208,6 +205,44 @@ eq("the provider contract name is the documented one", COOKBOOK_ITEMS_CONTRACT, 
   eq("a provider that throws leaves the uuid null and the roll ok", [(await roll5()).ok, (await roll5()).item.uuid], [true, null]);
   eq("a provider with no documentOf is ignored", (services.register(COOKBOOK_ITEMS_CONTRACT, {}), (await roll5()).item.uuid), null);
   services.register(COOKBOOK_ITEMS_CONTRACT, undefined);
+}
+
+/* --- what a scroll and a map hold ------------------------------------------------------ */
+{
+  const { contentRows, contentHtml } = await import("../scripts/magic-items/contents-words.mjs");
+  const { chainCard } = await import("../scripts/magic-items/card-model.mjs");
+  /** @type {(key: string, data?: object) => string} */
+  const loc = (key, data) => (data ? `${key}(${Object.values(data).join("|")})` : key);
+  const one = (/** @type {object} */ extra) => [{ min: 1, max: 4, ...extra }];
+  const tables = {
+    classic: { kk: one({ item: "Xx leaf", holds: { kind: "scroll", name: "Xx leaf", levels: 5 } }), rr: one({ item: "Xx rite", holds: { kind: "scroll", name: "Xx rite", ritual: 9 } }), mm: one({ item: "Xx chart", holds: { kind: "map", name: "Xx chart", types: ["X"], times: 7, count: "1d3" } }) },
+    scrollLanguages: { bands: [{ min: 1, max: 2, item: "Zq", notArcane: true }, { min: 3, max: 4, item: "Xq" }] },
+    scrollSpellLevels: { col1: [{ min: 1, max: 4, level: "3" }], col2: [{ min: 1, max: 4, level: "1" }] },
+    treasureMaps: { contents: [{ min: 1, max: 1, place: "near", clues: "0" }, { min: 2, max: 2, place: "far", clues: "1" }], clueSpecifics: [{ min: 1, max: 1, detail: "some", content: "beasts", obscurity: "plain" }, { min: 2, max: 2, detail: "much", content: "doors", obscurity: "veiled", mask: "clueCode" }], clueCode: one({ type: "knots", text: "untie <it>" }) },
+    captions: { "scrollSpellLevels.col1": "3+", "scrollSpellLevels.col2": "1" },
+  };
+  const spells = () => Promise.resolve([["a3", 3, false], ["b3", 3, false], ["c1", 1, false], ["r9", 9, true]].map(([name, level, ritual]) => ({ name, uuid: `U.${name}`, ritual, levels: { arcane: level, divine: name === "a3" ? level : null } })));
+  /** @typedef {{fields: Record<string, unknown>}} Drawn */
+  /** @typedef {{tradition: string, language: Drawn, spells: {level: number, name: string, picked: {die: string} | null}[], place: Drawn, clues: {hidden: Drawn}[]}} Part */
+  /** @type {(from: string, ...totals: number[]) => Promise<{ok: boolean, contents: {holds: object, parts: Part[]}}>} */
+  const roll = (from, ...totals) => rollMagicItem({ from, tables, spells, roller: (/** @type {string} */ expr) => ({ total: totals.shift(), sides: Number(expr.split("d", 2)[1]) }) });
+
+  const leaf = await roll("classic.kk", 1, 1, 1, 4, 2, 2, 1, 3);
+  const [part] = leaf.contents.parts;
+  eq("an arcane scroll throws again for a language it is not written in", [part.tradition, part.language.fields.item], ["arcane", "Xq"]);
+  eq("levels are thrown on the list for what is left until none is", part.spells.map((s) => [s.level, s.name]), [[3, "b3"], [1, "c1"], [1, "c1"]]);
+  eq("a level one spell fits needs no throw", part.spells.map((s) => s.picked?.die ?? null), ["1d2", null, null]);
+  const prayer = (await roll("classic.kk", 1, 2, 1, 1, 1, 1)).contents.parts[0];
+  eq("a divine scroll keeps its language, and a level no spell answers stays blank", [prayer.language.fields.item, prayer.spells.map((s) => s.name)], ["Zq", ["a3", "", ""]]);
+  eq("a ritual is a ritual spell of its level", (await roll("classic.rr", 1, 1, 4)).contents.parts[0].spells.map((s) => [s.level, s.name]), [[9, "r9"]]);
+  check("the card lists what it holds with every throw", JSON.stringify(chainCard(leaf, { loc })).includes(JSON.stringify({ name: "b3", total: "1d2 = 2" }).slice(1, -1)));
+  check("the item's words link each spell in a secret block", /^<section class="secret".*@UUID\[U\.b3\]\{b3\}/u.test(contentHtml(leaf.contents, 0, loc)));
+
+  const chart = await roll("classic.mm", 1, 2, 2, 2, 1, 2, 2, 3, 1, 1);
+  eq("the row's count is thrown, and each map has its own place and clues", chart.contents.parts.map((p) => [p.place.fields.place, p.clues.length]), [["far", 1], ["near", 0]]);
+  eq("a hidden clue is thrown on the list its row names", chart.contents.parts[0].clues[0].hidden.fields.type, "knots");
+  eq("a clue's row names all four throws", contentRows(chart.contents, loc)[2].total, "1, 2, 2, 3");
+  check("a map's words are escaped", contentHtml(chart.contents, 0, loc).includes("untie &lt;it&gt;"));
 }
 
 for (const fn of hooks.setup) fn();

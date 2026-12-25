@@ -13,19 +13,8 @@
  * answers in the server's order. Every name and id is this file's own invention.
  */
 import assert from "node:assert/strict";
+import { failed, passed, testAsync as ok } from "./suite.mjs";
 
-let passed = 0;
-let failed = 0;
-const ok = async (name, fn) => {
-  try {
-    await fn();
-    passed++;
-    console.log(`ok   ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`FAIL ${name}\n     ${String(error?.message ?? error).split("\n", 1)[0]}`);
-  }
-};
 process.on("unhandledRejection", (err) => {
   failed++;
   console.log(`FAIL unhandled rejection: ${String(err?.message ?? err)}`);

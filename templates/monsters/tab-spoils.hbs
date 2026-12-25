@@ -4,7 +4,8 @@
         <div class="item__name">{{localize "ACKS-MONSTERS.section.spoils"}}</div>
         {{#if owner}}
         <div class="list-header__controls">
-          <a class="item-control" data-tooltip='{{localize "ACKS-MONSTERS.action.addSpoil"}}' data-action="createSpoil"><i class="fas fa-plus"></i></a>
+          {{#if editable}}<button type="button" class="acks-btn acks-btn--sm acks-btn--roll" data-action="workOutBody" data-tooltip="ACKS-MONSTERS.body.workTip">{{localize "ACKS-MONSTERS.body.work"}}</button>{{/if}}
+          <a class="acks-extras-ctl" data-tooltip='{{localize "ACKS-MONSTERS.action.addSpoil"}}' data-action="createSpoil"><i class="fas fa-plus"></i></a>
         </div>
         {{/if}}
       </div>
@@ -15,7 +16,7 @@
           <div class="item-row">
             <div class="item__icon" data-action="itemShow"><img src="{{item.img}}" alt="{{item.name}}" class="item__image"/></div>
             <div class="item__text"><a data-action="toggleSummary">{{item.name}}</a></div>
-            <div class="acksm-inv-meta">{{acksExtrasVal item.system.weight6 0}}/6 st · {{acksExtrasVal item.system.cost 0}} gp</div>
+            <div class="acksm-inv-meta" data-tooltip="ACKS-MONSTERS.tip.spoil">{{acksExtrasVal item.system.weight6 0}}/6 {{localize "ACKS-LIB.unit.stone"}} · {{acksExtrasVal item.system.cost 0}} {{localize "ACKS-LIB.unit.gp"}}</div>
             {{#with item.flags.[acks-extras] as |mf|}}
               {{!-- The glyph, not a hue, marks this tag as a classification
                     keyword next to the research-effect tags beside it. --}}
@@ -24,8 +25,8 @@
             {{/with}}
             {{#if ../owner}}
             <div class="item__controls">
-              <a class="item-control" data-tooltip='{{localize "ACKS.Edit"}}' data-action="itemEdit"><i class="fas fa-edit"></i></a>
-              <a class="item-control" data-tooltip='{{localize "ACKS.Delete"}}' data-action="itemDelete"><i class="fas fa-trash"></i></a>
+              <a class="acks-extras-ctl" data-tooltip='{{localize "ACKS.Edit"}}' data-action="itemEdit"><i class="fas fa-pen"></i></a>
+              <a class="acks-extras-ctl acks-extras-ctl--danger" data-tooltip='{{localize "ACKS.Delete"}}' data-action="itemDelete"><i class="fas fa-trash"></i></a>
             </div>
             {{/if}}
           </div>

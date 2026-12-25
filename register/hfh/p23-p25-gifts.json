@@ -16,6 +16,29 @@
     },
     "effects": [
       {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "vsKinds": [
+          "animal"
+        ],
+        "notStacksWith": [
+          "def.prof.beastFriendship"
+        ],
+        "note": "vsKinds holds the scope.",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*to\\s*all\\s*reaction\\s*rolls\\s*when\\s*encountering\\s*normal\\s*animals"
+        }
+      },
+      {
+        "type": "throw",
+        "roll": "1d20",
+        "rollType": "above",
+        "from": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      },
+      {
         "type": "capability",
         "key": "reads.henchmen.recruitKinds",
         "note": "Read by recruiting."
@@ -39,7 +62,74 @@
     },
     "assists": {
       "descStopY": 900
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "appliesTo": "ally",
+        "condition": "for an ally",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "damage",
+        "mode": "add",
+        "appliesTo": "ally",
+        "condition": "for an ally",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "morale",
+        "mode": "add",
+        "appliesTo": "ally",
+        "condition": "for an ally",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "appliesTo": "ally",
+        "forWhat": "magical fear",
+        "condition": "for an ally",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "capability",
+        "frequency": "perDay",
+        "value": {
+          "kind": "scale",
+          "on": "level"
+        },
+        "appliesTo": "ally",
+        "notEngaged": true,
+        "lasts": "own",
+        "lastsFor": {
+          "unit": "turns"
+        },
+        "from": [
+          {
+            "into": "range",
+            "pattern": "within\\s*(?:a\\s*)?(\\d+)\\s*['’]"
+          },
+          {
+            "into": "lastsFor.value",
+            "pattern": "(\\w+)\\s*turn\\b"
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "def.power.lionHearted",

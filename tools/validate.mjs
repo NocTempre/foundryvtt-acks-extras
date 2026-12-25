@@ -1,7 +1,7 @@
 /**
  * Canonical pre-release validation for ACKS module repos. A change here runs
- * tools/toolchain-tests/test-validate.mjs. Pure-logic module tests belong in
- * tools/test-logic.mjs (run via `npm test`); a module that needs an extra
+ * tools/toolchain-tests/test-validate.mjs. Unit suites are
+ * tools/test-<name>.mjs (run via `npm test`); a module that needs an extra
  * check to run as PART of validation (e.g. an IP-safety lint) drops a
  * tools/validate-extra.mjs — this validator auto-runs it (section 11), so
  * `npm run validate` stays the single canonical entry point everywhere.
@@ -74,7 +74,8 @@
  *      when ACKS_IP_SCAN_VERDICT is exactly `clean`, the verdict the release
  *      workflow's own tree scan passes in.
  *   11. Optional module-owned tools/validate-extra.mjs — run last if present;
- *      a non-zero exit fails validation.
+ *      a non-zero exit fails validation, and a book check it says was NOT RUN
+ *      (tools/importer/book-checks.mjs) is listed again as the last lines.
  *
  * Usage:  npm run validate
  */
@@ -712,12 +713,29 @@ function scrollWaivedAt(lines, lineNo) {
   return waived;
 }
 
+/**
+ * Is this offset inside a class a mixin answers over its own base? Core joins
+ * the class names of a whole chain, so the window it is mixed into names the
+ * contract, and is read where it is declared.
+ *
+ * @param {string} text
+ * @param {number} at
+ * @returns {boolean}
+ */
+function inMixinAt(text, at) {
+  const opened = [...text.slice(0, at).matchAll(/^(?:export )?function \w+Mixin\((?<base>\w+)\) \{$/gmu)].at(-1);
+  if (!opened) return false;
+  const body = text.slice(opened.index, at);
+  const extended = [...body.matchAll(/\bclass \w+ extends (?<base>\w+)/gu)].at(-1);
+  return !/^\}/mu.test(body) && extended?.groups?.["base"] === opened.groups?.["base"];
+}
+
 /** @type {(scan: ScrollScan) => void} 8a: every declared `classes` array joins the scroll contract. */
 function scrollClassesProblems(scan) {
   const { file, text, lines, contracts, scrollClass } = scan;
   for (const m of text.matchAll(/classes:\s*\[([^\]]*)\]/g)) {
     const declared = [...m[1].matchAll(/["'`]([^"'`]+)["'`]/g)].map((c) => c[1]);
-    if (declared.some((c) => contracts.has(c))) continue;
+    if (declared.some((c) => contracts.has(c)) || inMixinAt(text, m.index)) continue;
     const lineNo = textLineOf(text, m.index);
     if (scrollWaivedAt(lines, lineNo)) continue;
     fail(
@@ -1707,7 +1725,8 @@ if (module_?.id) {
  *       nothing beside a control that already has a name.
  *
  *    A window that must sit outside the contract says so where it is declared:
- *    `// no-scroll: <reason>` on or just above its `classes:` line; e has
+ *    `// no-scroll: <reason>` on or just above its `classes:` line. A class a
+ *    mixin answers is no window and is not asked; e has
  *    its own escape, `{{!-- label-ok: <reason> --}}`, on or just above the
  *    offending line.
  *
@@ -2449,11 +2468,16 @@ if (scanning) {
  *    for checks specific to it (e.g. an IP-safety lint); the canonical validator
  *    runs it here so `npm run validate` stays the single entry point. It should
  *    exit non-zero on failure. Modules without the file skip this cleanly. */
-if (validatingExtra) {
-  const extra = await validatingExtra;
+/** @type {{status: number|null, output: string}|null} */
+const extra = await validatingExtra;
+if (extra) {
   process.stdout.write(extra.output);
   if (extra.status !== 0) failed = true; // its own output already explains the failure
 }
 
+if (!failed) console.log("validate: scripts, templates, JSON, packs, module.json, i18n, and namespacing OK");
+if (fs.existsSync(path.join(ROOT, "tools", "importer", "book-checks.mjs"))) {
+  const { reportGaps } = await import("./importer/book-checks.mjs");
+  reportGaps("validate", extra?.output ?? "");
+}
 if (failed) process.exit(1);
-console.log("validate: scripts, templates, JSON, packs, module.json, i18n, and namespacing OK");

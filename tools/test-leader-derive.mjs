@@ -21,18 +21,14 @@ import {
   LEADER_DOC,
   LEADER_TABLES,
 } from "../scripts/monsters/leader-derive.mjs";
-import { derivedLeaderRoles, hdOf, proseLeaderRoles, ratingText, SOURCE_AXIS, SOURCE, STANDARD_ROLE } from "../scripts/importer/leader-roles.mjs";
+import { derivedLeaderRoles, hdOf, statedLeaderRoles, ratingText, SOURCE_AXIS, SOURCE, STANDARD_ROLE } from "../scripts/importer/leader-roles.mjs";
 import { axisOffersChoice, chooseAxes, optionAvailable, resolveActor, seededRng } from "../scripts/lib/template-logic.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { derivationTips } from "../scripts/monsters/statblock.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { passed, test as ok } from "./suite.mjs";
 
 const MID = "acks-extras";
-let passed = 0;
-const ok = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
 
 const RUNGS = ["½", "1-1", "1", "1+", "3", "5", "7", "9", "11"];
 const STEPS = {
@@ -138,9 +134,9 @@ ok("the procedure is read from the registry, the override over the import, and r
   const read = importedLeaderProcedure();
   assert.deepEqual(read.rungs, RUNGS);
   assert.equal(read.cite, "YY p.7");
-  registerTable({ id: LEADER_DOC, tables: { [LEADER_TABLES.steps]: { ...STEPS, acChampion: 9 } } }, { priority: PRIORITY.OVERRIDE });
+  judgeEdit({ id: LEADER_DOC, tables: { [LEADER_TABLES.steps]: { ...STEPS, acChampion: 9 } } });
   assert.equal(importedLeaderProcedure().steps.acChampion, 9, "the Judge's override wins");
-  registerTable({ id: LEADER_DOC, tables: { [LEADER_TABLES.steps]: { rowsChampion: 2 } } }, { priority: PRIORITY.OVERRIDE });
+  judgeEdit({ id: LEADER_DOC, tables: { [LEADER_TABLES.steps]: { rowsChampion: 2 } } });
   assert.equal(importedLeaderProcedure(), null, "an override table missing a step refuses the procedure, never half of it");
   resetTables();
 });
@@ -165,8 +161,8 @@ const family = () => {
   const axes = [{ key: "variant", label: "Variant", roll: "", options }];
   const cells = [];
   const out = { nameFormat: "{variant}" };
-  const memberText = new Map([["printer", "Each printer gang will be led by a champion with 6 AC, 3 HD, 14 hp."], ["silent", "It hides."]]);
-  proseLeaderRoles({ options, memberText, axes, cells, out });
+  const memberRoles = new Map([["printer", { champion: { ac: 6, hd: "3", hp: 14 } }]]);
+  statedLeaderRoles({ options, memberRoles, axes, cells, out });
   derivedLeaderRoles({ options, axes, cells, out, proc: PROC, deriveLeader, memberXp: new Map([["printer", "9 (warrior), 30 (chieftain)"]]) });
   return { axes, cells, out, system: { axes, cells, output: { nameFormat: out.nameFormat } } };
 };

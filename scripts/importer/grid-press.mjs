@@ -44,6 +44,11 @@
  * predicates. Two price grids that face each other overlap in their bands, so a
  * side also fits only where its name starts at the edge of its band.
  *
+ * A priced list (a recipe with `bands`) prints a row's cells on one line or on
+ * two either side of it, so its rows are read by `bandRows`: one a price, each
+ * band's cell the runs nearest that price's line, a printed line apart by a
+ * newline.
+ *
  * `readGrid` is the pure read over an injected page reader; `pressGrid` runs it
  * on the seat's open book and keeps the answer, a miss included, per book handle
  * (a book connected again is a new handle).
@@ -70,6 +75,7 @@ const PREDICATES = Object.freeze({
   "int-or-dash": /^([+-]?\d+|[-–—])$/,
   "fraction": /^(\d+(\s*\/\s*\d+)?|[-–—])$/,
   "letters": /[A-Z]{2}/i,
+  "span": /\b(?:instant|(?:round|turn|hour|day)s?)\b/iu, // a cell that prints a length of time
   "price": PRICE_LEAD, // a cell that opens with an amount in coin units (the pattern is `gear-prices.mjs`'s)
 });
 
@@ -243,8 +249,53 @@ export function sideLines(items, recipe) {
   return out;
 }
 
-/** The rows of a page by the recipe's shape: price lines where it names `sides`, else label-band rows. */
-const rowsOnPage = (items, recipe) => (recipe.sides ? sideLines(items, recipe) : gridRows(items, recipe));
+/** @typedef {{str: string, x: number, y: number, w?: number}} Run One run of a page's text. */
+/** @typedef {{from: number, to: number}} Band */
+/** @typedef {{cost: Band} & Record<string, Band>} Bands Each cell's band, by its key. */
+
+/** How far a run may stand from its row's price line, in page units. */
+const ROW_REACH = 7;
+
+/**
+ * Every row of a priced list on a page, in page order: one a run in the `cost`
+ * band that opens with a price. A band's cell is the runs of the band nearer to
+ * that price than to any other, its printed lines joined by a newline; `label`
+ * is the `name` band's, tidied. Pure.
+ *
+ * @param {Run[]} items one page's items
+ * @param {{bands: Bands, rowTol?: number, nameGap?: number}} recipe
+ * @returns {{label: string, tidy: string, type: string, icons: string, cells: Record<string,string>, y: number}[]}
+ */
+export function bandRows(items, recipe) {
+  const { rowTol = 3, nameGap = NAME_GAP } = recipe;
+  const within = (/** @type {Band} */ { from, to }) => items.filter((it) => it.str.trim() && it.x >= from && it.x < to);
+  const prices = within(recipe.bands.cost).filter((it) => PRICE_LEAD.test(it.str.trim())).sort((one, other) => one.y - other.y);
+  return prices.map((price) => {
+    const mine = (/** @type {Run} */ it) => {
+      const away = Math.abs(it.y - price.y);
+      return away <= ROW_REACH && prices.every((other) => other === price || Math.abs(it.y - other.y) > away);
+    };
+    /** @type {Record<string, string>} */
+    const cells = {};
+    for (const [key, band] of Object.entries(recipe.bands)) {
+      const lines = /** @type {{y: number, items: Run[]}[]} */ (rowsByY(within(band).filter(mine), rowTol)).sort((one, other) => one.y - other.y);
+      const text = lines.map((line) => String(joinRuns(dropCapitals(line.items), nameGap))).join("\n");
+      if (text) cells[key] = text;
+    }
+    const label = (cells["name"] ?? "").replaceAll("\n", " ");
+    return { label, tidy: /** @type {string} */ (tidyRowName(label)), type: "", icons: "", cells, y: price.y };
+  });
+}
+
+/**
+ * The rows of a page by the recipe's shape: price lines where it names `sides`, a priced list's where it names `bands`, else label-band rows.
+ * @param {Run[]} items
+ * @param {{sides?: unknown, bands?: Bands}} recipe
+ */
+function rowsOnPage(items, recipe) {
+  if (recipe.sides) return sideLines(items, recipe);
+  return recipe.bands ? bandRows(items, { ...recipe, bands: recipe.bands }) : gridRows(items, recipe);
+}
 
 /** The fewest bound cells that make a label row part of a grid when its fit predicates fail (a data row with a blank cell). */
 const MIN_CELLS = 2;
@@ -441,6 +492,17 @@ export async function pressGrid(recipe) {
 }
 
 /**
+ * A cell as its record holds it: what the recipe's reader makes of it, or as printed.
+ * @param {{read?: Record<string, (text: string) => unknown>}} recipe
+ * @param {string} key
+ * @param {string} text
+ */
+function cellValue({ read }, key, text) {
+  const reader = read?.[key];
+  return reader ? reader(text) : text;
+}
+
+/**
  * The staging records of a grid's rows (`readGrid`'s), one set per row and, on
  * a price grid, per printed side: `entry` is `grid.<grid>.<n>` and each record
  * names the book and the page its row was read from in `in`. A label-band row
@@ -448,7 +510,8 @@ export async function pressGrid(recipe) {
  * label the press took at a seam between two pages) and `cells.<column>`; a printed side
  * puts `line` (the running number of the printed line it sits on), `side`,
  * `name`, `bled`, `cost`, `enc` and `seam` (only where its line is a lone label
- * the press took at a seam). Pure.
+ * the press took at a seam). A cell the recipe's `read` names goes out as the
+ * value that reader makes of it. Pure.
  */
 export function recordsOf(recipe, rows) {
   let n = 0;
@@ -475,7 +538,7 @@ export function recordsOf(recipe, rows) {
       put("type", row.type),
       put("icons", row.icons),
       ...(row.seam ? [put("seam", true)] : []),
-      ...Object.entries(row.cells).map(([key, value]) => put(`cells.${key}`, value)),
+      ...Object.entries(row.cells).map(([key, value]) => put(`cells.${key}`, cellValue(recipe, key, value))),
     ];
   });
 }

@@ -1358,6 +1358,7 @@
           "specs": [
             {
               "type": "modifier",
+              "key": "fast",
               "target": "proficiencyThrow",
               "mode": "add",
               "forWhat": "Sneaking",
@@ -1371,6 +1372,7 @@
             },
             {
               "type": "modifier",
+              "key": "running",
               "target": "proficiencyThrow",
               "mode": "add",
               "forWhat": "Sneaking",
@@ -1796,6 +1798,25 @@
                   1,
                   2
                 ]
+              }
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "decipher",
+              "label": {
+                "pattern": "(decipher\\s*text)"
+              },
+              "target": {
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+              },
+              "durationFrom": {
+                "pattern": "page\\s*of\\s*text\\s*requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
               }
             }
           ]

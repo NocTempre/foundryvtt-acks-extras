@@ -180,6 +180,16 @@ jobs:
                'package.json' 'package-lock.json' \
                '.gitignore' '.gitattributes' 'CLAUDE.md' 'module.zip'
 
+      # The guide's pictures may show what a Judge imported from their own book.
+      # They are read on GitHub and never downloaded with the module.
+      - name: Refuse a picture in the zip
+        run: |
+          unzip -Z1 module.zip > /tmp/zip-names
+          if grep -iE '^docs/|\.(png|webp|jpe?g|gif|avif)$' /tmp/zip-names; then
+            echo "::error::module.zip holds the picture(s) or docs path(s) above."
+            exit 1
+          fi
+
       # IP gate, part 2 of 2 — scans what is actually about to be published,
       # not just what is in the tree. Catches anything the zip step sweeps in.
       # Same three-way verdict as the tree scan (unzip failures still fail this

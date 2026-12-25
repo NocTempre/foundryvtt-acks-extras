@@ -149,6 +149,8 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
         skipCalamityLoyalty: new fields.BooleanField({ initial: false }),
         noSlot: new fields.BooleanField({ initial: false }),
         pendingCalamity: new fields.BooleanField({ initial: false }),
+        // Set while days without food run on, so one stretch is one calamity.
+        unfed: new fields.BooleanField({ initial: false }),
         irrefusableResult: str(),
         // The troop type a hired marshal's first training fixed (`troopCapability` reads it); blank until one has.
         trainsType: str(),
@@ -172,7 +174,7 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
     return actor.setFlag(MODULE_ID, FLAG_RECORD, data);
   }
 
-  /** Append an event (capped log) and persist. */
+  /** Append an event and persist; `service-ledger.mjs` moves the older ones to their journal. */
   static async logEvent(actor, event) {
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     const events = Array.isArray(record.events) ? [...record.events] : [];
@@ -183,7 +185,6 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
       note: "",
       ...event,
     });
-    while (events.length > 200) events.shift();
     return actor.setFlag(MODULE_ID, FLAG_RECORD, { ...record, events });
   }
 }

@@ -30,6 +30,7 @@ export function inferRace(actor) {
   if (/\b(?:dwarv|dwarf)/.test(cls)) return "dwarf";
   if (/\b(?:elv|elf)/.test(cls)) return "elf";
   if (/\bgnom/.test(cls)) return "gnome";
+  if (/\bhalfling/u.test(cls)) return "halfling";
   if (/\blizard/.test(cls)) return "lizardman";
   if (/\b(?:beastman|bugbear|gnoll|goblin|hobgoblin|kobold|orc)/.test(cls)) return "beastman";
   return globalThis.acksExtras?.classes?.raceKeyOfClass?.(cls) || "human";
@@ -52,13 +53,14 @@ const NAME_KIND_MATCHERS = [
   ["dwarf", /dwarv|dwarf/],
   ["elf", /\belv(?:es|en|ish)?\b|\belf\b/],
   ["gnome", /\bgnome/],
+  ["halfling", /\bhalfling/u],
 ];
 
 /**
  * The race and category tokens an actor belongs to, for `vs`-scoped effects,
  * the race-relations registry, and the hard-hatred notes.
  *
- * Characters: race inferred from class; dwarves/elves/gnomes also count as
+ * Characters: race inferred from class; dwarves/elves/gnomes/halflings also count as
  * `demi-human`, races of men as `human`. Monsters: `monster`, plus the
  * enhanced-sheet typing (`flags.acks-extras.extras.types` and
  * `.subtype`) when present, plus name-recognised kinds (goblin, dwarf, …).
@@ -107,7 +109,7 @@ export function kindOf(actor) {
 
   // Umbrella categories derived from specific kinds.
   for (const kind of BEASTMAN_KINDS) if (categories.has(kind)) categories.add("beastman");
-  if (categories.has("dwarf") || categories.has("elf") || categories.has("gnome")) categories.add("demi-human");
+  if ([...DEMI_HUMAN_RACES].some((kind) => categories.has(kind))) categories.add("demi-human");
 
   return { race, categories };
 }

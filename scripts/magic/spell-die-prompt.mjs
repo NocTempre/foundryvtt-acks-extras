@@ -1,4 +1,4 @@
-/* global game, ui, ChatMessage, Roll, fromUuidSync */
+/* global game, ui, ChatMessage, Roll */
 /**
  * The damage prompt of a spell whose damage row states no die: the window a
  * cast opens in place of a throw or a roll with no damage in it, and the card
@@ -30,6 +30,7 @@ import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { damageBlank } from "./cast-rows.mjs";
 import { planKeepForAll, blankCount, keepOn, keepForAll } from "./spell-die.mjs";
 import { notifyFault } from "../lib/notify.mjs";
+import { spellOfUuid } from "./item-spell.mjs";
 
 const SPELL_DIE_PREFIX = "ACKS-MAGIC.spellDie";
 const loc = makeLoc(SPELL_DIE_PREFIX);
@@ -140,7 +141,7 @@ export async function prepareSpellDie(ctx) {
   const weapon = ctx?.weapon;
   const carrier = carrierOf(weapon);
   if (!carrier || !damageBlank(carrier.row)) return true;
-  const spell = carrier.spellUuid ? fromUuidSync(carrier.spellUuid) : null;
+  const spell = carrier.spellUuid ? spellOfUuid(carrier.spellUuid) : null;
   if (!spell) return true;
   const die = await askSpellDie({ caster: weapon.parent ?? null, spell, rowKey: carrier.rowKey, castId: carrier.castId });
   if (!die) return false;
@@ -204,7 +205,7 @@ let cardLookups = liveLookups;
 
 /** Draw the card for the world as it is: the press, or the line that replaces it. */
 function draw(root, offer, said = "") {
-  const spell = offer.spellUuid ? fromUuidSync(offer.spellUuid) : null;
+  const spell = offer.spellUuid ? spellOfUuid(offer.spellUuid) : null;
   const count = spell ? blankCount(planKeepForAll(spell, offer.rowKey, { lookups: cardLookups() })) : 0;
   const state = offerState({ count, mayKeep: mayKeepForAll(), found: Boolean(spell) });
   drawOffer(root, PARTS, { offered: state === "offered", text: said || (state === "offered" ? "" : loc(`offer.${state}`, { spell: offer.spell, die: offer.die })) });
@@ -218,14 +219,14 @@ function twinHeld(spell) {
 
 /** Draw the card once its spell's twin is held. The render hook is synchronous: it starts this and returns, and the card shows its markup's own state (the press offered) until the draw lands. */
 function drawHeld(root, offer) {
-  const held = twinHeld(offer.spellUuid ? fromUuidSync(offer.spellUuid) : null);
+  const held = twinHeld(offer.spellUuid ? spellOfUuid(offer.spellUuid) : null);
   if (held) void held.then(() => draw(root, offer));
   else draw(root, offer);
 }
 
 /** Draw a card and wire its one press. */
 function bind(root, offer) {
-  const spellOf = () => (offer.spellUuid ? fromUuidSync(offer.spellUuid) : null);
+  const spellOf = () => (offer.spellUuid ? spellOfUuid(offer.spellUuid) : null);
   bindOffer(root, PARTS, {
     first: () => drawHeld(root, offer),
     refresh: () => draw(root, offer),

@@ -1,0 +1,1 @@
+- **A lair's hoard is found by searching the room, not the bodies** (JJ 124). One search of the room also finds everything hidden within reach (RR 265), and it never turns out a body: what each creature carried or hid is still its own search. Open it with **Search here** on a party sheet's **Dungeon** tab.

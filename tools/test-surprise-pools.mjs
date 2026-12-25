@@ -8,9 +8,7 @@
  * the combat is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const hooks = {};
 const notices = { info: [], error: [] };
@@ -37,13 +35,14 @@ const pools = () => ({
 });
 
 /** A matrix whose core action reads every combatant's figures, as core's does. */
-function matrix(poolSet) {
+function matrix(poolSet, marks = null) {
   const reached = [];
   const core = async function () {
     const all = Object.values(this.options.pools).flat();
     for (const c of all) void c.actor.system.surprise.avoidsurprise;
     if (!this.options.pools.friendly.length) throw new Error("Unresolved StringTerm -Infinity requested for evaluation");
     reached.push(all.map((c) => c.name));
+    marks?.();
   };
   const app = { options: { classes: ["surprise-matrix-app"], actions: { rollSurprise: core }, pools: poolSet } };
   hooks.renderApplicationV2.forEach((fn) => fn(app));
@@ -70,6 +69,23 @@ await ok("core rolls the pools with the unrollable combatants left out, and the 
   assert.deepEqual(reached, [["Fighter", "Orc"]]);
   assert.deepEqual(notices.info, ["ACKS-LIB.surprise.leftOut|Party, Ghost"]);
   assert.deepEqual(notices.error, []);
+});
+
+await ok("core's mark never lands on a sleeper, though core does not wait for it", async () => {
+  /** @type {string[]} */
+  const marked = [];
+  const body = (/** @type {string} */ name, /** @type {string[]} */ ...statuses) => {
+    const toggleStatusEffect = (/** @type {string} */ id) => Promise.resolve().then(() => marked.push(`${name}: ${id}`));
+    return { name, actor: { system: { surprise: {} }, statuses: new Set(statuses), toggleStatusEffect } };
+  };
+  const dreamer = body("Dreamer", "slumbering");
+  const friendly = [dreamer, body("Sentry")];
+  const { app } = matrix({ friendly, hostile: [combatant("Orc")], neutral: [], secret: [] }, () => {
+    for (const { actor } of friendly) void actor.toggleStatusEffect("surprised");
+  });
+  await click(app);
+  await dreamer.actor.toggleStatusEffect("prone");
+  assert.deepEqual(marked, ["Sentry: surprised", "Dreamer: prone"]);
 });
 
 await ok("a roll core throws out of is caught, and the notice names the side left empty", async () => {

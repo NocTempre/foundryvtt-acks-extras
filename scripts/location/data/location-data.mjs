@@ -26,13 +26,20 @@ import { marketClassFromFamilies, clampMarketClass } from "../../henchmen/rules/
 import { acksCompatStubs } from "../../lib/actor-compat.mjs";
 import { liveRows } from "../../lib/group-logic.mjs";
 import { headcount } from "../../lib/place-logic.mjs";
+import { enrichFor } from "../../lib/secrets.mjs";
 import { matchesSubject } from "../../lib/subject-logic.mjs";
 // `num`/`str`/`int` are the lib's leaf field-builders; `fields` serves the
 // non-leaf types. `occupantField` is the roster row a place and a faction share.
 import { num, str, int, occupantField } from "../../lib/fields.mjs";
+import { workField } from "../../domains/data/site-data.mjs";
+import { battleField, buildingField, forayField, quarterField, masteryField, roomField, siegeField, stockingField, townField } from "../../formation/data/foray-data.mjs";
 import { goodsSchema } from "../../markets/data/goods-schema.mjs";
 import { PLACE_ROLES, FLAG_MARKET_CLASS, MODULE_ID } from "../constants.mjs";
+import { gamesField } from "../games/fields.mjs";
+import { schoolField } from "../school/fields.mjs";
+import { movedClass } from "../class-shifts.mjs";
 import { peeking } from "../../lib/tables.mjs";
+import { marketLedger, SEARCH_LEDGER } from "./market-log.mjs";
 
 const fields = foundry.data.fields;
 
@@ -62,7 +69,7 @@ function postingField() {
       classKey: str(),
       rarityOverride: str(),
       proficiencyName: str(),
-      proficiencyRanks: num({ integer: true, min: 1, max: 3 }),
+      proficiencyRanks: num({ integer: true, min: 1 }),
       troopType: str(),
       specialistType: str(),
     }),
@@ -141,6 +148,7 @@ function candidateField() {
     doubleD100: new fields.ArrayField(new fields.NumberField({ integer: true })),
     wageGp: num(),
     wageUnit: str(),
+    wageTyped: new fields.BooleanField({ initial: false }), // a hand set the wage, so the stack hired from the row bills it
     troopType: str(),
     specialistType: str(),
     availableFromTime: int(),
@@ -177,6 +185,16 @@ function marketSchema() {
     // Null defers to the derivation — see lib money's exchangeTermsAt.
     exchangeOverride: str(),
     urbanFamilies: num({ integer: true, min: 0 }),
+    // What moves the class for some months, over the override or the families (JJ 112).
+    classShifts: new fields.ArrayField(
+      new fields.SchemaField({
+        id: str(),
+        steps: int(0), // classes larger; a minus is smaller
+        months: int(1),
+        since: int(0),
+        note: str(),
+      }),
+    ),
     // The till float this market keeps in coin, in gp, stored and not derived.
     // Null means "derive once and write it back": families × income from the
     // imported tables, a placeholder setting otherwise. The month sweep tops
@@ -217,10 +235,11 @@ function marketSchema() {
     // henchman level, troop type and specialist type) is rolled at each
     // month's beginning even if nobody is hiring.
     monthAnchorTime: int(0),
-    // Append-only market ledger: what the market did and when (month rolls,
-    // directed replacements, hires). Capped to the recent past.
+    // What the market did and when (month rolls, directed replacements, hires):
+    // the ledger's rows on their way to its journal (markets/engine/market-ledger.mjs).
     marketLog: new fields.ArrayField(
       new fields.SchemaField({
+        id: str(),
         time: int(),
         type: str(), // monthRoll | replace | hire | reserve
         note: str(),
@@ -229,6 +248,8 @@ function marketSchema() {
         // (paid negative), where the row is one.
         actorUuid: str(),
         gp: num(0),
+        // What the goods of a sale had cost, null where nobody kept it.
+        costGp: new fields.NumberField({ nullable: true, initial: null }),
         // The resolution that wrote the row: what a repeated request is
         // refused on, kept off the note a reader sees.
         ref: str(),
@@ -334,6 +355,7 @@ function marketSchema() {
     ),
     searchLedger: new fields.ArrayField(
       new fields.SchemaField({
+        id: str(),
         time: int(),
         gp: int(0),
         postingId: str(),
@@ -363,6 +385,23 @@ const marketField = () =>
  * the schema is rebuilt rather than borrowed from the live one.
  */
 export const emptyMarket = () => new fields.SchemaField(marketSchema()).clean({});
+
+/** `ownMarketClass` of a place's data. */
+function ownClassOf(place) {
+  const market = place.market;
+  if (!market) return null;
+  if (market.marketClassOverride) return clampMarketClass(market.marketClassOverride);
+  if (market.urbanFamilies === null || market.urbanFamilies === undefined) return null;
+  const stored = place.parent?.flags?.[MODULE_ID]?.[FLAG_MARKET_CLASS];
+  if (stored !== undefined) return stored === null ? null : clampMarketClass(stored);
+  return peeking(() => marketClassFromFamilies(market.urbanFamilies));
+}
+
+/** @type {(place: unknown, options: foundry.applications.ux.TextEditor.EnrichmentOptions) => Promise<string>} A place's shared notes as its own sheet shows them. */
+function shownNotes(place, options) {
+  const doc = /** @type {foundry.abstract.Document.Any & {system: {notes: string}}} */ (place);
+  return enrichFor(doc, doc.system.notes, { ...options, relativeTo: doc });
+}
 
 /**
  * The `acks-extras.location` actor sub-type. Identity, nesting, contents and
@@ -424,6 +463,52 @@ export class LocationData extends foundry.abstract.TypeDataModel {
       // --- the market, if this place has one -----------------------------
       market: marketField(),
 
+      // The forays into it settled by one roll, written by the Forays tab
+      // (formation's `foray.mjs`).
+      forays: new fields.ArrayField(forayField()),
+      // The rooms of its dungeon and what the next are stocked with (formation's `rooms.mjs`).
+      rooms: new fields.ArrayField(roomField()),
+      stocking: stockingField(),
+      // The caster who rules the dungeon (magic's `mastery.mjs`).
+      mastery: masteryField(),
+      // The buildings met in its streets and what the next is to be (formation's `buildings.mjs`).
+      buildings: new fields.ArrayField(buildingField()),
+      quarter: quarterField(),
+      // The settlement itself, worked out from its families (formation's `town.mjs`).
+      town: townField(),
+      // The battles fought at it (formation's `battle.mjs`).
+      battles: new fields.ArrayField(battleField()),
+      // What is being built here, written by the Construction tab (domains' `site.mjs`).
+      works: new fields.ArrayField(workField()),
+      // The sieges it stands (formation's `siege.mjs`).
+      sieges: new fields.ArrayField(siegeField()),
+      // The carousing it offers (`carousing.mjs`): its events, the tables they are read on, and the faction whose hidden standing counts.
+      carousing: new fields.SchemaField({
+        events: new fields.ArrayField(new fields.SchemaField({ id: str(), name: str(), cost: num({ min: 0 }), bonus: int(0) })),
+        // The experience the carouser gains at each total of the roll.
+        awards: new fields.ArrayField(new fields.SchemaField({ id: str(), total: int(0), xp: num({ min: 0 }) })),
+        outcomeUuid: str(),
+        benefitUuid: str(),
+        factionUuid: str(),
+        // Whether a carouse here turns that faction's hidden deeds over afterwards.
+        turns: new fields.BooleanField({ initial: false }),
+      }),
+
+      // The contests it holds and the bets on them (`games/`).
+      games: gamesField(),
+      // The gladiator school it keeps (`school/`).
+      school: schoolField(),
+
+      // Bodies drawn without putting back (`pool.mjs`): the table and what is out of it on the
+      // place that holds the pool, and on a room how many it draws when first entered, at any hour or only at `night`.
+      pool: new fields.SchemaField({
+        tableUuid: str(),
+        taken: new fields.ArrayField(new fields.SchemaField({ id: str(), row: str(), name: str(), room: str(), uuid: str(), note: str() })),
+        draws: int(0, { min: 0 }),
+        night: new fields.BooleanField({ initial: false }),
+        entered: new fields.BooleanField({ initial: false }),
+      }),
+
       schemaVersion: int(2),
     };
   }
@@ -472,12 +557,14 @@ export class LocationData extends foundry.abstract.TypeDataModel {
     return this.market?.demographics ?? [];
   }
 
+  /** The search fees ever paid here: what the journal holds and what waits to go in. */
   get searchLedger() {
-    return this.market?.searchLedger ?? [];
+    return marketLedger(this.parent, SEARCH_LEDGER);
   }
 
+  /** The market's ledger whole: what the journal holds and what waits to go in. */
   get marketLog() {
-    return this.market?.marketLog ?? [];
+    return marketLedger(this.parent);
   }
 
   get pendingHires() {
@@ -494,19 +581,20 @@ export class LocationData extends foundry.abstract.TypeDataModel {
 
   /**
    * Effective market class 1..6 (1 = largest), before per-actor effect shifts:
-   * the Judge's override, else the class stored on the place from its urban
+   * the place's own (`ownMarketClass`), moved by what is running on it (`classShifts`).
+   */
+  get marketClass() {
+    return movedClass(this, ownClassOf);
+  }
+
+  /**
+   * The market's class before any shift: the Judge's override, else the class stored on the place from its urban
    * families (`market-class.mjs`). A place the figure keeper has not reached
    * reads the settlement table inside `peeking`, which answers null while the
    * table loads. `null` when there is no market or the class is not known.
    */
-  get marketClass() {
-    const market = this.market;
-    if (!market) return null;
-    if (market.marketClassOverride) return clampMarketClass(market.marketClassOverride);
-    if (market.urbanFamilies === null || market.urbanFamilies === undefined) return null;
-    const stored = this.parent?.flags?.[MODULE_ID]?.[FLAG_MARKET_CLASS];
-    if (stored !== undefined) return stored === null ? null : clampMarketClass(stored);
-    return peeking(() => marketClassFromFamilies(market.urbanFamilies));
+  get ownMarketClass() {
+    return ownClassOf(this);
   }
 
   /** Living things recorded here, counting a group row as the group's living bodies now. */
@@ -528,5 +616,18 @@ export class LocationData extends foundry.abstract.TypeDataModel {
    */
   slanderCountFor(subjects) {
     return (this.slander ?? []).filter((s) => matchesSubject(s.subject, subjects)).length;
+  }
+
+  /**
+   * What `@Embed` shows of a place in another document's text: its shared notes, never the Judge's own record.
+   * @param {object} _config
+   * @param {foundry.applications.ux.TextEditor.EnrichmentOptions} [options] core's, which carry how deep the embeds stand
+   * @returns {Promise<HTMLElement>}
+   */
+  async toEmbed(_config, options = {}) {
+    const shown = document.createElement("div");
+    const { body } = new DOMParser().parseFromString(await shownNotes(this.parent, options), "text/html");
+    shown.append(...body.childNodes);
+    return shown;
   }
 }

@@ -1,0 +1,1 @@
+- **Haggling shows its working** (Actors sidebar tab → a place's sheet → **Ventures** tab → **Haggle**). The result card lists what the reaction roll was made of, and a right-click on **Haggle** changes the modifier for one roll or keeps the change, for players as for the Judge (RR 376).

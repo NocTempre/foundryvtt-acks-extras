@@ -72,9 +72,8 @@ export async function openTrainDialog(group, stackKey) {
       <p class="hint">${esc(loc("cite", { pages: [troopCite("manualOfArms"), troopCite("troopTraining")].filter(Boolean).join(", ") || loc("citeBooks") }))}</p>
     </div>`;
   const picked = await foundry.applications.api.DialogV2.prompt({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--prompt"],
     window: { title: loc("title"), resizable: true },
-    position: { width: 440 },
     content,
     render: (_event, dialog) => wireTrain(dialog?.element, { group, stack, trainers, judge }),
     ok: {
@@ -159,9 +158,8 @@ export async function openInspectDialog(group) {
       <p class="hint">${esc(loc("cite", { pages: troopCite("manualOfArms") || loc("citeBooks") }))}</p>
     </div>`;
   const picked = await foundry.applications.api.DialogV2.prompt({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--prompt"],
     window: { title: loc("inspectTitle"), resizable: true },
-    position: { width: 420 },
     content,
     render: (_event, dialog) => {
       const root = elementOf(dialog?.element);

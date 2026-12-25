@@ -1,0 +1,1 @@
+- **Hire by the job.** On a market's sheet, Trade tab, "Hire by the job" pays a copyist, a translator or a writer by the page, or a healer by the patient and the day (RR 170, 172). The fee leaves the hirer's purse, and a healer's card throws what the care heals. A Judge can type the fee. Needs the Revised Rulebook imported again.

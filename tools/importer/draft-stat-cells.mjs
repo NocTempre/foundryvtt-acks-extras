@@ -22,7 +22,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import {
-  STAT_CELLS, STAT_MARKERS, VISION_WORDS, BATTLE_WORDS, YOUNG_WORDS, INTERVAL_WORDS, AGE_MARKERS,
+  STAT_CELLS, STAT_MARKERS, VISION_WORDS, BATTLE_WORDS, YOUNG_WORDS, INTERVAL_WORDS, AGE_MARKERS, MIND_WORDS, ROLE_WORDS,
   statCellProblems, descriptionText,
 } from "../../scripts/importer/text-spans.mjs";
 
@@ -35,21 +35,22 @@ const isDigit = (ch) => ch !== undefined && ch >= "0" && ch <= "9";
 /** A slice's shape with letters as `w` and digit runs as `9`. */
 export const maskOf = (s) => String(s).replaceAll(/\p{L}+/gu, "w").replaceAll(/\d+/g, "9");
 
-/** The roles a trained value's label is mapped to by the binder, by the label lower-cased. */
-const BINDER_ROLES = new Set(["war mount", "work beast", "workbeast", "guard", "mount", "hunter", "herald"]);
-
 /** The vision kinds the binder looks for, in its order. */
 const VISION_KINDS = ["standard", "night", "lightless", "acute", "blind"];
 
-/** The reading `exec` finds of `re` (compiled with the `d` flag) in `text`, else null. */
+/** @typedef {[number, number]} Span */
+/** @typedef {{[part: string]: Span}} Item one entry of a slot, a span for each part it states */
+/** @typedef {{statCells: {[slot: string]: object}, classes: object[], deltas: object[], refused: object[], notes: string[]}} Draft */
+
+/** @type {(re: RegExp, text: string) => RegExpExecArray|null} The reading `exec` finds of `re` (compiled with the `d` flag) in `text`, else null. */
 const find = (re, text) => re.exec(text);
 
-/** Strips commas from both ends of `[a, b)`; null where nothing is left. */
-function trimCommas(text, [a, b]) {
+/** @type {(text: string, span: Span) => Span|null} Strips commas from both ends of `[a, b)`; null where nothing is left. */
+const trimCommas = (text, [a, b]) => {
   while (a < b && text[a] === ",") a++;
   while (b > a && text[b - 1] === ",") b--;
   return a < b ? [a, b] : null;
-}
+};
 
 /** The end of the decimal part that follows `b` (a point and its digits), else `b`. */
 function withDecimal(text, b) {
@@ -64,7 +65,13 @@ function newDraft() {
   return { statCells: {}, classes: [], deltas: [], refused: [], notes: [] };
 }
 
-/** The token (run of letters and digits) around `[a, b)`. */
+/**
+ * The token (run of letters and digits) around `[a, b)`.
+ * @param {string} text
+ * @param {number} a
+ * @param {number} b
+ * @returns {Span}
+ */
 function tokenAround(text, a, b) {
   let s = a;
   let e = b;
@@ -78,11 +85,18 @@ function tokenAround(text, a, b) {
  * counted: the token is a word when its `printKey` is in `table`; a match inside a
  * token the table lacks is counted with that token's mask, the number of
  * characters it has beyond the match on each side, and the table word it contains.
+ * @param {Draft} d
+ * @param {string} text
+ * @param {Span} at
+ * @param {Map<string, string>} table
+ * @param {string} slot
+ * @param {string} word
+ * @returns {Span|null}
  */
 function wordSpan(d, text, [a, b], table, slot, word) {
   const [s, e] = tokenAround(text, a, b);
   if (table.has(printKey(text.slice(s, e)))) return [s, e];
-  d.classes.push({ slot, token: `${maskOf(text.slice(s, e))} (+${a - s} before, +${e - b} after)`, word: String(word).toLowerCase() });
+  d.classes.push({ slot, token: `${maskOf(text.slice(s, e))} (+${a - s} before, +${e - b} after)`, word: word.toLowerCase() });
   return null;
 }
 
@@ -91,6 +105,12 @@ function wordSpan(d, text, [a, b], table, slot, word) {
  * decimal part after it taken in. Where the binder read only the digits after a
  * point as the whole figure, the span is the printed decimal and the figure is
  * counted in `deltas`.
+ * @param {Draft} d
+ * @param {string} text
+ * @param {Span} at
+ * @param {string} slot
+ * @param {{decimal?: boolean, sign?: boolean}} [reading]
+ * @returns {Span|null}
  */
 function figureSpan(d, text, at, slot, { decimal = true, sign = false } = {}) {
   let [a, b] = at;
@@ -109,18 +129,69 @@ function figureSpan(d, text, at, slot, { decimal = true, sign = false } = {}) {
   return [a, b];
 }
 
-/** A cell's text when the staged stats hold it as a non-empty string, else null. */
+/** @type {(stats: {[key: string]: string}|undefined, key: string) => string|null} A cell's text when the staged stats hold it as a non-empty string, else null. */
 const cell = (stats, key) => (typeof stats?.[key] === "string" && stats[key].trim() ? stats[key] : null);
 
+/** A treasure type's letter, standing alone. */
+const TREASURE_TYPE = /(?<![\p{L}\p{N}])[A-R](?![\p{L}\p{N}])/dgiu;
+
+/** @type {(text: string, at: number) => boolean} Whether a bracket opened before `at` is still open there. */
+const isBracketed = (text, at) => text.lastIndexOf("(", at - 1) > text.lastIndexOf(")", at - 1);
+
+/** @type {(span: Span, by: number) => Span} A span moved along its text. */
+const moved = ([from, to], by) => [from + by, to + by];
+
+/**
+ * What follows a treasure type's letter: its multiplier or divisor, then its bracket.
+ * @param {string} text
+ * @param {number} from
+ * @returns {Item}
+ */
+function treasureTail(text, from) {
+  /** @type {Item} */
+  const item = {};
+  const share = /^\s*(?:[×x]\s*(?<times>\d+)|\/\s*(?<over>\d+))/du.exec(text.slice(from));
+  const times = share?.indices.groups.times;
+  const over = share?.indices.groups.over;
+  if (times) item.times = moved(times, from);
+  if (over) item.over = moved(over, from);
+  const after = from + (share?.[0].length ?? 0);
+  const words = /^\s*\((?<words>[^(),]+(?:,[^()]*)?)(?=\)|$|,)/du.exec(text.slice(after))?.indices.groups.words;
+  if (!words) return item;
+  const [start, end] = moved(words, after);
+  const per = /^per\s+/iu.exec(text.slice(start, end));
+  item[per ? "per" : "note"] = [start + (per?.[0].length ?? 0), end];
+  return item;
+}
+
+/**
+ * @param {Draft} d
+ * @param {{[key: string]: string}} stats
+ */
 function draftTreasure(d, stats) {
   const t = cell(stats, "treasureType");
   if (t === null) return;
   const m = find(/^none/di, t);
-  if (!m) return;
-  const span = wordSpan(d, t, m.indices[0], STAT_MARKERS, "treasureType", "none");
-  if (span) d.statCells.treasureType = { marker: span };
+  if (m) {
+    const span = wordSpan(d, t, m.indices[0], STAT_MARKERS, "treasureType", "none");
+    if (span) d.statCells.treasureType = { marker: span };
+    return;
+  }
+  // A letter with its multiplier or divisor and the bracket after it; a bracket opening on "per" is what the hoards are for, any other its note.
+  /** @type {Item[]} */
+  const items = [];
+  for (const { index, indices } of t.matchAll(TREASURE_TYPE)) {
+    if (!isBracketed(t, index)) items.push({ type: indices[0], ...treasureTail(t, indices[0][1]) });
+  }
+  const special = items.length ? find(/(?:\+|and)\s+(?<special>special)\s*$/diu, t) : null;
+  if (special && !items[0].note) items[0].note = special.indices.groups.special;
+  if (items.length && t.trim().length > 1) d.statCells.treasureType = items;
 }
 
+/**
+ * @param {Draft} d
+ * @param {{[key: string]: string}} stats
+ */
 function draftVision(d, stats) {
   const t = cell(stats, "vision");
   if (t === null) return;
@@ -150,10 +221,14 @@ function draftVision(d, stats) {
   d.statCells.vision = vision;
 }
 
+/**
+ * @param {Draft} d
+ * @param {{[key: string]: string}} stats
+ */
 function draftSupply(d, stats) {
   const t = cell(stats, STAT_CELLS.supplyCost);
   if (t === null) return;
-  const none = find(/^none/di, t);
+  const none = /\d/u.test(t) ? null : find(/^none/di, t);
   if (none) {
     const span = wordSpan(d, t, none.indices[0], STAT_MARKERS, "supplyCost", "none");
     if (span) d.statCells.supplyCost = { marker: span };
@@ -164,6 +239,10 @@ function draftSupply(d, stats) {
   if (gp) d.statCells.supplyCost = { gp };
 }
 
+/**
+ * @param {Draft} d
+ * @param {{[key: string]: string}} stats
+ */
 function draftTraining(d, stats) {
   const period = cell(stats, STAT_CELLS.trainingPeriod);
   if (period !== null) {
@@ -188,25 +267,47 @@ function draftTraining(d, stats) {
       const modifier = m && figureSpan(d, mod, m.indices[1], "trainingModifier", { decimal: false, sign: true });
       if (modifier) d.statCells.trainingModifier = { modifier };
     }
+    const mind = find(/(?:semi-)?sapien(?:t|ce)/di, mod);
+    if (mind && MIND_WORDS.has(printKey(mind[0]))) d.statCells.trainingModifier = { ...d.statCells.trainingModifier, mind: mind.indices[0] };
   }
 }
 
-/** A figure the binder read as `[\d.]+`, with trailing points trimmed; null where nothing is left. */
+/**
+ * A figure the binder read as `[\d.]+`, with trailing points trimmed; null where nothing is left.
+ * @param {Span} span
+ * @param {string} text
+ * @returns {Span|null}
+ */
 function dottedSpan([a, b], text) {
   while (b > a && text[b - 1] === ".") b--;
   return a < b ? [a, b] : null;
 }
 
+/**
+ * @param {Draft} d
+ * @param {{[key: string]: string}} stats
+ */
 function draftBattle(d, stats) {
   const t = cell(stats, STAT_CELLS.battleRating);
   if (t === null) return;
+  /** @type {Item[]} */
   const items = [];
-  for (const [re, word] of [[/([\d.]+)\s*\((individual)\)/di, "individual"], [/([\d.]+)\s*\((unit)\)/di, "unit"]]) {
-    const m = find(re, t);
-    if (!m) continue;
-    const figure = dottedSpan(m.indices[1], t);
-    const as = wordSpan(d, t, m.indices[2], BATTLE_WORDS, "battleRating", word);
-    if (figure && as) items.push({ figure, as });
+  // Each bracket rates the figures before it: the first the low end, the last the high.
+  for (const m of t.matchAll(/([^()]*)\(([^()]*)\)?/dgu)) {
+    const figures = [...m[1].matchAll(/\d*\.?\d+/dgu)].map((f) => moved(f.indices[0], m.indices[1][0]));
+    if (!figures.length) continue;
+    /** @type {Item} */
+    const item = { figure: figures[0] };
+    if (figures.length > 1) item.to = figures.at(-1);
+    const words = [...m[2].matchAll(/[^/]+/dgu)].flatMap((w) => {
+      const from = m.indices[2][0] + w.index + w[0].length - w[0].trimStart().length;
+      /** @type {Span} */
+      const span = [from, from + w[0].trim().replace(/\.$/u, "").length];
+      return BATTLE_WORDS.has(printKey(t.slice(...span))) ? [span] : [];
+    });
+    if (words[0]) item.as = words[0];
+    if (words[1]) item.and = words[1];
+    items.push(item);
   }
   if (!items.length) {
     const lead = t.length - t.trimStart().length;
@@ -218,6 +319,10 @@ function draftBattle(d, stats) {
   if (items.length) d.statCells.battleRating = items;
 }
 
+/**
+ * @param {Draft} d
+ * @param {{[key: string]: string}} stats
+ */
 function draftReproduction(d, stats) {
   const t = cell(stats, STAT_CELLS.reproduction);
   if (t === null) return;
@@ -227,13 +332,16 @@ function draftReproduction(d, stats) {
     if (span) d.statCells.reproduction = { marker: span };
     return;
   }
+  /** @type {Item} */
   const row = {};
-  const dice = find(/\d+d\d+(?:[+-]\d+)?/d, t);
+  const dice = find(/^\d+d\d+(?:[+-]\d+)?/d, t);
   const whole = dice ? null : find(/(-?[\d,]+)/d, t);
   const count = dice ? dice.indices[0] : whole ? figureSpan(d, t, whole.indices[1], "reproduction", { decimal: false }) : null;
   if (count && !dice && (t[count[1]] === "." && isDigit(t[count[1] + 1]))) d.classes.push({ slot: "reproduction", token: "count before a point", word: "decimal" });
   else if (count) row.count = count;
-  for (const re of [/egg|hatchling|clutch/dgi, /litter/dgi, /spawn/dgi, /foal|calf|pup|kit|cub|whelp|infant|joey|kid|lamb|piglet|fawn|live/dgi, /juvenile/dgi]) {
+  const times = row.count ? find(/^\s*×\s*([\d,]+)/d, t.slice(row.count[1])) : null;
+  if (times) row.times = moved(times.indices[1], row.count[1]);
+  for (const re of [/egg|hatchling|clutch/dgi, /litter/dgi, /spawn/dgi, /infant|baby|child/dgi, /foal|calf|pup|kit|cub|whelp|joey|kid|lamb|piglet|fawn|snakelet|scorpling|live/dgi, /juvenile/dgi]) {
     // The first branch with a match decides the type; any word of it standing whole reads it, and a branch with none counts its first match.
     const hits = [...t.matchAll(re)];
     if (!hits.length) continue;
@@ -242,7 +350,7 @@ function draftReproduction(d, stats) {
     if (span) row.young = span;
     break;
   }
-  const iv = find(/every\s+(?:(\d+)\s*)?(year|month|week|day)/di, t);
+  const iv = find(/(?:every|per)\s+(?:(\d+(?:\.\d+)?)\s*)?(year|month|week|day|lifetime|century)/di, t);
   if (iv) {
     const unit = wordSpan(d, t, iv.indices[2], INTERVAL_WORDS, "reproduction", t.slice(...iv.indices[2]));
     if (unit) {
@@ -258,21 +366,55 @@ function draftReproduction(d, stats) {
   if (Object.keys(row).length) d.statCells.reproduction = row;
 }
 
+/**
+ * @param {Draft} d
+ * @param {{[key: string]: string}} stats
+ */
 function draftUntrained(d, stats) {
   const t = cell(stats, STAT_CELLS.untrainedValue);
   if (t === null || find(/^none/i, t)) return;
+  /** @type {object[]} */
   const items = [];
-  for (const [re, word] of [[/([\d,]+)\s*gp\s*\((A)\)/di, "A"], [/([\d,]+)\s*gp\s*\((J)\)/di, "J"], [/([\d,]+)\s*gp\s*\((B|e|egg)\)/di, "B"]]) {
-    const m = find(re, t);
-    if (!m) continue;
-    const gp = figureSpan(d, t, m.indices[1], "untrainedValue", { decimal: false });
-    const age = wordSpan(d, t, m.indices[2], AGE_MARKERS, "untrainedValue", t.slice(...m.indices[2]) || word);
-    if (gp && age) items.push({ gp, age });
-  }
+  // The three ages are printed in one order, a dash in an empty place; a place whose bracket names no age, or one already read, is stated by its order.
+  const ages = ["adult", "juvenile", "baby"];
+  const places = [...t.matchAll(/[^/]+/dgu)];
+  const seen = new Set();
+  places.forEach((place, i) => {
+    const m = find(/\d[\d,]*(?:\.\d+)?|\.\d+/du, place[0]);
+    if (!m || places.length > ages.length) return;
+    const [from, to] = m.indices[0];
+    const marker = /^[^()]*\(\s*(?<age>[a-z]+)\s*\)/diu.exec(place[0].slice(to));
+    const gp = moved([from, to], place.index);
+    const age = marker && moved(moved(marker.indices.groups.age, to), place.index);
+    const kind = marker ? AGE_MARKERS.get(printKey(marker.groups.age)) : undefined;
+    const known = kind !== undefined && !seen.has(kind);
+    seen.add(known ? kind : ages[i]);
+    items.push(known ? { gp, age } : { gp, for: ages[i] });
+  });
   items.sort((x, y) => x.gp[0] - y.gp[0]);
   if (items.length) d.statCells.untrainedValue = items;
 }
 
+/**
+ * What follows a trained value's figure, and where it ends: the role or the note in its bracket, or the words that add to it.
+ * @param {string} text
+ * @param {number} from
+ * @returns {{read: Item, end: number}}
+ */
+function trainedTail(text, from) {
+  const m = /^\s*(?:[gp]{1,2}\s*)?(?:\((?<label>[^)]+)\)|(?<more>(?:\+|or more).*))/du.exec(text.slice(from));
+  if (!m) return { read: {}, end: from };
+  const { label, more } = m.groups;
+  const words = (label ?? more).trim();
+  const start = from + m.indices.groups[label === undefined ? "more" : "label"][0] + (label ?? more).search(/\S/u);
+  const role = ROLE_WORDS.has(printKey(words)) ? "role" : "note";
+  return { read: words ? { [label === undefined ? "more" : role]: [start, start + words.length] } : {}, end: from + m[0].length };
+}
+
+/**
+ * @param {Draft} d
+ * @param {{[key: string]: string}} stats
+ */
 function draftTrained(d, stats) {
   const t = cell(stats, STAT_CELLS.trainedValue);
   if (t === null) return;
@@ -282,20 +424,14 @@ function draftTrained(d, stats) {
     if (span) d.statCells.trainedValue = { marker: span };
     return;
   }
+  /** @type {Item[]} */
   const items = [];
-  for (const m of t.matchAll(/([\d,]+)\s*gp\s*(?:\(([^)]+)\))?/dg)) {
-    const gp = figureSpan(d, t, m.indices[1], "trainedValue", { decimal: false });
-    if (!gp) continue;
-    const item = { gp };
-    if (m.indices[2]) {
-      const label = m[2].trim();
-      if (label) {
-        const lead = m[2].length - m[2].trimStart().length;
-        const span = [m.indices[2][0] + lead, m.indices[2][0] + lead + label.length];
-        item[BINDER_ROLES.has(label.toLowerCase()) ? "role" : "note"] = span;
-      }
-    }
-    items.push(item);
+  const figures = /[\d,]*\.?\d+/dgu;
+  for (let m = figures.exec(t); m; m = figures.exec(t)) {
+    const gp = figureSpan(d, t, m.indices[0], "trainedValue", { decimal: false });
+    const { read, end } = trainedTail(t, figures.lastIndex);
+    figures.lastIndex = end;
+    if (gp) items.push({ gp, ...read });
   }
   if (items.length) d.statCells.trainedValue = items;
 }

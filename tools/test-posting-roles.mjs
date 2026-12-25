@@ -15,6 +15,7 @@
  */
 import assert from "node:assert";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { statedTables } from "./foundry-mock.mjs";
 
 class Field {
   constructor(options = {}) {
@@ -36,14 +37,7 @@ globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 const TABLES = { "availability.arrivalProse": { firstShare: 0.5, secondShare: 0.5, secondMin: 1 } };
 globalThis.acksExtras = {
   lib: {
-    tables: {
-      hasDoc: (doc) => Object.keys(TABLES).some((k) => k.startsWith(`${doc}.`)),
-      getTable: (doc, id) => {
-        const t = TABLES[`${doc}.${id}`];
-        if (!t) throw new Error(`no table ${doc}.${id}`);
-        return t;
-      },
-    },
+    tables: statedTables(TABLES),
   },
 };
 

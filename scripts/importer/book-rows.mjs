@@ -96,6 +96,31 @@ function drawing({ status, isGM, fileName, textOnly, L }) {
 }
 
 /**
+ * The line that says how a book's saved copy differs from the one the cookbook
+ * was made on; null where it does not, or where this seat may not read the book.
+ *
+ * @param {{misfit?: string|null}} status
+ * @param {boolean} shared
+ * @param {(key: string, data?: object) => string} L
+ * @returns {string|null}
+ */
+const misfitLine = (status, shared, L) => (shared && status.misfit ? L("textLineMisfit", { problems: status.misfit }) : null);
+
+/**
+ * That line's markup, or nothing.
+ *
+ * @param {unknown} row a `shelfRowView`
+ * @param {unknown} escape
+ * @returns {string}
+ */
+function misfitHtml(row, escape) {
+  const view = /** @type {{bookId: string, misfit: string|null}} */ (row);
+  const esc = /** @type {(text: string) => string} */ (escape);
+  return view.misfit ? `
+        <p class="notes" data-text-misfit="${esc(view.bookId)}">${esc(view.misfit)}</p>` : "";
+}
+
+/**
  * One shelf row, as data.
  *
  * @param {object} o
@@ -104,7 +129,7 @@ function drawing({ status, isGM, fileName, textOnly, L }) {
  * @param {string} o.fileName the staged file's name
  * @param {boolean} o.shared whether this seat may read the book (the Judge shared its journal, or it is a GM)
  * @param {string|null} o.journalId the shelf journal this seat can open, or null
- * @param {object} o.status a `textState` result
+ * @param {object} o.status a `textState` result, with `misfit`: how the saved copy differs from the one the cookbook was made on, in words, or null
  * @param {boolean} o.isGM
  * @param {boolean} [o.owns] this seat owns the row's journal, which is what draws it Remove
  * @param {boolean} [o.textOnly] the book's journal holds saved text and no PDF page
@@ -140,6 +165,7 @@ export function shelfRowView({ bookId, label, fileName, shared, journalId, statu
     chip,
     line,
     progress,
+    misfit: misfitLine(/** @type {{misfit?: string|null}} */ (status), shared, /** @type {(key: string, data?: object) => string} */ (L)),
     open: journalId && !refused && !textOnly ? journalId : null,
     read,
     remove: acts.remove ? { disabled: acts.removeDisabled } : null,
@@ -170,7 +196,7 @@ export function shelfRowHtml(view, { esc, L }) {
           <strong>${esc(view.label)}</strong>${chip}${buttons ? `<span class="acks-extras-importer-shelf-acts">${buttons}</span>` : ""}
         </div>
         <p class="notes" data-shelf-status="${esc(view.bookId)}">${esc(view.fileLine)}</p>${view.line ? `
-        <p class="notes acks-extras-importer-text-state" data-text-line="${esc(view.bookId)}">${esc(view.line)}</p>` : ""}${bar}
+        <p class="notes acks-extras-importer-text-state" data-text-line="${esc(view.bookId)}">${esc(view.line)}</p>` : ""}${misfitHtml(view, esc)}${bar}
       </div>`;
 }
 

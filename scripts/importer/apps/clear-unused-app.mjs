@@ -46,8 +46,7 @@ export function reasonText(reason) {
 export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-clear-unused",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-clear-unused"],
-    position: { width: 720, height: 640 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-clear-unused", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--tall"],
     window: { title: `${LANG_PREFIX}.clear.title`, icon: "fa-solid fa-broom", resizable: true },
     actions: {
       openRow: ClearUnusedApp.#onOpenRow,

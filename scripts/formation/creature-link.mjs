@@ -15,6 +15,10 @@ import { foldCreatureNames, joinCreatureNames, looseCreatureName, nameKeys, qual
 import { libraryRows } from "../lib/library.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { ANIMAL_TYPE, TEMPLATE_TYPE } from "../lib/constants.mjs";
+import { variantCreatures, variantNames } from "../lib/template-variants.mjs";
+
+/** @typedef {(name: string) => ({uuid?: string | null, variant?: string} | null | undefined)} Answer a printed name to the document or row it names, a template's variant by its key */
+/** @typedef {{start: number, end: number, uuid: string, variant?: string, count?: string}} NameHit where a name stands in a text, and the count printed beside it */
 
 /** The actor types a printed creature name may name; a place or a group that bears one is no creature. */
 const CREATURE_TYPES = new Set(["monster", "character", ANIMAL_TYPE, TEMPLATE_TYPE]);
@@ -29,14 +33,20 @@ const CREATURE_TYPES = new Set(["monster", "character", ANIMAL_TYPE, TEMPLATE_TY
  * fold of the library, not one a name. A name no pool entry's keys meet falls
  * to `looseCreatureName` (a family head, a number, an abbreviation, a
  * truncation) over both pools together, so an exact match anywhere outranks a
- * loose one and the world outranks the library. A call answers the actor, or a
+ * loose one and the world outranks the library. A name no actor bears may be a
+ * template's variant (`variantCreatures`): the caller awaits `loadVariantCreatures`
+ * first, and a variant's word alone counts where one template has it. `standIn` answers what a
+ * terrain grid's notes say of a label (`standInOf`). A call answers the actor, or a
  * row carrying its `name` and `uuid`, or null: a miss is a book line, not an
  * error.
+ * @param {{standIn?: (name: string) => {as?: string}|null}} [options]
  */
-export function creatureResolver({ table = null } = {}) {
+export function creatureResolver({ standIn = () => null } = {}) {
   let world = null;
   let library = null;
   let both = null;
+  /** @type {ReturnType<typeof variantNames> | null} */
+  let variants = null;
   const poolOf = (rows) => ({ rows, folded: foldCreatureNames(rows.map((a) => a?.name ?? "")) });
   const holding = (pool, wanted) =>
     pool.rows.findIndex((_, i) => {
@@ -49,7 +59,7 @@ export function creatureResolver({ table = null } = {}) {
     const fits = pool.rows.filter((r) => qualifierKeys(r?.name).has(wanted));
     return new Set(fits.map((r) => slug(r.name))).size === 1 ? fits[0] : null;
   };
-  return (name) => {
+  return (/** @type {string} */ name) => {
     const wanted = nameKeys(name);
     world ??= poolOf((game.actors?.contents ?? []).filter((a) => CREATURE_TYPES.has(a.type)));
     const inWorld = holding(world, wanted);
@@ -57,13 +67,18 @@ export function creatureResolver({ table = null } = {}) {
     library ??= poolOf(libraryRows("Actor", (row) => CREATURE_TYPES.has(row.type)));
     const inLibrary = holding(library, wanted);
     if (inLibrary >= 0) return library.rows[inLibrary];
+    variants ??= variantNames();
+    const inTemplates = variants.named(name);
+    if (inTemplates) return inTemplates;
     // The page's notes say what a label stands in for: the world's row for it first, then the library's.
-    const stand = standInOf(name, table);
+    const stand = standIn(name);
     if (stand?.as) {
-      const hit = baseIn(world, stand.as) ?? baseIn(library, stand.as);
+      const hit = baseIn(world, stand.as) ?? baseIn(library, stand.as) ?? variants.loose(stand.as);
       if (hit) return hit;
     }
     both ??= { rows: [...world.rows, ...library.rows], folded: joinCreatureNames(world.folded, library.folded) };
+    const variant = variants.loose(name, both.folded);
+    if (variant) return variant;
     const at = looseCreatureName(name, both.folded);
     return at === null ? null : both.rows[at];
   };
@@ -75,6 +90,9 @@ export function creatureResolver({ table = null } = {}) {
  * say it stands in for another creature (`as`, the notes' noun phrase) or the
  * label rolls a die for its type (`die`); null for a label the notes do not
  * mention, with no table named, or with nothing imported.
+ * @param {string} name
+ * @param {string|null} table
+ * @returns {{as?: string, die?: string}|null}
  */
 export function standInOf(name, table) {
   if (!table) return null;
@@ -94,6 +112,7 @@ export function creatureFamily(name, { table = null } = {}) {
   const rows = [
     ...(game.actors?.contents ?? []).filter((a) => CREATURE_TYPES.has(a.type)),
     ...libraryRows("Actor", (row) => CREATURE_TYPES.has(row.type)),
+    ...variantCreatures(),
   ];
   const seen = new Set();
   return rows.filter((r) => {
@@ -149,39 +168,59 @@ function wordEnds(seg, from) {
   return ends;
 }
 
-/** The longest name starting at `from` that ends where a name ends and resolves: `{end, uuid}` or null. */
+/**
+ * The longest name starting at `from` that ends where a name ends and resolves: `{end, uuid}` or null.
+ * @param {string} seg
+ * @param {number} from
+ * @param {Answer} resolve
+ * @returns {{end: number, uuid: string, variant?: string} | null}
+ */
 function nameAt(seg, from, resolve) {
   const ends = wordEnds(seg, from);
   for (let n = ends.length; n >= 1; n--) {
     if (!NAME_END.test(seg.slice(ends[n - 1]))) continue;
     const found = resolve(seg.slice(from, ends[n - 1]));
-    if (found?.uuid) return { end: ends[n - 1], uuid: found.uuid };
+    if (found?.uuid) return { end: ends[n - 1], uuid: found.uuid, variant: found.variant };
   }
   return null;
 }
 
-/** A count's names in a text segment: the name after the count, and each name a joining word then adds. */
+/**
+ * A count's names in a text segment: the name after the count, and each name a joining word then adds, with its own count where it has one.
+ * @param {string} seg
+ * @param {Answer} resolve
+ * @returns {NameHit[]}
+ */
 function countedNames(seg, resolve) {
+  /** @type {NameHit[]} */
   const hits = [];
   for (const m of seg.matchAll(COUNT)) {
     if (!/d/i.test(m[1]) && !countsAt(seg, m.index)) continue;
+    let count = m[1];
     let from = m.index + m[0].length;
     for (;;) {
       const hit = nameAt(seg, from, resolve);
       if (!hit) break;
-      if (!hits.some((h) => h.start === from)) hits.push({ start: from, ...hit });
+      if (!hits.some((h) => h.start === from)) hits.push({ start: from, count, ...hit });
       const join = JOIN.exec(seg.slice(hit.end));
       if (!join) break;
       from = hit.end + join[0].length;
       const next = LEADING_COUNT.exec(seg.slice(from));
+      count = next ? next[0].trim() : "";
       if (next) from += next[0].length;
     }
   }
   return hits;
 }
 
-/** The name a parenthesised count follows ("Name (2d4)"): the longest run of words just before it that resolves. */
+/**
+ * The name a parenthesised count follows ("Name (2d4)"): the longest run of words just before it that resolves.
+ * @param {string} seg
+ * @param {Answer} resolve
+ * @returns {NameHit[]}
+ */
 function namesBeforeCounts(seg, resolve) {
+  /** @type {NameHit[]} */
   const hits = [];
   for (const m of seg.matchAll(PAREN_COUNT)) {
     const before = seg.slice(0, m.index).replace(/ +$/, "");
@@ -195,10 +234,10 @@ function namesBeforeCounts(seg, resolve) {
       end = word.index - 1;
     }
     for (let n = starts.length; n >= 1; n--) {
-      const start = starts[starts.length - n];
+      const start = starts[starts.length - n] ?? 0;
       const found = resolve(before.slice(start));
       if (found?.uuid) {
-        hits.push({ start, end: before.length, uuid: found.uuid });
+        hits.push({ start, end: before.length, uuid: found.uuid, variant: found.variant, count: m[0].slice(1, -1).trim() });
         break;
       }
     }
@@ -206,11 +245,17 @@ function namesBeforeCounts(seg, resolve) {
   return hits;
 }
 
-/** The clauses of a list row, each as `{start, end}` of its name words: parentheses, counts and marks left out. */
+/**
+ * The clauses of a list row, each as `{start, end}` of its name words: parentheses, counts and marks left out.
+ * @param {string} seg
+ * @param {Answer} resolve
+ * @returns {NameHit[]}
+ */
 function listNames(seg, resolve) {
   const masked = seg
     .replace(/\([^)]*\)/g, (s) => " ".repeat(s.length))
     .replace(/\b(?:and|or|plus)\b/gi, (s) => ";".repeat(s.length));
+  /** @type {NameHit[]} */
   const hits = [];
   const whole = [...masked.matchAll(/[^;]+/g)];
   // An inverted name ("Horse, War") is one clause with its comma.
@@ -224,7 +269,7 @@ function listNames(seg, resolve) {
     const found = resolve(label);
     if (!found?.uuid) return;
     const from = start + text.indexOf(label);
-    hits.push({ start: from, end: from + label.length, uuid: found.uuid });
+    hits.push({ start: from, end: from + label.length, uuid: found.uuid, variant: found.variant });
   };
   if (whole.length === 1 && (masked.match(/,/g) ?? []).length === 1) {
     tryClause(whole[0].index, whole[0][0], true);
@@ -232,6 +277,47 @@ function listNames(seg, resolve) {
   }
   for (const piece of whole) for (const part of piece[0].matchAll(/[^,]+/g)) tryClause(piece.index + part.index, part[0], false);
   return hits;
+}
+
+/**
+ * An answer that asks each printed name once.
+ * @param {Answer} answer
+ * @returns {Answer}
+ */
+function asked(answer) {
+  /** @type {Map<string, ReturnType<Answer>>} */
+  const memo = new Map();
+  return (name) => {
+    if (!memo.has(name)) memo.set(name, answer(name));
+    return memo.get(name);
+  };
+}
+
+/**
+ * Every name a text segment holds that resolves, in reading order and none over another: `{start, end, uuid, count?}`.
+ * @param {string} seg
+ * @param {Answer} resolve
+ * @returns {NameHit[]}
+ */
+function namesIn(seg, resolve) {
+  const hits = countedNames(seg, resolve);
+  const more = namesBeforeCounts(seg, resolve);
+  if (seg.trim().split(/\s+/u).length <= LIST_ROW_WORDS) more.push(...listNames(seg, resolve));
+  for (const hit of more) if (hits.every((h) => hit.start >= h.end || h.start >= hit.end)) hits.push(hit);
+  return hits.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * The creatures a table result's text names, read as `linkCreatureNames` reads them, each with
+ * the count printed beside it ("" for none).
+ * @param {string} text the result's name or description
+ * @param {Answer} [answer]
+ * @returns {{uuid: string, variant: string, formula: string}[]}
+ */
+export function namedCreatures(text, answer = creatureResolver()) {
+  const resolve = asked(answer);
+  return text.split(/<[^>]*>/u).filter((seg) => seg.trim())
+    .flatMap((seg) => namesIn(seg, resolve).map(({ uuid, variant = "", count = "" }) => ({ uuid, variant, formula: count })));
 }
 
 /**
@@ -251,7 +337,7 @@ function listNames(seg, resolve) {
  * name that runs into more words than a name has, link nothing.
  *
  * @param {string} text the result's name or description
- * @param {(name: string) => ({uuid: string}|null)} [answer] a printed name to the document or row it names
+ * @param {Answer} [answer]
  * @returns {string|null}
  */
 export function linkCreatureNames(text, answer = creatureResolver()) {

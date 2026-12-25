@@ -35,7 +35,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import {
-  ATTRIBUTE_TOKENS, classTexts, classFacts, readsProblems, profCellText, profCellProblems, readProfCell, textHash,
+  KEY_ATTRIBUTE_TOKENS, REQUIREMENT_TOKENS, classTexts, classFacts, readsProblems, profCellText, profCellProblems, readProfCell, textHash,
   abilitiesCellProblems, readAbilitiesCell, templateNameProblems,
 } from "../../scripts/importer/text-spans.mjs";
 import { isPastMaximum } from "../../scripts/importer/transforms/class-tables.mjs";
@@ -260,7 +260,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
     for (const [pa, pb] of piecesOf(key.text, ATTRIBUTE_SPLIT)) {
       const [a, b] = trimRange(key.text, pa, pb);
       if (a >= b) continue;
-      const token = ATTRIBUTE_TOKENS.get(printKey(key.text.slice(a, b)));
+      const token = KEY_ATTRIBUTE_TOKENS.get(printKey(key.text.slice(a, b)));
       if (token) {
         todayAttributes.push(token);
         attributeSpans.push(span("attributes", "keyAttribute", key.off + a, key.off + b));
@@ -275,8 +275,8 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   const requirementRows = [];
   if (!req.text) d.notes.push("the requirements line is empty");
   else if (!/^none\b/i.test(req.text)) {
-    for (const m of req.text.matchAll(/\b([A-Z]{3})\s*(\d+)/dgi)) {
-      const attr = ATTRIBUTE_TOKENS.get(printKey(m[1]));
+    for (const m of req.text.matchAll(/\b(any ability score|[A-Z]{3})\s*(\d+)/dgi)) {
+      const attr = REQUIREMENT_TOKENS.get(printKey(m[1]));
       if (!attr) {
         d.dropped.push({ fact: "requirements", shape: maskOf(m[0]) });
         continue;

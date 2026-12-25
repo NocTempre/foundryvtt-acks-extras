@@ -50,13 +50,19 @@ export function gpToCp(text) {
 export const cpText = (cp) => gpText((Number(cp) || 0) / COPPER_PER_GP);
 
 /** A lot's worth in whole copper, as the planner reads it: its figure, else its coins'. */
-function lotCp(lot) {
+export function lotCp(lot) {
   if (Number.isFinite(lot.worthCp) && lot.worthCp >= 1) return Math.floor(lot.worthCp);
   const { count, cpEach } = lot.coin ?? {};
   return count > 0 && cpEach > 0 ? count * cpEach : 0;
 }
 
-/** The pot this window opens on: the one typed in the draft, else the party's own, else none. */
+/**
+ * The pot this window opens on: the one typed in the draft, else the party's own, else none.
+ * @template {{potId: string}} T
+ * @param {T[]} pots
+ * @param {{potId?: string} | null | undefined} draft
+ * @returns {T | null}
+ */
 export function chosenPot(pots, draft) {
   if (draft?.potId === "") return null;
   return pots.find((p) => p.potId === draft?.potId) ?? pots[0] ?? null;

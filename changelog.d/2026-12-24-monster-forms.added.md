@@ -1,0 +1,1 @@
+- **A monster printed in two forms imports as two linked sheets.** A lycanthrope and the devil boar each bring a second sheet for the human form, with its own armor class, attacks and, where printed, speed; each lists the other under Variants (Actors sidebar tab → the monster's sheet → **Ecology** tab). A repair of the library adds the missing sheet.

@@ -33,6 +33,7 @@ import { spellEffectOf } from "./spell-effect.mjs";
 import { newTargetKey, cardOf, cardLoc, castCardContent, postCastCard, updateEntry, addTargets, registerCastCardHooks, CARD_ACTIONS } from "./cast-card.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { throwsSet } from "../lib/throws.mjs";
+import { spellOfUuid } from "./item-spell.mjs";
 
 /** The message flag a recurring prompt carries beside its card model: `{cardId, castId, round, combatId, moment, bearer}`. */
 export const RECUR_FLAG = "recurOf";
@@ -408,7 +409,7 @@ const recordsOf = (actor, castId) => [...(actor?.effects ?? [])].map((e) => spel
 async function castOf(castId) {
   const message = castMessageOf(castId);
   const card = cardOf(message);
-  const spell = card ? fromUuidSync(card.spellUuid) : null;
+  const spell = card ? spellOfUuid(card.spellUuid) : null;
   const caster = card ? fromUuidSync(card.casterUuid) : null;
   if (!card || !spell || !caster) return null;
   const rows = rowsForMode(rowsOf(spell, await worldLookups(spell)).rows, card.mode, card.picks, castAt(card));
@@ -561,7 +562,7 @@ export const magicCastRoll = (payload) => relayRecur("roll", payload);
 /** The prompt's row and spell, from the original cast's own rows. */
 async function pressed(message, rowKey) {
   const card = cardOf(message);
-  const spell = card ? fromUuidSync(card.spellUuid) : null;
+  const spell = card ? spellOfUuid(card.spellUuid) : null;
   const caster = card ? fromUuidSync(card.casterUuid) : null;
   const lookups = await worldLookups(spell);
   const kept = spell ? rowsForMode(rowsOf(spell, lookups).rows, card.mode, card.picks, castAt(card)) : [];

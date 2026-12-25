@@ -1,0 +1,77 @@
+{{!-- The Skills tab: `skills` (`skills-view.mjs`), throws down the side and
+      members across. It is worked out only while the tab is showing, so a
+      hidden one draws its head alone. A target with a press is a roll; one
+      without is read. --}}
+<div class="tab acks-extras-party-sheet__panel{{#if tabs.skills.active}} active{{/if}}" data-group="primary" data-tab="skills">
+  {{#if formation}}
+  <header class="acks-extras-party-sheet__head">
+    <div class="acks-extras-party-sheet__head-lead">
+      <i class="{{frame.heads.skills.icon}} acks-extras-party-sheet__head-glyph" inert></i>
+      <div>
+        <h2 class="acks-extras-party-sheet__head-title">{{frame.heads.skills.title}}</h2>
+        <p class="acks-extras-party-sheet__head-sub">{{frame.heads.skills.sub}}</p>
+      </div>
+    </div>
+    {{#if seat.ownsMember}}
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="openSkillAudit"
+              data-tooltip="{{localize 'ACKS-FORMATION.audit.openHint'}}">
+        <i class="fa-solid fa-list-check" inert></i> {{localize "ACKS-FORMATION.frame.pill.audit"}}
+      </button>
+    {{/if}}
+  </header>
+
+  {{#if skills}}
+  {{#if skills.members.length}}
+  <div class="acks-extras-party-grid">
+    <table class="acks-extras-party-grid__table acks-table acks-table--compact">
+      <thead>
+        <tr>
+          <th scope="col" class="acks-extras-party-grid__corner">{{localize "ACKS-FORMATION.skillsTab.throw"}}</th>
+          {{#each skills.members}}
+          <th scope="col"><img class="acks-extras-party-grid__face" src="{{img}}" alt="">{{name}}</th>
+          {{/each}}
+        </tr>
+      </thead>
+      {{#each skills.groups}}
+      <tbody>
+        <tr><th scope="rowgroup" class="acks-extras-party-grid__group" colspan="{{@root.skills.span}}"><b class="acks-extras-party-grid__group-title">{{title}}</b> <span class="acks-extras-party-grid__group-note">{{note}}</span></th></tr>
+        {{#each rows}}
+        <tr data-check="{{check}}" data-ability-key="{{ability}}" data-ability-name="{{name}}">
+          <th scope="row" class="acks-extras-party-grid__throw">
+            <span class="acks-extras-party-grid__name">{{name}}{{#if note}}<small class="acks-extras-party-grid__small">{{note}}</small>{{/if}}</span>
+            {{#if all}}{{#unless nobody}}
+            <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll acks-extras-party-grid__all" data-action="skillAll" data-tooltip-text="{{all}}"
+                    aria-label="{{localize 'ACKS-FORMATION.skillsTab.allOf' name=name}}"><i class="fa-solid fa-dice-d20" inert></i> {{localize "ACKS-FORMATION.skillsTab.all"}}</button>
+            {{/unless}}{{/if}}
+            {{#if ask}}
+            <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-extras-party-grid__all" data-action="skillAsk" data-tooltip-text="{{localize 'ACKS-FORMATION.skillsTab.askTip'}}"
+                    aria-label="{{localize 'ACKS-FORMATION.skillsTab.askOf' name=name}}">{{localize "ACKS-FORMATION.skillsTab.ask"}}</button>
+            {{/if}}
+          </th>
+          {{#if nobody}}
+          <td colspan="{{@root.skills.members.length}}" class="acks-extras-party-grid__nobody">{{localize "ACKS-FORMATION.skillsTab.nobody"}}</td>
+          {{else}}
+          {{#each cells}}
+          <td class="acks-extras-party-grid__cell">
+            {{#if press}}
+            <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="skillOne" data-actor-id="{{actorId}}" data-tooltip-text="{{tip}}"
+                    aria-label="{{localize 'ACKS-FORMATION.skillsTab.one' name=name throw=../name target=label}}"><i class="fa-solid fa-dice-d20" inert></i> <span class="acks-nums acks-extras-party-grid__target">{{label}}</span></button>
+            {{else}}
+            <span class="acks-nums" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{label}}</span>
+            {{/if}}
+            {{#if source}}<small class="acks-extras-party-grid__small">{{#if best}}<b>{{localize "ACKS-FORMATION.skillsTab.best"}}</b> · {{/if}}{{source}}</small>{{/if}}
+          </td>
+          {{/each}}
+          {{/if}}
+        </tr>
+        {{/each}}
+      </tbody>
+      {{/each}}
+    </table>
+  </div>
+  {{else}}
+  <p class="acks-empty">{{localize "ACKS-FORMATION.skillsTab.empty"}}</p>
+  {{/if}}
+  {{/if}}
+  {{/if}}
+</div>

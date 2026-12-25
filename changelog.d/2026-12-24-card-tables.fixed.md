@@ -1,0 +1,1 @@
+- The tables on chat cards fit the message at its normal width: a row's buttons, such as Undo on the save card of a grab, stand under its result, no word is broken inside itself, and a long line about a row runs under it. The card that divides experience (party sheet → the star, **Rewards**) is drawn as the other roll cards are.

@@ -1,0 +1,1 @@
+- The maps of AX1 and AX2 come in with their doors' types set, and with the doors a room calls locked, stuck, open or double marked so. Settings tab → Game Settings → ACKS Extras → Manage imports → Adventures. A map you already hold keeps its doors as they are; take it out again to have them set.

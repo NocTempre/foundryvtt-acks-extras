@@ -4,7 +4,6 @@
  * and which goods leave the bodies once their lots are found.
  * Every creature, item and table here is this file's own invention.
  */
-import assert from "node:assert/strict";
 import {
   DRAW_REQUEST, actorOfDoc, bodyActorOf, cardRows, entryOf, fallenOf, heldDraw, holdsAnything, isHostile, letterOf, needsTakeOff,
   dealChoicesOf, normalizeRecord, planTakeOff, recordOf, settleSheetButtons, settleTableButtons, specOfResult, tableExists, uuidOfLink,
@@ -12,16 +11,7 @@ import {
 import { isNaturalWeapon } from "../scripts/lib/item-model.mjs";
 import { DEAL_STYLE, normalizePot, seedDeal } from "../scripts/treasure/pot-logic.mjs";
 import { cardDealChoice, dealBlockOf, dealOfRecord, hasTreasureType } from "../scripts/treasure/search-deal-logic.mjs";
-
-let checks = 0;
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 const HOSTILE = -1;
 const NEUTRAL = 0;
@@ -143,8 +133,8 @@ const truthB = { source: { uuid: "Actor.a1.Item.i2", data: { name: "Bent ladle" 
     ],
   });
   eq(cardRows(record), [
-    { combatantId: "a", name: "Mossback", items: 2, letter: null, hasTable: false, tableUuid: "" },
-    { combatantId: "b", name: "Gnarl", items: 0, letter: "B", hasTable: true, tableUuid: "RollTable.t9" },
+    { combatantId: "a", name: "Mossback", items: 2, parts: 0, letter: null, hasTable: false, tableUuid: "" },
+    { combatantId: "b", name: "Gnarl", items: 0, parts: 0, letter: "B", hasTable: true, tableUuid: "RollTable.t9" },
   ]);
   eq(cardRows(null), []);
 }

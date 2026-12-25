@@ -1,0 +1,1 @@
+- **A domain runs its month.** With the Revised Rulebook's tables imported, a blank line of a domain's ledger is worked out, and **Run the month** (a domain's sheet → Ledger tab → This month) collects, pays, fills the treasury, and rolls growth and morale. A right click shows every figure and lets you change it first (RR 338-352).

@@ -9,13 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-
-let passed = 0;
-const test = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`  ✓ ${name}`);
-};
+import { passed, testAsync as test } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Stand-in world                              */

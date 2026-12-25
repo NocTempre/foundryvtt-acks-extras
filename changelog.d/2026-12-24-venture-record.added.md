@@ -1,0 +1,1 @@
+A trading venture has a record of its own: who owns it, who ran it, each month's profit worked out from the markets' ledgers, and the experience each member earns, all open to change until the Judge closes the month (RR 423-424). A character's sheet → Trade tab → Ledger → Begin a venture. Import the Mercantile rules again for the page's figures.

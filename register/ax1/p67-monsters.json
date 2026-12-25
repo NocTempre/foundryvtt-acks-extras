@@ -4,6 +4,7 @@
     "kind": "kind.monsterLegacy",
     "book": "ax1",
     "name": "Abomination",
+    "defenseCells": {"immunities":{"effects":[[638,643],[645,649],[655,660]]}},
     "anchor": { "display": "ABOMINATION" },
     "pages": [67],
     "meta": { "group": "New Monsters" },

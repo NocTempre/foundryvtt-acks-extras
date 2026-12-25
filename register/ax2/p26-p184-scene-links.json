@@ -1,0 +1,949 @@
+[
+  {
+    "id": "ax2.link1",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 1",
+    "pages": [40],
+    "link": {
+      "mode": "level",
+      "ends": [
+        { "scene": "ax2.sectionEMap", "box": { "x0": 296, "x1": 316, "y0": 535, "y1": 556 }, "level": 0 },
+        { "scene": "ax2.sectionEMap", "box": { "x0": 296, "x1": 316, "y0": 535, "y1": 556 }, "level": 1 }
+      ],
+      "note": "The stair between keys E2b and E6b, drawn once and standing on both storeys."
+    }
+  },
+  {
+    "id": "ax2.link2",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 2",
+    "pages": [53],
+    "link": {
+      "mode": "level",
+      "ends": [
+        { "scene": "ax2.sectionGMap", "box": { "x0": 317, "x1": 337, "y0": 533, "y1": 553 }, "level": 0 },
+        { "scene": "ax2.sectionGMap", "box": { "x0": 317, "x1": 337, "y0": 533, "y1": 553 }, "level": 1 }
+      ],
+      "note": "The spiral stair in key G13, down to key G14."
+    }
+  },
+  {
+    "id": "ax2.link3",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 3",
+    "pages": [102],
+    "link": {
+      "mode": "level",
+      "ends": [
+        { "scene": "ax2.sectionMMap", "box": { "x0": 251, "x1": 267, "y0": 429, "y1": 451 }, "level": 0 },
+        { "scene": "ax2.sectionMMap", "box": { "x0": 251, "x1": 267, "y0": 429, "y1": 451 }, "level": 1 }
+      ],
+      "note": "The steps between keys M4 and M15, drawn once and standing on both storeys."
+    }
+  },
+  {
+    "id": "ax2.link4",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 4",
+    "pages": [26, 29],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionAMap", "box": { "x0": 14.1, "x1": 41.9, "y0": 528.2, "y1": 556.0 }, "place": "ax2.locA3" },
+        { "scene": "ax2.sectionBMap", "box": { "x0": 267.7, "x1": 291.9, "y0": 358.9, "y1": 383.1 }, "place": "ax2.locB1" }
+      ],
+      "note": "The way out of key A3, past its door, to inside key B1."
+    }
+  },
+  {
+    "id": "ax2.link5",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 5",
+    "pages": [26, 29],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "confirm": true,
+      "ends": [
+        { "scene": "ax2.sectionBMap", "box": { "x0": 267.7, "x1": 291.9, "y0": 358.9, "y1": 383.1 }, "place": "ax2.locB1" },
+        { "scene": "ax2.sectionAMap", "box": { "x0": 75.8, "x1": 100.8, "y0": 533.2, "y1": 558.2 }, "place": "ax2.locA3" }
+      ],
+      "note": "The way out of key B1, at its door, to inside key A3."
+    }
+  },
+  {
+    "id": "ax2.link6",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 6",
+    "pages": [26, 31],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionAMap", "box": { "x0": 75.8, "x1": 100.8, "y0": 588.8, "y1": 613.8 }, "place": "ax2.locA3" },
+        { "scene": "ax2.sectionCMap", "box": { "x0": 248.9, "x1": 260.8, "y0": 128.6, "y1": 140.5 }, "place": "ax2.locC1" }
+      ],
+      "note": "The way between keys A3 and C1."
+    }
+  },
+  {
+    "id": "ax2.link7",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 7",
+    "pages": [26, 35],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionAMap", "box": { "x0": 318.0, "x1": 345.8, "y0": 496.3, "y1": 524.1 }, "place": "ax2.locA4" },
+        { "scene": "ax2.sectionDMap", "box": { "x0": 348.7, "x1": 365.0, "y0": 275.5, "y1": 291.8 }, "place": "ax2.locD1" }
+      ],
+      "note": "The way out of key A4, past its door, to inside key D1."
+    }
+  },
+  {
+    "id": "ax2.link8",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 8",
+    "pages": [26, 35],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionDMap", "box": { "x0": 316.2, "x1": 334.3, "y0": 298.9, "y1": 317.0 }, "place": "ax2.locD1" },
+        { "scene": "ax2.sectionAMap", "box": { "x0": 270.5, "x1": 295.5, "y0": 533.2, "y1": 558.2 }, "place": "ax2.locA4" }
+      ],
+      "note": "The way out of key D1, past its door, to inside key A4."
+    }
+  },
+  {
+    "id": "ax2.link9",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 9",
+    "pages": [26, 31],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionAMap", "box": { "x0": 310.8, "x1": 338.6, "y0": 748.7, "y1": 776.5 }, "place": "ax2.locA4" },
+        { "scene": "ax2.sectionCMap", "box": { "x0": 354.8, "x1": 366.7, "y0": 208.1, "y1": 220.0 }, "place": "ax2.locC2a" }
+      ],
+      "note": "The drop between keys A4 and C2a."
+    }
+  },
+  {
+    "id": "ax2.link10",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 10",
+    "pages": [29, 31],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax2.sectionBMap", "box": { "x0": 200.3, "x1": 227.2, "y0": 411.4, "y1": 438.3 }, "place": "ax2.locB1", "secret": true },
+        { "scene": "ax2.sectionCMap", "box": { "x0": 196.0, "x1": 207.9, "y0": 128.6, "y1": 140.5 }, "place": "ax2.locC7", "secret": true }
+      ],
+      "note": "The way between keys B1 and C7."
+    }
+  },
+  {
+    "id": "ax2.link11",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 11",
+    "pages": [31, 53],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax2.sectionCMap", "box": { "x0": 96.1, "x1": 109.3, "y0": 173.0, "y1": 186.2 }, "place": "ax2.locC11" },
+        { "scene": "ax2.sectionGMap", "box": { "x0": 531.9, "x1": 544.3, "y0": 181.8, "y1": 194.2 }, "place": "ax2.locG18", "level": 1 }
+      ],
+      "note": "The way between keys C11 and G18."
+    }
+  },
+  {
+    "id": "ax2.link12",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 12",
+    "pages": [31, 66],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "confirm": true,
+      "ends": [
+        { "scene": "ax2.sectionCMap", "box": { "x0": 116.6, "x1": 128.5, "y0": 88.9, "y1": 100.8 }, "place": "ax2.locC9" },
+        { "scene": "ax2.sectionHMap", "box": { "x0": 518.7, "x1": 529.1, "y0": 329.4, "y1": 339.8 }, "place": "ax2.locH1" }
+      ],
+      "note": "The way out of key C9, at its door, to inside key H1."
+    }
+  },
+  {
+    "id": "ax2.link13",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 13",
+    "pages": [31, 66],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionHMap", "box": { "x0": 540.1, "x1": 551.6, "y0": 346.2, "y1": 357.8 }, "place": "ax2.locH1" },
+        { "scene": "ax2.sectionCMap", "box": { "x0": 116.6, "x1": 128.5, "y0": 88.9, "y1": 100.8 }, "place": "ax2.locC9" }
+      ],
+      "note": "The way out of key H1, past its door, to inside key C9."
+    }
+  },
+  {
+    "id": "ax2.link14",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 14",
+    "pages": [31, 97],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionCMap", "box": { "x0": 553.3, "x1": 565.2, "y0": 234.5, "y1": 246.4 }, "place": "ax2.locC2b" },
+        { "scene": "ax2.sectionLMap", "box": { "x0": 190.2, "x1": 202.4, "y0": 641.0, "y1": 653.1 }, "place": "ax2.locL1" }
+      ],
+      "note": "The way between keys C2b and L1."
+    }
+  },
+  {
+    "id": "ax2.link15",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 15",
+    "pages": [31, 35],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionCMap", "box": { "x0": 460.6, "x1": 472.6, "y0": 194.8, "y1": 206.7 }, "place": "ax2.locC2b" },
+        { "scene": "ax2.sectionDMap", "box": { "x0": 493.6, "x1": 509.9, "y0": 420.4, "y1": 436.7 }, "place": "ax2.locD7" }
+      ],
+      "note": "The way between keys C2b and D7."
+    }
+  },
+  {
+    "id": "ax2.link16",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 16",
+    "pages": [31, 35],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionCMap", "box": { "x0": 460.6, "x1": 472.6, "y0": 287.5, "y1": 299.4 }, "place": "ax2.locC2b" },
+        { "scene": "ax2.sectionDMap", "box": { "x0": 493.6, "x1": 509.9, "y0": 565.4, "y1": 581.7 }, "place": "ax2.locD8" }
+      ],
+      "note": "The way between keys C2b and D8."
+    }
+  },
+  {
+    "id": "ax2.link17",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 17",
+    "pages": [31, 46],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionCMap", "box": { "x0": 276.7, "x1": 289.9, "y0": 301.6, "y1": 314.9 }, "place": "ax2.locC12" },
+        { "scene": "ax2.sectionFMap", "box": { "x0": 491.1, "x1": 504.6, "y0": 150.9, "y1": 164.5 }, "place": "ax2.locF1" }
+      ],
+      "note": "The way out of key C12, past its door, to inside key F1."
+    }
+  },
+  {
+    "id": "ax2.link18",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 18",
+    "pages": [31, 46],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionFMap", "box": { "x0": 525.2, "x1": 540.3, "y0": 156.3, "y1": 171.3 }, "place": "ax2.locF1" },
+        { "scene": "ax2.sectionCMap", "box": { "x0": 301.8, "x1": 313.8, "y0": 300.7, "y1": 312.6 }, "place": "ax2.locC12" }
+      ],
+      "note": "The way out of key F1, past its door, to inside key C12."
+    }
+  },
+  {
+    "id": "ax2.link19",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 19",
+    "pages": [31, 40],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionCMap", "box": { "x0": 385.7, "x1": 399.0, "y0": 280.8, "y1": 294.1 }, "place": "ax2.locC2a" },
+        { "scene": "ax2.sectionEMap", "box": { "x0": 336.7, "x1": 355.6, "y0": 407.2, "y1": 426.1 }, "place": "ax2.locE1", "level": 0 }
+      ],
+      "note": "The way out of key C2a, past its door, to inside key E1."
+    }
+  },
+  {
+    "id": "ax2.link20",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 20",
+    "pages": [31, 40],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionEMap", "box": { "x0": 343.1, "x1": 364.2, "y0": 348.8, "y1": 369.8 }, "place": "ax2.locE1", "level": 0 },
+        { "scene": "ax2.sectionCMap", "box": { "x0": 394.5, "x1": 406.4, "y0": 247.8, "y1": 259.7 }, "place": "ax2.locC2a" }
+      ],
+      "note": "The way out of key E1, past its door, to inside key C2a."
+    }
+  },
+  {
+    "id": "ax2.link21",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 21",
+    "pages": [35, 40],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionDMap", "box": { "x0": 410.7, "x1": 428.8, "y0": 650.1, "y1": 668.3 }, "place": "ax2.locD9" },
+        { "scene": "ax2.sectionEMap", "box": { "x0": 378.8, "x1": 397.8, "y0": 533.5, "y1": 552.5 }, "place": "ax2.locE6a", "level": 1 }
+      ],
+      "note": "The way out of key D9, past its door, to inside key E6a."
+    }
+  },
+  {
+    "id": "ax2.link22",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 22",
+    "pages": [35, 40],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionEMap", "box": { "x0": 428.0, "x1": 449.0, "y0": 540.2, "y1": 561.3 }, "place": "ax2.locE6a", "level": 1 },
+        { "scene": "ax2.sectionDMap", "box": { "x0": 457.4, "x1": 473.7, "y0": 656.0, "y1": 672.3 }, "place": "ax2.locD9" }
+      ],
+      "note": "The way out of key E6a, past its door, to inside key D9."
+    }
+  },
+  {
+    "id": "ax2.link23",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 23",
+    "pages": [40, 46],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionEMap", "box": { "x0": 161.1, "x1": 182.2, "y0": 491.2, "y1": 512.2 }, "place": "ax2.locE6b", "level": 1 },
+        { "scene": "ax2.sectionFMap", "box": { "x0": 491.1, "x1": 504.6, "y0": 196.1, "y1": 209.6 }, "place": "ax2.locF1" }
+      ],
+      "note": "The way out of key E6b, past its door, to inside key F1."
+    }
+  },
+  {
+    "id": "ax2.link24",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 24",
+    "pages": [40, 46],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionFMap", "box": { "x0": 519.1, "x1": 534.1, "y0": 200.2, "y1": 215.3 }, "place": "ax2.locF1" },
+        { "scene": "ax2.sectionEMap", "box": { "x0": 210.3, "x1": 229.2, "y0": 491.4, "y1": 510.4 }, "place": "ax2.locE6b", "level": 1 }
+      ],
+      "note": "The way out of key F1, past its door, to inside key E6b."
+    }
+  },
+  {
+    "id": "ax2.link25",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 25",
+    "pages": [40, 81],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionEMap", "box": { "x0": 526.3, "x1": 545.2, "y0": 638.8, "y1": 657.7 }, "place": "ax2.locE4c", "level": 0 },
+        { "scene": "ax2.sectionIMap", "box": { "x0": 395.3, "x1": 409.8, "y0": 88.4, "y1": 102.9 }, "place": "ax2.locI1" }
+      ],
+      "note": "The way between keys E4c and I1."
+    }
+  },
+  {
+    "id": "ax2.link26",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 26",
+    "pages": [46, 53],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionFMap", "box": { "x0": 325.5, "x1": 339.0, "y0": 135.9, "y1": 149.4 }, "place": "ax2.locF4" },
+        { "scene": "ax2.sectionGMap", "box": { "x0": 559.4, "x1": 571.8, "y0": 278.1, "y1": 290.5 }, "place": "ax2.locG3", "level": 1 }
+      ],
+      "note": "The way between keys F4 and G3."
+    }
+  },
+  {
+    "id": "ax2.link27",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 27",
+    "pages": [46, 53],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionFMap", "box": { "x0": 275.0, "x1": 290.1, "y0": 310.3, "y1": 325.4 }, "place": "ax2.locF16" },
+        { "scene": "ax2.sectionGMap", "box": { "x0": 518.2, "x1": 530.5, "y0": 456.9, "y1": 469.2 }, "place": "ax2.locG2a", "level": 1 }
+      ],
+      "note": "The way out of key F16, past its door, to inside key G2a."
+    }
+  },
+  {
+    "id": "ax2.link28",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 28",
+    "pages": [46, 53],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionGMap", "box": { "x0": 554.6, "x1": 568.4, "y0": 452.4, "y1": 466.1 }, "place": "ax2.locG2a", "level": 1 },
+        { "scene": "ax2.sectionFMap", "box": { "x0": 310.4, "x1": 324.0, "y0": 301.3, "y1": 314.9 }, "place": "ax2.locF16" }
+      ],
+      "note": "The way out of key G2a, past its door, to inside key F16."
+    }
+  },
+  {
+    "id": "ax2.link29",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 29",
+    "pages": [46, 53],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionFMap", "box": { "x0": 293.2, "x1": 308.2, "y0": 375.1, "y1": 390.1 }, "place": "ax2.locF14" },
+        { "scene": "ax2.sectionGMap", "box": { "x0": 545.7, "x1": 558.0, "y0": 511.9, "y1": 524.2 }, "place": "ax2.locG1a", "level": 1 }
+      ],
+      "note": "The way out of key F14, past its door, to inside key G1a."
+    }
+  },
+  {
+    "id": "ax2.link30",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 30",
+    "pages": [46, 53],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionGMap", "box": { "x0": 573.4, "x1": 587.2, "y0": 511.8, "y1": 525.5 }, "place": "ax2.locG1a", "level": 1 },
+        { "scene": "ax2.sectionFMap", "box": { "x0": 325.5, "x1": 339.0, "y0": 376.5, "y1": 390.1 }, "place": "ax2.locF14" }
+      ],
+      "note": "The way out of key G1a, past its door, to inside key F14."
+    }
+  },
+  {
+    "id": "ax2.link31",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 31",
+    "pages": [46, 81],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionFMap", "box": { "x0": 461.0, "x1": 474.5, "y0": 496.8, "y1": 510.4 }, "place": "ax2.locF18" },
+        { "scene": "ax2.sectionIMap", "box": { "x0": 89.8, "x1": 104.2, "y0": 313.5, "y1": 328.0 }, "place": "ax2.locI7" }
+      ],
+      "note": "The way between keys F18 and I7."
+    }
+  },
+  {
+    "id": "ax2.link32",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 32",
+    "pages": [46, 129],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionFMap", "box": { "x0": 352.7, "x1": 367.8, "y0": 406.8, "y1": 421.8 }, "place": "ax2.locF14" },
+        { "scene": "ax2.sectionTMap", "box": { "x0": 145.0, "x1": 170.1, "y0": 422.8, "y1": 447.8 }, "place": "ax2.locT1" }
+      ],
+      "note": "The way out of key F14, past its door, to inside key T1."
+    }
+  },
+  {
+    "id": "ax2.link33",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 33",
+    "pages": [46, 129],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionTMap", "box": { "x0": 136.8, "x1": 164.7, "y0": 361.6, "y1": 389.4 }, "place": "ax2.locT1" },
+        { "scene": "ax2.sectionFMap", "box": { "x0": 355.6, "x1": 369.1, "y0": 376.5, "y1": 390.1 }, "place": "ax2.locF14" }
+      ],
+      "note": "The way out of key T1, past its door, to inside key F14."
+    }
+  },
+  {
+    "id": "ax2.link34",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 34",
+    "pages": [53, 127],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionGMap", "box": { "x0": 542.9, "x1": 556.7, "y0": 522.2, "y1": 535.9 }, "place": "ax2.locG1a", "level": 1, "secret": true },
+        { "scene": "ax2.sectionSMap", "box": { "x0": 154.2, "x1": 185.1, "y0": 379.2, "y1": 410.1 }, "place": "ax2.locS1" }
+      ],
+      "note": "The way between keys G1a and S1."
+    }
+  },
+  {
+    "id": "ax2.link35",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 35",
+    "pages": [53, 125],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionGMap", "box": { "x0": 421.9, "x1": 434.3, "y0": 566.9, "y1": 579.2 }, "place": "ax2.locG8", "level": 1 },
+        { "scene": "ax2.sectionRMap", "box": { "x0": 326.4, "x1": 346.3, "y0": 143.5, "y1": 163.4 }, "place": "ax2.locR1" }
+      ],
+      "note": "The way between keys G8 and R1."
+    }
+  },
+  {
+    "id": "ax2.link36",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 36",
+    "pages": [53, 117],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax2.sectionGMap", "box": { "x0": 251.4, "x1": 265.1, "y0": 487.8, "y1": 501.5 }, "place": "ax2.locG14", "level": 0 },
+        { "scene": "ax2.sectionPMap", "box": { "x0": 80.8, "x1": 88.5, "y0": 597.8, "y1": 605.5 }, "place": "ax2.locP9" }
+      ],
+      "note": "The way between keys G14 and P9."
+    }
+  },
+  {
+    "id": "ax2.link37",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 37",
+    "pages": [53, 66],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionGMap", "box": { "x0": 341.1, "x1": 354.9, "y0": 175.2, "y1": 189.0 }, "place": "ax2.locG19", "level": 1 },
+        { "scene": "ax2.sectionHMap", "box": { "x0": 357.4, "x1": 367.8, "y0": 421.7, "y1": 432.1 }, "place": "ax2.locH19" }
+      ],
+      "note": "The way out of key G19, past its door, to inside key H19."
+    }
+  },
+  {
+    "id": "ax2.link38",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 38",
+    "pages": [53, 66],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionHMap", "box": { "x0": 361.2, "x1": 372.8, "y0": 451.2, "y1": 462.8 }, "place": "ax2.locH19" },
+        { "scene": "ax2.sectionGMap", "box": { "x0": 339.4, "x1": 351.8, "y0": 209.3, "y1": 221.7 }, "place": "ax2.locG19", "level": 1 }
+      ],
+      "note": "The way out of key H19, past its door, to inside key G19."
+    }
+  },
+  {
+    "id": "ax2.link39",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 39",
+    "pages": [66, 117],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax2.sectionHMap", "box": { "x0": 295.2, "x1": 306.7, "y0": 455.7, "y1": 467.2 }, "place": "ax2.locH24" },
+        { "scene": "ax2.sectionPMap", "box": { "x0": 84.3, "x1": 91.2, "y0": 442.9, "y1": 449.8 }, "place": "ax2.locP7" }
+      ],
+      "note": "The way between keys H24 and P7."
+    }
+  },
+  {
+    "id": "ax2.link40",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 40",
+    "pages": [66, 117],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionHMap", "box": { "x0": 274.5, "x1": 286.0, "y0": 229.7, "y1": 241.2 }, "place": "ax2.locH26" },
+        { "scene": "ax2.sectionPMap", "box": { "x0": 61.2, "x1": 68.2, "y0": 296.8, "y1": 303.7 }, "place": "ax2.locP5" }
+      ],
+      "note": "The way out of key H26, past its door, to inside key P5."
+    }
+  },
+  {
+    "id": "ax2.link41",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 41",
+    "pages": [66, 117],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionPMap", "box": { "x0": 81.2, "x1": 88.9, "y0": 289.7, "y1": 297.4 }, "place": "ax2.locP5" },
+        { "scene": "ax2.sectionHMap", "box": { "x0": 299.8, "x1": 310.1, "y0": 237.2, "y1": 247.6 }, "place": "ax2.locH26" }
+      ],
+      "note": "The way out of key P5, past its door, to inside key H26."
+    }
+  },
+  {
+    "id": "ax2.link42",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 42",
+    "pages": [81, 88],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionIMap", "box": { "x0": 142.7, "x1": 158.7, "y0": 342.5, "y1": 358.6 }, "place": "ax2.locI7" },
+        { "scene": "ax2.sectionJMap", "box": { "x0": 118.3, "x1": 134.6, "y0": 611.1, "y1": 627.4 }, "place": "ax2.locJ1" }
+      ],
+      "note": "The way out of key I7, past its door, to inside key J1."
+    }
+  },
+  {
+    "id": "ax2.link43",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 43",
+    "pages": [81, 88],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionJMap", "box": { "x0": 93.9, "x1": 112.0, "y0": 570.4, "y1": 588.5 }, "place": "ax2.locJ1" },
+        { "scene": "ax2.sectionIMap", "box": { "x0": 138, "x1": 152.5, "y0": 313.5, "y1": 328.0 }, "place": "ax2.locI7" }
+      ],
+      "note": "The way out of key J1, past its door, to inside key I7."
+    }
+  },
+  {
+    "id": "ax2.link44",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 44",
+    "pages": [81, 88],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionIMap", "box": { "x0": 311.7, "x1": 327.8, "y0": 366.8, "y1": 382.9 }, "place": "ax2.locI9" },
+        { "scene": "ax2.sectionJMap", "box": { "x0": 299.3, "x1": 315.6, "y0": 629.2, "y1": 645.5 }, "place": "ax2.locJ7" }
+      ],
+      "note": "The way out of key I9, past its door, to inside key J7."
+    }
+  },
+  {
+    "id": "ax2.link45",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 45",
+    "pages": [81, 88],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionJMap", "box": { "x0": 290.7, "x1": 308.8, "y0": 592.1, "y1": 610.2 }, "place": "ax2.locJ7" },
+        { "scene": "ax2.sectionIMap", "box": { "x0": 314.9, "x1": 329.4, "y0": 329.6, "y1": 344.1 }, "place": "ax2.locI9" }
+      ],
+      "note": "The way out of key J7, past its door, to inside key I9."
+    }
+  },
+  {
+    "id": "ax2.link46",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 46",
+    "pages": [81, 93],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionIMap", "box": { "x0": 511.9, "x1": 527.9, "y0": 340.0, "y1": 356.1 }, "place": "ax2.locI14", "secret": true },
+        { "scene": "ax2.sectionKMap", "box": { "x0": 514.0, "x1": 531.7, "y0": 663.1, "y1": 680.8 }, "place": "ax2.locK11" }
+      ],
+      "note": "The way between keys I14 and K11."
+    }
+  },
+  {
+    "id": "ax2.link47",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 47",
+    "pages": [93, 97],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionKMap", "box": { "x0": 538.4, "x1": 558.1, "y0": 99.6, "y1": 119.2 }, "place": "ax2.locK1" },
+        { "scene": "ax2.sectionLMap", "box": { "x0": 257.8, "x1": 269.9, "y0": 668, "y1": 680.2 }, "place": "ax2.locL9" }
+      ],
+      "note": "The way out of key K1, past its door, to inside key L9."
+    }
+  },
+  {
+    "id": "ax2.link48",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 48",
+    "pages": [93, 97],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionLMap", "box": { "x0": 260.9, "x1": 274.4, "y0": 699.8, "y1": 713.3 }, "place": "ax2.locL9" },
+        { "scene": "ax2.sectionKMap", "box": { "x0": 533.7, "x1": 551.4, "y0": 152.2, "y1": 169.8 }, "place": "ax2.locK1" }
+      ],
+      "note": "The way out of key L9, past its door, to inside key K1."
+    }
+  },
+  {
+    "id": "ax2.link49",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 49",
+    "pages": [97, 102],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionLMap", "box": { "x0": 176.7, "x1": 188.9, "y0": 127.4, "y1": 139.6 }, "place": "ax2.locL19" },
+        { "scene": "ax2.sectionMMap", "box": { "x0": 512.0, "x1": 525.5, "y0": 466.2, "y1": 479.7 }, "place": "ax2.locM1", "level": 0 }
+      ],
+      "note": "The way between keys L19 and M1."
+    }
+  },
+  {
+    "id": "ax2.link50",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 50",
+    "pages": [97, 108],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionLMap", "box": { "x0": 256.6, "x1": 270.1, "y0": 87.4, "y1": 100.9 }, "place": "ax2.locL20" },
+        { "scene": "ax2.sectionNMap", "box": { "x0": 517.6, "x1": 528.3, "y0": 517.4, "y1": 528.1 }, "place": "ax2.locN1" }
+      ],
+      "note": "The way out of key L20, past its door, to inside key N1."
+    }
+  },
+  {
+    "id": "ax2.link51",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 51",
+    "pages": [97, 108],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionNMap", "box": { "x0": 500.8, "x1": 512.7, "y0": 535.9, "y1": 547.7 }, "place": "ax2.locN1" },
+        { "scene": "ax2.sectionLMap", "box": { "x0": 230.8, "x1": 242.9, "y0": 113.9, "y1": 126.1 }, "place": "ax2.locL20" }
+      ],
+      "note": "The way out of key N1, past its door, to inside key L20."
+    }
+  },
+  {
+    "id": "ax2.link52",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 52",
+    "pages": [97, 108],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionLMap", "box": { "x0": 115.1, "x1": 128.7, "y0": 281.0, "y1": 294.5 }, "place": "ax2.locL13" },
+        { "scene": "ax2.sectionNMap", "box": { "x0": 399.0, "x1": 409.7, "y0": 683.4, "y1": 694.1 }, "place": "ax2.locN8b" }
+      ],
+      "note": "The way out of key L13, past its door, to inside key N8b."
+    }
+  },
+  {
+    "id": "ax2.link53",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 53",
+    "pages": [97, 108],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionNMap", "box": { "x0": 397.1, "x1": 409.0, "y0": 715.2, "y1": 727.0 }, "place": "ax2.locN8b" },
+        { "scene": "ax2.sectionLMap", "box": { "x0": 122.7, "x1": 134.9, "y0": 316.6, "y1": 328.8 }, "place": "ax2.locL13" }
+      ],
+      "note": "The way out of key N8b, past its door, to inside key L13."
+    }
+  },
+  {
+    "id": "ax2.link54",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 54",
+    "pages": [108, 184],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionNMap", "box": { "x0": 67.0, "x1": 78.8, "y0": 623.4, "y1": 635.3 }, "place": "ax2.locN13" },
+        { "scene": "ax2.sectionOMap", "box": { "x0": 182.3, "x1": 191.3, "y0": 468.4, "y1": 477.4 }, "place": "ax2.locO1" }
+      ],
+      "note": "The way out of key N13, past its door, to inside key O1."
+    }
+  },
+  {
+    "id": "ax2.link55",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 55",
+    "pages": [108, 184],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionOMap", "box": { "x0": 188.2, "x1": 198.2, "y0": 455.7, "y1": 465.8 }, "place": "ax2.locO1" },
+        { "scene": "ax2.sectionNMap", "box": { "x0": 90.7, "x1": 101.4, "y0": 624.1, "y1": 634.8 }, "place": "ax2.locN13" }
+      ],
+      "note": "The way out of key O1, past its door, to inside key N13."
+    }
+  },
+  {
+    "id": "ax2.link56",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 56",
+    "pages": [117, 123],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionPMap", "box": { "x0": 120.1, "x1": 127.8, "y0": 109.6, "y1": 117.3 }, "place": "ax2.locP3" },
+        { "scene": "ax2.sectionQMap", "box": { "x0": 247.7, "x1": 265.4, "y0": 114.2, "y1": 132.0 }, "place": "ax2.locQ1" }
+      ],
+      "note": "The way out of key P3, past its door, to inside key Q1."
+    }
+  },
+  {
+    "id": "ax2.link57",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 57",
+    "pages": [117, 123],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionQMap", "box": { "x0": 286.8, "x1": 306.6, "y0": 112.8, "y1": 132.6 }, "place": "ax2.locQ1" },
+        { "scene": "ax2.sectionPMap", "box": { "x0": 138.1, "x1": 145.1, "y0": 112.3, "y1": 119.2 }, "place": "ax2.locP3" }
+      ],
+      "note": "The way out of key Q1, past its door, to inside key P3."
+    }
+  },
+  {
+    "id": "ax2.link58",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 58",
+    "pages": [117, 123],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax2.sectionPMap", "box": { "x0": 68.9, "x1": 75.8, "y0": 196.9, "y1": 203.8 }, "place": "ax2.locP4" },
+        { "scene": "ax2.sectionQMap", "box": { "x0": 109.5, "x1": 127.3, "y0": 331.6, "y1": 349.4 }, "place": "ax2.locQ6" }
+      ],
+      "note": "The way between keys P4 and Q6."
+    }
+  },
+  {
+    "id": "ax2.link59",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 59",
+    "pages": [117, 125],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionPMap", "box": { "x0": 152.5, "x1": 160.2, "y0": 746.8, "y1": 754.5 }, "place": "ax2.locP13" },
+        { "scene": "ax2.sectionRMap", "box": { "x0": 193.9, "x1": 213.8, "y0": 298.0, "y1": 317.9 }, "place": "ax2.locR4" }
+      ],
+      "note": "The way out of key P13, past its door, to inside key R4."
+    }
+  },
+  {
+    "id": "ax2.link60",
+    "kind": "kind.sceneLink",
+    "book": "ax2",
+    "name": "Link 60",
+    "pages": [117, 125],
+    "link": {
+      "mode": "teleport",
+      "both": false,
+      "ends": [
+        { "scene": "ax2.sectionRMap", "box": { "x0": 219.1, "x1": 241.2, "y0": 337.8, "y1": 359.8 }, "place": "ax2.locR4" },
+        { "scene": "ax2.sectionPMap", "box": { "x0": 138.1, "x1": 145.1, "y0": 742.7, "y1": 749.6 }, "place": "ax2.locP13" }
+      ],
+      "note": "The way out of key R4, past its door, to inside key P13."
+    }
+  }
+]

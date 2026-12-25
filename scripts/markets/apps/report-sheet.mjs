@@ -4,6 +4,7 @@ import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engi
 import { marketSets } from "../rules.mjs";
 import { plainReport, performNotes, performChoose, answerFromMarket } from "../engine/trade-objects.mjs";
 import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
+import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
 import { REPORT_OUTCOMES, shownOutcome, htmlToNotes, isAwaiting, dmLabel, storedDm, beliefTip } from "../rules/reports.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 import { makeLoc } from "../../lib/util.mjs";
@@ -69,7 +70,7 @@ const marketGoodsOf = (market) => {
 
 /**
  * What a part draws from: the shared pass's fields the body reads, and what the catalogue adds once it lands.
- * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & {report: ReturnType<typeof plainReport>, isGM: boolean, beliefs: {index: number, label: string, tip: string}[], dayLabel: string, assessorName: string, canChoose: boolean, chooseOptions: {key: string, label: string}[]}} PartContext
+ * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & {report: ReturnType<typeof plainReport>, isGM: boolean, beliefs: {index: number, label: string, tip: string}[], dayLabel: string, assessorName: string, canChoose: boolean, chooseOptions: {key: string, label: string, ticked: boolean}[]}} PartContext
  */
 
 /**
@@ -84,10 +85,9 @@ const marketGoodsOf = (market) => {
  * "awaiting" until then). The stored outcome `false` is shown to a non-GM as
  * partial, on every surface.
  */
-export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
+export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplicationMixin(ItemSheetV2))) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-report-sheet"],
-    position: { width: 480, height: 560 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-report-sheet", "acks-extras-win--prompt", "acks-extras-win--low"],
     tag: "div",
     window: { resizable: true },
     actions: { saveNotes: ReportSheet.#onSaveNotes, ...marketSets.catalogue.actions({ chooseGoods: ReportSheet.#onChooseGoods, answerFromMarket: ReportSheet.#onAnswerFromMarket }) },
@@ -106,6 +106,12 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
    * @type {unknown}
    */
   #goods = null;
+
+  /**
+   * The goods ticked and not yet chosen, by key, which a redraw ticks again.
+   * @type {Set<string>}
+   */
+  #ticked = new Set();
 
   /** @override */
   async _prepareContext(options) {
@@ -183,7 +189,7 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
       const believed = new Set(report.beliefs.map((b) => b.category));
       context.chooseOptions = (isGM ? merchandiseCatalog() : goodsFor(resolveActorSync(report.assessorUuid)))
         .filter((m) => !believed.has(m.key))
-        .map((m) => ({ key: m.key, label: String(m.label) }))
+        .map((m) => ({ key: m.key, label: String(m.label), ticked: this.#ticked.has(String(m.key)) }))
         .sort((a, b) => a.label.localeCompare(b.label));
     }
     return context;
@@ -200,7 +206,14 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
-    if (partId !== "body" || !game.user.isGM) return;
+    if (partId !== "body") return;
+    for (const box of /** @type {NodeListOf<HTMLInputElement>} */ (element.querySelectorAll("[data-report-choose]"))) {
+      box.addEventListener("change", () => {
+        if (box.checked) this.#ticked.add(box.value);
+        else this.#ticked.delete(box.value);
+      });
+    }
+    if (!game.user.isGM) return;
     const outcome = element.querySelector("[data-report-outcome]");
     outcome?.addEventListener("change", () => this.item.update({ "system.outcome": outcome.value }));
     for (const input of element.querySelectorAll("[data-report-dm]")) {
@@ -221,7 +234,10 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
     if (chosen.length > picks) return notifyGuidance("warn", t("error.tooMany", { left: picks }));
     const result = await performChoose(this.item, chosen);
     if (result?.error) notifyGuidance("warn", t(`error.${result.error}`, { left: result.left ?? picks }));
-    else if (result?.ok) this.render();
+    else if (result?.ok) {
+      this.#ticked.clear();
+      this.render();
+    }
   }
 
   /** The Judge answers every awaiting good with the market's demand now. */
@@ -236,7 +252,10 @@ export default class ReportSheet extends RulesMixin(HandlebarsApplicationMixin(I
     const text = this.element.querySelector("[data-report-notes]")?.value ?? "";
     const result = await performNotes(this.item, text);
     if (result?.error) notifyGuidance("warn", game.i18n.localize(`${LANG}.report.error.${result.error}`));
-    else if (result?.ok) this.render();
+    else if (result?.ok) {
+      spendPicks(/** @type {HTMLElement} */ (this.element), ["notes"]);
+      this.render();
+    }
   }
 }
 

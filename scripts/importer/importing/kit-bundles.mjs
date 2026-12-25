@@ -28,6 +28,7 @@ import { escapeText } from "../prose.mjs";
 import { lineOfClaim } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem, libraryNameIndex } from "./target.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { notice } from "../notice.mjs";
 
 /**
  * The bundle rows and the unresolved words of a spec's words, in order: a word carrying `ids` is the first of its
@@ -162,7 +163,7 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
       const made = await claimImport(spec.id, () => createDoc(Item, { ...data, folder }));
       if (made) report.created.push(name);
     } catch (error) {
-      notifyFault("error", `${MODULE_ID} | kit ${spec.id} not minted: ${error?.message ?? error}`);
+      notifyFault("error", notice("kitFailed", { id: spec.id, error: error?.message ?? error }));
     }
   }
   // Both lists are the Judge's to act on, so each is a notice that keeps off the console; the words themselves go to the debug log.

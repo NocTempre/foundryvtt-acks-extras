@@ -1,0 +1,1 @@
+- A monster sheet's header writes its Hit Dice so that a 1 no longer reads as an I, and the cells under it (Armor Class, attack throw) no longer print a figure over a broken glyph.

@@ -2,15 +2,12 @@
 .acks-extras-magicitems-pickers {
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
+  gap: var(--acks-sp-5);
 }
 
 .acks-extras-magicitems-pickers label {
   display: flex;
   flex-direction: column;
-  gap: 0.25em;
+  gap: var(--acks-sp-2);
 }
 
-.acks-extras-magicitems-pickers select:disabled {
-  opacity: 0.5;
-}

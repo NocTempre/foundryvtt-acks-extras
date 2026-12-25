@@ -7,13 +7,12 @@
  * the Judge is looking at.
  */
 import { makeLoc } from "../lib/util.mjs";
-import { tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
+import { storedPosition, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { getFormation, patchFormation } from "./formation-model.mjs";
 import { seatJourneyHex, storedTravelOf, travelOf } from "./travel.mjs";
 import { beginLost, walkBelieving, discoverLost, reanchorLost, endLost, lostOf, driftSummary } from "./lost.mjs";
 import { placeShadow, clearShadows, shadowFor, TRUTH_MOVE_OPTION } from "./shadow.mjs";
 import { snapshotFog, restoreFog, paintFakeReveal, announceDiscovery, canFake } from "./lost-fog.mjs";
-import { storedPosition } from "./turn-engine.mjs";
 import { addSighting } from "./sightings.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 

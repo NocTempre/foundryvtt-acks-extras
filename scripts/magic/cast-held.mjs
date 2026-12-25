@@ -61,6 +61,7 @@ import { CONTROL_ENDS } from "../lib/magic-vocab.mjs";
 import { UNDER_CONTROL } from "../lib/summons-logic.mjs";
 import { SUMMONS_DISMISSED_HOOK } from "../lib/constants.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { spellOfUuid } from "./item-spell.mjs";
 
 /** The causes a card names. */
 export const HELD_CAUSES = Object.freeze(["damage", "save", "cast", "time", "removed", "saved", "dismissed"]);
@@ -546,7 +547,7 @@ export async function magicHeldEnd(payload = {}) {
   // The creatures' control: the outcome is the spell's row's, read here from the creatures' own records, and nothing in the request names it.
   if (payload.op === "control") return (await import("./cast-control.mjs")).applyCastControl({ casterUuid: payload.casterUuid, castId: payload.castId });
   const recipients = liveRecipients(payload.castId, { all: true });
-  const spell = recipients[0]?.spellUuid ? fromUuidSync(recipients[0].spellUuid) : null;
+  const spell = recipients[0]?.spellUuid ? spellOfUuid(recipients[0].spellUuid) : null;
   let tail;
   if (spell?.parent?.uuid === caster.uuid) {
     const { castDurationOf } = await import("./cast-spell.mjs");
@@ -566,13 +567,13 @@ function onDeleteEffect(effect, options, userId) {
   const cause = causeOf(options, lossInFlight(effect.parent));
   const key = effect.uuid ?? effect.id;
   if (funnels.has(key)) return;
-  const spell = fromUuidSync(record.spellUuid);
+  const spell = spellOfUuid(record.spellUuid);
   const caster = {
     actorUuid: effect.parent?.uuid,
     name: effect.parent?.name ?? "",
     img: effect.parent?.img ?? "",
     spellName: spell?.name ?? effect.name ?? "",
-    cite: spell?.flags?.[MODULE_ID]?.[FLAG_SPELL]?.cite ?? "",
+    cite: spell?.flags[MODULE_ID]?.[FLAG_SPELL]?.cite ?? "",
     data: effect.toObject(),
   };
   const run = endHeldCast(record, { cause, caster, deps: liveDeps() })

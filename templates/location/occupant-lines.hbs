@@ -1,0 +1,100 @@
+{{!-- The lines of a place's roster (`occupant-lines.mjs`), drawn on Contents and on Things here: who, how many, with what hit points, and the icons of each line. --}}
+{{#if occupantsActions}}
+<div class="section-actions">
+  {{#if occupantsActions.place}}
+  <button type="button" class="inline-add" data-action="openOccupants" data-tooltip="ACKS-LOCATION.out.openTip">
+    <i class="fa-solid fa-people-group" aria-hidden="true" inert></i> {{localize "ACKS-LOCATION.out.open"}}
+  </button>
+  {{/if}}
+  {{#if occupantsActions.recall}}
+  <button type="button" class="inline-add" data-action="recallOccupants" data-tooltip="ACKS-LOCATION.out.recallTip">
+    <i class="fa-solid fa-rotate-left" aria-hidden="true" inert></i> {{localize "ACKS-LOCATION.out.recall"}}
+  </button>
+  {{/if}}
+  {{#if occupantsActions.shelved}}<span class="acks-extras-place-hint">{{localize "ACKS-LOCATION.out.shelved"}}</span>{{/if}}
+</div>
+{{/if}}
+{{#if hasLines}}
+<table class="acks-table acks-table--compact acks-extras-occupant-table" data-lines>
+  <thead>
+    <tr>
+      <th scope="col"></th>
+      <th scope="col">{{localize "ACKS-LOCATION.line.creature"}}</th>
+      <th scope="col">{{localize "ACKS-LOCATION.line.count"}}</th>
+      <th scope="col">{{localize "ACKS-LOCATION.out.hp"}}</th>
+      <th scope="col"></th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#if lairLine}}
+    <tr data-lair-line>
+      <td class="portrait">{{#if lairLine.monster.img}}<img src="{{lairLine.monster.img}}" alt="">{{/if}}</td>
+      <td data-cited="{{lairLine.pageCite}}" data-tooltip-text="{{lairLine.pageTip}}">
+        {{#if lairLine.monster}}<a data-action="openPlace" data-place-uuid="{{lairLine.monster.uuid}}">{{lairLine.monster.name}}</a>{{/if}}
+        <span class="acks-extras-occupants-chip">{{localize "ACKS-LOCATION.line.lair"}}</span>
+        <span class="acks-extras-occupants-chip">{{localize "ACKS-LOCATION.line.notRolled"}}</span>
+        {{#if lairLine.why}}<p class="hint">{{lairLine.why}}</p>{{/if}}
+      </td>
+      <td>
+        <button type="button" class="acks-extras-frame__mini" data-action="rollLair" {{#unless lairLine.canRoll}}disabled{{/unless}}
+                aria-label="{{localize 'ACKS-LOCATION.line.lairRoll'}}" data-tooltip-text="{{lairLine.rollTip}}"><i class="fa-solid fa-dice" inert></i></button>
+      </td>
+      <td></td>
+      <td></td>
+    </tr>
+    {{/if}}
+    {{#each occupants}}
+    <tr data-occupant-uuid="{{this.uuid}}" data-occupant-index="{{this.index}}" class="{{#if this.derived}}is-derived{{/if}}{{#if this.missing}} is-missing{{/if}}">
+      <td class="portrait" data-tooltip-text="{{this.kindLabel}}">{{#if this.img}}<img src="{{this.img}}" alt="{{this.kindLabel}}">{{/if}}</td>
+      <td>
+        <a data-action="openPlace" data-place-uuid="{{this.uuid}}">{{this.name}}</a>
+        {{#if this.missing}}<i class="fas fa-triangle-exclamation" data-tooltip="{{localize 'ACKS-LOCATION.place.occupantMissing'}}"></i>{{/if}}
+        {{#if this.isLair}}<span class="acks-extras-occupants-chip">{{localize "ACKS-LOCATION.line.lair"}}</span>{{/if}}
+        {{#if this.tagOut}}<span class="acks-extras-occupants-chip">{{this.tagOut}}</span>{{/if}}
+        {{#if this.tagDown}}<span class="acks-extras-occupants-chip">{{this.tagDown}}</span>{{/if}}
+        {{#if this.tagPerson}}<span class="acks-extras-occupants-chip" data-tooltip-text="{{this.tagPersonTip}}">{{this.tagPerson}}</span>{{/if}}
+        {{#if this.notes}}<p class="hint">{{this.notes}}</p>{{/if}}
+      </td>
+      <td>
+        {{#if this.creature}}
+        <div class="acks-extras-occupant-count">
+          <input type="number" min="1" step="1" value="{{this.quantity}}" data-field="occupantCount" aria-label="{{localize 'ACKS-LOCATION.line.countOf' name=this.name}}" {{#unless @root.editable}}disabled{{/unless}}>
+          {{#if @root.editable}}
+          <button type="button" class="acks-extras-frame__mini" data-action="rollOccupant" aria-label="{{localize 'ACKS-LOCATION.line.rollOf' name=this.name}}" data-tooltip="ACKS-LOCATION.line.rollTip"><i class="fa-solid fa-dice" inert></i></button>
+          {{/if}}
+        </div>
+        {{else if this.showCount}}
+        <span{{#if (eq this.kind "group")}} data-tooltip="ACKS-LOCATION.occupant.headsTip"{{/if}}>×{{this.quantity}}</span>
+        {{/if}}
+      </td>
+      <td>{{this.hpText}}</td>
+      <td class="row-actions">
+        <span class="acks-extras-ctls">
+          {{#if this.derived}}
+          <button type="button" class="acks-extras-ctl" data-action="keepOccupant" aria-label="{{localize 'ACKS-LOCATION.place.keepHint'}}" data-tooltip="ACKS-LOCATION.place.keepHint"><i class="fa-solid fa-thumbtack" inert></i></button>
+          {{else if @root.editable}}
+          {{#if this.creature}}
+          <button type="button" class="acks-extras-ctl{{#if this.isLair}} is-on{{/if}}" data-action="toggleOccupantLair" aria-pressed="{{#if this.isLair}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-LOCATION.line.lairTip'}}" data-tooltip="ACKS-LOCATION.line.lairTip"><i class="fa-solid fa-dungeon" inert></i></button>
+          {{/if}}
+          <button type="button" class="acks-extras-ctl" data-action="editOccupant" data-creature="{{#if this.creature}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-LOCATION.line.editTip'}}" data-tooltip="ACKS-LOCATION.line.editTip"><i class="fa-solid fa-pen" inert></i></button>
+          {{#if @root.isGM}}
+          <button type="button" class="acks-extras-ctl" data-action="toggleOccupantHidden" aria-pressed="{{#if this.hidden}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-LOCATION.place.hideHint'}}" data-tooltip="ACKS-LOCATION.place.hideHint"><i class="fa-solid {{#if this.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}" inert></i></button>
+          {{/if}}
+          <button type="button" class="acks-extras-ctl" data-action="removeOccupant" aria-label="{{localize 'ACKS-LOCATION.place.removeOccupantHint'}}" data-tooltip="ACKS-LOCATION.place.removeOccupantHint"><i class="fa-solid fa-xmark" inert></i></button>
+          {{/if}}
+        </span>
+      </td>
+    </tr>
+    {{#each this.stacks}}
+    <tr class="acks-extras-occupant-stack">
+      <td></td>
+      <td>{{this.label}}</td>
+      <td colspan="3">{{this.words}}</td>
+    </tr>
+    {{/each}}
+    {{/each}}
+  </tbody>
+</table>
+{{else}}
+<p class="acks-empty">{{localize "ACKS-LOCATION.place.occupantsEmpty"}}</p>
+{{/if}}

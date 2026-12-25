@@ -11,7 +11,7 @@
       16
     ],
     "meta": {
-      "group": "Nethercity Tables"
+      "group": "Adventure Tables"
     },
     "assists": {
       "grid": {
@@ -42,7 +42,7 @@
       19
     ],
     "meta": {
-      "group": "Nethercity Tables"
+      "group": "Adventure Tables"
     },
     "assists": {
       "sameColumnOnly": true,

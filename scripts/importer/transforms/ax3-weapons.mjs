@@ -14,7 +14,7 @@
 import { noteBlank } from "../blank-reads.mjs";
 import { readWeapons } from "../text-spans.mjs";
 
-/** The book whose people this transform serves: its spans are that book's. */
+/** The book every one of whose people states its weapons; another book's person is served where its entry does. */
 export const BOOK = "ax3"; // The transform is one book's recipe; the book id guards it
 
 /**
@@ -24,10 +24,10 @@ export const BOOK = "ax3"; // The transform is one book's recipe; the book id gu
  * @param {object} c.sl the executed statline
  * @param {string} [c.id] the entry's cookbook id, for its blank note
  * @returns {string[]|null} the names in printed order, `[]` where the entry states none or its list does not
- *   read; null for a book this transform does not serve, which another reader answers
+ *   read; null for another book's person whose entry states none, which another reader answers
  */
 export function weaponsOf({ entry, sl, id = "" }) {
-  if (entry?.book !== BOOK) return null;
+  if (entry.book !== BOOK && !entry.weapons) return null;
   const names = readWeapons(entry.weapons, sl);
   if (names) return names;
   noteBlank(id, "the weapons are not read at the stated positions, left blank");

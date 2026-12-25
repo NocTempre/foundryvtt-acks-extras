@@ -1,68 +1,50 @@
-# MODULE-OWNED. The one bug form for the module, the importer subsystem
-# included (the optional "which book" field is for import problems). The
-# site's "Report a bug" page describes these fields; keep it in step. Reports
-# filed here are triaged through the acks-bug-triage pipeline.
-name: Bug report
-description: Something in ACKS II — Extras or the importer misbehaved at the table
+# MODULE-OWNED. One form per kind of report; the kinds, their reminders and these
+# file names match the site's "Report a bug" page. Reports are triaged through the
+# acks-bug-triage pipeline.
+name: Something broke
+description: A sheet, button, roll or map did the wrong thing, or an error came up
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the report. One rule before anything else: **never paste
-        book text, attach page scans, or upload a book PDF** — cite the book and page instead
-        (e.g. "ACKS II Revised Rulebook p. 47"). The guides at
-        [noctempre.github.io/foundryvtt-acks-extras](https://noctempre.github.io/foundryvtt-acks-extras/)
-        may already cover the behaviour you hit — worth a look first.
-  - type: input
-    id: module-version
+        Two boxes matter most: the report from Foundry, and your steps.
+
+        **Never paste book text, attach page scans or upload a book PDF.** Name the book and page instead, like "ACKS II Revised Rulebook p. 47".
+  - type: textarea
+    id: report
     attributes:
-      label: Module version
-      description: Foundry → Game Settings → Manage Modules, next to ACKS II — Extras.
-      placeholder: "3.6.3"
+      label: Report from Foundry
+      description: "In Foundry, open the **Settings** sidebar tab and press **Report a problem** under Help and Documentation. That copies the report, so paste it here. No such button, or the module does not load? Write the module's version and Foundry's, the other modules you use, and anything red from the browser console (F12, Console tab)."
+      render: text
     validations:
       required: true
-  - type: input
-    id: foundry-version
-    attributes:
-      label: Foundry VTT version
-      placeholder: "14.364"
-    validations:
-      required: true
-  - type: input
-    id: book
-    attributes:
-      label: Which book (if connecting or importing)
-      description: If the problem is in connecting or importing a book, name it here — and which printing/PDF release if you know it.
-      placeholder: "ACKS II Revised Rulebook"
-    validations:
-      required: false
   - type: textarea
     id: what-happened
     attributes:
-      label: What happened
-      description: What you did and what you saw. Step by step if you can — which sheet, which button, which actor or item.
+      label: What you did, and what you saw
+      description: "Step by step: which sheet, which button, which actor or item. A picture of the window helps; paste it here."
+      placeholder: |
+        1. I opened ...
+        2. I pressed ...
+        3. I saw ...
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
       label: What you expected
-      description: The rule as you understand it. A book-and-page citation helps (citation only — no quoted text).
+      description: "If a rule is behind it, name the book and page."
     validations:
       required: false
-  - type: textarea
-    id: console
+  - type: dropdown
+    id: how-often
     attributes:
-      label: Console errors
-      description: Press F12, open the Console tab, and paste anything red from the moment it went wrong.
-      render: text
-    validations:
-      required: false
-  - type: textarea
-    id: other-modules
-    attributes:
-      label: Other modules enabled
-      description: Especially other ACKS family modules and their versions. "Does it still happen with only this module and its requirements enabled?" is the first question we will ask.
+      label: Does it happen again when you repeat the steps?
+      options:
+        - "Every time"
+        - "Sometimes"
+        - "Only once so far"
+        - "I have not tried"
     validations:
       required: false

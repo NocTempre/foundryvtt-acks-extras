@@ -16,7 +16,8 @@
  *   columns: `hop` a choice over every list id any book's map declares, `ref`
  *   the cookbook entry id, `arms` a choice over the arms grids and the two
  *   links `kind` (the weapon-kind list) and `name` (the row's noun names the
- *   arm);
+ *   arm); `holds` is what a scroll or a map holds, `mask` the list that hides a
+ *   clue and `notArcane` a language no arcane scroll is written in;
  * - a tail, the inner bands of a d100 printed under an outer face, is a band
  *   whose result links its own rolled table, `<list>.tail<part>`
  *   (`tailedBandList`), so core's Draw follows the link;
@@ -37,11 +38,12 @@
  * is stored and why is `docs/lib/DECISIONS.md`, "Magic-item tables are RollTables
  * with derived hops".
  */
-import { ARMS_KIND_ID, ARMS_RAW_KEYS, MAGIC_ITEM_DOC_ID, REF_TABLES, SINGLE_LIST_TABLES, declarationsOf } from "../importer/magic-item-binding.mjs";
+import { MAGIC_ITEM_DOC_ID, REF_TABLES, SINGLE_LIST_TABLES, declarationsOf } from "../importer/magic-item-binding.mjs";
+import { ARMS_KIND_ID, ARMS_RAW_KEYS } from "../importer/transforms/arms-grids.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import { isRecord } from "./sheet-rows.mjs";
-import { bySub, col, gridCodec, indexTable, readIndex, readTailedBandList, subName, tableName, tailedBandList, uuidOf } from "./table-shapes.mjs";
+import { LISTED, bySub, col, gridCodec, indexTable, readIndex, readTailedBandList, subName, tableName, tailListOf, tailedBandList, uuidOf, withBand, withKey, withMember } from "./table-shapes.mjs";
 
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
 /** @typedef {import("./table-codecs.mjs").Column} Column */
@@ -177,6 +179,9 @@ const encodeBands = (bands) => {
 function columnsOf(table) {
   return [
     ...(FIELDS[table] ?? []).map((key) => col(key, "string")),
+    ...(REF_SET.has(table) ? [col("holds", "json")] : []),
+    ...(table === "treasureMaps" ? [col("mask", "choice", ["clueCode", "clueConcealment"])] : []),
+    ...(table === "scrollLanguages" ? [col("notArcane", "boolean")] : []),
     ...(HOP_TABLES.has(table) ? [col("hop", "choice", [...HOP_IDS])] : []),
     ...(REF_SET.has(table) ? [col("ref", "string")] : []),
     ...(ARMS_TABLES.has(table) ? [col("arms", "choice", [...ARMS_CODES])] : []),
@@ -293,6 +298,7 @@ function listsCodec(tableId) {
   return {
     columns: columnsOf(tableId),
     rolled: true,
+    later: ["holds", "mask", "notArcane"],
     /**
      * @param {unknown} table
      * @param {CodecContext} [ctx]
@@ -311,6 +317,17 @@ function listsCodec(tableId) {
       const out = {};
       for (const { part } of readIndex(docs)) out[part] = readList(subs, tableId, part, read);
       return out;
+    },
+    // A tail under a band grows by core's own row, which the band reader takes.
+    grows(sub) {
+      if (sub === null) return single ? LISTED : { keyed: true, keys: [...new Set(UNITS.filter((u) => u.table === tableId).flatMap((u) => Object.keys(u.columns)))] };
+      return single || tailListOf(sub) !== null ? null : LISTED;
+    },
+    grow(table, key, sub) {
+      const held = isRecord(table) ? table : {};
+      const more = (/** @type {string | null} */ list) => withBand(held[list ?? "bands"], { [textKeyOf(tableId, list)]: "" });
+      if (single) return { ...held, bands: more(null) };
+      return sub === null ? withKey(held, key, []) : withMember(held, sub, more(sub));
     },
   };
 }

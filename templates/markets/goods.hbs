@@ -1,0 +1,69 @@
+{{!-- The Ventures tab's Goods view (`apps/goods-desk.mjs`): the picked good's work, then every good in a table. --}}
+<div class="acks-extras-markets-toolbar">
+  <input type="search" data-pick="goods-find" data-goods-find placeholder="{{localize 'ACKS-MARKETS.goods.find'}}" aria-label="{{localize 'ACKS-MARKETS.goods.find'}}">
+  <div class="acks-extras-markets-views" role="group" aria-label="{{localize 'ACKS-MARKETS.goods.which'}}">
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-goods-scope="active" aria-pressed="false">{{localize "ACKS-MARKETS.goods.active"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-goods-scope="all" aria-pressed="false">{{localize "ACKS-MARKETS.goods.all" n=all}}</button>
+  </div>
+</div>
+{{#with picked}}
+<div class="acks-extras-markets-desk acks-extras-pick is-on" data-good="{{key}}" data-buy-cp="{{buyCp}}" data-sell-cp="{{sellCp}}" data-outside="{{outside}}">
+  <div class="acks-extras-markets-desk-head">
+    <div>{{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}} <strong>{{label}}</strong>{{#if route}} <span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.ventures.route.tip">{{route}}</span>{{/if}} <span class="acks-extras-frame__row-line" data-tooltip-text="{{priceTip}}">{{line}}</span></div>
+    <button type="button" class="acks-extras-ctl" data-good-pick="" data-tooltip="ACKS-MARKETS.goods.putDown" aria-label="{{localize 'ACKS-MARKETS.goods.putDown'}}"><i class="fas fa-xmark" inert></i></button>
+  </div>
+  <div class="acks-extras-markets-offer-controls">
+    <div class="acks-extras-markets-views" role="group" aria-label="{{localize 'ACKS-MARKETS.ventures.direction'}}">{{#each ways}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-offer-way value="{{value}}" aria-pressed="{{on}}">{{label}}</button>{{/each}}</div>
+    <label><span>{{localize "ACKS-MARKETS.ventures.stones"}}</span><input type="number" data-pick="stones|{{key}}" data-offer="stones" value="{{stones}}" min="1" max="{{max}}" step="1"></label>
+    <label><span data-offer-text="hold">{{localize "ACKS-MARKETS.ventures.hold"}}</span>
+      <select data-pick="hold|{{key}}" data-offer="hold">{{#each holds}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </label>
+    {{#if canRoll}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="ventureHaggle" data-tooltip="ACKS-MARKETS.ventures.haggle.hint"><i class="fas fa-handshake" aria-hidden="true"></i> {{#if again}}{{localize "ACKS-MARKETS.ventures.haggle.again"}}{{else}}{{localize "ACKS-MARKETS.ventures.haggle.start"}}{{/if}}</button>{{/if}}
+    {{#unless blocked}}<button type="button" class="acks-btn" data-action="ventureTrade" data-tooltip="ACKS-MARKETS.goods.tradeTip"><i class="fas fa-scale-balanced" aria-hidden="true"></i> <span data-offer-text="act">{{localize "ACKS-MARKETS.ventures.tradeSubmit"}}</span></button>{{/unless}}
+  </div>
+  <div class="acks-extras-markets-offer-facts">
+    {{#if handling}}<span data-offer-text="handled" data-tooltip-text="{{handlingTip}}"></span><span data-offer-text="labour" data-tooltip-text="{{labourTip}}"></span>{{/if}}
+    {{#if stand.tone}}<span class="acks-extras-frame__chip is-{{stand.tone}}">{{stand.text}}</span>{{/if}}
+    {{#if asked}}<span>{{localize "ACKS-MARKETS.ventures.haggle.ask"}}</span>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="ventureHaggle" data-answer="accept">{{localize "ACKS-MARKETS.ventures.haggle.accept"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="ventureHaggle" data-answer="decline">{{localize "ACKS-MARKETS.ventures.haggle.decline"}}</button>{{/if}}
+    {{#if canClear}}<button type="button" class="acks-extras-ctl" data-action="ventureHaggle" data-answer="clear" data-tooltip="ACKS-MARKETS.ventures.haggle.clear" aria-label="{{localize 'ACKS-MARKETS.ventures.haggle.clear'}}"><i class="fas fa-rotate-left" inert></i></button>{{/if}}
+    {{#if canSolicit}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="ventureSolicit" data-category="{{key}}" data-tooltip="ACKS-MARKETS.ventures.solicitHint"><i class="fas fa-bullhorn" aria-hidden="true"></i> {{localize "ACKS-MARKETS.goods.solicitMore"}}</button>{{/if}}
+  </div>
+</div>
+{{/with}}
+{{#if rows.length}}
+<div class="acks-table-scroll">
+<table class="acks-table acks-table--compact acks-extras-markets-goods">
+  <thead><tr>
+    <th scope="col">{{localize "ACKS-MARKETS.goods.col.good"}}</th>
+    <th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.ventures.desk.demand"}}</th>
+    <th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.goods.col.price"}}</th>
+    <th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.goods.col.open"}}</th>
+    <th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.goods.col.held"}}</th>
+    <th scope="col">{{localize "ACKS-MARKETS.goods.col.stand"}}</th>
+    <th scope="col"><span class="acks-extras-markets-report-sr">{{localize "ACKS-MARKETS.now.act"}}</span></th>
+  </tr></thead>
+  <tbody>
+    {{#each rows}}
+    <tr class="{{#if picked}}acks-extras-pick is-on{{/if}}" data-good-row="{{key}}" data-label="{{label}}" data-active="{{active}}">
+      <td>{{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}} <strong>{{label}}</strong>{{#if route}} <span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.ventures.route.tip">{{localize "ACKS-MARKETS.goods.route"}}</span>{{/if}}{{#if about}}<br><span class="acks-extras-frame__row-line" data-tooltip-text="{{baseTip}}">{{about}}</span>{{/if}}</td>
+      <td class="acks-nums" data-tooltip-text="{{demandTip}}">{{demand}}</td>
+      <td class="acks-nums" data-tooltip-text="{{priceTip}}">{{price}}</td>
+      <td class="acks-nums" data-tooltip="ACKS-MARKETS.ventures.desk.openTip">{{open}}</td>
+      <td class="acks-nums" data-tooltip="ACKS-MARKETS.ventures.desk.heldTip">{{held}}</td>
+      <td data-tooltip-text="{{stand.tip}}">{{#if stand.tone}}<span class="acks-extras-frame__chip is-{{stand.tone}}">{{stand.text}}</span>{{else}}{{#if stand.icon}}<i class="fas {{stand.icon}}" aria-hidden="true"></i> {{/if}}{{stand.text}}{{/if}}</td>
+      <td class="acks-extras-markets-acts">
+        {{#if picked}}<span class="acks-tag">{{localize "ACKS-MARKETS.goods.picked"}}</span>
+        {{else if canTrade}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-good-pick="{{key}}">{{localize "ACKS-MARKETS.goods.pick"}}</button>
+        {{else if canSolicit}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="ventureSolicit" data-category="{{key}}" data-tooltip="ACKS-MARKETS.ventures.solicitHint"><i class="fas fa-bullhorn" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.solicit"}}</button>{{/if}}
+      </td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="acks-empty"><span class="acks-empty-hint">{{localize "ACKS-MARKETS.ventures.desk.noGoods"}}</span></div>
+{{/if}}
+{{#unless entered}}<p class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.ventures.desk.locked"}}</p>{{/unless}}

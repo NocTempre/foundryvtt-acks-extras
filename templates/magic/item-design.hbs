@@ -1,0 +1,95 @@
+{{!-- The item design window's body (scripts/magic/apps/item-design-window.mjs): the effects and the drawbacks as
+      tables, the item's own boxes, and how they add up; the totals stand in the footer. No id is written: a label wraps its control or it is named by
+      `aria-label`. A seat that may not edit reads the whole form disabled. --}}
+<fieldset class="acks-extras-itemdesign"{{#unless editable}} disabled{{/unless}}>
+  <legend class="acks-sr-only">{{localize "ACKS-MAGIC.itemDesign.legend"}}</legend>
+  {{#if blank}}<p class="acks-extras-research__cap">{{localize "ACKS-MAGIC.itemDesign.blank"}}</p>{{/if}}
+
+  <section class="acks-extras-research__band">
+    <h3 class="acks-extras-research__legend"><span>{{localize "ACKS-MAGIC.itemDesign.effects"}}</span>
+      {{#if editable}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addRow" data-list="effects"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-MAGIC.itemDesign.add.effects"}}</button>{{/if}}
+    </h3>
+    {{#if effects.length}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-MAGIC.itemDesign.col.name"}}</th>
+        <th scope="col" data-tooltip="ACKS-MAGIC.itemDesign.tip.type">{{localize "ACKS-MAGIC.itemDesign.col.type"}}</th>
+        <th scope="col" data-tooltip="ACKS-MAGIC.itemDesign.tip.level">{{localize "ACKS-MAGIC.itemDesign.col.level"}}</th>
+        <th scope="col" data-tooltip="ACKS-MAGIC.itemDesign.tip.power">{{localize "ACKS-MAGIC.itemDesign.col.power"}}</th>
+        {{#if chargedShown}}<th scope="col" data-tooltip="ACKS-MAGIC.itemDesign.tip.uses">{{localize "ACKS-MAGIC.itemDesign.col.uses"}}</th>{{/if}}
+        <th scope="col" data-tooltip="ACKS-MAGIC.itemDesign.tip.share">{{localize "ACKS-MAGIC.itemDesign.col.share"}}</th>
+        <th scope="col" data-tooltip="ACKS-MAGIC.itemDesign.tip.consumes">{{localize "ACKS-MAGIC.itemDesign.col.consumes"}}</th>
+        <th scope="col" class="acks-nums" data-tooltip="ACKS-MAGIC.itemDesign.tip.alone">{{localize "ACKS-MAGIC.itemDesign.col.cost"}}</th>
+        <th scope="col"><span class="acks-sr-only">{{localize "ACKS-MAGIC.itemDesign.col.act"}}</span></th>
+      </tr></thead>
+      <tbody>
+        {{#each effects}}
+        <tr>
+          <td><input type="hidden" name="effects.{{@index}}.id" value="{{id}}"><input type="text" class="acks-input" name="effects.{{@index}}.name" value="{{name}}" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.name"}}"></td>
+          <td><select class="acks-input" name="effects.{{@index}}.type" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.type"}}">{{#each types}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+          <td><input type="number" class="acks-input acks-input--num" name="effects.{{@index}}.level" min="0" step="any" value="{{level}}" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.level"}}"></td>
+          <td><select class="acks-input" name="effects.{{@index}}.power" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.power"}}">{{#each powers}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+          {{#if @root.chargedShown}}<td>{{#if isCharged}}<input type="number" class="acks-input acks-input--num" name="effects.{{@index}}.uses" min="1" step="1" value="{{uses}}" placeholder="1" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.uses"}}">{{/if}}</td>{{/if}}
+          <td><input type="number" class="acks-input acks-input--num" name="effects.{{@index}}.share" min="0" max="100" step="any" value="{{share}}" placeholder="100" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.share"}}"></td>
+          <td><input type="checkbox" name="effects.{{@index}}.consumes" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.consumes"}}"{{#if consumes}} checked{{/if}}></td>
+          <td class="acks-nums" data-tooltip="ACKS-MAGIC.itemDesign.tip.alone">{{cost}}</td>
+          <td>{{#if @root.editable}}<button type="button" class="acks-extras-ctl" data-action="removeRow" data-list="effects" data-at="{{@index}}" aria-label="{{removeLabel}}" data-tooltip-text="{{removeLabel}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+  </section>
+
+  <section class="acks-extras-research__band">
+    <h3 class="acks-extras-research__legend">{{localize "ACKS-MAGIC.itemDesign.item"}}</h3>
+    <div class="acks-extras-itemdesign__boxes">
+      {{#each item.selects}}<label class="acks-extras-research__figure" data-tooltip-text="{{tip}}">{{label}} <select class="acks-input" name="{{key}}">{{#each options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/each}}
+      {{#each item.numbers}}<label class="acks-extras-research__figure" data-tooltip-text="{{tip}}">{{label}} <input type="number" class="acks-input acks-input--num" name="{{key}}" min="1" step="1" value="{{value}}"></label>{{/each}}
+      {{#each item.checks}}<label class="acks-extras-research__figure" data-tooltip-text="{{tip}}"><input type="checkbox" name="{{key}}"{{#if checked}} checked{{/if}}> {{label}}</label>{{/each}}
+    </div>
+    {{#with item.limits}}<label class="acks-extras-itemdesign__limits" data-tooltip-text="{{tip}}">{{label}} <input type="text" class="acks-input" name="limits" value="{{value}}"></label>{{/with}}
+  </section>
+
+  <section class="acks-extras-research__band">
+    <h3 class="acks-extras-research__legend"><span>{{localize "ACKS-MAGIC.itemDesign.drawbacks"}}</span>
+      {{#if editable}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addRow" data-list="drawbacks"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-MAGIC.itemDesign.add.drawbacks"}}</button>{{/if}}
+    </h3>
+    {{#if drawbacks.length}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-MAGIC.itemDesign.col.name"}}</th>
+        <th scope="col" data-tooltip="ACKS-MAGIC.itemDesign.tip.type">{{localize "ACKS-MAGIC.itemDesign.col.type"}}</th>
+        <th scope="col" data-tooltip="ACKS-MAGIC.itemDesign.tip.drawbackLevel">{{localize "ACKS-MAGIC.itemDesign.col.level"}}</th>
+        <th scope="col" data-tooltip="ACKS-MAGIC.itemDesign.tip.on">{{localize "ACKS-MAGIC.itemDesign.col.on"}}</th>
+        <th scope="col" class="acks-nums" data-tooltip="ACKS-MAGIC.itemDesign.tip.alone">{{localize "ACKS-MAGIC.itemDesign.col.cost"}}</th>
+        <th scope="col"><span class="acks-sr-only">{{localize "ACKS-MAGIC.itemDesign.col.act"}}</span></th>
+      </tr></thead>
+      <tbody>
+        {{#each drawbacks}}
+        <tr>
+          <td><input type="hidden" name="drawbacks.{{@index}}.id" value="{{id}}"><input type="text" class="acks-input" name="drawbacks.{{@index}}.name" value="{{name}}" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.name"}}"></td>
+          <td><select class="acks-input" name="drawbacks.{{@index}}.type" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.type"}}">{{#each types}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+          <td><input type="number" class="acks-input acks-input--num" name="drawbacks.{{@index}}.level" min="0" step="any" value="{{level}}" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.level"}}"></td>
+          <td><select class="acks-input" name="drawbacks.{{@index}}.on" aria-label="{{localize "ACKS-MAGIC.itemDesign.col.on"}}">{{#each ons}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+          <td class="acks-nums" data-tooltip="ACKS-MAGIC.itemDesign.tip.alone">{{cost}}</td>
+          <td>{{#if @root.editable}}<button type="button" class="acks-extras-ctl" data-action="removeRow" data-list="drawbacks" data-at="{{@index}}" aria-label="{{removeLabel}}" data-tooltip-text="{{removeLabel}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+  </section>
+
+  <section class="acks-extras-research__band">
+    <h3 class="acks-extras-research__legend">{{localize "ACKS-MAGIC.itemDesign.result"}}</h3>
+    {{#if result.lines.length}}
+    <dl class="acks-extras-itemdesign__lines">
+      {{#each result.lines}}<div data-tooltip-text="{{tip}}"><dt>{{label}}</dt><dd class="acks-nums">{{value}}</dd></div>{{/each}}
+    </dl>
+    {{/if}}
+    {{#if result.facts.length}}<div class="acks-extras-itemdesign__boxes">
+      {{#each result.facts}}<span class="acks-extras-research__figure" data-tooltip-text="{{tip}}">{{label}} <b class="acks-nums">{{value}}</b></span>{{/each}}
+    </div>{{/if}}
+  </section>
+</fieldset>

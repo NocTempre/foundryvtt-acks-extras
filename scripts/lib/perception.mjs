@@ -8,14 +8,13 @@
  * sense off.
  */
 
-import { MODULE_ID } from "./constants.mjs";
+import { MODULE_ID, STATUS_RUNNING } from "./constants.mjs";
 import { holdsAbility } from "./capabilities.mjs";
 import { conditionSet } from "./conditions.mjs";
 
 /** The Hidden condition's status id; lightless vision reads it. */
 export const STATUS_HIDDEN = "hidden";
-/** A creature moving at its running speed: a status, and no condition. */
-export const STATUS_RUNNING = `${MODULE_ID}.running`;
+export { STATUS_RUNNING };
 /** The Deafened condition's status id; the hearing senses read it. */
 const STATUS_DEAFENED = "deafened";
 

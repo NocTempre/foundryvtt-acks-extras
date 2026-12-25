@@ -6,20 +6,26 @@
  * where the choice will land, and the open language slots as a pick.
  */
 import { MODULE_ID, LANG } from "../constants.mjs";
-import { makeLoc } from "../../lib/util.mjs";
+import { countKey, makeLoc } from "../../lib/util.mjs";
 import { abilityBucket, racialRefsOf, ABILITY_BUCKETS } from "../../classes/sheet-tabs.mjs";
 import { FLAG_PENDING_CHOICE } from "../../classes/constants.mjs";
 import { isLanguageSlots, freeSlots, filledLanguages, HOMELAND_FLAG } from "../../classes/languages.mjs";
 import { FLAG_ERODES } from "../../classes/zero-level.mjs";
 import { rollsOf, keyOf, throwText, throwProvenance, labelOf } from "../../abilities/ability-rolls.mjs";
+import { useChips } from "../../abilities/uses.mjs";
 import { isProfileAbility } from "../../lib/proficiency-strip.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
+import { answersTo } from "../../lib/capabilities.mjs";
+import { SENSING } from "../../magic/signature.mjs";
 import { homelandFigureOf } from "../../lib/vitals.mjs";
 import { languageSourceText } from "../vitals-form.mjs";
 
 const loc = makeLoc(LANG);
 
 const bucketLabel = (cat) => game.i18n.localize(`ACKS-CLASSES.cattabs.${cat}`);
+
+/** @type {(item: unknown) => boolean} whether an ability is Sensing Power, whose row lists a scene's signatures */
+const isSensing = (item) => answersTo(/** @type {import("../../lib/capabilities.mjs").AbilityItem} */ (item), SENSING.token, SENSING.name);
 
 /**
  * The line and tooltip of a language row the homeland filled: the people it was
@@ -69,6 +75,8 @@ export function buildAbilitiesTab(actor, { filter = "all" } = {}) {
       cat,
       ...(homeland.has(item.id) ? homelandLine(actor, homeland.get(item.id)) : { line: item.type === ITEM_TYPE.language ? "" : String(item.system?.requirements ?? "") }),
       throws: rolls.map((r, i) => ({ id: `abl:${item.id}:${keyOf(r, i)}`, label: rolls.length > 1 ? r.label || labelOf(r) || "" : "", value: throwText(r, actor, item), tip: throwProvenance(r, actor, item) })),
+      senses: isSensing(item),
+      uses: useChips(actor, item),
       favorite: Boolean(item.system?.favorite),
       profile: isProfileAbility(item),
       erodes: Boolean(item.getFlag(MODULE_ID, FLAG_ERODES)),
@@ -81,6 +89,7 @@ export function buildAbilitiesTab(actor, { filter = "all" } = {}) {
     id: item.id,
     name: item.name,
     free: freeSlots(item),
+    freeText: game.i18n.format(countKey(`${LANG}.abilities.slotsFree`, freeSlots(item)), { n: String(freeSlots(item)) }),
     filled: filledLanguages(item).map((l) => l.name),
   }));
   const openSlots = carriers.reduce((n, c) => n + c.free, 0);
@@ -91,7 +100,7 @@ export function buildAbilitiesTab(actor, { filter = "all" } = {}) {
     rows: byBucket.get(key),
     n: byBucket.get(key).length,
     hidden: filter !== "all" && filter !== key,
-    openSlots: key === "language" ? openSlots : 0,
+    openSlots: key === "language" && openSlots ? game.i18n.format(countKey(`${LANG}.abilities.openSlots`, Number(openSlots)), { n: String(openSlots) }) : "",
     carriers: key === "language" ? carriers.filter((c) => c.free > 0) : [],
   }));
 

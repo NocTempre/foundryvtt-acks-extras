@@ -24,6 +24,17 @@ function citesOf(top) {
 /** Bodies the stacks of one node hold. */
 const bodiesOf = (node) => node.stacks.reduce((n, s) => n + (Number(s.count) || 0), 0);
 
+/** @typedef {{what: string, candidates?: unknown[]}} Finding what a roll could not settle, as far as its wording reads it */
+
+/**
+ * @param {unknown} finding a `Finding`
+ * @returns {string}
+ */
+const findingWording = (finding) => {
+  const { what, candidates = [] } = /** @type {Finding} */ (finding);
+  return what === "reference" && !candidates.length ? "referenceNone" : what;
+};
+
 /**
  * The card's view.
  *
@@ -62,7 +73,7 @@ export function cardView({ tree, text, troops = [], group = null, pot = null, st
   }));
   const findings = (tree.findings ?? []).map((f) => {
     const data = { label: f.label ?? "", word: f.word ?? "", status: f.status ?? "", unit: f.unit ?? "", table: f.table ?? "", roll: f.roll ?? "", part: f.part ?? "", gear: f.gear ?? "", role: f.role ?? "", figure: f.figure ?? "", trait: f.trait ?? "", dice: f.dice ?? "", n: f.candidates?.length ?? 0, missing: (f.missing ?? []).join(", ") };
-    return { what: f.what, text: text(`organisation.card.finding.${f.what}`, data), candidates: f.candidates ?? [] };
+    return { what: f.what, text: text(`organisation.card.finding.${findingWording(f)}`, data), candidates: f.candidates ?? [] };
   });
   return {
     steps,
@@ -86,7 +97,7 @@ export function cardView({ tree, text, troops = [], group = null, pot = null, st
  */
 export function withHoards(rows, creature, hoards) {
   const next = (rows ?? []).map((r) => ({ ...r }));
-  const same = next.find((r) => r.actorId === creature.actorId);
+  const same = next.find((r) => (creature.actorId ? r.actorId === creature.actorId : !r.actorId && r.name === creature.name));
   if (same) same.hoards = (Number(same.hoards) || 1) + hoards;
   else next.push({ actorId: creature.actorId, name: creature.name, count: 1, letter: creature.letter ?? null, hoards });
   return next;

@@ -5,22 +5,25 @@
  * It opens no book and matches no word: the press reads, the spec's `node` folds
  * the records, the spec's `build` binds the item.
  *
- * A spec is `{label, noun, type, entries, serves, node, build, policy, partial?}`:
+ * A spec is `{label, noun, type, entries, serves, node, build, policy, partial?, folder?}`:
  * `label` names the kind in the closing notice, `noun` in the missing-type
  * notice, `type` is the item sub-type `importEntries` requires to be registered
  * (a spec for `importEntry` alone leaves it null), `entries()` yields `[id, entry]`, `serves(id)` is the transform's
- * list of the books it stands for, `node(press, id)` is its fold, `build(entry,
+ * list of the books it stands for, `folder(id)` the folder its items file in where that is not the claim's shelf, `node(press, id)` is its fold, `build(entry,
  * node, id)` makes the item data, and `policy` is the kind's `REPAIR` entry. An
- * entry the transform does not list is warned about once on the console, and is
- * not imported and not counted.
+ * entry the transform does not list is warned about once on the console, is not
+ * imported, and is counted among the entries the run lost (`noteLost`).
  */
 import { MODULE_ID } from "../constants.mjs";
 import { repairWrite, countRepair } from "../refresh.mjs";
 import { pressEntry } from "../entry-press.mjs";
+import { noteLost } from "../blank-reads.mjs";
 import { nodeOfPress } from "../transforms/records.mjs";
+import { counted } from "../progress.mjs";
 import { passedOver } from "./read.mjs";
 import { createDoc, claimImport, importedItem, ensureItemFolder } from "./target.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { importNotice, notice, said } from "../notice.mjs";
 
 /** The entries already warned about as unlisted in their kind's transform, so a run says each once. */
 const warnedUnlisted = new Set();
@@ -32,12 +35,21 @@ const pressed = (id, spec, opts = {}) =>
     return { records: [], reason: "no-match", misses: 0 };
   });
 
+/** The id of the folder an entry's item files in: the spec's own, else its claim's shelf. */
+const folderFor = async (/** @type {unknown} */ spec, /** @type {unknown} */ id) => {
+  const { folder } = /** @type {{folder?: (id: unknown) => Promise<unknown>}} */ (spec);
+  /** @type {unknown} */
+  const made = await (folder ? folder(id) : ensureItemFolder(id));
+  return /** @type {{id: string}|null} */ (made)?.id ?? null;
+};
+
 /**
  * Whether the spec's transform lists `id`; an entry it does not list is warned
- * about once, and a loop that holds its own entries skips it as `importEntries` does.
+ * about once and noted lost (`noteLost`), and a loop that holds its own entries skips it as `importEntries` does.
  */
 export function listed(spec, id) {
   if (spec.serves(id)) return true;
+  noteLost(id);
   const key = `${spec.label}:${id}`;
   if (!warnedUnlisted.has(key)) {
     warnedUnlisted.add(key);
@@ -45,6 +57,16 @@ export function listed(spec, id) {
   }
   return false;
 }
+
+/**
+ * The `[id, entry]` rows a run takes: those `only` names (every one when null) that the spec's transform lists.
+ * @template {[string, unknown]} T
+ * @param {unknown} spec
+ * @param {Iterable<T>} rows
+ * @param {Set<string> | null} only
+ * @returns {T[]}
+ */
+export const wanted = (spec, rows, only) => [...rows].filter(([id]) => (!only || only.has(id)) && listed(spec, id));
 
 /**
  * The node of one entry for a loop that keeps its own body: press `id`, fold it
@@ -108,7 +130,7 @@ export async function importEntry(id, entry, spec, { passed = null } = {}) {
     const press = await pressed(id, spec);
     const node = spec.node(press, id);
     if (!node) return passed?.count(press.reason) ?? null;
-    const folder = (await ensureItemFolder(id))?.id ?? null;
+    const folder = await folderFor(spec, id);
     return createDoc(Item, { ...(await spec.build(entry, node, id)), folder });
   });
 }
@@ -123,17 +145,15 @@ export async function importEntry(id, entry, spec, { passed = null } = {}) {
  * @returns {Promise<object[]>} the documents the run created
  */
 export async function importEntries(spec, { only = null, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
   if (!CONFIG.Item.dataModels?.[spec.type]) {
-    notifyFault("warn", `${MODULE_ID} | the ${spec.noun} item type is not registered in this world.`);
+    notifyFault("warn", notice("typeMissing", { kind: said(`kind.${spec.label}`) }));
     return [];
   }
   const made = [];
   let skipped = 0;
   const passed = passedOver();
-  for (const [id, entry] of spec.entries()) {
-    if (only && !only.has(id)) continue;
-    if (!listed(spec, id)) continue;
+  for (const [id, entry] of counted(spec.label, wanted(spec, spec.entries(), only))) {
     const have = await importedItem(id);
     if (have) {
       skipped++;
@@ -144,7 +164,7 @@ export async function importEntries(spec, { only = null, repair = null } = {}) {
     if (doc) made.push(doc);
   }
   ui.notifications?.info(
-    `${MODULE_ID} | ${spec.label}: ${made.length} imported, ${skipped} already present${repair ? ", repaired in place" : ""}${passed.clause}.`,
+    importNotice(spec.label, made.length, skipped, [repair ? said("repaired") : "", ...passed.lines]),
   );
   return made;
 }

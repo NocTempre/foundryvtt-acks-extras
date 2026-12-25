@@ -15,9 +15,7 @@ import {
 } from "../scripts/lib/encounter-line.mjs";
 import { sizeFromEcology } from "../scripts/lib/group-logic.mjs";
 import { statBlockExtras, statExtras } from "../scripts/importer/transforms/stat-block.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const side = (noun, number, unit = "") => ({ noun, number, unit });
 const blank = side("", "");
@@ -161,7 +159,7 @@ ok("a lair chance a book prints as a percent arrives a number", () => {
   const chance = (lairChance) => statExtras({ lairChance }).encounter?.lairChance;
   assert.equal(chance("35%"), 35);
   assert.equal(chance(0), 0);
-  assert.equal(chance("None"), undefined);
+  assert.equal(chance("None"), 0, "a creature printed with no lair is never in one");
   assert.equal(chance("N/A"), undefined);
   assert.equal(chance(""), undefined);
 });

@@ -9,6 +9,7 @@
  * Run: node tools/test-generate-host.mjs
  */
 import assert from "node:assert/strict";
+import { queue as t, runQueued } from "./suite.mjs";
 
 let n = 0;
 globalThis.foundry = { utils: { randomID: () => `id${++n}` } };
@@ -19,9 +20,6 @@ const { carriesRecipe, generateHost, isGenerateRoot, listedElsewhere, needsFacti
 const template = (options, extra = {}) => ({ uuid: "Actor.tpl", name: "Family", img: "fam.png", flags: {}, system: { axes: [{ key: "variant", options }] }, ...extra });
 const withLine = template([{ key: "a", flags: { "acks-extras": { extras: { encounter: { wilderness: {} } } } } }]);
 const plain = template([{ key: "a", flags: {} }]);
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
 
 t("a template with an encounter line on a variant carries a recipe, and one without does not", () => {
   assert.equal(carriesRecipe(withLine), true);
@@ -102,15 +100,4 @@ t("a template with no recipe is answered not mine and nothing is made", async ()
   assert.equal(made.length, before);
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    await fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-generate-host: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-generate-host");

@@ -24,7 +24,7 @@
  *    the same book the two are different places on purpose, and comparing them
  *    measures the alias, not the extraction.
  *
- * Usage: node tools/check-prose-boxes.mjs   (also runs via `npm run validate`)
+ * Usage: node tools/importer/check-prose-boxes.mjs   (also runs via `npm run validate`)
  */
 import fs from "node:fs";
 import path from "node:path";

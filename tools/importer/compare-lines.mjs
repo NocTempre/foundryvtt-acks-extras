@@ -394,25 +394,38 @@ if (sample) {
   }
 }
 
+/**
+ * Registers a pair under a key for this book; one another book's review registered gains this book.
+ * @param {Record<string, {ref: string, books: string[]}>} table
+ * @param {string} key
+ * @param {string} ref the monster's cookbook id
+ * @returns {boolean} whether the table changed
+ */
+function pairUnder(table, key, ref) {
+  const had = table[key];
+  if (had && had.ref !== ref) throw new Error(`compare-lines: key ${key} is registered to ${had.ref}, and this group matches ${ref}`);
+  if (had?.books.includes(BOOK)) return false;
+  table[key] = { ref, books: [...(had?.books ?? []), BOOK].toSorted((x, y) => x.localeCompare(y)) };
+  return true;
+}
+
 const registerFile = flag("--register");
 if (registerFile) {
   const file = path.resolve(registerFile);
   const doc = JSON.parse(fs.readFileSync(file, "utf8"));
   let added = 0;
+  /** @type {Record<string, {ref: string, books: string[]}>} */
+  const table = doc.table;
   for (const r of matched) {
+    const ref = String(r.matches[0].id);
     for (const o of r.group) {
       for (const form of creatureKeys(o.label)) {
         const key = hash36(form);
-        const had = doc.table[key];
-        if (had && had.ref !== r.matches[0].id) throw new Error(`compare-lines: key ${key} is registered to ${had.ref}, and this group matches ${r.matches[0].id}`);
-        if (!had) {
-          doc.table[key] = { ref: r.matches[0].id, books: [BOOK] };
-          added++;
-        }
+        if (pairUnder(table, key, ref)) added++;
       }
     }
   }
   doc.table = Object.fromEntries(Object.entries(doc.table).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   fs.writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`);
-  console.log(`register: ${added} keys added to ${file}`);
+  console.log(`register: ${added} keys added or extended in ${file}`);
 }

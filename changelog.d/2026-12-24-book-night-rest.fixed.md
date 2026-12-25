@@ -1,0 +1,1 @@
+- **A night's rest no longer shifts the encounter column.** In settled country only travel after dark rolls one column wilder (JJ 42); the throws End day makes for a night in camp now use the country's own column. (Party sheet → Journey tab → End day)

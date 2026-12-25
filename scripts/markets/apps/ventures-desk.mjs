@@ -1,26 +1,32 @@
 // @ts-check
 /**
  * The Ventures tab: where the acting trader's venture stands, the entry form
- * or the visit's figures, and the work inside the market in two views,
- * arbitrage and demand. Drawn from what the tab already prepared and from the
- * market's own rows; every write is the engine's.
+ * or the visit's figures, what waits on the trader, and the work inside the market in five views.
+ * Drawn from what the tab already prepared and from the market's own rows; every write is the engine's.
  */
-import { LANG } from "../constants.mjs";
-import { DASH, gpLabel } from "../../lib/figure-text.mjs";
+import { LANG, MODULE_ID } from "../constants.mjs";
+import { DASH, gpLabel, gpText } from "../../lib/figure-text.mjs";
 import { signed } from "../../lib/frame-model.mjs";
-import { citeOf } from "../../lib/tables.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { dayOfWorldTime } from "../../lib/world-time.mjs";
 import { holdOf } from "../../vehicles/hold.mjs";
 import { merchandiseFor } from "../engine/merchandise.mjs";
 import { partyOf } from "../engine/parties.mjs";
+import { disreputableAt } from "../engine/capital.mjs";
+import { routeItems } from "../engine/steady-routes.mjs";
 import { marketMonthStart } from "../engine/trade.mjs";
-import { loadsHeld, ventureVehicles } from "../engine/ventures.mjs";
+import { ventureVehicles } from "../engine/ventures.mjs";
+import { performWarehouse, warehouseRoom } from "../engine/warehouses.mjs";
 import { goodGlyph } from "../glyphs.mjs";
-import { inVenture, ventureKey } from "../rules/arbitrage.mjs";
-import { canHaggle, haggledCp, haggleOf } from "../rules/haggle.mjs";
-import { stayOwed } from "../rules/stay.mjs";
+import { ventureKey } from "../rules/arbitrage.mjs";
+import { stayOwed, stayStart } from "../rules/stay.mjs";
+import { bindCarriage, carriageContext, report } from "./carriage-desk.mjs";
+import { bindGoods, demandTip, goodsContext } from "./goods-desk.mjs";
+import { mayRumor } from "../engine/rumors.mjs";
+import { bindHoldings, holdingsContext } from "./holdings-desk.mjs";
+import { bindRoutes, routesContext } from "./routes-desk.mjs";
 import { bindEntry, entryContext } from "./venture-entry.mjs";
+import { waitingAt } from "./waiting.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -34,16 +40,16 @@ const loc = makeLoc(LANG);
  * @typedef {{category: string, priceCp: number, monthStartTime: number}} MonthPrice
  * @typedef {{solicitations: Solicitation[], merchPrices: MonthPrice[], haggles: Haggle[], ventures: object[], actions: object[]}} Goods
  * @typedef {{category: string, label: string, modifier: string, tip?: string, pinned?: boolean, baseNote?: string}} DemandRow
- * @typedef {{label: string, tier: string, container: string, pricePerStoneGp: number, priceStepGp: number}} Merchandise
- * @typedef {{categoryKey: string, entrantKey: string, kind: string, etaDays: number}} QueuedDay
- * @typedef {{isGM: boolean, venture: Venture | null, ventureActions: QueuedDay[], demandRows: DemandRow[], merchOptions: Array<{key: string, label: string}>, desk?: object}} DeskContext
- * @typedef {import("./venture-entry.mjs").EntrySheet & {_ventureView?: string}} DeskSheet
+ * @typedef {{trueLabel: string, effectiveLabel: string, shifted: boolean, network: boolean, known: boolean}} TradeClass
+ * @typedef {{categoryKey: string, entrantKey: string, kind: string, tripId: string, etaDays: number}} QueuedDay
+ * @typedef {{isGM: boolean, venture: Venture | null, ventureActions: QueuedDay[], demandRows: DemandRow[], merchOptions: Array<{key: string, label: string}>, tradeClass?: TradeClass, desk?: object}} DeskContext
+ * @typedef {import("./venture-entry.mjs").EntrySheet & {_ventureView?: string, _ventureHolds?: Hold[], _venturePick?: string, _ventureWay?: string, _goodsScope?: string, render: () => unknown}} DeskSheet
  * @typedef {{uuid: string, label: string, selected: boolean}} Hold
- * @typedef {{goods: Goods, key: Key, monthStart: number, trader: Holder | null, entered: boolean, isGM: boolean, holders: Holder[], holds: Hold[], demandRows: DemandRow[], queued: QueuedDay[]}} Market
+ * @typedef {{marketUuid: string, goods: Goods, key: Key, monthStart: number, trader: Holder | null, entered: boolean, isGM: boolean, holders: Holder[], holds: Hold[], demandRows: DemandRow[], queued: QueuedDay[], outside: boolean}} Market
  */
 
 /** The tab's views, in the order drawn. */
-const VIEWS = Object.freeze(["arbitrage", "demand"]);
+const VIEWS = Object.freeze(["goods", "carriage", "holdings", "demand", "ledger"]);
 
 const CP_PER_GP = 100;
 const SECONDS_NOW = () => Math.floor(game.time.worldTime);
@@ -56,152 +62,92 @@ const SECONDS_NOW = () => Math.floor(game.time.worldTime);
  */
 function stayLine(venture, trader) {
   if (venture.stayCpPerDay <= 0 || venture.staySettled || !trader) return "";
-  const owed = stayOwed({ cpPerDay: venture.stayCpPerDay, arrivalDay: dayOfWorldTime(venture.enteredTime), departureDay: dayOfWorldTime(SECONDS_NOW()) });
+  const owed = stayOwed({ cpPerDay: venture.stayCpPerDay, arrivalDay: dayOfWorldTime(stayStart(venture)), departureDay: dayOfWorldTime(SECONDS_NOW()) });
   return loc("ventures.leaveStay", { gp: owed.cp / CP_PER_GP, days: owed.days, name: trader.name });
 }
 
 /**
  * The entered venture's figures, each with where it came from.
  * @param {Venture} venture
- * @returns {Array<{label: string, value: string, tip: string}>}
+ * @param {DeskContext["tradeClass"]} tradeClass
+ * @param {Holder[]} vehicles
+ * @returns {Array<{label: string, value: string, tip: string, chip?: string}>}
  */
-function tilesOf(venture) {
+function factsOf(venture, tradeClass, vehicles) {
   const cls = venture.effectiveClass ?? DASH;
   const impactTip = loc("ventures.desk.impactTip", { stone: venture.cargoSt, cls });
-  const tiles = [
-    { label: loc("ventures.desk.cargo"), value: loc("ventures.desk.stone", { n: venture.cargoSt }), tip: loc("ventures.desk.cargoTip") },
+  const facts = [
+    { label: loc("trade.marketClass"), value: tradeClass?.trueLabel ?? DASH, tip: impactTip, chip: loc("ventures.desk.tradesAs", { n: cls }) },
     { label: loc("ventures.desk.impact"), value: String(venture.impact), tip: impactTip },
-    { label: loc("ventures.desk.effectiveClass"), value: loc("trade.classLabel", { n: cls }), tip: impactTip },
+    holdFact(venture, vehicles),
     { label: loc("ventures.desk.paid"), value: gpLabel((venture.tollCp + venture.tariffCp) / CP_PER_GP), tip: loc("ventures.desk.paidTip", { toll: gpLabel(venture.tollCp / CP_PER_GP), tariff: gpLabel(venture.tariffCp / CP_PER_GP) }) },
   ];
   if (venture.stayCpPerDay > 0) {
     const where = loc(`ventures.stayAt.${venture.stayAt}`);
-    tiles.push({ label: loc("ventures.desk.stay"), value: loc("ventures.desk.perDay", { gp: venture.stayCpPerDay / CP_PER_GP }), tip: loc("ventures.desk.stayTip", { where }) });
+    const owed = stayOwed({ cpPerDay: venture.stayCpPerDay, arrivalDay: dayOfWorldTime(stayStart(venture)), departureDay: dayOfWorldTime(SECONDS_NOW()) });
+    facts.push({ label: loc("ventures.desk.staySoFar"), value: gpLabel(owed.cp / CP_PER_GP), tip: `${loc("ventures.desk.perDay", { gp: venture.stayCpPerDay / CP_PER_GP })}, ${loc("ventures.desk.stayDays", { days: owed.days })}. ${loc("ventures.desk.stayTip", { where })}` });
   }
-  return tiles;
+  return facts;
 }
 
 /**
- * Where the venture's loads go or come from: the trader's packs, or a vehicle
- * entered with, the first of those picked.
+ * The stone the vehicles carry between them, and what they can.
+ * @param {Holder[]} vehicles
+ * @returns {{used: number, total: number}} a hold nobody could weigh counts as empty
+ */
+function holdRoom(vehicles) {
+  const holds = vehicles.map((vehicle) => /** @type {{capacity: number, free: number | null}} */ (holdOf(vehicle)));
+  return { total: holds.reduce((sum, { capacity }) => sum + capacity, 0), used: holds.reduce((sum, { capacity, free }) => sum + (free === null ? 0 : capacity - free), 0) };
+}
+
+/**
+ * What the vehicles entered with carry of what they can, or the capacity declared where none could be weighed.
+ * @param {Venture} venture
+ * @param {Holder[]} vehicles
+ * @returns {{label: string, value: string, tip: string}}
+ */
+function holdFact(venture, vehicles) {
+  const { used, total } = holdRoom(vehicles);
+  const names = vehicles.map(({ name }) => name).join(", ");
+  if (!vehicles.length) return { label: loc("ventures.desk.cargo"), value: loc("ventures.desk.stone", { n: gpText(venture.cargoSt) }), tip: loc("ventures.desk.cargoTip") };
+  return { label: loc("ventures.desk.holdLabel"), value: loc("ventures.desk.holdUsed", { used: gpText(Math.ceil(used)), total: gpText(Math.floor(total)) }), tip: loc("ventures.desk.holdTip", { names }) };
+}
+
+/**
+ * The chips beside the heading: what stands for or against the trader here.
+ * @param {DeskSheet} sheet
+ * @param {Holder | null} trader
+ * @param {DeskContext["tradeClass"]} tradeClass
+ * @returns {Array<{label: string, tone: string, tip: string}>}
+ */
+function chipsOf(sheet, trader, tradeClass) {
+  const place = sheet.actor;
+  const routes = trader ? routeItems(/** @type {never} */ (trader)).filter(({ system }) => system.markets.includes(place.uuid)) : [];
+  return [
+    ...(tradeClass?.network ? [{ label: loc(tradeClass.known ? "ventures.desk.networkOn" : "ventures.desk.networkOff"), tone: tradeClass.known ? "gold" : "", tip: tradeClass.known ? tradeClass.effectiveLabel : loc("trade.networkUnknown") }] : []),
+    ...routes.map(({ name }) => ({ label: loc("ventures.desk.routeChip", { name }), tone: "gold", tip: loc("ventures.route.tip") })),
+    ...(disreputableAt(place, trader) ? [{ label: loc("loan.disreputable"), tone: "neg", tip: loc("loan.disreputableTip") }] : []),
+  ];
+}
+
+/**
+ * Where the venture's loads go or come from: the trader's packs, a vehicle
+ * entered with, the first of those picked, or the space they rent here.
  * @param {Holder} trader
  * @param {Holder[]} vehicles
+ * @param {{uuid: string}} place
  * @returns {Hold[]}
  */
-function holdsOf(trader, vehicles) {
+function holdsOf(trader, vehicles, place) {
+  const { stones, free } = warehouseRoom(place, trader.uuid);
   return [
     { uuid: trader.uuid, label: loc("ventures.holdPacks", { name: trader.name }), selected: !vehicles.length },
     ...vehicles.map((v, i) => {
       const room = /** @type {{free: number | null}} */ (holdOf(v)).free;
       return { uuid: v.uuid, label: room === null ? v.name : loc("ventures.holdVehicle", { name: v.name, free: Math.max(0, Math.floor(room)) }), selected: i === 0 };
     }),
+    ...(stones ? [{ uuid: place.uuid, label: loc("ventures.holdVehicle", { name: loc("warehouse.name"), free }), selected: false }] : []),
   ];
-}
-
-/**
- * The haggling a row shows: what stands, and what may be done about it.
- * @param {Haggle | null} row
- * @param {{canTrade: boolean, isGM: boolean}} state
- * @returns {Record<string, unknown>}
- */
-function haggleShown(row, { canTrade, isGM }) {
-  return {
-    label: row ? loc(`ventures.haggle.state.${row.state}`) : "",
-    good: row?.state === "agreed",
-    bad: row?.state === "outraged",
-    canRoll: canTrade && canHaggle(row),
-    again: row?.state === "continue",
-    asked: canTrade && row?.state === "grudging",
-    canClear: isGM && row !== null,
-  };
-}
-
-/**
- * What the market's rows hold on one good this month for the trader's venture.
- * @param {string} category
- * @param {Market} market
- * @returns {{merch: Merchandise | null, open: number, held: number, row: Haggle | null, queued: QueuedDay | undefined, marketCp: number | null}}
- */
-function goodState(category, { goods, key, monthStart, trader, entered, holders, queued }) {
-  /** @type {unknown} */
-  const found = merchandiseFor(category);
-  /** @type {(row: {category: string, monthStartTime: number}) => boolean} */
-  const ofMonth = (row) => row.category === category && row.monthStartTime === monthStart;
-  const opened = entered ? goods.solicitations.find((s) => ofMonth(s) && inVenture(s, key)) : undefined;
-  return {
-    merch: /** @type {Merchandise | null} */ (found),
-    open: Math.floor(opened?.stones ?? 0),
-    held: holders.reduce((n, holder) => n + Number(loadsHeld(holder, category, trader?.uuid)), 0),
-    row: trader && haggleOf(goods.haggles, { actorUuid: trader.uuid, category, monthStart }),
-    queued: queued.find((a) => a.kind === "solicit" && a.categoryKey === category),
-    marketCp: goods.merchPrices.find(ofMonth)?.priceCp ?? null,
-  };
-}
-
-/**
- * What a good's row says of the good itself.
- * @param {Merchandise | null} merch
- * @returns {{tier: string, container: string, base: string, baseTip: string}}
- */
-function bookShown(merch) {
-  if (!merch) return { tier: "", container: "", base: DASH, baseTip: "" };
-  return {
-    tier: merch.tier ? loc(`ventures.desk.tier.${merch.tier}`) : "",
-    container: merch.container,
-    base: loc("ventures.desk.perStone", { gp: gpLabel(merch.pricePerStoneGp) }),
-    baseTip: citeOf("mercantile", "merchandiseTypes") ?? "",
-  };
-}
-
-/**
- * One good's row under Arbitrage. Its demand is the seat's own, so a figure
- * the trader has not learned stays unknown; the month's price shows once a
- * solicitation has opened the good, or to the Judge.
- * @param {{key: string, label: string}} option
- * @param {Market} market
- * @returns {Record<string, unknown> & {active: boolean}}
- */
-function goodRow({ key: category, label }, market) {
-  const { entered, isGM } = market;
-  const { merch, open, held, row, queued, marketCp } = goodState(category, market);
-  const canTrade = open > 0;
-  const stepCp = Math.max(1, Math.round((merch?.priceStepGp ?? 0) * CP_PER_GP));
-  const shownCp = marketCp !== null && (canTrade || isGM) ? haggledCp({ priceCp: marketCp, stepCp, row }) : null;
-  const demand = market.demandRows.find((d) => d.category === category);
-  const maySolicit = entered && !queued;
-  return {
-    key: category,
-    label,
-    glyph: goodGlyph(category),
-    ...bookShown(merch),
-    price: shownCp === null ? "" : loc("ventures.desk.perStone", { gp: gpLabel(shownCp / CP_PER_GP) }),
-    demand: demand?.modifier ?? DASH,
-    demandTip: demandTip(demand, isGM),
-    openLabel: canTrade ? loc("ventures.desk.open", { stones: open }) : "",
-    heldLabel: held > 0 ? loc("ventures.desk.held", { n: held }) : "",
-    queuedLabel: queued ? `${loc("ventures.kind.solicit")}, ${loc("imports.etaDays", { days: queued.etaDays })}` : "",
-    haggle: haggleShown(row, { canTrade, isGM }),
-    open,
-    selling: held > 0,
-    holds: market.holds,
-    canTrade,
-    blocked: row?.state === "outraged" && !isGM,
-    canSolicit: maySolicit && !canTrade,
-    canSolicitMore: maySolicit && canTrade,
-    active: [canTrade, queued, held > 0].some(Boolean),
-  };
-}
-
-/**
- * Where a demand figure came from, or why there is none to show.
- * @param {DemandRow | undefined} row
- * @param {boolean} isGM
- * @returns {string}
- */
-function demandTip(row, isGM) {
-  if (row?.tip) return row.tip;
-  if (row) return loc("ventures.desk.demandTip");
-  return loc(isGM ? "ventures.desk.demandUnset" : "ventures.desk.demandUnknown");
 }
 
 /**
@@ -240,7 +186,7 @@ function goodsListed({ merchOptions, demandRows }, opened) {
   const named = [...demandRows, ...opened.map(({ category }) => {
     /** @type {unknown} */
     const merch = merchandiseFor(category);
-    return { category, label: /** @type {Merchandise | null} */ (merch)?.label ?? category };
+    return { category, label: /** @type {{label: string} | null} */ (merch)?.label ?? category };
   })].map(({ category, label }) => ({ key: category, label }));
   return [...new Map([...named, ...merchOptions].map((good) => [good.key, good])).values()];
 }
@@ -273,15 +219,16 @@ function marketOf(sheet, trader, { venture, isGM, ventureActions, demandRows }) 
   const docs = entered ? ventureVehicles(venture) : [];
   const vehicles = /** @type {Holder[]} */ (docs);
   return {
-    goods, key, monthStart, trader, entered, isGM, demandRows,
+    marketUuid: sheet.actor.uuid, goods, key, monthStart, trader, entered, isGM, demandRows,
     queued: ventureActions.filter((a) => a.entrantKey === `${key.partyId}|${key.entrantUuid}`),
     holders: trader ? [trader, ...vehicles] : [],
-    holds: trader ? holdsOf(trader, vehicles) : [],
+    holds: trader ? holdsOf(trader, vehicles, sheet.actor) : [],
+    outside: venture?.stayAt === "anchor",
   };
 }
 
 /**
- * Add the venture panel, the entry form and the two views (`desk`) to the tab's render context.
+ * Add the venture panel, the entry form and the views (`desk`) to the tab's render context.
  * @param {DeskSheet} sheet
  * @param {Holder | null} trader
  * @param {DeskContext} context
@@ -290,21 +237,40 @@ function marketOf(sheet, trader, { venture, isGM, ventureActions, demandRows }) 
 export function prepareVentures(sheet, trader, context, quoteHtml) {
   const market = marketOf(sheet, trader, context);
   const status = standing(market.entered, market.queued);
+  sheet._ventureHolds = market.holds;
   const listed = goodsListed(context, market.entered ? market.goods.solicitations : []);
-  const rows = listed.map((good) => goodRow(good, market));
   const visit = market.entered ? context.venture : null;
+  /** @type {unknown} */
+  const docs = ventureVehicles(visit);
+  const vehicles = /** @type {Holder[]} */ (docs);
+  const place = /** @type {never} */ (sheet.actor);
+  const { isGM, tradeClass } = context;
   context.desk = {
-    status,
     entered: market.entered,
     statusLabel: loc(`ventures.${status}`),
     intro: trader ? loc("ventures.desk.intro", { name: trader.name }) : "",
+    chips: chipsOf(sheet, trader, tradeClass),
     entry: trader && status === "notEntered" ? entryContext(sheet, trader, quoteHtml) : null,
-    tiles: visit ? tilesOf(visit) : [],
+    facts: visit ? factsOf(visit, tradeClass, vehicles) : classFacts(tradeClass),
     leaveStay: visit ? stayLine(visit, trader) : "",
-    goods: [...rows.filter((r) => r.active), ...rows.filter((r) => !r.active)],
+    leaveTip: visit && stayLine(visit, trader) && isGM ? loc("ventures.leaveTip") : "",
+    now: waitingAt(place, { trader, isGM, everyone: isGM }),
+    goods: goodsContext(sheet, listed, market),
+    carriage: carriageContext(place, { trader, venture: /** @type {never} */ (visit), queued: market.queued, isGM, hold: holdRoom(vehicles) }),
+    holdings: { ...holdingsContext(place, { trader, isGM }), rumors: trader !== null && (isGM || mayRumor(trader)), rumorsQueued: market.queued.some(({ kind }) => kind === "rumors") },
+    routes: isGM ? routesContext(place) : null,
     demand: listed.map((good) => demandRow(good, context)),
     views: VIEWS.map((view) => ({ view, label: loc(`ventures.desk.view.${view}`) })),
   };
+}
+
+/**
+ * What stands of the market itself while the trader is outside it.
+ * @param {DeskContext["tradeClass"]} tradeClass
+ * @returns {Array<{label: string, value: string, tip: string, chip?: string}>}
+ */
+function classFacts(tradeClass) {
+  return tradeClass ? [{ label: loc("trade.marketClass"), value: tradeClass.trueLabel, tip: loc("ventures.desk.classTip"), ...(tradeClass.shifted ? { chip: tradeClass.effectiveLabel } : {}) }] : [];
 }
 
 /**
@@ -328,10 +294,15 @@ export function bindVentures(sheet, trader, quoteHtml) {
   bindEntry(sheet, trader, quoteHtml);
   const desk = /** @type {HTMLElement | null} */ (sheet.element.querySelector("[data-venture-desk]"));
   if (!desk) return;
-  showView(desk, sheet._ventureView ?? "arbitrage");
-  for (const button of /** @type {NodeListOf<HTMLElement>} */ (desk.querySelectorAll("[data-venture-view]"))) {
+  bindGoods(sheet, desk);
+  bindCarriage(/** @type {never} */ (sheet), trader, (sheet._ventureHolds ?? []).filter(({ uuid }) => uuid !== sheet.actor.uuid));
+  bindHoldings(/** @type {never} */ (sheet), trader);
+  bindRoutes(/** @type {never} */ (sheet));
+  bindWatch(sheet, desk, trader);
+  showView(desk, sheet._ventureView ?? "goods");
+  for (const button of /** @type {NodeListOf<HTMLElement>} */ (desk.querySelectorAll("[data-venture-view], [data-venture-goto]"))) {
     button.addEventListener("click", () => {
-      const view = button.dataset["ventureView"] ?? "arbitrage";
+      const view = button.dataset["ventureView"] ?? button.dataset["ventureGoto"] ?? "goods";
       sheet._ventureView = view;
       showView(desk, view);
     });
@@ -350,4 +321,21 @@ export function bindVentures(sheet, trader, quoteHtml) {
       asking(false);
     });
   }
+}
+
+/**
+ * Follow the picker of who watches the loading.
+ * @param {DeskSheet} sheet
+ * @param {HTMLElement} desk
+ * @param {Holder | null} trader
+ */
+function bindWatch(sheet, desk, trader) {
+  const pick = /** @type {HTMLSelectElement | null} */ (desk.querySelector("[data-venture-watch]"));
+  pick?.addEventListener("change", (event) => {
+    event.stopPropagation();
+    if (!pick.value || !trader) return;
+    report(/** @type {never} */ (sheet), performWarehouse(/** @type {never} */ (sheet.actor), "watch", { actorUuid: trader.uuid, watchUuid: pick.value })).catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | who watches the loading could not be written`, error);
+    });
+  });
 }

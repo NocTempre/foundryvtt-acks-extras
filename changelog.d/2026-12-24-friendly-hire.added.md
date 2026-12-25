@@ -1,0 +1,1 @@
+- **A friendly creature can be offered service from its reaction card**: the Judge presses **Offer to hire** on the chat card when its Hit Dice are below the speaker's level (character sheet → **Influence** → **Roll**, or the creature's Reaction button; RR 286).

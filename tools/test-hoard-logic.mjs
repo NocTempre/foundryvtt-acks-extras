@@ -7,7 +7,6 @@
  * die the engine asks for is asserted: a wrong die must fail by its declared
  * range, not by the value the rig happened to return.
  */
-import assert from "node:assert/strict";
 import {
   checkBands,
   dealHoard,
@@ -17,19 +16,17 @@ import {
   rollChecked,
   rollOnBands,
   rollerFrom,
+  throwAmount,
 } from "../scripts/treasure/hoard-logic.mjs";
 import { seededRng } from "../scripts/lib/template-logic.mjs";
 import { stateRow } from "./importer/draft-hoard-spans.mjs";
-
-let n = 0;
-const ok = (cond, label) => { assert.ok(cond, label); n++; };
-const eq = (got, want, label) => { assert.deepEqual(got, want, label); n++; };
+import { holdsThat as ok, passed as n, sameAs as eq } from "./suite.mjs";
 
 /** A roller that returns each queued total on whatever die is asked, recording the asks. */
 const scripted = (...totals) => {
   const q = [...totals];
   const asked = [];
-  const roll = (expr) => {
+  const roll = (/** @type {string} */ expr) => {
     asked.push(expr);
     const p = parseDice(expr);
     return { total: q.shift(), sides: p.sides };
@@ -165,13 +162,13 @@ eq(deal.cards, [
 ], "coins count in the supplied unit, each gem is thrown on its list, a missed chance deals nothing, magic is a placeholder per unit");
 ok(deal.audit.every((a) => a.cite), "every audited throw carries a cite");
 ok(deal.audit.filter((a) => a.expr === "2d4").every((a) => a.min === 2 && a.max === 8), "the gem dice are audited with their range");
-eq(deal.audit.find((a) => a.chance === 50), { where: "ZZ9.jewelry", expr: "1d100", sides: 100, min: 1, max: 100, total: 51, cite: "INV type", chance: 50, hit: false }, "the missed chance is in the audit");
+eq(deal.audit.find((a) => a.chance === 50), { where: "ZZ9.jewelry", expr: "1d100", sides: 100, min: 1, max: 100, total: 51, cite: "INV type", chance: 50, noun: "bangles", hit: false }, "the missed chance is in the audit");
 
 // The jewelry list rolled on its own die.
 const JEW = { ...TABLES, type: { cite: "INV type", rows: { ZZ9: stateRow({ jewelry: "1 bangles" }) } } };
 deal = dealHoard({ type: "ZZ9", tables: JEW, kinds: KINDS, roll: scripted(5), units: {} });
 eq(deal.cards, [{ pool: "jewelry", valueGp: 90, label: "Circlet", cite: "INV jewelry list" }], "a whole-number count is not thrown, the unit is");
-eq(deal.audit[0].expr, "1d7", "the jewelry list is thrown on the die its kind declares");
+eq(deal.audit[1].expr, "1d7", "the jewelry list is thrown on the die its kind declares");
 
 // A value printed as a throw is thrown on the deal's roller and multiplied.
 const THROWN = { cite: "INV thrown list", die: "1d7", bands: [
@@ -186,7 +183,7 @@ const dealThrown = (...rolls) => dealHoard({ type: "ZZ9", tables: { ...JEW, valu
 deal = dealThrown(2, 3);
 eq(deal.errors, [], "a value printed as a throw is dealt");
 eq(deal.cards, [{ pool: "jewelry", valueGp: 30, label: "Ring", cite: "INV thrown list" }], "the throw times the figure is the worth");
-eq(deal.audit, [
+eq(deal.audit.slice(1), [
   { where: "ZZ9.jewelry", expr: "1d7", sides: 7, min: 1, max: 7, total: 2, cite: "INV thrown list", valueGp: 30 },
   { where: "ZZ9.jewelry", expr: "1d4", sides: 4, min: 1, max: 4, total: 3, cite: "INV thrown list", valueGp: 30, value: true },
 ], "the band throw and the value throw are both audited, the second marked as the value's");
@@ -194,7 +191,7 @@ eq(dealThrown(3, 9).cards[0].valueGp, 9, "a dice expression alone is the worth a
 eq(dealThrown(4, 11).cards[0].valueGp, 11_000, "the figure may carry a thousands comma and the sign may be an x");
 eq(dealThrown(5, 9).cards[0].valueGp, 900, "a modifier and a star sign are read, the range running to the modifier");
 const plain = dealThrown(6);
-eq([plain.errors, plain.cards[0].valueGp, plain.audit.length], [[], 75, 1], "a plain figure beside the throws is not thrown");
+eq([plain.errors, plain.cards[0].valueGp, plain.audit.length], [[], 75, 2], "a plain figure beside the throws is not thrown");
 const bad = dealThrown(7);
 eq([bad.errors.map((e) => e.code), bad.cards], [["bad-value"], []], "an unreadable value is still refused");
 eq(dealThrown(1, 5).errors[0].code, "roll-out-of-range", "a value throw outside its die is caught");
@@ -210,7 +207,7 @@ eq(dealHoard({ type: "ZZ9", tables: { ...JEW, values: { ...VALUES, jv: THROWN } 
     const d = dealHoard({ type: "ZZ9", tables: { ...JEW, values: { ...VALUES, jv: only } }, kinds: KINDS, roll: seeded, units: {} });
     const v = d.audit.find((a) => a.value);
     seen++;
-    if (d.errors.length || !v || v.valueGp !== v.total * 10 || d.cards[0].valueGp !== v.valueGp || v.min !== 1 || v.max !== 4) sound = false;
+    if (d.errors.length || v?.min !== 1 || v.max !== 4 || v.valueGp !== v.total * 10 || d.cards[0].valueGp !== v.valueGp) sound = false;
   }
   ok(sound && seen === 100, "a seeded roller's thrown values are each the throw times its figure, in the audit and on the card");
 }
@@ -255,7 +252,7 @@ eq(dealHoard({ type: "ZZ9", tables: { ...TABLES, values: { ...VALUES, gv: { band
 eq(dealCell("100% 1d4", [100, 2], { units: { coin: { c1: 5 } } }).cards[0].coin.count, 10, "a per-coin unit map");
 
 /* --- special treasure ---------------------------------------------------------- */
-const SPECIAL_BANDS = [{ min: 1, max: 1, result: "stays" }, { min: 2, max: 2, result: "40 quills" }, { min: 3, max: 3, result: "2d3 crates of flotsam" }, { min: 4, max: 4, result: "a bauble" }];
+const SPECIAL_BANDS = [{ min: 1, max: 1, result: "stays" }, { min: 2, max: 2, result: "40 quills", terms: { count: "40", kind: "c1" } }, { min: 3, max: 3, result: "2d3 crates of flotsam" }, { min: 4, max: 4, result: "a bauble" }];
 const withSpecial = (special, row) => ({ type: { cite: "INV type", rows: { ZY1: stateRow(row) } }, values: VALUES, special });
 const SPECIAL = { c1: { bands: SPECIAL_BANDS, die: "1d4", per: 50, cite: "INV special c1", keep: ["Stays"] } };
 const dealSp = (row, rolls, special = SPECIAL, extra = {}) => dealHoard({ type: "ZY1", tables: withSpecial(special, row), kinds: KINDS, roll: scripted(...rolls), units: { coin: 37 }, ...extra });
@@ -266,8 +263,16 @@ eq(deal.cards, [{ pool: "coins", coin: { key: "c1", count: 98 }, label: "quills"
 eq(deal.audit.filter((a) => a.special).map((a) => [a.where, a.expr, a.total, a.cite]), [["special.c1", "1d4", 1, "INV special c1"], ["special.c1", "1d4", 3, "INV special c1"]], "one throw per lot, audited with its list's cite");
 deal = dealSp({ c1: "1d4" }, [4, 2, 2]);
 eq(deal.cards, [{ pool: "coins", coin: { key: "c1", count: 148 - 100 + 80 }, label: "quills", cite: "INV type" }], "a result that counts a coin kind returns coin to its card");
-deal = dealSp({ c1: "1d4" }, [4, 2, 2], { c1: { ...SPECIAL.c1, bands: [{ min: 1, max: 4, result: "40 quills (3 st)" }] } });
-eq(deal.cards, [{ pool: "coins", coin: { key: "c1", count: 148 - 100 + 80 }, label: "quills", cite: "INV type" }], "a coin result's trailing note is set aside, not read as part of the coin's name");
+const lot = (/** @type {object} */ stated) => ({ c1: { ...SPECIAL.c1, per: 148, bands: [{ min: 1, max: 4, result: "printed", terms: stated }] } });
+deal = dealSp({ c1: "1d4" }, [4, 2, 3, 5], lot({ count: "2", kind: "glim" }));
+eq([deal.errors, deal.cards.map((c) => c.pool)], [[], ["gems", "gems"]], "a result that is more gems is that many, each thrown on the value list and none swapped again");
+deal = dealSp({ c1: "1d4" }, [4, 2, 6, 3, 2], lot({ count: "2d4 × 10", noun: "crates", worth: "70 + 1d6", coin: "c1", weight6: 6, per: "1d3" }));
+eq(deal.cards, [{ pool: "special", label: "crates", count: 60, worth: 73, per: 2, coin: "c1", weight6: 6, limp: false, cite: "INV special c1" }], "goods are one card: the number, the worth and the lot a weight is for, each thrown once");
+eq(deal.audit.at(-1).goods, { result: "printed", count: 60, countText: "2d4 × 10", worth: 73, worthText: "70 + 1d6", coin: "c1" }, "and the audit holds what each amount was read from");
+deal = dealSp({ c1: "1d4" }, [4, 2], lot({ count: "many", noun: "crates" }));
+eq([deal.errors[0].code, deal.cards.map((c) => c.pool)], ["die-unreadable", ["coins"]], "a number that does not read leaves the lot and says so");
+eq(dealSp({ c1: "1d4" }, [4, 2], lot({ count: "2", kind: "nowhere" })).errors[0].code, "unknown-noun", "a kind the legends do not give");
+eq([throwAmount("(1d6+1) × 1,000", scripted(5)).total, throwAmount("1d6 × 10 + 1 × 10", scripted(5)).total, throwAmount("1.5", scripted()).total], [5000, 60, 1.5], "a die's own bonus stands in brackets; a sum of products is thrown in order");
 deal = dealSp({ c1: "1d4" }, [1]);
 eq(deal.cards.length, 1, "a count under one lot throws nothing on the special list");
 eq(deal.audit.filter((a) => a.special).length, 0, "and audits nothing");
@@ -295,5 +300,15 @@ for (let i = 0; i < 200; i++) {
 ok(inRange, "a roller built on an rng throws its die and passes the checks");
 eq(real("banana"), null, "an unreadable expression is no roll");
 eq(deal.errors, [], "the last deal was clean");
+
+/* --- a clause of several item lists --- */
+{
+  const magicRow = (/** @type {object} */ clause) => ({ type: { cite: "INV type", rows: { ZZ9: { terms: { magic: [clause] }, magic: "x" } } }, values: VALUES });
+  const term = { chance: 40, count: "1d3", noun: "wonders", lists: ["odds.a", "odds.b"] };
+  const one = dealHoard({ type: "ZZ9", tables: magicRow(term), kinds: KINDS, roll: scripted(12, 2) });
+  eq(one.cards.map((c) => c.lists), [term.lists, term.lists], "a clause that names several lists leaves each card the choice of them");
+  const every = dealHoard({ type: "ZZ9", tables: magicRow({ ...term, each: true }), kinds: KINDS, roll: scripted(12, 2, 1) });
+  eq(every.cards.map((c) => c.lists), [["odds.a"], ["odds.a"], ["odds.b"]], "a clause that deals from every list throws one chance and a count for each");
+}
 
 console.log(`test-hoard-logic: ${n} checks passed`);

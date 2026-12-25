@@ -11,13 +11,7 @@ import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { claimIds } from "../../scripts/importer/place-pair.mjs";
 import fs from "node:fs";
 import { bindPatch, magicItemPairs, pairStep, takeoverPatch, writesOver } from "../../scripts/importer/magic-item-pair.mjs";
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, test as t } from "../suite.mjs";
 
 /** Stored data with an update payload written over it, dotted keys and all. */
 function applied(source, patch) {

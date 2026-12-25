@@ -33,7 +33,7 @@ export const PARTY_FORM_PATHS = Object.freeze([
   "travel.settlement.hour", "travel.settlement.intent", "travel.settlement.conveyance",
   "travel.movement.hoursAloft", "travel.movement.dayHours", "travel.movement.load",
   "travel.weather.season", "travel.weather.auto", "travel.weather.fronts", "travel.weather.temperature",
-  "travel.weather.precipitation", "travel.weather.wind", "travel.weather.footingMud", "travel.weather.footingSnow",
+  "travel.weather.precipitation", "travel.weather.wind", "travel.weather.moonlight", "travel.weather.footingMud", "travel.weather.footingSnow",
   "travel.day.kind", "travel.day.declared", "travel.day.traps",
   "travel.camp.declared", "travel.camp.water",
 ]);

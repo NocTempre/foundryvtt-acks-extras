@@ -1,0 +1,74 @@
+{{!-- The Carousing section of a place's Contents tab (scripts/location/apps/carousing-tab.mjs
+      `carousingView`). A field writes by its own listener (`data-carousing-field`), so the
+      sheet's submit-on-change never sees it. --}}
+<details class="section"{{#if carousing.events.length}} open{{/if}}>
+  <summary>{{localize "ACKS-LOCATION.carousing.heading"}} ({{carousing.events.length}})</summary>
+  {{#if carousing.events.length}}
+  <table class="acks-table acks-extras-carousing">
+    <thead>
+      <tr>
+        <th scope="col">{{localize "ACKS-LOCATION.carousing.event"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.carousing.cost"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.carousing.bonus"}}</th>
+        <th scope="col"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each carousing.events}}
+      <tr data-event-id="{{id}}">
+        {{#if @root.carousing.judge}}
+        <td><input type="text" class="acks-input" data-carousing-field="name" value="{{name}}" data-tooltip-text="{{name}}" aria-label="{{localize 'ACKS-LOCATION.carousing.event'}}"></td>
+        <td class="acks-nums"><input type="number" class="acks-input" min="0" step="1" data-carousing-field="cost" value="{{cost}}" aria-label="{{localize 'ACKS-LOCATION.carousing.cost'}}"></td>
+        <td class="acks-nums"><input type="number" class="acks-input" step="1" data-carousing-field="bonus" value="{{bonus}}" aria-label="{{localize 'ACKS-LOCATION.carousing.bonus'}}"></td>
+        {{else}}
+        <td>{{name}}</td>
+        <td class="acks-nums">{{costText}}</td>
+        <td class="acks-nums">{{bonusText}}</td>
+        {{/if}}
+        <td class="row-actions">
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="carouse" data-tooltip="ACKS-LOCATION.carousing.carouseTip">{{localize "ACKS-LOCATION.carousing.carouse"}}</button>
+          {{#if @root.carousing.judge}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeCarousing" data-tooltip="ACKS-LOCATION.carousing.removeTip" aria-label="{{localize 'ACKS-LOCATION.carousing.removeTip'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="acks-empty">{{localize "ACKS-LOCATION.carousing.empty"}}</p>
+  {{/if}}
+  {{#if carousing.judge}}
+  <div class="section-actions">
+    <button type="button" class="inline-add" data-action="addCarousing"><i class="fas fa-plus"></i> {{localize "ACKS-LOCATION.carousing.add"}}</button>
+  </div>
+  <div class="acks-extras-carousing-links">
+    {{#each carousing.judge.sockets}}{{> "modules/acks-extras/templates/lib/bucket.hbs"}}{{/each}}
+  </div>
+  <details class="section">
+    <summary data-tooltip="ACKS-LOCATION.carousing.awardsTip">{{localize "ACKS-LOCATION.carousing.awards"}} ({{carousing.judge.awards.length}})</summary>
+    {{#if carousing.judge.awards.length}}
+    <table class="acks-table acks-extras-carousing">
+      <thead>
+        <tr>
+          <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.carousing.total"}}</th>
+          <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.carousing.xp"}}</th>
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each carousing.judge.awards}}
+        <tr data-award-id="{{id}}">
+          <td class="acks-nums"><input type="number" class="acks-input" step="1" data-carousing-field="total" value="{{total}}" aria-label="{{localize 'ACKS-LOCATION.carousing.total'}}"></td>
+          <td class="acks-nums"><input type="number" class="acks-input" min="0" step="1" data-carousing-field="xp" value="{{xp}}" aria-label="{{localize 'ACKS-LOCATION.carousing.xp'}}"></td>
+          <td class="row-actions"><button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeCarousingAward" data-tooltip="ACKS-LOCATION.carousing.removeAwardTip" aria-label="{{localize 'ACKS-LOCATION.carousing.removeAwardTip'}}"><i class="fa-solid fa-trash" inert></i></button></td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    <div class="section-actions">
+      <button type="button" class="inline-add" data-action="addCarousingAward"><i class="fas fa-plus"></i> {{localize "ACKS-LOCATION.carousing.addAward"}}</button>
+    </div>
+  </details>
+  <label class="acks-check" data-tooltip="ACKS-LOCATION.carousing.turnsTip"><input type="checkbox" data-carousing-field="turns"{{#if carousing.judge.turns}} checked{{/if}}> {{localize "ACKS-LOCATION.carousing.turns"}}</label>
+  {{/if}}
+</details>

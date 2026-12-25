@@ -15,6 +15,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { unset } from "../lib/util.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 import { EPSILON, figureOf, flagOf, isFoundWater, provisionOf, tidy } from "./provisions.mjs";
+import { isFresh } from "./fresh-food.mjs";
 
 /**
  * The actor flag recording what the Supplies press gave a member:
@@ -144,7 +145,7 @@ export async function spendFoodFrom(item, days, provision = provisionOf(item)) {
  * @param {object} actor
  * @param {number} days
  * @param {{kinds?: string[]}} [options] the provision kinds drawn on, `food` only by default
- * @returns {Promise<{spent: number, short: number, from: Array<{item: object, name: string, days: number, perUnit: number, eaten: number}>}>}
+ * @returns {Promise<{spent: number, short: number, from: Array<{item: object, name: string, days: number, perUnit: number, eaten: number, fresh: boolean}>}>}
  *   `spent` is the days taken, `short` what the pack could not give, and each
  *   `from` row an item drawn on: `eaten` is the days of its current unit used
  *   (0 where the unit was finished).
@@ -157,7 +158,7 @@ export async function spendFood(actor, days, { kinds = FOOD_ONLY } = {}) {
     if (owed <= EPSILON) break;
     const { take, eaten } = await spendFoodFrom(item, owed, provision);
     owed = tidy(owed - take);
-    from.push({ item, name: item.name, days: take, perUnit: provision.perUnit, eaten });
+    from.push({ item, name: item.name, days: take, perUnit: provision.perUnit, eaten, fresh: isFresh(item) });
   }
   return { spent: tidy(asked - owed), short: owed, from };
 }
@@ -234,6 +235,17 @@ export async function spendWater(actor, days) {
 }
 
 /**
+ * One draw as a row keeps it: what was drawn, whose it was, and for food whether it was fresh.
+ * @param {unknown} drawn
+ * @param {unknown} owner
+ * @returns {{name: string, owner: string, days: number, fresh?: boolean}}
+ */
+function drawnFrom(drawn, owner) {
+  const { name, days, fresh } = /** @type {{name: string, days: number, fresh?: boolean}} */ (drawn);
+  return { name, owner: /** @type {{name?: string} | undefined} */ (owner)?.name ?? "", days, ...(fresh === undefined ? {} : { fresh }) };
+}
+
+/**
  * Spend one share of days for each of several actors: each share is drawn from
  * its own actor's pack first, then what is left owing from the rest of the
  * order's, in the order given. The shares are the pool dealt out, so the total
@@ -242,7 +254,7 @@ export async function spendWater(actor, days) {
  * @param {object[]} actors the order, in member order
  * @param {number[]} shares days owed for each actor, by position
  * @param {(actor: object, days: number) => Promise<{spent: number, from: object[]}>} spend `spendFood` or `spendWater`, bound
- * @returns {Promise<Array<{days: number, short: number, from: Array<{name: string, owner: string, days: number}>}>>}
+ * @returns {Promise<Array<{days: number, short: number, from: Array<{name: string, owner: string, days: number, fresh?: boolean}>}>>}
  *   per actor, by position: the days drawn for it, what stayed owing, and the
  *   items it was drawn from, with whose pack each sat in.
  */
@@ -254,7 +266,7 @@ export async function spendShares(actors, shares, spend) {
     const got = await spend(actors[j], owed[i]);
     owed[i] = tidy(owed[i] - got.spent);
     rows[i].days = tidy(rows[i].days + got.spent);
-    for (const f of got.from) rows[i].from.push({ name: f.name, owner: actors[j]?.name ?? "", days: f.days });
+    for (const f of got.from) rows[i].from.push(drawnFrom(f, actors[j]));
   };
   for (let i = 0; i < actors.length; i++) await draw(i, i);
   for (let i = 0; i < actors.length; i++) {

@@ -6,7 +6,6 @@
  * keeps passing while some other field quietly reads a different book. So the
  * agreement is asserted here, over the shipped data, with no PDFs and no Foundry.
  */
-import assert from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,14 +16,9 @@ import { kindOf } from "../../scripts/influence/racial.mjs";
 import { MONSTER_TYPES } from "../../scripts/monsters/config.mjs";
 import { inCropOf, isLinkRow, isRegionInput, isRegionOutput, isSceneExtraction, isZoneRow, linkBoxOnFirstStorey, outputProblems } from "../../scripts/importer/scene-binding.mjs";
 import { regionInputProblems } from "./register-rules.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const COOKBOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cookbook");
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 
 /** Every entry in every cookbook, tagged with the book it will be read from. */
 const entries = new Map();

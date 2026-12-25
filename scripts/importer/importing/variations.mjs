@@ -4,7 +4,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { bookText, entryText } from "../prose.mjs";
-import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
+import { REPAIR, repairWrite, countRepair, writeAsImport } from "../refresh.mjs";
 import { noteBlank } from "../blank-reads.mjs";
 import { readLeaves } from "../held-edits.mjs";
 import { BOOKS } from "../books.mjs";
@@ -13,7 +13,6 @@ import { MERCHANDISE_TYPE } from "../../markets/constants.mjs";
 import { DEMAND_AGE_HEADERS_SETTING } from "../../markets/merchandise-keys.mjs";
 import { planMerchandise, bindMerchandiseRow, planDemand, describeUnmapped } from "../merchandise-binding.mjs";
 import { TRAP_ITEM_TYPE } from "../../formation/constants.mjs";
-import { TRAP_LEVELS } from "../../formation/trap-rules.mjs";
 // The spell DataModel is not imported: this file loads under plain Node, and the
 // model needs `foundry`. The bind writes the plain shape `spellFromStat` returns.
 import { SPELL_TYPE, FLAG_SPELL } from "../../magic/constants.mjs";
@@ -23,15 +22,18 @@ import {
   stampForEntry, cookbookEntry, bookOf, merchandiseEntries, SIXTHS_PER_STONE, variationEntries, trapEntries,
   spellEntries,
 } from "./state.mjs";
+import { counted } from "../progress.mjs";
 import { passedOver } from "./read.mjs";
-import { importEntries, importEntry, repairFromPress, listed, pressedNode } from "./entry-import.mjs";
+import { importEntries, importEntry, repairFromPress, listed, pressedNode, wanted } from "./entry-import.mjs";
 import * as variationRecords from "../transforms/variation-records.mjs";
 import * as trapRecords from "../transforms/trap-records.mjs";
+import { statedSpellOf } from "../transforms/listed-spells.mjs";
 import * as spellRecords from "../transforms/spell-records.mjs";
 import * as merchandiseRecords from "../transforms/merchandise-records.mjs";
-import { createDoc, claimImport, importedItem, importedActor, ensureItemFolder } from "./target.mjs";
+import { createDoc, claimImport, importedItem, importedActor, importedDocs, ensureItemFolder } from "./target.mjs";
 import { normalizeRef } from "../../lib/summons-logic.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { importNotice, notice, said } from "../notice.mjs";
 
 /* -------------------------------------------- */
 /*  Merchandise (kind.merchandise → acks-extras.merchandise) */
@@ -61,9 +63,9 @@ const MERCHANDISE_SPEC = Object.freeze({
  * header text lands in the world setting `marketsDemandAgeHeaders`.
  */
 export async function importMerchandise({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
   if (!CONFIG.Item.dataModels?.[MERCHANDISE_TYPE]) {
-    notifyFault("warn", `${MODULE_ID} | the merchandise item type is not registered in this world.`);
+    notifyFault("warn", notice("typeMissing", { kind: said("kind.merchandise") }));
     return [];
   }
   const made = [];
@@ -75,13 +77,11 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
   // The demand layers belong to the goods the demand table prints; a table that holds only
   // another good (a class's own page) leaves them, and the book that prints them, alone.
   let tabled = false;
-  for (const [id, entry] of merchandiseEntries("kind.merchandise")) {
-    if (only && !only.has(id)) continue;
-    if (!listed(MERCHANDISE_SPEC, id)) continue;
+  for (const [id, entry] of counted(MERCHANDISE_SPEC.label, wanted(MERCHANDISE_SPEC, merchandiseEntries("kind.merchandise"), only))) {
     ran = true;
     const { node, reason } = await pressedNode(id, MERCHANDISE_SPEC);
     if (!node) {
-      if (repair) countRepair(repair, reason === "book-closed" ? "book-closed" : "no-match");
+      if (repair) countRepair(repair, reason === "book-closed" ? "book-closed" : "no-match", id);
       else passed.count(reason);
       continue;
     }
@@ -95,7 +95,7 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
       if (have) {
         skipped++;
         held.set(planned.key, have);
-        if (repair) countRepair(repair, await repairWrite(have, built, REPAIR.merchandise, repair));
+        if (repair) countRepair(repair, await repairWrite(have, built, REPAIR.merchandise, repair), rowId);
         continue;
       }
       const doc = await claimImport(rowId, async () => {
@@ -119,7 +119,7 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
     );
   }
   ui.notifications?.info(
-    `${MODULE_ID} | merchandise: ${made.length} imported, ${skipped} already present${repair ? ", repaired in place" : ""}${passed.clause}.`,
+    importNotice("merchandise", made.length, skipped, [repair ? said("repaired") : "", ...passed.lines]),
   );
   return made;
 }
@@ -155,7 +155,7 @@ async function appendDemand(held, unmapped) {
     for (const [key, layers] of plan.byKey) {
       const doc = held.get(key);
       if (!doc) {
-        unmapped.push({ where: "demand", label: key, reason: "no merchandise item to append to" });
+        unmapped.push({ where: "demand", label: key, reason: "noItem" });
         continue;
       }
       const update = {};
@@ -261,53 +261,14 @@ const VARIATIONS = {
 };
 
 /**
- * Where one printed level begins: the ordinal-and-"level" marker the book sets
- * inside one flowed paragraph. The split is the book's own numbering, and the
- * captured digit is the level stated.
- */
-const TIER_RE = /(\d)\s*(?:st|nd|rd|th)\s*level\s*:\s*/gi;
-
-/** The first dice expression in a tier's sentence. */
-const TIER_DICE = /\b\d+d\d+(?:\s*[+-]\s*\d+)?\b/;
-
-/**
- * Split a trap's materialized description into the part that describes the trap
- * and the six that describe its levels. Everything before the first tier
- * marker is the trap; each marker opens a level and runs to the next. A trap
- * with no marker yields six empty rows and keeps the whole passage as the
- * description.
- *
- * @param {string[]} blocks the `text` op's paragraphs, in reading order
- * @returns {{description: string, levels: object[]}}
- */
-export function splitTrapTiers(blocks = []) {
-  const whole = blocks.map((b) => String(b ?? "").trim()).filter(Boolean).join(" ").replace(/\s+/g, " ");
-  const marks = [...whole.matchAll(TIER_RE)];
-  const levels = Array.from({ length: TRAP_LEVELS }, () => ({ text: "", damageFormula: "" }));
-  if (!marks.length) return { description: whole, levels };
-
-  const description = whole.slice(0, marks[0].index).trim();
-  for (let i = 0; i < marks.length; i++) {
-    const level = Number(marks[i][1]);
-    if (!Number.isFinite(level) || level < 1 || level > TRAP_LEVELS) continue;
-    const from = marks[i].index + marks[i][0].length;
-    const text = whole.slice(from, marks[i + 1]?.index ?? whole.length).trim();
-    // A level stated twice takes the last statement, not a concatenation.
-    levels[level - 1] = { text, damageFormula: TIER_DICE.exec(text)?.[0]?.replace(/\s+/g, "") ?? "" };
-  }
-  return { description, levels };
-}
-
-/**
  * Build one `acks-extras.trap` from a trap entry and its materialized text.
- * Only the tier split and the damage dice are read out of the seat's prose;
+ * Its levels are the ones the transform cut (`transforms/trap-records.mjs`);
  * the throw type, the save and the effect's reach stay at their defaults beside
  * the printed sentence.
  */
 export function bindTrap(entry, node, id) {
   const cite = entry.cite ?? "";
-  const blocks = (node?.fields?.description ?? []).map((p) => (typeof p === "string" ? p : (p?.text ?? "")));
-  const { description, levels } = splitTrapTiers(blocks);
+  const { description, levels } = trapRecords.tiersOf(node);
   return {
     name: entry.name,
     type: TRAP_ITEM_TYPE,
@@ -411,6 +372,31 @@ export async function summonNamesOf(rows, { actorOf = creatureOf } = {}) {
 }
 
 /**
+ * Name the creature on each summon row that has none, on the library's spells and on the copies a ready-made character
+ * was granted: both are imported before the creature the spell calls.
+ * @returns {Promise<void>}
+ */
+export async function nameSummonRows() {
+  /** @typedef {{_id: string, type: string, flags: Record<string, {minted?: boolean, spell?: {effects?: {name?: string, ref: string}[]}}|undefined>}} Spell */
+  /** @type {(spell: Spell) => Promise<Record<string, unknown>|null>} */
+  const naming = async (spell) => {
+    const rows = spell.flags[MODULE_ID]?.[FLAG_SPELL]?.effects ?? [];
+    const names = /** @type {Map<string, string>} */ (await summonNamesOf(rows.filter((row) => !row.name)));
+    const named = rows.map((row) => (row.name ? row : { ...row, name: names.get(row.ref) ?? "" }));
+    return names.size ? { _id: spell._id, [`flags.${MODULE_ID}.${FLAG_SPELL}.effects`]: named } : null;
+  };
+  for (const spell of /** @type {(Spell & {update: (patch: object) => Promise<unknown>})[]} */ (await importedDocs("Item", { type: SPELL_TYPE }))) {
+    const patch = await naming(spell);
+    if (patch) await spell.update(patch);
+  }
+  for (const person of /** @type {(foundry.abstract.Document & {items: Iterable<Spell>})[]} */ (await importedDocs("Actor", { type: "character" }))) {
+    const granted = Array.from(person.items).filter((item) => item.type === SPELL_TYPE && item.flags[MODULE_ID]?.minted);
+    const patches = (await Promise.all(granted.map(naming))).filter((patch) => patch !== null);
+    if (patches.length) await writeAsImport(person, () => person.updateEmbeddedDocuments("Item", patches));
+  }
+}
+
+/**
  * `bindSpell` with the summon rows' creature names read from the world and the
  * library first (`summonNamesOf`): the one build an import and a repair share,
  * so a creature imported after its spell is named by the spell's next repair.
@@ -424,7 +410,8 @@ export async function bindSpellNamed(entry, node, id, lookups) {
  * Build one core `spell` Item from a spell entry and its materialized text.
  * The stat block the seat read is parsed into the primitive (`spell-logic.mjs`
  * `spellFromStat`), core's own strings are written from it, and the prose
- * becomes the description. A heading that ends in the reversal marker makes
+ * becomes the description; a spell whose row states its list brings the fields
+ * read (`transforms/listed-spells.mjs`). A heading that ends in the reversal marker makes
  * the spell reversible, and the reverse's name is read off the prose where it
  * states one. A row anchored by hash names the document from the heading the
  * seat read; with the book closed it keeps the row's numbered label.
@@ -454,6 +441,7 @@ export function bindSpell(entry, node, id, names = new Map()) {
   const built = spellFromStat(parseStatBlock(typeof node?.fields?.stat === "string" ? node.fields.stat : ""));
   const extras = {
     ...built,
+    ...statedSpellOf(node),
     reversible: marker,
     reversedName: marker ? reversedNameFrom(paras.join(" ")) : "",
     cite,
@@ -559,13 +547,11 @@ export async function repairCarriedSpells({ only = null, repair }) {
  * document in place (`REPAIR.spell`) instead of passing over it.
  */
 export async function importSpells({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
   const made = [];
   let skipped = 0;
   const passed = passedOver();
-  for (const [id, entry] of spellEntries()) {
-    if (only && !only.has(id)) continue;
-    if (!listed(SPELLS, id)) continue;
+  for (const [id, entry] of counted("spells", wanted(SPELLS, spellEntries(), only))) {
     const have = await importedItem(id);
     if (have) {
       skipped++;
@@ -577,7 +563,7 @@ export async function importSpells({ only = null, repair = null } = {}) {
   }
   if (repair) await repairCarriedSpells({ only, repair });
   ui.notifications?.info(
-    `${MODULE_ID} | spells: ${made.length} imported, ${skipped} already present${repair ? ", repaired in place" : ""}${passed.clause}.`,
+    importNotice("spells", made.length, skipped, [repair ? said("repaired") : "", ...passed.lines]),
   );
   return made;
 }

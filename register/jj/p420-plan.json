@@ -6,7 +6,7 @@
     "name": "Scenario 4 Map",
     "pages": [420],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the picture is placed turned, the crop is the plan under the third text column, the grid block is one drawn floor square at the fourth numbered circle (measured on the drawn lattice, both axes), and the distance is ACKS's assumed dungeon square (JJ ch. 8), the plan printing no scale. Pins sit on the numbered circles; area 6 at its first.",
+      "note": "Geometry in page points, top-left origin: the picture is placed turned, the crop is the plan under the third text column, the grid block is one drawn floor square at the fourth numbered circle (measured on the drawn lattice, both axes), and the distance is ACKS's assumed dungeon square (JJ ch. 8), the plan printing no scale. Pins sit on the numbered circles.",
       "crop": { "x": 43.89, "y": 514.37, "w": 132.9, "h": 215.86 },
       "turn": 1,
       "place": "jj.scenario4",
@@ -32,10 +32,8 @@
           "id": "jj.scenario4-5",
           "at": [119.7, 611.02]
         },
-        {
-          "id": "jj.scenario4-6",
-          "at": [148.48, 599.75]
-        },
+        { "id": "jj.scenario4-6-ra", "at": [148.6, 600.0], "outline": [[157.0, 591.8, 157.0, 610.0, 139.4, 610.0, 139.4, 591.8]] },
+        { "id": "jj.scenario4-6-rb", "at": [92.0, 600.4], "outline": [[100.6, 591.8, 100.6, 610.0, 83.0, 610.0, 83.0, 591.8]] },
         {
           "id": "jj.scenario4-7",
           "at": [86.35, 548.18]

@@ -19,22 +19,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createSeatElection, SEAT_TIMINGS } from "../scripts/lib/automation-client-logic.mjs";
+import { failed, passed, testAsync as test } from "./suite.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-
-let failed = 0;
-let passed = 0;
-async function test(name, fn) {
-  try {
-    await fn();
-    passed++;
-    console.log(`ok   ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`FAIL ${name}\n     ${error?.stack ?? error}`);
-  }
-}
 
 /* -------------------------------------------- */
 /*  The simulated seat                          */

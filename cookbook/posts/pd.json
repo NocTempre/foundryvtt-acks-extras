@@ -48,6 +48,7 @@
         "head": {"key":"1bmn373"},
         "counts": [95,345,162],
         "reads": [
+          {"block":1,"at":78,"n":3,"f":"weight","as":"weight"},
           {"block":3,"at":48,"n":5,"f":"hitDice","as":"hd"},
           {"block":3,"at":59,"n":3,"f":"xp","as":"figure"},
           {"block":2,"at":163,"f":"armorClass","as":"int"},
@@ -85,6 +86,7 @@
         "head": {"key":"8ud6l1"},
         "counts": [80,106,90],
         "reads": [
+          {"block":1,"at":3,"n":2,"f":"weight","as":"weight"},
           {"block":3,"at":80,"n":5,"f":"hitDice","as":"hd"},
           {"block":3,"at":88,"f":"xp","as":"int"},
           {"block":1,"at":68,"f":"armorClass","as":"int"},
@@ -107,6 +109,7 @@
         "head": {"key":"5c6pgc"},
         "counts": [60,141],
         "reads": [
+          {"block":1,"at":37,"n":2,"f":"weight","as":"weight"},
           {"block":2,"at":134,"n":2,"f":"hitDice","as":"hd"},
           {"block":2,"at":138,"f":"xp","as":"int"},
           {"block":1,"at":50,"f":"armorClass","as":"int"},
@@ -129,6 +132,7 @@
         "head": {"key":"u7str9"},
         "counts": [46,147],
         "reads": [
+          {"block":1,"at":2,"n":4,"f":"weight","as":"weight"},
           {"block":2,"at":139,"n":2,"f":"hitDice","as":"hd"},
           {"block":2,"at":145,"f":"xp","as":"int"},
           {"block":1,"at":35,"f":"armorClass","as":"int"},
@@ -151,6 +155,7 @@
         "head": {"key":"1qym0uw"},
         "counts": [98,181],
         "reads": [
+          {"block":1,"at":80,"n":3,"f":"weight","as":"weight"},
           {"block":2,"at":139,"n":4,"f":"hitDice","as":"hd"},
           {"block":2,"at":147,"n":3,"f":"xp","as":"figure"},
           {"block":2,"at":40,"f":"armorClass","as":"int"},
@@ -174,6 +179,7 @@
         "head": {"key":"1hnoe15"},
         "counts": [97,129],
         "reads": [
+          {"block":1,"at":61,"n":4,"f":"weight","as":"weight"},
           {"block":2,"at":119,"f":"hitDice","as":"hd"},
           {"block":2,"at":127,"f":"xp","as":"figure"},
           {"block":1,"at":95,"f":"armorClass","as":"int"},
@@ -195,6 +201,7 @@
         "head": {"key":"1xhat55"},
         "counts": [90,75],
         "reads": [
+          {"block":1,"at":66,"n":4,"f":"weight","as":"weight"},
           {"block":2,"at":58,"n":2,"f":"hitDice","as":"hd"},
           {"block":2,"at":62,"n":3,"f":"xp","as":"figure"},
           {"block":2,"at":53,"f":"armorClass","as":"int"},
@@ -217,6 +224,7 @@
         "head": {"key":"that7s"},
         "counts": [97,137],
         "reads": [
+          {"block":1,"at":36,"n":3,"f":"weight","as":"weight"},
           {"block":2,"at":120,"n":3,"f":"hitDice","as":"hd"},
           {"block":2,"at":127,"n":3,"f":"xp","as":"figure"},
           {"block":1,"at":82,"f":"armorClass","as":"int"},
@@ -240,6 +248,7 @@
         "head": {"key":"3you3n"},
         "counts": [54,114],
         "reads": [
+          {"block":1,"at":43,"n":3,"f":"weight","as":"weight"},
           {"block":2,"at":103,"n":3,"f":"hitDice","as":"hd"},
           {"block":2,"at":110,"n":3,"f":"xp","as":"figure"},
           {"block":2,"at":52,"f":"armorClass","as":"int"},
@@ -262,6 +271,7 @@
         "head": {"key":"1knsy18"},
         "counts": [81,102],
         "reads": [
+          {"block":1,"at":50,"n":3,"f":"weight","as":"weight"},
           {"block":2,"at":91,"n":3,"f":"hitDice","as":"hd"},
           {"block":2,"at":98,"n":3,"f":"xp","as":"figure"},
           {"block":2,"at":27,"f":"armorClass","as":"int"},
@@ -304,6 +314,7 @@
         "head": {"key":"jhemob"},
         "counts": [149],
         "reads": [
+          {"block":1,"at":11,"n":2,"f":"weight","as":"weight"},
           {"block":1,"at":140,"n":5,"f":"hitDice","as":"hd"},
           {"block":1,"at":147,"f":"xp","as":"figure"},
           {"block":1,"at":34,"f":"armorClass","as":"int"},
@@ -323,6 +334,7 @@
         "head": {"key":"1okhf97"},
         "counts": [113],
         "reads": [
+          {"block":1,"at":7,"n":2,"f":"weight","as":"weight"},
           {"block":1,"at":104,"n":5,"f":"hitDice","as":"hd"},
           {"block":1,"at":111,"f":"xp","as":"figure"},
           {"block":1,"at":39,"f":"armorClass","as":"int"},
@@ -364,6 +376,7 @@
         "head": {"key":"1gbm6bf"},
         "counts": [73,94],
         "reads": [
+          {"block":1,"at":53,"n":4,"f":"weight","as":"weight"},
           {"block":2,"at":85,"n":2,"f":"hitDice","as":"hd"},
           {"block":2,"at":90,"n":3,"f":"xp","as":"figure"},
           {"block":2,"at":13,"f":"armorClass","as":"int"},
@@ -385,6 +398,7 @@
         "head": {"key":"1jbkue8"},
         "counts": [147],
         "reads": [
+          {"block":1,"at":11,"n":4,"f":"weight","as":"weight"},
           {"block":1,"at":137,"n":2,"f":"hitDice","as":"hd"},
           {"block":1,"at":143,"n":3,"f":"xp","as":"figure"},
           {"block":1,"at":26,"f":"armorClass","as":"int"},
@@ -408,6 +422,7 @@
         "head": {"key":"f5rgl"},
         "counts": [49,89],
         "reads": [
+          {"block":1,"at":2,"n":2,"f":"weight","as":"weight"},
           {"block":2,"at":81,"n":4,"f":"hitDice","as":"hd"},
           {"block":2,"at":87,"f":"xp","as":"figure"},
           {"block":2,"at":51,"f":"armorClass","as":"int"},
@@ -426,6 +441,7 @@
         "head": {"key":"15j3bra"},
         "counts": [91,115,82],
         "reads": [
+          {"block":1,"at":26,"n":4,"f":"weight","as":"weight"},
           {"block":3,"at":63,"n":3,"f":"hitDice","as":"hd"},
           {"block":3,"at":71,"n":3,"f":"xp","as":"figure"},
           {"block":1,"at":74,"f":"armorClass","as":"int"},
@@ -450,6 +466,7 @@
         "head": {"key":"1mwei03"},
         "counts": [131],
         "reads": [
+          {"block":1,"at":50,"n":4,"f":"weight","as":"weight"},
           {"block":1,"at":116,"f":"hitDice","as":"hd"},
           {"block":1,"at":124,"n":3,"f":"xp","as":"figure"},
           {"block":1,"at":64,"f":"armorClass","as":"int"},
@@ -473,6 +490,7 @@
         "head": {"key":"1pm0402"},
         "counts": [106,135,61],
         "reads": [
+          {"block":1,"at":35,"n":2,"f":"weight","as":"weight"},
           {"block":3,"at":4,"n":4,"f":"hitDice","as":"hd"},
           {"block":3,"at":14,"f":"xp","as":"figure"},
           {"block":2,"at":21,"f":"armorClass","as":"int"},

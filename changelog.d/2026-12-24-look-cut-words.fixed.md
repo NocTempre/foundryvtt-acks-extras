@@ -1,0 +1,1 @@
+- Words that were cut short now show whole: the road and water pickers in a wall's window (Walls layer → double-click a wall), the current morale and the figures in a domain sheet's header, the starting templates and drop fields of a class or race sheet, and a creature sheet's speeds.

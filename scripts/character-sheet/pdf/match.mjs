@@ -7,17 +7,20 @@
  * the same way when it writes.
  */
 import { MODULE_ID } from "../../lib/constants.mjs";
-import { ITEM_TYPE, nameVariants, slug, selectionVocabFor, matchSelectionKey, SELECTION_VOCAB_SET } from "../../lib/vocab.mjs";
+import { ITEM_TYPE, nameVariants, singularsOf, slug, selectionVocabFor, matchSelectionKey, SELECTION_VOCAB_SET } from "../../lib/vocab.mjs";
 import { libraryHeld, libraryDocsWhere } from "../../lib/library.mjs";
 import { classByPrintedName, templatePartOf } from "../../classes/registry.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { refOf } from "../../classes/grants.mjs";
 import { buildGearData, resolveBaseDoc, templateItemName } from "../../classes/template-packages.mjs";
+import { plainNameMatch } from "../../lib/name-match.mjs";
 import { resolveLanguage } from "../../classes/languages.mjs";
 import { ownCoin } from "../../lib/money.mjs";
 import { isWorn, stackCountOf } from "../../lib/item-model.mjs";
+import { stripForCopy } from "../../lib/doc-copy.mjs";
 import { isStackable } from "../../lib/storage-logic.mjs";
 import { hirelingRoster } from "../../lib/actor-read.mjs";
+import { weaponIdentity } from "../../equipment/profiles.mjs";
 
 /** The item types a gear or weapon line may land as. */
 const GEAR = new Set([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item]);
@@ -40,7 +43,8 @@ function wordOf(candidate, typed) {
 /**
  * The gear a player's typed name most likely means, or null: an exact folded
  * name first, else the longest candidate name the typed one contains, a name of
- * four or five letters only as a whole word. Every way the candidate's name may
+ * four or five letters only as a whole word; of two as long, the one written
+ * first, then the first candidate. Every way the candidate's name may
  * be written is tried (`nameVariants`). It reads what a person typed on a form.
  * @template {{name?: string}} T
  * @param {string} typed
@@ -51,29 +55,84 @@ export function typedGearMatch(typed, candidates) {
   const said = slug(typed);
   let best = null;
   let most = 0;
+  let from = 0;
   for (const candidate of said ? candidates : []) {
     for (const variant of nameVariants(candidate.name ?? "")) {
       const name = slug(variant);
       if (name && name === said) return candidate;
       const held = name.length >= ANYWHERE ? said.includes(name) : name.length >= AS_A_WORD && wordOf(variant, typed);
-      if (held && name.length > most) [best, most] = [candidate, name.length];
+      const at = said.indexOf(name);
+      if (held && (name.length > most || (name.length === most && at < from))) [best, most, from] = [candidate, name.length, at];
     }
   }
   return best;
 }
 
 /**
- * The item a typed line lands as: a copy of the gear it names under the typed
- * name, else what `buildGearData` makes of a name nothing answers for.
- * @param {string} name
- * @returns {Promise<{data: object, resolution: "base"|"root"|"bare"}>}
+ * Library gear in the order a line's name is answered in, so two books' things of one name are told apart the same way
+ * however the library holds them: the world's own, then those of the book the character comes from, then those of the
+ * Revised Rulebook, which prices the common gear (RR p. 129), then by cookbook id.
+ * @template {{pack?: string|null, getFlag?: unknown}} T
+ * @param {T[]} docs
+ * @param {string} book
+ * @returns {T[]}
  */
-export async function typedGear(name) {
+function byBook(docs, book) {
+  /** @type {(doc: T) => string} */
+  const rank = (doc) => {
+    const stamp = /** @type {{getFlag: (scope: string, key: string) => {book?: string, cite?: string}|undefined}} */ (/** @type {unknown} */ (doc)).getFlag(MODULE_ID, "cookbook");
+    // A price row's stamp names its book in its citation alone.
+    const nearest = [book, "rr"].indexOf(stamp?.book ?? stamp?.cite?.split(" ", 1)[0]?.toLowerCase() ?? "");
+    return `${doc.pack ? 1 : 0}${nearest === -1 ? 2 : nearest}${refOf(doc)}`;
+  };
+  return docs.map((doc) => ({ doc, at: rank(doc) })).sort((a, b) => (a.at < b.at ? -1 : Number(a.at > b.at))).map(({ doc }) => doc);
+}
+
+/**
+ * A counted line's name as one of the thing: "jars of wax" is "jar of wax".
+ * @type {(name: string) => string}
+ */
+const oneOf = (name) => name.replace(/^\S+(?=\sof\s)/iu, (word) => singularsOf(word).at(-1) ?? word);
+
+/** @typedef {{name: string, system: Record<string, unknown>, flags?: Record<string, Record<string, unknown>>}} GearData */
+
+/**
+ * A weapon's copy wielded as a magic item: described, priced and stamped as the item.
+ * @param {GearData} data the copy
+ * @param {Item} item a magic staff, say, whose page states no weapon's figures
+ * @param {Item} weapon the library weapon its name says it is
+ * @returns {GearData}
+ */
+function wieldedAs(data, item, weapon) {
+  const magic = /** @type {GearData} */ (/** @type {unknown} */ (stripForCopy(item.toObject())));
+  const flags = { ...data.flags?.[MODULE_ID], ...magic.flags?.[MODULE_ID], profileKey: weaponIdentity(weapon).key };
+  return { ...data, system: { ...data.system, description: magic.system["description"], cost: magic.system["cost"] }, flags: { ...data.flags, [MODULE_ID]: flags } };
+}
+
+/**
+ * The item a typed line lands as: a copy of the gear it names under the typed
+ * name, else what `buildGearData` makes of a name nothing answers for. A line
+ * naming what a thing holds ("a backpack with a salve") is the thing that holds it.
+ * @param {string} name
+ * @param {{wielded?: boolean, book?: string}} [options] whether the sheet also attacks with it, so a magic item lands
+ *   as its weapon (`wieldedAs`), and the book the character comes from (`byBook`)
+ * @returns {Promise<{data: object, resolution: "base"|"root"|"bare", base: Item|null}>} `base` the library's document of the gear, where one answers
+ */
+export async function typedGear(name, { wielded = false, book = "" } = {}) {
   const entry = { name, qty: 1 };
   const isGear = (/** @type {{type?: string}} */ row) => GEAR.has(row.type ?? "") && !templatePartOf(row);
-  const found = await resolveBaseDoc(entry);
-  const { data, resolution } = await buildGearData(entry, { base: found ?? typedGearMatch(name, await libraryDocsWhere("Item", isGear)) });
-  return { data: { ...data, name: templateItemName(entry) }, resolution };
+  const gear = byBook(/** @type {Item[]} */ (/** @type {unknown} */ (await libraryDocsWhere("Item", isGear))), book);
+  const found = gear.find((doc) => plainNameMatch(templateItemName(entry), doc.name)) ?? (await resolveBaseDoc(entry));
+  const holder = name.split(/\swith\s/iu, 1)[0] ?? name;
+  const base = /** @type {Item|null} */ (found ?? typedGearMatch(holder, gear) ?? typedGearMatch(name, gear) ?? typedGearMatch(oneOf(name), gear));
+  const markets = /** @type {{magic?: boolean}|undefined} */ (base?.getFlag(MODULE_ID, "markets"));
+  const isWeapon = (/** @type {{type?: string}} */ row) => row.type === ITEM_TYPE.weapon && isGear(row);
+  const armed = wielded && base?.type === ITEM_TYPE.item && markets?.magic;
+  const weapons = /** @type {Item[]} */ (/** @type {unknown} */ (armed ? await libraryDocsWhere("Item", isWeapon) : []));
+  const weapon = typedGearMatch(name, weapons);
+  const built = await buildGearData(entry, { base: weapon ?? base });
+  const data = /** @type {GearData} */ (built.data);
+  return { data: { ...(weapon && base ? wieldedAs(data, base, weapon) : data), name: templateItemName(entry) }, resolution: built.resolution, base: weapon ?? base };
 }
 
 /**
@@ -175,10 +234,24 @@ export async function matchReady() {
 const definitions = (type) => libraryHeld("Item", (row) => row.type === type && !templatePartOf(row));
 
 /**
+ * The one of several definitions sharing a name a sheet's line takes, whatever order the library holds them in: the
+ * world's own, then a proficiency for a proficiency box and anything else for a class feature, then by cookbook id.
+ * @param {Item[]} docs
+ * @param {string} [kind] the line's box (`buildPlan`)
+ * @returns {Item|undefined}
+ */
+function firstOf(docs, kind = "") {
+  const proficiency = !["feature", "power"].includes(kind);
+  /** @type {(doc: Item) => string} */
+  const rank = (doc) => `${doc.pack ? 1 : 0}${refOf(doc).startsWith("def.prof.") === proficiency ? 0 : 1}${refOf(doc)}`;
+  return docs.map((doc) => ({ doc, at: rank(doc) })).sort((a, b) => (a.at < b.at ? -1 : Number(a.at > b.at))).at(0)?.doc;
+}
+
+/**
  * The library ability a sheet's proficiency names, with its pick read against
  * the ability's own shortlist: the shortlist's key where it names one, else
  * the pick as written.
- * @param {{name: string, selection: string|null}} entry
+ * @param {{name: string, selection: string|null, kind?: string}} entry
  * @returns {{doc: Item, ref: string, selection: string|null}|null}
  */
 export function matchAbility(entry) {
@@ -186,7 +259,7 @@ export function matchAbility(entry) {
   if (!want) return null;
   const pool = definitions(ITEM_TYPE.ability);
   const whole = entry.selection ? slug(`${entry.name}${entry.selection}`) : null;
-  const doc = pool.find((i) => nameSlug(i.name) === want) ?? (whole ? pool.find((i) => slug(i.name) === whole) : null);
+  const doc = firstOf(pool.filter((i) => nameSlug(i.name) === want), entry.kind) ?? (whole ? pool.find((i) => slug(i.name) === whole) : null);
   if (!doc) return null;
   let selection = null;
   if (entry.selection && nameSlug(doc.name) === want) {

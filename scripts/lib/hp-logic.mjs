@@ -1,8 +1,8 @@
 // @ts-check
 /**
- * Hit-point arithmetic and reads, Foundry-free. `planHpChange` computes what
- * core's `AcksActor#applyDamage` would write, so a preview states the write
- * exactly; `hpEligibility` says whose hit points the tool may adjust; the
+ * Hit-point arithmetic and reads, Foundry-free. `planHpChange` computes the
+ * value a change writes, held as core's `AcksActor#applyDamage` holds it, so a
+ * preview states the write exactly; `hpEligibility` says whose hit points the tool may adjust; the
  * token reads find an unlinked token's own hit points and statuses, on a live
  * token or in token data kept off the canvas; and `bodyDown` / `combatantDown`
  * say whether a body or a combatant is down, over those reads.
@@ -31,6 +31,9 @@ const VEHICLE_TYPE = `${MODULE_ID}.vehicle`;
 
 /** Rounding lands on a half exactly when the fractional part equals this. */
 const HALF = 0.5;
+
+/** How far a float product may stand off its exact value and still be read as it. */
+const FLOAT_SLACK = 1e-9;
 
 /** @typedef {{value?: unknown, max?: unknown}} HitPoints  An actor's hit points as stored; a figure may be missing or no number. */
 
@@ -97,20 +100,30 @@ const isNumber = (n) => typeof n === "number" && Number.isFinite(n);
 const isHpMode = (mode) => Object.values(HP_MODE).some((known) => known === mode);
 
 /**
- * What a change would do to `hp`, computed the way core's `applyDamage`
- * computes it: the amount times the multiplier, rounded up, taken off the
- * value, and the result held between core's floor and the maximum. Healing is
- * core's damage with the sign reversed. `set` makes the amount the new value,
- * held the same way. `floorAtZero` stops damage at 0 and never raises a value
+ * What a change would do to `hp`: the amount times the multiplier, to the
+ * nearest whole (`roundHalfEven`), taken off the value, and the result held
+ * between core's floor and the maximum. Healing is damage with the sign
+ * reversed. `set` makes the amount the new value, held the same way. `floorAtZero` stops damage at 0 and never raises a value
  * that is already below it.
  *
+ * `recorded` is the nonlethal damage the creature carries, and the answer's
+ * `nonlethal` what it carries afterwards (RR p. 301). A `nonlethal` damage stops
+ * at 0 and adds what it took; a `nonlethal` heal also gives back as much of what
+ * is recorded; a `nonlethal` set writes the record and leaves the hit points.
+ * Whatever else moves the hit points, the record is never more than is missing,
+ * and a creature healed back above 0 carries none.
+ *
+ * `spare` is the temporary hit points it carries, which damage takes first; the
+ * answer's `spare` is what is left of them and `soaked` what they took. A `temporary` change moves them alone.
+ *
  * @param {{value?: number|string|null, max?: number|string|null}|null|undefined} hp
- * @param {{mode?: string, amount?: number|string, multiplier?: number|string, floorAtZero?: boolean}} [change]
+ * @param {{mode?: string, amount?: number|string, multiplier?: number|string, floorAtZero?: boolean, nonlethal?: boolean, recorded?: number, temporary?: boolean, spare?: number}} [change]
  * @returns {{before: number, after: number, max: number, delta: number,
- *   crossedDown: boolean, crossedUp: boolean, clamped: boolean}|null}
+ *   crossedDown: boolean, crossedUp: boolean, clamped: boolean, nonlethal: number, spare: number, soaked: number}|null}
  *   null when the hit points or the amount are not numbers
  */
-export function planHpChange(hp, { mode = HP_MODE.damage, amount = 0, multiplier = 1, floorAtZero = false } = {}) {
+export function planHpChange(hp, { multiplier = 1, floorAtZero = false, nonlethal = false, recorded = 0, ...asked } = {}) {
+  const { mode, amount, temporary, spare } = { mode: HP_MODE.damage, amount: 0, temporary: false, spare: 0, ...asked };
   const before = Number(hp?.value);
   const max = Number(hp?.max);
   if (!Number.isFinite(before) || !Number.isFinite(max)) return null;
@@ -118,11 +131,14 @@ export function planHpChange(hp, { mode = HP_MODE.damage, amount = 0, multiplier
   const factor = Number(multiplier);
   if (!Number.isFinite(n) || !Number.isFinite(factor)) return null;
 
-  let raw;
-  if (mode === HP_MODE.set) raw = n;
-  else raw = before - Math.ceil((mode === HP_MODE.heal ? -n : n) * factor);
+  const whole = roundHalfEven(n * factor);
+  const left = spareAfter({ mode, temporary, spare, whole, n });
+  const soaked = mode === HP_MODE.damage ? spare - left : 0;
+  const moved = whole - soaked;
+  if (temporary) return { before, after: before, max, delta: 0, crossedDown: false, crossedUp: false, clamped: false, nonlethal: recorded, spare: left, soaked };
+  const raw = valueAsked(before, { mode, nonlethal, recorded, moved, n });
   let after = Math.min(Math.max(raw, CORE_FLOOR), max);
-  if (floorAtZero && mode === HP_MODE.damage) after = Math.max(after, Math.min(before, 0));
+  if ((floorAtZero || nonlethal) && mode === HP_MODE.damage) after = Math.max(after, Math.min(before, 0));
 
   return {
     before,
@@ -132,7 +148,49 @@ export function planHpChange(hp, { mode = HP_MODE.damage, amount = 0, multiplier
     crossedDown: before > 0 && after <= 0,
     crossedUp: before <= 0 && after > 0,
     clamped: after !== raw,
+    nonlethal: recordAfter({ mode, nonlethal, recorded, moved, n }, { before, after, max }),
+    spare: left,
+    soaked,
   };
+}
+
+/**
+ * The temporary hit points left after a change, as `planHpChange` states it.
+ * @param {{mode: string, temporary: boolean, spare: number, whole: number, n: number}} change
+ * @returns {number}
+ */
+function spareAfter({ mode, temporary, spare, whole, n }) {
+  if (mode === HP_MODE.damage) return spare - Math.min(spare, Math.max(0, whole));
+  if (!temporary) return spare;
+  return Math.max(0, mode === HP_MODE.set ? n : spare + whole);
+}
+
+/** @typedef {{mode: string, nonlethal: boolean, recorded: number, moved: number, n: number}} AskedChange  `moved` the amount with its multiplier, `n` as it was given */
+
+/**
+ * The value a change asks for, before anything holds it.
+ * @param {number} before
+ * @param {AskedChange} change
+ * @returns {number}
+ */
+function valueAsked(before, { mode, nonlethal, recorded, moved, n }) {
+  if (mode === HP_MODE.set) return nonlethal ? before : n;
+  if (mode !== HP_MODE.heal) return before - moved;
+  return before + moved + (nonlethal ? Math.min(recorded, Math.max(0, moved)) : 0);
+}
+
+/**
+ * The nonlethal damage a creature carries after a change, as `planHpChange` states it.
+ * @param {AskedChange} change
+ * @param {{before: number, after: number, max: number}} hp
+ * @returns {number}
+ */
+function recordAfter({ mode, nonlethal, recorded, moved, n }, { before, after, max }) {
+  if (mode === HP_MODE.set && nonlethal) return Math.max(0, n);
+  if (mode === HP_MODE.heal && before <= 0 && after > 0) return 0;
+  let record = recorded;
+  if (nonlethal) record = mode === HP_MODE.heal ? recorded - Math.max(0, moved) : recorded + Math.max(0, before - after);
+  return Math.max(0, Math.min(record, max - after));
 }
 
 /**
@@ -157,8 +215,9 @@ export function hpChangeOf(raw) {
 
 /**
  * A number rounded to the nearest whole, a half to the even whole (`2.5` is 2,
- * `3.5` is 4, `-2.5` is -2). `planHpChange` rounds up as core does; this is
- * the rounding an amount a spell applies takes.
+ * `3.5` is 4, `-2.5` is -2): the general rounding, for every figure whose own
+ * rule names no other (RR p. 10). A product a float leaves a hair off its half
+ * is read as the half.
  * @param {unknown} x
  * @returns {number} NaN or an infinity comes back as it is
  */
@@ -167,8 +226,8 @@ export function roundHalfEven(x) {
   if (!Number.isFinite(n)) return n;
   const floor = Math.floor(n);
   const rest = n - floor;
-  if (rest < HALF) return floor;
-  if (rest > HALF) return floor + 1;
+  if (rest < HALF - FLOAT_SLACK) return floor;
+  if (rest > HALF + FLOAT_SLACK) return floor + 1;
   return Math.abs(floor) % 2 === 0 ? floor : floor + 1;
 }
 
@@ -451,3 +510,23 @@ export function combatantDown(combatant) {
   if (combatant.isDefeated === true || combatant.defeated === true) return true;
   return bodyDown(combatant.token ?? null, combatant.token?.baseActor ?? combatant.actor ?? null) !== null;
 }
+
+/** The marks of a creature that gave up or was taken alive: out of the fight and still living. */
+export const YIELDED = Object.freeze(["surrendered", "captured"]);
+
+/**
+ * Whether a combatant is marked surrendered or captured.
+ * @param {CombatantLike|null} combatant
+ * @returns {boolean}
+ */
+export function combatantYielded(combatant) {
+  const token = combatant?.token ?? null;
+  return YIELDED.some((status) => tokenHasStatus(token, token?.baseActor ?? combatant?.actor ?? null, status));
+}
+
+/**
+ * Whether a combatant fights no more: down, surrendered or captured.
+ * @param {CombatantLike|null} combatant
+ * @returns {boolean}
+ */
+export const outOfFight = (combatant) => combatantDown(combatant) || combatantYielded(combatant);

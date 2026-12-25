@@ -25,7 +25,7 @@ export const DEAL_OPTIONS_TEMPLATE = `modules/${MODULE_ID}/templates/treasure/de
 /** The Deal block of the fight-over card: its caption, then the shared options partial or the reason the card offers none. */
 export const DEAL_BLOCK_TEMPLATE = `modules/${MODULE_ID}/templates/treasure/search-deal.hbs`;
 
-/** The registry documents the Treasure tables button opens the Ruledata Browser on (`treasure` and `magicItemTables`; `tools/test-treasure-deal.mjs` pins them to the importer's ids). */
+/** The registry documents the Treasure tables button opens the rules compendium on (`treasure` and `magicItemTables`; `tools/test-treasure-deal.mjs` pins them to the importer's ids). */
 export const TREASURE_TABLE_DOCS = Object.freeze(["treasure", "magicItemTables"]);
 
 /** The id a pot's sheet is registered and chosen under (`flags.core.sheetClass`). */
@@ -97,4 +97,13 @@ export const REFUSAL = Object.freeze({
   notAuthorized: "notAuthorized",
   noGm: "noGm",
   lairUnmet: "lairUnmet",
+});
+
+/** The lang key of the world's name for each coin column's denomination. */
+export const COIN_NAME_KEY = Object.freeze({
+  cp: "ACKS-TREASURE.hoard.coin.cp",
+  sp: "ACKS-TREASURE.hoard.coin.sp",
+  ep: "ACKS-TREASURE.hoard.coin.ep",
+  gp: "ACKS-TREASURE.hoard.coin.gp",
+  pp: "ACKS-TREASURE.hoard.coin.pp",
 });

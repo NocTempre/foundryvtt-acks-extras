@@ -10,6 +10,8 @@ import { makeLoc } from "../lib/util.mjs";
 import { buildFeedView } from "./sightings-tab.mjs";
 import { clearSightings, revealSighting, settleSighting, sightingsOf } from "./sightings.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { rollAction } from "../lib/throw-dialog.mjs";
+import { settleMet } from "./encounter-lines-run.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -44,6 +46,20 @@ async function askReveal(prefill) {
     ],
   });
 }
+
+/** Put an entry's creatures in the room or on the map; a right click asks how many first. */
+const metAction = (/** @type {import("./encounter-lines.mjs").How} */ how) => rollAction(
+  /**
+   * @this {{formation: import("./encounter-lines.mjs").Formation | null}}
+   * @param {Event} event
+   * @param {HTMLElement} target
+   */
+  async function onMet(event, target) {
+    const { formation } = this;
+    const entry = formation && game.user.isGM ? /** @type {import("./encounter-lines-run.mjs").Entry[]} */ (sightingsOf(formation)).find((e) => e.id === entryIdOf(target)) : null;
+    if (formation && entry) await settleMet(how, { formation, entry, event });
+  },
+);
 
 /** The party sheet's Sightings actions. */
 export const SIGHTING_ACTIONS = {
@@ -84,6 +100,9 @@ export const SIGHTING_ACTIONS = {
     const id = entryIdOf(target);
     if (this.formation && id && game.user.isGM) await settleSighting(this.formation, id, target.dataset.resolve);
   },
+
+  sightingKeep: metAction("kept"),
+  sightingPlace: metAction("placed"),
 
   /** Tell the party what a Judge-only entry holds: an encounter by the Judge's own words in a dialog, a land survey's count outright. */
   async sightingReveal(_event, target) {

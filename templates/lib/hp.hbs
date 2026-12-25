@@ -23,6 +23,14 @@
       <input type="checkbox" name="floorAtZero" {{checked floorAtZero}} {{disabled floorDisabled}}>
       {{localize "ACKS-LIB.hp.floorAtZero"}}
     </label>
+    <label class="acks-extras-hp-check" data-tooltip="{{localize 'ACKS-LIB.hp.nonlethalHint'}}">
+      <input type="checkbox" name="nonlethal" {{checked nonlethal}}>
+      {{localize "ACKS-LIB.hp.nonlethal"}}
+    </label>
+    <label class="acks-extras-hp-check" data-tooltip="{{localize 'ACKS-LIB.hp.temporaryHint'}}">
+      <input type="checkbox" name="temporary" {{checked temporary}}>
+      {{localize "ACKS-LIB.hp.temporary"}}
+    </label>
     <label class="acks-extras-hp-check">
       <input type="checkbox" name="visible" {{checked visible}}>
       {{localize "ACKS-LIB.hp.visible"}}
@@ -37,7 +45,7 @@
   </div>
 
   {{#if rows.length}}
-  <table class="acks-extras-hp-rows">
+  <table class="acks-table acks-table--compact acks-extras-hp-rows">
     <thead>
       <tr>
         <th scope="col"><span class="acks-sr-only">{{localize "ACKS-LIB.hp.colInclude"}}</span></th>
@@ -68,7 +76,7 @@
           {{#if row.partyName}}<div class="acks-extras-hp-note">{{row.partyName}}</div>{{/if}}
           {{#if row.reason}}<div class="acks-extras-hp-note">{{row.reason}}</div>{{/if}}
         </td>
-        <td class="acks-nums">{{row.hp}}</td>
+        <td class="acks-nums" data-tooltip="ACKS-LIB.tip.hpNow">{{row.hp}}{{#if row.carried}}<div class="acks-extras-hp-note">{{row.carried}}</div>{{/if}}{{#if row.spare}}<div class="acks-extras-hp-note">{{row.spare}}</div>{{/if}}</td>
         <td>
           {{#unless row.unavailable}}
           <select name="multiplier-{{row.index}}" data-field="multiplier" aria-label="{{localize 'ACKS-LIB.hp.multiplierFor' name=row.name}}">
@@ -84,7 +92,7 @@
                  aria-label="{{localize 'ACKS-LIB.hp.amountFor' name=row.name}}" autocomplete="off">
           {{/unless}}
         </td>
-        <td class="acks-nums">{{#unless row.unavailable}}{{row.after}}{{/unless}}</td>
+        <td class="acks-nums"{{#unless row.unavailable}} data-tooltip="ACKS-LIB.tip.hpAfter"{{/unless}}>{{#unless row.unavailable}}{{row.after}}{{#if row.carriedAfter}}<div class="acks-extras-hp-note">{{row.carriedAfter}}</div>{{/if}}{{#if row.spareAfter}}<div class="acks-extras-hp-note">{{row.spareAfter}}</div>{{/if}}{{/unless}}</td>
       </tr>
       {{/each}}
     </tbody>

@@ -135,3 +135,25 @@ and the Judge advances time.
 ability's own default. A player who rolls a secret throw reads that a throw was
 made, and the card's body is the Judges' alone. Walked live (TESTING, "Who sees
 a throw, and the time it takes").
+
+## 2026-12-24 — An ability's throw follows the click rule, and its board offers what waits on a condition
+
+**Ruled.** The owner's click rule of 2026-12-23 (`docs/DECISIONS.md`) reaches
+every ability throw: a click rolls at once and the card names what moved the
+target; a right click opens the board. The rest is the session's:
+
+- A modifier that waits on a condition is a box on that board, unticked, since
+  nothing reads how fast a climber moves or what a healer treats. The boxes are
+  for one throw and are not saved.
+- A conditioned row in `replace` mode stands in place of the skill's pending row
+  of the same `key`: Skulking's penalties for speed (RR 119) over Sneaking's.
+- A saved change is kept on the ability, one for each of its throws. A party
+  check has its own.
+
+**Cost.** The choice of who sees one throw is gone from its window; the chat's
+own visibility setting decides.
+
+## 2026-12-24 — A bonus on proficiency throws reaches three Adventuring throws
+
+**Ruled.** The owner, on a card asking whether Attention to Detail (RR 80) counts on Dungeonbashing, Climbing and
+Trapbreaking: "Yes, on those three". The book lists them as proficiencies (JJ 300). Searching and Listening take no such bonus.

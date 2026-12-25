@@ -62,11 +62,11 @@ const inBand = (band, n) => (band.min === null || n >= band.min) && (band.max ==
  *   {stigmaOnFailure, damageOnBotch}}`. `pace` is `hasty|regular|methodical`;
  *   `set` is the implement set held, `{effectiveLevel}`, or null for none;
  *   `natural` may be absent when `hurt` is true. Optional: `extraParts`
- *   (`[{key, value, cite?, byHand?}]`), `stigma` with `threshold`, `inCombat`,
+ *   (`[{key, value, cite?, byHand?, label?}]`), `stigma` with `threshold`, `inCombat`,
  *   `explosion` and `mishapExplosion` (what the exploded d20 added beyond its
  *   first face, the natural; absent is none).
  * @param {object|null} tables - from `readCeremonyTables`.
- * @returns {{target: number|null, targetSource: object, parts: object[],
+ * @returns {{target: number|null, targetSource: object, parts: import("./gnosis-parts.mjs").ThrowPart[],
  *   total: number|null, outcome: "success"|"failure"|"botch"|null,
  *   proceed: boolean, stigmaMarks: number, damageMarks: number,
  *   mishap: object|null, blocks: object[], notes: object[], pace: object|null,
@@ -101,13 +101,14 @@ export function resolveCeremony(input = {}, tables = null) {
   }
   if (input.inCombat && input.pace !== "hasty") blocks.push({ key: "nonHastyInCombat", pace: input.pace ?? null });
 
+  /** @type {{key: string, value: number}[]} */
   const parts = [];
   if (pace?.modifier != null) parts.push(part("pace", pace.modifier, pace));
   parts.push(part("wisdom", given(input.wisdomMod) ?? 0));
   if (given(input.situational) !== null) parts.push(part("situational", input.situational, { byHand: true }));
   for (const extra of input.extraParts ?? []) {
     if (!extra?.key || given(extra.value) === null || gridIncludes.includes(extra.key)) continue;
-    parts.push(part(extra.key, extra.value, extra));
+    parts.push(extra);
   }
   const sum = parts.reduce((acc, p) => acc + p.value, 0);
 

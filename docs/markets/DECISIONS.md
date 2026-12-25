@@ -499,3 +499,79 @@ The owner accepted the place audit's recommendations, these two among them. Cast
 **Ruled** (the session's reading, for the owner to overturn). The castings rolled for the month are what the market has each day, shared by everyone there. A player's commission is offered the lowest caster level that can make the item, and only where the market is large enough; a Judge picks any level anywhere. The spell level or bonus that raises the throw is typed, since no item stores it. An item whose last payment the buyer cannot meet waits at the market, and a perpetual spell's unpaid months are owed until paid or ended.
 
 **Rejected.** Letting a player name the caster's level, which would always be the highest.
+
+## 2026-12-24 — A trader's days queue, and a steady route is an item its venturer holds
+
+The owner: "Build what is missing for the venturer/market. Audit and correct discrepancies with the book."
+
+**Ruled** (the session's reading of RR 41 and 372-375, for the owner to overturn). Each dedicated day starts when the same trader's last one ends; two traders' days still run side by side. Withdrawing one brings the later ones forward. A steady route is an `acks-extras.tradeRoute` item, and it counts only for the character who holds it. It is applied after the mercantile network's option. At Class I its impact stops at the maximum, since no larger market is left. A player adds a route only with the power; how many a level allows, and how many goods a route may carry, is not enforced. A good offered only at an extreme of demand opens no stones between the extremes, and the direction is checked again when it is traded.
+
+**Rejected.** A flag on the actor for each route, which could not be opened, copied or corrected by hand like any other item.
+
+**Cost.** A world imported before this has none of the printed figures: a solicitation that needs one is refused until the Rules tables are imported again. Its goods carry no extreme mark until they are imported again.
+
+## 2026-12-24 — A trip for hire is a row of the market it was announced at
+
+The owner: "Build what is missing for the venturer/market."
+
+**Ruled** (the session's reading of RR 378-382, for the owner to overturn). A trip lives on the market it was announced at, with every offer its days of asking turned up, and a day of asking waits in the trader's one queue. The impact is the venture's own or its network's best, moved by the plan. A smaller deal after skepticism counts as impact 1 at the least. The contract is a page of the influence window; a player's click rolls it with what the character has. The module accepts proof only from a steady route or a delivered round trip, and any other proof is the Judge's to accept. A refused carrier is barred from that kind of asking there for the imported time, except by the Judge. A load is an item in the hold; travelers take the printed space and the carrier buys their food by hand. A player delivers at the destination itself, and only the Judge delivers to a place this world has no market for. A charter is a trip of its own, to a place the Judge names.
+
+**Rejected.** A trip as an actor or item of its own: nothing on it outlives the delivery but the proof it gives for a while.
+
+## 2026-12-24 — Bought goods are aboard at once, and the visit waits for them
+
+The owner: "Build what is missing for the venturer/market."
+
+**Ruled** (the session's reading of RR 371 and 375-377, for the owner to overturn). A trade still moves coin and goods at once. Its card and the visit keep the day the goods are handled by, counted on the merchants' warehouse and rounded to the nearest day as the page's own example does; a party leaves sooner only with the Judge. Loads of one day are handled side by side. Rented space is a row of the market, and its goods are the place's own stored goods under the tenant's name, so the Storage tab moves them. Its workers' fee is taken with each trade into or out of it, and space held for the imported time adds to impact and never to the toll. Worn prices and the reset are optional in the book, so each is a switch of the market, off until the Judge turns it on. A price wears once a day for each good, whoever trades it.
+
+**Rejected.** Holding bought goods in transit until their day: a second place for goods to be, for a wait the visit can keep.
+
+## 2026-12-24 — A loan and an investment are rows of the market, and the Judge writes each month's fortune
+
+The owner: "Build what is missing for the venturer/market."
+
+**Ruled** (the session's reading of RR 42 and 383-386, for the owner to overturn). Both are rows of the market's goods, drawn in Holdings beside the warehouses, and use the same monthly billing. What a market lends in a month is one pool for every borrower; what it takes in investments is counted for each character. A borrower with interest unpaid counts as unknown at that market, so their network stops there until they pay. A debt past the borrower's experience only tells the Judge. A month's fortune waits on the row until the Judge settles it. The module rolls it and opens one form of six figures, because each named result asks for a choice or a story. The days an investment takes are named on its card and not queued. The Judge is not held to the power or to the limits.
+
+**Rejected.** Code for each named fortune: a table of the book's options, in source.
+
+## 2026-12-24 — Rumors are a day in the trader's queue, and a guildhouse is a row of its market
+
+The owner: "Build what is missing for the venturer/market."
+
+**Ruled** (the session's reading of RR 41-43, for the owner to overturn). A day of rumors needs no entry to the market, since it is no trade; the module rolls how many and the Judge tells them. Those disreputable at a market gather none there. A guildhouse is one row for each owner at a market. Its worth is typed or paid for, and its followers are a roll on a card for the Judges, who bring them in by hand. Monopoly revenue waits at the market like an investment's return, split evenly among its holders unless the Judge types a share. A syndicate's hideout stays the faction's own figure, typed there.
+
+**Rejected.** Reading the hideout from the guildhouse: the syndicate may work from another place.
+
+## 2026-12-24 — A trade route between markets is a row of one of them, and demand is worked out afresh
+
+The owner: "Build what is missing for the venturer/market."
+
+**Ruled** (the session's reading of JJ 203, for the owner to overturn). A route is a row of the market it was entered from and is listed at both ends. The Judge types its miles. Every write of a base, a pin or a route works the whole network out again from the bases, so nothing drifts. Each route is counted once, from the largest market outward. Two markets of one class move toward each other and never past, so a difference of a single step between equals stays. A market with no demand of its own moves nothing. A pin stays and still draws its neighbours. A hand edit of a good that a route moved is a pin, since the figure typed is the one wanted.
+
+**Rejected.** The trade route Item with a role, drawn on the roadmap: a steady route is a character's, and one Item with two meanings needs two sheets.
+
+## 2026-12-24 — A month's bill is paid wherever the payer is
+
+**Ruled** (the session's reading, for the owner to overturn). RR 42 says what a missed interest payment costs and nothing about where the borrower must stand, so interest, warehouse rent and a perpetual spell's fee are taken wherever the payer is. A bill is owed only where the coin on hand or kept at that market is short. A stay the month's end closed is still left to the Judge when its payer is away, since the visit may have ended unrecorded.
+
+**Rejected.** Carrying the bill past the reach check as the Judge's own act: it tells the Judge of an override nobody made.
+
+## 2026-12-24 — A trading venture is an Item of the trade house, and its month is worked from the ledgers
+
+The owner, of keeping each venture as its own record with owners and who ran it: "Yes, keep a venture record".
+
+**Ruled** (the session's reading of RR 423-424, for the owner to overturn). The Judge edits the record and players read it; a character is in one venture at most. Goods count in the month they are sold, against the average paid for the loads. Rented space counts with the stay; investments, loans and monopolies stay out. A closed month is frozen and never opened again.
+
+**Rejected.** Counting a purchase when it is made: a hold still full would read as a loss.
+
+## 2026-12-25 — A visit goes on past a month's end, and unwatched goods are the Judge's to roll
+
+The owner asked for "venturer trade routes done for the next release".
+
+Qualifies "2026-11-30 — A solicitation crossing a month's end counts for the month worked", and the stay paid at a month's end: both stand. Only the visit itself is carried over.
+
+**Ruled** (the session's reading of RR 371-382, for the owner to overturn). The toll is paid to enter, so a party that never left pays none when the month turns. Its solicitations lapse and its stay is counted afresh. A visit is not carried where the trader has entered another market since, is out of reach, or the clock jumped a whole month. Goods handled to the end with nobody named to watch wait for the Judge, never for a timer: the module rolls the printed dice on a press. A lot's loss keeps the whole cost on what is left. A shipper's cargo is noted as handled like a purchase. A player delivers only in a market they have entered.
+
+**Rejected.** Taking the loss at once when the handling ends: a watcher the table forgot to name would cost goods with no word from the Judge. Entering again each month: nothing in the book asks a party inside the walls to pay the gate.
+
+*Cost.* The Mercantile rules are imported again before a loss or a boarding time is worked out.

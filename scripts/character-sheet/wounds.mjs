@@ -31,14 +31,14 @@ import { FLAG_ROLL_MODS } from "../lib/constants.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { changesLine } from "../lib/changes-line.mjs";
 import { attributeModifier } from "../lib/actor-read.mjs";
+import { resolveKeyAttributes } from "../classes/attributes.mjs";
 import { classForActorAsync } from "../classes/registry.mjs";
-import { getManager, getRetainer } from "../henchmen/acks-adapter.mjs";
+import { getManager } from "../henchmen/acks-adapter.mjs";
 import { compensateWoundPenalty, mayRecordPenalty, originText, recordWoundPenalty, woundPenaltyEntry } from "../henchmen/engine/events.mjs";
 import { dateLabel, spanSeconds } from "../lib/world-time.mjs";
 import { deadStatus } from "./old-age.mjs";
 import { WOUND_DEATH_FLAG, clockBase, nextDue, periodOf, readClock } from "./wound-death-schedule.mjs";
 import { LOYALTY_CHANGES, blankLoyaltyCite, penaltyDelta, penaltyKindsOf } from "../henchmen/rules/loyalty.mjs";
-import { keepsLoyalty } from "../henchmen/rules/service.mjs";
 import { ownStatuses } from "../lib/conditions.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
 import { signed } from "../lib/frame-model.mjs";
@@ -47,6 +47,8 @@ import { makeLoc, elementOf, numOrNull as whole } from "../lib/util.mjs";
 import { WOUNDS_DOC, scarringRule, scarringStanding, SCAR_TIERS, woundCell, woundJoin, woundMechanics } from "../lib/wounds.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { characterSheetSets } from "./rules.mjs";
+import { startBedRest } from "./bed-rest.mjs";
+import { BED_REST_FLAG, bedRests } from "../lib/bed-rest.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -78,8 +80,11 @@ const FOOT = "acks-extras-wound-foot";
  * `options` the scores it may name (the class's key attributes, or all six where
  * the class names none), `key` the one it resolved to or the player
  * picked (null while unpicked), `changes` exactly what that part wrote, so a
- * re-pick removes those and nothing else.
- * @typedef {{kind: string|null, category: string|null, table: string|null, tableName: string|null, d20: number|null, band: number[]|null, d6: number|null, tier: string, message: string|null, scarCount: number|null, labels: object[], applied: "whole"|"part"|null, prime: {key: string|null, options: string[], changes: object[]}|null}} WoundRecord
+ * re-pick removes those and nothing else. `join` is where the roll sat in the
+ * book's table (its `tableId`, band ordinal and face) and `cite` the page that
+ * table was read from, both stored when the row was applied so the wound reads
+ * them without the table held; null on a wound whose row was never applied.
+ * @typedef {{kind: string|null, category: string|null, table: string|null, tableName: string|null, d20: number|null, band: number[]|null, d6: number|null, tier: string, message: string|null, scarCount: number|null, labels: object[], applied: "whole"|"part"|null, prime: {key: string|null, options: string[], changes: object[]}|null, join: {tableId: string, band: number, d6: number}|null, cite: string|null}} WoundRecord
  */
 
 /** A string with content, else null. */
@@ -112,7 +117,22 @@ export function woundOf(effect) {
     labels: Array.isArray(raw.labels) ? raw.labels.filter((l) => l && typeof l === "object" && typeof l.key === "string") : [],
     applied: raw.applied === "whole" || raw.applied === "part" ? raw.applied : null,
     prime: primeOf(raw.prime),
+    ...matchOf(raw),
   };
+}
+
+/**
+ * The row a stored record was matched to: a join is a table id, a band ordinal and a face, else null.
+ * @param {unknown} stored
+ * @returns {Pick<WoundRecord, "join" | "cite">}
+ */
+function matchOf(stored) {
+  const raw = /** @type {{join?: {tableId?: unknown, band?: unknown, d6?: unknown}, cite?: unknown}} */ (stored);
+  /** @type {string | null} */
+  const tableId = text(raw.join?.tableId);
+  /** @type {(number | null)[]} */
+  const [band, d6] = [whole(raw.join?.band), whole(raw.join?.d6)];
+  return { join: tableId && band !== null && d6 !== null ? { tableId, band, d6 } : null, cite: text(raw.cite) };
 }
 
 /** A stored prime-requisite record read as unknown: scores only, null where it holds none. */
@@ -143,7 +163,7 @@ export function isWoundEffect(effect) {
  * @returns {WoundRecord}
  */
 export function bareWound(fields = {}) {
-  return { kind: null, category: null, table: null, tableName: null, d20: null, band: null, d6: null, message: null, scarCount: null, labels: [], applied: null, prime: null, ...fields, tier: "none" };
+  return { kind: null, category: null, table: null, tableName: null, d20: null, band: null, d6: null, message: null, scarCount: null, labels: [], applied: null, prime: null, join: null, cite: null, ...fields, tier: "none" };
 }
 
 /** The wounds recorded on an actor: its own effects that carry the record. */
@@ -234,7 +254,7 @@ export function plainText(html) {
 }
 
 /** A wound's name from its table: "{table} wound", "{table} side effect" for a tampering result, the table's own name where its kind is unknown, a plain name with no table. */
-export function woundName(record) {
+export function woundName(/** @type {WoundRecord} */ record) {
   if (!record.tableName) return loc("wounds.nameBare");
   if (!record.kind) return record.tableName;
   return loc(record.kind === "tampering" ? "wounds.nameTampering" : "wounds.nameMortal", { table: record.tableName });
@@ -264,7 +284,7 @@ function rollDice(formula) {
  * the class's key attributes (`keyAttributesOf`) and the pick the record holds.
  * @param {Actor} actor
  * @param {WoundRecord} record the wound's join key
- * @returns {Promise<{statuses: string[], changes: object[], brought: boolean, rollMods: object|null, tier: string, scarCount: number|null, labels: object[], applied: "whole"|"part", prime: WoundRecord["prime"]}|null>}
+ * @returns {Promise<{statuses: string[], changes: object[], brought: boolean, rollMods: object|null, tier: string, scarCount: number|null, labels: object[], applied: "whole"|"part", prime: WoundRecord["prime"], join: NonNullable<WoundRecord["join"]>, cite: string}|null>}
  */
 async function rowFor(actor, record) {
   const join = woundJoin(record);
@@ -281,27 +301,32 @@ async function rowFor(actor, record) {
     brought.push(...Array.from(base.system?.changes ?? []).map((c) => ({ ...c })));
   }
   const parts = mech.rollMods;
+  const cite = citeOf(WOUNDS_DOC, join.tableId) ?? "";
   return {
     statuses: [...statuses],
     changes: [...brought, ...mech.changes],
     brought: brought.length > 0,
-    rollMods: parts.length ? { id: null, label: "", cite: citeOf(WOUNDS_DOC, join.tableId) ?? "", sourceAlignment: null, parts } : null,
+    rollMods: parts.length ? { id: null, label: "", cite, sourceAlignment: null, parts } : null,
     tier: mech.scar?.tier ?? "none",
     scarCount: mech.scar?.count ?? null,
     labels: mech.labels,
     applied: cell.applied === "part" ? "part" : "whole",
     prime: mech.prime.held ? { key: mech.prime.key, options: primeOptions(keys), changes: mech.prime.changes } : null,
+    join: { tableId: join.tableId, band: join.band, d6: join.d6 },
+    cite,
   };
 }
 
 /**
  * The key attributes of the class bound to an actor (`system.keyAttributes`, the
- * set the class sheet's checkboxes write), as score keys; empty where no class is
+ * set the class sheet's checkboxes write, its relative one read off the stored
+ * scores), as score keys; empty where no class is
  * bound or it names none. Lib has no reader of its own.
  */
 async function keyAttributesOf(actor) {
   const cls = await classForActorAsync(actor);
-  return [...(cls?.system?.keyAttributes ?? [])].filter((k) => SCORES.includes(k));
+  const scores = Object.fromEntries(SCORES.map((k) => [k, Number(actor?._source?.system?.scores?.[k]?.value)]));
+  return resolveKeyAttributes(cls?.system?.keyAttributes, scores).filter((k) => SCORES.includes(k));
 }
 
 /** The scores a prime-requisite part may be picked among: the class's key attributes, else every score. One alone is written at once and offers no pick. */
@@ -326,7 +351,7 @@ export const recordWound = characterSheetSets.wounds.command(async (actor, messa
   const body = text(result.selectedEffect);
   const name = woundName(record);
   const row = await rowFor(actor, record);
-  if (row) Object.assign(record, { tier: row.tier, scarCount: row.scarCount, labels: row.labels, applied: row.applied, prime: row.prime });
+  if (row) Object.assign(record, { tier: row.tier, scarCount: row.scarCount, labels: row.labels, applied: row.applied, prime: row.prime, join: row.join, cite: row.cite });
   const [effect] = await actor.createEmbeddedDocuments("ActiveEffect", [
     {
       name,
@@ -379,6 +404,8 @@ export const applyRow = characterSheetSets.wounds.command(async (effect) => {
     [`${base}.${WOUND_FLAG}.labels`]: row.labels,
     [`${base}.${WOUND_FLAG}.applied`]: row.applied,
     [`${base}.${WOUND_FLAG}.prime`]: row.prime ?? new foundry.data.operators.ForcedDeletion(),
+    [`${base}.${WOUND_FLAG}.join`]: row.join,
+    [`${base}.${WOUND_FLAG}.cite`]: row.cite,
     ...(row.rollMods ? { [`${base}.${FLAG_ROLL_MODS}`]: { ...row.rollMods, label: effect.name } } : { [`${base}.${FLAG_ROLL_MODS}`]: new foundry.data.operators.ForcedDeletion() }),
   });
   return true;
@@ -514,18 +541,23 @@ export function woundSource(record) {
   return [record.tableName, band, record.d6 !== null ? `d6 ${record.d6}` : null].filter(Boolean).join(" · ");
 }
 
-/** "Matched to <table> · <band> · d6 <n> (<page>)" for a wound whose row is imported, else empty. */
+/**
+ * "Matched to <table> · <band> · d6 <n> (<page>)" for a wound whose row was applied, else empty.
+ * @param {WoundRecord} record
+ * @returns {string}
+ */
 function matchedLine(record) {
-  const join = woundJoin(record);
-  if (!join) return "";
-  const cite = citeOf(WOUNDS_DOC, join.tableId);
-  return `${loc("wounds.matched", { source: woundSource(record) })}${cite ? ` (${cite})` : ""}`;
+  if (!record.join) return "";
+  return `${loc("wounds.matched", { source: woundSource(record) })}${record.cite ? ` (${record.cite})` : ""}`;
 }
 
-/** The page a wound's table was read from, "" where its row is not imported. */
+/**
+ * The page a wound's table was read from, "" where its row was never applied.
+ * @param {WoundRecord} record
+ * @returns {string}
+ */
 export function citeOfRecord(record) {
-  const join = woundJoin(record);
-  return (join && citeOf(WOUNDS_DOC, join.tableId)) || "";
+  return record.cite ?? "";
 }
 
 /**
@@ -533,7 +565,7 @@ export function citeOfRecord(record) {
  * make: the cell has no prime part, or the class names one key attribute, which
  * was written at once.
  */
-function primeCell(record) {
+function primeCell(/** @type {WoundRecord} */ record) {
   const prime = record.prime;
   if (!prime || prime.options.length < 2) return null;
   const names = prime.options.map((k) => k.toUpperCase());
@@ -580,7 +612,7 @@ export const woundOwesSaves = (effect) => !effect.disabled && !effect.parent?.st
  * character is dead. `editable` is the Judge's seat: the date is an input there
  * and text on a player's.
  */
-function deathCell(effect, record) {
+function deathCell(effect, /** @type {WoundRecord} */ record) {
   const clock = woundClock(effect, record);
   const due = clock.every && woundOwesSaves(effect) ? nextDue({ ...clock, span: spanSeconds }) : null;
   if (!due) return null;
@@ -608,7 +640,7 @@ function deathCell(effect, record) {
  */
 function loyaltyCell(actor, effect, record) {
   const kinds = penaltyKindsOf(record.kind);
-  if (!kinds.length || !getManager(actor) || !keepsLoyalty(getRetainer(actor).category)) return null;
+  if (!kinds.length || !getManager(actor)) return null;
   const done = woundPenaltyEntry(actor, effect.id);
   if (done) return { recorded: loc(done.entry.compensated ? "wounds.loyalty.recordedLifted" : "wounds.loyalty.recorded", { figure: signed(done.entry.delta), kind: done.entry.note ?? "" }) };
   if (!mayRecordPenalty(actor)) return null;
@@ -690,7 +722,7 @@ export function buildWoundsSection(actor, { openBuckets = new Set() } = {}) {
       description: plainText(effect.description),
       source: woundSource(record),
       canApply: imported,
-      matched: imported ? matchedLine(record) : "",
+      matched: matchedLine(record),
       prime: primeCell(record),
       loyalty: loyaltyCell(actor, effect, record),
       death,
@@ -743,11 +775,37 @@ function paintFoot(message, root) {
     foot.append(button);
   }
   (root.querySelector(".message-content") ?? root).append(foot);
+  void bedPress({ actor, message, foot });
 }
+
+/**
+ * The bed rest of a Mortal Wounds card's foot: the press, or the line that says
+ * the wounded is in bed. A Tampering card has none, which only core's table index tells.
+ * @param {{actor: object, message: {uuid: string, flags: {acks: {rollResult: object}}}, foot: HTMLElement}} card
+ */
+async function bedPress({ actor, message, foot }) {
+  const record = recordFromRoll(message.flags.acks.rollResult, message.uuid, await coreTables());
+  if (record.kind !== "mortal") return;
+  if (bedRests(actor).some((effect) => effect.flags[MODULE_ID][BED_REST_FLAG].message === message.uuid)) {
+    const said = document.createElement("span");
+    said.textContent = game.i18n.localize("ACKS-CHARACTER.bedRest.resting");
+    foot.append(said);
+    return;
+  }
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = game.i18n.localize("ACKS-CHARACTER.bedRest.name");
+  button.dataset.tooltip = "ACKS-CHARACTER.bedRest.tip";
+  bindCardButton(button, async (_button, event) => startBedRest(actor, await bandOfRecord(record), message.uuid, event), { board: true, failed: "starting a bed rest failed" });
+  foot.append(button);
+}
+
+/** The book's band a record's roll falls in, 1 to 8, or null where the wound table is not imported. */
+const bandOfRecord = characterSheetSets.wounds.command((/** @type {WoundRecord} */ record) => Promise.resolve(woundJoin(record)?.band ?? null));
 
 /** Repaint the foot of every card of the chat log that offers this wound's press, after a wound is made or removed. */
 function repaintCards(effect) {
-  const uuid = woundOf(effect)?.message;
+  const uuid = woundOf(effect)?.message ?? effect.flags?.[MODULE_ID]?.[BED_REST_FLAG]?.message;
   if (!uuid || typeof document === "undefined") return;
   const id = uuid.split(".").pop();
   const message = game.messages?.get(id);

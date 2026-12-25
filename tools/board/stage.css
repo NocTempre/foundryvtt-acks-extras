@@ -1,0 +1,11 @@
+/* What a board needs of the window Foundry would draw round the parts: the frame's flow and nothing of its look. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+.application { display: flex; flex-direction: column; }
+.application > .window-header { display: flex; align-items: center; gap: 8px; }
+.application .window-title { flex: 1; }
+.application .window-content { display: flex; flex-direction: column; gap: 8px; }
+.form-footer { display: flex; gap: 8px; }
+.form-footer button { flex: 1; min-height: 28px; }
+button { padding: 4px 10px; line-height: 1; cursor: pointer; }
+i[class*="fa-"] { font-style: normal !important; }

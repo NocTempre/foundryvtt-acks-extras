@@ -3,7 +3,7 @@
         <thead>
             <tr class="flexrow">
                 <th class="image flexrow">
-                    <button class="inline-control icon fa-solid fa-plus" data-action="createResult"
+                    <button class="acks-extras-ctl fa-solid fa-plus" data-action="createResult"
                             data-tooltip aria-label="{{localize "TABLE.ACTIONS.CreateResult"}}"></button>
                 </th>
                 <th class="details flexrow">{{localize "TABLE_RESULT.Details"}}</th>
@@ -12,7 +12,7 @@
                 <th class="range flexrow">{{localize "TABLE_RESULT.FIELDS.range.label"}}</th>
                 {{/if}}
                 <th class="controls flexrow">
-                    <button class="inline-control icon fa-solid fa-scale-balanced" data-action="normalizeResults"
+                    <button class="acks-extras-ctl fa-solid fa-scale-balanced" data-action="normalizeResults"
                         data-tooltip aria-label="{{localize "TABLE.ACTIONS.NormalizeResults"}}"></button>
                 </th>
             </tr>
@@ -49,13 +49,13 @@
                 </td>
                 {{/if}}
 
-                <td class="controls flexrow">
-                    <button class="inline-control icon fa-solid fa-file-pen" data-action="openResultSheet"
+                <td class="controls acks-extras-ctls">
+                    <button type="button" class="acks-extras-ctl fa-solid fa-file-pen" data-action="openResultSheet"
                             data-tooltip aria-label="{{localize "TABLE.ACTIONS.OpenResultConfig"}}"></button>
-                    <button class="inline-control icon fa-solid fa-lock{{#unless result.drawn}}-open{{/unless}}"
+                    <button type="button" class="acks-extras-ctl fa-solid fa-lock{{#unless result.drawn}}-open{{/unless}}"
                             data-action="lockResult"
                             data-tooltip aria-label="{{localize "TABLE.ACTIONS.ToggleDrawn"}}"></button>
-                    <button class="inline-control icon fa-solid fa-trash" data-action="deleteResult"
+                    <button type="button" class="acks-extras-ctl acks-extras-ctl--danger fa-solid fa-trash" data-action="deleteResult"
                             data-tooltip aria-label="{{localize "TABLE.ACTIONS.DeleteResult"}}"></button>
                 </td>
 
@@ -105,4 +105,20 @@
             {{/each}}
         </tbody>
     </table>
+    {{#if growth}}
+    <div class="acks-extras-rt-grow">
+        {{#if growth.keyed}}
+        <label for="{{@root.partId}}-grow">{{localize "ACKS-LOCATION.ruleTable.grow.key"}}</label>
+        <input type="text" id="{{@root.partId}}-grow" data-grow-key list="{{@root.partId}}-grow-keys" autocomplete="off">
+        <datalist id="{{@root.partId}}-grow-keys">
+            {{#each growth.keys}}<option value="{{this}}"></option>{{/each}}
+        </datalist>
+        {{/if}}
+        <button type="button" class="acks-extras-rt-add" data-action="addEntry">
+            <i class="fa-solid fa-plus" inert></i>
+            <span>{{localize "ACKS-LOCATION.ruleTable.grow.add"}}</span>
+        </button>
+        <span class="acks-extras-rt-msg" data-grow-msg role="status" hidden></span>
+    </div>
+    {{/if}}
 </section>

@@ -2,20 +2,22 @@
 /**
  * A lair: a place that is the lair of one library monster. The place carries
  * `flags["acks-extras"].lair` (`{of, group, noted}`), which only this file writes:
- * `of` is the monster's cookbook id, `group` the encounter group the lair rolled
- * (once), `noted` the reason the Judges were last told nothing could be rolled.
+ * `of` is the monster's cookbook id, `noted` the reason the Judges were last told
+ * nothing could be rolled, `group` the encounter group an earlier release's roll made.
+ * A roll writes one line on the place's roster, marked `lair`; the bodies are made
+ * when the Judge puts them on the map (`location/occupants.mjs`).
  */
 import { MODULE_ID, LAIR_LANG_PREFIX } from "./constants.mjs";
-import { byCookbookIdAsync } from "./library.mjs";
-import { citeOf, countTip, makeEncounter, rollEncounter } from "./group-encounter.mjs";
-import { LAIR_KEY, NOT_IMPORTED, isShelved, lairOf, planLair } from "./lair-logic.mjs";
+import { byCookbookIdAsync, itemCite } from "./library.mjs";
+import { LAIR_KEY, NOT_IMPORTED, isLairRow, isShelved, lairOf, planLair } from "./lair-logic.mjs";
+import { countCard, countDice, rollCount } from "./occupant-count.mjs";
 import { occupantRow } from "./place.mjs";
 import { postToJudges } from "./roll-audience.mjs";
+import { OCCUPANT_KIND } from "./place-logic.mjs";
 import { docOf, escape as esc, makeLoc } from "./util.mjs";
 import { keyedLanes } from "./lanes.mjs";
 import { isRecord } from "./sheet-rows.mjs";
-
-export { LAIR_KEY, isShelved, lairData, lairForCopy, lairOf, planLair } from "./lair-logic.mjs";
+import { makeVariant, variantByStamp } from "./template-variants.mjs";
 
 /** @typedef {import("./lair-logic.mjs").LairPlace} LairPlace */
 
@@ -25,7 +27,7 @@ export { LAIR_KEY, isShelved, lairData, lairForCopy, lairOf, planLair } from "./
 
 /** @typedef {{reason: string} & Figures} Refusal */
 
-/** @typedef {{ok: boolean, reason?: string, text?: string, group?: unknown, total?: number | null}} LairRoll */
+/** @typedef {{ok: boolean, reason?: string, text?: string, total?: number}} LairRoll */
 
 const loc = makeLoc(LAIR_LANG_PREFIX);
 
@@ -33,6 +35,7 @@ const loc = makeLoc(LAIR_LANG_PREFIX);
 const DEFAULT_CONTEXT = "wilderness";
 
 /** @typedef {import("./library.mjs").LibraryDoc} LibraryDoc */
+/** @typedef {import("./template-variants.mjs").VariantCreature} VariantCreature */
 
 /**
  * A place document as `lair-logic.mjs` reads it, whose `getFlag` takes any scope and key.
@@ -43,31 +46,31 @@ const lairPlaceOf = (place) => /** @type {LairPlace} */ (/** @type {unknown} */ 
 
 /**
  * What a lair's monster allows on one encounter line (`planLair`), a monster with no type read as typeless.
- * @param {LibraryDoc | null} monster
+ * @param {LibraryDoc | VariantCreature | null} monster
  * @param {"dungeon" | "wilderness"} context
  * @returns {ReturnType<typeof planLair>}
  */
 const planFor = (monster, context) => planLair(monster ? { type: monster.type ?? "" } : null, context);
 
 /**
- * The library's own actor of the monster a place is the lair of, or null where
- * it is not imported.
+ * The library's own actor of the monster a place is the lair of, or the variant
+ * of a template it is; null where it is not imported.
  * @param {LairPlace | null} place
- * @returns {Promise<LibraryDoc | null>}
+ * @returns {Promise<LibraryDoc | VariantCreature | null>}
  */
-export async function lairMonster(place) {
+async function lairMonster(place) {
   const of = lairOf(place)?.of;
   if (!of) return null;
-  return byCookbookIdAsync("Actor", of, { original: true });
+  return (await byCookbookIdAsync("Actor", of, { original: true })) ?? variantByStamp(of);
 }
 
 /**
- * The words for a refusal: why a lair made no group, "" for a monster that is not imported.
+ * The words for a refusal: why a lair rolled nothing, "" for a monster that is not imported.
  * @param {string} reason
  * @param {Figures} [figures]
  * @returns {string}
  */
-export function lairWhy(reason, { count = "", unit = "" } = {}) {
+function lairWhy(reason, { count = "", unit = "" } = {}) {
   if (reason === NOT_IMPORTED) return "";
   return loc(`why.${reason}`, { count, unit });
 }
@@ -92,27 +95,6 @@ function monsterPage(of) {
   } catch {
     return "";
   }
-}
-
-/**
- * The group a lair holds, or null where it holds none or the Judge deleted it.
- * @param {Lair | null} lair
- * @returns {ReturnType<typeof docOf>}
- */
-const heldGroup = (lair) => (lair?.group ? docOf(lair.group) : null);
-
-/**
- * The first stack a group document holds, or undefined.
- * @param {unknown} group
- * @returns {Record<string, unknown> | undefined}
- */
-function firstStackOf(group) {
-  const system = isRecord(group) ? group["system"] : undefined;
-  const stacks = isRecord(system) ? system["stacks"] : undefined;
-  /** @type {unknown[]} */
-  const held = Array.isArray(stacks) ? stacks : [];
-  const first = held[0];
-  return isRecord(first) ? first : undefined;
 }
 
 /**
@@ -149,20 +131,32 @@ function plainRow(row) {
 }
 
 /**
- * The place's roster without the rows of the lair's previous group and of the new one.
+ * The place's roster as plain rows.
  * @param {Actor.Stored} place
- * @param {string} previous the uuid the lair held
- * @param {string | null} current the new group's uuid
  * @returns {Record<string, unknown>[]}
  */
-function keptRoster(place, previous, current) {
+function rosterOf(place) {
   /** @type {unknown} */
   const system = place.system;
   const roster = isRecord(system) ? system["roster"] : undefined;
   /** @type {unknown[]} */
   const rows = Array.isArray(roster) ? roster : [];
-  return rows.map(plainRow).filter((row) => row["uuid"] !== previous && row["uuid"] !== current);
+  return rows.map(plainRow);
 }
+
+/**
+ * Is this row a lair's group that was deleted? It answers for no residents.
+ * @param {Record<string, unknown>} row
+ * @returns {boolean}
+ */
+const isGone = (row) => row["kind"] === OCCUPANT_KIND.GROUP && !docOf(String(row["uuid"]));
+
+/**
+ * Does the roster already hold this lair's residents?
+ * @param {Actor.Stored} place
+ * @returns {boolean}
+ */
+const isRolled = (place) => rosterOf(place).some((row) => isLairRow(lairPlaceOf(place), row) && !isGone(row));
 
 /**
  * One roll of one lair; `rollLair` queues these per place.
@@ -174,8 +168,7 @@ async function rollOnce(place, { context }) {
   const lair = lairOf(lairPlaceOf(place));
   if (!lair) return { ok: false, reason: "notLair" };
   if (isShelved(lairPlaceOf(place))) return { ok: false, reason: "shelved", text: lairWhy("shelved") };
-  const held = heldGroup(lair);
-  if (held) return { ok: false, reason: "rolled", group: held, text: lairWhy("rolled") };
+  if (isRolled(place)) return { ok: false, reason: "rolled", text: lairWhy("rolled") };
 
   const monster = await lairMonster(lairPlaceOf(place));
   const plan = planFor(monster, context);
@@ -183,36 +176,38 @@ async function rollOnce(place, { context }) {
     await note(place, lair, plan);
     return { ok: false, reason: plan.reason, text: lairWhy(plan.reason, plan) };
   }
-
-  const group = await makeEncounter(/** @type {Actor} */ (/** @type {unknown} */ (monster)));
-  const stackKey = firstStackOf(group)?.["key"];
-  const rolled = group && typeof stackKey === "string" ? await rollEncounter(group, stackKey, { context, state: "lair" }) : { ok: false, reason: "made" };
-  if (!group || !rolled.ok) {
-    // A group that rolled nothing is not left behind to answer for a lair.
-    await group?.delete();
-    const reason = rolled.reason === "side" ? "invalid" : "failed";
-    await note(place, lair, { reason });
-    return { ok: false, reason, text: lairWhy(reason) };
+  // A template's variant is no document until it is made, so the line names the creature made of it.
+  const creature = monster && "variant" in monster ? await makeVariant(monster) : monster;
+  const dice = countDice(creature, { context, state: "lair" });
+  const roll = await rollCount(dice.formula);
+  if (!roll || !creature) {
+    await note(place, lair, { reason: "invalid" });
+    return { ok: false, reason: "invalid", text: lairWhy("invalid") };
   }
 
-  // The previous group's row stays on the roster after the Judge deleted it; it goes with the new row's write.
+  // The row of a group the Judge deleted goes with the new row's write.
+  const kept = rosterOf(place).filter((row) => !(isLairRow(lairPlaceOf(place), row) && isGone(row)));
   /** @type {Record<string, unknown>} */
   const changes = {
-    "system.roster": [...keptRoster(place, lair.group, group.uuid), occupantRow(group, { hidden: true })],
-    [`flags.${MODULE_ID}.${LAIR_KEY}.group`]: group.uuid,
+    "system.roster": [...kept, occupantRow(creature, { quantity: roll.total, formula: plan.formula, hidden: true, lair: true })],
     [`flags.${MODULE_ID}.${LAIR_KEY}.noted`]: "",
   };
   await place.update(changes);
-  return { ok: true, group, total: rolled.total ?? null };
+  await postToJudges({
+    content: countCard({ title: loc("speaker"), subtitle: place.name, lines: [{ name: creature.name ?? "", count: roll.total, source: dice.source, roll }] }),
+    speaker: { alias: loc("speaker") },
+    rolls: [roll.die],
+  });
+  return { ok: true, total: roll.total };
 }
 
 /** Each place's rolls, which run one at a time. */
 const rolls = keyedLanes();
 
 /**
- * Roll a lair's encounter once. Refused on a compendium place and where the place
- * already holds a group that still exists; calls for one place run one at a time.
- * The caller is a GM's window, since the place and the group are world documents.
+ * Roll how many of its monster a lair holds, once, as a hidden line on its roster.
+ * Refused on a compendium place and where the roster already holds the lair's
+ * residents; calls for one place run one at a time.
  *
  * @param {Actor.Stored} place the lair
  * @param {object} [options]
@@ -224,40 +219,24 @@ export function rollLair(place, { context = DEFAULT_CONTEXT } = {}) {
 }
 
 /**
- * The words a lair's Roll button carries: why it would do nothing, or "".
- * @param {{shelved: boolean, held: boolean, plan: ReturnType<typeof planLair>}} state
- * @returns {string}
- */
-function whyNot({ shelved, held, plan }) {
-  if (shelved) return lairWhy("shelved");
-  if (held) return lairWhy("rolled");
-  return plan.ok ? "" : lairWhy(plan.reason, plan);
-}
-
-/**
- * What the location sheet shows of a lair: its monster, its group with its count,
- * whether the place is shelved, and whether a Roll would do anything and why not.
- * `monsterCite` is the page the monster prints on, read only while the monster is
- * not imported ("" otherwise, and where the cookbook does not know it). Null for a
- * place that is no lair.
+ * A lair whose residents are not on its roster yet, as the place sheet's line shows it:
+ * the monster (null where it is not imported, and `monsterCite` is then the page it
+ * prints on, "" where the cookbook does not know it), whether a Roll would do anything
+ * and why not. Null for a place that is no lair and for one already rolled.
  * @param {Actor.Stored} place
  * @param {{context?: "dungeon"|"wilderness"}} [options]
  */
-export async function lairState(place, { context = DEFAULT_CONTEXT } = {}) {
+export async function lairPending(place, { context = DEFAULT_CONTEXT } = {}) {
   const lair = lairOf(lairPlaceOf(place));
-  if (!lair) return null;
+  if (!lair || isRolled(place)) return null;
   const monster = await lairMonster(lairPlaceOf(place));
-  const held = heldGroup(lair);
   const plan = planFor(monster, context);
   const shelved = isShelved(lairPlaceOf(place));
-  const stack = firstStackOf(held);
-  const rolled = isRecord(stack?.["rolled"]) ? stack["rolled"] : undefined;
+  const refused = plan.ok ? "" : lairWhy(plan.reason, plan);
   return {
-    monster: monster ? { uuid: monster.uuid, name: monster.name, cite: citeOf(monster) } : null,
+    monster: monster ? { uuid: monster.uuid, name: monster.name, img: monster.img ?? "", cite: itemCite(monster) } : null,
     monsterCite: monster ? "" : monsterPage(lair.of),
-    group: held ? { uuid: held.uuid, name: held.name, total: rolled?.["total"] ?? null, tip: stack ? countTip(stack, monster ?? undefined) : "" } : null,
-    shelved,
-    canRoll: plan.ok && !held && !shelved,
-    why: whyNot({ shelved, held: Boolean(held), plan }),
+    canRoll: plan.ok && !shelved,
+    why: shelved ? lairWhy("shelved") : refused,
   };
 }

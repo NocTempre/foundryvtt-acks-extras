@@ -9,15 +9,10 @@ import assert from "node:assert/strict";
 import { monsterSaveCite, monsterSaveRow, saveClassOfAbbr } from "../../scripts/monsters/save-progressions.mjs";
 import { savesOf } from "../../scripts/importer/transforms/stat-block-saves.mjs";
 import { parseSaveAs } from "../../scripts/importer/stats.mjs";
-import { PRIORITY, registerTable, resetTables, unregisterTable } from "../../scripts/lib/tables.mjs";
+import { PRIORITY, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
 import { CLASS_TYPE } from "../../scripts/classes/constants.mjs";
-
-let passed = 0;
-const ok = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { judgeEdit, undoJudgeEdit } from "../judge-edit-mock.mjs";
+import { passed, test as ok } from "../suite.mjs";
 
 const band = (min, max, base) => ({ min, max, paralysis: base, death: base + 1, blast: base + 2, implements: base + 3, spells: base + 4 });
 const KEYS = ["paralysis", "death", "blast", "implements", "spell"];
@@ -63,9 +58,9 @@ ok("no class, no level or a missing-row placeholder answers null", () => {
   assert.equal(monsterSaveRow({ class: "fighter", level: null }), null);
   assert.equal(monsterSaveRow({ class: "fighter", level: "x" }), null);
   assert.equal(monsterSaveRow(), null);
-  registerTable({ id: "monsters", tables: { fighterSaves: { rows: [{ __missing: true }] } } }, { priority: PRIORITY.OVERRIDE });
+  judgeEdit({ id: "monsters", tables: { fighterSaves: { rows: [{ __missing: true }] } } });
   assert.equal(monsterSaveRow({ class: "fighter", level: 2 }), null);
-  unregisterTable("monsters", { priority: PRIORITY.OVERRIDE });
+  undoJudgeEdit("monsters");
 });
 
 ok("an abbreviation names its class in any letter case, NH is the fighter, an unowned one is null", () => {

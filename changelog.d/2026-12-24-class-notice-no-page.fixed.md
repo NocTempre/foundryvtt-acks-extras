@@ -1,0 +1,1 @@
+- **A class made by hand is no longer told that an import could not read it.** The notice at the top of a class (Items sidebar tab → the class) names a page only where there is one, instead of ending in empty brackets.

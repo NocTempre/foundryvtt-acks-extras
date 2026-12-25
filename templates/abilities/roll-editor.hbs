@@ -157,12 +157,7 @@
     {{/if}}
 
     {{#if isProgression}}
-    <div class="form-group">
-      <label>{{localize "ACKS-ABILITIES.roll.field.as"}}</label>
-      <div class="form-fields">
-        <select name="target.as">{{selectOptions choices.as selected=roll.target.as}}</select>
-      </div>
-    </div>
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" asSocket}}
     {{! The fraction of level the borrowed table is read at, written as the page
         writes it. Two boxes rather than a list of fractions: which fraction a
         rule uses is printed, so it is typed (or imported), not chosen from a
@@ -197,7 +192,7 @@
     <div class="acks-abilities-steps">
       <div class="acks-abilities-steps-head">
         <span>{{localize "ACKS-ABILITIES.roll.table.legend"}}</span>
-        <a class="acks-abilities-mini" data-action="addStep"
+        <a class="acks-extras-ctl" data-action="addStep"
            data-tooltip="{{localize 'ACKS-ABILITIES.roll.table.add'}}"><i class="fa-solid fa-plus"></i></a>
       </div>
       {{#if steps.length}}
@@ -220,7 +215,7 @@
           </select>
           <input type="text" name="target.breakpoints.{{i}}.text" value="{{step.text}}"
                  placeholder="{{localize 'ACKS-ABILITIES.roll.table.cellPlaceholder'}}">
-          <a class="acks-abilities-mini" data-action="removeStep" data-index="{{i}}"
+          <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeStep" data-index="{{i}}"
              data-tooltip="{{localize 'ACKS-ABILITIES.roll.table.remove'}}"><i class="fa-solid fa-trash"></i></a>
         </div>
         {{/each}}

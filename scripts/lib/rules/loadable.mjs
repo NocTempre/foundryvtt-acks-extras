@@ -20,7 +20,7 @@ export function unlessLoading(loading, pressed) {
   return async function pressUnlessLoading(...args) {
     if (loading()) {
       const localizer = typeof game === "undefined" ? undefined : game.i18n;
-      notifyGuidance("warn", localizer?.localize("ACKS-LIB.rules.stillLoading") ?? "acks-extras | the tables this window reads are still loading");
+      notifyGuidance("warn", localizer?.localize("ACKS-LIB.rules.stillLoading") ?? "ACKS-LIB.rules.stillLoading");
       return undefined;
     }
     /** @type {unknown} */

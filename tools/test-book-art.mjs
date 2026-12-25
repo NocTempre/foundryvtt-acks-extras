@@ -7,13 +7,8 @@
 import assert from "node:assert/strict";
 import { PRIORITY, registerTable, resetTables, unregisterTable } from "../scripts/lib/tables.mjs";
 import { ART_SIDES, BOOK_ART_DOC, artRowProblems, treasureArt } from "../scripts/lib/book-art.mjs";
-
-let passed = 0;
-const ok = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
+import { passed, test as ok } from "./suite.mjs";
 
 /** Register `tables` as the WORLD layer of the art document (notifies, so the index drops). */
 const load = (tables, priority = PRIORITY.WORLD) => registerTable({ id: BOOK_ART_DOC, source: { pages: "ZZ p.1" }, cites: {}, tables }, { priority, source: "test" });
@@ -182,9 +177,9 @@ ok("books in sorted key order, rows in order, the first row wins", () => {
 ok("the index rebuilds after registerTable or unregisterTable with no other call", () => {
   load({ zz: [back("zz.p1", null, "x/world.webp")] });
   assert.equal(srcOf({ side: "back", pool: "zz.p1" }), "x/world.webp");
-  load({ zz: [back("zz.p1", null, "x/override.webp")] }, PRIORITY.OVERRIDE);
+  judgeEdit({ id: BOOK_ART_DOC, tables: { zz: [back("zz.p1", null, "x/override.webp")] } });
   assert.equal(srcOf({ side: "back", pool: "zz.p1" }), "x/override.webp");
-  unregisterTable(BOOK_ART_DOC, { priority: PRIORITY.OVERRIDE });
+  undoJudgeEdit(BOOK_ART_DOC);
   assert.equal(srcOf({ side: "back", pool: "zz.p1" }), "x/world.webp");
   load({ zz: [back("zz.p1", null, "x/reimport.webp")] });
   assert.equal(srcOf({ side: "back", pool: "zz.p1" }), "x/reimport.webp");

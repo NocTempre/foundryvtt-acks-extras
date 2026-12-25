@@ -22,7 +22,7 @@
  *   so `active` follows the state the Judge's window wrote.
  */
 import { LANG_PREFIX, MINTED_ITEM_IMG, MODULE_ID } from "./constants.mjs";
-import { itemRunOf, itemRunUsedUp, litCountOf } from "./item-run-logic.mjs";
+import { itemRunOf, itemRunUsedUp, litCountOf, useHasBoard } from "./item-run-logic.mjs";
 import { stackCountOf, referredName } from "./item-model.mjs";
 import { elementOf, makeLoc } from "./util.mjs";
 
@@ -45,7 +45,7 @@ const loc = makeLoc(LANG_PREFIX);
 
 /** @typedef {{id: string, name: string, kind: string, verb: HudVerb, active: boolean, img: string}} HudControl */
 
-/** @typedef {{uuid: string | null, items: Iterable<HudItem> & {get: (id: string) => {use: () => Promise<unknown>} | null | undefined}}} HudActor */
+/** @typedef {{uuid: string | null, items: Iterable<HudItem> & {get: (id: string) => {use: (options: {event: Event}) => Promise<unknown>} | null | undefined}}} HudActor */
 
 /** @typedef {{rendered: boolean, render: () => unknown, object?: {document?: {actor?: HudActor | null} | null} | null | undefined}} HudApp the token HUD, as it is read */
 
@@ -158,9 +158,11 @@ function buildButton(hud, actor, control) {
   img.src = control.img;
   img.alt = "";
   button.appendChild(img);
-  button.addEventListener("click", (event) => {
-    void press(event, hud, actor, control, button);
-  });
+  for (const type of useHasBoard(actor.items.get(control.id)) ? ["click", "contextmenu"] : ["click"]) {
+    button.addEventListener(type, (event) => {
+      void press(event, hud, actor, control, button);
+    });
+  }
   return button;
 }
 
@@ -174,11 +176,12 @@ function buildButton(hud, actor, control) {
  */
 async function press(event, hud, actor, control, button) {
   event.preventDefault();
+  if (event.type === "contextmenu") event.stopPropagation();
   const item = actor.items.get(control.id);
   if (!item) return;
   button.disabled = true;
   try {
-    await item.use();
+    await item.use({ event });
   } catch (error) {
     console.error(`${MODULE_ID} | the HUD press of an item failed`, error);
   } finally {

@@ -1,0 +1,1 @@
+- **Both sides of an opposed roll can be changed before it is thrown.** Ticking **Opposed** on the Influence page (Actors tab → a character's sheet → **Influence**) shows the target's modifier beside it, worked out and open to typing. The padlock on a hiring throw now opens for a player too, not only for the Judge.

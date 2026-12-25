@@ -1338,7 +1338,7 @@ gear is read without ever dressing a stack.
 
 **Ruled.** Five recipes beside the Man loadouts (`loadoutsLeader219`, `loadoutsLeader221`, `loadoutsGuard221`,
 `loadoutsLeader225`, `loadoutsLeader231`) read the sentence that introduces each rank's gear (MM pp. 219, 221, 225, 231),
-their window the sentence alone and their anchor tolerating the one place the page misspells the clause. Each row
+their window the sentence alone and their anchor tolerating the one place the page misspells the clause (`mm-p221-spelling`). Each row
 carries the `member` it is for (a Man variant's cookbook id) and its `rank`, `leader` or `guard` (`KIT_RANKS`), set by
 the recipe. `loadoutSpecs` binds a row with a member to the option with that id and to no other, whatever its words
 say; a family without that option mints none. The kit lists that rank in `suits.roles` and is named by its variant
@@ -1522,3 +1522,51 @@ Not flipped ("Why do I need these steps if it works as is?"); these are the read
 **The wage row of a generated stack that carries a service type** shows the beastman troop line's wage again, as it showed before the figure was stored: the card's figure is `{each, troop?}`, `each` the bill (the service type's figure first) and `troop` `{each, base, extra, cite, eliteCite}` the line, so the bill is unchanged. Supersedes the shape this file's entry above gives for the figure.
 
 **Left (reads at rest with no load, answered by no stored figure):** the item strip, the presenter and the effect rows read a figure reference live while an item sheet or a chat card draws; the combat reach and fuse hooks read the same references on a turn; `naturalStrikeData`, an API export, reads the natural-weapon table where a macro calls it; the battle map's footprint and its assistant read the size table (`sizeSquares`, `sizeCite`); the template sheet's and a generation's band reads (`registryBands`) start a table's load and answer blank until it lands. All wait on the one mechanism that loads a draw's tables and greys it while they do.
+
+## 2026-12-23 — Every value a stat block prints has a field, and a template option fills it
+
+**Asked (owner), 2026-12-23.** "that every value is going to the correct home. The templates and the beastmen in particular are in need of some walkthrough and correction". The choices below are the session's.
+
+- **A template option writes the sheet's fields.** Only a column with no field on a creature stays a note on the option (`NOTE_COLUMNS`), under a readable label.
+- **Wings are an axis of their own**, since a form's land speed changes with them; a form with no winged speed on the page adds no axis.
+- **Speech is an axis of its own**, silent unless picked: only a creature that speaks casts, and it has its own XP. The chance stays a note, since it differs by row and an axis rolls one die.
+- **A range keeps both ends.** The first is the value play uses, the second is stored beside it (`countMax`, `levelMax`, `individualMax`, `unitMax`).
+- **A half hoard is dealt whole**, and a further type with a condition is left for the Judge to add.
+- **Two forms, two sheets.** Asked how a monster printed with two forms should be stored, the owner picked "One linked sheet per form" (2026-12-24). The entry states which characters of the shared stat block are its form's, and each sheet lists the other on its Variants. What belongs to the beast alone (its size, load, senses, proficiencies) is left off the human sheet, and a family template offers the beast form only. The second sheet is patched from the first form's finished build by a transform that names its entries (`transforms/second-forms.mjs`), so no reader of the page's prose runs for it.
+- **An attack is read by position**, never by its words: the entry states where each name, throw and damage stands, and one that prints no damage is still an attack. The miles of each mode of travel are read the same way.
+- **What a group's page prints for every member is on each member.** The group's row states where the words stand and which members they are for; a lycanthrope's are its beast form's alone.
+
+## 2026-12-24 — A body's mundane parts stand on the Spoils tab, worked out by one press
+
+**Built** (MM pp. 366-373), for the owner's words of 2026-12-24: "getting as much of the project done as possible". A press works out the pelt, meat, horns, feathers and prized weapons and puts them on the sheet as spoil items; the scene's harvest takes them off a body as it takes a special component.
+
+**Chosen in the building, not by the owner.**
+
+- A press adds only the kinds the sheet lacks. The board has a tick that replaces them.
+- A creature is matched to the page's rows by its name; the board changes the row. Where fur and hide are both listed, the dearer is taken.
+- Animals, monstrosities and vermin are skinned and butchered; anything else by a tick.
+- A natural weapon is prized where it carries an attack of its own. The board has a tick for each.
+- A creature that should have special components and lists none gets blank ones, their worth shared alike, for the Judge to name.
+- A body barred from special components (MM 372) opens with them ruined, and the Judge may untick it.
+- Making a pelt into a good posts its labor cost; the project that pays it is the Judge's to start.
+
+## 2026-12-24 — Attributes, Hit Dice gained and age rebuild a creature's figures from its entry
+
+**Built** (MM pp. 349-353). One press works every figure out from the creature as its entry prints it, so an age can be taken back and a press repeated.
+
+**Chosen in the building, not by the owner.**
+
+- The first press takes the sheet as the grown creature its entry prints. The board can start again from the sheet as it stands.
+- A figure changed by hand since the last press is left alone and named on the card.
+- A creature with a Strength, Dexterity or Constitution entered is aged by its attributes, any other by the age table. The board switches.
+- The damage a Hit Die adds goes on the hardest-hitting attack; each attack stays editable.
+- A click gains a Hit Die only once the experience is earned. The board gains one without it.
+- Proficiencies and tricks are counted on the card and picked by hand.
+
+## 2026-12-24 — A creature's lessons are a record on its Ecology tab
+
+**Built** (MM pp. 354-357). **Chosen in the building, not by the owner.**
+
+- A click names what bars a lesson and stops; the board goes on whatever stands in the way.
+- What a creature is to its trainer, and the race lists' affinity, are guessed from its type and name. Both are fields.
+- The page prints two figures for approaching a tame creature; the later section's is read.

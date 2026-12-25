@@ -27,7 +27,22 @@ const flagOf = (item) => {
   return raw && typeof raw === "object" ? raw : {};
 };
 
-/** An item's `summon` effect rows; `effects` may arrive as a numeric-keyed object. */
+/**
+ * One `summon` row, as stored.
+ * @typedef {{type?: string, key?: string, ref?: string, name?: string, amount?: number|null, value?: object|null, max?: object|null, summonFormat?: string, control?: string, controlEnd?: string,
+ *   roll?: string, invocationFrom?: number|null, invocationTo?: number|null, pick?: string, pickOption?: string}} StoredSummon
+ */
+
+/**
+ * One of `summonOptionsOf`'s rows.
+ * @typedef {{ref: string, name: string, amount: number, value: object|null, max: object|null, summonFormat: string, control: string, controlEnd: string,
+ *   roll?: string, invocationFrom?: number, invocationTo?: number, pick?: string, option?: string}} SummonOption
+ */
+
+/**
+ * An item's `summon` effect rows; `effects` may arrive as a numeric-keyed object.
+ * @returns {StoredSummon[]}
+ */
 function summonRows(item) {
   const effects = flagOf(item).effects;
   const rows = Array.isArray(effects) ? effects : effects && typeof effects === "object" ? Object.values(effects) : [];
@@ -54,26 +69,32 @@ export function isSummonSpell(item) {
  * The creatures a summon spell offers, one per `summon` row, as `{ ref,
  * name, amount, value, max, summonFormat, control, controlEnd }` (`name` is the creature's
  * imported name where the row carries one, else empty, and is what a seat that
- * cannot open the creature labels the choice by). The rows come from the spell's own
+ * cannot open the creature labels the choice by), with the `roll` that sets how
+ * many come, the invocation levels it stands at and the choice group and option it belongs to, where the row states them. The rows come from the spell's own
  * flag; a spell with none of its own (a copy that lost them) reads its
  * library `twin`'s. An empty array means the spell names no creature, which
  * the caller reads as "pick from the open shelf".
  *
  * @param {object} spell
  * @param {{twin?: object|null}} [options]
+ * @returns {SummonOption[]}
  */
 export function summonOptionsOf(spell, { twin = null } = {}) {
   let rows = summonRows(spell);
   if (!rows.length && twin) rows = summonRows(twin);
   return rows.map((row) => ({
-    ref: String(row.ref ?? "").trim(),
-    name: String(row.name ?? "").trim(),
+    ref: (row.ref ?? "").trim(),
+    name: (row.name ?? "").trim(),
     amount: Number(row.amount) || 0,
     value: row.value ?? null,
     max: row.max ?? null,
     summonFormat: row.summonFormat ?? "",
     control: row.control ?? "",
     controlEnd: row.controlEnd ?? "",
+    ...(row.roll ? { roll: row.roll } : {}),
+    ...(row.invocationFrom == null ? {} : { invocationFrom: row.invocationFrom }),
+    ...(row.invocationTo == null ? {} : { invocationTo: row.invocationTo }),
+    ...(row.pick ? { pick: row.pick, option: [row.pickOption, row.key].find(Boolean) ?? "" } : {}),
   }));
 }
 

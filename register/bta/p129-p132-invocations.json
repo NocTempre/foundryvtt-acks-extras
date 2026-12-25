@@ -47,7 +47,15 @@
   ],
   "values": [
    {
-    "corruption": "none"
+    "corruption": "none",
+    "type": "wall",
+    "schools": [
+     "wall",
+     "blast"
+    ],
+    "elements": [
+     "earth"
+    ]
    },
    {
     "target": {
@@ -112,9 +120,483 @@
   "assists": {
    "statBeside": "Range:"
   },
+  "effects": [
+   {
+    "key": "object",
+    "type": "createObject",
+    "appliesTo": "target",
+    "lasts": "duration",
+    "note": "gp",
+    "onMiss": "blank",
+    "from": [
+     {
+      "on": "invocationLevel",
+      "pairs": true,
+      "pattern": "worth[^.]*?(\\d+).*?Level\\s*(\\d+):[^:]*?to\\s*(\\d+)\\s*g.*?Level\\s*(\\d+):[^:]*?to\\s*(\\d+)\\s*g.*?Level\\s*(\\d+):[^:]*?to\\s*(\\d+)\\s*g"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?gp\\s*per\\s*level"
+     }
+    ]
+   },
+   {
+    "key": "objectPerLevel",
+    "type": "createObject",
+    "appliesTo": "target",
+    "lasts": "duration",
+    "noteFrom": {
+     "pattern": "(created\\s*at\\s*the\\s*rate.*?thereafter)"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "as": "perLevel",
+      "pattern": "up\\s*to\\s*(\\d+)\\s*gp\\s*per\\s*level"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?gp\\s*per\\s*level"
+     }
+    ]
+   },
+   {
+    "key": "other",
+    "type": "createObject",
+    "appliesTo": "target",
+    "lasts": "instant",
+    "note": "Any other object",
+    "pick": "made",
+    "pickOption": "other",
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?an\\s*AC\\s*of"
+     }
+    ]
+   },
+   {
+    "key": "guardMelee",
+    "type": "modifier",
+    "target": "ac",
+    "mode": "set",
+    "appliesTo": "self",
+    "attackKinds": [
+     "melee",
+     "missile",
+     "thrown"
+    ],
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "melee",
+    "onMiss": "blank",
+    "from": [
+     {
+      "pattern": "AC\\s*of\\s*(\\d+)\\s*against"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "maximum\\s*of\\s*(\\d+)\\s*round\\s*per\\s*caster"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?an\\s*AC\\s*of"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "strikeMelee",
+    "type": "capability",
+    "appliesTo": "self",
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "melee",
+    "noteFrom": {
+     "pattern": "(deal\\s*\\d+\\s*d\\s*\\d+\\s*damage\\s*each[^.]*).*?(the\\s*weapon\\s*cannot\\s*cleave)",
+     "groups": [
+      1,
+      2
+     ]
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "lastsFor.value",
+      "pattern": "maximum\\s*of\\s*(\\d+)\\s*round\\s*per\\s*caster"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?it\\s*will\\s*deal"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "aimMelee",
+    "type": "modifier",
+    "target": "attackThrow",
+    "mode": "add",
+    "appliesTo": "self",
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "melee",
+    "noteFrom": {
+     "pattern": "(attack\\s*throws\\s*made\\s*with\\s*the\\s*weapon)"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*attack"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "For\\s*(\\w+)\\s*round\\s*per\\s*level"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?attack\\s*throws\\s*made"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "guardMeleeAny",
+    "type": "modifier",
+    "target": "ac",
+    "mode": "set",
+    "appliesTo": "recipient",
+    "attackKinds": [
+     "melee",
+     "missile",
+     "thrown"
+    ],
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "melee",
+    "onMiss": "blank",
+    "from": [
+     {
+      "pattern": "AC\\s*of\\s*(\\d+)\\s*against"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "maximum\\s*of\\s*(\\d+)\\s*round\\s*per\\s*caster"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "strikeMeleeAny",
+    "type": "capability",
+    "appliesTo": "recipient",
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "melee",
+    "noteFrom": {
+     "pattern": "(deal\\s*\\d+\\s*d\\s*\\d+\\s*damage\\s*each[^.]*).*?(the\\s*weapon\\s*cannot\\s*cleave)",
+     "groups": [
+      1,
+      2
+     ]
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "lastsFor.value",
+      "pattern": "maximum\\s*of\\s*(\\d+)\\s*round\\s*per\\s*caster"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "aimMeleeAny",
+    "type": "modifier",
+    "target": "attackThrow",
+    "mode": "add",
+    "appliesTo": "recipient",
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "melee",
+    "noteFrom": {
+     "pattern": "(attack\\s*throws\\s*made\\s*with\\s*the\\s*weapon)"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*attack"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "For\\s*(\\w+)\\s*round\\s*per\\s*level"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "guardMissile",
+    "type": "modifier",
+    "target": "ac",
+    "mode": "set",
+    "appliesTo": "self",
+    "attackKinds": [
+     "melee",
+     "missile",
+     "thrown"
+    ],
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "missile",
+    "onMiss": "blank",
+    "from": [
+     {
+      "pattern": "AC\\s*of\\s*(\\d+)\\s*against"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "maximum\\s*of\\s*(\\d+)\\s*round\\s*per\\s*caster"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?an\\s*AC\\s*of"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "aimMissile",
+    "type": "modifier",
+    "target": "attackThrow",
+    "mode": "add",
+    "appliesTo": "self",
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "missile",
+    "noteFrom": {
+     "pattern": "(attack\\s*throws\\s*made\\s*with\\s*the\\s*weapon)"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*attack"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "For\\s*(\\w+)\\s*round\\s*per\\s*level"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?attack\\s*throws\\s*made"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "guardMissileAny",
+    "type": "modifier",
+    "target": "ac",
+    "mode": "set",
+    "appliesTo": "recipient",
+    "attackKinds": [
+     "melee",
+     "missile",
+     "thrown"
+    ],
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "missile",
+    "onMiss": "blank",
+    "from": [
+     {
+      "pattern": "AC\\s*of\\s*(\\d+)\\s*against"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "maximum\\s*of\\s*(\\d+)\\s*round\\s*per\\s*caster"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "aimMissileAny",
+    "type": "modifier",
+    "target": "attackThrow",
+    "mode": "add",
+    "appliesTo": "recipient",
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "missile",
+    "noteFrom": {
+     "pattern": "(attack\\s*throws\\s*made\\s*with\\s*the\\s*weapon)"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*attack"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "For\\s*(\\w+)\\s*round\\s*per\\s*level"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "guardArmour",
+    "type": "modifier",
+    "target": "ac",
+    "mode": "set",
+    "appliesTo": "self",
+    "attackKinds": [
+     "melee",
+     "missile",
+     "thrown"
+    ],
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "armour",
+    "onMiss": "blank",
+    "from": [
+     {
+      "pattern": "AC\\s*of\\s*(\\d+)\\s*against"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "maximum\\s*of\\s*(\\d+)\\s*round\\s*per\\s*caster"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?an\\s*AC\\s*of"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   },
+   {
+    "key": "guardArmourAny",
+    "type": "modifier",
+    "target": "ac",
+    "mode": "set",
+    "appliesTo": "recipient",
+    "attackKinds": [
+     "melee",
+     "missile",
+     "thrown"
+    ],
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "rounds",
+     "perLevel": true
+    },
+    "pick": "made",
+    "pickOption": "armour",
+    "onMiss": "blank",
+    "from": [
+     {
+      "pattern": "AC\\s*of\\s*(\\d+)\\s*against"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "maximum\\s*of\\s*(\\d+)\\s*round\\s*per\\s*caster"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?any\\s*wielder"
+     }
+    ]
+   }
+  ],
   "values": [
    {
-    "corruption": "none"
+    "corruption": "none",
+    "type": "transmogrification",
+    "schools": [
+     "transmogrification"
+    ]
    }
   ]
  },
@@ -136,9 +618,134 @@
   "assists": {
    "statBeside": "Range:"
   },
+  "effects": [
+   {
+    "key": "first",
+    "type": "summon",
+    "summonFormat": "summoning",
+    "control": "obedient",
+    "controlEnd": "gone",
+    "pick": "creature",
+    "pickOption": "first",
+    "noteFrom": {
+     "pattern": "into\\s*an?\\s*(\\w+\\s*\\w+)\\s*\\(see"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "amount",
+      "articles": true,
+      "pattern": "materials\\s*into\\s*(an?)\\s"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?can\\s*roll"
+     }
+    ]
+   },
+   {
+    "key": "firstMany",
+    "type": "summon",
+    "summonFormat": "summoning",
+    "control": "obedient",
+    "controlEnd": "gone",
+    "pick": "creature",
+    "pickOption": "first",
+    "noteFrom": {
+     "pattern": "into\\s*an?\\s*(\\w+\\s*\\w+)\\s*\\(see"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "roll",
+      "pattern": "can\\s*roll\\s*(\\d+\\s*d\\s*\\d+)"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?can\\s*roll"
+     }
+    ]
+   },
+   {
+    "key": "second",
+    "type": "summon",
+    "summonFormat": "summoning",
+    "control": "obedient",
+    "controlEnd": "gone",
+    "pick": "creature",
+    "pickOption": "second",
+    "noteFrom": {
+     "pattern": "may\\s*summon\\s*(\\w+\\s*\\w+)\\s*instead"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "roll",
+      "pattern": "can\\s*roll\\s*(\\d+\\s*d\\s*\\d+)"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?may\\s*summon\\s*\\w+\\s*\\w+\\s*instead"
+     }
+    ]
+   },
+   {
+    "key": "third",
+    "type": "summon",
+    "summonFormat": "summoning",
+    "control": "obedient",
+    "controlEnd": "gone",
+    "pick": "creature",
+    "pickOption": "third",
+    "noteFrom": {
+     "pattern": "may\\s*summon\\s*a\\s*single\\s*(\\w+\\s*\\w+)\\s*instead"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "amount",
+      "articles": true,
+      "pattern": "may\\s*summon\\s*(a)\\s*single"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?may\\s*summon\\s*a\\s*single"
+     }
+    ]
+   },
+   {
+    "key": "fourth",
+    "type": "summon",
+    "summonFormat": "summoning",
+    "control": "obedient",
+    "controlEnd": "gone",
+    "pick": "creature",
+    "pickOption": "fourth",
+    "noteFrom": {
+     "pattern": "may\\s*summon\\s*a\\s*single.*?may\\s*summon\\s*a\\s*single\\s*(\\w+\\s*\\w+)\\s*instead"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "amount",
+      "articles": true,
+      "pattern": "may\\s*summon\\s*(a)\\s*single"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?may\\s*summon\\s*a\\s*single(?:(?!Level\\s*\\d+:).)*?taxing"
+     }
+    ]
+   }
+  ],
   "values": [
    {
-    "corruption": "none"
+    "corruption": "none",
+    "type": "summoning",
+    "schools": [
+     "summoning"
+    ]
    }
   ]
  },
@@ -160,9 +767,231 @@
   "assists": {
    "statBeside": "Range:"
   },
+  "effects": [
+   {
+    "key": "raise",
+    "type": "summon",
+    "summonFormat": "summoning",
+    "control": "obedient",
+    "controlEnd": "gone",
+    "noteFrom": {
+     "pattern": "(animate\\s*\\d+\\s*d\\s*\\d+\\s*total\\s*HD\\s*of\\s*undead)"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?must\\s*touch"
+     }
+    ]
+   },
+   {
+    "key": "touchFell",
+    "type": "slay",
+    "appliesTo": "target",
+    "delivery": "melee",
+    "saveEffect": "negates",
+    "lasts": "instant",
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "hdBelow",
+      "pattern": "Creatures\\s*with\\s*(\\d+)\\s*HD\\s*or\\s*more"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?must\\s*touch"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?can\\s*use\\s*the\\s*gate"
+     }
+    ]
+   },
+   {
+    "key": "touch",
+    "type": "damage",
+    "appliesTo": "target",
+    "delivery": "melee",
+    "saveEffect": "passed",
+    "lasts": "instant",
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "roll",
+      "pattern": "must\\s*touch.*?suffers\\s*(\\d+\\s*d\\s*\\d+)"
+     },
+     {
+      "into": "hdBelow",
+      "pattern": "Creatures\\s*with\\s*(\\d+)\\s*HD\\s*or\\s*more"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?must\\s*touch"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?can\\s*use\\s*the\\s*gate"
+     }
+    ]
+   },
+   {
+    "key": "drainFell",
+    "type": "slay",
+    "appliesTo": "target",
+    "saveEffect": "negates",
+    "lasts": "instant",
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "hdCap",
+      "pattern": "Creatures\\s*with\\s*(\\d+)\\s*HD\\s*or\\s*less"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?can\\s*use\\s*the\\s*gate"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?without\\s*needing\\s*to\\s*touch"
+     }
+    ]
+   },
+   {
+    "key": "drain",
+    "type": "curse",
+    "appliesTo": "target",
+    "saveEffect": "negates",
+    "lasts": "instant",
+    "noteFrom": {
+     "pattern": "(Up\\s*to\\s*\\d+\\s*HD[^.]*?)\\s*can\\s*be.*?(temporarily[^.]*).*?(another\\s*saving[^.]*)",
+     "groups": [
+      1,
+      2,
+      3
+     ]
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?can\\s*use\\s*the\\s*gate"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?without\\s*needing\\s*to\\s*touch"
+     }
+    ]
+   },
+   {
+    "key": "rendFell",
+    "type": "slay",
+    "appliesTo": "target",
+    "saveEffect": "negates",
+    "lasts": "instant",
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "hdBelow",
+      "pattern": "Creatures\\s*with\\s*(\\d+)\\s*HD\\s*or\\s*more"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?without\\s*needing\\s*to\\s*touch"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?reanimate\\s*the\\s*corpse"
+     }
+    ]
+   },
+   {
+    "key": "rend",
+    "type": "damage",
+    "appliesTo": "target",
+    "delivery": "none",
+    "saveEffect": "passed",
+    "lasts": "instant",
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "roll",
+      "pattern": "without\\s*needing\\s*to\\s*touch.*?suffers\\s*(\\d+\\s*d\\s*\\d+)"
+     },
+     {
+      "into": "hdBelow",
+      "pattern": "Creatures\\s*with\\s*(\\d+)\\s*HD\\s*or\\s*more"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?without\\s*needing\\s*to\\s*touch"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?reanimate\\s*the\\s*corpse"
+     }
+    ]
+   },
+   {
+    "key": "raiseMore",
+    "type": "summon",
+    "summonFormat": "summoning",
+    "control": "obedient",
+    "controlEnd": "gone",
+    "noteFrom": {
+     "pattern": "(one\\s*creature\\s*plus\\s*one.*?restriction\\s*on\\s*the\\s*target\\S?s\\s*HD)"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?reanimate\\s*the\\s*corpse"
+     }
+    ]
+   }
+  ],
   "values": [
    {
-    "corruption": "souls"
+    "corruption": "souls",
+    "type": "death",
+    "schools": [
+     "death"
+    ]
+   },
+   {
+    "target": {
+     "model": "creature"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "target.range",
+      "on": "invocationLevel",
+      "pairs": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?within\\s*(\\d+)\\W.*?Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?within\\s*(\\d+)\\W"
+     }
+    ]
+   },
+   {
+    "save": {
+     "effect": "negates",
+     "kind": "save",
+     "perTarget": true
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "save.category",
+      "pattern": "saving\\s*throw\\s*vs\\.?\\s*(\\w+)"
+     }
+    ]
    }
   ]
  },
@@ -186,9 +1015,268 @@
   "assists": {
    "statBeside": "Range:"
   },
+  "effects": [
+   {
+    "key": "blast",
+    "type": "damage",
+    "appliesTo": "area",
+    "delivery": "none",
+    "saveEffect": "half",
+    "lasts": "instant",
+    "pick": "form",
+    "pickOption": "blast",
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "roll",
+      "pattern": "deals\\s*it\\s*(\\d+\\s*d\\s*\\d+)\\s*damage\\s*per\\s*level"
+     },
+     {
+      "as": "perLevel",
+      "pattern": "deals\\s*it\\s*(\\d+)\\s*d\\s*\\d+\\s*damage\\s*per\\s*level"
+     },
+     {
+      "into": "max",
+      "pattern": "maximum\\s*of\\s*(\\d+)\\s*d"
+     },
+     {
+      "into": "damage",
+      "pattern": "points\\s*of\\s*(\\w+)\\s*damage"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?It\\s*deals\\s*\\d+\\s*d\\s*\\d+\\s*damage\\s*per\\s*level"
+     }
+    ]
+   },
+   {
+    "key": "blastGreat",
+    "type": "damage",
+    "appliesTo": "area",
+    "delivery": "none",
+    "saveEffect": "half",
+    "lasts": "instant",
+    "pick": "form",
+    "pickOption": "blast",
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "roll",
+      "pattern": "It\\s*deals\\s*(\\d+\\s*d\\s*\\d+)\\s*damage\\s*per\\s*level"
+     },
+     {
+      "as": "perLevel",
+      "pattern": "It\\s*deals\\s*(\\d+)\\s*d\\s*\\d+\\s*damage\\s*per\\s*level"
+     },
+     {
+      "into": "damage",
+      "pattern": "points\\s*of\\s*(\\w+)\\s*damage"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?It\\s*deals\\s*\\d+\\s*d\\s*\\d+\\s*damage\\s*per\\s*level"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?damage\\s*dealt\\s*by\\s*the\\s*flame"
+     }
+    ]
+   },
+   {
+    "key": "blastMaster",
+    "type": "damage",
+    "appliesTo": "area",
+    "delivery": "none",
+    "saveEffect": "half",
+    "lasts": "instant",
+    "pick": "form",
+    "pickOption": "blast",
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "roll",
+      "pattern": "increased\\s*to\\s*(\\d+\\s*d\\s*\\d+\\s*\\+\\s*\\d+)\\s*per\\s*level"
+     },
+     {
+      "as": "perLevel",
+      "pattern": "increased\\s*to\\s*(\\d+)\\s*d\\s*\\d+\\s*\\+\\s*\\d+\\s*per\\s*level"
+     },
+     {
+      "into": "damage",
+      "pattern": "points\\s*of\\s*(\\w+)\\s*damage"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?damage\\s*dealt\\s*by\\s*the\\s*flame"
+     }
+    ]
+   },
+   {
+    "key": "ignite",
+    "type": "ignite",
+    "appliesTo": "area",
+    "lasts": "instant",
+    "pick": "form",
+    "pickOption": "blast",
+    "noteFrom": {
+     "pattern": "(sets\\s*aflame\\s*any\\s*readily[^.]*)"
+    }
+   },
+   {
+    "key": "wall",
+    "type": "wall",
+    "appliesTo": "area",
+    "lasts": "own",
+    "lastsFor": {
+     "unit": "turns"
+    },
+    "pick": "form",
+    "pickOption": "wall",
+    "noteFrom": {
+     "pattern": "(Creatures\\s*of\\s*less\\s*than\\s*\\d+\\s*HD[^.]*)"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "on": "invocationLevel",
+      "pairs": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?up\\s*to\\s*([\\d,]+)\\s*square.*?Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?up\\s*to\\s*([\\d,]+)\\s*square"
+     },
+     {
+      "into": "lastsFor.value",
+      "pattern": "rage\\s*for\\s*(\\w+)\\s*turn"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?instead\\s*amplify"
+     }
+    ]
+   },
+   {
+    "key": "wallBurn",
+    "type": "damage",
+    "appliesTo": "target",
+    "delivery": "none",
+    "saveEffect": "none",
+    "lasts": "instant",
+    "timesVs": {
+     "kinds": [
+      "undead"
+     ]
+    },
+    "pick": "form",
+    "pickOption": "wall",
+    "noteFrom": {
+     "pattern": "(cold-using.*?accustomed\\s*to\\s*cold)"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "roll",
+      "pattern": "suffer\\s*(\\d+\\s*d\\s*\\d+)\\s*points"
+     },
+     {
+      "into": "damage",
+      "pattern": "points\\s*of\\s*(\\w+)\\s*damage"
+     },
+     {
+      "into": "timesVs.times",
+      "pattern": "deals\\s*(double)\\s*damage"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?instead\\s*amplify"
+     },
+     {
+      "into": "invocationTo",
+      "below": true,
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?base\\s*damage"
+     }
+    ]
+   },
+   {
+    "key": "wallBurnMore",
+    "type": "damage",
+    "appliesTo": "target",
+    "delivery": "none",
+    "saveEffect": "none",
+    "lasts": "instant",
+    "timesVs": {
+     "kinds": [
+      "undead"
+     ]
+    },
+    "pick": "form",
+    "pickOption": "wall",
+    "noteFrom": {
+     "pattern": "(cold-using.*?accustomed\\s*to\\s*cold)"
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "roll",
+      "pattern": "base\\s*damage.*?increased\\s*to\\s*(\\d+\\s*d\\s*\\d+)"
+     },
+     {
+      "into": "damage",
+      "pattern": "points\\s*of\\s*(\\w+)\\s*damage"
+     },
+     {
+      "into": "timesVs.times",
+      "pattern": "deals\\s*(double)\\s*damage"
+     },
+     {
+      "into": "invocationFrom",
+      "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?base\\s*damage"
+     }
+    ]
+   }
+  ],
   "values": [
    {
-    "corruption": "none"
+    "corruption": "none",
+    "type": "blast",
+    "schools": [
+     "blast",
+     "wall"
+    ],
+    "elements": [
+     "fire"
+    ]
+   },
+   {
+    "target": {
+     "model": "area",
+     "area": {
+      "shape": "sphere",
+      "measure": "diameter"
+     }
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "target.area.size",
+      "on": "invocationLevel",
+      "pairs": true,
+      "pattern": "in\\s*an?\\s*(\\d+)\\W*\\s*diameter.*?Level\\s*(\\d+):(?:(?!Level\\s*\\d+:).)*?in\\s*an?\\s*(\\d+)\\W*\\s*diameter"
+     }
+    ]
+   },
+   {
+    "save": {
+     "effect": "half",
+     "kind": "save",
+     "perTarget": true
+    },
+    "onMiss": "blank",
+    "from": [
+     {
+      "into": "save.category",
+      "pattern": "saving\\s*throw\\s*vs\\.?\\s*(\\w+)"
+     }
+    ]
    }
   ]
  }

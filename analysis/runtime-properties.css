@@ -10,6 +10,7 @@
 /* A template's style attribute. */
 :root {
   --acks-extras-door-glyph: initial;
+  --acks-extras-games-at: initial;
   --acks-extras-gnosis-glyph: initial;
   --acks-extras-ss-grime: initial;
 }

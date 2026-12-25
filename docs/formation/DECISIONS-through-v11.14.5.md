@@ -696,7 +696,7 @@ would take them out of the initiative they are in.
 
 ### 2026-08-15 — Jumping is a distance, not a throw, so it is not an obstacle
 
-Checked against the wiki snapshot (ch. 6, *Jumping and Leaping*) before deciding
+Checked against the local copy of the rules (ch. 6, *Jumping and Leaping*) before deciding
 where it belonged. Every row of `OBSTACLES` carries an Adventuring target, a
 cadence by distance, a failure cost, a botch row and a vulnerable-in-combat
 flag. Jumping has none of the five. Crossing a chasm is not rolled for at all:

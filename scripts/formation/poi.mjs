@@ -20,7 +20,7 @@ import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { turnSeconds } from "../lib/time-unit.mjs";
 import { docOf, elementOf, escape as esc, makeLoc, gmIds, isPrimaryGM } from "../lib/util.mjs";
 import { optTable } from "../lib/tables.mjs";
-import { tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
+import { storedPosition, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { getFormation, patchFormation } from "./formation-model.mjs";
 import { partyPoint } from "./zones.mjs";
 import { regionRings } from "../lib/regions.mjs";
@@ -28,7 +28,7 @@ import { districtAt, findDistrict } from "./district-find.mjs";
 import { SETTLEMENT_DOC, SETTLEMENT_PACES, settlementOf } from "./settlement.mjs";
 import { travelOf } from "./travel.mjs";
 import { addSighting } from "./sightings.mjs";
-import { ENCOUNTER_OUTCOMES } from "./encounters.mjs";
+import { outcomeLabel } from "./encounter-keys.mjs";
 import { joinTolerance } from "../battlemap/roads.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
 import { isDeployed } from "../lib/place.mjs";
@@ -114,7 +114,7 @@ export async function markTerrainEncounter(formation, { outcome, name = "", tabl
   if (!at) return null;
   const data = terrainMarkData({
     x: at.point.x, y: at.point.y, outcome,
-    outcomeLabel: game.i18n.localize(ENCOUNTER_OUTCOMES[outcome]?.label ?? ""),
+    outcomeLabel: outcome ? game.i18n.localize(outcomeLabel(outcome)) : "",
     name, table, formationId: formation.id, now: worldNow(), icon: WILDS_ICON,
   });
   const [note] = await at.scene.createEmbeddedDocuments("Note", [data]);
@@ -293,7 +293,7 @@ export async function travelToPlace(formationId, tokenId, { spend = true } = {})
   if (cost.turns == null) return { moved: false, reason: cost.missing, relation };
 
   // Loaded late: a static edge would close a cycle through the turn engine and the city tick.
-  const { advanceTurns, storedPosition } = await import("./turn-engine.mjs");
+  const { advanceTurns } = await import("./turn-engine.mjs");
   if (spend && cost.turns > 0) await advanceTurns(formation, cost.turns, { reason: "action" });
   // Re-read after the tick: it wrote the record, and may have resized the token.
   const after = getFormation(formationId);

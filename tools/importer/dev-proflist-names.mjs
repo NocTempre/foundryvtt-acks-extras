@@ -8,7 +8,7 @@
  * IP posture as its siblings: prints book fragments, never shipped, never
  * pasted into a repo.
  *
- * Usage: node tools/dev-proflist-names.mjs <idSubstring>
+ * Usage: node tools/importer/dev-proflist-names.mjs <idSubstring>
  */
 import fs from "node:fs";
 import path from "node:path";

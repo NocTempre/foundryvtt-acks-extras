@@ -1,0 +1,2 @@
+- A party still in a market when the month ends stays in it, with no second toll (a place's sheet, Trade → Ventures). Settings tab → Game Settings → ACKS II — Extras → Automations → **Carry a visit on when the month turns** turns it off.
+- A player delivers a trip's cargo only after entering the market it goes to, and a right click on **Leave the market** lets the Judge type what the stay costs.

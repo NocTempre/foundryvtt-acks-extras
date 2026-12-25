@@ -1,0 +1,1 @@
+- **A reminder about hired troops** (RR 169). When mercenaries are with a party that enters a dungeon or journeys through unsettled land, the Judge gets one whispered card naming them. It blocks nothing. Party members are set on the party sheet → Members tab.

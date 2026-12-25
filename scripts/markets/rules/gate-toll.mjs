@@ -40,8 +40,8 @@ export function cityTollOn({ merchandiseSt, dice, perStones }) {
 }
 
 /**
- * The duty on the goods coming in: each line's `valueCp` at `pct` percent, rounded
- * up to a whole copper; a line with no value is charged nothing.
+ * The duty on the goods coming in: each line's `valueCp` at `pct` percent, to
+ * the nearest whole copper (RR p. 10); a line with no value is charged nothing.
  * @param {{valueCp?: number|null}[]} lines
  * @param {number} pct
  * @returns {{totalCp: number, lines: object[]}} each line kept with its `pct` and `cp`
@@ -50,7 +50,7 @@ export function dutyOn(lines, pct) {
   const rate = Math.max(0, Number(pct) || 0);
   const out = (lines ?? []).map((line) => {
     const value = Math.max(0, Number(line?.valueCp) || 0);
-    return { ...line, pct: rate, cp: value > 0 && rate > 0 ? Math.ceil((value * rate) / 100 - 1e-9) : 0 };
+    return { ...line, pct: rate, cp: value > 0 && rate > 0 ? roundHalfEven((value * rate) / 100) : 0 };
   });
   return { totalCp: out.reduce((n, l) => n + l.cp, 0), lines: out };
 }

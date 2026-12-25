@@ -25,8 +25,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { stepsOf } from "./e2e/guide-steps.mjs";
+import { ordersInProse, picturesInProse, stepsOf } from "./e2e/guide-steps.mjs";
+import { trackedFiles } from "./ip-scan.mjs";
 import { harnessProblems, specProblems } from "./validate-specs.mjs";
+import { isRuntimePath } from "./walk-results.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
@@ -183,8 +185,11 @@ for (const { file, text } of files) {
 }
 
 /* --- 4c. A walked guide holds steps in the one form, each section walked ----
-   Every numbered step in a form of `guide-steps.mjs`; `start-pages.spec.mjs` walks the site's start pages. */
+   Every numbered step in a form of `guide-steps.mjs`, and no instruction outside one; `start-pages.spec.mjs` walks the site's start pages.
+   A picture sits under a step, so a walk takes it; the gallery and the site show only pictures a walk takes. */
 {
+  const [taken, untaken] = [new Set(), new Set()];
+  const shotOf = (/** @type {string} */ file) => file.replace(/^.*?releases\//u, "");
   const guides = path.join(ROOT, "docs", "guides");
   const unwalked = [];
   const pages = [...(fs.existsSync(guides) ? fs.readdirSync(guides).filter((n) => n.endsWith(".md")) : []), "../../README.md", "../site/src/content/docs/start/report-a-bug.md"];
@@ -193,15 +198,38 @@ for (const { file, text } of files) {
     const spec = path.join(ROOT, "tools", "e2e", "guides", `${f.startsWith("..") ? "start-pages" : slug}.spec.mjs`);
     const walks = fs.existsSync(spec) ? fs.readFileSync(spec, "utf8") : null;
     if (walks === null) unwalked.push(slug);
+    if (!f.startsWith("..")) for (const said of ordersInProse(fs.readFileSync(path.join(guides, f), "utf8"))) errors.push(`docs/guides/${f}: "${said}" tells the reader to do something outside a numbered step, where no walk does it`);
     for (const [anchor, steps] of walks === null ? [] : stepsOf(fs.readFileSync(path.join(guides, f), "utf8"))) {
       for (const { n, unread } of steps) for (const said of unread) errors.push(`docs/guides/${f}#${anchor} step ${n}: "${said}" is in no form of tools/e2e/guide-steps.mjs`);
       if (!walks.includes(`walkGuide(judge, "${slug}", "${anchor}")`) && !walks.includes(`walkGuide(player, "${slug}", "${anchor}")`)) errors.push(`docs/guides/${f}#${anchor} has steps its spec never walks`);
     }
   }
+  for (const f of fs.existsSync(guides) ? fs.readdirSync(guides).filter((n) => n.endsWith(".md")) : []) {
+    const text = fs.readFileSync(path.join(guides, f), "utf8");
+    for (const step of [...stepsOf(text).values()].flat()) for (const file of step.shots) taken.add(shotOf(file));
+    for (const file of picturesInProse(text)) untaken.add(shotOf(file));
+  }
+  for (const page of ["docs/GALLERY.md", "docs/site/src/pages/exploring.astro"].map((n) => path.join(ROOT, n)).filter((n) => fs.existsSync(n))) {
+    for (const [file] of fs.readFileSync(page, "utf8").matchAll(/(?:importer\/)?v\d[\d.]*\/[\w-]+\.png/gu)) if (!taken.has(file)) untaken.add(file);
+  }
+  if (untaken.size) errors.push(`${untaken.size} picture(s) sit under no step of a guide, so no walk takes them: put each under a numbered step (tools/e2e/guide-steps.mjs). ${[...untaken].join(", ")}`);
   if (unwalked.length) notes.push(`${unwalked.length} guide(s) have no walk yet: ${unwalked.join(", ")}`);
 }
 
 for (const n of notes) console.log(`  note: ${n}`);
+/* --- 4d. No scratch file is tracked at the root ----------------------------
+   A dump of imported tables lands where the script that wrote it ran, and
+   holds nothing but book figures. A new root file is added here by name.
+   Nor does a picture sit where the release's zip would take it: the guide's
+   show imported book content and stay under docs/. The workflow reads the zip
+   itself for the same thing. */
+const PICTURE = /\.(?:png|webp|jpe?g|gif|avif)$/iu;
+const ROOT_FILES = /^(?:\.gitattributes|\.gitignore|CHANGELOG(?:-through-v[\d.]+)?\.md|CLAUDE\.md|LICENSE|README\.md|module\.json|package(?:-lock)?\.json)$/u;
+for (const file of trackedFiles(ROOT) ?? []) {
+  if (!file.includes("/") && !ROOT_FILES.test(file)) errors.push(`${file} is tracked at the root and is on no list of the files kept there (ROOT_FILES)`);
+  if (PICTURE.test(file) && isRuntimePath(file)) errors.push(`${file} is a picture the release's zip would ship; the guide's pictures stay under docs/`);
+}
+
 if (errors.length) {
   for (const e of errors) console.error(`  FAIL: ${e}`);
   console.error(`\nvalidate-extra: ${errors.length} problem(s)`);

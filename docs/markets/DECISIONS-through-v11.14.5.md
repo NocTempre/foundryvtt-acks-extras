@@ -21,8 +21,8 @@ location storage as second-hand stock — sold goods leave play, matching the
 JJ's "removed from play" default for items sold to the Tower.
 
 **Ruled (user):** mercantile-venture mechanics (demand modifiers, extra
-search time) are extracted from the local ACKS II wiki snapshot into
-`acks-rules/acks-markets/RULES.md`, cross-checked against the RR PDF only
+search time) are extracted from the local copy of the ACKS II rules into
+`acks-markets/RULES.md` on the rules shelf, cross-checked against the RR PDF only
 where shapes disagree.
 
 ## 2026-08-13 — %-cell market stock rolls at tenfold chance, floored by a party's find

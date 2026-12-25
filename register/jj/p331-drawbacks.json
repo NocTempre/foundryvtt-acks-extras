@@ -13,7 +13,25 @@
     ],
     "meta": {
       "category": "drawback"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "saving\\s*throws\\s*(vs\\.\\s*[^.]*)"
+        },
+        "from": {
+          "pattern": "(-\\s*\\d+)\\s*penalty\\s*to\\s*saving\\s*throws\\s*vs"
+        }
+      },
+      {
+        "type": "capability",
+        "note": "Its travel, rest and corset rules are applied by hand."
+      }
+    ]
   },
   {
     "id": "def.drawback.daggerNails",
@@ -29,7 +47,13 @@
     ],
     "meta": {
       "category": "drawback"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "note": "The nails' damage and the penalty that goes with it are chosen when the drawback is taken, and are set by hand."
+      }
+    ]
   },
   {
     "id": "def.drawback.darkSoul",
@@ -45,7 +69,18 @@
     ],
     "meta": {
       "category": "drawback"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "tampering",
+        "mode": "add",
+        "from": {
+          "as": "perLevel",
+          "pattern": "roll\\s*of\\s*(-\\s*\\d+)\\s*per\\s*level"
+        }
+      }
+    ]
   },
   {
     "id": "def.drawback.deadSoul",
@@ -61,7 +96,25 @@
     ],
     "meta": {
       "category": "drawback"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "tampering",
+        "mode": "add",
+        "from": {
+          "as": "perLevel",
+          "pattern": "(-\\s*\\d+)\\s*penalty\\s*on\\s*the\\s*\\w+\\s*roll\\s*per\\s*level"
+        }
+      },
+      {
+        "type": "limitation",
+        "condition": "by method",
+        "conditionFrom": {
+          "pattern": "(cannot\\s*be\\s*healed\\s*by\\s*[^.]*)"
+        }
+      }
+    ]
   },
   {
     "id": "def.drawback.discomfitedByCivilization",
@@ -141,7 +194,22 @@
     ],
     "meta": {
       "category": "drawback"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(to\\s*escape\\s*the\\s*effects\\s*of\\s*[^.]*)"
+        },
+        "forWhat": "Death",
+        "from": {
+          "pattern": "death\\s*,\\s*with\\s*a\\s*\\+\\s*(\\d+)\\s*bonus"
+        }
+      }
+    ]
   },
   {
     "id": "def.drawback.walkOnSpikes",
@@ -157,7 +225,13 @@
     ],
     "meta": {
       "category": "drawback"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "note": "Its slower travel, its saving throws and its armor class loss are applied by hand."
+      }
+    ]
   },
   {
     "id": "def.drawback.weak",

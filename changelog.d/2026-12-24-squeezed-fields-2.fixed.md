@@ -1,0 +1,1 @@
+- An item variation's sheet lists the kinds of item it can apply to under Applies to, where the box cut them short, and the Level box in a faction's Strength table shows its whole word (faction sheet → Members tab).

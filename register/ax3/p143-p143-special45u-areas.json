@@ -1,0 +1,63 @@
+[
+  {
+    "id": "ax3.special45u",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 45u",
+    "anchor": {
+      "hash": "m2x0t5"
+    },
+    "pages": [
+      143
+    ],
+    "meta": {
+      "parent": "ax3.poi45U"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 143,
+          "x0": 320,
+          "x1": 375,
+          "y0": 384,
+          "y1": 395
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.special45u-1",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 45u 1",
+    "anchor": {
+      "hash": "18zdnsm",
+      "as": "runin"
+    },
+    "pages": [
+      143
+    ],
+    "meta": {
+      "space": "ax3.special45u",
+      "parent": "ax3.special45u"
+    },
+    "occupantRefs": {"0": "mm.crocodileGiant"}
+  },
+  {
+    "id": "ax3.special45u-2",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 45u 2",
+    "anchor": {
+      "hash": "78n1jl",
+      "as": "runin"
+    },
+    "pages": [
+      143
+    ],
+    "meta": {
+      "space": "ax3.special45u",
+      "parent": "ax3.special45u"
+    }
+  }
+]

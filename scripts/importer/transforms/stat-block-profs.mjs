@@ -31,9 +31,10 @@ const warnedBooks = new Set();
  * `BOOKS` does not list gets the namesake for every line, and one console
  * warning for the book.
  *
- * @param {{text: string, ref?: string, target?: number, convertedFrom?: string}} prof
+ * @param {{text: string, ref?: string, target?: number, note?: string, convertedFrom?: string}} prof
  *   `ref` is an authored definition id; `target` is the creature's own throw,
- *   split off the name; `convertedFrom` the older name
+ *   split off the name; `note` the qualifier printed beside it;
+ *   `convertedFrom` the older name
  * @param {string|null|undefined} book the creature's book id
  * @param {{held?: object|null, entry?: object|null, records?: object[]|null}} [gathered]
  *   `held` the world item's data for `prof.ref`, a copy this function may not
@@ -44,8 +45,11 @@ const warnedBooks = new Set();
 export function statBlockProf(prof, book, { held = null, entry = null, records = null } = {}) {
   // The creature's own throw target (split off by stripRoll) outranks the
   // definition's generic ladder, which the definition resolves only at 1st level.
-  const withTarget = (item) =>
-    prof.target == null
+  // A qualifier the line prints beside the name (which weapon, which of the kind) rides in the name.
+  /** @type {(built: {name: string, system?: {roll?: string, rollType?: string}}) => object} */
+  const withTarget = (built) => {
+    const item = prof.note ? { ...built, name: `${built.name} (${prof.note})` } : built;
+    return prof.target == null
       ? item
       : {
           ...item,
@@ -56,6 +60,7 @@ export function statBlockProf(prof, book, { held = null, entry = null, records =
             rollTarget: prof.target,
           },
         };
+  };
 
   if (BOOKS[book] !== true) {
     const key = String(book);

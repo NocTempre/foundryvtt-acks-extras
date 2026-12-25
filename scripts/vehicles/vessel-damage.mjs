@@ -20,7 +20,8 @@
  * what the rule says, so the sheet and any macro read the same answer and the
  * rule can be tested without a world.
  */
-import { crewFraction, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { oarShare, sailShare, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { roundHalfEven } from "../lib/hp-logic.mjs";
 import { optTable } from "../lib/tables.mjs";
 
 /**
@@ -67,9 +68,7 @@ export function damageToVessel(amount, source = "personal", { areaSquareFeet = 0
   const area = spec.area && areaSquareFeet ? spellAreaFactor(areaSquareFeet) : 1;
   if (area == null) return { dealt: null, share, ignored: false, missing: true };
   const scale = share * area;
-  // Rounded DOWN: a small share of a hit is often nothing, and that is the
-  // rule working rather than failing.
-  const dealt = Math.floor(Math.max(0, Number(amount) || 0) * scale);
+  const dealt = roundHalfEven(Math.max(0, Number(amount) || 0) * scale);
   return { dealt, share: scale, ignored: share === 0, missing: false };
 }
 
@@ -105,10 +104,14 @@ export const sinkFormula = () => optTable(VOYAGES_DOC, "damageShares")?.sinkDice
  * @param {object[]} [o.roles] the EFFECTIVE crew rows (typed hands plus named
  *   attachments — stations.mjs `effectiveCrewRoles`), when the caller can see
  *   the attached crew this arithmetic cannot; omitted, the typed rows stand
+ * @param {boolean} [o.underSail] true weighs her sailors, false her rowers;
+ *   omitted, whichever is shorter
+ * @param {"day" | "night" | "even"} [o.watch] how her sails are manned (`sailShare`)
  * @returns {{factor: number, worst: string, crew: number, hull: number}}
  */
-export function speedFactor(vehicle, { roles = null } = {}) {
-  const crew = crewFraction(roles ?? vehicle?.crew?.roles ?? []);
+export function speedFactor(vehicle, { roles = null, underSail, watch = "day" } = {}) {
+  const rows = roles ?? vehicle?.crew?.roles ?? [];
+  const crew = Math.min(underSail === true ? 1 : oarShare(rows), underSail === false ? 1 : sailShare(rows, watch));
   const max = Number(vehicle?.shp?.max) || 0;
   const value = hullValue(vehicle);
   const hull = max > 0 && value !== null ? Math.max(0, Math.min(1, value / max)) : 1;
@@ -123,9 +126,9 @@ export function speedFactor(vehicle, { roles = null } = {}) {
  */
 const grain = (key) => Number(optTable(VOYAGES_DOC, "rounding")?.[key]) || 1;
 /** Rounds a voyage speed in miles to the imported voyage grain. */
-export const roundVoyage = (miles) => Math.round((Number(miles) || 0) / grain("voyageMiles")) * grain("voyageMiles");
+export const roundVoyage = (miles) => roundHalfEven((Number(miles) || 0) / grain("voyageMiles")) * grain("voyageMiles");
 /** Rounds a combat speed in feet to the imported combat grain. */
-export const roundCombat = (feet) => Math.round((Number(feet) || 0) / grain("combatFeet")) * grain("combatFeet");
+export const roundCombat = (feet) => roundHalfEven((Number(feet) || 0) / grain("combatFeet")) * grain("combatFeet");
 
 /**
  * What it takes to put a hull back together.
@@ -151,7 +154,7 @@ export function repairPlan(points, crew = 0, { atSea = true } = {}) {
   const seaFraction = Number(table?.seaFraction);
   const standing = Math.max(0, Math.floor(Number(points) || 0));
   const missing = !Number.isFinite(per) || (atSea && !Number.isFinite(seaFraction));
-  const repairable = atSea ? (Number.isFinite(seaFraction) ? Math.floor(standing * seaFraction) : null) : standing;
+  const repairable = atSea ? (Number.isFinite(seaFraction) ? roundHalfEven(standing * seaFraction) : null) : standing;
   const gangs = Number.isFinite(per) && per > 0 ? Math.floor(Math.max(0, Number(crew) || 0) / per) : null;
   return {
     repairable,

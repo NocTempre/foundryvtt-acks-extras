@@ -9,13 +9,7 @@ import assert from "node:assert/strict";
 import { OPS } from "../../vendor/pdfjs/pdf.mjs";
 import { pageArtInfo, pageObject } from "../../scripts/importer/extract.mjs";
 import { pagePictures, pictureSamples } from "../../scripts/importer/ocr.mjs";
-
-let n = 0;
-const t = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, testAsync as t } from "../suite.mjs";
 
 /** A store holding these objects by name; a `get` for any other name never calls back. */
 const store = (objects) => ({

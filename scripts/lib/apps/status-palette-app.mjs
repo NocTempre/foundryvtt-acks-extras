@@ -40,8 +40,7 @@ const elementOf = (node) => (node?.nodeType === 1 ? node : (node?.parentElement 
 export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-status-palette",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-palette"],
-    position: { width: 760, height: 680 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-palette", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--tall"],
     window: { title: `${LANG_PREFIX}.statusPalette.title`, icon: "fa-solid fa-table-cells", resizable: true },
     actions: {
       moveEarlier: StatusPaletteApp.#onMoveEarlier,
@@ -390,9 +389,8 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
       carries: Boolean(values.effect),
     });
     return DialogV2.wait({
-      classes: DIALOG_CLASSES,
+      classes: [...DIALOG_CLASSES, "acks-extras-scroll", "acks-extras-win--prompt"],
       window: { title: loc(isNew ? "edit.newTitle" : "edit.editTitle"), icon: "fa-solid fa-pen" },
-      position: { width: 440 },
       content,
       buttons: [
         {

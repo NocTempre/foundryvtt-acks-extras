@@ -17,14 +17,13 @@ not before ordinary work.
 | `foundryvtt-acks-core` | The ACKS II system (AutarchLLC fork). **Read-only reference — a module task never edits it** (§6). |
 | `foundryvtt-acks-extras` | `acks-extras` — the merged module. One directory a subsystem under `scripts/` (`node tools/index.mjs` lists them); `importer` is book connection, content and table extraction (its cookbook at `cookbook/`, its authoring register at `register/`, its tooling at `tools/importer/`). |
 | `foundryvtt-acks-importer` | Retired 2026-09-01 — a read-only archive of the importer's pre-merge history and releases. Never write to it. |
-| `acks-rules` | LOCAL-ONLY rules extracts, `TEST_ENVIRONMENT.md`, the bug-intake ledger and the hygiene audit. Never committed, never shipped (§6). |
-| `acks-reference` | LOCAL-ONLY reference library — book scans/extracts and the `WIKI-SNAPSHOT` validation oracle (lookup order: `.claude/rules/rules-lookup.md`). |
+| The rules shelf (`rules` in `tools/local-paths.mjs`) | LOCAL-ONLY rules extracts, `TEST_ENVIRONMENT.md`, the bug-intake ledger and the hygiene audit. Never committed, never shipped (§6). |
+| The reference library (`reference` in `tools/local-paths.mjs`) | LOCAL-ONLY: the book PDFs. |
 
 `foundryvtt-acks-extras` is the one live module repo, and this page and the
 toolchain it describes are its own. `acks-domains` is **not part of this
 project**; `acks-divine-conduit` is an isolated one-off outside family tooling,
 and neither joins this table.
-`acks-git-backups` is a local store, not a module.
 
 There is no dependency edge inside the family: the last one
 (`acks-importer → acks-extras`) closed when the importer became a subsystem
@@ -196,7 +195,7 @@ subject is `Release <version> — …`.
 
 | Gate | What a release owes |
 | --- | --- |
-| Offline | the commit tool's clone gate on the release commit: `build:packs`, `validate`, `test` |
+| Offline | the commit tool's clone gate on the release commit: `build:packs`, `validate`, `test`, with no check that reads the books `NOT RUN` (`tools/importer/book-checks.mjs`) |
 | Live (§4a) | the smoke walk, passed on the release's own runtime tree |
 | Core (§4a) | the system's own specs (`npm run e2e:core`) on a test node's clean world, with no test counted as ours |
 | Logs | the changelog compiled from its fragments |
@@ -259,7 +258,7 @@ player seats, what to report — is
 states the policy and the gate that enforces it.
 
 **No waiver for walks: a tag needs a machine with a test server.** A machine
-whose `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` is absent cannot tag a release.
+whose `TEST_ENVIRONMENT.md` on the rules shelf is absent cannot tag a release.
 Live checks outside a release keep the skip
 (`live-testing.md`, "Environment").
 
@@ -365,10 +364,11 @@ well inside that. Name by feature slug, matching the lang/CSS naming already in
 use (`henchmen-recruit-dialog.png`), so a reader can tell what a shot is without
 opening it.
 
-**How to capture.** `shot(locator, file)` in `tools/e2e/shot.mjs` takes the
-element's box from a seat a Playwright script opened (`openSeat`,
-`tools/e2e/seat.mjs`): it closes every other window, clears the toasts, hides
-the notification tray and clips to that one box. Clipping is what enforces the
+**How to capture.** Put the picture under a numbered step of its guide and walk
+the guide with `E2E_SHOTS` set (`docs/DECISIONS.md`, 2026-12-24).
+`shot(locator, file)` in `tools/e2e/shot.mjs` takes the element's box: it hides
+every other window and the notification tray for the frame, clears the toasts
+and clips to that one box. Clipping is what enforces the
 keep-the-machine-out-of-frame rule structurally instead of by remembering to
 crop. The *values* the seat needs — origin, user — are machine-specific
 and live in `TEST_ENVIRONMENT.md`; the script reads them from the environment
@@ -382,7 +382,7 @@ get on screen. A gap is named, never passed over.
 
 ## 5. Dev harness
 
-- Node >= 20 (CI pins 20). devDependencies exactly:
+- Node >= 24, as every workflow. devDependencies exactly:
   `@foundryvtt/foundryvtt-cli ^1.0.0`, `classic-level ^3.0.0`,
   `handlebars ^4.7.9`, `pdfjs-dist ^4.6.82`, `@playwright/test 1.65.1`. (The core system uses foundryvtt-cli v3; upgrading the
   modules is a deliberate, together-only change.)
@@ -456,7 +456,10 @@ get on screen. A gap is named, never passed over.
   just above the line; an escape with no reason does not count. A count reached
   through a differently named alias is not seen.
 - **Unit suites:** `npm test` (`tools/run-tests.mjs`) finds and runs
-  `tools/test-*.mjs` and `tools/importer/test-*.mjs` on mocked globals.
+  `tools/test-*.mjs` and `tools/importer/test-*.mjs` on mocked globals, and
+  `tools/integration/*.test.mjs` on real documents where Foundry is installed
+  (`npm run test:integration` alone; paths in `tools/integration/where.mjs`).
+  A suite counts and names its checks through `tools/suite.mjs`.
 - **Coverage:** `npm run coverage --prefix tools/coverage` runs them under c8
   (install: `npm ci --prefix tools/coverage`), for code lines only. It holds no
   threshold and stays out of the gate.
@@ -471,14 +474,17 @@ get on screen. A gap is named, never passed over.
   `eslint-suppressions.json` does not hold, and a type finding in a file that opens with `// @ts-check`,
   as a new one must. Over every file, `eslint.tree.config.mjs` fails a syntax
   error, a name nothing binds, a broken import, an import ring, a pattern that can
-  hang, unescaped markup and the module's own refusals.
+  hang, unescaped markup, a comment's pointer to a file that is not there, a comment that tells of a
+  book's error and names no entry of the errata file (`errata-notes.mjs`), a word a
+  reader sees outside `lang/en.json`, and the module's own refusals.
   stylelint holds every stylesheet, and html-validate and Biome every template,
-  each to its own record, markdownlint every document, and knip the unused files,
+  each to its own record, markdownlint every document, its pointers and its notes of a book's errors, secretlint
+  every file for a detail of one machine (`local-details.mjs`), and knip the unused files,
   exports and packages, held to a count that only falls. The release workflow runs the stage too. `--tally` counts what is left.
   The Checks workflow runs it and `--prune` (the typed lint over every file) on each push, and says what the record can drop.
   `npm run analyze:fix -- <path>` has the tools apply their own fixes: run it before
   fixing a finding by hand, and read its diff, since a typed rule's fix trusts the type.
-- **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this
+- **Local live testing:** `TEST_ENVIRONMENT.md` on the rules shelf defines this
   machine's Foundry test server (URL, world, users, drive-it-by-API notes). It
   is machine-specific and LOCAL-ONLY — every developer defines their own, or
   none; never commit ports, world ids, user names, or passwords to any repo.
@@ -562,8 +568,8 @@ reuse core system documents and fields; extend only with genuinely new data in
 `flags["<module-id>"]`; enhance with alternate sheets/wrappers (libWrapper)
 rather than replacements; invent nothing the system already provides.
 
-**The system repo is a REFERENCE, not a target.** `C:\Proj\foundryvtt-acks-core`
-(the `acks` system) is read-only to module work: read it to learn what core
+**The system repo is a REFERENCE, not a target.** The `acks` system
+(the `core` folder of `node tools/local-paths.mjs`) is read-only to module work: read it to learn what core
 already does, then build on top. No module task edits system source — not to fix
 a bug, not to add a hook, not "just this once". The fork stays clean for
 upstream PRs, and core changes only under an explicitly approved core-side
@@ -576,8 +582,7 @@ feature patches core directly only when the behavior is unique to that feature's
 domain, and its `docs/<feature>/DECISIONS.md` says why it did not belong in the lib.
 **One owner per wrapped core method**: two callers wrapping the same method in
 different directions is the failure this rule exists to prevent, and
-`tools/validate-extra.mjs` now fails on a second libWrapper registration against
-the same target. Promoting shared machinery into `lib` is standing permission and
+`analysis/one-owner.mjs` fails the gate on a second file that names the same target. Promoting shared machinery into `lib` is standing permission and
 needs no fresh go-ahead.
 
 **Rules extracts are LOCAL-ONLY, and no value read off a page ships:**
@@ -592,19 +597,13 @@ against an extract's accidental re-adds.
   GitHub API reads). `settings.local.json` stays gitignored for personal
   grants.
 - The agent assets live in `.claude/`, project-scoped and committed:
-  - `.claude/skills/` — the roster: `acks-bug-triage` (intake ledger +
-    dispositions), `acks-release` (the one release path), `acks-commit`
-    (one session's change out of a shared tree, and the tool that builds and
-    gates it), `acks-branch` (opens, lands, syncs, closes and parks topic and parked
-    branches), `acks-hygiene-sweep` (standing audit + its tooling),
-    `acks-printed-value` (a printed value in source moved onto the importer).
+  - `.claude/skills/` — each one's description says when it is used.
     There is **no user-level
     install**: a `~/.claude/skills/acks-*` copy sits outside the repo
     and once silently clobbered newer text — delete any found.
-  - `.claude/rules/` — always-true doctrine loaded on demand:
-    `live-testing.md`, `ip-doctrine.md`, `docs-doctrine.md`,
-    `rules-lookup.md`, `ui-layout.md`, `ui-tooltips.md`, `delegation.md`, `shared-tree.md`, `importer.md`. Each is the canonical
-    statement of its subject; every other file points at it.
+  - `.claude/rules/` — each page is the canonical statement of its subject, and
+    every other file points at it. One whose front matter lists `paths:` loads
+    only when a file under them is read, so `CLAUDE.md` names it by the task.
   - `.claude/hooks/` — guards on branches, hand commits, full gates, background
     commands, the bug ledger and publishing, and the end-of-turn reports, wired in
     `.claude/settings.json`. Each file's header says what it refuses and its escape.
@@ -641,7 +640,7 @@ the content changed; `Date.now()` churns it on every build and hides real
 diffs. Pin new pack data to a literal and keep it — `tools/pack-data.mjs` and
 each per-feature file in acks-extras carry theirs as a module-level constant.
 
-## 9. Toolchain suites and the pre-commit hook
+## 9. Toolchain suites and the git hooks
 
 The toolchain's suites are
 `tools/toolchain-tests/test-*.mjs`. They stay out of `npm test` and the land's
@@ -654,6 +653,11 @@ macOS runs a hook only as one, so the index holds `.githooks/pre-commit` at
 mode 100755. Git on Windows reads no mode from a file, so a commit that would
 change it takes the mode from the change's `mode` key (`acks-commit`). The
 ruling is DECISIONS 2026-10-10.
+
+`.githooks/pre-push` judges every commit a push sends, its message, its added
+lines and its files, for a detail of one machine, since a later deletion does not
+unpublish it. It refuses a push from a machine whose rules shelf holds no
+`private-terms.txt`, the list of that machine's own names.
 
 ## 10. Standing rules from field failures
 
@@ -729,7 +733,7 @@ and dies on the supported configuration that does not.
 **10i. AppV2 drag-and-drop and re-rendering follow the framework's lifecycle.**
 An app or sheet accepting drops declares it in `static DEFAULT_OPTIONS.dragDrop`
 (or constructs its `DragDrop` instances once, in the constructor) and only
-`.bind(this.element)` the cached instances in `_onRender`; drop payloads are
+`.bind(element)` the cached instances in `_attachPartListeners`; drop payloads are
 read with `TextEditor.implementation.getDragEventData`, not hand-parsed
 `JSON.parse`. This is convention, not a corruption guard: v14's `DragDrop#bind` overwrites its
 handlers, so re-instantiating per render is wasteful, not duplicating. A single-field or single-row change re-renders

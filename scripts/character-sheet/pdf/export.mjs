@@ -26,7 +26,7 @@ import { isAdventuring } from "../../classes/grants.mjs";
 import { rollsOf, throwText } from "../../abilities/ability-rolls.mjs";
 import { acReadings, getLoadout } from "../../equipment/loadout.mjs";
 import { attackTypeOfRow, heldGrip } from "../../equipment/attack-mods.mjs";
-import { attackBonusOf } from "../../lib/patches/attack-throw.mjs";
+import { attackBonusOf, contributorsReady } from "../../lib/patches/attack-throw.mjs";
 import { wearLocation } from "../../equipment/wear.mjs";
 import { containedIn, isConcealed, isContainer } from "../../equipment/containers.mjs";
 import { WEAR } from "../../equipment/config.mjs";
@@ -401,6 +401,7 @@ export function sheetValues(actor) {
 export async function exportSheet(actor, doc) {
   const read = await readForm(doc);
   if (!read.isForm) return { refused: true, share: read.share };
+  await contributorsReady({ actor });
   const { values, overflow, moved } = sheetValues(actor);
   const bytes = await fillForm(doc, values);
   return { bytes, overflow, moved };

@@ -9,8 +9,9 @@
  * name and figure is INVENTED; the category tokens are the module's own. No
  * value is read off a book.
  */
-import assert from "node:assert";
 import { readFileSync } from "node:fs";
+import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 globalThis.game = { i18n: { has: () => false, localize: (k) => k, format: (k, d = {}) => `${k}|${JSON.stringify(d)}` } };
@@ -30,16 +31,6 @@ const { SHORTCUT_LISTS, canonicalGrant, coverageOf, coveredUnits, shortcutUnits,
 const { categoryTip, trainingShortcuts } = await import("../scripts/character-sheet/tabs/stats.mjs");
 const { toggleTrainingShortcut } = await import("../scripts/classes/training.mjs");
 const { FLAG_FROM_CLASS } = await import("../scripts/classes/constants.mjs");
-
-let pass = 0;
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 
 // ----------------------------------------------------------------- the import
 const ROW = (name, block, size, use) => ({ name, block, size, melee: use === "m", missile: use === "r", damage: "1d4" });
@@ -180,14 +171,14 @@ const trained = (grant, extra = {}) => ({
   const faceOf = (a, id) => trainingShortcuts(a).rows.flatMap((r) => r.buttons).find((b) => b.id === id).state;
   eq("the face reads the grant a press rewrites, the first effect carrying one, and no other", [faceOf(twoEffects, "narrow.1"), faceOf(twoEffects, "martial.1")], ["all", "none"]);
   check("a group no weapon is placed on is marked empty, so the surface disables it and says why", (() => {
-    registerTable({ id: "weaponLists", tables: { options: { narrow: { cite: "ZZ p.2", options: [{ n: 9, marker: "ix", label: "any flibs", nouns: ["flib"] }] } } } }, { priority: PRIORITY.OVERRIDE });
+    judgeEdit({ id: "weaponLists", tables: { options: { narrow: { cite: "ZZ p.2", options: [{ n: 9, marker: "ix", label: "any flibs", nouns: ["flib"] }] } } } });
     const empty = trainingShortcuts(trained("")).rows.flatMap((r) => r.buttons).find((b) => b.id === "narrow.9");
-    unregisterTable("weaponLists", { priority: PRIORITY.OVERRIDE });
+    undoJudgeEdit("weaponLists");
     return empty.empty === true && /stats\.shortcutTipEmpty\|/.test(empty.tip) && empty.count === "0/0";
   })());
-  registerTable({ id: "weaponLists", tables: { options: LISTS.tables.options } }, { priority: PRIORITY.OVERRIDE });
+  judgeEdit({ id: "weaponLists", tables: { options: LISTS.tables.options } });
   check("a Judge's override has no page and the tooltip says it was set by the Judge", /stats\.optionWhereJudge\|/.test(trainingShortcuts(trained("")).rows[0].buttons[0].tip) && !/ZZ p\.2/.test(trainingShortcuts(trained("")).rows[0].buttons[0].tip));
-  unregisterTable("weaponLists", { priority: PRIORITY.OVERRIDE });
+  undoJudgeEdit("weaponLists");
 }
 
 {

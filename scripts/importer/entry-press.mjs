@@ -13,8 +13,10 @@
  * its own `entry` for the view (`ability-press.mjs` leaves an effects extraction
  * out of it).
  */
+import { noteLost } from "./blank-reads.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { executeEntry } from "./executor.mjs";
+import { withStated } from "./stated-entry.mjs";
 import { verifyDoc } from "./book-handle.mjs";
 import { ctx, data, cookbookEntry, bookOf } from "./importing/state.mjs";
 
@@ -50,7 +52,7 @@ export async function holdingPresses(run) {
  * copy of a kept node, and a node that cannot be copied is not kept.
  */
 async function pressHeld(doc, view, id, opts, own) {
-  const run = () => executeEntry(doc, view, data.registers, id, opts);
+  const run = async () => withStated(await executeEntry(doc, view, data.registers, id, opts), view);
   const hold = held;
   if (!hold || !own || Object.keys(opts).some((key) => key !== "pageCache")) return run();
   if (!hold.nodes.has(doc)) hold.nodes.set(doc, new Map());
@@ -123,11 +125,17 @@ export async function pressEntry(id, { entry, opts = {}, partial = false } = {})
   const session = found ? ctx.sessionDocs.get(bookOf(found)) : null;
   if (!session || !(await verifyDoc(session.doc))) return { records: [], reason: "book-closed", misses: 0, refusal: session?.doc?.refusal?.message ?? null };
   const view = { ...found.cb, entries: { [id]: entry ?? found.entry } };
-  const node = await pressHeld(session.doc, view, id, opts, !entry);
+  const node = await pressHeld(session.doc, view, id, opts, !entry).catch((/** @type {unknown} */ error) => {
+    noteLost(id);
+    throw error;
+  });
   const where = { book: node?.book ?? null, page: node?.page ?? null };
   const source = bookOf(found);
   const recordsOf = (fields) => Object.entries({ name: null, description: null, ...fields }).map(([field, value]) => ({ source, entry: id, field, value, in: where }));
   if (node?.ok) return { records: recordsOf(node.fields), reason: null, misses: 0 };
   if (partial && Object.keys(node?.fields ?? {}).length) return { records: recordsOf(node.fields), reason: "partial", misses: node.misses?.length ?? 0 };
-  return { records: [], reason: node?.reason === "needs-pdf" ? "needs-pdf" : "no-match", misses: 0 };
+  if (node?.reason === "needs-pdf") return { records: [], reason: "needs-pdf", misses: 0 };
+  // A caller's own view of the entry may ask for a part this page does not print.
+  if (!entry) noteLost(id);
+  return { records: [], reason: "no-match", misses: 0 };
 }

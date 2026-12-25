@@ -25,12 +25,35 @@ import { releaseContents } from "./containers.mjs";
 import { registerEncumbranceWrap, registerRollWrap } from "./roll-wrap.mjs";
 import { registerDamagePrompt } from "./damage-prompt.mjs";
 import { installOnHit } from "./on-hit.mjs";
+import { installBrawl } from "./brawl.mjs";
+import { installLongWeapon } from "./long-weapon.mjs";
+import { installClamber } from "./clamber.mjs";
+import { installCriticalHit } from "./critical-hit.mjs";
+import { installLargeAttacker } from "./large-attacker.mjs";
+import { installCharge } from "./charge.mjs";
+import { installBaitCard, registerBait } from "./bait.mjs";
+import { registerCaltrops } from "./caltrops.mjs";
+import { installCleave } from "./cleave.mjs";
+import { installCoupDeGrace } from "./coup-de-grace.mjs";
+import { installMeleeShot } from "./melee-shot.mjs";
+import { installNonlethal, installNonlethalRow } from "./nonlethal.mjs";
+import { installHerbs } from "./herbs.mjs";
+import { installHeldStates } from "./held-state.mjs";
+import { installTreatises } from "./treatise.mjs";
+import { installPoison } from "./poison.mjs";
+import { installStrikeTurns } from "./strike-turns.mjs";
+import { installSplash, installSplashCard } from "./splash.mjs";
+import { installSweep } from "./sweep.mjs";
 import { installEscape } from "./escape.mjs";
 import { installManeuverSave } from "./maneuver-save.mjs";
+import { installMountedAttack } from "./mounted-attack.mjs";
+import { installShotCard } from "./engine-land.mjs";
+import { installEngineShot } from "./engine-shot.mjs";
+import { installVehicleFight, registerVehicleFight } from "./vehicle-fight.mjs";
+import { installSeatCard, registerSeat } from "./mounted-seat.mjs";
 import { registerSheet } from "./sheet.mjs";
 import { registerItemSheet, ITEM_SHEET_TEMPLATES } from "./item-sheet/sheet.mjs";
 import { advanceWieldedOnLevelUp, levelsGained } from "./overlays/named.mjs";
-import { registerMountedOverlay } from "./overlays/mounted.mjs";
 import { isWearable, registerWearInference } from "../lib/item-model.mjs";
 import { registerGearConcealment } from "../lib/gear-concealment.mjs";
 import { registerItemWorthReader } from "../lib/item-worth.mjs";
@@ -70,7 +93,10 @@ Hooks.once("init", () => {
   registerItemBonusSource(masterworkBonusParts);
   // Mounted combat's save prompts hang off the post-attack and pre-update
   // seams; every handler gates on the overlay's own setting.
-  registerMountedOverlay();
+  registerSeat();
+  registerVehicleFight();
+  registerBait();
+  registerCaltrops();
   // Lib's surfaces (the follower card) read an unannotated garment's place
   // from its name through this, and wear it as the equipment tab does.
   registerWearInference({ slots: gearSlots, wear: wearItem });
@@ -95,7 +121,11 @@ Hooks.once("init", () => {
   // each penalty, Combat Trickery's reductions and save modifier, the weapon
   // qualities' bonus and the hooked weapon's, written as literals for the same
   // reason.
-  expectTables(RULEDATA_DOC, ["maneuverDisarm", "maneuverPenalties", "combatTrickery", "maneuverQualities", "hookedWeapon"]);
+  expectTables(RULEDATA_DOC, ["maneuverClamber", "maneuverDisarm", "maneuverPenalties", "combatTrickery", "maneuverQualities", "hookedWeapon"]);
+
+  // The optional rules of a fight (`large-attacker.mjs`, `critical-hit.mjs`), written as literals for the same reason.
+  expectTables("optionalRules", ["largeAttackers", "criticalHits"]);
+  expectTables("fightTables", ["unitCleaves"]);
 
   // The scavenged condition grids and the one figure that bounds stacked
   // penalties (`overlays/scavenged.mjs` RULEDATA_TABLES and CAPS_TABLE), written
@@ -111,9 +141,27 @@ Hooks.once("init", () => {
   // (`switch-costs.mjs` SWITCH_TABLE), written as a literal for the same reason.
   expectTables(RULEDATA_DOC, ["weaponSwitch"]);
 
-  // The shield forms' profiles (`overlays/shield-variants.mjs` VARIANTS_TABLE),
-  // written as a literal for the same reason.
-  expectTables(RULEDATA_DOC, ["shieldVariants"]);
+  // What a dose of poison treats and how a coat weakens (`poison.mjs`), what each healing herb does (`herbs.mjs`) and
+  // the cover a vehicle gives those riding in it (`vehicles/aboard.mjs` COVER_TABLE), written as literals for the same reason.
+  expectTables(RULEDATA_DOC, ["poisonUse", "herbs", "vehicleCover"]);
+
+  // What a piece of gear adds to a throw (`gear-aids.mjs`) and what a mirror, garlic (`held-state.mjs`) and wolfsbane (`poison.mjs`) do, written as literals for the same reason.
+  expectTables(RULEDATA_DOC, ["gearAids", "mirrorAim", "garlicWard", "wolfsbaneStrike"]);
+
+  // What a shot near a melee costs and what Precise Shooting spares (`melee-shot.mjs` SHOT_TABLE), written as a literal for the same reason.
+  expectTables(RULEDATA_DOC, ["shotNearMelee"]);
+
+  // What an hour gives back of nonlethal damage (`nonlethal.mjs` RECOVERY_TABLE) and the kick's die and penalty
+  // (`brawl.mjs` KICK_TABLE), written as literals for the same reason.
+  expectTables(RULEDATA_DOC, ["nonlethalRecovery", "brawlingKick", "brokenShaft"]);
+
+  // The fall from a mount (`mounted-seat.mjs` FALL_TABLE) and the save against dropped bait (`bait.mjs` BAIT_TABLE), and the share a sweep's cleave waits on (`sweep.mjs` SWEEP_TABLE) and the speed of a withdrawal (`lib/run-mark.mjs` WITHDRAW_TABLE), written as literals for the same reason.
+  expectTables(RULEDATA_DOC, ["mountedFall", "forcedBack", "droppedBait", "sweepCleave", "withdrawal"]);
+
+  // A thrown flask's splash and scatter (`splash.mjs` SPLASH_TABLE), what scattered caltrops do (`caltrops.mjs`
+  // CALTROPS_TABLE) and the shield forms' profiles (`overlays/shield-variants.mjs` VARIANTS_TABLE), written as
+  // literals for the same reason.
+  expectTables(RULEDATA_DOC, ["splashThrow", "caltrops", "shieldVariants"]);
 
   // Every weapon reader asks the weapon seam; this is the source behind it, the
   // rows read off the weapon Items placed against the imported lists.
@@ -161,6 +209,29 @@ Hooks.once("init", () => {
   }
 });
 
+/** The cards a fight posts whose presses write: each outcome is registered on its own, so one that fails leaves the rest. */
+function installFightCards() {
+  installCriticalHit().catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | failed to register the critical hit's save`, error);
+  });
+  // The splash card's, which writes a failed save's damage.
+  installSplashCard().catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | failed to register the splash card`, error);
+  });
+  // The seat card's, which takes a rider off the mount.
+  installSeatCard().catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | failed to register the save to stay mounted`, error);
+  });
+  // An artillery shot's, which writes what those in its area take.
+  installShotCard().catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | failed to register the artillery shot card`, error);
+  });
+  // The dropped bait card's, which writes nothing.
+  installBaitCard().catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | failed to register the dropped bait card`, error);
+  });
+}
+
 Hooks.once("setup", () => {
   // A load is weighed the same whatever the roll setting says: the
   // encumbrance wrapper is registered before that setting is read.
@@ -186,8 +257,23 @@ Hooks.once("setup", () => {
   // The writer of the on-hit card's Save press, which runs on the GM's window
   // whatever the roll setting says.
   installOnHit().catch((error) => console.error(`${MODULE_ID} | failed to register the on-hit outcome`, error));
-  // The same for the maneuver save card's, which records a verdict and no more.
+  // The same for a poison's, with the Use of a dose.
+  installPoison().catch((error) => console.error(`${MODULE_ID} | failed to register the poison outcome`, error));
+  installHerbs().catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | failed to register the use of an herb`, error);
+  });
+  installHeldStates().catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | failed to register the use of gear that is held up`, error);
+  });
+  installTreatises().catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | failed to register the use of a treatise`, error);
+  });
+  installStrikeTurns();
+  // The same for the maneuver save card's, which writes the condition a failed save leaves.
   installManeuverSave().catch((error) => console.error(`${MODULE_ID} | failed to register the maneuver save outcome`, error));
+  installFightCards();
+  // Nonlethal damage in the Mortal Wounds window and on the clock, whatever the roll setting says.
+  installNonlethal();
   // The webs' own Grabbed and a burning web's end follow the webs, whatever the roll setting says.
   try {
     installEscape();
@@ -197,6 +283,20 @@ Hooks.once("setup", () => {
   if (!game.settings.get(MODULE_ID, SETTINGS.ROLL_AUTOMATION)) return;
   try {
     registerRollWrap();
+    installCharge();
+    installCleave();
+    installMeleeShot();
+    installNonlethalRow();
+    installBrawl();
+    installLongWeapon();
+    installSplash();
+    installClamber();
+    installLargeAttacker();
+    installCoupDeGrace();
+    installSweep();
+    installMountedAttack();
+    installVehicleFight();
+    installEngineShot();
   } catch (error) {
     console.error(`${MODULE_ID} | failed to register roll wrapper`, error);
   }
@@ -342,9 +442,7 @@ async function advanceNamedOnLevelUp(actor, levels) {
     await item.update(updates);
     await recomputeItemFields(item);
     ui.notifications?.info(
-      game.i18n.has("ACKS-EQUIPMENT.notify.namedAdvanced")
-        ? game.i18n.format("ACKS-EQUIPMENT.notify.namedAdvanced", { item: item.name, name: actor.name })
-        : `${item.name} reveals more of its power to ${actor.name}.`,
+      game.i18n.format("ACKS-EQUIPMENT.notify.namedAdvanced", { item: item.name, name: actor.name }),
     );
   }
 }

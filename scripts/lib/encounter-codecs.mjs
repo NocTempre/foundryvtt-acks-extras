@@ -24,6 +24,8 @@ import { hash36 } from "../importer/printed-name.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import {
+  KEYED,
+  LISTED,
   assertUniqueParts,
   bandResults,
   bySub,
@@ -43,6 +45,9 @@ import {
   tableName,
   topOf,
   uuidOf,
+  withBand,
+  withKey,
+  withMember,
 } from "./table-shapes.mjs";
 
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
@@ -111,11 +116,22 @@ const evasionCodec = {
     for (const { part, sub } of readIndex(docs)) out[part] = readBands(sub, read, EVASION_BAND);
     return out;
   },
+  grows: (sub) => (sub === null ? KEYED : LISTED),
+  grow: (table, key, sub) => (sub === null ? withKey(table, key, []) : withMember(table, sub, withBand(recordIn(table)[sub]))),
 };
 
 /** The `visibility` keys held as band and as keyed sub-tables; every other key is a figure of the main table. */
 const VISIBILITY_BANDS = Object.freeze(["formationScale"]);
 const VISIBILITY_KEYED = Object.freeze(["headCounts"]);
+
+/**
+ * What a key added to the main `visibility` table starts as: a band list, a keyed sub-table, or a blank figure.
+ * @param {string} key
+ */
+function visibilityBlank(key) {
+  if (VISIBILITY_BANDS.includes(key)) return [];
+  return VISIBILITY_KEYED.includes(key) ? {} : null;
+}
 /** @type {BandSpec} */
 const VISIBILITY_BAND = { cols: ["pct"], nullOpen: true };
 
@@ -163,6 +179,15 @@ const visibilityCodec = {
     }
     return out;
   },
+  grows(sub) {
+    if (sub === null) return { keyed: true, keys: [...VISIBILITY_BANDS, ...VISIBILITY_KEYED] };
+    return VISIBILITY_BANDS.includes(sub) ? LISTED : KEYED;
+  },
+  grow(table, key, sub) {
+    const held = recordIn(table);
+    if (sub === null) return withKey(held, key, visibilityBlank(key));
+    return withMember(held, sub, VISIBILITY_BANDS.includes(sub) ? withBand(held[sub]) : withKey(held[sub], key, null));
+  },
 };
 
 /* ------------------------- single-table shapes ------------------------- */
@@ -190,6 +215,8 @@ const lairSubstitutionCodec = {
     return [{ subKey: null, data: tableData({ name: tableName("lairSubstitution"), formula: dieOf(topOf(bands)), results: bandResults(bands, LAIR_BAND) }) }];
   },
   fromDocs: (docs, read) => readBands(mainOf(docs), read, LAIR_BAND),
+  grows: () => LISTED,
+  grow: (table) => withBand(table),
 };
 
 /**
@@ -240,6 +267,15 @@ const monsterStandInsCodec = {
       (out[terrain] ??= {})[nameKey] = readCols(main, result, read, STAND_IN_FIELDS);
     }
     return out;
+  },
+  grows: () => ({ keyed: true, keys: [...MONSTER_TERRAINS] }),
+  grow(table, terrain) {
+    const terrains = /** @type {readonly string[]} */ (MONSTER_TERRAINS);
+    if (!terrains.includes(terrain)) return null;
+    const labels = recordIn(recordIn(table)[terrain]);
+    let n = 1;
+    while (Object.hasOwn(labels, String(n))) n += 1;
+    return withMember(table, terrain, { ...labels, [n]: {} });
   },
 };
 

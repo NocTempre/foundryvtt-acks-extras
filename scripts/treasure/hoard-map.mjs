@@ -27,14 +27,14 @@
  *   die is the one the list's own bands span (`bandDie`), a coin list's lot
  *   size the first figure of its `per` text. A gem or jewelry list's band
  *   marked `keep: true` leaves the lot as it was (`keep`); a list with no
- *   marked band keeps the results that say one of the list's own kind. A coin
- *   list's result that counts a coin is coin (see `coinNamesIn`).
+ *   marked band keeps the results that say one of the list's own kind.
  *
  * The nouns a coin or magic column prints are read off the type table itself
  * and become the names of that column's kinds, so no noun is written here.
  */
 
 import { bandDie } from "../lib/tables.mjs";
+import { withEdits } from "./deal-terms.mjs";
 import { fold, readTerms } from "./hoard-logic.mjs";
 import { POOL } from "./constants.mjs";
 import { normalizeTruth } from "./pot-logic.mjs";
@@ -51,21 +51,59 @@ export const GEM_LISTS = Object.freeze(["ornamental", "gem", "brilliant"]);
 /** The special lists of the jewelry legend's rows, in the order a row with no `list` takes them. */
 export const JEWELRY_LISTS = Object.freeze(["trinket", "jewelry", "regalia"]);
 
+/**
+ * The columns of a type row each deal toggle leaves out.
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+const TOGGLED = Object.freeze({ noCoin: COIN_KEYS, noValuables: ["gems", "jewelry"], noMagic: ["magic"] });
+
 const GEM_VALUES = "gemValue";
 const JEWELRY_VALUES = "jewelryValue";
 
 /** A cell with nothing in it: blank or a bare dash. */
 const EMPTY_CELL = /^[-–—\s]*$/;
 
-/** A special result that is a count and a noun: `1,000 <noun>`, a trailing note set aside. */
-const COUNTED = /^(?:\d{1,3}(?:,\d{3})+|\d+)\s+(.+?)(?:\s*\([^)]*\))?$/;
+/**
+ * @typedef {import("./hoard-logic.mjs").Problem} Problem
+ * @typedef {import("./hoard-logic.mjs").Kind} Kind
+ * @typedef {import("./hoard-logic.mjs").Band & {keep?: boolean}} Band
+ * @typedef {import("./hoard-logic.mjs").TypeRow} TypeRow
+ * @typedef {{list?: string | null, dice: string, kind: string}} LegendRow
+ * @typedef {{name: string, cv: number, weight6?: (count: number) => number}} Coin
+ * @typedef {(key: string) => Coin | null | undefined} CoinOf
+ * @typedef {ReturnType<typeof normalizeTruth> & {tableRef?: string | null, typeList?: boolean, lists?: string[]}} Truth
+ * @typedef {Record<string, string | null | undefined>} Texts
+ * @typedef {Partial<Record<"typeClassic" | "typeHeroic" | "typeGritty", Record<string, TypeRow>>> & {gemDice?: {legend?: LegendRow[]}, jewelryDice?: {legend?: LegendRow[]},
+ *   gemValue?: Band[] | {bands?: Band[]}, jewelryValue?: Band[] | {bands?: Band[]}, typeUnits?: Record<string, Texts>, special?: Record<string, Band[] | {bands?: Band[]}>, specialPer?: Texts}} HoardTables
+ */
 
+/** @type {(code: string, rest?: Record<string, unknown>) => Problem} */
 const err = (code, rest = {}) => ({ code, ...rest });
 
 /** The first figure in a text (`1,000`, `250`), as a number; null when it holds none. */
 export function figureOf(text) {
   const m = /\d{1,3}(?:,\d{3})+|\d+/.exec(String(text ?? ""));
   return m ? Number(m[0].replaceAll(",", "")) : null;
+}
+
+/**
+ * The treasure type of each category whose average is nearest a worth (JJ 124), the nearest first.
+ * @param {{[letter: string]: {category?: string|null, avgValue?: string|null}}} rows the types by letter
+ * @param {number} aim
+ * @returns {Array<{letter: string, category: string, gp: number}>} a type that states no average is never one
+ */
+export function typesNear(rows, aim) {
+  /** @type {Map<string, {letter: string, category: string, gp: number}>} */
+  const best = new Map();
+  const off = (/** @type {{gp: number}} */ type) => Math.abs(type.gp - aim);
+  for (const [letter, row] of Object.entries(rows ?? {})) {
+    const gp = figureOf(row.avgValue);
+    if (gp === null) continue;
+    const type = { letter, category: row.category ?? "", gp };
+    const held = best.get(type.category);
+    if (!held || off(type) < off(held)) best.set(type.category, type);
+  }
+  return [...best.values()].sort((a, b) => off(a) - off(b));
 }
 
 /** A list of bands from either stored shape, an array or `{bands}`; null when it holds none. */
@@ -110,34 +148,6 @@ function nounsOf(rows, column) {
 }
 
 /**
- * What the coin lists call each coin: the noun of a coin list's result that is
- * a count of a coin by its world name and one more word (`N <name> <word>`).
- * The engine reads such a result as coin; a list that names no coin this way
- * names none.
- *
- * @param {object} special the registry's `special` lists
- * @param {{[key: string]: string}} coinNames the world's name of each coin column
- * @returns {{[key: string]: string[]}} the nouns found, by coin column
- */
-export function coinNamesIn(special, coinNames) {
-  const out = {};
-  for (const key of COIN_KEYS) {
-    const name = coinNames?.[key] ? fold(coinNames[key]) : null;
-    if (!name) continue;
-    const found = new Set();
-    for (const list of COIN_KEYS) {
-      for (const band of bandsOf(special?.[list]) ?? []) {
-        const noun = COUNTED.exec(String(band.result ?? "").trim())?.[1];
-        const words = noun ? fold(noun).split(" ") : [];
-        if (words.length === 2 && words[0] === name) found.add(noun);
-      }
-    }
-    if (found.size) out[key] = [...found];
-  }
-  return out;
-}
-
-/**
  * The engine's kinds for one style, and the columns that could not be built.
  * A column whose legend is missing or does not give a die and a kind for each
  * list, names a list the column does not have, or names one list twice, has no
@@ -145,16 +155,15 @@ export function coinNamesIn(special, coinNames) {
  * `legend-shape`, `legend-list-unknown`, `legend-list-duplicate`).
  *
  * @param {object} src
- * @param {object} src.rows the style's type table
- * @param {object[]} [src.gemLegend]
- * @param {object[]} [src.jewelryLegend]
- * @param {{[key: string]: string[]}} [src.coinNouns] more names a coin kind goes by (`coinNamesIn`)
- * @returns {{kinds: object[], skipped: Array<{column: string, reason: string}>}}
+ * @param {Record<string, TypeRow>} src.rows the style's type table
+ * @param {LegendRow[]} [src.gemLegend]
+ * @param {LegendRow[]} [src.jewelryLegend]
+ * @returns {{kinds: Kind[], skipped: Array<{column: string, reason: string}>}}
  */
-export function buildKinds({ rows, gemLegend, jewelryLegend, coinNouns = {} }) {
+export function buildKinds({ rows, gemLegend, jewelryLegend }) {
   const kinds = [];
   const skipped = [];
-  for (const key of COIN_KEYS) kinds.push({ key, pool: "coins", column: key, names: [key, ...nounsOf(rows, key).map((n) => n.noun), ...(coinNouns[key] ?? [])] });
+  for (const key of COIN_KEYS) kinds.push({ key, pool: "coins", column: key, names: [key, ...nounsOf(rows, key).map((n) => n.noun)] });
 
   const legendKinds = (column, legend, lists, values) => {
     const usable = Array.isArray(legend) && legend.length === lists.length && legend.every((r) => r && r.dice && r.kind);
@@ -208,20 +217,22 @@ export function typeKeysOf(tables, style) {
  * reference. A style whose type table, or whose letter, was not imported is an
  * `error`; every other gap (a missing value list, special list or unit) is
  * left to the engine's own typed errors or to `column-skipped`, so what was
- * imported is still dealt. `noMagic` leaves the type row's magic column out.
+ * imported is still dealt. A toggle leaves its columns of the type row out
+ * (`TOGGLED`), so their lots are never thrown. `edits` changes figures of the
+ * letter's clauses for this deal (`deal-terms.mjs`), and what they changed is `changes`.
  * `special` asks for special treasure; without it no special list is read.
  *
  * @param {object} args
- * @param {object} args.tables the registry document's `tables`
+ * @param {HoardTables} args.tables the registry document's `tables`
  * @param {string} args.letter the treasure type
  * @param {"classic"|"heroic"|"gritty"} args.style
- * @param {{noMagic?: boolean}} [args.toggles]
+ * @param {Record<string, boolean | undefined>} [args.toggles] `noMagic`, `noCoin` and `noValuables` are read
+ * @param {import("./deal-terms.mjs").DealEdit[]} [args.edits]
  * @param {boolean} [args.special] whether lots are thrown on the special lists
- * @param {{[key: string]: string}} [args.coinNames] the world's name of each coin column
  * @param {(tableId: string) => string|null} [args.cite]
- * @returns {{args: object, errors: object[], cite: string|null}|{error: object}}
+ * @returns {{args: Omit<Parameters<typeof import("./hoard-logic.mjs").dealHoard>[0], "roll">, errors: Problem[], cite: string | null, changes: import("./deal-terms.mjs").Change[], error?: undefined} | {error: Problem}}
  */
-export function mapHoardArgs({ tables, letter, style, toggles = {}, special = false, coinNames = {}, cite = () => null }) {
+export function mapHoardArgs({ tables, letter, style, toggles = {}, edits = [], special = false, cite = () => null }) {
   const tableId = STYLE_TABLE[style];
   if (!tableId) return { error: err("unknown-style", { style: style ?? null }) };
   const typeTable = tables?.[tableId];
@@ -229,15 +240,16 @@ export function mapHoardArgs({ tables, letter, style, toggles = {}, special = fa
   letter = typeKeyOf(typeTable, letter);
   if (!typeTable[letter]) return { error: err("unknown-type", { type: letter ?? null, table: tableId }) };
 
-  const coinNouns = special ? coinNamesIn(tables.special, coinNames) : {};
-  const { kinds, skipped } = buildKinds({ rows: typeTable, gemLegend: tables.gemDice?.legend, jewelryLegend: tables.jewelryDice?.legend, coinNouns });
+  const { kinds, skipped } = buildKinds({ rows: typeTable, gemLegend: tables.gemDice?.legend, jewelryLegend: tables.jewelryDice?.legend });
   const row = { ...typeTable[letter] };
   const errors = [];
   for (const { column, reason } of skipped) {
     if (!EMPTY_CELL.test(String(row[column] ?? ""))) errors.push(err("column-skipped", { column, reason }));
     delete row[column];
   }
-  if (toggles.noMagic) delete row.magic;
+  const { terms, changes } = withEdits(row.terms, edits);
+  if (changes.length > 0) row.terms = { ...row.terms, ...terms };
+  const left = new Set(Object.keys(TOGGLED).filter((toggle) => toggles[toggle]).flatMap((toggle) => TOGGLED[toggle]));
 
   const values = {};
   for (const id of [GEM_VALUES, JEWELRY_VALUES]) {
@@ -247,7 +259,7 @@ export function mapHoardArgs({ tables, letter, style, toggles = {}, special = fa
 
   const args = {
     type: letter,
-    tables: { type: { rows: { [letter]: row }, cite: cite(tableId) }, values },
+    tables: { type: { rows: { [letter]: Object.fromEntries(Object.entries(row).filter(([column]) => !left.has(column))) }, cite: cite(tableId) }, values },
     kinds,
     units: { coin: coinUnits(tables.typeUnits?.[style]) },
     special,
@@ -257,7 +269,7 @@ export function mapHoardArgs({ tables, letter, style, toggles = {}, special = fa
     if (lists) args.tables.special = lists;
     else errors.push(err("special-missing"));
   }
-  return { args, errors, cite: cite(tableId) };
+  return { args, errors, cite: cite(tableId), changes };
 }
 
 /** `units.coin` from a style's unit line: the first figure of each coin column's text, a column with none left out. */
@@ -301,21 +313,45 @@ function specialLists(tables, kinds, cite) {
 }
 
 /**
+ * A lot of special goods as one truth: how many, what the lot is worth in gold
+ * and what it weighs, to the next sixth of a stone. A worth in a coin the world
+ * has not is a `coin-missing` error and stays unstated. Goods that weigh only
+ * while they are carried insensible (`limp`) weigh nothing.
+ * @param {import("./hoard-logic.mjs").SpecialCard} card
+ * @param {{coinOf: CoinOf, format: (n: number) => string, errors: Problem[]}} deps
+ * @returns {{label: string, valueGp: number | null, weight6: number}}
+ */
+function goodsOf(card, { coinOf, format, errors }) {
+  const { count = 1, worth, coin = "gp", weight6 = 0, per = 1, perGp, limp } = card;
+  /** @type {number | null} */
+  let valueGp = null;
+  if (worth !== undefined) {
+    const rate = coin === "gp" ? 1 : (coinOf(coin)?.cv ?? Number.NaN) / (coinOf("gp")?.cv ?? Number.NaN);
+    if (Number.isFinite(rate)) valueGp = Math.round(count * worth * rate * 100) / 100;
+    else errors.push(err("coin-missing", { key: coin }));
+  }
+  const lots = perGp ? (valueGp ?? 0) / perGp : count / per;
+  return { label: `${format(count)} × ${card.label}`, valueGp, weight6: limp ? 0 : Math.ceil(Math.round(lots * weight6 * 1000) / 1000) };
+}
+
+/**
  * The engine's cards as the pot's truths. A coin card names the world's coin
  * through `coinOf(key) -> {name, cv, weight6?: (count) => number}|null`; a key
  * the world has no coin for is a `coin-missing` error and the card is left out,
  * never valued at a stand-in. A magic card is a placeholder carrying the
- * `tableRef` the magic-item roll resolves, undetected and unidentified, and
- * `typeList: true` where the noun was printed before its count; neither is
- * part of a stored truth, and both are dropped when the truth is normalized
+ * `tableRef` the magic-item roll resolves, undetected and unidentified,
+ * `typeList: true` where the noun was printed before its count, and `lists`
+ * where it names several; none is part of a stored truth, and all are dropped when the truth is normalized
  * again.
  *
- * @param {object[]} cards the engine's `cards`
- * @param {{coinOf: (key: string) => object|null, format?: (n: number) => string}} deps
- * @returns {{truths: object[], errors: object[]}}
+ * @param {import("./hoard-logic.mjs").Card[] | null | undefined} cards the engine's `cards`
+ * @param {{coinOf: CoinOf, format?: (n: number) => string}} deps
+ * @returns {{truths: Truth[], errors: Problem[]}}
  */
 export function truthsFromCards(cards, { coinOf, format = String }) {
+  /** @type {Truth[]} */
   const truths = [];
+  /** @type {Problem[]} */
   const errors = [];
   for (const card of cards ?? []) {
     if (card.pool === "coins") {
@@ -331,9 +367,9 @@ export function truthsFromCards(cards, { coinOf, format = String }) {
     } else if (card.pool === "gems" || card.pool === "jewelry") {
       truths.push(normalizeTruth({ pool: card.pool === "gems" ? POOL.gems : POOL.jewelry, label: card.label, valueGp: card.valueGp }));
     } else if (card.pool === "special") {
-      truths.push(normalizeTruth({ pool: POOL.special, label: card.label }));
+      truths.push(normalizeTruth({ pool: POOL.special, ...(card.count === undefined ? { label: card.label } : goodsOf(card, { coinOf, format, errors })) }));
     } else if (card.pool === "magic") {
-      truths.push({ ...normalizeTruth({ pool: POOL.magic, label: card.label, magical: true, detected: false }), tableRef: card.tableRef, ...(card.typeList ? { typeList: true } : {}) });
+      truths.push({ ...normalizeTruth({ pool: POOL.magic, label: card.label, magical: true, detected: false }), tableRef: card.tableRef, ...(card.typeList ? { typeList: true } : {}), ...(card.lists ? { lists: card.lists } : {}) });
     } else errors.push(err("unknown-pool", { pool: card.pool ?? null }));
   }
   return { truths, errors };

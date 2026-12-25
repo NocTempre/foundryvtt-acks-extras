@@ -21,6 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { FEATURE, OWN } from "../../../scripts/lib/automation-catalog.mjs";
 import { REPO, walk, matchBrace, cleanExpr, constantIndex, objectConstantIndex, featureOf } from "./parse.mjs";
 
 /**
@@ -206,6 +207,13 @@ export function extractSettings() {
       rows.push(buildRow({ file, key, keyExpr, moduleId, options, langPrefix, subst: {}, ...context }));
     }
   }
+
+  // The Automations form registers its own switches from its catalog, and draws a feature's beside them.
+  const file = path.join(REPO, "scripts", "lib", "automations.mjs");
+  const options = 'name: "ACKS-LIB.automation.${key}.name", hint: "ACKS-LIB.automation.${key}.hint", scope: "world", config: false, type: Boolean, default: true';
+  for (const key of Object.values(OWN).flat()) rows.push(buildRow({ file, key, keyExpr: key, moduleId: "acks-extras", options: options.replaceAll("${key}", key), langPrefix: null, subst: {}, ...context }));
+  const onForm = new Set([...Object.values(OWN).flat(), ...Object.values(FEATURE).flat()]);
+  for (const row of rows) row.automation = onForm.has(row.key);
 
   rows.sort(
     (a, b) =>

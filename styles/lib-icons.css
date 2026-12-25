@@ -1,0 +1,156 @@
+/* The game-icons picture of each icon class the module writes beside a Font
+   Awesome one: `fa-solid fa-crow acks-extras-gi--raven`. The Font Awesome glyph
+   stands wherever the optional game-icons-net module is off; where it is on,
+   lib/icons.mjs marks the page and that module's own file is drawn instead, in
+   the text's colour. The files are named here and never copied. */
+
+.acks-extras-game-icons [class*="acks-extras-gi--"]::before {
+  content: "";
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  margin-block: calc(-1 * var(--acks-sp-1));
+  vertical-align: -0.25em;
+  background: currentcolor;
+  mask: var(--acks-extras-gi) center / contain no-repeat;
+}
+
+.acks-extras-gi--archery-target {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/archery-target.svg");
+}
+
+.acks-extras-gi--breastplate {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/breastplate.svg");
+}
+
+.acks-extras-gi--camel {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/camel.svg");
+}
+
+.acks-extras-gi--centaur {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/centaur.svg");
+}
+
+.acks-extras-gi--cloak {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/cloak.svg");
+}
+
+.acks-extras-gi--coins {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/coins.svg");
+}
+
+.acks-extras-gi--crested-helmet {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/crested-helmet.svg");
+}
+
+.acks-extras-gi--crossed-swords {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/crossed-swords.svg");
+}
+
+.acks-extras-gi--fur-boot {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/fur-boot.svg");
+}
+
+.acks-extras-gi--heat-haze {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/heat-haze.svg");
+}
+
+.acks-extras-gi--hood {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/hood.svg");
+}
+
+.acks-extras-gi--hooded-figure {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/hooded-figure.svg");
+}
+
+.acks-extras-gi--hourglass {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/hourglass.svg");
+}
+
+.acks-extras-gi--hunter-eyes {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/hunter-eyes.svg");
+}
+
+.acks-extras-gi--knapsack {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/knapsack.svg");
+}
+
+.acks-extras-gi--linked-rings {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/linked-rings.svg");
+}
+
+.acks-extras-gi--locked-chest {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/locked-chest.svg");
+}
+
+.acks-extras-gi--old-lantern {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/old-lantern.svg");
+}
+
+.acks-extras-gi--old-wagon {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/old-wagon.svg");
+}
+
+.acks-extras-gi--palm-tree {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/palm-tree.svg");
+}
+
+.acks-extras-gi--person {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/person.svg");
+}
+
+.acks-extras-gi--rat {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/rat.svg");
+}
+
+.acks-extras-gi--raven {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/raven.svg");
+}
+
+.acks-extras-gi--rock-golem {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/rock-golem.svg");
+}
+
+.acks-extras-gi--rope-coil {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/rope-coil.svg");
+}
+
+.acks-extras-gi--scales {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/scales.svg");
+}
+
+.acks-extras-gi--shaking-hands {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/shaking-hands.svg");
+}
+
+.acks-extras-gi--snowing {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/snowing.svg");
+}
+
+.acks-extras-gi--spears {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/spears.svg");
+}
+
+.acks-extras-gi--spider-web {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/spider-web.svg");
+}
+
+.acks-extras-gi--stakes-fence {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/stakes-fence.svg");
+}
+
+.acks-extras-gi--star-swirl {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/star-swirl.svg");
+}
+
+.acks-extras-gi--sunrise {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/sunrise.svg");
+}
+
+.acks-extras-gi--wingfoot {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/wingfoot.svg");
+}
+
+.acks-extras-gi--wolf-trap {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/wolf-trap.svg");
+}

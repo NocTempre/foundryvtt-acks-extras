@@ -1,8 +1,9 @@
 /* global game, ui */
+import { marchLength } from "./base-logic.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { formationSets, refuseAnswer } from "./rules.mjs";
 import { addBlank, addMember, arrowDelta, autoArrange, getFormation, getFrontage, getMemberActor, getPartyScene, patchFormation, removeBlank, removeMembers, setHurried, swapCells, toggleRole } from "./formation-model.mjs";
-import { bringInRefusal, subgroupEditRefusal, subgroupMakeRefusal, subgroupPlaceRefusal, subgroupRemoveRefusal, takeOutRefusal } from "./membership.mjs";
+import { bringInRefusal, mayEditThrow, subgroupEditRefusal, subgroupMakeRefusal, subgroupPlaceRefusal, subgroupRemoveRefusal, takeOutRefusal } from "./membership.mjs";
 import {
   SUBGROUP_MEMBERS_MAX, SUBGROUPS_MAX, cleanSubgroupName, dropSubgroup, makeSubgroup, orderSubgroups, placeInSubgroup,
   placeRole, renameSubgroup, subgroupOf, subgroupsOf, unplaceFromSubgroup,
@@ -12,7 +13,11 @@ import { nextHex, spendActivityHours } from "./journey.mjs";
 import { closeDay } from "./day-close.mjs";
 import { announce } from "./announce.mjs";
 import { breakCamp, campRefusal, makeCamp } from "./camp.mjs";
-import { runForageDay } from "./forage-run.mjs";
+import { mayEditKeyed } from "./edit-keys.mjs";
+import { endDayArgs, pressWind } from "./sea-day.mjs";
+import { pressFish } from "./fishing.mjs";
+import { askForageDay, forageKeyActor, runForageDay } from "./forage-run.mjs";
+import { readEdit, readEdits } from "../lib/throw-dialog.mjs";
 import { runSearchHour, storedSearchAnswer } from "./search-run.mjs";
 import { surveyHex, surveyorOf } from "./hex-stock-run.mjs";
 import { ANCILLARY_ACTIVITIES, DAY_KINDS, rollWeatherNow, setCampHeads, setDayConfirmed, travelOf, TRAVEL_MODES } from "./travel.mjs";
@@ -72,26 +77,70 @@ function parseCampHead(args) {
 }
 
 /**
+ * What the day board's unspent hours are set aside for in the country: the kinds
+ * foraged and whether anyone hunts, and whether such an hour is already spent.
+ * @param {unknown} formation
+ */
+function countryHours(formation) {
+  // `activities` is the day board's own field name; there is no `slots`. Only
+  // the hours not yet spent are worked: a slot already done has had its throws.
+  /** @type {{day: {activities: (string|null)[], done: unknown[]}}} */
+  const { day } = travelOf(formation);
+  const slots = new Set(day.activities.map((a, n) => (day.done[n] ? null : a)));
+  const spent = day.activities.some((a, n) => (a === "forage" || a === "hunt") && Boolean(day.done[n]));
+  return { kinds: slots.has("forage") ? ["food", "water", "firewood"] : [], hunting: slots.has("hunt"), spent };
+}
+
+/**
+ * Whether this user may change one of the day's throws: a member's own by `mayEditThrow`, the party's by any member's owner.
+ * @param {unknown} formation
+ * @param {unknown} user
+ * @returns {(key: string) => boolean}
+ */
+const mayEditForage = (formation, user) => (key) => {
+  const id = forageKeyActor(key);
+  return mayEditThrow(formation, user, id === "" ? null : id);
+};
+
+/**
+ * The override board of the throws `workTheCountry` is about to make, on the seat that pressed.
+ * With no hour to work it asks nothing, and the press says why.
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdits|null>} null when the board was closed or saved
+ */
+export async function askTheCountry(formation, { thrower = null, event = null } = {}) {
+  return askForageDay(formation, { ...countryHours(formation), thrower }, { event, may: mayEditForage(formation, game.user) });
+}
+
+/**
+ * One argument of a press as it was sent.
+ * @param {unknown} args
+ * @param {string} key
+ * @returns {unknown}
+ */
+const argOf = (args, key) => (args !== null && typeof args === "object" ? Reflect.get(args, key) : undefined);
+
+/**
+ * The change a seat typed to a throw it was not shown (`askUnseen`), where this user may make one.
+ * @param {unknown} formation
+ * @param {unknown} user
+ * @param {unknown} args the press's arguments
+ */
+const unseenEdit = (formation, user, args) => (mayEditThrow(formation, user) ? readEdit({ by: argOf(args, "by") }) : null);
+
+/**
  * Work the country: roll whatever hours the day board set aside for foraging
  * and hunting, put what is found into the foragers' own packs and mark those
  * hours spent. Answers `{ ok: false, refused: "noHours" }` with none set aside,
  * `"worked"` when each such hour is already spent, and `"quiet"` when nothing
  * was rolled (no one to work it), which says nothing. `thrower` is the actor id
- * of the member picked to throw the party's water (`runForageDay`).
+ * of the member picked to throw the party's water (`runForageDay`), and `edits`
+ * the figures changed before the throws (`askTheCountry`).
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
-export async function workTheCountry(formation, { thrower = null } = {}) {
-  // `activities` is the day board's own field name; there is no `slots`. Only
-  // the hours not yet spent are worked: a slot already done has had its throws.
-  const day = travelOf(formation).day;
-  const slots = new Set(day.activities.map((a, n) => (day.done[n] ? null : a)));
-  const kinds = slots.has("forage") ? ["food", "water", "firewood"] : [];
-  const hunting = slots.has("hunt");
-  if (!kinds.length && !hunting) {
-    const spent = day.activities.some((a, n) => (a === "forage" || a === "hunt") && day.done[n]);
-    return { ok: false, refused: spent ? "worked" : "noHours" };
-  }
-  const results = await runForageDay(formation, { kinds, hunting, thrower });
+export async function workTheCountry(formation, { thrower = null, edits = {} } = {}) {
+  const { kinds, hunting, spent } = countryHours(formation);
+  if (!kinds.length && !hunting) return { ok: false, refused: spent ? "worked" : "noHours" };
+  const results = await runForageDay(formation, { kinds, hunting, thrower, edits });
   if (!results) return { ok: false, refused: "quiet" };
   await spendActivityHours(formation.id, ["hunt", "forage"], { all: true });
   return { ok: true };
@@ -399,19 +448,19 @@ const PRESSES = Object.freeze({
   }),
 
   forageDay: Object.freeze({
-    parse: (args) => ({ thrower: idArg(args?.thrower) }),
+    parse: (args) => ({ thrower: idArg(argOf(args, "thrower")), edits: argOf(args, "edits") }),
     modes: Object.freeze(["journey"]),
-    async run(formation, args) {
-      const out = await workTheCountry(formation, { thrower: idArg(args?.thrower) });
+    async run(formation, args, { user }) {
+      const out = await workTheCountry(formation, { thrower: idArg(argOf(args, "thrower")), edits: readEdits(argOf(args, "edits"), mayEditForage(formation, user)) });
       return out.ok ? { ok: true, said: loc("request.forageDay") } : out;
     },
   }),
 
   endDay: Object.freeze({
-    parse: () => ({}),
+    parse: (args) => ({ edits: argOf(args, "edits") }),
     modes: Object.freeze(["journey"]),
-    async run(formation) {
-      return (await closeDay(formation)) ? { ok: true, said: loc("request.endDay") } : { ok: false, refused: "quiet" };
+    async run(formation, args, { user }) {
+      return (await closeDay(formation, endDayArgs(args, user, mayEditKeyed(formation, user)))) ? { ok: true, said: loc("request.endDay") } : { ok: false, refused: "quiet" };
     },
   }),
 
@@ -557,7 +606,7 @@ const PRESSES = Object.freeze({
       const frontage = getFrontage(formation);
       const delta = arrowDelta(frontage, cell, dir);
       const target = cell + delta;
-      if (!delta || target < 0 || target >= formation.members.length) return { ok: false, refused: "stale" };
+      if (!delta || target < 0 || target >= marchLength(formation)) return { ok: false, refused: "stale" };
       await swapCells(formation, cell, delta);
       return { ok: true };
     },
@@ -569,8 +618,26 @@ const PRESSES = Object.freeze({
   weatherRoll: Object.freeze({
     parse: () => ({}),
     modes: Object.freeze(["journey"]),
-    async run(formation) {
-      return (await rollWeatherNow(formation.id)) ? { ok: true, said: loc("request.weatherRoll") } : { ok: false, refused: "quiet" };
+    async run(formation, { by = null } = {}) {
+      return (await rollWeatherNow(String(formation.id), { by })) ? { ok: true, said: loc("request.weatherRoll") } : { ok: false, refused: "quiet" };
+    },
+  }),
+
+  // The At sea tab's Roll wind: the voyage is the Judge's, so no seat's relay names it.
+  windRoll: Object.freeze({
+    parse: () => null,
+    modes: Object.freeze(["journey"]),
+    async run(formation, args, { user }) {
+      return (await pressWind(formation, args, user)) ? { ok: true, said: loc("request.windRoll") } : { ok: false, refused: "quiet" };
+    },
+  }),
+
+  // The At sea tab's Fish: any seat with a member aboard may set everyone to it.
+  fishDay: Object.freeze({
+    parse: (args) => ({ edits: argOf(args, "edits") }),
+    modes: Object.freeze(["journey"]),
+    async run(formation, args, { user }) {
+      return (await pressFish(formation, args, user)) ? { ok: true, said: loc("request.fishDay") } : { ok: false, refused: "quiet" };
     },
   }),
 
@@ -582,20 +649,20 @@ const PRESSES = Object.freeze({
   // (`storedSearchAnswer`). A survey refuses only with no surveyor, which the
   // party already knows.
   searchHour: Object.freeze({
-    parse: () => ({}),
+    parse: (args) => ({ by: argOf(args, "by") }),
     modes: Object.freeze(["journey"]),
-    async run(formation) {
-      const out = await runSearchHour(formation, storedSearchAnswer(formation));
+    async run(formation, args, { user }) {
+      const out = await runSearchHour(formation, { ...storedSearchAnswer(formation), edit: unseenEdit(formation, user, args) });
       return out?.ok ? { ok: true, said: loc("request.searchHour") } : { ok: false, refused: "notMade" };
     },
   }),
 
   survey: Object.freeze({
-    parse: () => ({}),
+    parse: (args) => ({ by: argOf(args, "by") }),
     modes: Object.freeze(["journey"]),
-    async run(formation) {
+    async run(formation, args, { user }) {
       if (!surveyorOf(formation)) return { ok: false, refused: "noSurveyor" };
-      await surveyHex(formation, { auto: false });
+      await surveyHex(formation, { auto: false, edit: unseenEdit(formation, user, args) });
       return { ok: true, said: loc("request.survey") };
     },
   }),

@@ -13,14 +13,13 @@
  * live on a read-only seat, the menu under a rail cell (`openFrameMenu`, which the Follower Card also calls), and the pins on the
  * document's sheet flag. A consumer sets `classes`, `position` and
  * `window.contentClasses` whole, lists its own view-only actions in a static
- * `VIEW_ACTIONS`, its two canvas widths in `FRAME_WIDTHS`, and runs its own
- * render steps after `super._onRender`. The decisions on plain data are
+ * `VIEW_ACTIONS`, and runs its own render steps after `super._onRender`. The decisions on plain data are
  * `frame-model.mjs`.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { atTypeScale } from "./util.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { moveBandIntoHeader } from "./header-band.mjs";
+import { sizeNames, windowSize } from "./window-resize.mjs";
 import { PressFocus } from "./press-focus.mjs";
 import { FOLD_FLAG, SHEET_FLAG, sheetFlag, togglePin } from "./frame-model.mjs";
 
@@ -32,6 +31,10 @@ export { FOLD_FLAG, SHEET_FLAG, sheetFlag };
 
 /** The frame's root class: the stylesheet's every selector hangs off it or its `__` members. */
 export const FRAME_CLASS = "acks-extras-frame";
+
+/** The control board's sizes a frame folds to, and opens at where its classes name none. */
+const FOLDED_SIZE = "slim";
+const OPEN_SIZE = "sheet";
 
 /** The lang root of the frame's own strings (fold, pin, roll, post); a sheet binds `makeLoc` to it beside its own root. */
 export const FRAME_LANG_PREFIX = `${LANG_PREFIX}.frame`;
@@ -46,9 +49,6 @@ export const FRAME_TEMPLATES = Object.freeze(
  * sheet the viewer cannot edit. A consumer's `VIEW_ACTIONS` adds its own.
  */
 export const FRAME_VIEW_ACTIONS = Object.freeze(["fold", "goTab", "tab"]);
-
-/** The canvas widths a frame opens at and folds to, before the type-size ratio. */
-export const FRAME_WIDTHS = Object.freeze({ open: 900, folded: 400 });
 
 /** @typedef {{folded: boolean, setFold: (next: boolean) => Promise<void>, element: HTMLElement, changeTab: (tab: string, group: string) => void}} FrameHost the sheet a frame action is bound to */
 
@@ -251,23 +251,6 @@ export function FrameMixin(Base) {
     /** The actions a read-only seat keeps; a consumer lists its own beside the frame's. */
     static VIEW_ACTIONS = new Set(FRAME_VIEW_ACTIONS);
 
-    /** The widths this sheet opens at and folds to; a consumer states its own canvas figures. */
-    static FRAME_WIDTHS = FRAME_WIDTHS;
-
-    /**
-     * Open at the canvas width for the seat's type size. `DEFAULT_OPTIONS` is
-     * evaluated before settings exist, so the scale is applied here at
-     * construction instead; core clamps the result to the viewport.
-     * @override
-     * @param {foundry.applications.api.DocumentSheetV2.DefaultOptions} options
-     */
-    _initializeApplicationOptions(options) {
-      const opts = super._initializeApplicationOptions(options);
-      const { width } = opts.position;
-      if (typeof width === "number" && width) opts.position.width = atTypeScale(width);
-      return opts;
-    }
-
     /**
      * Is this sheet folded for the viewing user?
      * @returns {boolean}
@@ -300,8 +283,8 @@ export function FrameMixin(Base) {
     _sizeForFold(folded) {
       if (this.#foldedWas === folded) return;
       this.#foldedWas = folded;
-      const widths = /** @type {typeof FrameSheet} */ (this.constructor).FRAME_WIDTHS;
-      this.setPosition({ width: atTypeScale(folded ? widths.folded : widths.open), height: "auto" });
+      const width = windowSize(folded ? FOLDED_SIZE : (sizeNames(this).width ?? OPEN_SIZE));
+      this.setPosition(width ? { width, height: "auto" } : { height: "auto" });
     }
 
     /**

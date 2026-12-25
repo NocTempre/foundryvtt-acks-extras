@@ -14,13 +14,22 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label>{{localize "ACKS-VEHICLES.voyage.sailing.label"}}</label>
+        <div class="form-fields">
+          <select name="sailing" data-tooltip="ACKS-VEHICLES.voyage.sailing.tip">
+            {{#each sailings}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </div>
+      </div>
+
       <table class="acks-extras-vehicle-speeds">
-        <tr><th>{{localize "ACKS-VEHICLES.speed.oarSprint"}}</th><td{{#if system.mastStowed}} data-tooltip-text="{{mastTip}}"{{/if}}>{{#if speed.oarSprint includeZero=true}}{{speed.oarSprint}}'{{/if}}</td>
-            <th>{{localize "ACKS-VEHICLES.speed.sail"}}</th><td>{{#if speed.sail includeZero=true}}{{speed.sail}}'{{/if}}</td></tr>
-        <tr><th>{{localize "ACKS-VEHICLES.speed.oarCruise"}}</th><td{{#if system.mastStowed}} data-tooltip-text="{{mastTip}}"{{/if}}>{{#if speed.oarCruise includeZero=true}}{{speed.oarCruise}}'{{/if}}</td>
-            <th>{{localize "ACKS-VEHICLES.speed.voyageSail"}}</th><td>{{#if speed.voyageSail includeZero=true}}{{speed.voyageSail}}{{/if}}</td></tr>
-        <tr><th>{{localize "ACKS-VEHICLES.speed.oarSlow"}}</th><td>{{#if speed.oarSlow includeZero=true}}{{speed.oarSlow}}'{{/if}}</td>
-            <th>{{localize "ACKS-VEHICLES.speed.voyageOar"}}</th><td>{{#if speed.voyageOar includeZero=true}}{{speed.voyageOar}}{{/if}}</td></tr>
+        <tr><th>{{localize "ACKS-VEHICLES.speed.oarSprint"}}</th><td data-tooltip-text="{{speedTips.oarSprint}}">{{#if speed.oarSprint includeZero=true}}{{speed.oarSprint}}'{{/if}}</td>
+            <th>{{localize "ACKS-VEHICLES.speed.sail"}}</th><td data-tooltip-text="{{speedTips.sail}}">{{#if speed.sail includeZero=true}}{{speed.sail}}'{{/if}}</td></tr>
+        <tr><th>{{localize "ACKS-VEHICLES.speed.oarCruise"}}</th><td data-tooltip-text="{{speedTips.oarCruise}}">{{#if speed.oarCruise includeZero=true}}{{speed.oarCruise}}'{{/if}}</td>
+            <th>{{localize "ACKS-VEHICLES.speed.voyageSail"}}</th><td data-tooltip-text="{{speedTips.voyageSail}}">{{#if speed.voyageSail includeZero=true}}{{speed.voyageSail}}{{/if}}</td></tr>
+        <tr><th>{{localize "ACKS-VEHICLES.speed.oarSlow"}}</th><td data-tooltip-text="{{speedTips.oarSlow}}">{{#if speed.oarSlow includeZero=true}}{{speed.oarSlow}}'{{/if}}</td>
+            <th>{{localize "ACKS-VEHICLES.speed.voyageOar"}}</th><td data-tooltip-text="{{speedTips.voyageOar}}">{{#if speed.voyageOar includeZero=true}}{{speed.voyageOar}}{{/if}}</td></tr>
       </table>
 
       {{#if speed.becalmed}}
@@ -30,7 +39,7 @@
         <p class="hint">{{localize "ACKS-VEHICLES.speed.noTack"}}</p>
       {{/unless}}
       {{#if speed.tackSpeed}}
-        <p class="hint">{{localize "ACKS-VEHICLES.speed.masterTack"}} <strong>{{speed.tackSpeed}}'</strong></p>
+        <p class="hint">{{localize "ACKS-VEHICLES.speed.masterTack"}} <strong data-tooltip-text="{{speedTips.tack}}">{{speed.tackSpeed}}'</strong></p>
       {{/if}}
 
       {{! A ship's day and a marching column's run on different clocks, so the
@@ -41,6 +50,7 @@
           <strong>{{#if voyage.milesPerDay includeZero=true}}{{voyage.milesPerDay}}{{/if}}</strong>
           {{#if voyage.hours}}{{localize "ACKS-VEHICLES.voyage.milesPerDay" hours=voyage.hours}}{{else}}{{localize "ACKS-VEHICLES.voyage.milesPerDayBare"}}{{/if}}
           {{#if voyage.milesPerHour includeZero=true}}— {{voyage.milesPerHour}} {{localize "ACKS-VEHICLES.voyage.perHour"}}{{/if}}
+          {{#if voyage.nightMilesPerHour includeZero=true}}({{localize "ACKS-VEHICLES.voyage.byNight" miles=voyage.nightMilesPerHour}}){{/if}}
         </p>
         <p class="hint">{{localize "ACKS-VEHICLES.voyage.dayHint"}}</p>
       {{/if}}
@@ -74,14 +84,14 @@
           because quoting one where the other is meant is how a party ends up
           marching sixty miles down a corridor. }}
       <p class="acks-extras-vehicle-landspeed">
-        {{#if speed.feetPerTurn includeZero=true}}<strong>{{speed.feetPerTurn}}'</strong> {{localize "ACKS-VEHICLES.speed.perTurn"}}{{/if}}
+        {{#if speed.feetPerTurn includeZero=true}}<strong data-tooltip-text="{{speedTips.pace}}">{{speed.feetPerTurn}}'</strong> {{localize "ACKS-VEHICLES.speed.perTurn"}}{{/if}}
       </p>
       {{#if expedition}}
       <table class="acks-extras-vehicle-speeds">
         <tr><th>{{localize "ACKS-LIB.scale.milesPerDay"}}</th>
             <td data-tooltip-text="{{expedition.tip}}">{{#if expedition.milesPerDay includeZero=true}}{{expedition.milesPerDay}}{{/if}}</td>
             {{#if expedition.hexesPerDay}}
-            <th>{{localize "ACKS-VEHICLES.speed.hexesPerDay"}}</th><td>{{expedition.hexesPerDay}}</td>
+            <th>{{localize "ACKS-VEHICLES.speed.hexesPerDay"}}</th><td data-tooltip-text="{{expedition.tip}}">{{expedition.hexesPerDay}}</td>
             {{/if}}</tr>
       </table>
       {{/if}}
@@ -97,7 +107,7 @@
     {{#if reasons.length}}
       <ul class="acks-extras-vehicle-reasons">
         {{#each reasons}}
-          <li{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{label}}{{#if factor}} <span>&times;{{factor}}</span>{{/if}}{{#if over}} <span>+{{over}} st</span>{{/if}}</li>
+          <li{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{label}}{{#if factor}} <span>&times;{{factor}}</span>{{/if}}{{#if over}} <span>+{{over}} {{localize "ACKS-LIB.unit.stone"}}</span>{{/if}}</li>
         {{/each}}
       </ul>
     {{/if}}
@@ -132,7 +142,7 @@
       <div class="acks-extras-vehicle-hull-bar" role="img" aria-label="{{hull.value}}/{{hull.max}}">
         <span style="width:{{hull.pct}}%"></span>
       </div>
-      <span class="acks-extras-vehicle-hull-figure">{{hull.value}}/{{hull.max}}</span>
+      <span class="acks-extras-vehicle-hull-figure" data-tooltip="ACKS-VEHICLES.tip.hull">{{hull.value}}/{{hull.max}}</span>
     </div>
 
     {{#if hull.sinking}}
@@ -148,10 +158,10 @@
         {{#if sinkingClock}}
           <span class="acks-extras-vehicle-sinkclock-count">{{localize "ACKS-VEHICLES.sea.roundsLeft" rounds=sinkingClock.rounds}}</span>
           <button type="button" data-action="sinkTick" data-tooltip="{{localize 'ACKS-VEHICLES.sea.tickHint'}}">
-            <i class="fa-solid fa-hourglass-half" inert></i> {{localize "ACKS-VEHICLES.sea.tick"}}
+            <i class="fa-solid fa-hourglass-half acks-extras-gi--hourglass" inert></i> {{localize "ACKS-VEHICLES.sea.tick"}}
           </button>
         {{else if hull.sinkFormula}}
-          <button type="button" data-action="sinkStart" data-tooltip="{{localize 'ACKS-VEHICLES.sea.startClockHint'}}">
+          <button type="button" class="acks-btn--roll" data-action="sinkStart" data-tooltip="{{localize 'ACKS-VEHICLES.sea.startClockHint'}}">
             <i class="fa-solid fa-water" inert></i> {{localize "ACKS-VEHICLES.sea.startClock"}}
           </button>
         {{/if}}
@@ -184,10 +194,15 @@
   {{#if isSea}}{{#if editable}}
   <fieldset class="acks-extras-vehicle-seamanship">
     <legend>{{localize "ACKS-VEHICLES.sea.legend"}}</legend>
-    <button type="button" data-action="seaNavigation" data-tooltip="{{localize 'ACKS-VEHICLES.sea.navigationHint'}}">
+    {{#each seaThrow}}
+    <label>{{label}}
+      <select name="{{name}}" data-tooltip="{{hint}}">{{selectOptions choices selected=value localize=true}}</select>
+    </label>
+    {{/each}}
+    <button type="button" class="acks-btn--roll" data-action="seaNavigation" data-tooltip="{{localize 'ACKS-VEHICLES.sea.navigationHint'}}">
       <i class="fa-solid fa-compass" inert></i> {{localize "ACKS-VEHICLES.sea.navigationTitle"}}
     </button>
-    <button type="button" data-action="seaHazard" data-tooltip="{{localize 'ACKS-VEHICLES.sea.hazardHint'}}">
+    <button type="button" class="acks-btn--roll" data-action="seaHazard" data-tooltip="{{localize 'ACKS-VEHICLES.sea.hazardHint'}}">
       <i class="fa-solid fa-water" inert></i> {{localize "ACKS-VEHICLES.sea.hazardTitle"}}
     </button>
   </fieldset>

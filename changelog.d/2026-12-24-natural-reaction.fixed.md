@@ -1,0 +1,1 @@
+- **An unmodified 2 or 12 limits a reaction** (character sheet → **Influence**): a 2 is never better than Unfriendly and a 12 never worse than Indifferent, whatever the modifiers, and the card says when that decided the result (RR 286).

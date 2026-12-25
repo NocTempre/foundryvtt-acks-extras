@@ -19,9 +19,7 @@ import {
   marketProfileUpdate, marketProfiles, parseDm, parseFamilies, parseMarketClass, placeName, unprintedMarketUpdate, withErratumNote,
 } from "../../scripts/importer/market-profile-binding.mjs";
 import { MERCHANDISE_TYPES } from "../../scripts/markets/config.mjs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "../suite.mjs";
 
 const SOURCE = { book: "bk", page: "BK p.9" };
 

@@ -8,41 +8,11 @@
  * Run: node tools/test-carrier-load.mjs
  */
 import assert from "node:assert/strict";
-
-const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
-class FieldStub {}
+import { partyFoundry } from "./foundry-mock.mjs";
+import { passed, testRound } from "./suite.mjs";
 
 globalThis.Hooks = { callAll() {}, on: () => 0, once() {}, off() {} };
-globalThis.foundry = {
-  utils: {
-    randomID: () => "rnd",
-    deepClone: clone,
-    escapeHTML: (s) => String(s),
-    hasProperty: () => false,
-    getProperty: (o, p) => p.split(".").reduce((a, k) => a?.[k], o),
-    isEmpty: (v) => v == null || (typeof v === "object" && !Object.keys(v).length),
-    mergeObject: (a, b) => Object.assign(a, b),
-  },
-  abstract: { TypeDataModel: class {}, DataModel: class {} },
-  data: {
-    operators: { ForcedDeletion: class {}, ForcedReplacement: class {} },
-    fields: new Proxy({}, { get: () => FieldStub }),
-    regionBehaviors: { RegionBehaviorType: class {} },
-  },
-  applications: {
-    api: {
-      ApplicationV2: class {},
-      HandlebarsApplicationMixin: (Base) => class extends Base {},
-      DialogV2: { wait: async () => null, confirm: async () => false, prompt: async () => null },
-    },
-    sheets: { ActorSheetV2: class {}, ItemSheetV2: class {} },
-    apps: { DocumentSheetConfig: { registerSheet() {} }, FilePicker: { implementation: class {} } },
-    handlebars: { loadTemplates: () => [], renderTemplate: async () => "" },
-    ux: { DragDrop: { implementation: class {} }, TextEditor: { implementation: {} } },
-    instances: new Map(),
-  },
-  documents: { collections: { Items: { registerSheet() {} } } },
-};
+globalThis.foundry = partyFoundry();
 
 /** Core's movement calculation as a stand-in: an invented step read off the stub the way core reads its actor. */
 function calculateMovement() {
@@ -115,15 +85,11 @@ function party(members) {
   return getFormation(id);
 }
 
-const checks = [];
-const t = async (name, fn) => {
+const t = testRound(() => {
   actors.clear();
   settings.formations = {};
   T.registerTable({ id: "formation", tables: { carriedBodyStone: 9, carriedGearShare: 0.5 } });
-  await fn();
-  checks.push(name);
-  console.log(`ok   ${name}`);
-};
+});
 
 await t("a monster carrier's base is the load it carries, and its share rides on top", async () => {
   const ox = beast("ox", 18);
@@ -167,4 +133,4 @@ await t("a character carrier's base is core's encumbrance figure, as before", as
   assert.equal(load.carriers[0].effEnc, Math.round((5 + load.sharePerCarrier) * 10) / 10);
 });
 
-console.log(`\n${checks.length} checks passed`);
+console.log(`\n${passed} checks passed`);

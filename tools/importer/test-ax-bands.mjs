@@ -8,13 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { bandsOf, useAxBands } from "./compile-cookbook.mjs";
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, test as t } from "../suite.mjs";
 
 const MINE = Object.freeze({ topBand: 50, headMinH: 9.5, stopFace: "anchor" });
 

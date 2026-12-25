@@ -382,8 +382,14 @@
         }
       ],
       "awards": [
-        { "ref": "def.power.attentionToDetail", "starting": true },
-        { "ref": "def.skill.listening", "starting": true },
+        {
+          "ref": "def.power.attentionToDetail",
+          "starting": true
+        },
+        {
+          "ref": "def.skill.listening",
+          "starting": true
+        },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -398,6 +404,17 @@
           "ref": "def.power.sensitivityToRockAndStone",
           "starting": true,
           "note": "Racial trait; save adjustments are already factored into the printed tables."
+        },
+        {
+          "choice": {
+            "label": "Mule Driver",
+            "refs": [
+              "def.prof.animalTraining",
+              "def.prof.driving",
+              "def.prof.riding"
+            ]
+          },
+          "starting": true
         }
       ],
       "skills": [{ "ref": "def.skill.listening", "ladderKey": "listening" }],

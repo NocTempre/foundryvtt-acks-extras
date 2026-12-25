@@ -113,3 +113,23 @@ export function doorsNear(formation, { user = game.user } = {}) {
     return { ...door, label };
   });
 }
+
+/** @typedef {{id: string, wall: WallDocument, label: string, secret: boolean, open: boolean, chest?: boolean}} NearLock  A door within reach, or a chest whose `wall` answers a wall's lock reads and writes. */
+/** @typedef {(formation: object, opts: {user?: {isGM: boolean}}) => NearLock[]} LockReader */
+
+/** @type {LockReader[]} What else carries a lock worked as a door's is. */
+const lockHolders = [];
+
+/**
+ * Name a reader of other things with a door's lock where a party stands, such as chests, each marked `chest`.
+ * @param {LockReader} list
+ */
+export function addLockHolder(list) {
+  lockHolders.push(list);
+}
+
+/**
+ * The doors within reach of a party's token, then everything else there with a lock.
+ * @type {LockReader}
+ */
+export const locksNear = (formation, opts) => [...doorsNear(formation, opts), ...lockHolders.flatMap((list) => list(formation, opts))];

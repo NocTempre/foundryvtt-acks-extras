@@ -8,6 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { passed as n, testAsync as ta } from "./suite.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
@@ -18,13 +19,6 @@ const { CAST_SPELL_KEY } = await import("../scripts/magic/cast-spell.mjs");
 const { listTraditions } = await import("../scripts/magic/cast-capacity.mjs");
 
 const LANG = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-
-let n = 0;
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /** An invented class casting from two lists. */
 const classItem = (casting = [{ key: "alpha", label: "Alpha", kind: "vancian" }, { key: "beta", label: "Beta", kind: "vancian" }]) => ({ system: { casting } });

@@ -11,7 +11,7 @@
     "cat.prose1": {
       "kind": "kind.prose",
       "name": "Prose 1",
-      "cite": "CAT p.0",
+      "cite": "CAT PDF p.4",
       "pages": [
         4
       ],
@@ -1350,7 +1350,7 @@
             "y1": 363.9704279999997
           },
           "dropText": "Normal Load:",
-          "pattern": "int"
+          "pattern": "raw"
         },
         "stats._raw.expeditionSpeed": {
           "op": "value",
@@ -1470,7 +1470,7 @@
             "y1": 550.7408279999999
           },
           "dropText": "Lair:",
-          "pattern": "int"
+          "pattern": "raw"
         },
         "stats.dungeonEnc": {
           "op": "value",
@@ -1562,6 +1562,64 @@
             "attacks": "Attacks:",
             "damage": "Damage:"
           },
+          "modes": [
+            {
+              "throw": [
+                18,
+                19
+              ],
+              "strikes": [
+                {
+                  "name": [
+                    3,
+                    7
+                  ],
+                  "as": "claw",
+                  "dice": [
+                    1,
+                    4
+                  ]
+                },
+                {
+                  "name": [
+                    8,
+                    12
+                  ],
+                  "as": "claw",
+                  "dice": [
+                    5,
+                    8
+                  ]
+                },
+                {
+                  "name": [
+                    13,
+                    17
+                  ],
+                  "as": "bite",
+                  "dice": [
+                    9,
+                    12
+                  ]
+                }
+              ]
+            },
+            {
+              "throw": [
+                31,
+                33
+              ],
+              "strikes": [
+                {
+                  "name": [
+                    24,
+                    30
+                  ],
+                  "weapon": true
+                }
+              ]
+            }
+          ],
           "glyphTable": "damageGlyph"
         },
         "art": {

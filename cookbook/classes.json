@@ -8132,6 +8132,104 @@
           "ref": "def.power.sensitivityToRockAndStone",
           "starting": true,
           "note": "Racial trait; save adjustments are already factored into the printed tables."
+        },
+        {
+          "ref": "def.spell.invocationOfTheMountainsBones",
+          "needs": "def.power.sigilOfTheMountainsBones",
+          "starting": true
+        },
+        {
+          "ref": "def.spell.invocationOfTheEternalForge",
+          "needs": "def.power.sigilOfTheEternalForge",
+          "starting": true
+        },
+        {
+          "ref": "def.spell.invocationOfTheIronCrucible",
+          "needs": "def.power.sigilOfTheIronCrucible",
+          "starting": true
+        },
+        {
+          "ref": "def.spell.invocationOfTheOpenGate",
+          "needs": "def.power.sigilOfTheOpenGate",
+          "starting": true
+        },
+        {
+          "ref": "def.prof.climbing",
+          "needs": "def.power.sigilOfTheMountainsBones",
+          "at": [
+            "body",
+            8202,
+            8203
+          ]
+        },
+        {
+          "ref": "def.prof.dungeonbashingExpertise",
+          "needs": "def.power.sigilOfTheMountainsBones",
+          "at": [
+            "body",
+            8344,
+            8345
+          ]
+        },
+        {
+          "ref": "def.power.infravision",
+          "needs": "def.power.sigilOfTheMountainsBones",
+          "at": [
+            "body",
+            8538,
+            8539
+          ],
+          "note": "The sigil's page states its own range."
+        },
+        {
+          "ref": "def.prof.armorTraining",
+          "needs": "def.power.sigilOfTheIronCrucible",
+          "at": [
+            "body",
+            10038,
+            10039
+          ]
+        },
+        {
+          "ref": "def.prof.armorTraining",
+          "needs": "def.power.sigilOfTheIronCrucible",
+          "at": [
+            "body",
+            10199,
+            10200
+          ]
+        },
+        {
+          "choice": {
+            "label": "Invocation",
+            "refs": [
+              "def.spell.invocationOfTheMountainsBones",
+              "def.spell.invocationOfTheEternalForge",
+              "def.spell.invocationOfTheIronCrucible",
+              "def.spell.invocationOfTheOpenGate"
+            ]
+          },
+          "at": [
+            "body",
+            4458,
+            4459
+          ]
+        },
+        {
+          "choice": {
+            "label": "Invocation",
+            "refs": [
+              "def.spell.invocationOfTheMountainsBones",
+              "def.spell.invocationOfTheEternalForge",
+              "def.spell.invocationOfTheIronCrucible",
+              "def.spell.invocationOfTheOpenGate"
+            ]
+          },
+          "at": [
+            "body",
+            5763,
+            5764
+          ]
         }
       ],
       "training": {
@@ -12542,6 +12640,36 @@
           "ref": "def.power.sensitivityToRockAndStone",
           "starting": true,
           "note": "Racial trait; save adjustments are already factored into the printed tables."
+        },
+        {
+          "ref": "def.spell.invocation5",
+          "starting": true
+        },
+        {
+          "ref": "def.prof.battleMagic",
+          "at": [
+            "body",
+            6140,
+            6141
+          ],
+          "note": "Fiery Speed — The class power is the proficiency; the spread says so."
+        },
+        {
+          "ref": "def.power.minorMagicalResearch",
+          "at": [
+            "body",
+            6882,
+            6883
+          ]
+        },
+        {
+          "ref": "def.prof.unflappableCasting",
+          "at": [
+            "body",
+            6969,
+            6970
+          ],
+          "note": "Fiery Will — The class power is the proficiency; the spread says so."
         }
       ],
       "training": {
@@ -31596,6 +31724,17 @@
           "ref": "def.power.sensitivityToRockAndStone",
           "starting": true,
           "note": "Racial trait; save adjustments are already factored into the printed tables."
+        },
+        {
+          "choice": {
+            "label": "Mule Driver",
+            "refs": [
+              "def.prof.animalTraining",
+              "def.prof.driving",
+              "def.prof.riding"
+            ]
+          },
+          "starting": true
         }
       ],
       "abilitiesLadder": "powers",
@@ -34033,6 +34172,29 @@
         "skips": [
           {
             "at": 34
+          }
+        ]
+      },
+      "reads": {
+        "attributes": [
+          [
+            "keyAttribute",
+            0,
+            20
+          ]
+        ],
+        "requirements": [
+          {
+            "attr": [
+              "requirements",
+              0,
+              17
+            ],
+            "min": [
+              "requirements",
+              18,
+              20
+            ]
           }
         ]
       },
@@ -49537,8 +49699,7 @@
           "saves": "mage",
           "attack": "mage"
         },
-        "core": true,
-        "templatesAssumeIntBonus": 1
+        "core": true
       },
       "awards": [
         {
@@ -49635,6 +49796,11 @@
         }
       ],
       "reads": {
+        "templateInt": [
+          "templateInt",
+          62,
+          65
+        ],
         "attributes": [
           [
             "keyAttribute",
@@ -51515,6 +51681,22 @@
               2,
               3,
               4
+            ]
+          }
+        },
+        "templateInt": {
+          "op": "value",
+          "page": 25,
+          "box": {
+            "x0": 325,
+            "x1": 575,
+            "y0": 450,
+            "y1": 470
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0
             ]
           }
         }
@@ -53584,6 +53766,16 @@
             15951,
             15953
           ]
+        },
+        {
+          "choice": {
+            "label": "Expert Traveling",
+            "refs": [
+              "def.prof.driving",
+              "def.prof.seafaring"
+            ]
+          },
+          "starting": true
         }
       ],
       "training": {
@@ -57564,6 +57756,36 @@
           },
           "starting": true,
           "note": "The pick selects the class's training row; the table is the record."
+        },
+        {
+          "choice": {
+            "label": "Natural Proficiency, first",
+            "refs": [
+              "def.prof.climbing",
+              "def.prof.seafaring",
+              "def.prof.preciseShooting",
+              "def.prof.riding",
+              "def.prof.running",
+              "def.prof.endurance"
+            ]
+          },
+          "starting": true,
+          "note": "The page pairs them by origin."
+        },
+        {
+          "choice": {
+            "label": "Natural Proficiency, second",
+            "refs": [
+              "def.prof.climbing",
+              "def.prof.seafaring",
+              "def.prof.preciseShooting",
+              "def.prof.riding",
+              "def.prof.running",
+              "def.prof.endurance"
+            ]
+          },
+          "starting": true,
+          "note": "The page pairs them by origin."
         }
       ],
       "training": {
@@ -59699,6 +59921,40 @@
           "starting": true
         },
         {
+          "choice": {
+            "from": "anyClass",
+            "label": "Jack of All Trades",
+            "refs": [
+              "def.skill.climbing",
+              "def.skill.deciphering",
+              "def.skill.hideout",
+              "def.skill.hiding",
+              "def.skill.listening",
+              "def.skill.lockpicking",
+              "def.skill.pickpocketing",
+              "def.skill.searching",
+              "def.skill.shadowySenses",
+              "def.skill.sneaking",
+              "def.skill.streetwise",
+              "def.skill.trapbreaking",
+              "def.power.scrollreading",
+              "def.power.bribery",
+              "def.power.expertBargaining",
+              "def.power.expertTraveling",
+              "def.power.multilingual",
+              "def.power.pathfinding",
+              "def.power.treachery",
+              "def.power.steadyTradeRoute",
+              "def.power.rumormongering",
+              "def.power.accessToCapital",
+              "def.power.guildhouse",
+              "def.power.monopolyPower"
+            ]
+          },
+          "note": "A power of another class waits for the level that class gains it.",
+          "starting": true
+        },
+        {
           "ref": "def.skill.listening",
           "starting": true
         },
@@ -59718,6 +59974,44 @@
         {
           "ref": "def.power.jackOfAllTrades",
           "note": "II",
+          "at": [
+            "body",
+            5967,
+            5968
+          ]
+        },
+        {
+          "choice": {
+            "from": "anyClass",
+            "label": "Jack of All Trades",
+            "refs": [
+              "def.skill.climbing",
+              "def.skill.deciphering",
+              "def.skill.hideout",
+              "def.skill.hiding",
+              "def.skill.listening",
+              "def.skill.lockpicking",
+              "def.skill.pickpocketing",
+              "def.skill.searching",
+              "def.skill.shadowySenses",
+              "def.skill.sneaking",
+              "def.skill.streetwise",
+              "def.skill.trapbreaking",
+              "def.power.scrollreading",
+              "def.power.bribery",
+              "def.power.expertBargaining",
+              "def.power.expertTraveling",
+              "def.power.multilingual",
+              "def.power.pathfinding",
+              "def.power.treachery",
+              "def.power.steadyTradeRoute",
+              "def.power.rumormongering",
+              "def.power.accessToCapital",
+              "def.power.guildhouse",
+              "def.power.monopolyPower"
+            ]
+          },
+          "note": "A power of another class waits for the level that class gains it.",
           "at": [
             "body",
             5967,
@@ -59750,6 +60044,44 @@
           ]
         },
         {
+          "choice": {
+            "from": "anyClass",
+            "label": "Jack of All Trades",
+            "refs": [
+              "def.skill.climbing",
+              "def.skill.deciphering",
+              "def.skill.hideout",
+              "def.skill.hiding",
+              "def.skill.listening",
+              "def.skill.lockpicking",
+              "def.skill.pickpocketing",
+              "def.skill.searching",
+              "def.skill.shadowySenses",
+              "def.skill.sneaking",
+              "def.skill.streetwise",
+              "def.skill.trapbreaking",
+              "def.power.scrollreading",
+              "def.power.bribery",
+              "def.power.expertBargaining",
+              "def.power.expertTraveling",
+              "def.power.multilingual",
+              "def.power.pathfinding",
+              "def.power.treachery",
+              "def.power.steadyTradeRoute",
+              "def.power.rumormongering",
+              "def.power.accessToCapital",
+              "def.power.guildhouse",
+              "def.power.monopolyPower"
+            ]
+          },
+          "note": "A power of another class waits for the level that class gains it.",
+          "at": [
+            "body",
+            6922,
+            6923
+          ]
+        },
+        {
           "ref": "def.power.inspireHope",
           "at": [
             "body",
@@ -59760,6 +60092,44 @@
         {
           "ref": "def.power.jackOfAllTrades",
           "note": "IV",
+          "at": [
+            "body",
+            8019,
+            8020
+          ]
+        },
+        {
+          "choice": {
+            "from": "anyClass",
+            "label": "Jack of All Trades",
+            "refs": [
+              "def.skill.climbing",
+              "def.skill.deciphering",
+              "def.skill.hideout",
+              "def.skill.hiding",
+              "def.skill.listening",
+              "def.skill.lockpicking",
+              "def.skill.pickpocketing",
+              "def.skill.searching",
+              "def.skill.shadowySenses",
+              "def.skill.sneaking",
+              "def.skill.streetwise",
+              "def.skill.trapbreaking",
+              "def.power.scrollreading",
+              "def.power.bribery",
+              "def.power.expertBargaining",
+              "def.power.expertTraveling",
+              "def.power.multilingual",
+              "def.power.pathfinding",
+              "def.power.treachery",
+              "def.power.steadyTradeRoute",
+              "def.power.rumormongering",
+              "def.power.accessToCapital",
+              "def.power.guildhouse",
+              "def.power.monopolyPower"
+            ]
+          },
+          "note": "A power of another class waits for the level that class gains it.",
           "at": [
             "body",
             8019,
@@ -59785,6 +60155,44 @@
         {
           "ref": "def.power.jackOfAllTrades",
           "note": "V",
+          "at": [
+            "body",
+            9237,
+            9239
+          ]
+        },
+        {
+          "choice": {
+            "from": "anyClass",
+            "label": "Jack of All Trades",
+            "refs": [
+              "def.skill.climbing",
+              "def.skill.deciphering",
+              "def.skill.hideout",
+              "def.skill.hiding",
+              "def.skill.listening",
+              "def.skill.lockpicking",
+              "def.skill.pickpocketing",
+              "def.skill.searching",
+              "def.skill.shadowySenses",
+              "def.skill.sneaking",
+              "def.skill.streetwise",
+              "def.skill.trapbreaking",
+              "def.power.scrollreading",
+              "def.power.bribery",
+              "def.power.expertBargaining",
+              "def.power.expertTraveling",
+              "def.power.multilingual",
+              "def.power.pathfinding",
+              "def.power.treachery",
+              "def.power.steadyTradeRoute",
+              "def.power.rumormongering",
+              "def.power.accessToCapital",
+              "def.power.guildhouse",
+              "def.power.monopolyPower"
+            ]
+          },
+          "note": "A power of another class waits for the level that class gains it.",
           "at": [
             "body",
             9237,
@@ -69263,24 +69671,6 @@
           ]
         },
         {
-          "ref": "def.power.darkPath",
-          "note": "II — the path deepens; III–VI follow the same page.",
-          "at": [
-            "body",
-            4182,
-            4183
-          ]
-        },
-        {
-          "ref": "def.prof.theology",
-          "note": "The class power is one rank of the proficiency; the spread says so.",
-          "at": [
-            "body",
-            6992,
-            6993
-          ]
-        },
-        {
           "ref": "def.prof.expandedRepertoire",
           "at": [
             "body",
@@ -69297,14 +69687,6 @@
           ]
         },
         {
-          "ref": "def.power.powerOfSacrifice",
-          "at": [
-            "body",
-            7934,
-            7936
-          ]
-        },
-        {
           "choice": {
             "label": "Dark path",
             "refs": [
@@ -69314,6 +69696,263 @@
             ]
           },
           "starting": true
+        },
+        {
+          "ref": "def.power.conjureDarkPowers",
+          "needs": "def.power.darkPathDemonology",
+          "starting": true
+        },
+        {
+          "ref": "def.prof.theology",
+          "needs": "def.power.darkPathDemonology",
+          "at": [
+            "body",
+            6992,
+            6993
+          ]
+        },
+        {
+          "ref": "def.power.conjureHellion",
+          "needs": "def.power.darkPathDemonology",
+          "at": [
+            "body",
+            7126,
+            7127
+          ]
+        },
+        {
+          "ref": "def.power.wordsOfCommandAndObedience",
+          "needs": "def.power.darkPathDemonology",
+          "at": [
+            "body",
+            7598,
+            7599
+          ]
+        },
+        {
+          "ref": "def.power.powerOfSacrifice",
+          "needs": "def.power.darkPathDemonology",
+          "at": [
+            "body",
+            7934,
+            7936
+          ]
+        },
+        {
+          "ref": "def.power.secretsOfTheDarkArts",
+          "needs": "def.power.darkPathNecromancy",
+          "starting": true
+        },
+        {
+          "ref": "def.prof.healing",
+          "needs": "def.power.darkPathNecromancy",
+          "at": [
+            "body",
+            9340,
+            9341
+          ]
+        },
+        {
+          "ref": "def.power.speakWithDead",
+          "needs": "def.power.darkPathNecromancy",
+          "at": [
+            "body",
+            9502,
+            9503
+          ]
+        },
+        {
+          "ref": "def.power.lordshipOverTheUndead",
+          "needs": "def.power.darkPathNecromancy",
+          "at": [
+            "body",
+            9956,
+            9957
+          ]
+        },
+        {
+          "ref": "def.power.secretsOfLifeAndDeath",
+          "needs": "def.power.darkPathNecromancy",
+          "at": [
+            "body",
+            10401,
+            10403
+          ]
+        },
+        {
+          "ref": "def.power.grotesqueArtsOfTransformation",
+          "needs": "def.power.darkPathTransmogrification",
+          "starting": true
+        },
+        {
+          "ref": "def.prof.alchemy",
+          "needs": "def.power.darkPathTransmogrification",
+          "at": [
+            "body",
+            11706,
+            11707
+          ]
+        },
+        {
+          "ref": "def.power.skinchange",
+          "needs": "def.power.darkPathTransmogrification",
+          "at": [
+            "body",
+            11863,
+            11864
+          ]
+        },
+        {
+          "ref": "def.power.hideousServant",
+          "needs": "def.power.darkPathTransmogrification",
+          "at": [
+            "body",
+            12325,
+            12326
+          ]
+        },
+        {
+          "ref": "def.power.shapeFleshAndBone",
+          "needs": "def.power.darkPathTransmogrification",
+          "at": [
+            "body",
+            12947,
+            12949
+          ]
+        },
+        {
+          "choice": {
+            "label": "Corrupting weakness",
+            "refs": [
+              "def.drawback.disfigured",
+              "def.drawback.distrusted",
+              "def.drawback.enervated",
+              "def.drawback.frighteningToBeasts",
+              "def.drawback.haunted",
+              "def.drawback.mad",
+              "def.drawback.mutated",
+              "def.drawback.nocturnal",
+              "def.drawback.obsessed",
+              "def.drawback.sleepless"
+            ],
+            "repeats": true
+          },
+          "starting": true
+        },
+        {
+          "choice": {
+            "label": "Corrupting weakness",
+            "refs": [
+              "def.drawback.disfigured",
+              "def.drawback.distrusted",
+              "def.drawback.enervated",
+              "def.drawback.frighteningToBeasts",
+              "def.drawback.haunted",
+              "def.drawback.mad",
+              "def.drawback.mutated",
+              "def.drawback.nocturnal",
+              "def.drawback.obsessed",
+              "def.drawback.sleepless"
+            ],
+            "repeats": true
+          },
+          "at": [
+            "body",
+            13253,
+            13254
+          ]
+        },
+        {
+          "choice": {
+            "label": "Corrupting weakness",
+            "refs": [
+              "def.drawback.disfigured",
+              "def.drawback.distrusted",
+              "def.drawback.enervated",
+              "def.drawback.frighteningToBeasts",
+              "def.drawback.haunted",
+              "def.drawback.mad",
+              "def.drawback.mutated",
+              "def.drawback.nocturnal",
+              "def.drawback.obsessed",
+              "def.drawback.sleepless"
+            ],
+            "repeats": true
+          },
+          "at": [
+            "body",
+            13258,
+            13259
+          ]
+        },
+        {
+          "choice": {
+            "label": "Corrupting weakness",
+            "refs": [
+              "def.drawback.disfigured",
+              "def.drawback.distrusted",
+              "def.drawback.enervated",
+              "def.drawback.frighteningToBeasts",
+              "def.drawback.haunted",
+              "def.drawback.mad",
+              "def.drawback.mutated",
+              "def.drawback.nocturnal",
+              "def.drawback.obsessed",
+              "def.drawback.sleepless"
+            ],
+            "repeats": true
+          },
+          "at": [
+            "body",
+            13263,
+            13264
+          ]
+        },
+        {
+          "choice": {
+            "label": "Corrupting weakness",
+            "refs": [
+              "def.drawback.disfigured",
+              "def.drawback.distrusted",
+              "def.drawback.enervated",
+              "def.drawback.frighteningToBeasts",
+              "def.drawback.haunted",
+              "def.drawback.mad",
+              "def.drawback.mutated",
+              "def.drawback.nocturnal",
+              "def.drawback.obsessed",
+              "def.drawback.sleepless"
+            ],
+            "repeats": true
+          },
+          "at": [
+            "body",
+            13267,
+            13268
+          ]
+        },
+        {
+          "choice": {
+            "label": "Corrupting weakness",
+            "refs": [
+              "def.drawback.disfigured",
+              "def.drawback.distrusted",
+              "def.drawback.enervated",
+              "def.drawback.frighteningToBeasts",
+              "def.drawback.haunted",
+              "def.drawback.mad",
+              "def.drawback.mutated",
+              "def.drawback.nocturnal",
+              "def.drawback.obsessed",
+              "def.drawback.sleepless"
+            ],
+            "repeats": true
+          },
+          "at": [
+            "body",
+            13276,
+            13278
+          ]
         }
       ],
       "training": {
@@ -69368,6 +70007,11 @@
         }
       ],
       "reads": {
+        "templateInt": [
+          "templateInt",
+          62,
+          65
+        ],
         "attributes": [
           [
             "keyAttribute",
@@ -71609,6 +72253,22 @@
               4
             ]
           }
+        },
+        "templateInt": {
+          "op": "value",
+          "page": 25,
+          "box": {
+            "x0": 325,
+            "x1": 575,
+            "y0": 450,
+            "y1": 470
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
         }
       }
     },
@@ -71630,8 +72290,7 @@
         "chassis": {
           "saves": "crusader",
           "attack": "mage"
-        },
-        "templatesAssumeIntBonus": 1
+        }
       },
       "awards": [
         {
@@ -71645,14 +72304,6 @@
         {
           "ref": "def.power.villageWisdom",
           "starting": true
-        },
-        {
-          "ref": "def.power.traditionalMedicine",
-          "at": [
-            "body",
-            6796,
-            6797
-          ]
         },
         {
           "ref": "def.power.brewPotions",
@@ -71712,6 +72363,106 @@
             ]
           },
           "starting": true
+        },
+        {
+          "ref": "def.power.traditionalMedicine",
+          "needs": "def.power.witchTraditionAntiquarian",
+          "at": [
+            "body",
+            6796,
+            6797
+          ]
+        },
+        {
+          "ref": "def.prof.healing",
+          "needs": "def.power.witchTraditionAntiquarian",
+          "at": [
+            "body",
+            7988,
+            7989
+          ]
+        },
+        {
+          "ref": "def.power.secondSight",
+          "needs": "def.power.witchTraditionAntiquarian",
+          "at": [
+            "body",
+            8225,
+            8226
+          ]
+        },
+        {
+          "ref": "def.power.magicMirror",
+          "needs": "def.power.witchTraditionAntiquarian",
+          "at": [
+            "body",
+            8595,
+            8596
+          ]
+        },
+        {
+          "ref": "def.power.bedazzlingGlamour",
+          "needs": "def.power.witchTraditionChthonic",
+          "starting": true
+        },
+        {
+          "ref": "def.prof.seduction",
+          "needs": "def.power.witchTraditionChthonic",
+          "at": [
+            "body",
+            10627,
+            10628
+          ]
+        },
+        {
+          "ref": "def.power.subtlebeguilement",
+          "needs": "def.power.witchTraditionChthonic",
+          "at": [
+            "body",
+            9058,
+            9059
+          ]
+        },
+        {
+          "ref": "def.power.evilEye",
+          "needs": "def.power.witchTraditionChthonic",
+          "at": [
+            "body",
+            9968,
+            9969
+          ]
+        },
+        {
+          "ref": "def.power.friendOfBirdsAndBeasts",
+          "needs": "def.power.witchTraditionSylvan",
+          "starting": true
+        },
+        {
+          "ref": "def.prof.naturalism",
+          "needs": "def.power.witchTraditionSylvan",
+          "at": [
+            "body",
+            15475,
+            15476
+          ]
+        },
+        {
+          "ref": "def.power.closeFriendOfBirdsAndBeasts",
+          "needs": "def.power.witchTraditionSylvan",
+          "at": [
+            "body",
+            15704,
+            15705
+          ]
+        },
+        {
+          "ref": "def.power.enchantedForest",
+          "needs": "def.power.witchTraditionSylvan",
+          "at": [
+            "body",
+            16004,
+            16005
+          ]
         }
       ],
       "training": {
@@ -71766,6 +72517,11 @@
         }
       ],
       "reads": {
+        "templateInt": [
+          "templateInt",
+          62,
+          65
+        ],
         "attributes": [
           [
             "keyAttribute",
@@ -74108,6 +74864,22 @@
               4
             ]
           }
+        },
+        "templateInt": {
+          "op": "value",
+          "page": 25,
+          "box": {
+            "x0": 325,
+            "x1": 575,
+            "y0": 450,
+            "y1": 470
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
         }
       }
     },
@@ -74130,8 +74902,7 @@
           "saves": "",
           "attack": ""
         },
-        "factored": true,
-        "templatesAssumeIntBonus": 1
+        "factored": true
       },
       "awards": [
         {
@@ -74276,6 +75047,11 @@
         }
       ],
       "reads": {
+        "templateInt": [
+          "templateInt",
+          62,
+          65
+        ],
         "attributes": [
           [
             "keyAttribute",
@@ -76323,6 +77099,22 @@
               4
             ]
           }
+        },
+        "templateInt": {
+          "op": "value",
+          "page": 25,
+          "box": {
+            "x0": 325,
+            "x1": 575,
+            "y0": 450,
+            "y1": 470
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
         }
       }
     },
@@ -78286,8 +79078,7 @@
           "saves": "",
           "attack": ""
         },
-        "factored": true,
-        "templatesAssumeIntBonus": 1
+        "factored": true
       },
       "awards": [
         {
@@ -78442,6 +79233,11 @@
         }
       ],
       "reads": {
+        "templateInt": [
+          "templateInt",
+          62,
+          65
+        ],
         "attributes": [
           [
             "keyAttribute",
@@ -80416,6 +81212,22 @@
               5
             ]
           }
+        },
+        "templateInt": {
+          "op": "value",
+          "page": 25,
+          "box": {
+            "x0": 325,
+            "x1": 575,
+            "y0": 450,
+            "y1": 470
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
         }
       }
     },
@@ -80437,8 +81249,7 @@
           "saves": "",
           "attack": ""
         },
-        "factored": true,
-        "templatesAssumeIntBonus": 1
+        "factored": true
       },
       "awards": [
         {
@@ -80533,6 +81344,11 @@
         }
       ],
       "reads": {
+        "templateInt": [
+          "templateInt",
+          62,
+          65
+        ],
         "attributes": [
           [
             "keyAttribute",
@@ -82548,6 +83364,22 @@
               3
             ]
           }
+        },
+        "templateInt": {
+          "op": "value",
+          "page": 25,
+          "box": {
+            "x0": 325,
+            "x1": 575,
+            "y0": 450,
+            "y1": 470
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
         }
       }
     },
@@ -82570,8 +83402,7 @@
           "saves": "",
           "attack": ""
         },
-        "factored": true,
-        "templatesAssumeIntBonus": 1
+        "factored": true
       },
       "awards": [
         {
@@ -82694,6 +83525,11 @@
         }
       ],
       "reads": {
+        "templateInt": [
+          "templateInt",
+          62,
+          65
+        ],
         "attributes": [
           [
             "keyAttribute",
@@ -84748,6 +85584,22 @@
               4
             ]
           }
+        },
+        "templateInt": {
+          "op": "value",
+          "page": 25,
+          "box": {
+            "x0": 325,
+            "x1": 575,
+            "y0": 450,
+            "y1": 470
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
         }
       }
     },
@@ -84771,8 +85623,7 @@
           "saves": "",
           "attack": ""
         },
-        "factored": true,
-        "templatesAssumeIntBonus": 1
+        "factored": true
       },
       "awards": [
         {
@@ -84943,6 +85794,11 @@
         }
       ],
       "reads": {
+        "templateInt": [
+          "templateInt",
+          62,
+          65
+        ],
         "attributes": [
           [
             "keyAttribute",
@@ -86749,6 +87605,22 @@
               10,
               11,
               13
+            ]
+          }
+        },
+        "templateInt": {
+          "op": "value",
+          "page": 25,
+          "box": {
+            "x0": 325,
+            "x1": 575,
+            "y0": 450,
+            "y1": 470
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0
             ]
           }
         }

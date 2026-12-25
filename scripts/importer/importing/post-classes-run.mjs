@@ -7,7 +7,7 @@
  * the library's powers, the stored siblings), writes the documents it makes into
  * its post's folder of the Classes shelf, and repairs them in place.
  */
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { ARB_POSTS, ARB_PUBLICATION, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { printKey } from "../printed-name.mjs";
 import { worldStagingStore } from "../staging.mjs";
@@ -25,7 +25,8 @@ import { ensure } from "../../lib/tables.mjs";
 import { builderTables, chassisAttackMap, classRacesReady, fighterLadderMap, progenitorGrids, raceDocuments, skillLadderMap } from "../../classes/builder.mjs";
 import { alternativesHeld } from "../character-binding.mjs";
 import { convertName } from "../executor.mjs";
-import { claimBook, cookbookPostRows, cookbookRegisters, creatureNames, lineOfClaim, readableHere, spellEntries, verifyClaims } from "./state.mjs";
+import { claimBook, cookbookPostRows, cookbookRegisters, creatureNames, lineOfClaim, spellEntries } from "./state.mjs";
+import { readableHere, verifyClaims } from "../open-books.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem } from "./target.mjs";
 import { abilitySurfaceIndex, editionName, trainingEffect } from "./classes.mjs";
 import { abilityIcon } from "./abilities.mjs";
@@ -34,6 +35,7 @@ import { clergyClass, mintedSpell } from "./post-clergy.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { rowsSettled } from "../../equipment/weapon-rows.mjs";
+import { importNotice, notice, said, tallied } from "../notice.mjs";
 
 /** The System Compatibility Guide's row for a spell's name, or null. */
 const spellConversion = (name) => {
@@ -220,9 +222,9 @@ const figureLine = (m) => [m.figure, m.type ?? m.letters ?? "", m.value ?? ""].f
  * @returns {Promise<object[]>} the documents made
  */
 export async function importCommunityClasses({ quiet = false } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
   if (!globalThis.CONFIG?.Item?.dataModels?.[CLASS_TYPE]) {
-    notifyFault("warn", `${MODULE_ID} | the class item type is not registered in this world.`);
+    notifyFault("warn", notice("typeMissing", { kind: said("kind.classes") }));
     return [];
   }
   const plans = await planAll();
@@ -269,12 +271,12 @@ export async function importCommunityClasses({ quiet = false } = {}) {
   const spellsMinted = new Set(built.flatMap((p) => (p.minted ?? []).map((m) => m.mint.ref))).size;
   console.info(`${MODULE_ID} | community classes`, built.map((p) => ({ id: p.report.id, ...p.report.compare, adjusted: p.report.adjusted, unresolved: p.report.unresolved, dropped: p.report.dropped.join(",") })));
   ui.notifications?.info(
-    `${MODULE_ID} | community classes: ${made.length} imported, ${present} already present${
-      priced ? `; ${priced} priced from the page's stated experience, which differs from the builder's tables` : ""
-    }${spellsMinted ? `; ${spellsMinted} spell name(s) on a printed list are in no library, so a spell was made for each` : ""
-    }${held.length ? `; ${held.length} not built, what they are built from is missing (${held.join(" | ")})` : ""
-    }${unheld.length ? `; ${unheld.length} post(s) not fetched` : ""
-    }.`,
+    importNotice("communityClasses", made.length, present, [
+      tallied("communityPriced", priced),
+      tallied("communitySpells", spellsMinted),
+      tallied("communityHeld", held.length, { list: held.join(" | ") }),
+      tallied("postsUnfetched", unheld.length),
+    ]),
   );
   return made;
 }
@@ -291,22 +293,22 @@ export async function importCommunityClasses({ quiet = false } = {}) {
  * @returns {Promise<number>} how many documents were rewritten
  */
 export async function cookbookUpdateCommunityClasses({ confirm = true, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (rewrites items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmRewrites"));
   const targets = [];
   for (const plan of (await planAll()).filter((p) => p.data)) {
     const item = await importedItem(plan.report.id);
     if (item?.type === CLASS_TYPE) targets.push({ item, plan });
   }
   if (!targets.length) {
-    if (!repair) ui.notifications?.info(`${MODULE_ID} | no community class documents to update.`);
+    if (!repair) ui.notifications?.info(notice("noCommunityClasses"));
     return 0;
   }
   const ok
     = !confirm
       || (await foundry.applications.api.DialogV2.confirm({
         classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-        window: { title: "Update Community Classes" },
-        content: `<p>Rewrite ${targets.length} community class document(s) from the stored post records? Hand edits on them are replaced, except a description you wrote, training you edited, and a level's experience or title you typed where the build could not read one.</p>`,
+        window: { title: `${LANG_PREFIX}.ui.updatePostClassesTitle` },
+        content: `<p>${game.i18n.format(`${LANG_PREFIX}.ui.updatePostClassesText`, { n: targets.length })}</p>`,
         modal: true,
       }));
   if (!ok) return 0;
@@ -322,6 +324,6 @@ export async function cookbookUpdateCommunityClasses({ confirm = true, repair = 
     countRepair(repair, result);
     if (!result.refused) written++;
   }
-  ui.notifications?.info(`${MODULE_ID} | community classes updated: ${written}.`);
+  ui.notifications?.info(notice("communityUpdated", { n: written }));
   return written;
 }

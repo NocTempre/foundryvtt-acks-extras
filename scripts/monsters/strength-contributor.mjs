@@ -79,7 +79,7 @@ export const strengthContributor = Object.freeze({
   },
 });
 
-/** Take the seat at the attack seam. It answers to no setting. */
+/** Take the seat at the attack seam. */
 export function registerStrengthContributor() {
-  addAttackContributor(strengthContributor);
+  addAttackContributor(strengthContributor, "automateMonsterStrength");
 }

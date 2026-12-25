@@ -3,7 +3,7 @@
     row is a radio instead of a fit chip, tagged Used when picked; an `off`
     row dims its picture, name and caption and its controls, and its reason
     stays at full strength. The row names its own actions (`removeAction`,
-    `fitAction`, `pickAction`), so a list that is not a bucket can draw the same
+    `fitAction`, `pickAction`, and `openAction` where its name opens the document), so a list that is not a bucket can draw the same
     row with its own (the cast dialog's targets hand `untarget`); `chips` are
     extra labelled tags `{text, tip, tone}`. A target's weapon pills and
     split fields are not part of this partial. A caller may give a row an `extra`
@@ -15,7 +15,7 @@
     {{#if glyph}}<i class="fa-solid {{glyph}}" inert></i>{{else}}<img src="{{img}}" alt="" inert>{{/if}}
   </span>
   <span class="acks-extras-bucket__text">
-    <span class="acks-extras-bucket__name acks-extras-bucket__dim">{{name}}{{#if qtyText}} <span class="acks-nums"{{#if qtyTip}} data-tooltip-text="{{qtyTip}}"{{/if}}>{{qtyText}}</span>{{/if}}</span>
+    <span class="acks-extras-bucket__name acks-extras-bucket__dim">{{#if openAction}}<button type="button" class="acks-extras-bucket__open" data-action="{{openAction}}" data-uuid="{{uuid}}">{{name}}</button>{{else}}{{name}}{{/if}}{{#if qtyText}} <span class="acks-nums"{{#if qtyTip}} data-tooltip-text="{{qtyTip}}"{{/if}}>{{qtyText}}</span>{{/if}}</span>
     <span class="acks-extras-bucket__line acks-extras-bucket__dim">
       {{#if showValue}}{{valueLabel}} <span class="acks-extras-bucket__figure acks-nums{{#if valueBlank}} is-blank{{/if}}"{{#if valueTip}} data-tooltip-text="{{valueTip}}"{{/if}}>{{valueText}}</span>
       {{else}}<span class="acks-nums"{{#if captionTip}} data-tooltip-text="{{captionTip}}"{{/if}}>{{caption}}</span>{{#if diamonds.length}} <span class="acks-extras-bucket__diamonds" aria-hidden="true">{{#each diamonds}}{{#if this}}&#9670;{{else}}&#9671;{{/if}}{{/each}}</span>{{/if}}{{/if}}
@@ -28,10 +28,10 @@
     {{/unless}}
   </span>
 {{/inline}}
-<li class="acks-extras-bucket__row{{#if off}} is-off{{/if}}{{#if picked}} is-used{{/if}}" data-uuid="{{uuid}}" data-kind="{{kind}}">
+<li{{#if pick}} role="none"{{/if}} class="acks-extras-bucket__row{{#if off}} is-off{{/if}}{{#if picked}} is-used{{/if}}" data-uuid="{{uuid}}" data-kind="{{kind}}">
   {{#if pick}}
   <label class="acks-extras-bucket__main acks-extras-bucket__choose">
-    <input type="radio" class="acks-extras-bucket__radio" name="{{radioName}}" value="{{uuid}}" data-action="{{pickAction}}" data-uuid="{{uuid}}"{{#if picked}} checked{{/if}}{{#if disabled}} disabled{{/if}}>
+    <input type="radio" class="acks-extras-bucket__radio" name="{{radioName}}" value="{{uuid}}"{{#if pickAction}} data-action="{{pickAction}}"{{/if}} data-uuid="{{uuid}}"{{#if picked}} checked{{/if}}{{#if disabled}} disabled{{/if}}>
     {{> acksExtrasBucketRowBody}}
   </label>
   {{#if picked}}<span class="acks-extras-bucket__tag is-ok">{{usedLabel}}</span>{{/if}}
@@ -49,6 +49,6 @@
   {{/if}}
   {{#each chips}}<span class="acks-extras-bucket__chip{{#if tone}} is-{{tone}}{{/if}}"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{text}}</span>{{/each}}
   {{#unless locked}}
-  <button type="button" class="acks-extras-bucket__x" data-action="{{removeAction}}" data-uuid="{{uuid}}" aria-label="{{removeLabel}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+  <button type="button" class="acks-extras-ctl" data-action="{{removeAction}}" data-uuid="{{uuid}}" aria-label="{{removeLabel}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
   {{/unless}}
 </li>

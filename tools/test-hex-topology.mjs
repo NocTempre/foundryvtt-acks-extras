@@ -11,9 +11,7 @@ import {
   NODE_KINDS, nodeId, parseNode, hexOf, makeLink, hasLink, withLink, withoutLink,
   hubs, connected, routeCost, onRoad, linksFromRoadSegments,
 } from "../scripts/battlemap/hex-topology.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const S = (i, j, n) => nodeId(i, j, "side", n);
 const C = (i, j, n) => nodeId(i, j, "corner", n);

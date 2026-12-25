@@ -1,0 +1,1 @@
+- **The Diplomacy page's alignment row fills in as its page prints it** (character sheet → **Influence**): it used to help any two of one alignment, and missed a Neutral target. Performance or Art is ticked on the Seduction page only beside Seduction or Mystic Aura (JJ 85, 87).

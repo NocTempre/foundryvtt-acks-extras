@@ -6,7 +6,7 @@
  * The table's rows are attribute scores and its columns are bands of a natural
  * attack's average damage; its header row is stored as a row of its own
  * (`header: true`, one `col<N>` cell per band, left to right), so the bands are
- * the page's. A Judge's override layer is read like the import. Foundry-free.
+ * the page's. Foundry-free.
  */
 import { citeOf, expectTables, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 

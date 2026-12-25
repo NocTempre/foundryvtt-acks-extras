@@ -7,17 +7,7 @@
 import assert from "node:assert/strict";
 import { attachedToken, behaviorsUnder, regionArea, regionRings, regionsAt, regionsUnder } from "../scripts/lib/regions.mjs";
 import { containmentPoints, mockRegion, rect, standOnRegions } from "./region-fixture.mjs";
-
-let passed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    passed++;
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-};
+import { passed, test } from "./suite.mjs";
 
 const ZONE = "acks-extras.encounterZone";
 const OTHER = "acks-extras.trapZone";

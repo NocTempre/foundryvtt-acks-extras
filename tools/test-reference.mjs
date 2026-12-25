@@ -16,10 +16,9 @@ import { renderReference } from "../docs/site/tools/render-reference.mjs";
 import { extractApi, repeatedKeys } from "../docs/site/tools/extract-api.mjs";
 import { apiPathProblems } from "../docs/site/tools/api-paths.mjs";
 import { extractImports } from "../docs/site/tools/extract-imports.mjs";
+import { passed, test as ok } from "./suite.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 
 const link = { source: (f, l) => `${f}:${l ?? ""}`, map: (d) => `#${d}`, api: (f) => `api/${f}`, fromIndex: (f) => f };
 const reference = renderReference(link);

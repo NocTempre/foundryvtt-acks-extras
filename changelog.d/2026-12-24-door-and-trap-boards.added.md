@@ -1,0 +1,1 @@
+- **A right click on a door's Bash it and on a trap's Work on it** opens the throw's figures, to change once or save. The door window is ACKS door actions on the Walls scene control; the Trapbreaking window opens from a party sheet's Dungeon tab. Both windows count a saved change in the number the die needs.

@@ -10,7 +10,8 @@
  *
  * WHAT MOVES A VESSEL (RR ch. 7):
  *  - **missing rowers** reduce rowing speed IN PROPORTION to the shortfall,
- *    not a step on a table;
+ *    not a step on a table, and missing sailors reduce sailing speed only
+ *    past the share the page lets her spare by day (the imported `crew` table);
  *  - **crew condition** (underfed, starving, dehydrated) scales speed under
  *    oar or sail, by what the imported `hunger` table prints for each rung,
  *    and starts rolling morale — a mutiny problem, not only a speed one;
@@ -101,13 +102,15 @@ export const ROAD_KINDS = Object.freeze(["none", "earth", "gravel", "paved"]);
  *   formation's `conditionsOf`); each multiplies by its imported factor, and
  *   a road row may name any of them in `ineffectiveIf`. A muddy footing is
  *   lifted by a paved road — the one carve-out the mud rule states.
+ * @param {number|null} [o.footing] what the ground is to a party that is all
+ *   sure-footed, in place of the terrain's own multiplier; a zone's stands over it
  * @param {{factor: number, name?: string, cite?: string}|null} [o.zone] the
  *   multiplier a zone states for the ground it covers (`journeyTravel`). It
  *   stands in the terrain's place, never on top of it, so the ground's own
  *   multiplier is not read, and an unimported terrain table is not missing,
  *   where one is stated.
  */
-export function travelMultiplier({ terrain = "grassland", road = "none", driverProficient = false, raining = false, snowing = false, conditions = null, zone = null } = {}) {
+export function travelMultiplier({ terrain = "grassland", road = "none", driverProficient = false, raining = false, snowing = false, conditions = null, zone = null, footing = null } = {}) {
   const ground = TERRAIN[terrain] ?? TERRAIN.grassland;
   const parts = [];
   let multiplier = 1;
@@ -119,6 +122,9 @@ export function travelMultiplier({ terrain = "grassland", road = "none", driverP
   if (Number.isFinite(stated) && stated > 0) {
     multiplier *= stated;
     parts.push({ key: "terrain.zone", factor: stated, zone: String(zone.name ?? ""), cite: String(zone.cite ?? "") });
+  } else if (footing !== null) {
+    multiplier *= footing;
+    parts.push({ key: "terrain.sureFooted", factor: footing });
   } else if (Number.isFinite(t) && t > 0) {
     multiplier *= t;
     parts.push({ key: `terrain.${terrain}`, factor: t });
@@ -234,12 +240,16 @@ export function stowedMastFeet() {
   return Number.isFinite(feet) && feet > 0 ? feet : null;
 }
 
+/** @typedef {{key?: string, motive?: boolean, required?: number, aboard?: number}} CrewRow one bench of a vessel's crew */
+
 /**
  * How completely a vessel is manned, as a fraction, counting only the roles
  * that actually drive it. Marines do not row.
  *
  * A vessel with no motive role defined at all is treated as fully manned:
  * absence of a crew requirement is a rowboat, not a ghost ship.
+ * @param {CrewRow[]} roles
+ * @returns {number}
  */
 export function crewFraction(roles = []) {
   const motive = roles.filter((r) => r.motive && Number(r.required) > 0);
@@ -250,6 +260,42 @@ export function crewFraction(roles = []) {
     const have = Math.min(Number(r.aboard) || 0, Number(r.required) || 0);
     return Math.min(worst, have / Number(r.required));
   }, 1);
+}
+
+/**
+ * The crew rows that drive her under oar or under sail: every one but the
+ * other's own bench, or all of them where that leaves no motive row.
+ * @param {CrewRow[]} roles
+ * @param {"rowers" | "sailors"} other the bench that does not drive her
+ */
+function rowsBut(roles, other) {
+  const rows = roles.filter((r) => r.key !== other);
+  return rows.some((r) => r.motive && Number(r.required) > 0) ? rows : roles;
+}
+
+/**
+ * The share of her rowing speed the crew aboard allows: in proportion to the rowers missing (RR p. 322).
+ * @param {CrewRow[]} roles
+ * @returns {number}
+ */
+export const oarShare = (roles) => crewFraction(rowsBut(roles, "sailors"));
+
+/**
+ * The share of her sailing speed the crew aboard allows (RR p. 322). By `day`
+ * she keeps it all down to the imported share of her sailors
+ * (`sailCrew.sailDayCrew`), and below that falls in proportion to it. By
+ * `night` she loses it over the hands above that share, and has none at it.
+ * `even` is the page's other way: day and night alike, in proportion to the
+ * sailors missing. It stands for all three while the share is not imported.
+ * @param {CrewRow[]} roles
+ * @param {"day" | "night" | "even"} [watch]
+ * @returns {number}
+ */
+export function sailShare(roles, watch = "day") {
+  const manned = crewFraction(rowsBut(roles, "rowers"));
+  const spare = Number(optTable(VOYAGES_DOC, "sailCrew")?.sailDayCrew);
+  if (watch === "even" || !(spare > 0 && spare < 1)) return manned;
+  return watch === "night" ? Math.max(0, (manned - spare) / (1 - spare)) : Math.min(1, manned / spare);
 }
 
 /**
@@ -277,10 +323,13 @@ export function seaSpeeds(vehicle, { wind = "moderate", roles = null } = {}) {
   // tablesMissing reason says why the weather is not counting.
   const sailF = Number.isFinite(Number(spec?.sail)) ? Number(spec.sail) : 1;
   const oarF = Number.isFinite(Number(spec?.oar)) ? Number(spec.oar) : 1;
-  const crew = crewFraction(roles ?? vehicle?.crew?.roles ?? []);
+  const rows = roles ?? vehicle?.crew?.roles ?? [];
+  const crew = oarShare(rows);
+  const sailors = sailShare(rows);
   const cond = conditionMultiplier(vehicle?.condition);
   const reasons = [];
-  if (crew < 1) reasons.push({ key: "shortCrew", factor: crew });
+  if (crew < 1) reasons.push({ key: "shortCrew", factor: crew, appliesTo: "oar" });
+  if (sailors < 1) reasons.push({ key: "shortSail", factor: sailors, appliesTo: "sail" });
   if (cond == null || cond < 1) reasons.push({ key: vehicle?.condition?.starving ? "starving" : "underfed", factor: cond });
   if (!spec) reasons.push({ key: "tablesMissing", factor: 1, missing: true });
   if (sailF !== 1) reasons.push({ key: `wind.${key}`, factor: sailF, appliesTo: "sail" });
@@ -301,11 +350,10 @@ export function seaSpeeds(vehicle, { wind = "moderate", roles = null } = {}) {
     oarSprint: round5(oar(s.oarSprint)),
     oarCruise: round5(oar(s.oarCruise)),
     oarSlow: round5(plain(s.oarSlow)),
-    sail: cond == null ? null : round5((Number(s.sail) || 0) * cond * sailF),
-    // Voyage speed under oar takes the crew shortfall the same way; under sail
-    // the wind governs and the rowers are irrelevant.
+    sail: cond == null ? null : round5((Number(s.sail) || 0) * sailors * cond * sailF),
+    // Voyage speed under oar takes the rowers' shortfall; under sail, the sailors'.
     voyageOar: cond == null ? null : round1((Number(s.voyageOar) || 0) * crew * cond * oarF),
-    voyageSail: cond == null ? null : round1((Number(s.voyageSail) || 0) * cond * sailF),
+    voyageSail: cond == null ? null : round1((Number(s.voyageSail) || 0) * sailors * cond * sailF),
     reasons,
     becalmed: Boolean(spec) && sailF === 0,
     // Strong and worse forbid tacking to everyone EXCEPT a master mariner —
@@ -313,7 +361,7 @@ export function seaSpeeds(vehicle, { wind = "moderate", roles = null } = {}) {
     canTack: !w.noTack || masterMariner,
     tackSpeed:
       w.noTack && masterMariner && Number.isFinite(tackFactor) && cond != null
-        ? round5((Number(s.sail) || 0) * cond * tackFactor)
+        ? round5((Number(s.sail) || 0) * sailors * cond * tackFactor)
         : null,
     masterMariner,
   };

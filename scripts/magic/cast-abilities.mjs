@@ -1,11 +1,12 @@
 /**
  * What a caster's own abilities do to one cast: which `spellcastingMod` rows
  * (gathered by lib's `spellcastingRows`) apply to the spell being cast, how
- * they stack, and the figures they leave on the caster level, the save and the
- * damage. FOUNDRY-FREE and pure: the rows, the spell and every lookup are
+ * they stack, and the figures they leave on the caster level, the save, the
+ * damage and the ceremonial throw. FOUNDRY-FREE and pure: the rows, the spell and every lookup are
  * passed in, and nothing is written.
  *
- * A row names what it changes (`target`: `casterLevel`, `save`, `damage`) and
+ * A row names what it changes (`target`: `casterLevel`, `save`, `damage`,
+ * `ceremony`) and
  * narrows what spell it concerns (`schools`, `elements`, `bySelection`,
  * `saveCategories`, a named spell, or the legacy `school` string). Fields AND,
  * the members of one field OR, and a word is told by its folded form, singular
@@ -25,8 +26,8 @@ import { stackingPart, resolveStacking } from "../lib/typed-modifiers.mjs";
 import { satisfiesAll } from "../lib/vocab.mjs";
 import { signed } from "../lib/frame-model.mjs";
 
-/** The three things a spellcasting row can change, and the order a result lists them in. */
-export const ABILITY_BUCKETS = Object.freeze(["casterLevel", "save", "damage"]);
+/** The things a spellcasting row can change, and the order a result lists them in. */
+export const ABILITY_BUCKETS = Object.freeze(["casterLevel", "save", "damage", "ceremony"]);
 
 /** The raw spell flag of an item. */
 const flagOf = (item) => item?.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {};
@@ -135,7 +136,7 @@ function holder(has, rows) {
  * The spellcasting rows that apply to one spell, per bucket, after stacking.
  *
  * A part is `{bucket, key, ability, itemId, index, value, perDie, cite,
- * unverified, blank, applies, yieldsTo, sameItem}`, in the rows' order. `applies`
+ * unverified, gear, blank, applies, yieldsTo, sameItem}`, in the rows' order. `applies`
  * is true on a part that counts. A blank-figure row is a part with a null value
  * and `applies: false` (its `cite` is the page the row was read from). A part
  * that lost to another is kept with `applies: false` and `yieldsTo` naming the
@@ -150,14 +151,14 @@ function holder(has, rows) {
  * @param {Function|object[]} [options.has]  what the actor holds: a function of an `ifHas` token list, or `[{id, provides}]`; the rows' own abilities when omitted
  * @param {{byCookbookId: Function, fromUuidSync: Function}} [options.lookups]  for the spell's library twin
  * @param {object} [options.facts]  the spell's facts, where the caller has read them
- * @returns {{casterLevel: object[], save: object[], damage: object[]}}
+ * @returns {{casterLevel: object[], save: object[], damage: object[], ceremony: object[]}}
  */
 export function matchAbilities(rows, spell, { has, lookups, facts } = {}) {
-  const out = { casterLevel: [], save: [], damage: [] };
+  const out = { casterLevel: [], save: [], damage: [], ceremony: [] };
   const list = Array.isArray(rows) ? rows : [];
   const known = facts ?? spellFacts(spell, lookups);
   const held = holder(has, list);
-  const byBucket = { casterLevel: [], save: [], damage: [] };
+  const byBucket = { casterLevel: [], save: [], damage: [], ceremony: [] };
   list.forEach((row, at) => {
     const spec = row?.spec;
     const bucket = spec?.target;
@@ -182,6 +183,7 @@ export function matchAbilities(rows, spell, { has, lookups, facts } = {}) {
         perDie: spec.perDie === true,
         cite: String(flags.cite ?? ""),
         unverified: row.unverified === true,
+        gear: row.gear === true,
         blank,
       }),
     );
@@ -201,7 +203,7 @@ const plain = ({ caps: _c, stacksWith: _s, notStacksWith: _n, ref: _r, owner: _o
 /**
  * One bucket's matched parts, stacked: a blank part applies nothing, one
  * ability's rows leave the best, and lib orders what remains. "Best" is the
- * caster's benefit: the largest figure for `casterLevel` and `damage`, the most
+ * caster's benefit: the largest figure for `casterLevel`, `damage` and `ceremony`, the most
  * negative for `save`, whose figure is added to the target's die. lib ranks by
  * the larger value, so the save bucket goes through it negated and the verdicts
  * come back to the original parts.

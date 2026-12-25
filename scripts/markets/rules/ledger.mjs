@@ -7,6 +7,7 @@
  * signed coin movement, `gp`) as it writes.
  */
 import { toCopper, toGp } from "./pricing.mjs";
+import { numOrNull } from "../../lib/util.mjs";
 import { DASH, gpText } from "../../lib/figure-text.mjs";
 
 /** The row types a trader's history shows; every other ledger row is the market's own business. */
@@ -18,6 +19,7 @@ export const HISTORY_TYPES = Object.freeze([
   "importLost",
   "commission",
   "commissionDone",
+  "job",
   "search",
   "searchFound",
   "extraSearch",
@@ -26,10 +28,22 @@ export const HISTORY_TYPES = Object.freeze([
   "ventureEntered",
   "ventureLeft",
   "ventureStay",
+  "ventureStayedOn",
+  "goodsLost",
   "ventureAssessed",
   "ventureSolicited",
   "ventureTrade",
   "ventureFailed",
+  "rumors",
+  "guildhouse",
+  "warehouse",
+  "loan",
+  "investment",
+  "carriagePlanned",
+  "carriageAsked",
+  "carriageAnswer",
+  "carriageTaken",
+  "carriageDelivered",
 ]);
 
 /**
@@ -38,7 +52,7 @@ export const HISTORY_TYPES = Object.freeze([
  * @param {object} o
  * @param {string[]} o.actorUuids - whose rows
  * @param {number} [o.limit]
- * @returns {Array<{time:number, type:string, note:string, gp:number, actorUuid:string, marketUuid:string, marketName:string}>}
+ * @returns {Array<{time:number, type:string, note:string, gp:number, costGp:number|null, actorUuid:string, marketUuid:string, marketName:string}>}
  */
 export function historyRows(ledgers, { actorUuids = [], limit = 60 } = {}) {
   const who = new Set(actorUuids.filter(Boolean));
@@ -54,6 +68,7 @@ export function historyRows(ledgers, { actorUuids = [], limit = 60 } = {}) {
           type: row.type,
           note: String(row.note ?? ""),
           gp: Number(row.gp) || 0,
+          costGp: numOrNull(row.costGp),
           actorUuid: row.actorUuid,
           marketUuid,
           marketName,

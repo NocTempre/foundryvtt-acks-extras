@@ -16,6 +16,7 @@ import { sourcePageOf } from "../lib/source-stamp.mjs";
 import { forgetPowerSwitch, powerSectionHtml, powerSwitchOf, wirePowerChip } from "./power-chip.mjs";
 import { ceremonySectionHtml, paintStigmaStep, stigmaStepOf, wireCeremonyChip } from "../magic/ceremony-chip.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { regainHtml, wireRegain } from "./regain.mjs";
 
 /**
  * The tradition whose vancian grid stands for the class's slots: the sole
@@ -281,7 +282,7 @@ export function stripHtml(actor, switches, { traditions = true } = {}) {
   // The rest control is drawn for a seat that owns the character; any other seat reads the strip.
   const restTip = foundry.utils.escapeHTML(restTipOf(actor));
   const rest = actor.isOwner === true ? `<a class="acks-extras-classes-rest" aria-label="${restTip}" data-tooltip-text="${restTip}"><i class="fa-solid fa-bed"></i></a>` : "";
-  return `<div class="acks-extras-classes-strip">${parts.join("")}${rest}${ceremony}${power}</div>`;
+  return `<div class="acks-extras-classes-strip">${parts.join("")}${rest}${regainHtml(actor, state)}${ceremony}${power}</div>`;
 }
 
 /**
@@ -326,6 +327,7 @@ export function castingStripElement(actor, app, { traditions = true } = {}) {
       void bedRest(actor);
     }
   });
+  wireRegain(strip, actor, { poolsOf: poolState, adjust: adjustPool });
   return strip;
 }
 

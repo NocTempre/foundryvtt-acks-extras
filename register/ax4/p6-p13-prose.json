@@ -1,0 +1,13 @@
+[
+  {"id": "ax4.prose1", "kind": "kind.prose", "book": "ax4", "name": "Prose 1", "anchor": {"hash": "1b3s7w9"}, "pages": [6], "meta": {"group": "Adventure", "title": "Introduction"}},
+  {"id": "ax4.prose2", "kind": "kind.prose", "book": "ax4", "name": "Prose 2", "anchor": {"hash": "kzuxlp"}, "pages": [7], "meta": {"group": "Adventure", "title": "Background"}, "assists": {"columns": [36, 306]}},
+  {"id": "ax4.prose3", "kind": "kind.prose", "book": "ax4", "name": "Prose 3", "anchor": {"hash": "idjzvg"}, "pages": [7], "meta": {"group": "Adventure", "title": "Starting the Adventure"}, "assists": {"columns": [36, 306]}},
+  {"id": "ax4.prose4", "kind": "kind.prose", "book": "ax4", "name": "Prose 4", "anchor": {"hash": "1ey2ew8"}, "pages": [7], "meta": {"group": "Adventure", "title": "Rumors"}, "assists": {"excludeBoxes": [{"page": 7, "x0": 304, "x1": 600, "y0": 180, "y1": 560}], "columns": [36, 306]}},
+  {"id": "ax4.prose5", "kind": "kind.prose", "book": "ax4", "name": "Prose 5", "anchor": {"hash": "1ublmg4"}, "pages": [8], "meta": {"group": "Adventure", "title": "Random Encounters"}, "assists": {"excludeBoxes": [{"page": 8, "x0": 40, "x1": 318, "y0": 236, "y1": 470}], "columns": [54, 324]}},
+  {"id": "ax4.prose6", "kind": "kind.prose", "book": "ax4", "name": "Prose 6", "anchor": {"hash": "140n4fc"}, "pages": [8], "meta": {"group": "Adventure", "title": "Forest Encounters"}, "assists": {"columns": [54, 324]}},
+  {"id": "ax4.prose7", "kind": "kind.prose", "book": "ax4", "name": "Prose 7", "anchor": {"hash": "140n4fc"}, "pages": [9], "meta": {"group": "Adventure", "title": "City Encounters"}, "assists": {"columns": [36, 306]}},
+  {"id": "ax4.prose8", "kind": "kind.prose", "book": "ax4", "name": "Prose 8", "anchor": {"hash": "140n4fc"}, "pages": [10], "meta": {"group": "Adventure", "title": "Territory Encounters"}, "assists": {"columns": [54, 324]}},
+  {"id": "ax4.prose9", "kind": "kind.prose", "book": "ax4", "name": "Prose 9", "anchor": {"hash": "kk31fe"}, "pages": [11], "meta": {"group": "Adventure", "title": "Exploring the Ruins"}, "assists": {"columns": [36, 306]}},
+  {"id": "ax4.prose10", "kind": "kind.prose", "book": "ax4", "name": "Prose 10", "anchor": {"hash": "1qx7upq"}, "pages": [11], "meta": {"group": "Adventure", "title": "Travel in the Ruins"}, "assists": {"excludeBoxes": [{"page": 11, "x0": 30, "x1": 303, "y0": 390, "y1": 770}, {"page": 11, "x0": 303, "x1": 600, "y0": 70, "y1": 770}], "columns": [36, 306]}},
+  {"id": "ax4.prose11", "kind": "kind.prose", "book": "ax4", "name": "Prose 11", "anchor": {"hash": "5rxhi1"}, "pages": [13], "meta": {"group": "Adventure", "title": "Points of Interest"}, "assists": {"columns": [36, 306]}}
+]

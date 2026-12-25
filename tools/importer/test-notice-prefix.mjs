@@ -99,7 +99,7 @@ function argsOf(src, open) {
 }
 
 // An argument holds a text that leads with the module id, or a call that builds one.
-const LEADS = [/`\$\{MODULE_ID\} \| /, /\b(?:noticeText|prefixed|notice|say|fingerprintNotice)\(/, /^\s*message\s*$/, /\bsaid\b/];
+const LEADS = [/`\$\{MODULE_ID\} \| /, /\b(?:noticeText|prefixed|notice|runNotice|importNotice|say|fingerprintNotice)\(/, /^\s*message\s*$/, /\bsaid\b/];
 // A lang lookup is only ever read as the body of a prefixed text, or as the tail a prefixed text is followed by.
 const BARE_LOOKUP = /(?<!\$\{MODULE_ID\} \| \$\{)(?<!prefixed\()(?<!prefixed\(\s{0,40})(?<!` \$\{)game\.i18n\.(?:format|localize)\(/;
 // `message` (ingestBook) and `said` (readNotifier) are built from noticeText above their calls;

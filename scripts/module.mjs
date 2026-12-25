@@ -9,6 +9,7 @@
  * callbacks in the order they were registered. The order below is the family's
  * dependency order, not alphabetical:
  *
+ *   lib/error-recorder  before all of them: it hears what the rest throws while loading.
  *   lib        first — everything else reads globalThis.acksExtras?.lib from its
  *              own hooks, and lib owns the shared registries (services, tables)
  *              and the core patches.
@@ -55,6 +56,8 @@
  *              loadout, the class registry, the abilities roller, henchmen's
  *              cards and location's storage through direct imports, and
  *              registers a sheet at ready that nothing else consumes.
+ *   judge-screen after every feature its pages press — it opens their tools
+ *              through direct imports; nothing consumes it.
  *   importer   last — it writes into what every other feature owns (the
  *              tables registry, the class builder, the sub-types, the ability
  *              model) and nothing consumes it except through the
@@ -65,6 +68,7 @@
  * takes back the default sheet for this module's sub-types, and has to run
  * after every ready-time sheet registration above it.
  */
+import "./lib/error-recorder.mjs";
 import "./lib/module.mjs";
 import "./abilities/module.mjs";
 import "./equipment/module.mjs";
@@ -84,5 +88,6 @@ import "./monsters/module.mjs";
 import "./battlemap/module.mjs";
 import "./vehicles/module.mjs";
 import "./character-sheet/module.mjs";
+import "./judge-screen/module.mjs";
 import "./importer/module.mjs";
 import "./lib/sheet-claim.mjs";

@@ -2,11 +2,12 @@
  * Importing runtime: import targets: the world or a compendium, the item shelves, the library name index.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
-import { blockDigest, bookTextBlock, editedInBlocks } from "../prose.mjs";
+import { blockDigest, bookTextBlock } from "../prose.mjs";
 import { answersFor, claimIds, rowBlockPatch } from "../place-pair.mjs";
 import {
-  actorPolicy, decidedPolicy, handWrittenProse, refreshImported, policyFor, countRepair, unrepaired, withBlockSums,
+  actorPolicy, decidedPolicy, handWrittenProse, judgedProse, refreshImported, policyFor, countRepair, unrepaired, withBlockSums,
   gateChangedActor,
 } from "../refresh.mjs";
 import { coversFigure, decides, heldEdit } from "../held-edits.mjs";
@@ -14,11 +15,13 @@ import { libraryPackLabel, findLibraryPack, isWorldCopy, shelfIndex } from "../.
 import { ensureLibraryPack, ensureFolderIn } from "../../lib/library-target.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
 import { stampOf, withRun } from "../../lib/source-stamp.mjs";
+import { storedForm } from "../../lib/stored-form.mjs";
 import { nameKeys } from "../../lib/vocab.mjs";
+import { getPath } from "../../lib/dotted-path.mjs";
 import { TEMPLATE_PART } from "../../classes/template-packages.mjs";
 import {
   FOLDER_NAME, lineOf, bookOfCookbookId, lineOfClaim, lineOfData, data, ctx, cookbookEntry, bookOf, bookLabel,
-  claimedId, actorKindOf, canImportAnimals, isAnimalEntry, cookbookEquipmentIds,
+  claimedId, actorKindOf, canImportAnimals, isAnimalEntry, cookbookEquipmentIds, statLinePlace,
 } from "./state.mjs";
 import { notifyFault } from "../../lib/notify.mjs";
 
@@ -175,7 +178,11 @@ export async function withRewrite(scope, run) {
   } finally {
     rewriteScope = null;
     const docs = new Set([...scope.held.values(), ...(scope.blocks?.values() ?? [])]);
-    for (const doc of docs) if (!scope.tally.seen.has(doc.uuid ?? doc.id)) scope.tally.refused++;
+    const rows = [...docs].map((doc) => ({ key: doc.uuid ?? doc.id, name: doc.name }));
+    const left = rows.filter(({ key }) => !scope.tally.seen.has(key));
+    const tally = /** @type {{refused: number}} */ (scope.tally);
+    tally.refused += left.length;
+    if (left.length) console.warn(`${MODULE_ID} | repair left as it was: ${left.map(({ key, name }) => `${name} (${key})`).join(", ")}`);
   }
 }
 
@@ -272,8 +279,8 @@ async function rewriteHeld(held, data) {
     // A place's build stamps no cite; its row's own is the page a held edit names.
     const stamp = data?.flags?.[MODULE_ID]?.cookbook;
     const cite = stamp?.cite || (stamp?.id ? cookbookEntry(stamp.id)?.entry?.cite : "") || "";
-    // A place's notes are its prose: text a Judge wrote beside the stamped block is an edit.
-    const guarded = data?.system?.notes !== undefined ? { ...policy, prose: [...policy.prose, "notes"] } : policy;
+    // A place's notes, and a body's or a domain's, are its prose: text a Judge wrote beside the stamped block is an edit.
+    const guarded = { ...policy, prose: [...policy.prose, ...["notes", "gmNotes"].filter((field) => getPath(data, ["system", field]) !== undefined)] };
     if ((await gateChangedActor(held, data, guarded, tally, cite)) === "skip") throw new DeferredActor();
     if (retype) plan = await tally.recreate(held, data);
     else {
@@ -327,17 +334,21 @@ export function keepsJudgeFigure(doc, path, current, page, cite = "") {
 /**
  * Whether a write an importer makes after its create keeps `current`, what
  * the held `doc` stores at `path`, instead of `page`: true under a rewrite
- * that carries a `decision`, where the stored text holds hand-written prose
- * (`handWrittenProse`) or an edit inside a block the import stamped
- * (`editedInBlocks` over the document's `cookbook.sums`), differs from the page
- * and the decision does not take it; the edit is then listed in the tally's
- * `edits`. False anywhere else. A caller that writes `page` records its digests
- * with `sumsUpdate`.
+ * that carries a `decision`, where the stored text is a Judge's edit
+ * (`judgedProse`) and the decision does not take it; the edit is then listed in
+ * the tally's `edits`. False anywhere else. A caller that writes `page` records
+ * its digests with `sumsUpdate`.
+ * @param {foundry.abstract.Document.Any | null | undefined} doc
+ * @param {string} path
+ * @param {unknown} current
+ * @param {unknown} page
+ * @param {string} [cite]
+ * @returns {boolean}
  */
 export function keepsJudgeProse(doc, path, current, page, cite = "") {
   if (!rewriteScope || !("decision" in rewriteScope) || !doc) return false;
-  const edited = editedInBlocks(doc.flags?.[MODULE_ID]?.cookbook?.sums, path, current);
-  if (current === page || !(handWrittenProse(current) || edited)) return false;
+  const sums = /** @type {Record<string, string>|undefined} */ (getPath(doc, ["flags", MODULE_ID, "cookbook", "sums"]));
+  if (!judgedProse({ have: current, page, sums, path })) return false;
   const edit = heldEdit({ uuid: doc.uuid ?? "", name: doc.name ?? "", path, current, page, cite });
   if (decides(rewriteScope.decision, edit.key) === "take") return false;
   (rewriteScope.tally.edits ??= []).push(edit);
@@ -454,7 +465,7 @@ function stamped(type, data) {
 export const createDoc = async (cls, data, { line = null, ...opts } = {}) => {
   const held = rewriteTarget(cls, data);
   if (held) return rewriteHeld(held, data);
-  data = stamped(cls.documentName, data);
+  data = stamped(cls.documentName, storedForm(data));
   const packOptions = await packOpts(cls.documentName, lineOfData(data) ?? line);
   warnStrayFolder(cls.documentName, data, packOptions.pack ?? null);
   // A new document records the digest of each block it is written with (`withBlockSums`).
@@ -555,7 +566,7 @@ export const WRITE_CHUNK = 50;
 /** Creates documents in chunks per line, each with `cookbook.run` (`stamped`), and returns one slot per input, null where none was created. */
 export async function createDocs(cls, dataList, opts = {}) {
   if (!dataList.length) return [];
-  dataList = dataList.map((data) => stamped(cls.documentName, data));
+  dataList = dataList.map((data) => stamped(cls.documentName, storedForm(data)));
   // One slot per input, null where not created; paired by cookbook id, never by
   // position. See docs/importer/DECISIONS.md, "A batched write files by
   // identity, never by position".
@@ -617,6 +628,7 @@ export async function createDocs(cls, dataList, opts = {}) {
           if (one) out[slot] = remembered(one);
         }
       }
+      for (const e of chunk) if (!out[e.i]) noteLost(e.data?.flags?.[MODULE_ID]?.cookbook?.id ?? e.data?.name);
     }
   }
   return out;
@@ -895,6 +907,17 @@ export const importedItem = async (id) => {
 };
 
 /**
+ * Of the rows or documents that answer for one cookbook id, the one under the
+ * id its import derives, else the first: a world that holds a creature twice
+ * links to the same one whatever order its shelf lists them in.
+ * @template {{_id?: string|null}} T
+ * @param {T[]} rows
+ * @param {string} id
+ * @returns {T|undefined}
+ */
+const firstMade = (rows, id) => rows.find((r) => r._id === stableDocId(id)) ?? rows[0];
+
+/**
  * The already-imported actor for this cookbook id, or null: the actor-side
  * counterpart of `importedItem`, not indexed. The world answers first, copies
  * included, so a scene's places link to one another; `copies: false` asks for
@@ -910,9 +933,9 @@ export const importedItem = async (id) => {
  */
 export async function importedActor(id, { copies = true } = {}) {
   // A place another book took over answers for the id it was made under too (`merged`).
-  const world = game.actors.find(
+  const world = firstMade(game.actors.filter(
     (a) => answersFor(a.getFlag(MODULE_ID, "cookbook"), id) && !a.flags?.[MODULE_ID]?.templateFor && (copies || !isWorldCopy(a)),
-  );
+  ), id);
   if (world) return world;
   // Its own shelf first (where `createDoc` put it), then the others.
   const own = findLibraryPack("Actor", lineOf(bookOfCookbookId(id)));
@@ -921,7 +944,7 @@ export async function importedActor(id, { copies = true } = {}) {
   for (const collection of collections) {
     // The cookbook flag is not a default index field, so it is asked for.
     const index = await collection.getIndex({ fields: [`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`] }).catch(() => null);
-    const row = [...(index ?? [])].find((r) => answersFor(r.flags?.[MODULE_ID]?.cookbook, id));
+    const row = firstMade([...(index ?? [])].filter((r) => answersFor(r.flags?.[MODULE_ID]?.cookbook, id)), id);
     if (row) return collection.getDocument(row._id);
   }
   return null;
@@ -932,7 +955,7 @@ export async function importedActor(id, { copies = true } = {}) {
  * missing level, or null when a path has no name. The walk is lib's `ensureFolderIn`, claiming each level in
  * `folderCache` and stamping a sidebar folder as a pack's.
  */
-export async function ensureFolderPath(type, names, line = null) {
+export async function ensureFolderPath(type, names, /** @type {unknown} */ line = null) {
   const pack = await packFor(type, line);
   return ensureFolderIn(pack ? (game.packs.get(pack) ?? null) : null, type, names, { claims: folderCache, stampSidebar: true });
 }
@@ -988,15 +1011,18 @@ export async function importedIdsOfType(type, worldCollection) {
 export const importedIdSet = () => importedIdsOfType("Actor", game.actors);
 
 /**
- * Actors of one type, wherever imports live (sidebar and packs). Never a copy
- * dragged out of the library (`isWorldCopy`), which is the Judge's.
+ * Imported actors of one type, wherever imports live (sidebar and packs). Never
+ * one that carries no claim, which a person made, never a copy
+ * dragged out of the library (`isWorldCopy`), which is the Judge's, and never a
+ * creature made from a room's own stat line (`statLinePlace`), which answers for
+ * that room and not for its name. Of two under one claim, `firstMade`'s alone.
  */
 export async function importedActorsOfType(type) {
   const world = game.actors.filter((a) => a.type === type && !isWorldCopy(a));
-  const collections = ourPacksOfType("Actor");
-  if (!collections.length) return world;
-  const docs = (await Promise.all(collections.map((c) => readPack(c, { type })))).flat();
-  return [...world, ...docs];
+  const docs = (await Promise.all(ourPacksOfType("Actor").map((c) => readPack(c, { type })))).flat();
+  const imports = [...world, ...docs].filter((a) => claimedId(a) && !statLinePlace(claimedId(a)));
+  const byClaim = Map.groupBy(imports, claimedId);
+  return imports.filter((a) => a === firstMade(byClaim.get(claimedId(a)) ?? [], claimedId(a)));
 }
 
 /**

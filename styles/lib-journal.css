@@ -1,0 +1,104 @@
+/* --- Foundry's own journal window, its list of pages in the look of the tab group column.
+   Foundry still builds and runs it; only the colours, type and spacing are taken. --- */
+body.acks-lib-sheet-theme .sheet.journal-entry {
+  --sidebar-width-expanded: calc(260px * var(--acks-extras-k));
+  --background: var(--acks-paper);
+
+  background: var(--acks-paper);
+  color: var(--acks-ink);
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-entry-content {
+  background: var(--acks-paper);
+  border-radius: 0;
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar {
+  background: var(--acks-extras-rail-fill);
+  border-inline-end: var(--acks-rule-hair) solid var(--acks-extras-rail-line);
+  color: var(--acks-spot);
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar button {
+  --button-text-color: var(--acks-extras-button-ink);
+  --button-background-color: var(--acks-extras-button-fill);
+  --button-border-color: var(--acks-extras-button-line);
+  --button-hover-background-color: var(--acks-extras-button-hover);
+  --button-hover-text-color: var(--acks-extras-button-ink);
+
+  border-radius: var(--acks-extras-corner);
+}
+
+/* A glyph button keeps the glyph's own font. */
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar button:where(:not([class*="fa-"])) {
+  font-family: var(--acks-extras-button-font);
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar search .inline-control {
+  --button-background-color: transparent;
+
+  border-color: transparent;
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar input {
+  --input-text-color: var(--acks-ink);
+  --input-placeholder-color: var(--acks-ink-soft);
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar .toc {
+  --line-height: calc(var(--acks-extras-rail-row) * var(--acks-extras-k));
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar .toc li:is(.page, .category) {
+  border: 0;
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar .toc li.category strong {
+  padding: var(--acks-sp-3) var(--acks-sp-4) 0;
+  border-bottom: var(--acks-rule-hair) solid var(--acks-extras-rail-line);
+  font-family: var(--acks-font-display);
+  font-size: var(--acks-fs-base);
+  font-weight: var(--acks-weight-bold);
+  line-height: 1.6;
+  text-align: start;
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar .toc .page-heading {
+  font: var(--acks-weight-medium) var(--acks-fs-label) / calc(var(--acks-extras-rail-row) * var(--acks-extras-k)) var(--acks-font-ui);
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar .toc .page-index {
+  color: inherit;
+  opacity: 1;
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar .toc li.page.active > .page-heading {
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-sidebar .toc .heading-link {
+  color: var(--acks-ink);
+  font: var(--acks-fs-label) / calc(var(--acks-extras-rail-row) * var(--acks-extras-k)) var(--acks-font-ui);
+}
+
+body.acks-lib-sheet-theme .sheet.journal-entry .journal-header .title {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: var(--acks-rule) solid var(--acks-spot);
+  color: var(--acks-spot);
+  font: var(--acks-weight-bold) var(--acks-fs-display) / 1.3 var(--acks-font-display);
+}
+
+body.acks-lib-sheet-theme .journal-entry-page :is(h1, h2, h3, h4) {
+  color: var(--acks-spot);
+  font-family: var(--acks-font-display);
+  border-color: var(--acks-spot);
+}
+
+body.acks-lib-sheet-theme .journal-entry-page p {
+  max-width: 75ch;
+  color: var(--acks-ink);
+  font: var(--acks-fs-body) / 1.5 var(--acks-font-body);
+}

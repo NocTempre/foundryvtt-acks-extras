@@ -15,7 +15,10 @@
 import { acksCompatStubs } from "../../lib/actor-compat.mjs";
 import { num, str, int, bool, choice } from "../../lib/fields.mjs";
 import { ALIGNMENTS } from "../../lib/vocab.mjs";
-import { CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, REVENUE_LINES } from "../constants.mjs";
+import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, DOMAIN_KINDS, EXPENSE_LINES, HOLDING_ROLES, MONTH_RELIGIONS, PEOPLES, REVENUE_LINES } from "../constants.mjs";
+import { ATTITUDES, BORDERS, METHODS, STAYS, TERRITORIES } from "../incursion-logic.mjs";
+import { REALM_KINDS } from "../realm-plan-logic.mjs";
+import { OUTCOMES } from "../recon-logic.mjs";
 import { hexCountOf, holdsIn, peasantFamiliesOf, strongholdValueOf } from "../domain-logic.mjs";
 
 const fields = foundry.data.fields;
@@ -43,6 +46,165 @@ function hexesField() {
     count: countOrNull(),
     labels: new fields.ArrayField(new fields.StringField({ blank: false })),
     classes: new fields.ArrayField(new fields.StringField({ choices: CLASSIFICATIONS })),
+  });
+}
+
+/** A favor held or a duty owed: what it is worth or costs, how it is paid, and when it was given. */
+function bondField() {
+  return new fields.SchemaField({
+    id: str(),
+    label: str(),
+    note: str(),
+    gp: num({ min: 0 }),
+    pays: choice(enumOf(BOND_PAYS), { initial: "none", blank: false }),
+    garrison: bool(),
+    lasts: new fields.BooleanField({ initial: true }),
+    // What of it reaches the lord in parts, blank for a bond that sends nothing.
+    arrives: choice(enumOf(ARRIVALS)),
+    // Where a duty ends once it has cost so much: the limit, and what was paid.
+    capGp: num({ min: 0 }),
+    paidGp: num({ initial: 0, min: 0 }),
+    at: num(),
+  });
+}
+
+/** What sets this domain's land apart: its kind and its people, and what a stronghold must secure beyond the hexes it holds. */
+function landField() {
+  return new fields.SchemaField({
+    kind: choice(enumOf(DOMAIN_KINDS)),
+    people: choice(enumOf(PEOPLES)),
+    // Hexes between the parts of a scattered domain, and the sea hexes it counts as its own.
+    gapHexes: count(),
+    seaHexes: count(),
+    navyGp: num({ min: 0 }),
+    // A hand's limit of families to a hex, blank for the classification's own.
+    familiesPerHex: num({ min: 0 }),
+    // Whether a road joins it to a small town near enough to raise its classification.
+    townByRoad: bool(),
+  });
+}
+
+/** What a vassal has sent that is still on its way to this domain. */
+function arrivalField() {
+  return new fields.SchemaField({
+    id: str(),
+    label: str(),
+    from: str(),
+    kind: choice(enumOf(ARRIVALS), { initial: "coin", blank: false }),
+    gp: num({ min: 0 }),
+    dueAt: num(),
+  });
+}
+
+/** The open month: when it began, what the Judge says of it, and the figures a hand set for it on the board. */
+function monthField() {
+  return new fields.SchemaField({
+    since: num(),
+    // When the lord's favor or duty was last rolled.
+    favorAt: num(),
+    // Whether the ruler raises troops this month, and what befell them for it.
+    recruiting: bool(),
+    vagary: str(),
+    adventured: bool(),
+    administered: bool(),
+    // Whether the ruler or a magistrate stood over the month's investments.
+    oversaw: bool(),
+    repressGp: num({ min: 0 }),
+    occupiedMonths: count(),
+    pillaged: bool(),
+    religion: new fields.StringField({ required: true, blank: true, initial: "", choices: MONTH_RELIGIONS }),
+    calamity: num({ integer: true }),
+    investGp: num({ min: 0 }),
+    urbanInvestGp: num({ min: 0 }),
+    // What a blessing of the fields adds to each family's land value this month, and what the ruler's consecration adds to base morale for the months left of it (RR 422).
+    blessedGp: num({ integer: true }),
+    sacred: num({ integer: true }),
+    sacredMonths: count(),
+    growthBands: num({ integer: true }),
+    edits: new fields.ObjectField(),
+  });
+}
+
+/** A month the domain has run. */
+function pastMonthField() {
+  return new fields.SchemaField({
+    id: str(),
+    at: num(),
+    // World time the month it answers for began.
+    since: num(),
+    revenueGp: num(),
+    expensesGp: num(),
+    spentGp: num(),
+    // The experience administering the domain adds to its income's.
+    administeredXp: num(),
+    treasuryGp: num(),
+    peasants: countOrNull(),
+    urban: countOrNull(),
+    base: num({ integer: true }),
+    morale: num({ integer: true }),
+  });
+}
+
+/** How monsters find their way into the domain: the Judge's own words in place of what the record works out, and when the last throw was made. */
+function incursionsField() {
+  return new fields.SchemaField({
+    method: choice(enumOf(METHODS), { initial: METHODS[0], blank: false }),
+    borders: choice(enumOf(BORDERS)),
+    // Blank: the domain's own, a worse one where it is not secured.
+    classification: choice(enumOf(TERRITORIES)),
+    hexes: countOrNull(),
+    terrain: str(),
+    // A dungeon with room for a lair, and the monsters already in it.
+    dungeon: bool(),
+    dungeonXp: countOrNull(),
+    garrisonTroops: countOrNull(),
+    garrisonBr: num({ min: 0 }),
+    chance: num({ min: 0, max: 100 }),
+    every: str(),
+    since: num(),
+    nextAt: num(),
+  });
+}
+
+/** A group of monsters in the domain. */
+function encounterField() {
+  return new fields.SchemaField({
+    id: str(),
+    at: num(),
+    name: str(),
+    uuid: str(),
+    count: countOrNull(),
+    size: str(),
+    br: num({ min: 0 }),
+    stay: choice(enumOf(STAYS), { initial: STAYS[0], blank: false }),
+    alignment: choice(ALIGNMENTS),
+    instinct: bool(),
+    flies: bool(),
+    attitude: choice(enumOf(ATTITUDES)),
+    deployed: bool(),
+    // Whether the unease of leaving them alone was laid on the month.
+    uneasy: bool(),
+    rulerSaw: choice(enumOf(OUTCOMES)),
+    monstersSaw: choice(enumOf(OUTCOMES)),
+    note: str(),
+    // The reconnaissance figures a hand saved, by `ruler.<modifier>` and `monsters.<modifier>`.
+    edits: new fields.ObjectField(),
+  });
+}
+
+/** The realm the domain heads, as the plan on the Realm tab starts from it; a blank is worked out. */
+function realmField() {
+  return new fields.SchemaField({
+    kind: choice(enumOf(REALM_KINDS)),
+    // The families and the settled hexes of the whole realm.
+    families: countOrNull(),
+    hexes: countOrNull(),
+    vassals: countOrNull(),
+    // Families to a hex, of the realm and of the ruler's own land.
+    density: countOrNull(),
+    ownDensity: countOrNull(),
+    // How far the domain lies from a city or a large town.
+    miles: num({ min: 0 }),
   });
 }
 
@@ -85,6 +247,8 @@ export class DomainData extends foundry.abstract.TypeDataModel {
         note: str(),
       })),
 
+      land: landField(),
+
       // --- what it holds -------------------------------------------------
       holdings: new fields.ArrayField(new fields.SchemaField({
         // A row written before rows had ids is blank until a sheet next writes it.
@@ -109,6 +273,8 @@ export class DomainData extends foundry.abstract.TypeDataModel {
         shp: num(),
         // The row's whole cost, all its units together.
         costGp: num(),
+        // The world time a construction project was finished; blank on a row written by hand.
+        raisedAt: num({ integer: true }),
         note: str(),
       })),
 
@@ -123,8 +289,13 @@ export class DomainData extends foundry.abstract.TypeDataModel {
         current: num({ integer: true }),
         base: num({ integer: true }),
       }),
+      treasuryGp: num(),
+      month: monthField(),
+      // The months run, oldest first, each as it was left.
+      months: new fields.ArrayField(pastMonthField()),
 
       // --- the realm -----------------------------------------------------
+      realm: realmField(),
       vassalRows: new fields.ArrayField(new fields.SchemaField({
         id: str(),
         name: str(),
@@ -141,8 +312,13 @@ export class DomainData extends foundry.abstract.TypeDataModel {
         duties: str(),
         note: str(),
       })),
-      favors: new fields.ArrayField(new fields.SchemaField({ id: str(), label: str(), note: str() })),
-      duties: new fields.ArrayField(new fields.SchemaField({ id: str(), label: str(), note: str() })),
+      favors: new fields.ArrayField(bondField()),
+      duties: new fields.ArrayField(bondField()),
+      arrivals: new fields.ArrayField(arrivalField()),
+
+      // --- the monsters that come ------------------------------------------
+      incursions: incursionsField(),
+      encounters: new fields.ArrayField(encounterField()),
 
       schemaVersion: int(1),
     };

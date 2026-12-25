@@ -22,6 +22,7 @@
       <p class="hint">{{localize "ACKS-VEHICLES.carriage.hint"}}</p>
     </div>
     {{/if}}
+    {{#unless engine}}
     <div class="form-group">
       <label>{{localize "ACKS-VEHICLES.vessel.shp"}}</label>
       <div class="form-fields">
@@ -35,6 +36,7 @@
       <label>{{localize "ACKS-VEHICLES.vessel.ac"}}</label>
       <div class="form-fields"><input type="number" name="system.ac" value="{{system.ac}}"></div>
     </div>
+    {{/unless}}
     {{#if sourceLine.book}}
       <p class="hint acks-extras-vehicle-source">
         {{localize "ACKS-VEHICLES.details.source" book=sourceLine.book cite=sourceLine.cite}}
@@ -65,13 +67,46 @@
   {{/if}}
 
   {{#if isLand}}
+  {{! What it gives those riding in it; a blank figure takes the kind's imported one. }}
+  <fieldset>
+    <legend>{{localize "ACKS-VEHICLES.cover.legend"}}</legend>
+    <div class="form-group">
+      <label>{{localize "ACKS-VEHICLES.cover.kind.label"}}</label>
+      <div class="form-fields">
+        <select name="system.cover.kind">
+          <option value="" {{#unless system.cover.kind}}selected{{/unless}}>{{localize "ACKS-VEHICLES.cover.kind.none"}}</option>
+          {{#each cover.kinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-VEHICLES.cover.ac"}}</label>
+      <div class="form-fields"><input type="number" name="system.cover.ac" value="{{system.cover.ac}}" placeholder="{{cover.printed.ac}}"></div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-VEHICLES.cover.blast"}}</label>
+      <div class="form-fields"><input type="number" name="system.cover.blast" value="{{system.cover.blast}}" placeholder="{{cover.printed.blast}}"></div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-VEHICLES.cover.sides.label"}}</label>
+      <div class="form-fields">
+        <select name="system.cover.sides">
+          <option value="" {{#unless system.cover.sides}}selected{{/unless}}>{{cover.sidesAuto}}</option>
+          {{#each cover.sides}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </div>
+    </div>
+    <p class="hint">{{localize "ACKS-VEHICLES.cover.hint"}}</p>
+  </fieldset>
+
   {{! The printed load/speed rows. }}
   <fieldset>
     <legend>{{localize "ACKS-VEHICLES.tiers.legend"}}
-      {{#if editable}}<button type="button" class="acks-extras-vehicle-icon" data-action="addTier" aria-label="{{localize 'ACKS-VEHICLES.tiers.add'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}</legend>
-    <table class="acks-extras-vehicle-tiers">
-      <tr><th>{{localize "ACKS-VEHICLES.tiers.team"}}</th><th>{{localize "ACKS-VEHICLES.tiers.upTo"}}</th>
-          <th>{{localize "ACKS-VEHICLES.tiers.at"}}</th><th></th></tr>
+      {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="addTier" aria-label="{{localize 'ACKS-VEHICLES.tiers.add'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}</legend>
+    <table class="acks-table acks-table--compact acks-extras-vehicle-tiers">
+      <thead><tr><th>{{localize "ACKS-VEHICLES.tiers.team"}}</th><th>{{localize "ACKS-VEHICLES.tiers.upTo"}}</th>
+          <th>{{localize "ACKS-VEHICLES.tiers.at"}}</th><th></th></tr></thead>
+      <tbody>
       {{#each tiers}}
       <tr>
         <td><input type="number" name="system.speeds.tiers.{{index}}.team" step="0.5" min="0" value="{{team}}"
@@ -80,10 +115,11 @@
                    aria-label="{{localize 'ACKS-VEHICLES.tiers.upTo'}}"></td>
         <td><input type="number" name="system.speeds.tiers.{{index}}.feetPerTurn" min="0" step="5" value="{{feetPerTurn}}"
                    aria-label="{{localize 'ACKS-VEHICLES.tiers.at'}}"></td>
-        <td>{{#if @root.editable}}<button type="button" class="acks-extras-vehicle-icon" data-action="removeTier" data-index="{{index}}"
+        <td>{{#if @root.editable}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeTier" data-index="{{index}}"
                aria-label="{{localize 'ACKS-VEHICLES.tiers.remove'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}</td>
       </tr>
       {{/each}}
+      </tbody>
     </table>
     <p class="hint">{{localize "ACKS-VEHICLES.tiers.hint"}}</p>
   </fieldset>
@@ -95,7 +131,7 @@
       <prose-mirror class="content-sized" name="system.description" value="{{system.description}}" toggled
                     data-document-uuid="{{actor.uuid}}" style="--min-height: 6rem;">{{{descriptionHTML}}}</prose-mirror>
     {{else}}
-      <div class="acks-extras-vehicle-description-text">{{{descriptionHTML}}}</div>
+      <div class="acks-extras-vehicle-description-text" data-prose>{{{descriptionHTML}}}</div>
     {{/if}}
   </fieldset>
 </section>

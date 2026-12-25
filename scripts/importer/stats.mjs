@@ -6,6 +6,8 @@
  * Judge imported (`monsters/save-progressions.mjs`).
  */
 
+import { unitNamed } from "./placed-values.mjs";
+
 /** The fractions the books set as single glyphs. */
 const VULGAR = { "½": 0.5, "¼": 0.25, "⅓": 1 / 3, "¾": 0.75, "⅛": 0.125 };
 
@@ -28,10 +30,10 @@ export function parseHitDice(text) {
   if (m) return { count: VULGAR[m[1]], bonus: null, asterisks: tail(m, 2) };
   m = new RegExp(`^(\\d+)\\s*/\\s*(\\d+)${MARKS.source}`).exec(s);
   if (m) return { count: Number(m[1]) / Number(m[2]), bonus: null, asterisks: tail(m, 3) };
-  m = new RegExp(`^1\\s*d\\s*(\\d+)\\s*(?:hp)?${MARKS.source}`, "i").exec(s);
+  m = new RegExp(`^1\\s*d\\s*(\\d+)\\s*\\p{L}*${MARKS.source}`, "iu").exec(s);
   if (m) return { count: Math.min(1, Number(m[1]) / 8), bonus: null, asterisks: tail(m, 2) };
-  m = new RegExp(`^(\\d+)\\s*hp\\b${MARKS.source}`, "i").exec(s);
-  if (m) return { count: Math.min(1, Math.max(0.125, Number(m[1]) / 4.5)), bonus: null, asterisks: tail(m, 2) };
+  m = new RegExp(`^(\\d+)\\s*(\\p{L}+)${MARKS.source}`, "u").exec(s);
+  if (m && unitNamed(m[2]) === "hitPoints") return { count: Math.min(1, Math.max(0.125, Number(m[1]) / 4.5)), bonus: null, asterisks: tail(m, m.length - 2) };
   m = new RegExp(`^(\\d+)(?:\\s*([+\\-–])\\s*(\\d+))?${MARKS.source}`).exec(s);
   if (!m) return null;
   const count = parseInt(m[1], 10);
@@ -46,11 +48,13 @@ export function parseHitDice(text) {
 /**
  * A printed "Saves as" figure as `{abbr, level}`: the class abbreviation in
  * upper case (any letter case reads) and its level, 0 where none is printed or
- * for the normal-human abbreviation. Null where the text leads with no letters.
+ * for a normal human, abbreviated or printed level first. Null where the text leads with neither.
  * What class the abbreviation names is `monsters/save-progressions.mjs`'s.
  */
 export function parseSaveAs(text) {
-  const m = /^([A-Z]+)\s*(\d+)?/i.exec(String(text ?? "").trim());
+  const printed = String(text ?? "").trim();
+  if (/^0\s+\D/u.test(printed)) return { abbr: "NH", level: 0 };
+  const m = /^([A-Z]+)\s*(\d+)?/iu.exec(printed);
   if (!m) return null;
   const abbr = m[1].toUpperCase();
   return { abbr, level: abbr === "NH" ? 0 : parseInt(m[2] ?? "0", 10) || 0 };

@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { badgesOf, leaderSpecOf, respec, troopOptions } from "../scripts/monsters/org-chart-logic.mjs";
 import { protoKey } from "../scripts/monsters/organisation-logic.mjs";
+import { queue as t, runQueued } from "./suite.mjs";
 
 const axes = [
   { key: "troop", label: "Troop", options: [{ key: "none", label: "No special type" }, { key: "t1", label: "Type one" }, { key: "t2", label: "Type two" }] },
@@ -16,9 +17,6 @@ const axes = [
   { key: "gear", label: "Kit", options: [{ key: "k1", label: "Kit one" }, { key: "k2", label: "Kit two" }] },
 ];
 const text = (key, d) => `${key}|${d.axis}|${d.label}`;
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
 
 t("a head carries a troop badge top right, a trait badge bottom right and a kit badge bottom left, each from core's icons", () => {
   const badges = badgesOf({ choices: { troop: "t1", trait: "a", gear: ["k1", "k2"] }, axes, text });
@@ -86,15 +84,4 @@ t("troop options mark the ones the variant's bands leave out, and stay selectabl
   assert.deepEqual(options.map((o) => [o.key, o.offBands]), [["none", false], ["t1", false], ["t2", true]]);
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    await fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-org-chart-service: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-org-chart-service");

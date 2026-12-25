@@ -2,8 +2,7 @@
  * Offline tests for a lord's service tree as lib's two views draw it (the Followers tab's
  * org chart and Locations rows): the pure adapters in scripts/lib/org-chart-ui-logic.mjs
  * that turn `serviceNodes`' nodes into the chart's cards and the Locations chips, run
- * over the real `orgChartView` / `chartCards` / `locationsView`. The plans and the
- * writers are tools/test-org-tree.mjs's and tools/test-org.mjs's. Every name, key and
+ * over the real `orgChartView` / `chartCards` / `locationsView`. Every name, key and
  * count in here is invented.
  *
  * Run: node tools/test-org-service.mjs
@@ -12,6 +11,7 @@ import assert from "node:assert/strict";
 import { locationsView, orgChartView } from "../scripts/lib/org-tree-logic.mjs";
 import { branchKeys, chartCards, rankOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal } from "../scripts/lib/org-chart-ui-logic.mjs";
 import { readFileSync } from "node:fs";
+import { queue as t, runQueued } from "./suite.mjs";
 
 /** A service node, as `serviceNodes` hands it over: the key is the holder's uuid. */
 const node = (key, parentKey = "", extra = {}) => ({ key, parentKey, label: `Name ${key}`, holderUuid: key, kind: "", ...extra });
@@ -33,9 +33,6 @@ const WORLD = {
 };
 const view = orgChartView(NODES, (u) => WORLD[u] ?? null, [], { isGM: false });
 const top = view.rows.find((r) => r.key === "L");
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
 
 t("the root counts its direct followers, lone actors apart from groups, from the view and not from the folded cards", () => {
   assert.deepEqual(serviceSummary(top.children, isGroup), { henchmen: 2, units: 1 });
@@ -128,15 +125,4 @@ t("the service partials say it in the follower's words and print a placed follow
   for (const k of ["totalTip", "countTip", "none", "recallRefused.noHolder", "kind.henchman", "kind.mercenary", "kind.specialist", "kind.monster", "kind.follower"]) assert.ok(`ACKS-LIB.org.service.${k}` in lang, k);
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    await fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-org-service: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-org-service");

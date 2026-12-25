@@ -1,10 +1,10 @@
 /* global game, foundry, fromUuidSync, Hooks, document */
-import { atTypeScale, elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
+import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { keyboardButtons } from "../lib/tab-keys.mjs";
 import { dressTabs } from "../lib/compact-tabs.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
-import { MODULE_ID } from "./constants.mjs";
+import { FORMATION_DOC, MODULE_ID } from "./constants.mjs";
 import {
   abilityKey,
   importedSkillFor,
@@ -18,8 +18,10 @@ import {
 import { SETTING_FORMATIONS, getFormation, getMemberActor, realMembers } from "./formation-model.mjs";
 import { PARTY_CHECKS, boundChecks, checkLabel, checkTip, partText, resolveCheck, skillGateAllows, usedForOptions } from "./party-rolls.mjs";
 import { citeOf, warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
+import { ensure, inHand, peeking } from "../lib/tables.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { rollAbilityForParty as rollForParty } from "./audit-roll.mjs";
+import { rollAction } from "../lib/throw-dialog.mjs";
+import { askAbilityForParty, rollAbilityForParty as rollForParty } from "./audit-roll.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -82,10 +84,8 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
     // scroll per part, so the body's `scrollable: [""]` below would stop
     // working on a window that re-renders on every ruling. The scroller
     // lives in styles/formation.css, at the top.
-    classes: ["acks-ui", "acks-extras", "skill-audit"],
+    classes: ["acks-ui", "acks-extras", "skill-audit", "acks-extras-panes", "acks-extras-win--form", "acks-extras-win--tall"],
     window: { title: "ACKS-FORMATION.audit.title" },
-    // The canvas figures; `_initializeApplicationOptions` scales them to the seat's type size.
-    position: { width: 640, height: 640 },
     actions: {
       /** Flip one ability's ruling: automatic → off → on → automatic. */
       async toggleAbility(event, target) {
@@ -99,13 +99,15 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
       },
 
       /** Roll the row's ability for every member who holds it: one card to the Judges. */
-      async rollAbilityForParty(event, target) {
+      rollAbilityForParty: rollAction(async function rollAbilityForParty(event, target) {
         if (!game.user.isGM) return;
         const formation = this.formation;
         const row = target.closest("[data-ability-key]");
         if (!formation || !row) return;
-        await rollForParty(formation, { key: row.dataset.abilityKey, name: row.dataset.abilityName });
-      },
+        const ability = { key: row.dataset.abilityKey, name: row.dataset.abilityName };
+        const edits = await askAbilityForParty(formation, ability, event);
+        if (edits) await rollForParty(formation, { ...ability, edits });
+      }),
 
       /** Drop every ruling — back to what automation decides on its own. */
       async resetAbilityOverrides() {
@@ -128,18 +130,6 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
 
   get formation() {
     return getFormation(this.#formationId);
-  }
-
-  /**
-   * Open at the canvas size for the seat's type size. `DEFAULT_OPTIONS` is
-   * evaluated before settings exist, so the scale is applied here at
-   * construction instead; core clamps the result to the viewport.
-   */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    if (opts.position?.height) opts.position.height = atTypeScale(opts.position.height);
-    return opts;
   }
 
   /**
@@ -212,12 +202,6 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
     context.canRule = mayRule();
     context.isJudge = game.user.isGM;
 
-    const checks = Object.entries(PARTY_CHECKS).map(([key, cfg]) => ({
-      key,
-      label: game.i18n.localize(cfg.label),
-    }));
-    context.checkColumns = checks;
-
     // This window is no sheet a class's landing redraws, so the throws it reads wait for the classes they borrow from.
     await Promise.all(realMembers(formation).map((member) => warmBorrowedClasses(getMemberActor(member))));
     const checkOptions = usedForOptions();
@@ -228,17 +212,6 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
         name: actor.name,
         img: actor.img,
         level: actor.system?.details?.level ?? "—",
-        resolutions: Object.entries(PARTY_CHECKS).map(([key, cfg]) => {
-          const check = resolveCheck(actor, cfg, { auto: true });
-          if (!check) return { label: "—", source: "", tip: "" };
-          // The parts are inside the target, so they are the source's detail.
-          const detail = check.parts.map(partText).join(", ");
-          return {
-            label: checkLabel(check),
-            source: detail ? `${check.source}; ${detail}` : check.source,
-            tip: checkTip(check),
-          };
-        }),
         items: actor.items
           .filter((i) => i.type === ITEM_TYPE.ability)
           .map((item) => ({
@@ -268,11 +241,16 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
     return context;
   }
 
-  /** @override */
-  async _onRender(context, options) {
-    await super._onRender(context, options);
+  /**
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
     // A select is live for the ability's owner only; the template disables the rest.
-    for (const el of this.element.querySelectorAll("[data-item-uuid][data-field]")) {
+    for (const el of element.querySelectorAll("[data-item-uuid][data-field]")) {
       if (!fromUuidSync(el.dataset.itemUuid)?.isOwner) continue;
       el.addEventListener("change", async (event) => {
         const { itemUuid, field } = event.currentTarget.dataset;
@@ -390,15 +368,26 @@ export function isSkillItem(item) {
  */
 export function registerSkillFlagEditor() {
   Hooks.on("renderApplicationV2", (app, element) => {
-    try {
-      const item = app?.document;
-      if (item?.documentName !== "Item" || item.type !== ITEM_TYPE.ability) return;
-      const root = elementOf(element);
-      if (!root) return;
-      injectSkillUI(app, root, item);
-    } catch (error) {
+    drawSkillTab(app, element).catch((/** @type {unknown} */ error) => {
       console.error(`${MODULE_ID} | skill tab injection failed`, error);
-    }
+    });
+  });
+}
+
+/**
+ * Draw the tab on an ability's sheet. Only a held ability's live figure reads a
+ * table; any other tab is drawn in the render's own turn.
+ * @param {{document?: Item.Implementation, isEditable?: boolean}|null} app
+ * @param {HTMLElement} element
+ */
+async function drawSkillTab(app, element) {
+  const item = app?.document;
+  if (item?.documentName !== "Item" || item.type !== ITEM_TYPE.ability) return;
+  const root = elementOf(element);
+  if (!root) return;
+  if (item.parent && !inHand(FORMATION_DOC)) await ensure(FORMATION_DOC);
+  peeking(() => {
+    injectSkillUI(app, root, item);
   });
 }
 
@@ -448,7 +437,7 @@ function injectSkillUI(app, root, item) {
   anchor.dataset.action = "tab";
   anchor.dataset.group = "primary";
   anchor.dataset.tab = TAB_ID;
-  anchor.innerHTML = `<i class="fa-solid fa-graduation-cap" inert></i><span>${loc("audit.tab")}</span>`;
+  anchor.innerHTML = `<i class="fa-solid fa-staff acks-extras-gi--spears" inert></i><span>${loc("audit.tab")}</span>`;
   nav.appendChild(anchor);
   dressTabs(app, root);
 

@@ -11,27 +11,12 @@
  */
 import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { Coll, setProperty } from "./foundry-mock.mjs";
+import { passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
 /* -------------------------------------------- */
-
-class Coll extends Map {
-  get contents() { return [...this.values()]; }
-  find(fn) { return this.contents.find(fn); }
-  filter(fn) { return this.contents.filter(fn); }
-  map(fn) { return this.contents.map(fn); }
-  some(fn) { return this.contents.some(fn); }
-  [Symbol.iterator]() { return this.values(); }
-}
-
-const setProperty = (obj, path, value) => {
-  const parts = path.split(".");
-  let node = obj;
-  for (const key of parts.slice(0, -1)) node = node[key] ??= {};
-  node[parts.at(-1)] = value;
-  return true;
-};
 
 const MODULE = "acks-extras";
 const ANIMAL = "acks-extras.animal";
@@ -46,7 +31,7 @@ globalThis.acksExtras ??= {};
 globalThis.Hooks = {
   on: (name, fn) => handlers.set(name, [...(handlers.get(name) ?? []), fn]),
   once() {},
-  call() {},
+  call: () => true,
   callAll() {},
 };
 globalThis.ui = { notifications: { info: (text) => said.info.push(text), warn: (text) => said.warn.push(text), error() {} } };
@@ -146,18 +131,14 @@ const drop = async (target, data) => {
 const dropActor = (target, actor) => drop(target, { type: "Actor", uuid: actor.uuid });
 const dropItem = (target, item) => drop(target, { type: "Item", uuid: item.uuid });
 
-let passed = 0;
-const test = async (name, fn) => {
+const test = testRound(() => {
   serial = 0;
   said.info.length = 0;
   said.warn.length = 0;
   worldActors.clear();
   scenes.clear();
   fire("createActor"); // a new world: whatever the index held is gone
-  await fn();
-  passed++;
-  console.log(`  ✓ ${name}`);
-};
+});
 
 /* -------------------------------------------- */
 /*  The drop that seats a rider                  */

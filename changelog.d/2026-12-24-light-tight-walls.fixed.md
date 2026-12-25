@@ -1,0 +1,1 @@
+**Imported maps no longer leak light.** Walls and doors on every map scene an import builds close at every corner (Scenes tab). In AX2, sections E, G and M put a passage that runs under another on its own level, joined at the stairs. Import the book again to redraw a map.

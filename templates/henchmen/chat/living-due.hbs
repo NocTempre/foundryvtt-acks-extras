@@ -1,0 +1,15 @@
+{{!-- The month's end, to the Judges: every character whose living expenses are unsettled, with what leaving them so does. --}}
+<div class="acks-henchmen-card event-card">
+  <header class="card-header"><h3>{{localize "ACKS-HENCHMEN.living.due.title"}}</h3></header>
+  <div class="card-content">
+    {{#each rows}}
+    <p><strong>{{name}}</strong> {{paid}}{{#if behind}} {{behind}}{{/if}}{{#if left}}<br>{{left}}{{/if}}</p>
+    <div class="acks-extras-roll-actions">
+      <button type="button" data-acks-extras-action="settleLiving" data-payload="{{payload}}"><i class="fa-solid fa-coins" inert></i> {{settle}}</button>
+      <button type="button" data-acks-extras-action="leaveLiving" data-payload="{{payload}}" data-tooltip="ACKS-HENCHMEN.living.due.leaveTip"><i class="fa-solid fa-ban" inert></i> {{localize "ACKS-HENCHMEN.living.due.leave"}}</button>
+    </div>
+    {{/each}}
+    {{#if done}}<p>{{done}}</p>{{/if}}
+    <p data-cited="{{cite}}" class="hint">{{cite}}</p>
+  </div>
+</div>

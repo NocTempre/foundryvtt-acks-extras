@@ -10,7 +10,7 @@ prose.
 
 You are authoring ACKS register entries for the acks-extras importer
 subsystem's cookbook pipeline, pages **{START}–{END}** of book `{BOOK}`. Work
-only in `C:\Proj\foundryvtt-acks-extras`.
+only in this repository.
 
 ## Read first (in this order)
 

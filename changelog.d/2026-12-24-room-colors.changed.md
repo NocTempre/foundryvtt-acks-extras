@@ -1,0 +1,1 @@
+- **Rooms that touch on an imported map never share a colour.** Each room's Region is given one of a few clearly different colours, so one room is told from the next at a glance. Scenes tab → the map → scene controls → Regions.

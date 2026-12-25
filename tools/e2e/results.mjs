@@ -2,7 +2,7 @@
  * What the specs and the live walks have recorded, and the cause of a red.
  *
  *   node tools/e2e/results.mjs list                             each one's state, age and whether its record is current
- *   node tools/e2e/results.mjs worth [runs.jsonl]               each spec's value-test figures and which only cost (`worth`)
+ *   node tools/e2e/results.mjs worth [runs.jsonl]               each spec's figures and what it needs, the runner's results counted (`worth`)
  *   node tools/e2e/results.mjs classify <name> <T-id> <class>   puts a bug-ledger row on its attempt, the class one of defect, world-state, stale-walk, environment
  *
  * The record and its classes are the walks' (`tools/walk-results.mjs`); `list`
@@ -18,8 +18,12 @@ import { CLASSES, CLASSIFIED_STATUSES, evaluate, listWalks, readResults, recordC
 import { ROOT } from "./env.mjs";
 import { runsLog } from "./reporter.mjs";
 
-const git = (...args) => { try { return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+/** @type {(exe: string, ...args: string[]) => string} A command's output; it throws where the command fails. */
+const out = (exe, ...args) => execFileSync(exe, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 2 ** 28, stdio: ["ignore", "pipe", "ignore"] }).trim();
+/** @type {(...args: string[]) => string} */
+const git = (...args) => { try { return out("git", ...args); } catch { return ""; } };
 const version = () => JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8")).version;
+/** @type {() => string[]} */
 const specs = () => listWalks(fs.readdirSync(path.join(ROOT, "tools", "e2e"), { recursive: true }).map((f) => `tools/e2e/${f}`));
 /** The fields of one CSV record, quoted fields and doubled quotes read. */
 const fields = (text) => [...text.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/gu)].map((m) => m[1].replaceAll(/^"|"$/gu, "").replaceAll("\"\"", "\"").trim());
@@ -57,11 +61,11 @@ function classify([spec, row, as, ...rest]) {
   console.log(`classified ${spec} as ${as}: row ${row} (${status}), v${version()}`);
 }
 
-/** @typedef {{ state: string, spec: string, tree: string, harness: string, guide?: string | null, at: string }} Run A line of the run record, as `worth` reads it. */
+/** @typedef {{ state: string, spec: string, tree: string, harness: string, guide?: string | null, at: string, test: string, run?: string, runner?: number, ms: number }} Run A line of the run record, as `worth` reads it. */
 
 /**
  * The value test for each spec `file` (`runs.jsonl`) holds a line of, with git:
- * `{ spec, catches, probable, repairs, flakes, stoodIn, edits, seconds, replaces, remove }`.
+ * `{ spec, catches, probable, repairs, flakes, stoodIn, edits, seconds, replaces, needs }`.
  * A catch is a red classified defect and then passed with the spec unchanged, or
  * a guide's walk that passed once its guide was rewritten: the guide was wrong; a
  * probable catch, one nobody classified that passed with the spec unchanged on a
@@ -69,14 +73,14 @@ function classify([spec, row, as, ...rest]) {
  * again with nothing changed and no defect; `stoodIn`, the runtime trees it ran
  * on, each a hand walk not made; `edits`, the commits to the file since its first
  * run.
- * `remove` lists why the spec only costs: two repairs with no
- * catch of either kind, a third repair, more edits than runs that stood in, or no run since the
- * second-last release tag and no catch. One run of a spec counts once, whatever
+ * `needs` says what is owed: a fix, where the last run was red, a run where the
+ * second-last release tag is newer than the last one. Nothing here marks a spec
+ * for deletion. One run of a spec counts once, whatever
  * tests of it were red. A red that a harness change turned green,
- * or that is classified world-state or environment, is no flake. A flake never
- * marks a spec: its cause is found and fixed. The commit tool refuses an edit of a spec whose `remove` is not
- * empty. A missing record marks nothing, and a spec's window starts at its
- * first line.
+ * or that is classified world-state or environment, is no flake. A spec whose
+ * file is gone is left out, one with no line yet needs a run, and a spec's window
+ * starts at its first line. The runner's lines (`fromRunner`) say when a spec last
+ * ran and how; the counts are the local runs', which alone hold what changed between two.
  */
 export function worth(file = runsLog()) {
   let lines;
@@ -84,9 +88,11 @@ export function worth(file = runsLog()) {
   const specOf = (l) => String(l.test ?? "").split(" > ", 1)[0];
   const tags = git("tag", "--sort=-creatordate", "-l", "v*").split("\n").filter(Boolean);
   const cut = tags[1] ? Date.parse(git("log", "-1", "--format=%cI", tags[1])) : null;
-  return [...new Set(lines.filter((l) => l.state).map(specOf))].sort().map((spec) => {
-    const runs = lines.filter((l) => l.state && specOf(l) === spec);
-    const defects = lines.filter((l) => l.classified === "defect" && l.test === spec && /^T-\d+$/u.test(l.row));
+  return specs().filter((spec) => fs.existsSync(path.join(ROOT, `tools/e2e/${spec}.spec.mjs`))).sort().map((spec) => {
+    /** @type {Run[]} */
+    const all = lines.filter((l) => l.state && specOf(l) === spec).sort((/** @type {Run} */ a, /** @type {Run} */ b) => Date.parse(a.at) - Date.parse(b.at));
+    const runs = all.filter((l) => !l.runner);
+    const defects = lines.filter((l) => l.classified === "defect" && l.test === spec && /^T-\d+$/u.test(String(l.row)));
     const elsewhere = lines.filter((l) => (l.classified === "world-state" || l.classified === "environment") && l.test === spec);
     const n = { catches: 0, probable: 0, repairs: 0, flakes: 0 };
     /** @type {Run[]} */
@@ -107,26 +113,46 @@ export function worth(file = runsLog()) {
     }
     const rel = `tools/e2e/${spec}.spec.mjs`;
     const commits = git("log", "--format=%ct", "--", rel).split("\n").filter(Boolean).map((s) => Number(s) * 1000);
-    const edits = commits.slice(0, -1).filter((t) => t > Date.parse(runs[0].at)).length;
+    const edits = commits.slice(0, -1).filter((t) => t > Date.parse(runs[0]?.at)).length;
     const stoodIn = new Set(runs.map((r) => r.tree)).size;
     const seconds = Math.round([...Map.groupBy(runs, (r) => r.test).values()].reduce((sum, t) => sum + t.at(-1).ms, 0) / 1000);
     let replaces = [];
     try { replaces = [...fs.readFileSync(path.join(ROOT, rel), "utf8").matchAll(/type:\s*["']replaces["']\s*,\s*description:\s*["']([^"']+)["']/gu)].map((m) => m[1]); } catch { /* a spec that is gone stands as it ran */ }
-    const remove = [];
-    const caught = n.catches + n.probable;
-    if (n.repairs >= 2 && !caught) remove.push(`${n.repairs} repairs with no catch`);
-    if (n.repairs >= 3) remove.push("a third repair");
-    if (edits > stoodIn) remove.push(`${edits} edits to ${stoodIn} runs that stood in`);
-    if (cut && commits.length && commits.at(-1) < cut && !caught && runs.every((r) => !(Date.parse(r.at) > cut))) remove.push("no run since the second-last release and no catch");
-    return { spec, ...n, stoodIn, edits, seconds, replaces: [...new Set(replaces)], remove };
+    const last = all.at(-1);
+    const needs = [];
+    if (!last || (cut && Date.parse(last.at) < cut)) needs.push(`a run (${last ? `last ran ${last.at.slice(0, 10)}` : "never recorded"})`);
+    if (last && all.some((r) => (r.run ?? r.at) === (last.run ?? last.at) && r.state === "failed")) needs.push(`a fix (red ${last.at.slice(0, 10)}${last.runner ? " on the runner" : ""})`);
+    if (n.flakes) needs.push("its flake's cause found");
+    return { spec, ...n, stoodIn, edits, seconds, replaces: [...new Set(replaces)], needs };
   });
+}
+
+/**
+ * Append the results of the runner's finished live walks (`live-walks.yml`) that the record does not
+ * hold yet, read from their logs. The runner works in a checkout of its own, so its runs reach this
+ * record no other way. With no `gh` or no network it says so and adds nothing.
+ */
+function fromRunner() {
+  try {
+    const held = fs.existsSync(runsLog()) ? fs.readFileSync(runsLog(), "utf8") : "";
+    /** @type {{ databaseId: number, headSha: string, conclusion: string }[]} */
+    const ended = JSON.parse(out("gh", "run", "list", "--workflow=live-walks.yml", "--status=completed", "-L", "10", "--json", "databaseId,headSha,conclusion"));
+    for (const { databaseId, headSha, conclusion } of ended) {
+      if (conclusion === "cancelled" || held.includes(`"runner":${databaseId},`)) continue;
+      const read = [...out("gh", "run", "view", String(databaseId), "--log").matchAll(/(?<at>\d{4}-\d\d-\d\dT[\d:.]+Z) (?<state>passed|failed) +(?<test>\S+ > .+)$/gmu)];
+      const rows = read.map(({ groups }) => ({ run: `runner-${databaseId}`, runner: databaseId, test: groups?.["test"]?.trim(), state: groups?.["state"], tree: headSha, at: groups?.["at"] }));
+      if (!rows.length) rows.push({ run: `runner-${databaseId}`, runner: databaseId, test: "", state: "", tree: headSha, at: "" });
+      fs.appendFileSync(runsLog(), rows.map((r) => `${JSON.stringify(r)}\n`).join(""));
+    }
+  } catch { console.error("the runner's results could not be read (gh, network); the record holds the local runs alone"); }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [verb, ...args] = process.argv.slice(2);
   if (verb === "list" && !args.length) list();
   else if (verb === "worth" && args.length < 2) {
-    for (const w of worth(args[0])) console.log(`${w.spec.padEnd(24)} catch ${w.catches}  probable ${w.probable}  repair ${w.repairs}  flake ${w.flakes}  stood in ${w.stoodIn}  edits ${w.edits}  ${w.seconds}s  ${w.replaces.join(",") || "-"}${w.flakes ? "  FLAKY: find the cause" : ""}${w.remove.length ? `  DELETE: ${w.remove.join("; ")}` : ""}`);
+    if (!args[0]) fromRunner();
+    for (const w of worth(args[0])) console.log(`${w.spec.padEnd(24)} catch ${w.catches}  probable ${w.probable}  repair ${w.repairs}  flake ${w.flakes}  stood in ${w.stoodIn}  edits ${w.edits}  ${w.seconds}s  ${w.replaces.join(",") || "-"}${w.needs.length ? `  NEEDS ${w.needs.join("; ")}` : ""}`);
   } else if (verb === "classify") classify(args);
   else { console.error("usage: results.mjs list | worth [runs.jsonl] | classify <spec> <T-id> <class>"); process.exit(2); }
 }

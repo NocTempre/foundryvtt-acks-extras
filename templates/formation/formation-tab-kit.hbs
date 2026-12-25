@@ -21,14 +21,14 @@
         <i class="fa-solid {{#if this.shielded}}fa-door-closed{{else}}fa-door-open{{/if}}" inert></i>
       </button>
       {{/if}}
-      <button type="button" data-action="toggleLight"
+      <button type="button" class="acks-extras-ctl" data-action="toggleLight"
               aria-label="{{#if this.lit}}{{localize 'ACKS-FORMATION.app.putOutLight' name=this.label}}{{else}}{{localize 'ACKS-FORMATION.app.lightUp' name=this.label}}{{/if}}"
               data-tooltip="{{localize 'ACKS-FORMATION.app.toggleLightHint'}}">
-        <i class="fa-solid {{#if this.lit}}fa-moon{{else}}fa-lightbulb{{/if}}" inert></i>
+        <i class="fa-solid {{#if this.lit}}fa-moon{{else}}fa-fire-flame-simple acks-extras-gi--old-lantern{{/if}}" inert></i>
       </button>
       {{/if}}
       {{#if this.canRemove}}
-      <button type="button" data-action="removeLight" class="danger" aria-label="{{localize 'ACKS-FORMATION.app.removeLight'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+      <button type="button" data-action="removeLight" class="acks-extras-ctl" aria-label="{{localize 'ACKS-FORMATION.app.removeLight'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
       {{/if}}
     </div>
     {{/each}}
@@ -60,7 +60,7 @@
         {{/each}}
       </select>
       <button type="button" data-action="addLight"{{#unless isGM}} data-tooltip="{{localize 'ACKS-FORMATION.app.lightAskTip'}}"{{/unless}}>
-        {{#if isGM}}<i class="fa-solid fa-fire" inert></i>{{else}}<svg class="acks-extras-party-sheet__head-ask" viewBox="0 0 12 12" aria-hidden="true" inert><path d="M1 2h10v6H5L2 10V8H1z"/></svg>{{/if}} {{localize "ACKS-FORMATION.app.lightIt"}}
+        {{#if isGM}}<i class="fa-solid fa-fire" inert></i>{{else}}<i class="fa-solid fa-comment" inert></i>{{/if}} {{localize "ACKS-FORMATION.app.lightIt"}}
       </button>
     </div>
     {{/if}}
@@ -73,7 +73,7 @@
           <option value="{{this.key}}" data-list-text="{{this.listText}}" data-list-tip="{{this.listTip}}" data-slots-text="{{this.slotsText}}" data-slots-tip="{{this.slotsTip}}" data-refusal="{{this.refusal}}"{{#if this.blocked}} data-blocked="1"{{/if}}{{#if this.picked}} selected{{/if}}>{{this.label}}</option>
           {{/each}}
         </select>
-        <button type="button" class="acks-extras-light-cast__go" data-action="castLightSpell"{{#if lightCastPicked.blocked}} disabled{{/if}}>{{localize "ACKS-FORMATION.app.lightCast"}}</button>
+        <button type="button" class="acks-extras-light-cast__go" data-action="castLightSpell" data-tooltip="{{localize 'ACKS-LIB.throwDialog.boardTip'}}"{{#if lightCastPicked.blocked}} disabled{{/if}}>{{localize "ACKS-FORMATION.app.lightCast"}}</button>
       </div>
       <p class="acks-extras-light-cast__line"><span data-light-cast-part="list"{{#if lightCastPicked.listTip}} data-tooltip-text="{{lightCastPicked.listTip}}"{{/if}}>{{lightCastPicked.listText}}</span><span data-light-cast-part="slots-wrap"{{#unless lightCastPicked.slotsText}} hidden{{/unless}}> · <span data-light-cast-part="slots"{{#if lightCastPicked.slotsTip}} data-tooltip-text="{{lightCastPicked.slotsTip}}"{{/if}}>{{lightCastPicked.slotsText}}</span></span></p>
       <p class="acks-extras-light-cast__refusal" role="note" data-light-cast-part="refusal"{{#unless lightCastPicked.refusal}} hidden{{/unless}}><span aria-hidden="true">&#9830; </span><span data-light-cast-part="refusal-text">{{lightCastPicked.refusal}}</span></p>
@@ -89,9 +89,9 @@
       <span class="label">{{this.name}} — {{this.caster}}</span>
       <span class="remaining"{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}>{{this.remainingText}}</span>
       {{#if this.canAdjust}}
-      <button type="button" data-action="spellMinus" aria-label="{{localize 'ACKS-FORMATION.app.spellMinusHint'}}" data-tooltip=""><i class="fa-solid fa-minus" inert></i></button>
-      <button type="button" data-action="spellPlus" aria-label="{{localize 'ACKS-FORMATION.app.spellPlusHint'}}" data-tooltip=""><i class="fa-solid fa-plus" inert></i></button>
-      <button type="button" data-action="removeSpell" class="danger" aria-label="{{localize 'ACKS-FORMATION.app.removeSpell'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+      <button type="button" class="acks-extras-ctl" data-action="spellMinus" aria-label="{{localize 'ACKS-FORMATION.app.spellMinusHint'}}" data-tooltip=""><i class="fa-solid fa-minus" inert></i></button>
+      <button type="button" class="acks-extras-ctl" data-action="spellPlus" aria-label="{{localize 'ACKS-FORMATION.app.spellPlusHint'}}" data-tooltip=""><i class="fa-solid fa-plus" inert></i></button>
+      <button type="button" data-action="removeSpell" class="acks-extras-ctl" aria-label="{{localize 'ACKS-FORMATION.app.removeSpell'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
       {{/if}}
     </div>
     {{/each}}
@@ -126,7 +126,7 @@
     {{/if}}
     {{#if measure.active}}
     <p class="mapping-state">
-      <span class="acks-extras-party-sheet__chip is-judge"><i class="fa-solid fa-user-secret" inert></i> {{measure.chip}}</span>
+      <span class="acks-extras-party-sheet__chip is-judge"><i class="fa-solid fa-gavel" inert></i> {{measure.chip}}</span>
       <button type="button" data-action="measureOverrideClear" data-tooltip="{{localize 'ACKS-FORMATION.measureOverride.clearHint'}}">{{localize "ACKS-FORMATION.measureOverride.clear"}}</button>
     </p>
     {{/if}}
@@ -154,7 +154,7 @@
       </button>
       {{/if}}
       <button type="button" data-action="saveFogMap" data-tooltip="{{localize 'ACKS-FORMATION.map.saveFogHint'}}">
-        <i class="fa-solid fa-camera"></i> {{localize "ACKS-FORMATION.map.saveFog"}}
+        <i class="fa-solid fa-floppy-disk"></i> {{localize "ACKS-FORMATION.map.saveFog"}}
       </button>
     </div>
     {{/if}}

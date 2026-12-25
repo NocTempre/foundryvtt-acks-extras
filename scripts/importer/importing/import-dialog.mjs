@@ -14,6 +14,7 @@ import { packLabel, importedIdSet, actorEntriesAcrossBooks, familyMemberIds } fr
 import { importMany } from "./actor-import.mjs";
 import { packLabelsFor, reportImport } from "./rebuild.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { notice } from "../notice.mjs";
 
 /** The rows of the running (or last finished) audit, published as it goes. */
 let lastAuditRows = [];
@@ -40,7 +41,7 @@ export const lastAudit = () => {
  * writing nothing, for any seat (it reads the seat's own open books). Each entry is executed independently: one failure
  * never stops the pass. `ok: false` is the extraction's own name-anchor check
  * failing; `misses` names the fields that threw underneath. The pass shares one
- * page cache per book. See docs/importer/DECISIONS.md, "The audit: an extraction
+ * page cache per book. See docs/importer/DECISIONS.md, "The audit: a recipe
  * answers for itself, without importing".
  *
  * @param {object} [options]
@@ -237,7 +238,7 @@ export async function cookbookDebug(entryId) {
  * one warning.
  */
 export async function cookbookImportIds(ids) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmActors"));
   const wanted = [];
   const declined = [];
   for (const id of ids ?? []) {
@@ -257,11 +258,11 @@ export async function cookbookImportIds(ids) {
 
 /** Opens the actor import dialog listing the entries of every open book; GM only. */
 export async function cookbookImport() {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmActors"));
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b));
   if (!openBooks.length) {
     return notifyGuidance("warn",
-      `${MODULE_ID} | no cookbook book is open this session — connect one first (PoC 2 / unlock dialog).`,
+      notice("noBookOpen"),
     );
   }
   const have = await importedIdSet();
@@ -315,8 +316,7 @@ export async function cookbookImport() {
 
   return foundry.applications.api.DialogV2.prompt({
     window: { title: game.i18n.localize(`${LANG_PREFIX}.ui.cookbookTitle`), resizable: true },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
-    position: { width: 560, height: 700 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-importer-dialog", "acks-extras-win--form", "acks-extras-win--tall"],
     content,
     render: (event, dialog) => {
       const root = dialog.element ?? dialog;
@@ -326,7 +326,7 @@ export async function cookbookImport() {
       label: game.i18n.localize(`${LANG_PREFIX}.ui.cookbookGo`),
       callback: async (event, button) => {
         const picked = [...button.form.querySelectorAll('input[name="sel"]:checked')].map((el) => el.value);
-        if (!picked.length) return notifyGuidance("warn", `${MODULE_ID} | nothing selected.`);
+        if (!picked.length) return notifyGuidance("warn", notice("nothingSelected"));
         // Re-read: an import may have happened since the marks were drawn.
         const present = await importedIdSet();
         const todo = picked.filter((id) => !present.has(id));
@@ -343,11 +343,11 @@ export async function cookbookImport() {
  * Judge's consent passes.
  */
 export async function cookbookImportMonsters({ confirmed = false } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmActors"));
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b));
   if (!openBooks.length) {
     return notifyGuidance("warn",
-      `${MODULE_ID} | no cookbook book is open this session — connect one first (PoC 2 / unlock dialog).`,
+      notice("noBookOpen"),
     );
   }
   // Family members are covered by their family's generator template; the dialog still offers them one at a time.
@@ -361,7 +361,7 @@ export async function cookbookImportMonsters({ confirmed = false } = {}) {
   // Reading a whole book is long and makes many actors: confirm first.
   const ok = confirmed || await foundry.applications.api.DialogV2.confirm({
     window: { title: game.i18n.localize(`${LANG_PREFIX}.ui.cookbookTitle`) },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-importer-dialog"],
     content: `<p>${game.i18n.format(`${LANG_PREFIX}.ui.cookbookAllConfirm`, {
       n: todo.length,
       book: openBooks.map((b) => BOOKS[b]?.label ?? b).join(", "),

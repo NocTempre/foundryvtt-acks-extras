@@ -58,16 +58,16 @@
             <button type="button" class="icon" data-action="materialize" data-tooltip
                     aria-label="{{localize 'ACKS-LIB.group.materialize'}}"><i class="fa-solid fa-user-plus" inert></i></button>
             <button type="button" class="icon danger" data-action="addCasualty" data-tooltip
-                    aria-label="{{localize 'ACKS-LIB.group.casualties'}}"><i class="fa-solid fa-skull" inert></i></button>
+                    aria-label="{{localize 'ACKS-LIB.group.casualties'}}"><i class="fa-solid fa-crow acks-extras-gi--raven" inert></i></button>
           {{/if}}
           {{#if this.rollLabel}}
-            <button type="button" data-action="rollEncounter">
+            <button type="button" class="acks-btn--roll" data-action="rollEncounter">
               <i class="fa-solid fa-dice" inert></i> {{this.rollLabel}}
             </button>
           {{/if}}
           {{#if @root.editable}}
             <button type="button" class="icon" data-action="removeStack" data-tooltip
-                    aria-label="{{localize 'ACKS-LIB.group.removeStack'}}">✕</button>
+                    aria-label="{{localize 'ACKS-LIB.group.removeStack'}}"><i class="fa-solid fa-xmark" inert></i></button>
           {{/if}}
         </div>
       </header>
@@ -80,8 +80,8 @@
             {{#if this.img}}<img class="stack-control-img" src="{{this.img}}" alt="" />{{/if}}
             <span class="stack-control-line" data-tooltip-text="{{this.lineTip}}">{{this.line}}</span>
             {{#if this.label}}
-              <button type="button" class="stack-control-press" data-action="stackControl" data-control-key="{{this.key}}"
-                      data-tooltip-text="{{this.tip}}" aria-label="{{this.label}}"{{#if this.disabled}} aria-disabled="true"{{/if}}>
+              <button type="button" class="stack-control-press{{#if this.board}} acks-btn--roll{{/if}}" data-action="stackControl" data-control-key="{{this.key}}"{{#if this.board}} data-board="1"{{/if}}
+                      data-tooltip-text="{{this.tip}}{{#if this.board}} {{localize "ACKS-LIB.throwDialog.boardTip"}}{{/if}}" aria-label="{{this.label}}"{{#if this.disabled}} aria-disabled="true"{{/if}}>
                 <i class="{{this.icon}}" inert></i> {{this.label}}
               </button>
             {{/if}}
@@ -100,7 +100,7 @@
               <li class="member" data-member-key="{{this.key}}">
                 <span class="member-name">{{this.name}}</span>
                 <span class="member-state state-{{this.state}}">{{this.stateLabel}}</span>
-                {{#if this.hp}}<span class="member-hp">{{this.hp.value}}/{{this.hp.max}}</span>{{/if}}
+                {{#if this.hp}}<span class="member-hp" data-tooltip="ACKS-LIB.tip.bodyHp">{{this.hp.value}}/{{this.hp.max}}</span>{{/if}}
                 {{#if this.kit}}
                   <span class="member-kit" data-tooltip-text="{{this.kit.lineTip}}">{{this.kit.line}}</span>
                   <button type="button" class="icon" data-action="kitBody" data-tooltip-text="{{this.kit.tip}}"
@@ -126,7 +126,7 @@
                   <span class="member-note">{{this.note}}</span>
                   {{#if @root.editable}}
                     <button type="button" class="icon" data-action="deleteRecord" data-tooltip
-                            aria-label="{{localize 'ACKS-LIB.group.deleteRecord'}}">✕</button>
+                            aria-label="{{localize 'ACKS-LIB.group.deleteRecord'}}"><i class="fa-solid fa-xmark" inert></i></button>
                   {{/if}}
                 </li>
               {{/each}}
@@ -143,11 +143,11 @@
                   <span class="member-name">{{this.name}}</span>
                   {{#if this.hasActor}}
                     <button type="button" class="icon" data-action="openMember" data-tooltip
-                            aria-label="{{localize 'ACKS-LIB.group.open'}}">↗</button>
+                            aria-label="{{localize 'ACKS-LIB.group.open'}}"><i class="fa-solid fa-arrow-up-right-from-square" inert></i></button>
                   {{/if}}
                   {{#if @root.editable}}
                     <button type="button" class="icon" data-action="deleteRecord" data-tooltip
-                            aria-label="{{localize 'ACKS-LIB.group.deleteRecord'}}">✕</button>
+                            aria-label="{{localize 'ACKS-LIB.group.deleteRecord'}}"><i class="fa-solid fa-xmark" inert></i></button>
                   {{/if}}
                 </li>
               {{/each}}

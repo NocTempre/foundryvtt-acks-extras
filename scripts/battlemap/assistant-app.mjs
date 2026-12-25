@@ -120,12 +120,12 @@ const gridMinPx = () => globalThis.CONST?.GRID_MIN_SIZE ?? 50;
 export default class BattlemapAssistant extends RulesMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-battlemap",
-    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-battlemap"],
+    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-battlemap", "acks-extras-flush", "acks-extras-panes", "acks-extras-win--prompt", "acks-extras-win--tall"],
     tag: "form",
     window: { title: `${LANG_PREFIX}.title`, icon: "fa-solid fa-ruler-combined", resizable: true },
     // Opened clear of the canvas centre and of the right sidebar, and sized so
     // the pinned footer is on screen without a resize.
-    position: { width: 440, height: 760, left: 120, top: 70 },
+    position: { left: 120, top: 70 },
     form: { handler: BattlemapAssistant.#submit, submitOnChange: true, closeOnSubmit: false },
     actions: {
       disarm: BattlemapAssistant.#onDisarm,
@@ -392,6 +392,10 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
   }
 
   async _prepareContext(options) {
+    // The panel follows the session from before its first read of it, so a tool
+    // armed while the window draws is drawn after. Held only while the window is
+    // open: a listener over a closed one would re-open it on a toolbar press.
+    this.#unsubscribe ??= session.subscribe(() => this.render());
     const base = await super._prepareContext(options);
     const fit = this.fit;
     this.overlay.redraw(fit);
@@ -1095,10 +1099,6 @@ export default class BattlemapAssistant extends RulesMixin(HandlebarsApplication
     // re-renders the window rewrites the heading itself.
     const heading = this.window?.title;
     if (heading?.nodeType === 1) heading.textContent = this.title;
-    // The panel follows the session, not the other way round. Held only
-    // while the window is open — a listener over a closed window would
-    // re-open it on the next toolbar press.
-    this.#unsubscribe ??= session.subscribe(() => this.render());
   }
 
   _onClose(options) {

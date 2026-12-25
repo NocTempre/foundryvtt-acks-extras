@@ -20,12 +20,15 @@
  * adds nothing, and a gate that cannot decide (no token for the attacker) adds
  * nothing either: the roll is never changed on a guess.
  */
-import { itemCite } from "./library.mjs";
+import { cookbookId, itemCite } from "./library.mjs";
 import { addAttackContributor as addContributor, attackInFlight as inFlightOf } from "./patches/attack-throw.mjs";
-import { consumedRows as consumedRowsOf, gateVerdict as verdictOf, rollGatedModifiers as gatedModifiersOf } from "./typed-modifiers.mjs";
-import { conditionLabel } from "./conditions.mjs";
+import { consumedRows as consumedRowsOf, gateVerdict as verdictOf, resolveStacking as stackingOf, stackingPart, rollGatedModifiers as gatedModifiersOf } from "./typed-modifiers.mjs";
+import { MODULE_ID } from "./constants.mjs";
+import { attackMath, conditionLabel, subjectOf } from "./conditions.mjs";
+import { settleDirection } from "./attack-side.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { locOr } from "./util.mjs";
+import { wordOf } from "./words.mjs";
 import { racesReady } from "./actor-read.mjs";
 import "./roll-gate-kinds.mjs";
 
@@ -33,15 +36,14 @@ import "./roll-gate-kinds.mjs";
 /** @typedef {import("./roll-gate-kinds.mjs").RollGate & {kind?: unknown, light?: unknown}} Gate a gate as the import wrote it */
 /** @typedef {import("./roll-gate-kinds.mjs").GateContext} GateContext */
 /** @typedef {{label: string, value: number}} AttackRow one labelled row of a throw or a damage roll */
-/** @typedef {readonly [key: string, fallback: string]} Phrase a lang key and its English fallback */
-/** @typedef {"targetCondition" | "combatRound" | "combatRoundRange" | "combatRoundFrom" | "combatRoundTo" | "outnumbering" | "outnumbered" | "rangeBand" | "melee" | "diceMultiplied"} PhraseKey */
+/** @typedef {"targetCondition" | "combatRound" | "combatRoundRange" | "combatRoundFrom" | "combatRoundTo" | "outnumbering" | "outnumbered" | "rangeBand" | "melee" | "diceMultiplied" | "ambush" | "extraDice" | "standing"} PhraseKey */
 
 /**
  * The attack in flight, as the attack seam records it.
- * @typedef {GateContext & {actor?: object | undefined, delivery?: string | null}} AttackCtx
+ * @typedef {GateContext & {actor?: object | undefined, delivery?: string | null, sideRead?: string | null, directionPick?: () => {value: string, figure: number | null} | null}} AttackCtx
  */
 
-/** @typedef {{item: ItemDoc, spec: {forWhat?: unknown, gate?: Gate | null}, index: number, gate: Gate, value: number}} GatedRow a modifier a roll gate decides */
+/** @typedef {{item: ItemDoc, spec: {forWhat?: unknown, gate?: Gate | null, stacksWith?: string[], notStacksWith?: string[]}, index: number, gate: Gate, value: number}} GatedRow a modifier a roll gate decides */
 /** @typedef {{item: ItemDoc, spec: {gate?: Gate | null}, index: number, value: number | null}} ConsumedRow a row of a consumed target */
 
 /**
@@ -59,6 +61,23 @@ import "./roll-gate-kinds.mjs";
  * @type {(actor: object, target: string) => GatedRow[]}
  */
 const rollGatedModifiers = gatedModifiersOf;
+
+/**
+ * The rows left after stacking; `typed-modifiers.mjs` carries no types, so its answer is stated here.
+ * @type {(parts: {row: GatedRow}[]) => {kept: {row: GatedRow}[]}}
+ */
+const resolveStacking = stackingOf;
+
+/**
+ * One admitted row as the part `resolveStacking` settles.
+ * @param {GatedRow} row
+ */
+function partOf(row) {
+  const { item, spec, value } = row;
+  const extras = item.flags?.[MODULE_ID]?.["extras"];
+  const provides = isRecord(extras) ? extras["provides"] ?? [] : [];
+  return { row, ...stackingPart({ value, label: item.name ?? "", ref: { id: cookbookId(item) || null, provides }, stacksWith: spec.stacksWith ?? [], notStacksWith: spec.notStacksWith ?? [] }) };
+}
 
 /**
  * The rows of a consumed target; `typed-modifiers.mjs` carries no types, so its answer is stated here.
@@ -80,49 +99,55 @@ const attackInFlight = inFlightOf;
 
 /**
  * Register an attack contributor; `patches/attack-throw.mjs` carries no types, so its signature is stated here.
- * @type {(contributor: AttackContributor) => void}
+ * @type {(contributor: AttackContributor, key?: import("./automations.mjs").AutomationKey) => void}
  */
 const addAttackContributor = addContributor;
 
 /**
  * The lang key and English fallback of what each gate kind names; `{x}` marks a figure filled at render.
- * @type {Readonly<Record<PhraseKey, Phrase>>}
+ * @type {Readonly<Record<PhraseKey, string>>}
  */
 const GATE_PHRASES = Object.freeze({
-  targetCondition: ["ACKS-LIB.gate.targetCondition", "against a target that is {condition}"],
-  combatRound: ["ACKS-LIB.gate.combatRound", "in round {round}"],
-  combatRoundRange: ["ACKS-LIB.gate.combatRoundRange", "in rounds {from} to {to}"],
-  combatRoundFrom: ["ACKS-LIB.gate.combatRoundFrom", "from round {from}"],
-  combatRoundTo: ["ACKS-LIB.gate.combatRoundTo", "through round {to}"],
-  outnumbering: ["ACKS-LIB.gate.outnumbering", "while outnumbering"],
-  outnumbered: ["ACKS-LIB.gate.outnumbered", "while outnumbered"],
-  rangeBand: ["ACKS-LIB.gate.rangeBand", "at {band} range"],
-  melee: ["ACKS-LIB.gate.melee", "in melee"],
-  diceMultiplied: ["ACKS-LIB.gate.diceMultiplied", "Damage dice ×{times}: {part}"],
+  targetCondition: "ACKS-LIB.gate.targetCondition",
+  combatRound: "ACKS-LIB.gate.combatRound",
+  combatRoundRange: "ACKS-LIB.gate.combatRoundRange",
+  combatRoundFrom: "ACKS-LIB.gate.combatRoundFrom",
+  combatRoundTo: "ACKS-LIB.gate.combatRoundTo",
+  outnumbering: "ACKS-LIB.gate.outnumbering",
+  outnumbered: "ACKS-LIB.gate.outnumbered",
+  rangeBand: "ACKS-LIB.gate.rangeBand",
+  melee: "ACKS-LIB.gate.melee",
+  diceMultiplied: "ACKS-LIB.gate.diceMultiplied",
+  ambush: "ACKS-LIB.gate.ambush",
+  extraDice: "ACKS-LIB.gate.extraDice",
+  standing: "ACKS-LIB.gate.standing",
 });
 
 /** The `modifier` target whose rows multiply a weapon's dice (a `CONSUMED_TARGETS` entry read here). */
 export const DAMAGE_DICE_TARGET = "damageDice";
 
+/** The `modifier` target whose rows add dice of the weapon's own kind (a `CONSUMED_TARGETS` entry read here). */
+const EXTRA_DICE_TARGET = "extraDamageDice";
+
 /**
- * The band words, by band; a lang key and its English fallback.
- * @type {Readonly<Record<string, Phrase>>}
+ * The band words, by band, as lang keys.
+ * @type {Readonly<Record<string, string>>}
  */
 const BAND_WORDS = Object.freeze({
-  melee: ["ACKS-LIB.gate.band.melee", "melee"],
-  short: ["ACKS-LIB.gate.band.short", "short"],
-  medium: ["ACKS-LIB.gate.band.medium", "medium"],
-  long: ["ACKS-LIB.gate.band.long", "long"],
+  melee: "ACKS-LIB.gate.band.melee",
+  short: "ACKS-LIB.gate.band.short",
+  medium: "ACKS-LIB.gate.band.medium",
+  long: "ACKS-LIB.gate.band.long",
 });
 
 /**
  * A phrase localized, its `{x}` marks filled from `data`.
- * @param {Phrase} phraseOf
+ * @param {string} key
  * @param {Record<string, string | number>} [data]
  * @returns {string}
  */
-function phrase([key, fallback], data = {}) {
-  return locOr(key, fallback).replaceAll(/\{(?<name>\w+)\}/gu, (/** @type {string} */ mark, /** @type {string} */ name) => {
+function phrase(key, data = {}) {
+  return wordOf(key).replaceAll(/\{(?<name>\w+)\}/gu, (/** @type {string} */ mark, /** @type {string} */ name) => {
     const figure = data[name];
     return figure === undefined ? mark : String(figure);
   });
@@ -208,6 +233,8 @@ export function gateLabel(gate) {
       return phrase(gate.side === "against" ? GATE_PHRASES.outnumbered : GATE_PHRASES.outnumbering);
     case "rangeBand":
       return bandLabel(gate.band);
+    case "ambush":
+      return phrase(GATE_PHRASES.ambush);
     case "allOf": {
       const parts = Array.isArray(gate.of) ? /** @type {unknown[]} */ (gate.of) : [];
       return parts.map((part) => gateLabel(isRecord(part) ? part : null)).filter(Boolean).join(", ");
@@ -241,7 +268,7 @@ function askedOf(ctx, attackType) {
   /** @type {AttackCtx} */
   const read = ctx ?? {};
   const { actor, token = null, target = null, targetActor = null, item = null } = read;
-  return { actor, asked: { token, target, targetActor, item, type: attackType } };
+  return { actor, asked: { token, target, targetActor, item, type: attackType, direction: read.directionPick?.()?.value ?? null, side: read.sideRead ?? null } };
 }
 
 /**
@@ -252,12 +279,60 @@ function askedOf(ctx, attackType) {
  * @returns {AttackRow[]}
  */
 function gatedRows(ctx, attackType, target) {
+  return admittedRows(ctx, attackType, target).map((row) => ({ label: labelOf(row), value: row.value }));
+}
+
+/**
+ * The attacker's roll-gated modifiers for one target whose gate answers yes, after stacking.
+ * @param {AttackCtx | null | undefined} ctx
+ * @param {string} attackType
+ * @param {string} target
+ * @returns {GatedRow[]}
+ */
+function admittedRows(ctx, attackType, target) {
   const { actor, asked } = askedOf(ctx, attackType);
   if (!actor) return [];
-  return rollGatedModifiers(actor, target)
+  const admitted = rollGatedModifiers(actor, target)
     .filter((row) => reaches(row.spec.forWhat, attackType))
-    .filter((row) => gateVerdict(actor, row.gate, asked) === true)
-    .map((row) => ({ label: labelOf(row), value: row.value }));
+    .filter((row) => gateVerdict(actor, row.gate, asked) === true);
+  // The rows of one ability are its own parts and add up, so an ability is settled against the others by its largest.
+  const largest = admitted.filter((row) => admitted.every((other) => other.item !== row.item || other.value < row.value || (other.value === row.value && other.index >= row.index)));
+  const kept = new Set(resolveStacking(largest.map(partOf)).kept.map(({ row }) => row.item));
+  return admitted.filter((row) => kept.has(row.item));
+}
+
+/**
+ * Whether a gate rests on the target being vulnerable, alone or in a conjunction.
+ * @param {unknown} gate
+ * @returns {boolean}
+ */
+function onVulnerable(gate) {
+  if (!isRecord(gate)) return false;
+  if (gate["kind"] === "ambush") return true;
+  if (gate["kind"] === "targetCondition") return [gate["condition"]].flat().includes("vulnerable");
+  return gate["kind"] === "allOf" && Array.isArray(gate["of"]) && gate["of"].some(onVulnerable);
+}
+
+/**
+ * The row that takes back the ordinary bonus against a vulnerable target, or
+ * its direction's, where a modifier resting on that vulnerability stands in its
+ * place (RR App. B): the larger of the two is taken, never both.
+ * @param {AttackCtx | null | undefined} ctx
+ * @param {string} attackType
+ * @returns {AttackRow[]}
+ */
+function vulnerableOffset(ctx, attackType) {
+  const stood = admittedRows(ctx, attackType, "attackThrow").filter((row) => onVulnerable(row.gate));
+  if (!stood.length || !ctx) return [];
+  const picked = ctx.directionPick?.() ?? null;
+  /** @type {{terms: {condition: string, value: number}[]}} */
+  const math = attackMath({ attacker: subjectOf(ctx.actor), target: subjectOf(ctx.targetActor), kind: attackType === "missile" || attackType === "thrown" ? attackType : "melee" });
+  /** @type {{terms: {condition: string, value: number}[]}} */
+  const settled = settleDirection(math.terms, picked);
+  const held = settled.terms.filter((term) => term.condition === "vulnerable").reduce((sum, term) => sum + term.value, 0);
+  const ordinary = Math.max(held, picked?.figure ?? 0);
+  const taken = Math.min(ordinary, Math.max(...stood.map((row) => row.value)));
+  return taken > 0 ? [{ label: phrase(GATE_PHRASES.standing, { name: stood[0]?.item.name ?? "" }), value: -taken }] : [];
 }
 
 /**
@@ -325,14 +400,35 @@ export function diceMultipleOf(ctx, weapon) {
   const item = weapon ?? null;
   /** @type {AttackCtx} */
   const read = ctx ?? {};
-  const { actor, token = null, target = null, targetActor = null, delivery = null } = read;
+  return largestDiceRow({ ...read, item }, DAMAGE_DICE_TARGET, 2);
+}
+
+/**
+ * The dice of the weapon's own kind an attack earns beside its own: the largest
+ * whole `extraDamageDice` value among the rows whose gate answers yes, on the
+ * terms of `diceMultipleOf`; `times` is the count of dice.
+ *
+ * @param {AttackCtx | null | undefined} ctx the attack in flight
+ * @param {NonNullable<GateContext["item"]> | null | undefined} weapon the weapon
+ * @returns {{times: number, row: ConsumedRow} | null}
+ */
+const extraDiceOf = (ctx, weapon) => largestDiceRow({ ...ctx, item: weapon ?? null }, EXTRA_DICE_TARGET, 1);
+
+/**
+ * The largest whole figure, `least` or more, among the attacker's rows of a dice target whose gate answers yes.
+ * @param {AttackCtx} ctx
+ * @param {string} target
+ * @param {number} least
+ * @returns {{times: number, row: ConsumedRow} | null}
+ */
+function largestDiceRow(ctx, target, least) {
+  const { delivery = null } = ctx;
+  const { actor, asked } = askedOf(ctx, delivery ?? "");
   if (!actor || !delivery) return null;
-  /** @type {GateContext} */
-  const asked = { token, target, targetActor, item, type: delivery };
   /** @type {{times: number, row: ConsumedRow} | null} */
   let best = null;
-  for (const row of consumedRows(actor, DAMAGE_DICE_TARGET)) {
-    if (typeof row.value !== "number" || !Number.isInteger(row.value) || row.value < 2) continue;
+  for (const row of consumedRows(actor, target)) {
+    if (typeof row.value !== "number" || !Number.isInteger(row.value) || row.value < least) continue;
     if (row.spec.gate?.kind && gateVerdict(actor, row.spec.gate, asked) !== true) continue;
     if (!best || row.value > best.times) best = { times: row.value, row };
   }
@@ -354,6 +450,24 @@ export function multiplyDice(formula, times) {
   const text = formula ?? "";
   if (text.search(DICE_TERM) === -1) return null;
   return text.replaceAll(DICE_TERM, (/** @type {string} */ _m, /** @type {string} */ count, /** @type {string} */ sides) => `${(count === "" ? 1 : Number(count)) * times}d${sides}`);
+}
+
+/**
+ * A damage formula with `count` dice added to its first dice term (`1d6 + 2`
+ * with one more is `2d6 + 2`); null when the formula holds no dice term.
+ * @param {string | null | undefined} formula
+ * @param {number} count
+ * @returns {string | null}
+ */
+function addDice(formula, count) {
+  const text = formula ?? "";
+  if (text.search(DICE_TERM) === -1) return null;
+  let added = false;
+  return text.replaceAll(DICE_TERM, (/** @type {string} */ term, /** @type {string} */ own, /** @type {string} */ sides) => {
+    if (added) return term;
+    added = true;
+    return `${(own === "" ? 1 : Number(own)) + count}d${sides}`;
+  });
 }
 
 /**
@@ -380,7 +494,7 @@ const rollGateContributor = {
     // The system's builder asks the throw's modifiers for the chosen type, then the formula, in one build:
     // the delivery recorded here is the one `damageFormula` is asked under.
     if (ctx) ctx.delivery = attackType;
-    const rows = rollGateRows(ctx, attackType);
+    const rows = [...rollGateRows(ctx, attackType), ...vulnerableOffset(ctx, attackType)];
     return rows.length ? [...modifiers, ...rows] : modifiers;
   },
   damage(ctx, attackType, modifiers) {
@@ -391,18 +505,25 @@ const rollGateContributor = {
     const ctx = attackInFlight(item?.parent);
     if (!ctx || typeof formula !== "string") return formula;
     const multiple = diceMultipleOf(ctx, item);
+    const extra = extraDiceOf(ctx, item);
+    // Dice are multiplied first, so an added die is never doubled.
     const multiplied = multiple ? multiplyDice(formula, multiple.times) : null;
-    if (multiple === null || multiplied === null) return formula;
+    const grown = extra ? addDice(multiplied ?? formula, extra.times) : null;
+    const result = grown ?? multiplied;
+    if (result === null) return formula;
     if (!toldDice.has(ctx)) {
       toldDice.add(ctx);
-      const part = labelOf({ item: multiple.row.item, gate: multiple.row.spec.gate });
-      notifier()?.info(phrase(GATE_PHRASES.diceMultiplied, { times: multiple.times, part }));
+      const tell = (/** @type {PhraseKey} */ key, /** @type {{times: number, row: ConsumedRow} | null} */ got) => {
+        if (got) notifier()?.info(phrase(GATE_PHRASES[key], { times: got.times, part: labelOf({ item: got.row.item, gate: got.row.spec.gate }) }));
+      };
+      tell("diceMultiplied", multiple);
+      tell("extraDice", extra);
     }
-    return multiplied;
+    return result;
   },
 };
 
 /** Put the roll-gated modifiers on the attack throw. At `ready`, beside the conditions. */
 export function installRollGates() {
-  addAttackContributor(rollGateContributor);
+  addAttackContributor(rollGateContributor, "automateConditionalAbilities");
 }

@@ -16,7 +16,8 @@
  * recto 27 points to its right, and sets a category's subtables one under
  * another, or three across.
  */
-import { list } from "../../table-extractions-magic-items.mjs";
+import { CONTENT_SPANS } from "../../table-extractions-item-contents.mjs";
+import { list, withArms } from "../../table-extractions-magic-items.mjs";
 
 /** The Tome's printed folio of each page a table is read from. */
 const PAGE = Object.freeze({ weaponKinds: 51, classic: 30, heroic: 31, potionsA: 32, potionsB: 33, potionsC: 34, potionsD: 35, rings: 36, scrolls: 37, implementsB: 38, misc1: 39, misc2: 40, misc3: 41, misc4: 42, misc5: 43, misc6: 44, misc7: 45, swords1: 46, swords2: 47, weapons1: 48, weapons2: 49, armors1: 49, armors2: 50, languages: 94, spellLevels: 96, mapContents: 96, clues: 97, code: 98 });
@@ -103,7 +104,7 @@ const armsCol = (page, locate, side, yMin, yMax, own = {}) => ({ page, locate, .
 const capitalFirst = (extraction) => ({ ...extraction, cellColumns: extraction.cellColumns.map((c) => ({ ...c, pattern: "rawCapital" })) });
 
 /** Top-aligned wrapped lines: a continuation line belongs to the row above it. */
-const topWrap = (extraction) => ({ ...extraction, wrapRows: { tol: 12, floorKey: "b0" } });
+const topWrap = (extraction) => ({ ...extraction, wrapRows: { tol: 12, floorKey: "b0", below: true } });
 
 /**
  * A list whose header row opens on its die, with the caption set in the cell
@@ -119,6 +120,31 @@ const dieCaption = (extraction) => ({ ...extraction, rows: [{ key: "caption", la
 const spellLevel = ({ xMin, xMax, labelMaxX }) => {
   const base = tt({ page: PAGE.spellLevels, locate: "Spell Level by Total", column: { xMin, xMax, yMin: 104, yMax: 192 }, labelMaxX, cells: [["level", labelMaxX + 1, 40]], caption: true });
   return { ...base, wrapRows: undefined, rowTol: 5, rows: [{ key: "caption", labelRe: "^\\d*d\\d+$", labelPattern: "labelText" }, ...base.rows.slice(1)] };
+};
+
+/** The Tome's arms rows (`withArms`). */
+const ARMS_ROWS = {
+  tomeRings2Raw: { name: ["b19"] },
+  tomeRings3Raw: { name: ["b0", "b1"] },
+  tomeRings4MoreRaw: { name: ["b0", "b1"] },
+  tomeMisc2Raw: { name: ["b6"] },
+  tomeMisc3MoreRaw: { name: ["b11"] },
+  tomeMisc4Raw: { name: ["b16"] },
+  tomeMisc4MoreRaw: { name: ["b0"] },
+  tomeMisc8Raw: { name: ["b37", "b38"] },
+  tomeMisc8MoreRaw: { name: ["b6"] },
+  tomeMisc10Raw: { name: ["b7", "b8", "b9"] },
+  tomeSwords1Raw: { armsSword: ["b2"] },
+  tomeSwords2Raw: { armsSword: ["b27", "b28"] },
+  tomeSwords2MoreRaw: { armsSword: ["b19", "b20"] },
+  tomeSwords3MoreRaw: { armsSword: ["b15"] },
+  tomeWeapons1Raw: { kind: ["b21"] },
+  tomeWeapons2Raw: { kind: ["b31", "b32", "b33", "b34"] },
+  tomeWeapons3Raw: { kind: ["b36"] },
+  tomeArmors1Raw: { armsArmor: ["b1"], name: ["b4"] },
+  tomeArmors2Raw: { armsArmor: ["b0", "b1", "b2"], name: ["b19", "b20", "b37"] },
+  tomeArmors3Raw: { armsArmor: ["b0"], name: ["b39"] },
+  tomeWeaponKindRaw: { armsAxe: ["b1"], armsBludgeon: ["b2"], armsBow: ["b3"], armsSpear: ["b4"], armsOther: ["b5"] },
 };
 
 /**
@@ -157,7 +183,7 @@ export const tableExtractions = {
   },
   magicItemTables: {
     pages: "TT 30-51, 94-98",
-    tables: {
+    tables: withArms({
       // Random Magic Item Type, and the eight category lists, which name subtables.
       tomeTypeRaw: tt({ ...CLASSIC, column: { ...LEFT, yMin: 135, yMax: 258 }, labelMaxX: 82, cells: [["item", 83, 200]], caption: true }),
       tomePotionsRaw: tt({ ...CLASSIC, column: { ...LEFT, yMin: 258, yMax: 405 }, ...LEFT_TAIL, caption: true }),
@@ -194,11 +220,11 @@ export const tableExtractions = {
       tomeRings5Raw: tt({ ...RINGS, column: { xMin: 376, xMax: 592, yMin: 404, yMax: 575 }, ...RING_COL3, caption: true }),
 
       // Scroll subtables: five, one under another.
-      tomeScrolls1Raw: tt({ ...SCROLLS, column: { ...SCROLLS.column, yMin: 95, yMax: 176 }, caption: true }),
-      tomeScrolls2Raw: tt({ ...SCROLLS, column: { ...SCROLLS.column, yMin: 176, yMax: 371 }, caption: true }),
-      tomeScrolls3Raw: tt({ ...SCROLLS, column: { ...SCROLLS.column, yMin: 371, yMax: 536 }, caption: true }),
-      tomeScrolls4Raw: tt({ ...SCROLLS, column: { ...SCROLLS.column, yMin: 536, yMax: 644 }, caption: true }),
-      tomeScrolls5Raw: tt({ ...SCROLLS, column: { ...SCROLLS.column, yMin: 644, yMax: 748 }, caption: true }),
+      tomeScrolls1Raw: tt({ ...SCROLLS, spans: CONTENT_SPANS.tomeScrolls1Raw, column: { ...SCROLLS.column, yMin: 95, yMax: 176 }, caption: true }),
+      tomeScrolls2Raw: tt({ ...SCROLLS, spans: CONTENT_SPANS.tomeScrolls2Raw, column: { ...SCROLLS.column, yMin: 176, yMax: 371 }, caption: true }),
+      tomeScrolls3Raw: tt({ ...SCROLLS, spans: CONTENT_SPANS.tomeScrolls3Raw, column: { ...SCROLLS.column, yMin: 371, yMax: 536 }, caption: true }),
+      tomeScrolls4Raw: tt({ ...SCROLLS, spans: CONTENT_SPANS.tomeScrolls4Raw, column: { ...SCROLLS.column, yMin: 536, yMax: 644 }, caption: true }),
+      tomeScrolls5Raw: tt({ ...SCROLLS, spans: CONTENT_SPANS.tomeScrolls5Raw, column: { ...SCROLLS.column, yMin: 644, yMax: 748 }, caption: true }),
 
       // Implement subtables: the first beside the scroll subtables, then five on a verso page, two of them under another.
       tomeImplements1Raw: tt({ ...IMPLEMENTS_A, caption: true }),
@@ -251,14 +277,14 @@ export const tableExtractions = {
       tomeArmors4Raw: tt({ ...armsCol(PAGE.armors2, "Very Rare Armor", ARMS_VERSO_R, 75, 280), caption: true }),
 
       // The sub-tables the scroll entries print.
-      tomeScrollLanguagesRaw: tt({ page: PAGE.languages, locate: "Scroll Languages", column: { ...LEFT, yMin: 262, yMax: 400 }, labelMaxX: 82, cells: [["item", 83, 215]], caption: true }),
+      tomeScrollLanguagesRaw: tt({ spans: CONTENT_SPANS.tomeScrollLanguagesRaw, page: PAGE.languages, locate: "Scroll Languages", column: { ...LEFT, yMin: 262, yMax: 400 }, labelMaxX: 82, cells: [["item", 83, 215]], caption: true }),
       ...Object.fromEntries(
         [[40, 130, 95], [130, 213, 178], [213, 297, 260], [297, 380, 342], [380, 461, 424], [461, 592, 507]].map(([xMin, xMax, labelMaxX], i) => [`tomeSpellLevel${i + 1}Raw`, spellLevel({ xMin, xMax, labelMaxX })]),
       ),
       tomeMapContentsRaw: topWrap(tt(({ page: PAGE.mapContents, locate: "Treasure Map Contents", column: { ...RIGHT, yMin: 612, yMax: 735 }, labelMaxX: 360, cells: [["place", 368, 112], ["clues", 483, 60]], caption: true }))),
-      tomeClueSpecificsRaw: topWrap(tt(({ page: PAGE.clues, locate: "Clue Specifics", column: { xMin: 60, xMax: 592, yMin: 80, yMax: 192 }, labelMaxX: 130, cells: [["detail", 135, 135], ["content", 271, 224], ["obscurity", 496, 94]], caption: true }))),
+      tomeClueSpecificsRaw: topWrap(tt(({ spans: CONTENT_SPANS.tomeClueSpecificsRaw, page: PAGE.clues, locate: "Clue Specifics", column: { xMin: 60, xMax: 592, yMin: 80, yMax: 192 }, labelMaxX: 130, cells: [["detail", 135, 135], ["content", 271, 224], ["obscurity", 496, 94]], caption: true }))),
       tomeClueConcealmentRaw: topWrap(tt(({ page: PAGE.clues, locate: "Clue Concealment", column: { xMin: 60, xMax: 592, yMin: 358, yMax: 750 }, labelMaxX: 98, cells: [["type", 99, 86], ["text", 186, 404]], caption: true }))),
       tomeClueCodeRaw: topWrap(tt(({ page: PAGE.code, locate: "Clue Code", column: { xMin: 40, xMax: 592, yMin: 80, yMax: 470 }, labelMaxX: 71, cells: [["type", 72, 112], ["text", 183, 405]], caption: true }))),
-    },
+    }, ARMS_ROWS),
   },
 };

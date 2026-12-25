@@ -48,7 +48,7 @@ export function installFactionInfluence() {
  * The district the party of an actor is standing in, or null: outside
  * settlement mode, outside every district, or with no formation at all.
  */
-function districtUnder(actor) {
+export function districtUnder(actor) {
   const formation = getFormationForActor(actor?.id);
   if (!formation) return null;
   if (travelOf(formation).mode !== "settlement") return null;
@@ -80,7 +80,8 @@ export function pushFactionModifiers(context, finders = {}) {
   const push = (faction) => {
     if (!faction?.uuid || seen.has(faction.uuid)) return;
     seen.add(faction.uuid);
-    const value = f.standingFor(faction, subjects);
+    // Hidden rows reach the Judge on a card of their own (hidden-standing.mjs).
+    const value = f.standingFor(faction, subjects, { hidden: false });
     if (!value) return;
     modifiers.push({ label: game.i18n.format(`${LANG_PREFIX}.influence.standing`, { name: faction.name }), value });
   };

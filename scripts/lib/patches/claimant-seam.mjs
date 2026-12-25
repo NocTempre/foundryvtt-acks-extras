@@ -63,6 +63,21 @@ function claimantFor(claimants, { name, noun }, item, options) {
 }
 
 /**
+ * Tell a seam's `ran` step that the system's method ran; one that throws is logged.
+ * @param {{name: string, noun: string, step: ((item: Item, options: object, key: string | null) => unknown) | null}} seam
+ * @param {Item} item
+ * @param {object} options
+ * @param {string | null} key
+ */
+async function tellRan({ name, noun, step }, item, options, key) {
+  try {
+    await step?.(item, options, key);
+  } catch (error) {
+    console.error(`${MODULE_ID} | ${name}: the step after a ${noun} threw`, error);
+  }
+}
+
+/**
  * Build a claimant seam over one method of the system's Item class.
  * @param {object} spec
  * @param {string} spec.name Names the seam in logs and errors, e.g. "item-use".
@@ -77,13 +92,15 @@ function claimantFor(claimants, { name, noun }, item, options) {
  * @param {((item: Item, options: object) => unknown) | null} [spec.unclaimed] Awaited when no claimant takes a call,
  *   before the system's method runs; answering `false` stops the call, which then runs nothing. A step that
  *   throws is logged and the call goes on.
+ * @param {((item: Item, options: object, key: string | null) => unknown) | null} [spec.ran] Awaited once the system's
+ *   method has run, with the key of the claimant that ran it, null for none. One that throws is logged.
  * @param {((this: Item) => void) | null} [spec.settled] Runs, on the item, once the call ends however it ends.
  * @returns {{add: (claimant?: Record<string, unknown>) => void, remove: (key: string) => boolean, install: () => void}}
  *   `add({key, claims, [verb], ready?})` registers (a key already registered is replaced in place, keeping
  *   its position), `remove(key)` returns whether one was registered, and `install()` wraps the method once
  *   per prototype.
  */
-export function createClaimantSeam({ name, addName, method, noun, verb, door, withReady = false, unclaimed = null, settled = null }) {
+export function createClaimantSeam({ name, addName, method, noun, verb, door, withReady = false, unclaimed = null, ran: afterRun = null, settled = null }) {
   const target = `CONFIG.Item.documentClass.prototype.${method}`;
   /** @type {Map<string, StoredClaimant>} Registered claimants by key; a Map iterates in insertion order. */
   const claimants = new Map();
@@ -147,7 +164,9 @@ export function createClaimantSeam({ name, addName, method, noun, verb, door, wi
           console.error(`${MODULE_ID} | ${name} gate for an unclaimed ${noun} threw; the ${noun} goes on`, error);
         }
       }
-      return wrapped(options);
+      const answer = await wrapped(options);
+      await tellRan({ name, noun, step: afterRun }, this, options, null);
+      return answer;
     }
     // The door and the catch below read these after `claimant.run` has changed them, which flow analysis cannot see.
     let ran = /** @type {Promise<boolean> | null} */ (null);
@@ -160,6 +179,7 @@ export function createClaimantSeam({ name, addName, method, noun, verb, door, wi
       }
       ran ??= (async () => {
         await wrapped(options);
+        await tellRan({ name, noun, step: afterRun }, this, options, claimant.key);
         return true;
       })();
       return ran;

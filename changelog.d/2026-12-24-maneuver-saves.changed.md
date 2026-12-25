@@ -1,0 +1,1 @@
+- The save after a special maneuver (a weapon's sheet → Rolls tab → Special maneuvers) counts the difference in size between the two creatures (RR p.303), so it no longer falls to the Judge when they differ. A failed save after Knock Down or Wrestle now puts Prone or Wrestled on the target, with Undo on the card. Combat Trickery now helps with Wrestle, which it was left out of.

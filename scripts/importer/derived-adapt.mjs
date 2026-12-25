@@ -1,10 +1,9 @@
 // @ts-check
 /**
  * The codec of a derived table: it reads and writes the table's JSON through
- * the rows a catalog codec stores. A write strips the structure the extraction
- * merges in, unwraps the path the rows sit under and spreads each record, and each
- * pair, into its flat columns; a read nests the columns back, rebuilds each pair as
- * an array, restores the values a row spec states and merges the structure in again.
+ * the rows a catalog codec stores. A write spreads each record, and each pair,
+ * into its flat columns; a read nests the columns back and rebuilds each pair as
+ * an array.
  */
 import { isRecord } from "../lib/sheet-rows.mjs";
 import { rowsOf } from "./derived-spec.mjs";
@@ -12,55 +11,16 @@ import { rowsOf } from "./derived-spec.mjs";
 /** @typedef {import("../lib/rules/catalog.mjs").TableRow} TableRow */
 /** @typedef {import("../lib/table-codecs.mjs").TableCodec} TableCodec */
 /** @typedef {import("./derived-spec.mjs").Row} Row */
-/** @typedef {import("./derived-columns.mjs").Scalar} Scalar */
 
 /**
  * How a table's JSON differs from the rows its codec stores.
  * @typedef {object} Adapt
- * @property {string[]} path the keys the rows sit under in the table JSON
- * @property {Row | null} merge the structure the extraction merges in, rebuilt on read
  * @property {Record<string, Record<string, string[]>>} nest flat column → the path inside the record it came from, by record key
- * @property {Record<string, Row>} statics the values a row spec states that no column holds, by row key
  * @property {string[][]} pairs the paths inside a row whose value is a pair, `[low, high]`, held as a `{min, max}` record between the table and its flat columns
- * @property {string | null} nameKey the column that holds a row key the page's own words fold to
  * @property {string | null} keyField the field a list row's key sits in, where the rows are a list
- * @property {Scalar | null} headerCell the type of every cell, where the columns are the page's header words
  */
 
 /** @typedef {{row: TableRow, adapt: Adapt}} DerivedRow */
-
-/**
- * `target` with `source` merged in, deeply, as `extractTable` merges an emit's structure.
- * @param {Row} target
- * @param {Row} source
- * @returns {Row}
- */
-function mergeDeep(target, source) {
-  const out = { ...target };
-  for (const [key, value] of Object.entries(source)) {
-    const held = out[key];
-    out[key] = isRecord(value) ? mergeDeep(isRecord(held) ? held : {}, value) : structuredClone(value);
-  }
-  return out;
-}
-
-/**
- * `table` less the structure `merge` supplies, as a copy.
- * @param {unknown} table
- * @param {Row} merge
- * @returns {unknown}
- */
-function strip(table, merge) {
-  if (!isRecord(table)) return table;
-  /** @type {Map<string, unknown>} */
-  const kept = new Map();
-  for (const [key, value] of Object.entries(table)) {
-    const supplied = merge[key];
-    if (!(key in merge)) kept.set(key, value);
-    else if (isRecord(supplied) && isRecord(value)) kept.set(key, strip(value, supplied));
-  }
-  return Object.fromEntries(kept);
-}
 
 /**
  * The value at `path` inside a record.
@@ -115,13 +75,12 @@ function recordsAsPairs(row, paths) {
 }
 
 /**
- * One row with each record the nest names spread into its flat columns, and a stated value dropped.
+ * One row with each record the nest names spread into its flat columns.
  * @param {Row} given
  * @param {Adapt} adapt
- * @param {string} key the row's key
  * @returns {Row}
  */
-function flatRow(given, adapt, key) {
+function flatRow(given, adapt) {
   const row = pairsAsRecords(given, adapt.pairs);
   const heads = new Set(Object.keys(adapt.nest));
   const out = new Map(Object.entries(row).filter(([name]) => !heads.has(name)));
@@ -133,18 +92,16 @@ function flatRow(given, adapt, key) {
       if (value !== undefined) out.set(flat, value);
     }
   }
-  for (const stated of Object.keys(adapt.statics[key] ?? {})) out.delete(stated);
   return Object.fromEntries(out);
 }
 
 /**
- * One stored row with its flat columns put back into the records they came from and its stated values restored.
+ * One stored row with its flat columns put back into the records they came from.
  * @param {Row} row
  * @param {Adapt} adapt
- * @param {string} key the row's key
  * @returns {Row}
  */
-function nestedRow(row, adapt, key) {
+function nestedRow(row, adapt) {
   const flats = new Set(Object.values(adapt.nest).flatMap((fields) => Object.keys(fields)));
   const out = new Map(Object.entries(row).filter(([name]) => !flats.has(name)));
   for (const [head, fields] of Object.entries(adapt.nest)) {
@@ -152,17 +109,14 @@ function nestedRow(row, adapt, key) {
     const filled = Object.entries(fields).filter(([flat]) => row[flat] !== undefined && row[flat] !== null);
     if (filled.length > 0) out.set(head, filled.reduce((record, [flat, path]) => withPath(record, path, row[flat]), isRecord(held) ? held : {}));
   }
-  for (const [name, value] of Object.entries(structuredClone(adapt.statics[key] ?? {}))) out.set(name, value);
   return recordsAsPairs(Object.fromEntries(out), adapt.pairs);
 }
 
 /**
- * The text of a row's key where it sits in a field of the row.
- * @param {Row} row
- * @param {string | null} field
- * @returns {string}
+ * The shapes whose table the codec takes as it is: its members are figures or band lists, not records.
+ * @type {ReadonlySet<TableRow["shape"]>}
  */
-const keyIn = (row, field) => String(row[field ?? ""]);
+const WHOLE = new Set(["scalar", "bands", "grid"]);
 
 /**
  * The table's JSON as the rows its codec stores.
@@ -172,15 +126,11 @@ const keyIn = (row, field) => String(row[field ?? ""]);
  * @returns {Row}
  */
 function storedOf(table, shape, adapt) {
-  const found = (adapt.merge ? strip(table, adapt.merge) : table);
-  const at = adapt.path.reduce((inner, step) => (isRecord(inner) ? inner[step] : undefined), found);
-  if (!isRecord(at)) return {};
-  const { nameKey } = adapt;
-  if (shape.shape === "record") return flatRow(at, adapt, "");
-  if (nameKey) return { rows: Object.entries(at).map(([key, value]) => flatRow({ [nameKey]: key, ...(isRecord(value) ? value : {}) }, adapt, key)) };
-  if (adapt.keyField !== null || shape.shape === "rows") return { rows: rowsOf(at, "rows").map((value) => flatRow(value, adapt, keyIn(value, adapt.keyField))) };
-  if (shape.shape === "scalar") return at;
-  return Object.fromEntries(Object.entries(at).map(([key, value]) => [key, isRecord(value) && value["__missing"] ? value : flatRow(isRecord(value) ? value : {}, adapt, key)]));
+  if (!isRecord(table)) return {};
+  if (shape.shape === "record") return flatRow(table, adapt);
+  if (adapt.keyField !== null || shape.shape === "rows") return { rows: rowsOf(table, "rows").map((value) => flatRow(value, adapt)) };
+  if (WHOLE.has(shape.shape)) return table;
+  return Object.fromEntries(Object.entries(table).map(([key, value]) => [key, isRecord(value) && value["__missing"] ? value : flatRow(isRecord(value) ? value : {}, adapt)]));
 }
 
 /**
@@ -188,20 +138,13 @@ function storedOf(table, shape, adapt) {
  * @param {Row} stored
  * @param {TableRow} shape
  * @param {Adapt} adapt
- * @returns {unknown}
+ * @returns {Row}
  */
 function restoredOf(stored, shape, adapt) {
-  const { nameKey } = adapt;
-  if (shape.shape === "record") return nestedRow(stored, adapt, "");
-  if (nameKey) {
-    return Object.fromEntries(rowsOf(stored, "rows").map((value) => {
-      const { [nameKey]: key, ...rest } = value;
-      return [String(key), nestedRow(rest, adapt, String(key))];
-    }));
-  }
-  if (adapt.keyField !== null || shape.shape === "rows") return { rows: rowsOf(stored, "rows").map((value) => nestedRow(value, adapt, keyIn(value, adapt.keyField))) };
-  if (shape.shape === "scalar") return stored;
-  return Object.fromEntries(Object.entries(stored).map(([key, value]) => [key, isRecord(value) && !value["__missing"] ? nestedRow(value, adapt, key) : value]));
+  if (shape.shape === "record") return nestedRow(stored, adapt);
+  if (adapt.keyField !== null || shape.shape === "rows") return { rows: rowsOf(stored, "rows").map((value) => nestedRow(value, adapt)) };
+  if (WHOLE.has(shape.shape)) return stored;
+  return Object.fromEntries(Object.entries(stored).map(([key, value]) => [key, isRecord(value) && !value["__missing"] ? nestedRow(value, adapt) : value]));
 }
 
 /**
@@ -211,14 +154,24 @@ function restoredOf(stored, shape, adapt) {
  * @returns {TableCodec}
  */
 export function adaptCodec(base, { row: shape, adapt }) {
+  /**
+   * The table's JSON from the rows the base codec holds.
+   * @param {unknown} stored
+   * @returns {unknown}
+   */
+  const tableOf = (stored) => (isRecord(stored) ? restoredOf(stored, shape, adapt) : stored);
+  const { grow } = base;
   return {
     ...base,
     toDocs: (table, ctx) => base.toDocs(storedOf(table, shape, adapt), ctx),
-    fromDocs(docs, read) {
-      const stored = base.fromDocs(docs, read);
-      const at = isRecord(stored) ? restoredOf(stored, shape, adapt) : stored;
-      const wrapped = [...adapt.path].reverse().reduce((inner, key) => ({ [key]: inner }), at);
-      return adapt.merge ? mergeDeep(isRecord(wrapped) ? wrapped : {}, adapt.merge) : wrapped;
-    },
+    fromDocs: (docs, read) => tableOf(base.fromDocs(docs, read)),
+    ...(grow
+      ? {
+          grow(table, key, sub) {
+            const grown = grow(storedOf(table, shape, adapt), key, sub);
+            return grown === null ? null : tableOf(grown);
+          },
+        }
+      : {}),
   };
 }

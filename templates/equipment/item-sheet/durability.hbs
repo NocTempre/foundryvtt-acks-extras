@@ -34,6 +34,13 @@
       <span class="acks-extras-item-sheet__fact-value">{{localize 'ACKS-EQUIPMENT.itemSheet.condition.breakable'}}</span>
     </div>
     {{/if}}
+    {{#if durability.shaft.broken}}
+    <div class="acks-extras-item-sheet__fact">
+      <span class="acks-extras-item-sheet__fact-label">{{localize 'ACKS-EQUIPMENT.longWeapon.shaft'}}</span>
+      <span class="acks-spacer"></span>
+      <span class="acks-extras-item-sheet__fact-value" data-tooltip="{{localize 'ACKS-EQUIPMENT.longWeapon.brokenTip'}}">{{localize 'ACKS-EQUIPMENT.longWeapon.broken'}}</span>
+    </div>
+    {{/if}}
   </div>
 
   <div class="acks-row acks-row--wrap">
@@ -46,7 +53,19 @@
       {{localize 'ACKS-EQUIPMENT.itemLoss.restore'}}
     </button>
     {{/if}}
+    {{#if durability.shaft.broken}}
+    <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="mendShaft">
+      <i class="fa-solid fa-hammer" inert></i>
+      {{durability.shaft.mend}}
+    </button>
+    {{/if}}
     {{#if editing}}
+    {{#if durability.shaft}}
+    <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="markShaft">
+      <i class="fa-solid {{#if durability.shaft.broken}}fa-rotate-left{{else}}fa-heart-crack{{/if}}" inert></i>
+      {{localize (concat 'ACKS-EQUIPMENT.longWeapon.' (ifThen durability.shaft.broken 'markWhole' 'markBroken'))}}
+    </button>
+    {{/if}}
     <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="markDestroyed">
       <i class="fa-solid {{#if durability.destroyed}}fa-wrench{{else}}fa-heart-crack{{/if}}" inert></i>
       {{localize (concat 'ACKS-EQUIPMENT.itemSheet.condition.' (ifThen durability.destroyed 'restore' 'markDestroyed'))}}
@@ -143,7 +162,7 @@
       </span>
       <span class="acks-tag-group">
         {{#each durability.lock.keys}}
-        <span class="acks-tag">{{name}}{{#if @root.editing}}<button type="button" class="acks-extras-item-sheet__tag-x" data-action="removeKey" data-uuid="{{uuid}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.lock.removeKey'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}</span>
+        <span class="acks-tag">{{name}}{{#if @root.editing}}<button type="button" class="acks-extras-ctl" data-action="removeKey" data-uuid="{{uuid}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.lock.removeKey'}}" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.lock.removeKey'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}</span>
         {{else}}
         <span class="acks-tag acks-tag--ghost">{{localize 'ACKS-EQUIPMENT.itemSheet.lock.noKey'}}</span>
         {{/each}}
@@ -154,7 +173,7 @@
         <span class="acks-extras-item-sheet__row-label">{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.row.bash'}}</span>
         <span class="acks-extras-item-sheet__row-line acks-extras-frame__row-line">{{#if durability.lock.fragile}}{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.row.bashFragile'}}{{else}}{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.row.bashLine'}}{{/if}}</span>
       </span>
-      <button type="button" class="acks-btn acks-btn--roll acks-btn--sm" data-action="roll" data-roll="lock:bash">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="roll" data-roll="lock:bash" data-tooltip="{{localize 'ACKS-LIB.throwDialog.boardTip'}}">
         <i class="fa-solid fa-hammer" inert></i>{{localize 'ACKS-EQUIPMENT.itemSheet.lock.bash'}}
       </button>
     </div>

@@ -20,14 +20,16 @@
  * for the lots a check has just found, so a good leaves its body when its lot
  * is found, and only from a body that still exists.
  */
-import { docOf, isPrimaryGM, makeLoc } from "../lib/util.mjs";
-import { combatantDown } from "../lib/hp-logic.mjs";
+import { automationOn } from "../lib/automations.mjs";
+import { docOf, escape as esc, isPrimaryGM, makeLoc } from "../lib/util.mjs";
+import { combatantDown, outOfFight } from "../lib/hp-logic.mjs";
 import { isGoods, isNaturalWeapon } from "../lib/item-model.mjs";
 import { drawQuietly, postToJudges } from "../lib/roll-audience.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { ARMS_LAST_FLAG, LANG, MODULE_ID, POT_FLAG } from "./constants.mjs";
 import { potOf, truthsFromItem, truthsOfDrop } from "./pot.mjs";
 import { seedDeal } from "./pot-logic.mjs";
+import { dealRows } from "./printed-hoards.mjs";
 import { dealFiguresStamp } from "./search-deal-figure.mjs";
 import {
   DRAW_REQUEST, SEARCH_FLAG, bodyActorOf, cardRows, entryOf, fallenOf, heldDraw, needsTakeOff, normalizeRecord, planTakeOff, recordOf, settleSheetButtons,
@@ -89,9 +91,12 @@ function factsOf(combatant) {
     name: combatant.name ?? actor?.name ?? "",
     actorUuid: actor?.uuid ?? null,
     disposition: token ? (token.disposition ?? null) : null,
-    down: combatantDown(combatant),
+    down: outOfFight(combatant),
   };
 }
+
+/** Whether an item is a part of the creature itself, which is harvested and never carried. */
+const isPart = (item) => Boolean(item.flags?.[MODULE_ID]?.spoil);
 
 /**
  * The goods a body carries as snapshot truths. Synchronous.
@@ -100,7 +105,7 @@ function factsOf(combatant) {
  */
 function goodsOf(actor) {
   return actor.items.contents
-    .filter((item) => isGoods(item) && !isNaturalWeapon(item, { ownerType: actor.type }))
+    .filter((item) => isGoods(item) && !isPart(item) && !isNaturalWeapon(item, { ownerType: actor.type }))
     .map((item) => ({ itemId: item.id, truths: truthsFromItem(item) }));
 }
 
@@ -113,7 +118,8 @@ export function recordCombat(combat) {
   const byId = new Map(combat.combatants.map((c) => [c.id, c]));
   const entries = fallenOf(combat.combatants.map(factsOf), { hostile }).map((facts) => {
     const actor = byId.get(facts.id).actor;
-    return entryOf(facts, { goods: goodsOf(actor), treasure: actor.system?.details?.treasure ?? {} });
+    const hoards = dealRows(actor).flatMap((row) => (row.letter ? new Array(row.hoards).fill(row.letter) : []));
+    return entryOf(facts, { goods: goodsOf(actor), treasure: actor.system?.details?.treasure ?? {}, hoards, parts: combatantDown(byId.get(facts.id)) ? actor.items.contents.filter(isPart).length : 0 });
   });
   return recordOf({ combatId: combat.id, sceneId: combat.scene?.id ?? combat.sceneId ?? null, entries });
 }
@@ -167,6 +173,7 @@ async function drawTables(draws) {
  * Judge to read (the card's `drawnText`, shown by its render hook). The truths
  * are kept on the card by combatant, and a later press for the same body takes
  * them from there without rolling again (`heldDraw`).
+ * With no card to keep them on, the text lines go to the Judges as a message of their own.
  * @param {{messageId: string|null, combatantId?: string|null, name: string, tableUuid: string}} draw the card the record is on, the fallen's combatant, the creature, and its table
  * @returns {Promise<object[]>} the truths the table dealt
  */
@@ -181,7 +188,7 @@ export async function drawFallenTable({ messageId, combatantId = null, name, tab
     if (combatantId) update[`flags.${MODULE_ID}.${SEARCH_FLAG}.drawnBy.${combatantId}`] = drawn.truths;
     if (drawn.lines.length) update[`flags.${MODULE_ID}.${SEARCH_FLAG}.drawnText`] = [...normalizeRecord(flag).drawnText, ...drawn.lines];
     if (Object.keys(update).length) await message.update(update);
-  }
+  } else if (drawn.lines.length) await postToJudges({ content: `<p><strong>${esc(name)}</strong></p><ul>${drawn.lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>` });
   return drawn.truths;
 }
 
@@ -226,7 +233,7 @@ async function searchFromCard(message) {
  * never before. The cards are recorded in the origin's `taken` first, so a
  * second call for the same card (a reopened search, a repeated find) takes
  * nothing; a body that is gone leaves its card standing on the snapshot.
- * @param {Cards} pile the scene's pot
+ * @param {Cards.Stored} pile the scene's pot
  * @param {{cardIds?: string[]|null}} [options] `cardIds`: the cards to take for, every mapped card where null
  * @returns {Promise<number>} the items deleted
  */
@@ -254,7 +261,7 @@ export async function takeOffBodies(pile, { cardIds = null } = {}) {
 /* -------------------------------------------- */
 
 Hooks.on("deleteCombat", (combat) => {
-  if (!isPrimaryGM()) return;
+  if (!isPrimaryGM() || !automationOn("automateSearchFallen")) return;
   let record;
   try {
     record = recordCombat(combat);

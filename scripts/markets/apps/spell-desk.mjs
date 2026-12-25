@@ -8,6 +8,7 @@
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { mayEditThrows } from "../../lib/throw-dialog.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { daysUntil } from "../../lib/world-time.mjs";
@@ -15,6 +16,7 @@ import { slotsOfSystem } from "../../magic/repertoire.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import { hirePrice, otherFaithTimes, performSpells, sellingFigures, serviceName, serviceRows, servicesAt, servicesDue } from "../engine/spell-services.mjs";
 import { marketMonthStart } from "../engine/trade.mjs";
+import { typedOver } from "./figures-form.mjs";
 import { askMarketForm } from "./market-form.mjs";
 
 const loc = makeLoc(LANG);
@@ -135,18 +137,25 @@ async function hire(sheet, service, trader) {
   const once = hirePrice(service, { times: 1, perpetual: false });
   const lasting = hirePrice(service, { times: 1, perpetual: true });
   const name = serviceName(service);
-  const data = /** @type {{buyerUuid: string, spell?: string, qty?: number, pay?: string, doubled?: boolean} | null} */ (
+  const data = /** @type {{buyerUuid: string, spell?: string, qty?: number, pay?: string, doubled?: boolean, onceGp?: unknown, upfrontGp?: unknown, monthlyGp?: unknown} | null} */ (
     await askMarketForm({
       title: loc("spells.hireTitle", { market: sheet.actor.name }),
       template: `modules/${MODULE_ID}/templates/markets/spell-hire.hbs`,
-      context: { name, left: service.left, once, lasting, faith: service.kind === "divine" && otherFaithTimes() > 1 ? loc("spells.otherFaith", { times: otherFaithTimes() }) : "", buyers: buyersFor(trader), feeTip: citeOf("availability", "spellAvailability"), lastingTip: citeOf("availability", "perpetualSpellFees") },
+      context: { name, editable: mayEditThrows(game.user), left: service.left, once, lasting, faith: service.kind === "divine" && otherFaithTimes() > 1 ? loc("spells.otherFaith", { times: otherFaithTimes() }) : "", buyers: buyersFor(trader), feeTip: citeOf("availability", "spellAvailability"), lastingTip: citeOf("availability", "perpetualSpellFees") },
       label: loc("spells.hire"),
       icon: "fas fa-wand-magic-sparkles",
     })
   );
   if (!data) return;
   const spell = data.spell?.trim() ?? "";
-  const request = { buyerUuid: data.buyerUuid, service: service.service, spell, qty: Number(data.qty) || 1, perpetual: data.pay === "perpetual", doubled: Boolean(data.doubled), resolutionId: foundry.utils.randomID() };
+  const perpetual = data.pay === "perpetual";
+  /** @type {(value: unknown, worked: number | undefined) => number | null} */
+  const changed = (value, worked) => {
+    const typed = typedOver(value);
+    return typed !== null && typed !== worked ? typed : null;
+  };
+  const fees = perpetual ? { feeGp: changed(data.upfrontGp, lasting?.totalGp), monthlyGp: changed(data.monthlyGp, lasting?.monthlyGp) } : { feeGp: changed(data.onceGp, once?.totalGp) };
+  const request = { ...fees, buyerUuid: data.buyerUuid, service: service.service, spell, qty: Number(data.qty) || 1, perpetual, doubled: Boolean(data.doubled), resolutionId: foundry.utils.randomID() };
   await act(sheet, "hire", request, loc("spells.hired", { name: spell || name }));
 }
 

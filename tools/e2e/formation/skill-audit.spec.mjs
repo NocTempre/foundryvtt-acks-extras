@@ -1,10 +1,10 @@
 /**
- * The Skill audit window, opened from the party sheet's Order tab, and the Skill
+ * The party sheet's Skills tab, the Skill audit window it opens, and the Skill
  * tab an ability's sheet grows once it is bound to a party roll. A party stands
  * of characters holding invented ability items, each with a stored target of
- * the test's own. The window draws each member's level, what every party check
- * resolves to (the figure, its source and the tooltip that says where it came
- * from), each ability's Sheet target and Used-for select; a bound ability
+ * the test's own. The tab draws what every party check resolves to (the figure,
+ * its source and the tooltip that says where it came from), and the window each
+ * member's level, each ability's Sheet target and Used-for select; a bound ability
  * resolves and its sheet's Skill tab shows the same options and figures; a
  * ruling's press and a select change keep keyboard focus across the redraw; the
  * window draws again for a member's ability item and a member who joins, one
@@ -13,24 +13,31 @@
  * on a member cites) is read off the surface. Every document is the test's and is
  * swept at its end.
  */
-import { test, expect, live, blocked, label, openSheet, opens, resizes, shut, sidebarTab, stored, tab, playerIds, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, blocked, label, openSheet, opens, resizes, shut, sidebarTab, stored, tab, playerIds, tagOf, OWNER, tipWords } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 const replaces = { annotation: { type: "replaces", description: "test-skill-audit-window" } };
 const OBSERVER = 2;
-const A = (key, data) => label(`ACKS-FORMATION.audit.${key}`, data);
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{id: string, uuid: string, name: string}} Made a document the ledger made */
+/** @typedef {{create: (kind: string, data: object, options?: object) => Promise<Made>}} Ledger */
+/** @typedef {{judge: Page, judge2: Page, player: Page, ledger: Ledger}} Seats */
+const A = (/** @type {string} */ key, /** @type {object|undefined} */ data) => label(`ACKS-FORMATION.audit.${key}`, data);
 /** The Used-for flags in the order the window lists them, after "by name". */
 const FLAGS = ["listen", "search", "bash", "trapbreak", "track", "mapping"];
 const FLAG_LABELS = [A("flagNone"), ...FLAGS.map((key) => A(`flag.${key}`))];
-/** The glyph a resolution cell shows for a check the member cannot make. */
-const NONE = "—";
 /** The target the test gives an ability item: a figure of its own. */
 const figureOf = () => 12 + Math.floor(Math.random() * 6);
 
 /**
  * A character holding ability items, `held` as `[name, rollTarget]` pairs, each a throw rolled high against its target (the
  * system makes a new ability a plain result roll, which is no throw); `ownership` is the actor's own where a test needs one.
+ * @param {Ledger} ledger
+ * @param {string} name
+ * @param {{level?: number, ownership?: object, held?: [string, number][]}} [options]
+ * @returns {Promise<{actor: Made, items: Made[]}>}
  */
 async function hero(ledger, name, { level = 1, ownership, held = [] } = {}) {
   const actor = await ledger.create("Actor", { name, type: "character", system: { details: { level } }, ...(ownership ? { ownership } : {}) });
@@ -39,7 +46,13 @@ async function hero(ledger, name, { level = 1, ownership, held = [] } = {}) {
   return { actor, items };
 }
 
-/** A party whose members are dragged onto its sheet from the Judge's Actors tab, as a Judge builds one. */
+/**
+ * A party whose members are dragged onto its sheet from the Judge's Actors tab, as a Judge builds one.
+ * @param {Page} judge
+ * @param {Ledger} ledger
+ * @param {string} tag
+ * @param {Made[]} members
+ */
 async function party(judge, ledger, tag, members) {
   const group = await ledger.create("Actor", { name: `Audit party ${tag}`, type: "acks-extras.party", ownership: { default: OBSERVER } });
   const sheet = await openSheet(judge, group.uuid);
@@ -51,9 +64,12 @@ async function party(judge, ledger, tag, members) {
   return { group, sheet };
 }
 
-/** The audit window the party sheet's Skill audit button opens on a seat. */
+/**
+ * The audit window the Skills tab's button opens on a seat. The sheet is left on that tab.
+ * @param {Locator} sheet
+ */
 async function audit(sheet) {
-  await tab(sheet, "order");
+  await tab(sheet, "skills");
   return opens(sheet.locator('[data-action="openSkillAudit"]'));
 }
 
@@ -64,14 +80,14 @@ const usedFor = (where, name) => where.getByRole("combobox", { name: A("usedForL
 const rulingRow = (win, item) => win.locator(`tr[data-item-uuid="${item.uuid}"]`);
 
 /** The tooltip the audit and the Skill tab give a resolved figure. */
-const tipOf = (target, source) => A("checkTip", { target, source });
+const tipOf = (target, source) => tipWords(A("checkTip", { target, source }));
 
 /** Close windows newest first: an overlapped window's control cannot be pressed. */
 async function shutAll(...wins) {
   for (const win of wins.reverse()) await shut(win);
 }
 
-test("the window opens from the party sheet and draws each member's level, Sheet target and Used-for select", replaces, async ({ judge, ledger }) => {
+test("the window opens from the party sheet and draws each member's level, Sheet target and Used-for select", replaces, async (/** @type {Seats} */ { judge, ledger }) => {
   const tag = tagOf();
   const figure = figureOf();
   const level = 2 + Math.floor(Math.random() * 6);
@@ -84,10 +100,13 @@ test("the window opens from the party sheet and draws each member's level, Sheet
   await resizes(win);
   await expect(win.getByText(A("levelTag", { level }), { exact: true })).toBeVisible();
 
-  // A check the member cannot make shows the glyph and carries no tooltip.
-  const unmade = win.getByRole("cell").filter({ hasText: NONE });
-  await expect(unmade.first()).toBeVisible();
-  await expect(unmade.first()).not.toHaveAttribute("data-tooltip-text", /./u);
+  // A throw nobody in the party can make says so, and offers no press.
+  const nobody = sheet.locator('[data-tab="skills"] tbody tr').filter({ hasText: label("ACKS-FORMATION.skillsTab.nobody") });
+  await expect(nobody.first()).toBeVisible();
+  await expect(nobody.first().getByRole("button")).toHaveCount(0);
+  // The ability with a target of its own is a row; the one without is not.
+  await expect(sheet.getByRole("button", { name: label("ACKS-FORMATION.skillsTab.one", { throw: craft.name, name: lead.actor.name, target: `${figure}+` }), exact: true })).toBeVisible();
+  await expect(sheet.locator('[data-tab="skills"]').getByText(hobby.name)).toHaveCount(0);
 
   // The Sheet target is the stored target, or nothing for a zero; with no import behind it the tooltip names the sheet.
   const row = (item) => win.getByRole("row").filter({ has: judge.getByRole("combobox", { name: A("usedForLabel", { name: item.name }), exact: true }) });
@@ -110,7 +129,7 @@ test("the window opens from the party sheet and draws each member's level, Sheet
   await shutAll(win);
 });
 
-test("binding an ability through its Used-for select resolves it, and its Skill tab names the same options, figures and fields", replaces, async ({ judge, ledger }) => {
+test("binding an ability through its Used-for select resolves it, and its Skill tab names the same options, figures and fields", replaces, async (/** @type {Seats} */ { judge, ledger }) => {
   const tag = tagOf();
   const figure = figureOf();
   const bonus = 1 + Math.floor(Math.random() * 3);
@@ -119,7 +138,7 @@ test("binding an ability through its Used-for select resolves it, and its Skill 
   const [craft, quirky] = lead.items;
   const { sheet } = await party(judge, ledger, tag, [lead.actor]);
   const win = await audit(sheet);
-  const cells = (target, source) => win.locator(`td[data-tooltip-text="${tipOf(target, source)}"]`);
+  const cells = (target, source) => sheet.locator(`[data-tab="skills"] button[data-tooltip-text^="${tipOf(target, source)}"]`);
   const select = usedFor(win, craft.name);
 
   await expect(cells(`${figure}+`, craft.name)).toHaveCount(0);
@@ -131,7 +150,7 @@ test("binding an ability through its Used-for select resolves it, and its Skill 
   await stored(judge, craft.uuid, "flags.acks-extras.isSkill").toBe(true);
   // The search binding fills both search columns, each with the target and where it came from.
   await expect(cells(`${figure}+`, craft.name)).toHaveCount(2);
-  await expect(cells(`${figure}+`, craft.name).first()).toContainText(craft.name);
+  await expect(cells(`${figure}+`, craft.name).first()).toContainText(`${figure}+`);
   await expect(select).toHaveValue("search");
   await expect(select).toBeFocused();
   const ruling = rulingRow(win, craft);
@@ -159,7 +178,7 @@ test("binding an ability through its Used-for select resolves it, and its Skill 
   const source = `${named}; +${bonus} ${part}`;
   await expect(resolution(lowered, source)).toHaveCount(2);
   await expect(resolution(lowered, source).first()).toContainText(`: ${lowered} (${source})`);
-  // The window beneath draws the lowered figure with the same source.
+  // The Skills tab beneath draws the lowered figure with the same source.
   await expect(cells(lowered, source)).toHaveCount(2);
   await expect(held.locator('[data-tab="afmskill"] [title]')).toHaveCount(0);
 
@@ -175,7 +194,7 @@ test("binding an ability through its Used-for select resolves it, and its Skill 
   await shutAll(win, held, strange);
 });
 
-test("a ruling's toggle keeps keyboard focus on its own row across the redraw", replaces, async ({ judge, ledger }) => {
+test("a ruling's toggle keeps keyboard focus on its own row across the redraw", replaces, async (/** @type {Seats} */ { judge, ledger }) => {
   const tag = tagOf();
   const lead = await hero(ledger, `Audit lead ${tag}`, { level: 1, held: [[`Craft ${tag}`, figureOf()], [`Hobby ${tag}`, figureOf()]] });
   const [craft, hobby] = lead.items;
@@ -201,7 +220,7 @@ test("a ruling's toggle keeps keyboard focus on its own row across the redraw", 
   await shutAll(win);
 });
 
-test("an open audit draws again for its own party's ability items and roster, one window to each party", replaces, async ({ judge, judge2, ledger }) => {
+test("an open audit draws again for its own party's ability items and roster, one window to each party", replaces, async (/** @type {Seats} */ { judge, judge2, ledger }) => {
   const tag = tagOf();
   const first = await hero(ledger, `Audit first ${tag}`);
   const second = await hero(ledger, `Audit second ${tag}`);
@@ -234,7 +253,7 @@ test("an open audit draws again for its own party's ability items and roster, on
   await shutAll(winA, beta.sheet, winB);
 });
 
-test("a Used-for select is live for the ability's owner alone, on the window and on the Skill tab", replaces, async ({ judge, player, ledger }) => {
+test("a Used-for select is live for the ability's owner alone, on the window and on the Skill tab", replaces, async (/** @type {Seats} */ { judge, player, ledger }) => {
   const tag = tagOf();
   const ids = await playerIds(judge);
   const mine = await hero(ledger, `Audit mine ${tag}`, { ownership: { default: OBSERVER, [ids.player]: OWNER }, held: [[`Craft mine ${tag}`, figureOf()]] });
@@ -271,7 +290,7 @@ test("a Used-for select is live for the ability's owner alone, on the window and
   await shutAll(jwin);
 });
 
-test("an imported skill's table row names its page, and a member's copy of it cites its own page @corpus", replaces, async ({ judge, ledger }) => {
+test("an imported skill's table row names its page, and a member's copy of it cites its own page @corpus", replaces, async (/** @type {Seats} */ { judge, ledger }) => {
   const tag = tagOf();
   const lead = await hero(ledger, `Audit lead ${tag}`, { level: 3 });
   const { sheet } = await party(judge, ledger, tag, [lead.actor]);
@@ -279,10 +298,10 @@ test("an imported skill's table row names its page, and a member's copy of it ci
   await expect(win.getByText(A("table"))).toBeVisible();
 
   // The progression table is read from the world's skills: each row is a skill's name and its rungs, hovering its page.
-  const rows = win.locator("tr[data-tooltip-text]");
+  const rows = win.locator("tr[data-pages]");
   if ((await rows.count()) === 0) blocked("needs import: the skills the progression table reads");
   const [name, rungs] = (await rows.first().getByRole("cell").allTextContents()).map((text) => text.trim());
-  expect(await rows.first().getAttribute("data-tooltip-text"), "the row hovers its page").toMatch(/\S/u);
+  expect(await rows.first().getAttribute("data-pages"), "the row names its page").toMatch(/\S/u);
   expect(rungs).not.toMatch(/null|undefined/u);
   await expect(win).not.toContainText("def.skill");
 
@@ -291,8 +310,8 @@ test("an imported skill's table row names its page, and a member's copy of it ci
   const holder = await openSheet(judge, lead.actor.uuid);
   await entry.dragTo(holder);
   const row = win.getByRole("row").filter({ has: judge.getByRole("combobox", { name: A("usedForLabel", { name }), exact: true }) });
-  const target = row.locator("td[data-tooltip-text]");
-  await expect(target).toHaveAttribute("data-tooltip-text", /\S/u);
+  const target = row.locator("td:is([data-tooltip-text], [data-pages])");
+  await expect(target).toHaveAttribute("data-pages", /\S/u);
   await expect(target).not.toHaveAttribute("data-tooltip-text", A("sheetTargetTip"));
   await shutAll(win, holder, packWin);
 });

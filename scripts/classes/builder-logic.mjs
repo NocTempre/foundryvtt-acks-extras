@@ -7,7 +7,7 @@
  * chapter prints — category XP costs, per-value spell grids, trade-off
  * yields, racial ladders, the post-8th increments — reaches it through the
  * `acks.classBuilder` ruledata document (assembled per world by the importer
- * from the GM's own book, or hand-authored at OVERRIDE priority). A missing
+ * from the GM's own book, or filled in by hand). A missing
  * table degrades to a named issue on the plan, never a throw and never a
  * shipped fallback value.
  *
@@ -15,6 +15,8 @@
  * and divine the same way they define ceremonial, gnostic, alchemy, eldritch,
  * fairie or a homebrew tradition. Nothing in code closes the list.
  */
+import { wordOf } from "../lib/words.mjs";
+import { buildParts, capRaise, castingEntries, CHASSIS, effectiveMagicValue, powerSummary, racialPowers, racialStacking, rungsFrom, skillLevel, steppedDie } from "./builder-powers.mjs";
 
 /** Ruledata document id the builder reads (assembled at WORLD by an import). */
 export const BUILDER_DOC_ID = "acks.classBuilder";
@@ -25,7 +27,8 @@ export const BUILDER_DOC_ID = "acks.classBuilder";
  * - `budget` — { basePoints, savesPrecedence: [magic-or-category keys…],
  *   smoothing: { level, nearest }, postEight: { crusaderThief, fighter,
  *   mage }, xpFlatAfter (the level past which a threshold adds the flat
- *   increment instead of doubling), racialCaps: [{ points, maxLevel }],
+ *   increment), xpGrowth (what each threshold up to it is times the one
+ *   before), leastDie (the smallest hit die's size), racialCaps: [{ points, maxLevel }],
  *   humanMaxLevel, tradeInXp }
  * - `hd` — [{ value, die ("d6"), mortalWounds, cost }]
  * - `fighting` — [{ value, sub (""|"a"|"b"), label, cost, attackAs (chassis
@@ -42,13 +45,13 @@ export const BUILDER_DOC_ID = "acks.classBuilder";
  * - `tradeoffs` — [{ key, label, powersGained, xpDelta, xpDeltaMinFighting }],
  *   where a figure the import did not read is null and charges nothing
  *
+ * `powerTrades`, `strongholds` and the budget's `itemsFrom`, `keysFrom` and
+ * `strongholdPower` are read where a world has them (`importing/builder-parts.mjs`).
+ *
  * An optional `attackThrows` grid ([{ level, values: {column: throw} }])
  * overrides the per-row attack resolution when a world imports one.
  */
 export const BUILDER_TABLE_IDS = ["budget", "hd", "fighting", "thievery", "magicTypes", "tradeoffs"];
-
-/** The four save/attack chassis a derived class may name. */
-const CHASSIS = new Set(["fighter", "crusader", "mage", "thief"]);
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -60,28 +63,29 @@ export const roundToStep = (value, step) => (step > 0 ? Math.round(value / step)
  * cost (the XP its build values sum to for 2nd level).
  *
  * Structure per JJ ch. 12 (Experience Points per Level, Experience Point
- * Smoothing): 2nd level costs the base; each level through `flatAfter` doubles
- * the previous threshold, with the smoothing level's threshold rounded to the
- * printed nearest before doubling continues; each level past `flatAfter` adds
+ * Smoothing): 2nd level costs the base; each level through `flatAfter` multiplies
+ * the previous threshold by `growth`, with the smoothing level's threshold rounded to the
+ * printed nearest before that continues; each level past `flatAfter` adds
  * the flat increment of the class's saving-throw progression (plus any racial
  * increase). `flatAfter` is the imported level the rule changes at
- * (`budget.xpFlatAfter`); without it only the 2nd level's cost is known, so the
- * schedule stops there. A race whose experience keeps doubling past that level
+ * (`budget.xpFlatAfter`) and `growth` the imported multiple
+ * (`budget.xpGrowth`); without either only the 2nd level's cost is known, so the
+ * schedule stops there. A race whose experience keeps multiplying past that level
  * (`doubling`) needs neither the level nor the increment.
  * @param {number} base - the XP its build values sum to for 2nd level
  * @param {number} maxLevel
  * @param {{smoothing?: {level: number, nearest: number}, flatIncrement?: number,
- *   flatAfter?: number, doubling?: boolean}} [options]
+ *   flatAfter?: number, growth?: number | null, doubling?: boolean}} [options]
  */
-export function xpSchedule(base, maxLevel, { smoothing, flatIncrement, flatAfter, doubling = false } = {}) {
+export function xpSchedule(base, maxLevel, { smoothing, flatIncrement, flatAfter, growth, doubling = false } = {}) {
   const out = [0];
   if (!isNum(base) || base < 0 || !isNum(maxLevel)) return out;
-  const last = doubling || isNum(flatAfter) ? maxLevel : Math.min(maxLevel, 2);
+  const last = isNum(growth) && (doubling || isNum(flatAfter)) ? maxLevel : Math.min(maxLevel, 2);
   let prev = 0;
   for (let level = 2; level <= last; level++) {
     let next;
     if (level === 2) next = base;
-    else if (doubling || level <= flatAfter) next = prev * 2;
+    else if (doubling || level <= flatAfter) next = prev * growth;
     else next = prev + (isNum(flatIncrement) ? flatIncrement : 0);
     if (smoothing && level === smoothing.level) next = roundToStep(next, smoothing.nearest ?? 0);
     out.push(next);
@@ -136,40 +140,6 @@ export function damageBonusKey(builder) {
   if (side === "melee" || side === "missile") return `${side}DamageBonus`;
   return "electedDamageBonus";
 }
-
-/**
- * Custom-power accounting: how many power picks the trade-offs yield and what
- * the chosen powers spend against them. Choices never block — the summary
- * reports, the Judge decides.
- */
-export function powerSummary(builder, tables) {
-  const chosen = builder?.powers ?? [];
-  const spent = chosen.reduce((sum, p) => sum + (isNum(p.cost) ? p.cost : 1), 0);
-  let gained = 0;
-  const tradeoffRows = tables?.tradeoffs ?? [];
-  for (const key of builder?.tradeoffs ?? []) {
-    const row = tradeoffRows.find((r) => r.key === key);
-    if (row) gained += row.powersGained || 0;
-  }
-  return { gained, spent, left: gained - spent };
-}
-
-/**
- * The racial rung a builder state stands on, with the race's magic stacking:
- * `{ rung, stacksWith, stackValue }`. An elf's racial points add to the
- * arcane value (JJ p. 301). A racial value of 0 is a rung of its own and has a
- * row; -1 or an absent value is no race and has none.
- */
-export function racialStacking(builder, race) {
-  const value = builder?.race?.value ?? -1;
-  const rung = value >= 0 ? valueRow(race?.values, value) : null;
-  const stacksWith = race?.stacksWith || "";
-  return { rung, stacksWith, stackValue: stacksWith && rung ? value : 0 };
-}
-
-/** A magic entry's effective value once racial stacking is applied. */
-export const effectiveMagicValue = (entry, stacking) =>
-  (entry.value || 0) + (stacking.stacksWith === entry.type ? stacking.stackValue : 0);
 
 /**
  * The XP a builder state's choices sum to for 2nd level: category costs,
@@ -291,6 +261,16 @@ export function attackBands(fightRow, tables, maxLevel, chassisAttack = new Map(
  * explicit that saves ignore it even when it stacks with a category.
  */
 export function savesChassis(builder, tables, race, issues = []) {
+  const winner = savesCategory(builder, tables);
+  if (!CHASSIS.has(winner.chassis)) {
+    if (winner.value > 0) issues.push({ key: "unknownSavesChassis", chassis: winner.chassis });
+    return "mage";
+  }
+  return winner.chassis;
+}
+
+/** The category a class saves by, with the chassis it names. */
+function savesCategory(builder, tables) {
   const entries = [
     { key: "fighting", chassis: "fighter", value: builder?.fighting?.value || 0 },
     { key: "thievery", chassis: "thief", value: builder?.thievery?.value || 0 },
@@ -305,12 +285,7 @@ export function savesChassis(builder, tables, race, issues = []) {
     return at === -1 ? precedence.length : at;
   };
   entries.sort((a, b) => b.value - a.value || rank(a.key) - rank(b.key));
-  const winner = entries[0];
-  if (!winner || !CHASSIS.has(winner.chassis)) {
-    if (winner && winner.value > 0) issues.push({ key: "unknownSavesChassis", chassis: winner?.chassis });
-    return "mage";
-  }
-  return winner.chassis;
+  return entries[0];
 }
 
 /** Scale one vancian slot row by `fraction`, halves rounding up (JJ note). */
@@ -400,7 +375,8 @@ export function deriveTradition(magicEntry, typeDef, progenitorCasting, maxLevel
     label: magicEntry.label || typeDef?.label || magicEntry.type,
     kind: typeDef?.kind || "vancian",
     repertoire: typeDef?.repertoire || progenitorCasting?.repertoire || "",
-    spellList: [],
+    spellList: [...(typeDef?.spellList ?? [])],
+    spellLevels: [...(typeDef?.spellLevels ?? [])],
     slots: [],
     pool: [],
     casterLevel: "",
@@ -489,7 +465,7 @@ export function racialMaxLevel(totalPoints, budget) {
  * from `update` — the write must skip them, never zero them.
  *
  * @param {object} args
- * @param {object} args.builder - the class document's `system.builder`
+ * @param {import("./builder-powers.mjs").Builder | null | undefined} args.builder - the class document's `system.builder`
  * @param {object|null} args.tables - `getDoc(BUILDER_DOC_ID).tables`, or null
  * @param {object|null} args.race - the bound race document's system data
  * @param {Map<string,object>} [args.progenitors] - magic type key → the
@@ -501,6 +477,11 @@ export function racialMaxLevel(totalPoints, budget) {
  * @param {Map<string,object>} [args.skillLadders] - thief-skill ref → the
  *   progenitor's ladder for it ({key,label,values})
  * @param {Array} [args.titles] - existing level rows whose titles survive
+ * @param {Map<string,object>} [args.powerDocs] - power ref → its document, for
+ *   what a power changes in the build itself
+ * @param {Map<string,string[]>} [args.chassisKeys] - chassis key → its key attributes
+ * @param {object|null} [args.held] - the class's own `awards`, and `hasKeys`
+ *   where it states key attributes; null writes neither
  */
 export function derivePlan({
   builder,
@@ -511,6 +492,9 @@ export function derivePlan({
   fighterLadders = null,
   skillLadders = new Map(),
   titles = [],
+  powerDocs = new Map(),
+  chassisKeys = new Map(),
+  held = null,
 }) {
   const issues = [];
   const update = {};
@@ -552,16 +536,19 @@ export function derivePlan({
   } else {
     issues.push({ key: "missingHumanMaxLevel" });
   }
+  const raceRefs = racialPowers(builder, race);
+  const powerRefs = [...raceRefs, ...(builder?.powers ?? []).map((p) => p.ref)];
+  if (maxLevel != null) maxLevel += capRaise(powerRefs.flatMap((ref) => powerDocs.get(ref) ?? []));
   if (maxLevel != null) update.maximumLevel = maxLevel;
   const withinCap = (rung) => maxLevel == null || rung.atLevel <= maxLevel;
 
   // --- hit die + mortal wounds ladder ---
   const hdRow = valueRow(tables.hd, builder?.hdValue ?? 0);
-  const die = hdRow?.die ? String(hdRow.die).replaceAll(/[()]/g, "") : "";
+  const die = hdRow?.die ? steppedDie(String(hdRow.die).replaceAll(/[()]/g, ""), racial ? race?.hitDieSteps : 0, { ladder: tables.hd, least: budget.leastDie }) : "";
   if (die) update.hitDie = `1${die}`;
   const ladders = [];
   if (isNum(hdRow?.mortalWounds) && hdRow.mortalWounds !== 0) {
-    ladders.push({ key: "mortalWounds", label: "Mortal Wounds Bonus", values: [{ atLevel: 1, value: hdRow.mortalWounds, text: "" }] });
+    ladders.push({ key: "mortalWounds", label: wordOf("ACKS-CLASSES.builder.mortalWounds"), values: [{ atLevel: 1, value: hdRow.mortalWounds, text: "" }] });
   }
 
   // --- saves chassis first: the flat XP increment keys on it ---
@@ -575,6 +562,9 @@ export function derivePlan({
   const post = budget.postEight ?? {};
   if (chassis === "crusader" || chassis === "thief") increment = post.crusaderThief ?? null;
   else increment = post[chassis] ?? null;
+  // A magic type of one's own that the class saves by prints its own increase (JJ p. 385).
+  const own = tables.magicTypes?.[savesCategory(builder, tables).key]?.postEight;
+  if (isNum(own)) increment = own;
   // The level the doubling stops at is a printed figure of its own; without it
   // no threshold past the 2nd is known, which is the same gap in the same
   // sentence of the book and is named by the same issue.
@@ -582,7 +572,8 @@ export function derivePlan({
   // A race whose experience keeps doubling past the 8th level needs neither
   // figure: its increase is a rule of the race (the Item's `postEightDoubles`).
   const doubles = racial && race?.postEightDoubles === true;
-  if (!doubles && (increment == null || flatAfter == null)) issues.push({ key: "missingPostEight", chassis });
+  const growth = isNum(budget.xpGrowth) ? budget.xpGrowth : null;
+  if (growth == null || (!doubles && (increment == null || flatAfter == null))) issues.push({ key: "missingPostEight", chassis });
   // A race may increase the flat climb (by chassis or flat),
   // for every class of the race, one that spends no racial value included
   // (JJ pp. 299-302).
@@ -616,8 +607,8 @@ export function derivePlan({
   // Rows run to the cap, so a class with none gets none: no number of rows is
   // known, and a short table written as if it were whole would read as one.
   const thresholds
-    = maxLevel != null && (doubles || flatAfter != null)
-      ? xpSchedule(baseXp, maxLevel, { smoothing: budget.smoothing, flatIncrement: increment ?? 0, flatAfter, doubling: doubles })
+    = maxLevel != null && growth != null && (doubles || flatAfter != null)
+      ? xpSchedule(baseXp, maxLevel, { smoothing: budget.smoothing, flatIncrement: increment ?? 0, flatAfter, growth, doubling: doubles })
       : null;
   if (thresholds) {
     update.levels = thresholds.map((xp, i) => {
@@ -669,7 +660,7 @@ export function derivePlan({
   const stacking = racialStacking(builder, race);
   const casting = [];
   let castingSkipped = false;
-  for (const m of builder?.magic ?? []) {
+  for (const m of castingEntries(builder, race)) {
     const effective = effectiveMagicValue(m, stacking);
     if (!(effective > 0)) continue;
     const typeDef = tables.magicTypes?.[m.type];
@@ -688,16 +679,19 @@ export function derivePlan({
   }
   if (!castingSkipped) update.casting = casting;
 
+  // --- what the category values open and the picks grant ---
+  const parts = buildParts({ builder: builder ?? {}, tables, race, saves: chassis, chassisKeys, held });
+  issues.push(...parts.issues);
+  Object.assign(update, parts.update);
+
   // --- thievery skills into the inventory, with the progenitor's ladders ---
-  const thiefRow = valueRow(tables.thievery, builder?.thievery?.value ?? 0);
   // A blank row on the sheet is a placeholder, not a skill: it is neither counted nor bound.
   const skillRefs = (builder?.thievery?.skills ?? []).filter(Boolean);
-  if (isNum(thiefRow?.skills) && skillRefs.length !== thiefRow.skills) { issues.push({ key: "skillCountOff", chosen: skillRefs.length, expected: thiefRow.skills }); }
   if (skillRefs.length) {
     update["inventory.skills"] = skillRefs.map((ref) => {
       const ladder = skillLadders.get(ref);
       if (ladder?.values?.length) {
-        ladders.push({ key: ladder.key, label: ladder.label ?? "", values: ladder.values.filter(withinCap) });
+        ladders.push({ key: ladder.key, label: ladder.label ?? "", values: rungsFrom(ladder.values, skillLevel(builder, ref)).filter(withinCap) });
         return { ref, ladderKey: ladder.key };
       }
       return { ref, ladderKey: "" };
@@ -707,14 +701,7 @@ export function derivePlan({
   if (ladders.length) update.ladders = ladders;
 
   // --- racial traits: every power the ladder grants up to the chosen value ---
-  if (racial && race?.values) {
-    const powers = [];
-    for (const row of race.values) {
-      if ((row.value ?? 0) > racialValue) continue;
-      for (const ref of row.powers ?? []) if (ref && !powers.includes(ref)) powers.push(ref);
-    }
-    if (powers.length) update.racialTraits = powers.map((ref) => ({ name: "", ref, html: "" }));
-  }
+  if (raceRefs.length) update.racialTraits = raceRefs.map((ref) => ({ name: "", ref, html: "" }));
 
   // --- attribute floors the race imposes ---
   if (racial && race?.minimumAttributes?.length) {
@@ -726,7 +713,8 @@ export function derivePlan({
     issues,
     summary: {
       points: { spent, base: basePoints },
-      powers: powerSummary(builder, tables),
+      powers: parts.powers,
+      strongholds: parts.strongholds,
       baseXp,
       maxLevel,
     },

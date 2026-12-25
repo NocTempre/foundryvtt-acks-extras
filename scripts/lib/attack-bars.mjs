@@ -77,7 +77,10 @@ const isBar = (bar) => isRecord(bar) && Array.isArray(bar["conditions"]) && bar[
  * the conditions that ruled the attack out, with that a Judge made it anyway
  * where the bar is stamped `judge: true` and with its kind named where not,
  * for a `shielded` bar the target and the conditions that rule this kind of
- * attack out against it. A row that is not `{key, conditions}` draws nothing.
+ * attack out against it, and for a `shot` bar the target and why a shot at it is
+ * outside the page's rules, and for a `mounted` bar who on the mount already
+ * attacked, or that the mount is not trained to, and for a `vehicle` bar whose
+ * attack from it is out of turn. A row that is not `{key, conditions}` draws nothing.
  *
  * @param {unknown} stamp the card's flag: a list of `AttackBar` rows where the card has one
  * @returns {string[]}
@@ -94,6 +97,12 @@ export function attackBarLines(stamp) {
       else if (typeof bar.kind === "string" && bar.kind) out.push(text("forbiddenKind", { kind: kindName(bar.kind), conditions: namesOf(bar.conditions) }));
     } else if (bar.key === "shielded") {
       out.push(text("shielded", { target: bar.target ?? "", conditions: namesOf(bar.conditions) }));
+    } else if (bar.key === "mounted") {
+      out.push(text(bar.conditions.includes("untrained") ? "mountUntrained" : "mountSpent", { target: bar.target ?? "" }));
+    } else if (bar.key === "vehicle") {
+      for (const part of bar.conditions) out.push(text(`vehicle.${part}`, { target: bar.target ?? "" }));
+    } else if (bar.key === "shot") {
+      out.push(text("shot", { target: bar.target ?? "", conditions: namesOf(bar.conditions) }));
     }
   }
   return out;

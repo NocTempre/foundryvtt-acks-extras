@@ -10,6 +10,10 @@ export { TRAVEL_MODES } from "../lib/vocab.mjs";
 /** The root of this feature's lang keys. */
 export const LANG_PREFIX = "ACKS-BATTLEMAP";
 
+/** The fixed ids of the brush's palette and the Map modes window, which open clear of each other. */
+export const PALETTE_ID = "acks-extras-terrain-palette";
+export const MAP_MODES_ID = "acks-extras-map-modes";
+
 /**
  * The id shared by the scene-control group and the sidebar tab. One string:
  * the session addresses the toolbar by it, the toolbar declares it, and the

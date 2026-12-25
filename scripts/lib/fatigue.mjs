@@ -152,7 +152,8 @@ export function restfulNight({
  * the fatigue stacks it now carries and why they moved.
  *
  * `dayKind` is the day's kind (`march`, `camp`, `forced`). A dedicated rest day
- * is a `camp` day with no forced march; any other day counts as activity.
+ * is a `camp` day with no forced march; any other day counts as activity, but
+ * one that is not `strenuous` neither adds to the days of it nor rests them.
  *
  * Triggers, each a reason: `forcedMarch` (consecutive days of forced march
  * reach the imported count; nobody is exempt), `sleepless` (nights without
@@ -162,7 +163,7 @@ export function restfulNight({
  * condition ends only on a dedicated rest day with a restful night.
  *
  * @param {Partial<Record<keyof FatigueState, unknown>> | null | undefined} state
- * @param {{dayKind?: string, restful?: boolean, forcedMarch?: boolean, labor?: boolean, allowance?: number | null, stacks?: number}} [night]
+ * @param {{dayKind?: string, restful?: boolean, forcedMarch?: boolean, strenuous?: boolean, labor?: boolean, allowance?: number | null, stacks?: number}} [night]
  * @returns {{state: {activityDays: number, sleeplessDays: number, forcedDays: number}, stacks: number,
  *   reasons: string[], unpriced: boolean}} `reasons` also carries `rested` when
  *   the condition ended and `lingers` when a fatigued body stayed so with no
@@ -172,13 +173,14 @@ export function fatigueStep(state, {
   dayKind = "march",
   restful = true,
   forcedMarch = false,
+  strenuous = true,
   labor = false,
   allowance = 0,
   stacks = 0,
 } = {}) {
   const held = wholeDays(stacks);
   const restDay = dayKind === "camp" && !forcedMarch;
-  const next = nextLadder(fatigueOf(state), { restDay, restful, forcedMarch });
+  const next = nextLadder(fatigueOf(state), { restDay, restful, forcedMarch, strenuous });
   const { triggers, unpriced } = firedTriggers(next, { labor, extra: numOrNull(allowance) ?? 0 });
 
   const { count, ended } = ladderCount(held, triggers.length, restDay && restful);
@@ -192,12 +194,12 @@ export function fatigueStep(state, {
 /**
  * The ladder after one more day: each counter grows or resets by what the day was.
  * @param {FatigueState} prior
- * @param {{restDay: boolean, restful: boolean, forcedMarch: boolean}} day
+ * @param {{restDay: boolean, restful: boolean, forcedMarch: boolean, strenuous: boolean}} day
  * @returns {FatigueState}
  */
-function nextLadder(prior, { restDay, restful, forcedMarch }) {
+function nextLadder(prior, { restDay, restful, forcedMarch, strenuous }) {
   return {
-    activityDays: restDay ? 0 : prior.activityDays + 1,
+    activityDays: restDay ? 0 : prior.activityDays + Number(strenuous),
     sleeplessDays: restful ? 0 : prior.sleeplessDays + 1,
     forcedDays: forcedMarch ? prior.forcedDays + 1 : 0,
   };

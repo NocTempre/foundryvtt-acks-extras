@@ -9,10 +9,6 @@
    The body part is the scroller, so a re-render after a pick or a kept check
    keeps its place; the footer never shrinks, so Import stays in reach. */
 
-.acks-extras-sheetpdf.application .window-content {
-  padding: 0;
-}
-
 .acks-extras-sheetpdf .acks-extras-sheetpdf-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -37,9 +33,8 @@
   width: auto;
 }
 
-/* Core pins the type size of buttons and form controls, so the window's own
-   re-take it and ride the knob with the text around them. */
-.acks-extras-sheetpdf button,
+/* Core pins a field's type size, so the window's own re-take it and ride the
+   knob with the text around them. */
 .acks-extras-sheetpdf input {
   font-size: var(--acks-fs-body);
 }
@@ -120,7 +115,7 @@
 
 .acks-extras-sheetpdf .acks-extras-sheetpdf-list {
   margin: 0;
-  padding-left: 1.2em;
+  padding-left: var(--acks-sp-6);
 }
 
 /* An actor's name opens its sheet: a button, so the keyboard reaches it,
@@ -147,19 +142,19 @@
 .acks-extras-pile {
   list-style: none;
   margin: 0;
-  padding: 0 0 calc(4px * var(--acks-extras-k)) calc(26px * var(--acks-extras-k));
+  padding: 0 0 var(--acks-sp-2) var(--acks-sp-7);
 }
 
 .acks-extras-pile__line {
   display: flex;
   align-items: center;
   gap: var(--acks-sp-3);
-  padding-block: calc(3px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-1);
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
 .acks-extras-pile__line.is-nested {
-  padding-inline-start: calc(14px * var(--acks-extras-k));
+  padding-inline-start: var(--acks-sp-5);
 }
 
 .acks-extras-pile__text {
@@ -173,7 +168,7 @@
 
 .acks-extras-pile__name {
   font-family: var(--acks-font-ui);
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink);
   overflow-wrap: anywhere;
 }
@@ -181,14 +176,14 @@
 .acks-extras-pile__fig,
 .acks-extras-pile__in {
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
 }
 
 .acks-extras-pile__qty {
   flex: none;
   width: calc(52px * var(--acks-extras-k));
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
 }
 
 /* --- The Edit Tags dialog's homeland and size-and-weight groups --- */
@@ -255,16 +250,16 @@
   width: auto;
   min-height: 0;
   height: calc(22px * var(--acks-extras-k));
-  padding: 1px calc(4px * var(--acks-extras-k));
-  font-size: calc(12px * var(--acks-extras-k));
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  font-size: var(--acks-fs-label);
 }
 
 /* A wound's shown text, indented under its row. */
 .acks-extras-wounds__detail {
   display: grid;
-  gap: calc(2px * var(--acks-extras-k));
-  margin-inline-start: calc(32px * var(--acks-extras-k));
-  padding: calc(4px * var(--acks-extras-k)) var(--acks-sp-3);
+  gap: var(--acks-sp-1);
+  margin-inline-start: var(--acks-sp-8);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   border-inline-start: calc(2px * var(--acks-extras-k)) solid var(--acks-tint-2);
 
   /* The design system's `acks-row` cells of a wound's row sit this far apart. */
@@ -286,10 +281,6 @@
    the footer never shrinks, so Save stays in reach. A row is a four-column grid
    whose language column may shrink (`minmax(0, …)`), so a long language name
    clips inside its select instead of widening the window. */
-
-.acks-extras-homeland.application .window-content {
-  padding: 0;
-}
 
 .acks-extras-homeland .acks-extras-homeland-body {
   flex: 1 1 auto;
@@ -351,10 +342,10 @@
 /* The override badge is a filled band, so it takes the surface burgundy and reversed lettering, never the ink token. */
 .acks-extras-homeland .acks-extras-homeland-state.is-override {
   justify-self: start;
-  padding: 0 0.35em;
+  padding: 0 var(--acks-sp-2);
   border-radius: var(--acks-radius);
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  background: var(--acks-extras-given-fill);
+  color: var(--acks-extras-given-ink);
 }
 
 .acks-extras-homeland .acks-extras-homeland-revert {
@@ -384,9 +375,7 @@
   display: none;
 }
 
-/* Core pins a button's type size and stretches it; Save takes both back. */
 .acks-extras-homeland .acks-extras-homeland-footer button {
   flex: 1 1 auto;
   width: auto;
-  font-size: var(--acks-fs-body);
 }

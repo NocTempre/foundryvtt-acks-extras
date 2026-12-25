@@ -79,5 +79,6 @@
       ],
       "rollAt": { "page": 11, "box": { "x0": 42, "x1": 70, "y0": 407, "y1": 419 } }
     }
-  }
+  },
+  {"id": "ax4.rumors", "kind": "kind.rolltable", "book": "ax4", "name": "Rumors", "anchor": {"hash": "mqh4lp"}, "pages": [7], "meta": {"group": "Adventure Tables"}, "assists": {"grid": {"page": 7, "y0": 212, "y1": 545, "dieX0": 306, "dieX1": 336, "cellX0": 337, "cellX1": 600, "claimDie": true, "centerDies": true, "headerSkip": [184, 211]}, "rollAt": {"page": 7, "box": {"x0": 306, "x1": 336, "y0": 198, "y1": 209}}}}
 ]

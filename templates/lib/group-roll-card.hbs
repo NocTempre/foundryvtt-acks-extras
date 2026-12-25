@@ -8,12 +8,12 @@
   </header>
   {{#if lair}}
     <p>{{localize "ACKS-LIB.group.roll.lairThrow" name=lair.name chance=lair.chance}}
-      <span class="hint">d100</span> — <strong>{{lair.total}}</strong> →
+      <span class="hint">d100</span> — <strong data-tooltip="ACKS-LIB.tip.lairThrow">{{lair.total}}</strong> →
       {{#if lair.inLair}}{{localize "ACKS-LIB.group.roll.state.lair"}}{{else}}{{localize "ACKS-LIB.group.roll.state.wandering"}}{{/if}}</p>
   {{/if}}
   <p class="acks-lib-group-roll-card__stack" data-kind="{{stack.kind}}">
     {{stack.label}}{{#if stack.formula}}: {{stack.formula}} — {{stack.dice}} = <strong>{{stack.total}}</strong>{{else}}: <span class="hint">{{stack.note}}</span>{{/if}}
-    {{#if stack.cite}}<span class="hint">({{stack.cite}})</span>{{/if}}
+    {{#if stack.cite}}<span data-cited="{{stack.cite}}" class="hint">({{stack.cite}})</span>{{/if}}
   </p>
   <p class="hint">{{localize "ACKS-LIB.group.roll.cardCite"}}</p>
 </div>

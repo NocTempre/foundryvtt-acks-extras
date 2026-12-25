@@ -1,0 +1,1 @@
+Treasure, magic item, merchandise and trap imports no longer look for the book's words to cut a cell or a sentence, only for its place on the page (Settings tab → Game Settings → ACKS II — Extras → Manage imports). A part not found at its place is left blank or whole and counted in the import's closing notice, never guessed.

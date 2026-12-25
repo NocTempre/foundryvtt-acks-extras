@@ -1,0 +1,1 @@
+- Dark Blessing no longer counts twice for a class whose own saving throw table already includes it, and Deciphering, Scrollreading, Dwarven Brewing and Dark Souls carry their throw or penalty from the book: a character sheet → Abilities tab. Import the abilities again to get them.

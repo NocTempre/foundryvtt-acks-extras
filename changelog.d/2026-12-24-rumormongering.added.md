@@ -1,0 +1,1 @@
+- **A venturer can gather rumors** (RR 41): a market's sheet → Ventures tab → **Gather rumors** spends a day, once each month, in a market the character has dealt in before. The card says how many rumors turn up, and the Judge tells them. Import the Revised Rulebook's tables again first.

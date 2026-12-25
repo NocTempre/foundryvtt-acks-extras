@@ -214,7 +214,7 @@ this job to acks-lib + acks-abilities + acks-importer, and a module should not
 keep shipping a placeholder compendium that its own successor exists to
 replace — it invites a GM to install duplicate copies of abilities the
 importer will bring in properly. Reference copies are kept at
-`acks-rules/acks-influence/compendium-reference/` because the effect
+`acks-influence/compendium-reference/` on the rules shelf because the effect
 *structures* remain the specification the importer's authored specs should
 reproduce, kept out of the repo so no second copy drifts from what the
 importer eventually produces.
@@ -251,7 +251,7 @@ once before the extract corrected it. Monster Morale mechanics to hold:
 modifiers come in **ladders, not sums**, no natural-2/12 clamp is stated
 (unlike Hireling Loyalty, RR 166), and PCs never roll it — they choose.
 Hireling Obedience (RR 167) is a fourth, separate morale-based roll.
-Full text: LOCAL-ONLY extract `acks-rules/acks-influence/` §8.
+Full text: LOCAL-ONLY extract `acks-influence/` on the rules shelf §8.
 
 ### Stripping a printed magnitude from a label without migrating its constant is a regression (2026-09-03)
 

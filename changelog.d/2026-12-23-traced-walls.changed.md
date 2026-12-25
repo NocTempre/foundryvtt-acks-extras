@@ -1,0 +1,1 @@
+**Straighter walls on imported maps.** Built walls run straight to clean corners and doors close against their walls on every map scene an import builds (Scenes tab). A map imported before is redrawn when its book is imported again.

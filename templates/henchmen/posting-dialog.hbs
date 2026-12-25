@@ -4,7 +4,7 @@
     <select name="employerId">
       <option value="">{{localize "ACKS-HENCHMEN.posting.noEmployer"}}</option>
       {{#each employers}}
-      <option value="{{id}}" data-network="{{network}}" data-network-note="{{networkNote}}">{{name}} (L{{level}})</option>
+      <option value="{{id}}" data-network="{{network}}" data-network-note="{{networkNote}}" data-level="{{level}}" data-lived="{{lived}}">{{name}} (L{{level}})</option>
       {{/each}}
     </select>
   </div>
@@ -48,11 +48,7 @@
   <div class="form-group" data-kind-field="henchmanByProficiency henchmanByClassProficiency">
     <label>{{localize "ACKS-HENCHMEN.posting.proficiency"}}</label>
     <input type="text" name="proficiencyName" placeholder="{{localize 'ACKS-HENCHMEN.posting.proficiencyPlaceholder'}}" />
-    <select name="proficiencyRanks">
-      <option value="1">1 {{localize "ACKS-HENCHMEN.posting.ranks"}}</option>
-      <option value="2">2 {{localize "ACKS-HENCHMEN.posting.ranks"}}</option>
-      <option value="3">3 {{localize "ACKS-HENCHMEN.posting.ranks"}}</option>
-    </select>
+    <input type="number" name="proficiencyRanks" value="1" min="1" step="1" aria-label="{{localize "ACKS-HENCHMEN.posting.ranks"}}" data-tooltip-text="{{localize "ACKS-HENCHMEN.posting.ranks"}}">
   </div>
 
   <div class="form-group" data-kind-field="mercenary">
@@ -87,6 +83,7 @@
     <label data-tooltip="{{localize 'ACKS-HENCHMEN.posting.presentedLevelHint'}}">{{localize "ACKS-HENCHMEN.posting.presentedLevel"}}</label>
     <input type="number" name="presentedLevel" min="0" step="1" placeholder="{{localize 'ACKS-HENCHMEN.posting.presentedLevelPlaceholder'}}" />
   </div>
+  <p class="hint" data-lived-note hidden></p>
 
   <div class="form-group">
     <label>{{localize "ACKS-HENCHMEN.posting.playersSee"}}</label>
@@ -100,6 +97,6 @@
   <p class="hint" data-network-status></p>
 
   <footer class="form-footer">
-    <button type="submit"><i class="fas fa-scroll"></i> {{localize "ACKS-HENCHMEN.posting.createButton"}}</button>
+    <button type="submit" class="acks-btn acks-btn--roll"><i class="fas fa-scroll"></i> {{localize "ACKS-HENCHMEN.posting.createButton"}}</button>
   </footer>
 </div>

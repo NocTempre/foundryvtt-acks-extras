@@ -11,6 +11,8 @@
 </span>
 {{/inline}}
 <section class="acks-extras-cast-body">
+  {{#if board}}<p class="acks-extras-cast-hint">{{localize "ACKS-MAGIC.cast.dialog.boardHint"}}</p>{{/if}}
+  {{#if asked}}<p class="acks-extras-cast-hint">{{localize "ACKS-MAGIC.cast.dialog.askedHint"}}</p>{{/if}}
   <header class="acks-extras-cast-head">
     {{#if header.portrait}}<img class="acks-extras-cast-portrait" src="{{header.portrait}}" alt="" inert>{{/if}}
     <div class="acks-extras-cast-title">
@@ -82,7 +84,16 @@
         <span>{{localize "ACKS-MAGIC.cast.dialog.level"}}</span>
         <input type="number" name="casterLevel" min="1" step="1" value="{{sp.level.value}}" data-tooltip-text="{{sp.level.tip}}">
       </label>
-      <p class="acks-extras-cast-hint">{{localize "ACKS-MAGIC.cast.dialog.levelHint"}}</p>
+      {{#if sp.level.needed}}<p class="acks-extras-cast-hint">{{localize "ACKS-MAGIC.cast.dialog.levelHint"}}</p>{{/if}}
+    </div>
+    {{/if}}
+
+    {{#if sp.amount.show}}
+    <div class="acks-extras-cast-field">
+      <label>
+        <span>{{localize sp.amount.label}}</span>
+        <input type="number" name="amount" step="1" placeholder="0" value="{{sp.amount.value}}" data-tooltip="{{sp.amount.tip}}">
+      </label>
     </div>
     {{/if}}
   </section>
@@ -200,7 +211,7 @@
   </section>
   {{/if}}
 
-  {{#unless summon.show}}
+  {{#unless summon.show}}{{#unless bucket.hidden}}
   <section class="acks-extras-cast-band acks-extras-cast-targets">
     <header class="acks-extras-cast-targets__head">
       <h3>{{localize "ACKS-MAGIC.cast.dialog.targets"}}</h3>
@@ -217,7 +228,7 @@
             <span class="acks-extras-cast-trow__line acks-nums" data-tooltip-text="{{tip}}">{{line}}</span>
           </span>
           {{#each chips}}<span class="acks-extras-cast-chip is-warn" data-tooltip-text="{{tip}}"><i class="fa-solid fa-triangle-exclamation" inert></i>{{text}}</span>{{/each}}
-          <button type="button" class="acks-extras-cast-ctl" data-action="untarget" data-uuid="{{uuid}}" aria-label="{{removeLabel}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="untarget" data-uuid="{{uuid}}" aria-label="{{removeLabel}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
         </div>
         {{#if pills.length}}
         <div class="acks-extras-cast-pills" role="group" aria-label="{{weaponLabel}}">
@@ -235,11 +246,11 @@
       {{/each}}
     </ul>
     <div class="acks-extras-cast-dropbar">
-      <span class="acks-extras-cast-drop"><i class="fa-solid fa-crosshairs" inert></i>{{localize "ACKS-MAGIC.cast.dialog.drop"}}</span>
+      <span class="acks-extras-cast-drop"><i class="fa-solid fa-bullseye-arrow acks-extras-gi--archery-target" inert></i>{{localize "ACKS-MAGIC.cast.dialog.drop"}}</span>
       <button type="button" class="acks-extras-cast-add" data-action="addMine"><i class="fa-solid fa-user-plus" inert></i>{{localize "ACKS-MAGIC.cast.dialog.addMine"}}</button>
     </div>
     {{#if bucket.rangeNote}}<p class="acks-extras-cast-hint">{{bucket.rangeNote}}</p>{{/if}}
   </section>
-  {{/unless}}
+  {{/unless}}{{/unless}}
   {{/if}}
 </section>

@@ -1,0 +1,25 @@
+{{!-- Every automation's switch, by area. The part root is the scroller. --}}
+<div class="acks-extras-automations-list" data-automations>
+  {{#each groups as |group|}}
+  <section data-area="{{group.area}}">
+    <h2>{{group.label}}</h2>
+    <ul>
+      {{#each group.rows as |row|}}
+      <li data-words="{{row.name}} {{row.hint}}">
+        {{#if row.choices}}
+        <label for="acks-extras-automation-{{row.key}}">{{row.name}}</label>
+        <select id="acks-extras-automation-{{row.key}}" aria-describedby="acks-extras-automation-{{row.key}}-hint" data-automation="{{row.key}}">
+          {{#each row.choices as |choice|}}<option value="{{choice.id}}" {{#if choice.selected}}selected{{/if}}>{{choice.label}}</option>{{/each}}
+        </select>
+        {{else}}
+        <input type="checkbox" id="acks-extras-automation-{{row.key}}" aria-describedby="acks-extras-automation-{{row.key}}-hint" data-automation="{{row.key}}" {{checked row.on}}>
+        <label for="acks-extras-automation-{{row.key}}">{{row.name}}</label>
+        {{/if}}
+        <p id="acks-extras-automation-{{row.key}}-hint">{{row.hint}}</p>
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/each}}
+  <p data-nothing hidden>{{localize "ACKS-LIB.automation.nothing"}}</p>
+</div>

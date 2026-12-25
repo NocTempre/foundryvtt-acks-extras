@@ -36,6 +36,7 @@ import { resolveLevelValue, scopeApplies, satisfies, abilitySlug, hasScope, slug
 import { cookbookId, cookbookCite, byCookbookId, libraryDocsWhere } from "./library.mjs";
 import { heldAbility, rankOf } from "./capabilities.mjs";
 import { RELEASED_SAVE_KEYS } from "./actor-compat.mjs";
+import { gearCastingRows } from "./gear-spell-rows.mjs";
 import { ladderLevel } from "./actor-read.mjs";
 import { LIGHT_LEVELS, lightAtLeast, lightLevelOf } from "./light.mjs";
 import { AC_WAIVER_TARGET } from "./conditions.mjs";
@@ -55,6 +56,14 @@ export const MODIFIER_PATHS = Object.freeze({
     initiative: [{ path: "system.initiative.mod", type: "add" }],
     surprise: [{ path: "system.surprise.avoidsurprise", type: "add" }],
     cleaves: [{ path: "system.fight.cleaves", type: "add" }],
+    // Core adds it to the base speed, which the combat and running speeds follow.
+    speed: [{ path: "system.movement.mod", type: "add" }],
+    strength: [{ path: "system.scores.str.value", type: "add" }],
+    intellect: [{ path: "system.scores.int.value", type: "add" }],
+    will: [{ path: "system.scores.wis.value", type: "add" }],
+    dexterity: [{ path: "system.scores.dex.value", type: "add" }],
+    constitution: [{ path: "system.scores.con.value", type: "add" }],
+    charisma: [{ path: "system.scores.cha.value", type: "add" }],
     attackThrow: [
       { path: "system.attack.mod.melee", type: "add", delivery: "melee" },
       { path: "system.attack.mod.missile", type: "add", delivery: "missile" },
@@ -82,7 +91,8 @@ export const OPPONENT_PATHS = Object.freeze({
  * Targets another feature reads off the spec itself, by the feature that reads
  * it. `acWaiver` is `conditions.mjs`' (`subjectOf`), `damageReduction` is
  * `defenses.mjs`' (`actorReductions`), and `damageDice` (a multiple of a
- * weapon's dice under a gate) is `roll-gates.mjs`' (`damageFormula` answer);
+ * weapon's dice under a gate) and `extraDamageDice` (dice added to them) are
+ * `roll-gates.mjs`' (`damageFormula` answer);
  * `maneuverRider` (dice added to the damage of a named manoeuvre) is the
  * equipment feature's (`damageRows`), as is `swapWaiver` (a row waiving the
  * action a step of changing the weapons in hand costs, `switchWaivers`).
@@ -91,6 +101,8 @@ export const CONSUMED_TARGETS = Object.freeze({
   [AC_WAIVER_TARGET]: "conditions",
   damageReduction: "defenses",
   damageDice: "roll-gates",
+  extraDamageDice: "roll-gates",
+  repertoirePlaces: "magic",
   maneuverRider: "equipment",
   swapWaiver: "equipment",
   reaction: "influence",
@@ -101,7 +113,11 @@ export const CONSUMED_TARGETS = Object.freeze({
   retainBonus: "henchmen",
   baseLoyalty: "henchmen",
   henchmanMorale: "henchmen",
+  moraleBase: "henchmen",
   marketImpact: "markets",
+  signatureHours: "magic",
+  firstHitDie: "classes",
+  restHealing: "formation",
 });
 
 /** Dispositions, as `modifierDisposition` names them. */
@@ -183,13 +199,14 @@ export function gateVerdict(actor, gate, ctx = {}) {
   }
 }
 
-// A status gate needs nothing but the actor: whether it carries the status.
-registerGate("status", (actor, gate) => {
-  if (!gate.status) return null;
-  const statuses = actor?.statuses;
-  if (!statuses) return null;
-  return typeof statuses.has === "function" ? statuses.has(gate.status) : [...statuses].includes(gate.status);
-});
+// A status gate needs nothing but the actor: whether it carries the status, and
+// for `noStatus` whether it does not.
+for (const [kind, wanted] of /** @type {const} */ ([["status", true], ["noStatus", false]])) {
+  registerGate(kind, (/** @type {{statuses?: Set<string> | string[]} | null} */ actor, /** @type {{status?: string}} */ gate) => {
+    if (!gate.status || !actor?.statuses) return null;
+    return [...actor.statuses].includes(gate.status) === wanted;
+  });
+}
 
 // A light gate asks the roller's token how brightly its place is lit, so it
 // answers only at a roll that names the token, and only for a level it knows.
@@ -392,7 +409,7 @@ export function modifierValue(actor, item, spec, { resolve = defaultResolve } = 
  * resolves it. Copies of one definition count once. A spec that does not
  * resolve to a nonzero number is left out, as is one the actor imposes on an
  * opponent. The gate itself is NOT asked: the roll holds the context it needs
- * (`gateVerdict`).
+ * (`gateVerdict`), and settles the rows it admits (`resolveStacking`).
  *
  * @param {object} actor
  * @param {string} target a modifier target, `attackThrow` for the attack throw
@@ -453,12 +470,12 @@ export function consumedRows(actor, target, { resolve = defaultResolve } = {}) {
 }
 
 /**
- * How to find each proficiency whose term a crossing reads, for
+ * How to find each proficiency whose term a crossing or a run reads, for
  * `proficiencyTerm`: its capability `token`, a name `pattern` for a hand-made
  * ability, the `defId` of its imported definition, and the `target` of the row
  * that carries the term. Swimming (RR p. 119) is a `proficiencyThrow` row of its
- * own; Acrobatics (RR p. 105), Cat Burglary (RR p. 108) and Contortionism
- * (RR p. 109) are `save` rows. Only Contortionism's row is narrowed to a save,
+ * own; Acrobatics (RR p. 105), Endurance (RR p. 110), Cat Burglary (RR p. 108) and
+ * Contortionism (RR p. 109) are `save` rows. A crossing asks Contortionism of one save alone,
  * so it carries the `forWhat`; a caller asking of the others passes its own.
  * Cat Burglary's two `proficiencyThrow` rows are asked for with their own
  * `target` and `forWhat` over this query (`mountaineering.mjs` `catBurglaryTerm`).
@@ -466,8 +483,11 @@ export function consumedRows(actor, target, { resolve = defaultResolve } = {}) {
 export const PROFICIENCY_QUERIES = Object.freeze({
   swimming: Object.freeze({ token: "kw:swimming", pattern: /\bswimming\b/i, defId: "def.prof.swimming", target: "proficiencyThrow", forWhat: "Swimming" }),
   acrobatics: Object.freeze({ token: "kw:acrobatics", pattern: /acrobatics/i, defId: "def.prof.acrobatics", target: "save" }),
+  endurance: Object.freeze({ token: "kw:endurance", pattern: /^endurance\b/iu, defId: "def.prof.endurance", target: "save" }),
   catBurglary: Object.freeze({ token: "kw:catburglary", pattern: /cat\s*burglary/i, defId: "def.prof.catBurglary", target: "save" }),
   contortionism: Object.freeze({ token: "kw:contortionism", pattern: /contortionism/i, defId: "def.prof.contortionism", target: "save", forWhat: "Paralysis" }),
+  // Healing's `patients` limitation and `patientCare` roll are read by `proficiencyRows` (RR p. 112).
+  healing: Object.freeze({ token: "kw:healing", pattern: /^healing\b/iu, defId: "def.prof.healing" }),
   // Mountaineering (RR p. 115) carries no modifier: its limitation and outcome rows are read by `proficiencyRows`.
   mountaineering: Object.freeze({ token: "kw:mountaineering", pattern: /mountaineering/i, defId: "def.prof.mountaineering" }),
 });
@@ -475,7 +495,7 @@ export const PROFICIENCY_QUERIES = Object.freeze({
 /**
  * The imported rows of one proficiency, for a feature that reads rows a
  * `modifier` query cannot (a limitation's figure, an outcome's band): null
- * where the actor holds none, else `{rows, library, label, cite, itemId}`.
+ * where the actor holds none, else `{rows, library, rolls, libraryRolls, rank, label, cite, itemId}`.
  * `rows` are the holder's own `effects`, `library` those of the world's
  * imported definition `defId`, which a reader falls back to row by row, since a
  * holder copied before a row was imported lacks it. The holder is found as
@@ -483,7 +503,7 @@ export const PROFICIENCY_QUERIES = Object.freeze({
  *
  * @param {object} actor
  * @param {{token?: string, pattern?: RegExp, defId?: string}} query
- * @returns {{rows: object[], library: object[], label: string, cite: string, itemId: string|null}|null}
+ * @returns {{rows: object[], library: object[], rolls: object[], libraryRolls: object[], rank: number, label: string, cite: string, itemId: string|null}|null}
  */
 export function proficiencyRows(actor, { token, pattern, defId } = {}) {
   const holder = heldAbility(actor, token, pattern);
@@ -494,10 +514,13 @@ export function proficiencyRows(actor, { token, pattern, defId } = {}) {
   } catch {
     def = null;
   }
-  const listOf = (item) => (Array.isArray(extrasOf(item)?.effects) ? extrasOf(item).effects : []);
+  const listOf = (item, key = "effects") => (Array.isArray(extrasOf(item)?.[key]) ? extrasOf(item)[key] : []);
   return {
     rows: listOf(holder),
     library: listOf(def),
+    rolls: listOf(holder, "rolls"),
+    libraryRolls: listOf(def, "rolls"),
+    rank: rankOf(actor, holder),
     label: String(holder.name ?? ""),
     cite: cookbookCite(defId || cookbookId(holder)),
     itemId: holder.id ?? null,
@@ -615,7 +638,7 @@ function picksOf(item) {
 }
 
 /**
- * The `spellcastingMod` rows an actor's abilities carry, for the cast to match
+ * The `spellcastingMod` rows an actor's abilities and worn gear carry, for the cast to match
  * against a spell: `[{item, spec, index, value, selections, ref, unverified}]`
  * in item and row order. Copies of one definition (one cookbook id, else one
  * name) count once, read from the first copy; `selections` is every copy's
@@ -623,7 +646,8 @@ function picksOf(item) {
  * element. `value` is the row's located figure at the actor's level and the
  * ability's rank, resolved as `modifierValue` resolves it, and is null when
  * the row carries none (a blank figure applies nothing, and the row is kept so
- * a surface can name it). `ref` is `{id, provides}`, what `stackingPart`
+ * a surface can name it). A carried item's rows (`gearCastingRows`) are its own
+ * and are never pooled with another's of its name; `gear` marks them. `ref` is `{id, provides}`, what `stackingPart`
  * builds a part from, and `unverified` is true for a row the prose scan wrote.
  * The row's narrowing fields are on `spec`; nothing is matched to a spell here.
  * Any actor type.
@@ -655,7 +679,7 @@ export function spellcastingRows(actor, { resolve = defaultResolve } = {}) {
       out.push({ item, spec, index, value, selections, ref, unverified });
     });
   }
-  return out;
+  return [...out, ...gearCastingRows(actor, (item, spec) => modifierValue(actor, item, spec, { resolve }).value)];
 }
 
 /**
@@ -692,9 +716,28 @@ export function capabilitiesOf(ref) {
  * `notStacksWith`. Any other field (the caller's own) rides along unchanged.
  * `resolveStacking` reads `caps` and `ref` on every part, so a part built any
  * other way throws there.
+ * @param {{value?: number, label?: string, ref?: object, stacksWith?: string[], notStacksWith?: string[], [own: string]: unknown}} [part]
  */
 export function stackingPart({ value, label, ref = {}, stacksWith = [], notStacksWith = [], ...rest } = {}) {
   return { ...rest, value, label, ref, caps: capabilitiesOf(ref), stacksWith, notStacksWith };
+}
+
+/**
+ * The part one modifier row of an ability stacks as on a roll: two rows stand
+ * apart only where one names the other, never by a shared capability. An entry
+ * that is another's second name also stands apart from it and its other names.
+ * @param {unknown} held the ability
+ * @param {unknown} row its effect
+ * @param {{value: number}} fields the row's figure, and any field to ride along
+ * @returns {object}
+ */
+export function abilityRowPart(held, row, fields) {
+  const item = /** @type {{name?: string, flags?: {"acks-extras"?: {extras?: {provides?: string[], aliasOf?: string}}}}} */ (held);
+  const effect = /** @type {{notStacksWith?: string[]}} */ (row);
+  const { provides = [], aliasOf } = item.flags?.["acks-extras"]?.extras ?? {};
+  const notStacksWith = [...(effect.notStacksWith ?? []), ...capabilitiesOf({ id: aliasOf })];
+  const part = /** @type {object} */ (stackingPart({ label: item.name, ...fields, ref: { id: cookbookId(item) || null, provides }, notStacksWith }));
+  return { ...part, caps: [] };
 }
 
 /**

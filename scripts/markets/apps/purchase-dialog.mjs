@@ -9,11 +9,13 @@ import { performPurchase, availabilityFor, buyQuote } from "../engine/trade.mjs"
 import { performImportOrder } from "../engine/imports.mjs";
 import { hubWait, marketRules } from "../engine/printed.mjs";
 import { refusalText, availabilityText } from "../engine/refusal.mjs";
-import { toGp, typedFigure } from "../rules/pricing.mjs";
+import { toGp } from "../rules/pricing.mjs";
 import { magicBasisOf } from "../rules/goods.mjs";
 import { partySize, partyOf } from "../engine/parties.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
+import { typedOver } from "./figures-form.mjs";
 import { askMarketForm } from "./market-form.mjs";
+import { termsFields, termsTyped } from "./terms-fields.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { marketSets } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
@@ -60,6 +62,7 @@ function purchaseContext(location, item, buyer) {
     buyers,
     availability: { ...avail, label: availabilityText(avail) },
     previewGp: preview.error ? 0 : toGp(preview.unitCp),
+    terms: termsFields(first, preview.error ? null : toGp(preview.unitCp), `${LANG}.terms.unitTip`),
     partyLarge: Boolean(first && crowd && partySize(partyOf(first).id) >= crowd.crowdSize),
     hubWaits: { local: waitText("local"), regional: waitText("regional") },
   };
@@ -68,16 +71,18 @@ function purchaseContext(location, item, buyer) {
 /** Ask what to buy of the catalog row `item` at `location`, and buy it or order it from a hub on the answer. */
 export async function openPurchaseDialog(location, item, buyer = null) {
   await Promise.all([ensureMarketClass(location), marketSets.trade.load()]);
+  const context = purchaseContext(location, item, buyer);
   const data = await askMarketForm({
     title: game.i18n.format(`${LANG}.purchase.title`, { name: item.name, location: location.name }),
     template: `modules/${MODULE_ID}/templates/markets/purchase-dialog.hbs`,
-    context: purchaseContext(location, item, buyer),
+    context,
     label: game.i18n.localize(`${LANG}.purchase.submit`),
     icon: "fas fa-coins",
   });
   if (!data) return;
   // A held row is bought off the shelf; there is no hub to order it from.
   const hub = item.held ? "" : data.hub || "";
+  const terms = await termsTyped(data, context.terms, data.buyerUuid);
   const result = hub
     ? await performImportOrder(location, {
         buyerUuid: data.buyerUuid,
@@ -85,7 +90,8 @@ export async function openPurchaseDialog(location, item, buyer = null) {
         sourceUuid: item.sourceUuid ?? "",
         qty: Number(data.qty) || 1,
         hub,
-        merchantRanks: Number(data.merchantRanks) || 0,
+        ...terms,
+        waitDays: typedOver(data.waitDays),
         resolutionId: foundry.utils.randomID(),
       })
     : await performPurchase(location, {
@@ -94,8 +100,7 @@ export async function openPurchaseDialog(location, item, buyer = null) {
         sourceUuid: item.sourceUuid ?? "",
         qty: Number(data.qty) || 1,
         dedicated: Boolean(data.dedicated),
-        merchantRanks: Number(data.merchantRanks) || 0,
-        merchantCha: typedFigure(data.merchantCha),
+        ...terms,
         resolutionId: foundry.utils.randomID(),
         ...(item.held ? { heldItemId: item.heldItemId } : {}),
       });

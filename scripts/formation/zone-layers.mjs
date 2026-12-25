@@ -48,12 +48,18 @@ export const DELVE_ZONE_DEFAULTS = Object.freeze({
 export const TRAVEL_ZONE_DEFAULTS = Object.freeze({ travelFactor: 0 });
 
 /**
+ * What the ground of a zone does besides: how far a body is seen on it, and
+ * whether a party resting there is found. A ticked `restSafe` reads as 1.
+ */
+export const GROUND_ZONE_DEFAULTS = Object.freeze({ sightFactor: 0, restSafe: 0 });
+
+/**
  * Every key of a zone's behavior that a layer carries, so a layer holds a
  * plain object of known keys and never a spread of the live data model.
  * `encounterTargetNight` is read by `atHour` and is never composed.
  */
 export const ZONE_LAYER_KEYS = Object.freeze([
-  ...new Set([...Object.keys(ZONE_FIELD_DEFAULTS), ...Object.keys(DELVE_ZONE_DEFAULTS), ...Object.keys(TRAVEL_ZONE_DEFAULTS), "encounterTargetNight"]),
+  ...new Set([...Object.keys(ZONE_FIELD_DEFAULTS), ...Object.keys(DELVE_ZONE_DEFAULTS), ...Object.keys(TRAVEL_ZONE_DEFAULTS), ...Object.keys(GROUND_ZONE_DEFAULTS), "encounterTargetNight", "noRoll", "tableRows"]),
 ]);
 
 /** Whether a field's value says anything: a non-zero number for a number field, a non-blank string otherwise. */
@@ -199,15 +205,26 @@ export function entryThrowers(entered, heldAt) {
  * The zone that answers a hit: the smallest layer stating a table or a place.
  * One zone that states both draws the list and names the place; a zone that
  * states only a place draws nothing, and a larger zone's table is not drawn
- * under it.
+ * under it. A zone marked "No roll" answers with `noRoll`, and no larger zone's
+ * table stands under it either; a zone with an empty table says nothing.
+ * `rows` is what the answering zone assigned of its table (`lib/table-walk.mjs`).
+ * `places` false leaves the places out, as a journey does.
  *
- * @returns {{layer: object, tableUuid: string, placeUuid: string}|null}
+ * @param {object[]} layers
+ * @param {{places?: boolean}} [o]
+ * @returns {{layer: object, tableUuid: string, placeUuid: string, noRoll: boolean, rows: string}|null}
  */
-export function zoneAnswers(layers) {
-  for (const { layer } of ranked(layers)) {
-    const tableUuid = states(DELVE_ZONE_DEFAULTS, "tableUuid", layer?.fields?.tableUuid) ? String(layer.fields.tableUuid).trim() : "";
-    const placeUuid = states(DELVE_ZONE_DEFAULTS, "placeUuid", layer?.fields?.placeUuid) ? String(layer.fields.placeUuid).trim() : "";
-    if (tableUuid || placeUuid) return { layer, tableUuid, placeUuid };
+export function zoneAnswers(layers, { places = true } = {}) {
+  for (const ranking of ranked(layers)) {
+    const { layer } = /** @type {{layer: {fields: Record<string, unknown>}}} */ (ranking);
+    const { fields } = layer;
+    if (fields["noRoll"] === true) return { layer, tableUuid: "", placeUuid: "", noRoll: true, rows: "" };
+    const uuidOf = (/** @type {string} */ key) => {
+      const held = fields[key];
+      return typeof held === "string" ? held.trim() : "";
+    };
+    const [tableUuid, placeUuid] = [uuidOf("tableUuid"), places ? uuidOf("placeUuid") : ""];
+    if (tableUuid || placeUuid) return { layer, tableUuid, placeUuid, noRoll: false, rows: typeof fields["tableRows"] === "string" ? fields["tableRows"] : "" };
   }
   return null;
 }

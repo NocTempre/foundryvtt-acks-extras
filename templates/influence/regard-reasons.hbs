@@ -1,0 +1,4 @@
+{{!-- What a figure is made of, a line a part (`regard.mjs`, `Reason`). --}}
+{{#each reasons}}
+<div class="acks-extras-regard__line"><b class="acks-nums">{{value}}</b><span>{{about}}</span><span class="acks-extras-regard__why">{{reason}}{{#if hidden}} <span class="acks-tag acks-extras-regard__hidden">{{localize "ACKS-INFLUENCE.regard.hidden"}}</span>{{/if}}</span><span class="acks-extras-regard__day">{{day}}</span></div>
+{{/each}}

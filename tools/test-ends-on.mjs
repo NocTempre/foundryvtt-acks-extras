@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import { MODULE_ID, FLAG_ENDS_ON } from "../scripts/lib/constants.mjs";
 import { ENDS_ON_CAUSES, readEndsOn, endedBy } from "../scripts/lib/ends-on.mjs";
-import { CONDITIONS, lostTo } from "../scripts/lib/conditions.mjs";
+import { CONDITIONS, lostTo, spentBy } from "../scripts/lib/conditions.mjs";
 import { POST_ATTACK_HOOK } from "../scripts/lib/patches/attack-throw.mjs";
 
 let passed = 0;
@@ -28,7 +28,7 @@ const effect = (id, causes) => ({ id, name: `record ${id}`, flags: causes === un
 /* --- the pure half ------------------------------------------------------------- */
 
 {
-  assert.deepEqual([...ENDS_ON_CAUSES], ["damage", "attack"]);
+  assert.deepEqual([...ENDS_ON_CAUSES], ["damage", "attack", "cast", "save"]);
   assert.deepEqual(readEndsOn(["damage", "attack"]), ["damage", "attack"]);
   assert.deepEqual(readEndsOn(["attack", "attack", "sleep", 3, null]), ["attack"], "a word that is no cause is dropped, a cause is kept once");
   assert.deepEqual(readEndsOn("damage"), [], "a flag that is not a list names nothing");
@@ -44,11 +44,11 @@ const effect = (id, causes) => ({ id, name: `record ${id}`, flags: causes === un
 /* --- the catalogue ------------------------------------------------------------- */
 
 {
-  assert.deepEqual(CONDITIONS.slumbering.lost, ["damage", "moved"]);
+  assert.deepEqual(CONDITIONS.slumbering.lost, ["attacked", "damage", "moved"]);
   assert.deepEqual(lostTo(["slumbering", "cover-waist-high"], "damage"), ["slumbering"]);
-  assert.deepEqual(lostTo(["slumbering"], "moved"), ["slumbering"]);
+  assert.deepEqual([lostTo(["slumbering"], "moved"), spentBy(["hidden", "sneaking"], "moved"), spentBy(["hidden", "sneaking"], "attack")], [["slumbering"], ["hidden"], ["hidden", "sneaking"]]);
   assert.deepEqual(lostTo(["slumbering"], "save"), [], "a failed save does not wake it");
-  ok("slumbering is lost to damage and to a move");
+  ok("slumbering is lost to damage and to a move; a move spends hiding, an attack hiding and sneaking");
 }
 
 /* --- the tracker's half -------------------------------------------------------- */
@@ -109,7 +109,7 @@ async function hurt(actor, to, { user = "me" } = {}) {
 const was = { CONFIG: globalThis.CONFIG, Hooks: globalThis.Hooks, ui: globalThis.ui, game: globalThis.game };
 globalThis.CONFIG = { Actor: { documentClass: FakeActor } };
 globalThis.Hooks = {
-  on: (name, fn) => void (hooks[name] ??= []).push(fn),
+  once: () => null, on: (name, fn) => void (hooks[name] ??= []).push(fn),
   callAll: (name, ...args) => fire(name, ...args),
 };
 globalThis.ui = { notifications: { info: (message) => log.push(`told ${message}`), warn() {} } };
@@ -138,9 +138,10 @@ try {
   // An attack ends the attacker's records that name it.
   {
     const actor = bearer("striker", [["d", ["damage"]], ["a", ["attack"]], ["b", ["damage", "attack"]]]);
-    fire(POST_ATTACK_HOOK, actor, { type: "melee" }, { total: 12 });
+    const target = Object.assign(bearer("abed", [], { statuses: ["slumbering"] }), { isOwner: true });
+    fire(POST_ATTACK_HOOK, actor, { type: "melee", targetActor: target }, { total: 12 });
     await tick();
-    assert.deepEqual(seen().filter((l) => l.startsWith("delete")), ["delete a", "delete b"]);
+    assert.deepEqual(seen().filter((l) => !l.startsWith("told")), ["delete a", "delete b", "lift slumbering"], "the attacker's records go, and the attack wakes its target");
     assert.deepEqual(actor.effects.map((e) => e.id), ["d"], "a record that waits on damage outlives the attack");
     ok("a resolved attack deletes the attacker's own records that name an attack");
   }

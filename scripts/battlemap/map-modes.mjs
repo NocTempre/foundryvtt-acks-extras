@@ -18,7 +18,8 @@
  *
  * See docs/battlemap/DECISIONS.md, "The map shows one mode at a time".
  */
-import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, MAP_MODES_ID, PALETTE_ID } from "./constants.mjs";
+import { openBeside } from "../lib/open-window.mjs";
 import {
   PAINT_LAYERS, PAINT_LAYER_CHANGED_HOOK, climateLabelFor, derivedHexes, hexKeyOf, isHexScene, layerCellsOf, layerColorFor,
   layerLabelFor, paintableValues, terrainPaint,
@@ -59,6 +60,7 @@ const modes = new Map();
 
 /** The overlay's container, and the Map modes window, once made. */
 let overlay = null;
+/** @type {MapModesApp | null} */
 let legendWindow = null;
 
 /**
@@ -290,7 +292,7 @@ export function refreshMapView() {
   } catch (error) {
     console.error(`${MODULE_ID} | map mode drawing failed`, error);
   }
-  if (legendWindow?.rendered) legendWindow.render();
+  if (legendWindow?.rendered) void legendWindow.render();
 }
 
 function drawMapView() {
@@ -437,10 +439,11 @@ const { ApplicationV2, HandlebarsApplicationMixin } = globalThis.foundry?.applic
  */
 export class MapModesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
-    id: "acks-extras-map-modes",
-    classes: ["acks-ui", "acks-extras", "acks-extras-map-modes", "acks-extras-scroll"],
-    position: { width: 300 },
+    id: MAP_MODES_ID,
+    classes: ["acks-ui", "acks-extras", "acks-extras-map-modes", "acks-extras-scroll", "acks-extras-win--slim"],
     window: { title: `${LANG_PREFIX}.mapMode.title`, icon: "fa-solid fa-layer-group" },
+    tag: "form",
+    form: { handler: MapModesApp.#onForm, submitOnChange: true, closeOnSubmit: false },
     actions: { pickMode: MapModesApp.#pickMode },
   };
 
@@ -468,21 +471,29 @@ export class MapModesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     };
   }
 
-  _onRender(context, options) {
-    super._onRender?.(context, options);
-    const root = this.element;
-    const opacity = root.querySelector('input[name="opacity"]');
-    opacity?.addEventListener("change", (ev) => {
-      setMapView({ opacity: Number(ev.currentTarget.value) / 100 });
+  /**
+   * The figure follows the drag; the view is written once, on release.
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    const figure = element.querySelector(".acks-extras-map-opacity-figure");
+    element.querySelector('input[name="opacity"]')?.addEventListener("input", (event) => {
+      if (figure) figure.textContent = game.i18n.format(`${LANG_PREFIX}.mapMode.opacityFigure`, { value: /** @type {HTMLInputElement} */ (event.currentTarget).value });
     });
-    // The figure follows the drag; the view is written once, on release.
-    const figure = root.querySelector(".acks-extras-map-opacity-figure");
-    opacity?.addEventListener("input", (ev) => {
-      if (figure) figure.textContent = game.i18n.format(`${LANG_PREFIX}.mapMode.opacityFigure`, { value: ev.currentTarget.value });
-    });
-    root.querySelector('input[name="handout"]')?.addEventListener("change", (ev) => {
-      setMapView({ handout: ev.currentTarget.checked });
-    });
+  }
+
+  /**
+   * Write the view from the window's fields; Terrain disables the opacity, which then keeps its value.
+   * @param {Event} _event
+   * @param {HTMLFormElement} _form
+   * @param {{object: {opacity?: number | null, handout?: boolean}}} formData
+   */
+  static async #onForm(_event, _form, { object: { opacity, handout } }) {
+    await setMapView({ handout: Boolean(handout), ...(opacity ? { opacity: opacity / 100 } : {}) });
   }
 
   static async #pickMode(_event, target) {
@@ -490,9 +501,9 @@ export class MapModesApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
-/** Open (or front) the Map modes window. */
+/** Open (or front) the Map modes window, clear of the brush's palette. */
 export function openMapModes() {
   legendWindow ??= new MapModesApp();
-  legendWindow.render({ force: true });
+  void openBeside(/** @type {foundry.applications.api.ApplicationV2.Any} */ (/** @type {unknown} */ (legendWindow)), PALETTE_ID);
   return legendWindow;
 }

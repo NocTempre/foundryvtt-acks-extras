@@ -1,12 +1,17 @@
-/* global game, foundry, ui, ChatMessage, Roll, fromUuid, Hooks */
+/* global game, foundry, ChatMessage, Roll, fromUuid, Hooks */
 import { makeLoc, gmIds, tenths } from "../lib/util.mjs";
-import { announceShift, shiftSources } from "./encounter-scaling.mjs";
 import { isNightNow, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { saveThrow } from "../lib/saves.mjs";
+import { traceLine } from "../lib/roll-dialog.mjs";
+import { askThrows, editedSave, saveRow } from "../lib/throw-dialog.mjs";
+import { saveSpec } from "../lib/saves.mjs";
+import { atBase } from "./base-logic.mjs";
+import { baseOf, settleErrands } from "./base-errands.mjs";
+import { bodiesOf } from "./party-record.mjs";
 import { naturalDecidedLine } from "../lib/throws.mjs";
-import { drawForJudges, postInChatMode, postToJudges } from "../lib/roll-audience.mjs";
-import { linkCreatureNames } from "./creature-link.mjs";
+import { postInChatMode, postToJudges } from "../lib/roll-audience.mjs";
+import { askDelve, meetDelve } from "./encounter-delve.mjs";
+import { encounterUse, postNoRoll } from "./encounter-use.mjs";
 import { delveZones } from "./encounter-zone.mjs";
 import { zoneAnswers } from "./zone-layers.mjs";
 import {
@@ -14,13 +19,15 @@ import {
   importedEncounterCadence,
   LIGHT_SOURCES,
   MODULE_ID,
+  ENCOUNTER_DRAWN,
   restEnforced,
   restInterval,
   WINDED_EFFECT_NAME,
 } from "./constants.mjs";
 import { roundSeconds, roundsPerTurn, turnSeconds, turnsPerDay } from "../lib/time-unit.mjs";
-import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, hasEndurance, isDown, isHurried, mouthsOf, partyHeadcount, updateFormation } from "./formation-model.mjs";
+import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, getPartyToken, hasEndurance, isDown, isHurried, mouthsOf, partyHeadcount, updateFormation } from "./formation-model.mjs";
 import { fightBeside, followMove } from "./fight-rounds.mjs";
+import { restTheWinded } from "./running.mjs";
 import { feetPerTurn, settlementOf } from "./settlement.mjs";
 import { cityTurnCompleted, creditHoledUpDays } from "./settlement-turn.mjs";
 import { sceneBlockFeet } from "../battlemap/scene-setup.mjs";
@@ -32,7 +39,7 @@ import { EPSILON, tidy } from "./provisions.mjs";
 import { fedPartOf, markFed, spendFood, spendShares } from "./provision-spend.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { tokenCentre } from "../lib/token-centre.mjs";
+import { storedPosition, tokenCentre } from "../lib/token-centre.mjs";
 import { equipForLight } from "./judge-override.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -122,6 +129,7 @@ async function setWindedMarkers(formation, winded) {
           name: game.i18n.localize("ACKS-FORMATION.winded.effectName") || WINDED_EFFECT_NAME,
           img: "icons/svg/degen.svg",
           description: game.i18n.localize("ACKS-FORMATION.winded.effectDescription"),
+          statuses: ["winded"],
           flags: { [MODULE_ID]: { winded: true } },
         },
       ]);
@@ -181,6 +189,9 @@ export function getEncounterParams(formation, { zones: given = null, night = isN
   };
 }
 
+/** The board of a delve's encounter check, null when nothing is to be rolled (`askDelve`). */
+export const askEncounterCheck = (formation) => askDelve(formation, delveZones(formation, { night: isNightNow() }), getPartyToken(formation)?.parent);
+
 /** Whether the cadence states every figure a scheduled throw needs. */
 export const cadenceStated = (params) => params?.die != null && params?.every != null && params?.target != null;
 
@@ -204,19 +215,22 @@ export function cadenceProvenance(params, key) {
 }
 
 /**
- * The RollTable to draw wandering monsters from, if one is configured: the
- * answering zone's (`zoneAnswers`), then the party's own. A zone that names
- * only a place draws nothing, and a table it names that is gone leaves the
- * party's.
+ * What gave the party away, reported on the throw's card, or the base it was made for; the throw is the stated die regardless.
+ * @param {unknown} formation
+ * @param {string} base
+ * @returns {string}
  */
-async function resolveEncounterTable(formation, answer) {
-  if (answer && !answer.tableUuid) return null;
-  if (answer?.tableUuid) {
-    const table = await fromUuid(answer.tableUuid);
-    if (table) return table;
-  }
-  if (formation.tableId) return game.tables.get(formation.tableId) ?? null;
-  return null;
+function signatureOf(formation, base) {
+  if (base) return loc("chat.atBase", { base: foundry.utils.escapeHTML(base) });
+  const light = formationHasLight(formation) ? "ACKS-FORMATION.chat.sigLit" : "ACKS-FORMATION.chat.sigDark";
+  const noise = isHurried(formation) ? "ACKS-FORMATION.chat.sigLoud" : "ACKS-FORMATION.chat.sigQuiet";
+  return loc("chat.signature", { light: game.i18n.localize(light), noise: game.i18n.localize(noise) });
+}
+
+/** The uuid of the token a party's base stands by, or of the base itself where it has none. */
+function baseTokenOf(formation) {
+  const base = baseOf(formation);
+  return base?.token?.uuid ?? base?.place.uuid ?? "";
 }
 
 /** The Judges' line naming the place a zone answers with: a link, or that the place is gone. */
@@ -245,46 +259,50 @@ async function zonePlaceCard(uuid) {
  * A throw made on the party's crossing into the zone `entering` names is met
  * at once: its card says so in place of "manual", draws no minute and schedules
  * no pending encounter. `zones` and `night` are `getEncounterParams`'s.
+ * `base` names the party's base where the throw is made for whoever keeps it.
  * A hit is answered by the smallest zone that states a table or a place; a
  * place is named on a card of its own, and a zone that names only a place
- * draws nothing.
+ * draws nothing. Where the zone or the scene is marked "No roll" nothing is
+ * thrown, and a manual check says who marked it. `over` is the board's answer
+ * for this one check (`askEncounterCheck`). The creatures a drawn row names are
+ * counted and offered to the Judge on a card of their own (`ENCOUNTER_DRAWN`).
  */
-export async function encounterCheck(formation, { manual = false, params = null, zones: given = null, night, entering = "" } = {}) {
+export async function encounterCheck(formation, { manual = false, params = null, zones: given = null, night, entering = "", base = "", over = null } = {}) {
   const resolved = params ?? getEncounterParams(formation, { zones: given, ...(night === undefined ? {} : { night }) });
   const { zones, target, die } = resolved;
-  if (target == null || die == null) return false;
+  const party = /** @type {import("./encounter-delve.mjs").Party} */ (formation);
+  const use = encounterUse(party, zones?.layers);
+  if ((over?.choice ?? use.choice).noRoll) {
+    if (manual) await postNoRoll(party, use);
+    return false;
+  }
+  if (!over?.met && (target == null || die == null)) return false;
 
-  // The party's signature, reported on the card; the throw is the stated die regardless.
-  const lit = formationHasLight(formation);
-  const hurried = isHurried(formation);
-
-  const roll = await new Roll(die).evaluate();
-  const encounter = roll.total >= target;
+  const roll = over?.met ? null : await new Roll(die).evaluate();
+  const encounter = !roll || roll.total >= target;
 
   const tipped = (key, text) => `<span data-tooltip-text="${foundry.utils.escapeHTML(cadenceProvenance(resolved, key))}">${text}</span>`;
-  let content = `<div class="acks-formation-card"><strong>${foundry.utils.escapeHTML(formation.name)}</strong> — ${loc(
+  let content = `<div class="acks-formation-card"><strong>${foundry.utils.escapeHTML(formation.name)}</strong> — ${roll ? loc(
     "chat.encounterCheck",
     { target: tipped("target", target), die: tipped("die", die) },
-  )}`;
+  ) : loc("encounterUse.byJudge")}`;
   if (entering) content += ` <em>(${loc("chat.entering", { name: foundry.utils.escapeHTML(entering) })})</em>`;
   else if (zones?.name) content += ` <em>${loc("chat.inZone", { name: foundry.utils.escapeHTML(zones.name) })}</em>`;
   if (manual) content += ` <em>(${loc("chat.manual")})</em>`;
-  content += `<br><span class="src">${loc("chat.signature", {
-    light: game.i18n.localize(lit ? "ACKS-FORMATION.chat.sigLit" : "ACKS-FORMATION.chat.sigDark"),
-    noise: game.i18n.localize(hurried ? "ACKS-FORMATION.chat.sigLoud" : "ACKS-FORMATION.chat.sigQuiet"),
-  })}</span>`;
+  content += `<br><span class="src">${signatureOf(formation, base)}</span>`;
   content += `</div>`;
 
   const messages = [
     {
-      rolls: [roll],
+      rolls: [roll].filter(Boolean),
       flavor: content,
       speaker: { alias: formation.name },
     },
   ];
 
+  let distance = null;
   if (encounter) {
-    const distance = resolved.distance ? await new Roll(resolved.distance).evaluate() : null;
+    distance = resolved.distance ? await new Roll(resolved.distance).evaluate() : null;
     // The minute of the turn is a die the size of the rounds to a turn; a throw on
     // entering is met at once and has none.
     const minute = entering ? null : await new Roll(`1d${roundsPerTurn()}`).evaluate();
@@ -310,22 +328,9 @@ export async function encounterCheck(formation, { manual = false, params = null,
   for (const msg of messages) await postToJudges(msg);
 
   if (encounter) {
-    const answer = zoneAnswers(zones?.layers);
-    const table = await resolveEncounterTable(formation, answer);
-    if (table) {
-      // A text row that names a creature the world or library holds is shown with the link in its sentence.
-      const linked = (results) => results.map((r) => {
-        const text = r.type === "text" && !r.documentUuid ? linkCreatureNames(r.description) : null;
-        return text ? r.clone({ description: text }) : r;
-      });
-      const drawn = await drawForJudges(table, {}, linked);
-      // Scaling needs both levels: the zone's and the drawn table's.
-      const dungeonLevel = zones?.fields?.dungeonLevel ?? 0;
-      for (const source of shiftSources(table, drawn?.results)) {
-        await announceShift(source.table, { dungeonLevel, monsterLevel: source.level });
-      }
-    }
-    if (answer?.placeUuid) await postToJudges({ content: await zonePlaceCard(answer.placeUuid), speaker: { alias: formation.name } });
+    const results = await meetDelve(party, use, zones?.fields ?? {}, over);
+    if (results.length) Hooks.callAll(ENCOUNTER_DRAWN, { formation, results, distance: distance?.total ?? null, base: base ? baseTokenOf(formation) : "" });
+    if (use.place) await postToJudges({ content: await zonePlaceCard(use.place), speaker: { alias: formation.name } });
   }
   return encounter;
 }
@@ -335,13 +340,38 @@ export async function encounterCheck(formation, { manual = false, params = null,
 /* -------------------------------------------- */
 
 /**
+ * Feed the rows still owed from the packs they share, in the order the packs stand.
+ * @param {unknown} formation
+ * @param {{actor: {name: string}, bodies: number, owes: number, part: number}[]} rows `owes` in days, `part` the share of the day each body already had
+ * @param {unknown[]} packs
+ * @param {{fed: {name: string, ration: string}[], hungry: string[]}} said the card's lines, added to
+ */
+async function feedTogether(formation, rows, packs, { fed, hungry }) {
+  if (rows.every(({ owes }) => owes <= 0)) return;
+  /** @type {{days: number, short: number, from: {name: string, owner: string, days: number}[]}[]} */
+  const shares = await spendShares(packs, rows.map(({ owes }) => owes), (actor, days) => spendFood(actor, days));
+  const twoPlaces = (/** @type {number} */ count) => String(Math.round(count * 100) / 100);
+  for (const [n, { actor, bodies, owes, part }] of rows.entries()) {
+    const share = shares[n];
+    if (owes <= 0 || !share) continue;
+    if (share.days > EPSILON) {
+      const ration = share.from.map(({ name, owner, days }) => loc("chat.rationsFrom", { item: name, owner, days: twoPlaces(days) })).join("; ");
+      fed.push({ name: bodies > 1 || isGroupActor(actor) ? loc("chat.rationsStack", { name: actor.name, n: bodies }) : actor.name, ration });
+      await markFed(actor, formation, part + (share.days / bodies));
+    }
+    if (share.short > EPSILON) hungry.push(actor.name);
+  }
+}
+
+/**
  * Spend one day of food per mouth (`mouthsOf`) through `spendFood`, the
  * consumer End day shares, and report who ate what and who is out. A dead
  * member, a vehicle and an empty stack are no mouth and are not listed. An
  * individual eats from their own pack. A stack eats by its living bodies and
  * has no pack (its sheet takes coin only): what its bodies are owed is drawn by
  * `spendShares` from the packs this press covers, after the individuals have
- * eaten. Every row it spent anything for, a whole day or part, is marked with
+ * eaten. Whoever keeps the base eats from the packs and stores there alone.
+ * Every row it spent anything for, a whole day or part, is marked with
  * the formation, its End-day counter and the days given (`FED_FLAG`; a stack's
  * is the share of its day each body had), so End day, which spends for the
  * same day, counts what the press gave and does not feed them again. A row the
@@ -363,7 +393,7 @@ export async function consumeRations(formation, { only = null } = {}) {
   const pool = mouthsOf(formation).rows.filter((r) => r.actor && (!only || only(r.actor)));
   const parts = pool.map(() => 0);
   const owes = pool.map(() => 0);
-  for (const [i, { actor, bodies }] of pool.entries()) {
+  for (const [i, { member, actor, bodies }] of pool.entries()) {
     if (!bodies) continue;
     // Read at the row's turn.
     parts[i] = fedPartOf(actor, formation);
@@ -371,7 +401,7 @@ export async function consumeRations(formation, { only = null } = {}) {
       already.push(actor.name);
       continue;
     }
-    if (isGroupActor(actor) || bodies > 1) {
+    if (isGroupActor(actor) || bodies > 1 || atBase(member)) {
       owes[i] = tidy(bodies * (1 - parts[i]));
       continue;
     }
@@ -383,21 +413,13 @@ export async function consumeRations(formation, { only = null } = {}) {
     }
     if (got.short > EPSILON) hungry.push(actor.name);
   }
-  if (owes.some((n) => n > 0)) {
-    const drawn = await spendShares(pool.map((r) => r.actor), owes, (actor, days) => spendFood(actor, days));
-    for (const [i, { actor, bodies }] of pool.entries()) {
-      if (!(owes[i] > 0)) continue;
-      if (drawn[i].days > EPSILON) {
-        const days = (n) => String(Math.round(n * 100) / 100);
-        fed.push({
-          name: loc("chat.rationsStack", { name: actor.name, n: bodies }),
-          ration: drawn[i].from.map((f) => loc("chat.rationsFrom", { item: f.name, owner: f.owner, days: days(f.days) })).join("; "),
-        });
-        await markFed(actor, formation, parts[i] + (drawn[i].days / bodies));
-      }
-      if (drawn[i].short > EPSILON) hungry.push(actor.name);
-    }
-  }
+  const rows = pool.map((row, i) => ({ ...row, owes: owes[i], part: parts[i] }));
+  const walking = rows.filter(({ member }) => !atBase(member));
+  await feedTogether(formation, walking, walking.map(({ actor }) => actor), { fed, hungry });
+  // The base's stores feed whoever keeps it, and nobody else.
+  const away = rows.filter(({ member }) => atBase(member));
+  const stores = [baseOf(formation)?.place].filter((place) => place && (!only || only(place)));
+  await feedTogether(formation, away, [...away.map(({ actor }) => actor), ...stores], { fed, hungry });
   let content = `<div class="acks-formation-card"><strong>${foundry.utils.escapeHTML(formation.name)}</strong> — ${loc("chat.rationsTitle")}<ul>`;
   for (const f of fed) content += `<li>${foundry.utils.escapeHTML(f.name)}: ${foundry.utils.escapeHTML(f.ration)}</li>`;
   content += "</ul>";
@@ -476,6 +498,7 @@ export function burnTurns(formation, turns, notes) {
 
 /** Per-turn bookkeeping: rest, lights, spells, and the encounter throw. */
 async function onTurnCompleted(formation, notes, resting) {
+  if (resting) await restTheWinded(formation);
   /* --- Rest & winded (RR p. 271) --- */
   if (!restEnforced()) {
     // No rest is owed: none is counted, and a winded party is released without a card line.
@@ -497,6 +520,7 @@ async function onTurnCompleted(formation, notes, resting) {
   }
 
   burnTurns(formation, 1, notes);
+  await settleErrands(formation, notes);
 
   /* --- Wandering monster throw every N turns (JJ p. 36) ---
    * Made at the turn boundary; on a hit the minute is pre-rolled and the
@@ -514,7 +538,7 @@ async function onTurnCompleted(formation, notes, resting) {
   // A cadence no layer states, or an interval of 0, schedules nothing and holds
   // the counter at zero, so a later cadence starts its count fresh.
   const params = getEncounterParams(formation);
-  if (!cadenceStated(params) || params.every === 0) {
+  if (!cadenceStated(params) || params.every === 0 || zoneAnswers(params.zones.layers)?.noRoll) {
     formation.clock.encounterCounter = 0;
     return;
   }
@@ -706,17 +730,6 @@ export function turnDistance(formation, scene) {
   }
   // A hurried party moves at combat speed (RR p. 263).
   return effectiveSpeed(formation);
-}
-
-/**
- * Where a token's last update put its top-left corner. On a drawing client the
- * prepared `x`/`y` animates toward the destination, so an `updateToken` hook
- * reads the corner being left; `_source` holds the destination throughout.
- * @returns {{x: number, y: number}}
- */
-export function storedPosition(tokenDoc) {
-  const source = tokenDoc._source ?? tokenDoc;
-  return { x: source.x, y: source.y };
 }
 
 /**
@@ -996,29 +1009,51 @@ export async function adjustSpell(formation, spellId, delta, { judge = false } =
 /* -------------------------------------------- */
 
 /**
+ * The members a party save rolls for, each with its actor: a stored target, up, and one `only` takes.
+ * @param {unknown} formation
+ * @param {string} save
+ * @param {((actor: import("./party-record.mjs").MemberActor) => boolean)|null} only
+ * @returns {import("./party-record.mjs").Body[]}
+ */
+function partySavers(formation, save, only) {
+  return bodiesOf(formation).filter(({ member, actor }) => saveSpec(actor, save, { magical: false, conditions: false }).baseTarget !== null && (!only || only(actor)) && !isDown(actor, member));
+}
+
+/**
+ * The override board of a party save, a row for each saver, on the seat that pressed.
+ * @param {unknown} formation
+ * @param {string} save
+ * @param {{magical?: boolean, only?: ((actor: import("./party-record.mjs").MemberActor) => boolean)|null, event?: unknown}} [opts]
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdits|null>} `rollPartySave`'s `edits`; null when the board was closed or saved
+ */
+export async function askPartySave(formation, save, { magical = true, only = null, event = null } = {}) {
+  const rows = partySavers(formation, save, only).map(({ member, actor }) => saveRow(member.actorId, actor.name, actor, save, { magical, conditions: false }));
+  return askThrows({ title: loc("chat.saveTitle", { save: game.i18n.localize(`ACKS.saves.${save}.long`) }), rows: rows.filter(Boolean), event });
+}
+
+/**
  * A save called on the party: every member rolls it automatically against
  * their own sheet's target, posted as one public summary card. The `magical`
  * toggle applies the sheet's "Bonus vs Magic" (`save.mod`) and the WIS
  * modifier — both apply only against magical effects (ACKS II RR).
  *
  * `only` is a predicate over a member's actor: one it refuses does not roll,
- * so a seat rolls just for the characters it owns.
+ * so a seat rolls just for the characters it owns. `edits` are the figures
+ * changed before the roll, by member (`askPartySave`).
+ * @param {unknown} formation
+ * @param {string} save
+ * @param {{magical?: boolean, only?: ((actor: import("./party-record.mjs").MemberActor) => boolean)|null, edits?: import("../lib/throw-dialog.mjs").ThrowEdits}} [opts]
  */
-export async function rollPartySave(formation, save, { magical = true, only = null } = {}) {
+export async function rollPartySave(formation, save, { magical = true, only = null, edits = {} } = {}) {
   const label = game.i18n.localize(`ACKS.saves.${save}.long`);
   const rows = [];
   const rolls = [];
-  for (const member of formation.members) {
-    const actor = getMemberActor(member);
-    const target = actor?.system?.saves?.[save]?.value;
-    if (typeof target !== "number") continue;
-    if (only && !only(actor)) continue;
-    if (isDown(actor, member)) continue; // the down do not roll
+  for (const { member, actor } of partySavers(formation, save, only)) {
     // The party's save reads the stored target and the roll bonuses only; the conditions are not applied here.
-    const made = await saveThrow(actor, save, { magical, conditions: false });
+    const made = await editedSave(actor, save, { magical, conditions: false }, edits[member.actorId] ?? null);
     if (!made.roll) continue;
     rolls.push(made.roll);
-    rows.push({ name: actor.name, total: made.total, target: made.target, success: made.success, decided: naturalDecidedLine(made) });
+    rows.push({ name: actor.name, total: made.total, target: made.target, detail: made.source, trace: traceLine(made.roll), success: made.success, decided: naturalDecidedLine(made), changed: made.changed });
   }
   if (!rows.length) return;
 
@@ -1031,9 +1066,12 @@ export async function rollPartySave(formation, save, { magical = true, only = nu
       {
         rows: rows.map((row) => ({
           name: row.name,
+          detail: row.detail,
           total: row.total,
           target: row.target,
+          trace: row.trace,
           decided: row.decided,
+          changed: row.changed,
           outcome: game.i18n.localize(`ACKS-FORMATION.rolls.${row.success ? "success" : "failure"}`),
           emphasis: row.success ? "success" : "failure",
         })),

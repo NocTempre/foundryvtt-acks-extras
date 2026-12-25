@@ -8,8 +8,8 @@
  * defect triage, never shipped.
  *
  * Usage:
- *   node tools/dump-entry.mjs mm.griffon [mm.hag ...]   # specific ids
- *   node tools/dump-entry.mjs --pages mm 50 64          # every entry in range
+ *   node tools/importer/dump-entry.mjs mm.griffon [mm.hag ...]   # specific ids
+ *   node tools/importer/dump-entry.mjs --pages mm 50 64          # every entry in range
  *   add --no-art to skip slow art extraction
  */
 import fs from "node:fs";
@@ -48,7 +48,7 @@ if (args[0] === "--pages") {
   ids = args;
 }
 if (!ids.length) {
-  console.error("usage: node tools/dump-entry.mjs <id...> | --pages <book> <a> [b]  [--no-art]");
+  console.error("usage: node tools/importer/dump-entry.mjs <id...> | --pages <book> <a> [b]  [--no-art]");
   process.exit(2);
 }
 

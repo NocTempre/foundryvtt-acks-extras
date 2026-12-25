@@ -1,0 +1,43 @@
+{
+  "registry": "spellReplacement",
+  "shape": "table",
+  "note": "A first-edition spell name -> the ACKS II spell row that replaces it (2026-10-17, An ACKS I adventure binds to ACKS II, replacements included). Keyed by the printKey of the printed name, so no name ships; `books` names the books the pair was reviewed for. Authored, never guessed at import.",
+  "table": {
+    "1cutnf7": {
+      "ref": "def.spell.createChasm",
+      "books": [
+        "ax2"
+      ]
+    },
+    "1orliwj": {
+      "ref": "def.spell.summonShadow",
+      "books": [
+        "ax2"
+      ]
+    },
+    "1tv0tbl": {
+      "ref": "def.spell.allure",
+      "books": [
+        "ax2"
+      ]
+    },
+    "1ujci23": {
+      "ref": "def.spell.infuriateHumanoid",
+      "books": [
+        "ax2"
+      ]
+    },
+    "1z2tqd": {
+      "ref": "def.spell.spiderClimbing",
+      "books": [
+        "ax2"
+      ]
+    },
+    "w8d20o": {
+      "ref": "def.spell.fleshToAsh",
+      "books": [
+        "ax2"
+      ]
+    }
+  }
+}

@@ -7,12 +7,16 @@
  * extraction the book-art step imports. A file here never imports
  * another book's folder or `table-extractions.mjs`.
  */
-import { tableExtractions } from "./table-extractions.mjs";
+import { tableExtractions as treasureExtractions } from "./table-extractions.mjs";
+import { itemDesignExtractions } from "./table-extractions-item-design.mjs";
 import { ALSO_KEYS, MAGIC_ITEM_LISTS } from "./magic-item-lists.mjs";
 import { axBands } from "./page-bands.mjs";
 import { BOOK_ART } from "./book-art.mjs";
 
-export { tableExtractions, axBands };
+export { axBands };
+
+/** The market, item generation and item design documents' extractions, each under its own document id. */
+export const tableExtractions = { ...treasureExtractions, ...itemDesignExtractions };
 
 /** The art extraction (`book-art.mjs`): the pictures and page regions the book-art step imports. */
 export const bookArt = BOOK_ART;

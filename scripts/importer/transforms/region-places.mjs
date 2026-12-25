@@ -25,7 +25,7 @@ import { cookbookEntry, bookOf } from "../importing/state.mjs";
  * this path, by book id. A plain object, so a suite can add its invented books
  * for its run.
  */
-export const KEYED_BOOKS = { ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, jj: true, le: true };
+export const KEYED_BOOKS = { ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, jj: true, le: true, oys: true };
 
 /**
  * The cookbook ids of the places this transform stands for: the region rows of

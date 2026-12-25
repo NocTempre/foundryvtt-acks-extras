@@ -15,7 +15,7 @@
     </h3>
     <p class="hint">{{localize "ACKS-FORMATION.audit.rosterHint"}}</p>
     <div class="audit-scroll">
-    <table class="audit-table">
+    <table class="acks-table acks-table--compact audit-table">
       <tbody>
         {{#each abilities}}
         <tr data-item-uuid="{{this.uuid}}" data-ability-key="{{this.key}}" data-ability-name="{{this.name}}"
@@ -40,7 +40,7 @@
             {{#if @root.canRule}}
             <button type="button" data-action="toggleAbility"
                     class="ruling {{#if this.overridden}}forced{{/if}} {{#if this.active}}on{{else}}off{{/if}}"
-                    data-tooltip="{{localize 'ACKS-FORMATION.audit.toggleHint'}}">
+                    data-tooltip="{{localize 'ACKS-FORMATION.audit.toggleHint'}}" aria-label="{{localize 'ACKS-FORMATION.audit.toggleHint'}}">
               {{> acksExtrasRuleState}}
             </button>
             {{else}}
@@ -51,7 +51,7 @@
           </td>
           {{#if @root.isJudge}}
           <td class="roll-cell">
-            <button type="button" data-action="rollAbilityForParty"
+            <button type="button" class="acks-extras-ctl" data-action="rollAbilityForParty"
                     aria-label="{{localize 'ACKS-FORMATION.audit.rollLabel' name=this.name}}"
                     data-tooltip="{{localize 'ACKS-FORMATION.audit.rollHint'}}">
               <i class="fa-solid fa-dice-d20" inert></i>
@@ -66,41 +66,17 @@
   </section>
 
   <section>
-    <h3>{{localize "ACKS-FORMATION.audit.resolution"}}</h3>
-    <div class="audit-scroll">
-    <table class="audit-table audit-resolution">
-      <thead>
-        <tr>
-          <th>{{localize "ACKS-FORMATION.audit.member"}}</th>
-          {{#each checkColumns}}<th>{{this.label}}</th>{{/each}}
-        </tr>
-      </thead>
-      <tbody>
-        {{#each members}}
-        <tr>
-          <td class="member-cell"><img src="{{this.img}}" alt="" /> {{this.name}} <span class="lvl">{{localize "ACKS-FORMATION.audit.levelTag" level=this.level}}</span></td>
-          {{#each this.resolutions}}
-          <td{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}><strong>{{this.label}}</strong><br /><span class="src">{{this.source}}</span></td>
-          {{/each}}
-        </tr>
-        {{/each}}
-      </tbody>
-    </table>
-    </div>
-  </section>
-
-  <section>
     <h3>{{localize "ACKS-FORMATION.audit.items"}}</h3>
     <p class="hint">{{localize "ACKS-FORMATION.audit.itemsHint"}}</p>
     {{#each members}}
-    <h4>{{this.name}}</h4>
+    <h4>{{this.name}} <span class="lvl">{{localize "ACKS-FORMATION.audit.levelTag" level=this.level}}</span></h4>
     {{#if this.items.length}}
     <div class="audit-scroll">
-    <table class="audit-table">
+    <table class="acks-table acks-table--compact audit-table">
       <thead>
         <tr>
           <th>{{localize "ACKS-FORMATION.audit.item"}}</th>
-          <th>{{localize "ACKS-FORMATION.audit.sheetTarget"}}</th>
+          <th class="acks-nums">{{localize "ACKS-FORMATION.audit.sheetTarget"}}</th>
           <th>{{localize "ACKS-FORMATION.audit.usedFor"}}</th>
         </tr>
       </thead>
@@ -108,7 +84,7 @@
         {{#each this.items}}
         <tr>
           <td>{{this.name}}</td>
-          <td data-tooltip-text="{{this.targetTip}}">{{this.target}}</td>
+          <td class="acks-nums" data-tooltip-text="{{this.targetTip}}">{{this.target}}</td>
           <td>
             <select name="{{this.uuid}}.checkKey" data-item-uuid="{{this.uuid}}" data-field="checkKey"
                     aria-label="{{localize 'ACKS-FORMATION.audit.usedForLabel' name=this.name}}"
@@ -132,7 +108,7 @@
   <section>
     <h3>{{localize "ACKS-FORMATION.audit.table"}}</h3>
     <div class="audit-scroll">
-    <table class="audit-table">
+    <table class="acks-table acks-table--compact audit-table">
       <tbody>
         {{#each progressionTable}}
         <tr{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}><td class="member-cell">{{this.name}}</td><td>{{this.values}}</td></tr>

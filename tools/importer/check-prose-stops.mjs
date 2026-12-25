@@ -30,19 +30,21 @@
  * Never print what a box contains. A failure names the entry, its page and its
  * coordinates, which is what an author needs and carries no book text.
  *
- * Requires the LOCAL reference PDFs, so it SKIPS (exit 0) wherever they are
+ * Requires the LOCAL reference PDFs, so it says NOT RUN (exit 0) wherever they are
  * absent — CI included. It also skips, with one line, when nothing it reads
- * differs from the commit the work is built on, as the cookbook drift check
- * does; `ACKS_COOKBOOK_DRIFT_FULL=1` forces the full run.
+ * differs from the commit the work is built on and it ran on that commit, as the
+ * cookbook drift check does; `ACKS_COOKBOOK_DRIFT_FULL=1` forces the full run.
  *
  * Usage: node tools/importer/check-prose-stops.mjs   (also runs via `npm run validate`)
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { FILES, COMMUNITY_FILES, referenceComplete } from "./reference-lib.mjs";
+import { notRun } from "./book-checks.mjs";
+import { FILES, COMMUNITY_FILES, booksMissing } from "./reference-lib.mjs";
 import { proseStopsInputsMoved } from "./cookbook-inputs.mjs";
-import { openBook, pageItems, detectColumns, colOf } from "../../scripts/importer/extract.mjs";
+import { openBook, pageItems, colOf } from "../../scripts/importer/extract.mjs";
+import { detectColumns } from "./page-anchors.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..", "..");
@@ -50,12 +52,9 @@ const COOKBOOK = path.join(ROOT, "cookbook");
 const LEDGER = path.join(HERE, "prose-stops.json");
 const ALL = { ...FILES, ...COMMUNITY_FILES };
 
-if (!referenceComplete()) {
-  console.log("prose stops: SKIPPED — local reference PDFs not on this machine.");
-  process.exit(0);
-}
+if (booksMissing("prose stops")) process.exit(0);
 if (!fs.existsSync(COOKBOOK)) {
-  console.log("prose stops: SKIPPED — no cookbook/ to read.");
+  notRun("prose stops", "no cookbook/ to read");
   process.exit(0);
 }
 
@@ -128,7 +127,7 @@ const cache = new Map();
 
 for (const book of [...new Set(entries.map((e) => e.book))].sort()) {
   const file = ALL[book];
-  if (!file || !fs.existsSync(file)) continue;
+  if (!file || booksMissing(`prose stops, ${book}`, [book])) continue;
   const { doc } = await openBook(fs.readFileSync(file), { book });
   for (const e of entries.filter((x) => x.book === book)) {
     const { last } = e;

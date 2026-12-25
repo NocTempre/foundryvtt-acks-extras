@@ -10,6 +10,8 @@
  * Usage: node tools/test-cast-gnosis.mjs
  */
 import assert from "node:assert/strict";
+import { ceremonyDoc } from "./foundry-mock.mjs";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
 
 const G = await import("../scripts/magic/cast-gnosis.mjs");
 const W = await import("../scripts/magic/cast-gnosis-words.mjs");
@@ -17,18 +19,6 @@ const fs = await import("node:fs");
 const S = await import("../scripts/magic/ceremony-state.mjs");
 const { readCeremonyTables } = await import("../scripts/magic/ceremony-tables.mjs");
 const { resolveCeremony } = await import("../scripts/magic/ceremony.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /* ----------------------------- invented tables ----------------------------- */
 
@@ -69,20 +59,7 @@ const tablesOf = (without = [], replace = {}, byHand = []) => {
 
 /* -------------------------------- the world -------------------------------- */
 
-/** A document that keeps its ceremony flag and counts its writes. */
-const makeDoc = (extra, flag) => {
-  const d = {
-    writes: 0,
-    flags: flag === undefined ? {} : { "acks-extras": { ceremony: flag } },
-    getFlag: (m, k) => d.flags[m]?.[k],
-    setFlag: async (m, k, v) => {
-      d.writes++;
-      (d.flags[m] ??= {})[k] = v;
-    },
-    ...extra,
-  };
-  return d;
-};
+const makeDoc = (extra, flag) => ceremonyDoc(flag, extra);
 
 const loc = (key, data = {}) => `${key}${JSON.stringify(data)}`;
 

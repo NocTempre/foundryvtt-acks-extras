@@ -234,8 +234,8 @@ export async function rollMonthlyPool(spec, marketClass, rollDice, rand = unifor
       return { ...rolled, rarity: tier };
     }
     case "henchmanByProficiency": {
-      // GENERAL proficiency search: rarity from the ranks ladder (JJ 119).
-      const ranks = Math.min(3, Math.max(1, spec.proficiencyRanks ?? 1));
+      // GENERAL proficiency search: rarity from the ranks ladder (JJ 119); more ranks than it has are past it.
+      const ranks = Math.max(1, spec.proficiencyRanks ?? 1);
       const sqm = optTable("rarity", "specificQualificationMods");
       const map = sqm ? { 1: sqm.gpRank1, 2: sqm.gpRank2, 3: sqm.gpRank3 } : null;
       if (!map) return { error: "tables-missing" };
@@ -259,7 +259,7 @@ export async function rollMonthlyPool(spec, marketClass, rollDice, rand = unifor
       const steps = searchSteps();
       if (steps.perRank == null || (spec.commissioned && steps.eased == null)) return { error: "tables-missing" };
       // Every rank shifts by the imported step, the first included.
-      const ranks = Math.min(3, Math.max(1, spec.proficiencyRanks ?? 1));
+      const ranks = Math.max(1, spec.proficiencyRanks ?? 1);
       tier = shiftRarity(tier, ranks * steps.perRank);
       if (spec.commissioned && tier) tier = shiftRarity(tier, -steps.eased) ?? tier;
       if (!tier) return { error: "past-legendary" };

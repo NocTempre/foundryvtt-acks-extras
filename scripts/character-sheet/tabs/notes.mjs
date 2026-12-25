@@ -1,25 +1,49 @@
-/* global game, foundry */
+// @ts-check
 /**
- * The Notes tab's data: the character's notes as prose, and the
- * relationships the influence feature records as attitude items.
+ * The Notes tab's data: the character's notes as prose, and who thinks what of
+ * them (`influence/regard.mjs`): organisations, people, animals and companies.
  */
-import { MODULE_ID } from "../constants.mjs";
-import { INFLUENCE_ATTITUDE_LABELS } from "../../influence/constants.mjs";
 import { seesSecrets } from "../../lib/secrets.mjs";
+import { makeLoc } from "../../lib/util.mjs";
+import { subjectsOfActor } from "../../factions/standing.mjs";
+import { animalRows, companiesOf, companyRow, factionRows, peopleRows, powersOf } from "../../influence/regard.mjs";
 
-const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
+const LANG_PREFIX = "ACKS-INFLUENCE.regard";
+const loc = makeLoc(LANG_PREFIX);
 
-/** Build the tab's data (async: the notes are enriched). */
-export async function buildNotesTab(actor) {
-  const source = String(actor.system?.details?.notes ?? "");
-  const html = await foundry.applications.ux.TextEditor.implementation.enrichHTML(source, { relativeTo: actor, secrets: seesSecrets() });
-  const relationships = actor.items
-    .filter((i) => i.type === ATTITUDE_TYPE)
-    .map((item) => ({
-      id: item.id,
-      name: item.system?.targetName || item.name,
-      attitude: game.i18n.localize(INFLUENCE_ATTITUDE_LABELS.diplomacy?.[item.system?.attitude] ?? ""),
-      img: item.img,
-    }));
-  return { notesHTML: html, notesSource: source, relationships };
+/** @typedef {{uuid: string, items: Iterable<{name: string}>, system: {details?: {notes?: string}}}} Character */
+
+/**
+ * Who thinks what of a character, with the rows the window holds open.
+ * @param {Character} actor
+ * @param {Set<string>} open
+ */
+function regardOf(actor, open) {
+  /**
+   * @template {{key: string}} Row
+   * @param {Row[]} rows
+   */
+  const folded = (rows) => rows.map((row) => ({ ...row, open: open.has(row.key) }));
+  const animals = animalRows(actor);
+  const animalPowers = powersOf(actor, "animals");
+  return {
+    factions: folded(factionRows(actor, subjectsOfActor(actor))),
+    known: [
+      { title: loc("people"), note: loc("peopleNote"), shown: true, powers: powersOf(actor, "people"), rows: folded(peopleRows(actor)) },
+      { title: loc("animals"), note: loc("animalsNote"), shown: animals.length > 0, powers: animalPowers, rows: folded(animals) },
+    ],
+    companies: folded(companiesOf(actor).map((company) => companyRow(company))),
+    troopPowers: powersOf(actor, "troops"),
+  };
+}
+
+/**
+ * Build the tab's data (async: the notes are enriched).
+ * @param {Character} actor
+ * @param {{open?: Set<string>}} [options] the rows the window holds open
+ */
+export async function buildNotesTab(actor, { open = new Set() } = {}) {
+  const source = actor.system.details?.notes ?? "";
+  const html = await foundry.applications.ux.TextEditor.implementation.enrichHTML(source, { relativeTo: /** @type {never} */ (actor), secrets: seesSecrets() });
+  return { notesHTML: html, notesSource: source, regard: regardOf(actor, open) };
 }

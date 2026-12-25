@@ -2213,7 +2213,7 @@ specifiers and literal `import()`; a dynamic `import()` with a computed specifie
 and a data file read by a path built at run time are not followed.
 `node tools/importer/cookbook-stamp.mjs` lists the files holding a non-literal
 `import()`: today only the vendored pdf.js, which is hashed whole. The compile
-reads the author's OCR reads (`acks-rules/importer/ocr-reads`) through
+reads the author's OCR reads (`importer/ocr-reads` on the rules shelf) through
 `compile-picture.mjs`, but only to warn: they reach no cookbook byte, so they are
 not an input. The importer's OCR modules read `vendor/tesseract/` by path only
 through the `ocr` op at import time, which a compile never runs. The register
@@ -2258,7 +2258,7 @@ shelf knows. Under C, the merge that keeps a printing (`books.mjs`
 Tome-side code for S3, S6 and S8 is written under `scripts/importer/books/tt/`
 once the per-book seam exists.
 
-## 2026-11-17 — Resistance's two figures are a table recipe; a creature's defense figures are read only beside their cue
+## 2026-11-17 — Resistance's two figures are a table recipe; a creature's defense figures are read only beside their cue — SUPERSEDED IN PART 2026-12-24
 
 Owner, in the spell-effects plan's ruling 4: "Yes to damage
 types/resistances/immunities interactions", with "Spells want their proper
@@ -2535,7 +2535,7 @@ row, and the consumer drops its pairing by order and wording.
 - **Cost:** the gate holds six tags and six marks on each book, so a recipe
   change that loses one fails `check-treasure-tables`.
 
-## 2026-11-18 — The cookbook drift check measures against where the work meets main
+## 2026-11-18 — The cookbook drift check measures against where the work meets main — SUPERSEDED IN PART 2026-12-23
 
 The owner was asked to choose between two options for the drift check. One
 skips the recompile when nothing it reads differs from the gated base. The
@@ -2633,7 +2633,7 @@ arrives through the importer (`.claude/rules/ip-doctrine.md`).
 the book's list as ours. *Cost (plan counter, medium):* a reordered printing
 re-keys the rows, and a Judge's edit to a re-keyed row is held as a missing one.
 
-## 2026-11-18 — The prose-stops check skips on the drift check's base rule
+## 2026-11-18 — The prose-stops check skips on the drift check's base rule — SUPERSEDED IN PART 2026-12-23
 
 `check-prose-stops.mjs` re-read the reference PDFs against `cookbook/` on every
 validate, about 46 s of CPU. The owner was asked: "Give check-prose-stops the
@@ -4000,7 +4000,7 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 **Ruled.** The owner: "Still not imported: the Masterworks merchandise row and one template's misspelled proficiency - fixing this?", answered yes. Example: the Dwarven Trader's page-3 table is a `kind.merchandise` entry whose `meta.goods` row ties its good to the demand of the good its page names (`sharesDemandOf`) and to its power's cookbook id (`requiresPower`); the demand reader (`trueDemand`'s `sharesOf`) follows the first when the good has no rows of its own, the generator leaves the good out, and a trader without the power is refused (a Judge is warned). The good is in `CLASS_GOODS`, not the 29 of `MERCHANDISE_KEYS`.
 
 - *Not built:* the ties are read from the register's `meta`, not from the page's words, so a printing that moved them would not change them; a good made by hand has both fields blank until typed on its sheet.
-- *Misspelling.* `tokenizeProfs` takes, only at an entry's head and only for bare words of six or more letters, the one spelled non-alias name a single insertion, deletion, substitution or swap away; two such names leave it unmatched. Example: one DTC p. 4 template prints a two-word proficiency with one letter inserted and the library holds it spelled right. Across the RR, BTA and DTC templates it changed that cell alone.
+- *Misspelling.* `tokenizeProfs` takes, only at an entry's head and only for bare words of six or more letters, the one spelled non-alias name a single insertion, deletion, substitution or swap away; two such names leave it unmatched. Example: one DTC p. 4 template prints a two-word proficiency with one letter inserted and the library holds it spelled right (`dtc-p4-template-proficiency`). Across the RR, BTA and DTC templates it changed that cell alone.
 
 ## 2026-11-30 — A touched reader moves, and a waiver must say so — SUPERSEDED IN PART 2026-12-11, and IN PART 2026-12-15 (its console warning)
 
@@ -5134,14 +5134,14 @@ Supersedes in part 2026-09-24, "A rebuild can repair in place instead" (archived
 - **A flag a Judge set on a minted item is removed by a repair,** as the recreate removed it.
 - **A field another create-time hook sets would be lost on rewrite,** as the schema stamp was until it was carried. The walk found no other.
 
-## 2026-12-11 — A domain sum that does not reproduce its printed total is one debug line, and no erratum is registered (T-1336)
+## 2026-12-11 — A domain sum that does not reproduce its printed total is one debug line, and no erratum is registered (T-1336) — SUPERSEDED IN PART 2026-12-24
 
 Supersedes in part 2026-11-30, "A domain record is a register row read into a domain actor", in its **Ruled** sentence "a sum that does not reproduce its printed total warns and puts the printed figure in that line's note": the line's note still keeps the printed figure, and the report is one `console.debug` per domain row with its count of lines (`domains.mjs`), not a `console.warn` per line.
 
 **New evidence.**
 
 - The owner, 2026-12-11: "I expect a console clean of warnings and errors for a test to pass. Even a test-fail should not warn/error at the system level."
-- T-1336 (976db8546) checked each of the 10 mismatches, in six AX1 and AX3 domain rows, against the page's own text runs: each is the page's printed figures disagreeing with its printed totals, read faithfully, not a misread cell. A forced adventure repair warned of all 10, and no module fault or Judge action stands behind any of them.
+- T-1336 (976db8546) checked each of the 10 mismatches, in six AX1 and AX3 domain rows, against the page's own text runs: each is the page's printed figures disagreeing with its printed totals (`domain-record-sums`), read faithfully, not a misread cell. A forced adventure repair warned of all 10, and no module fault or Judge action stands behind any of them.
 
 **Ruled** (the orchestrator's, not the owner's).
 
@@ -5395,3 +5395,313 @@ The owner: "Migrate the five", "The point of the ratchet is when encountered, th
  Rejected.** An id list of 205 literal ids in the row in place of the transform (refused 2026-12-02, "entry-id lists, never `*`").
 
 **Cost.** The never-served gap stays for every other row whose `kinds` is empty: it can list a book that prints nothing the symbol reads, and only a naming transform, true or not, takes it off. A person or roll table a world already holds carries no `cite` until it is written again. The live walk is the owner's: a test node with AX2 and the monster manual open, importing AX2's people, legacy blocks and roll tables, one monster with its picture, Repair everything, and Apply Stats on an AX2 legacy block and an AX3 person.
+
+## 2026-12-22 — The pipeline runs one way: PDF, saved text, documents; Rebuild repairs the last step and nothing writes back (T-1409, T-1410, T-1411)
+
+The owner: "finished tables, never edit the raw import data!, but also don't rebuild the import source, cache it when saved to server (and keep the rebuild import button) in other words flow is import pdf -> extract cache -> build data in foundry as editable objects, rebuild repairs that second step, but it's all one way, no write back", and "the import is too opaque about it's progress in general". Example: a Judge who edits an imported spell edits the document; Repair makes the document again from the saved text, and the saved text is the same file before and after.
+
+**Ruled.** The "extract cache" is the saved text `parsed-book.mjs` puts on the server, with its picture placements, wall traces and picture reads. Reading it as that file is the session's, not the owner's words. The saved text is written by a parse alone (`ParsedBooks.prepare`, and `savePictures` for a picture's reads): by the first read of a book that has none, by a change of `PARSE_STAMP`, or by "Read again". Repair reads it and never forces a parse. A PDF is opened beside a current saved text only for pixels: a picture not yet cut, a trace or a picture read the file does not hold. Each parse is a running job in the window's list, so none is silent. Repair everything ends by running the steps no single book owns (`runRepairClosingSteps`).
+
+**Rejected.** A second store holding every entry's staging records beside the text (strongest counter, medium: a rebuild would skip the executor; but a record is a pure read of the saved text through the shipped cookbook, and a stored one would hold a cookbook fix back until the book was read again).
+
+**Cost.** Documents of a kind the closing steps cover are made again where the Judge deleted them, as every other repair does.
+
+## 2026-12-22 — A pregenerated character nobody changed is repaired without a question (T-1410)
+
+Supersedes in part 2026-11-04's "Q3 as built: the default follows the play stamp", a session's reading of the owner's "the played pregen". The new evidence is a live Repair everything on a world just imported: it stopped part-way to list 27 characters, each noted as matching its import and each defaulted to leave.
+
+**Ruled.** `mergedRepair` answers `rewrite` for a listed character whose play stamp holds, and puts only a changed or unstamped one to the Judge. With nothing else to ask, no dialog opens.
+
+**Rejected.** Default the dialog's row to rewrite (strongest counter, medium: the Judge sees each one; but the run still stops for an answer that has one sensible value). Leave them unrepaired without asking (weak: a repair then skips a stale character in silence).
+
+**Cost.** A Judge who wanted one untouched character left as it stands has no control to say so.
+
+## 2026-12-22 — A community creature's stated weight is read, and gives its size where the post states none (T-1418)
+
+Supersedes in part 2026-12-04's rejection of "Computing a blank size from a weight". The new evidence is the owner's rule of today, "Automation should prefill the correct values, but the user should always have the option to edit the inputs and the final result", and the owner's promise to the post's author to fix the default token size. Example: the Ankylosaurus states a weight and no size, so its token stood on one square.
+
+**Ruled.** A `pd` read `weight` (a whole number and its unit) fills the sheet's two weight fields. A size the post states stands, even where the bands would put the weight elsewhere; seven creatures state none and take `sizeOfWeight` of the Judge's own imported bands. With no bands imported the size stays blank.
+
+**Rejected.** A size authored in the map row (strongest counter, weak: it needs no imported table; but it is the bands' answer written into source).
+
+**Cost.** The map's digest changes, so a post held from before is fetched again. A creature already in the world is not rewritten.
+
+## 2026-12-23 — A book check that did not run says so, and a release refuses it
+
+**Problem.** Without the books, these checks printed "skipped" and the run ended green, and the drift and prose-stops checks trusted `main` even where it was gated without them. The owner, of the checks that needed the PDFs: "It should have already done that, clue of why they weren't as reliable perhaps".
+
+**Ruled** (the session's shape, `tools/importer/book-checks.mjs`). The check prints `NOT RUN` and exits 0, so any machine still commits, and `validate` and `npm test` end on the list. A landing records its tree and what did not run in it: the preflight's `--at` run refuses a commit with a gap or no record, and, superseding both 2026-11-18 entries in part, a base is skipped over only where the record says the check ran on it. **Rejected.** Failing the run without the books (strongest counter, medium: nothing could be missed; but a machine without them, CI included, could then land nothing). **Cost.** The first gate over a base this machine has no record of re-reads the books in full.
+
+## 2026-12-23 — A ratchet row leaves only with its word patterns, and by its own commit's transform (T-1325, T-1348)
+
+**Problem.** `check-ratchet.mjs` let a listed parser's row go once a transform named its sources, though the code still matched words; and over a landed range of commits, a transform another commit wrote answered for a row it had nothing to do with.
+
+**Ruled** (the session's shape, not the owner's). A row deleted while a word pattern its code held still stands in that code is refused. Over a range, a deleted row's sources are carried only by a module written in a commit that changed the row. The row is shown for a shell command's edit as well as an edit tool's (T-1323), after the command, since what it writes is not known before. Rows M273, M235 and M054 drop a book that prints none of their kinds (T-1334, in part).
+
+**Rejected.** Judging every commit of a topic by itself (strongest counter, medium: it is simpler; but a topic commits before and after each try, and a try is not a finished migration).
+
+**Cost.** A row whose reader legitimately keeps a pattern for something other than the book must say so with the excuse comment.
+
+## 2026-12-23 — A ratchet row's list may be corrected without its migration (T-1292, T-1318, T-1326, T-1331, T-1334)
+
+**Problem.** Rows named books that print none of their kinds and left out books their code reads, and `grow` refused the missing book, so a wrong list stood until its code was migrated and that migration could miss a book.
+
+**Ruled** (the session's shape, on the owner's yes). A listed book whose cookbook holds none of the row's kinds fails (`census`). A book may join a row in a change that leaves its file alone, where that book printed one of the row's kinds before the change (`onlyRelisted`). Ten rows are corrected.
+
+**Rejected.** Keep refusing (strongest counter, medium: nothing can use the correction to excuse new work; but a correction already needs the file untouched and the book printed before, so new work cannot take it).
+
+**Cost.** A longer list makes that row's migration larger.
+
+## 2026-12-23 — Every traced map is read by one toolkit, and AX2's sections are twenty scenes on one recipe
+
+**Asked.** The owner: "The whole module should share one toolkit on map import recepies".
+
+**Ruled** (the session's shape). `wall-trace.mjs` reads every book's map and `wall-tidy.mjs` finishes every trace: ends seal, a door reaches its jambs, and construction runs straight as `built` says (`rough`, `straight`, `square`, `grid`), for the map or a region. `floor: "places"` keeps the floor the places stand on, a point names a door (`is`), a paint takes a width (`wide`), and the line along cut paper is rock. AX2's sections share mode, threshold and `straight`; each states its own doors and the lettering drawn against a wall.
+
+**Rejected.** A decoder for AX2 (strongest counter, weak: its hatching is its own; but the same steps straighten AX1 and AX5). Walls stated in the row, which would ship the drawing.
+
+**Cost.** The tracer is version 2, so a saved trace is made again. Where two passages cross, see the entry of 2026-12-24. Area O has no detail map: its scene is cut from the complete map and turned upright.
+
+## 2026-12-24 — A traced map is light tight, and a passage under another has its own storey
+
+**Asked.** The owner: "Start with every wall needs to be light tight", and "imperfect trace is less bad than a broken map".
+
+**Ruled** (the session's shape). Walls are closed last, in scene pixels (`wall-tight.mjs`): an end within half a square of a wall is carried to it, even off the ink. `check-map-walls.mjs` traces every map off the books and fails on a gap, a hanging door, a keyed place off the floor or one that sees off a map whose floor its places name. A `levels` corner on the crop's own reads a second storey off the one drawing; a place or correction names its `storey`. A point `is: "dashes"` follows a wall drawn dashed. `ink` makes a thin drawn line rock where floor lies on both its sides. A scene opens on the storey holding most of its places.
+
+**Rejected.** Painting floor across each crossing (it joined two passages the book keeps apart); a list of known gaps for the check.
+
+**Cost.** The tracer is version 3. The check needs the books and a browser, and takes about a minute.
+
+## 2026-12-24 — A passage between two section maps is a link, and a hidden one is made switched off
+
+**Ruled** (the session's shape). AX2's passages are `kind.sceneLink` rows, the Regions a Judge makes by hand. A door drawn on both maps is two one-way rows, each from beyond one door to inside the other room, so nobody arrives behind a shut door. Where the picture ends at the door, the way starts inside it and asks first, as a well or shaft does. An end marked `secret` has its behaviour made disabled, for the Judge to switch on.
+
+**Rejected.** A question on a hidden way (it tells the player who steps there); a wider crop past the picture's edge (the compile refuses it, since the picture is how a copy is checked).
+
+**Cost.** Each such door is four Regions. A pillar in F19 is left out, so the way past it can be walked square by square.
+
+## 2026-12-24 — An import writes only what an import made
+
+**Asked.** The owner: "I don't care about edits to imported stuff, was worried about breaking non-import actors".
+
+**Ruled** (the session's shape). An ability adopted by name that holds anything a person set is asked about, as one with a description is (2026-11-13): an active effect, a picture, a core field or an extra. One that holds only its name and its filing (category, list, picks, count, star) is still adopted: nothing of a person's is lost. On an actor's copy of an imported ability, a row neither the library held nor the page gives was added by a person and stays. A family adds its variants only to a template that carries a claim. A creature made from a template is a copy (`isWorldCopy`).
+
+**Rejected.** A migration tool: an effect a past import dropped was recorded nowhere.
+
+**Cost.** A row edited on a copy is still reset to the book's. A copy that comes in from a file or another module's compendium has no mark of being one, and reads as the import.
+
+## 2026-12-24 — A symbol font's list mark is a bullet from the first read
+
+**Problem.** A symbol font prints its list marks under control codes, and prose stored them as they came, so each drew as an empty box.
+
+**Ruled** (the session's). `pageItems` reads each as a bullet, one character for one, so every span and saved book still holds and no cache is written. A world imported before is mended by a repair check, which moves a document's records of the import with the text only where they still matched.
+
+**Rejected.** Folding the marks inside the digests: every block already stored would read as edited.
+
+**Cost.** An older world runs the repair once.
+
+## 2026-12-24 — A creature held twice is linked to the first one made
+
+**Ruled** (the session's shape). A creature's import claims its id, as a template's and a place's do, so an adventure's reprint and the later book's own turn make one between them. A world that already holds two keeps both. Every lookup answers with the one under the id its import derives, so a repair does not move a room's link to the other.
+
+**Rejected.** Deleting the spare: a person may have dragged it into a scene or edited it, and nothing records which.
+
+## 2026-12-24 — A repair of an untouched library changes nothing
+
+**Problem.** A repair wrote the whole sheet a build makes, blanks included, so an ability's pick and the link between two forms were blanked. It drew random spells again and wrote marks a first import does not.
+
+**Ruled** (the session's shape). A repair writes what its build states. A field the build does not state stays where the document has it (`storedOver`). Spells drawn at import are the creature's repertoire and are kept. A value only a repair could write is written by the first import instead.
+
+**Rejected.** A list of fields a repair must not touch: each new sheet field would have to be remembered in it.
+
+**Cost.** A field an earlier read filled and the page no longer yields stays, unless the kind retracts it by name.
+
+## 2026-12-24 — What a repair makes again takes the id it had
+
+**Problem.** A repair granted a ready-made character's items afresh and replaced a roll table's rows, all under new ids. A link to one broke, and the rows came back in another order. A family two books print took the second book's variant keys and order.
+
+**Ruled** (the session's shape). A row is paired by its range and written in place (`pairEmbedded`). A character's items are still granted by the sheet import, then made again under the ids of the items they stand for (`setAsideMinted`). A family keeps the held template's keys, labels and order. An overview names no place.
+
+**Rejected.** Comparing a character first and leaving an equal one alone: nothing tells an equal one until the sheet import has run.
+
+**Cost.** Each such character's items are created twice in a repair. An item the page now names otherwise is a new item with a new id.
+
+## 2026-12-24 — The books' items are imported before the characters who carry them
+
+**Problem.** An import made a ready-made character before the magic items it names, so it carried the plain gear of that kind; a repair found the magic item and changed it. A magic staff then stopped being a weapon.
+
+**Ruled** (the session's shape). The two item steps run right before the creatures. A magic item the sheet also attacks with is the library weapon its name says, described, priced and stamped as the magic item (`wieldedAs`). The printed figures are checked once the loadout effect has landed.
+
+**Cost.** Only the sheet import does this. A magic staff in the library is still a plain item, with no attack of its own.
+
+## 2026-12-24 — A line on a character's sheet means one library item, whatever order the library holds them in — SUPERSEDED IN PART 2026-12-24
+
+**Problem.** Where two books print a thing of one name, or a line holds two names of one length, the first the library happened to hold answered. An import and a repair hold it in different orders, so common oil and one garment changed between them.
+
+**Ruled** (the session's shape). A line takes the world's own item, then its character's book's, then the Revised Rulebook's, which prices the common gear (RR p. 129), then the lowest cookbook id. Of two names as long, the one written first. A line naming what a thing holds is the thing that holds it. The age effect is written ahead of the gear, so it and the loadout effect stand in one order.
+
+**Cost.** The Revised Rulebook's price row for oil has no description, so such a flask has none. What a backpack's line says is in it stays in its name and is no item of its own.
+
+## 2026-12-24 — A character's loadout effect stands last
+
+**Problem.** A live import showed the loadout effect changing places with another on three characters. An equip's hook brings that effect at no fixed moment, while a repair takes it off and brings it back behind the rest.
+
+**Ruled** (the session's shape). An import and a repair both end by settling the loadout effect behind the others.
+
+## 2026-12-24 — A character's bag and what is in it are two things, stated by position
+
+**Problem.** A live import showed that a bag's line lost what it held: its potion, oil or tools stood only in the name.
+
+**Ruled** (the session's shape, superseding the cost line of the entry on one library item above). A row states the bag and each thing in it as spans of its `equipment`, and a thing in a bag names the sheet's list for that bag. Coin is a span of its own and goes to the coin boxes. A repair takes a bag's contents off ahead of the bag, since a deleted bag hands its contents back in a write of its own.
+
+**Rejected.** Matching the words "with" and "and" around a bag's name. The owner on such excused patterns: "do not accept, repair".
+
+**What a bag holds** (the session's reading). Everything the list names after "with", up to the next bag, a semicolon, or the thing its closing "and" joins. A bag opened by coin alone holds only coin. All 87 characters whose line puts something in a bag state it.
+
+**Cost.** A count printed as a word stays in the name: one character has one item reading "two potions of" its kind.
+
+## 2026-12-24 — The ratchet's parse rule sees built patterns and the text methods, in every importer module
+
+**Problem.** Two batches read page text by its words past the rule: one built its patterns with `RegExp()` from a template, one called `indexOf("or")`. A change to a module that holds no row was not judged at all.
+
+**Ruled** (the session's shape). `regexesOf` reads the fixed text of a built pattern, its module's constants included, and the word given to `indexOf`, `includes`, `startsWith` and the like. Every module under `scripts/importer/` is judged, a standing adapter apart. Only what a change adds is refused, so what stood before needs no record. This supersedes the 2026-12-10 entry's check by hand for those calls; a map lookup is still read by hand.
+
+**Rejected.** Telling page text from an id by the receiver: nothing in the code says which it is. A name glued by dots (`def.power.`) is let through, since no page prints one.
+
+**Cost.** A test of a field's name or a document id needs a `ratchet-ok` with its reason when it is written. A row now also waits for these calls to go before it leaves.
+
+## 2026-12-24 — Old code that reads a text by its words may join the ratchet
+
+**Problem.** The wider parse rule found such reads in released code that no row names. The ratchet refused every new row, so nothing would make the next change to that code repair it.
+
+**Ruled.** The owner, asked "Allow old code to be added to the importer's migration to-do list?": "Allow old code on the list", which the card put as "Only code that already read words before the change, in a file the change leaves alone, can join." Example: `CONNECTOR` splits two attack routines at a printed word. Its row W008 passes while `statline-attacks.mjs` is untouched, and the next change to `CONNECTOR` is refused until the word is gone and the row with it.
+
+**The session's.** Such a row names no book, so no transform has to: it leaves when its code reads no text by its words, and an excuse comment does not free it. An excused line cannot be listed.
+
+**Cost.** The list is no longer a count that only falls.
+
+## 2026-12-24 — What a room holds is stated by position, and written as the things a Judge keys
+
+**Problem.** A room's treasure, traps and hidden ways out stood only in its text, so a search of the room found nothing.
+
+**Ruled** (the session's shape). A place's row states its things as spans over its own text (`things`), and the import writes them to the place's Things here list, the list a Judge fills by hand: a thing, what lies in it with a count, a trap Item, a hidden way out. What the text says must be found arrives hidden. A place that has a list, an emptied one too, keeps it.
+
+**Which item.** Coin and common gear are the world's own. A good the page alone prices is an Item of the place's, stamped `templatePart`, so that no shop, treasure deal or typed gear line takes it for the library's.
+
+**Rejected.** Linking a magic item to a later book's by its name: the row names the library's id, and only where the two are plainly one.
+
+**Cost.** A good keeps its printed words, so a row of several is named in the plural.
+
+## 2026-12-24 — Opening a book and pressing a rules table are adapters
+
+**Problem.** The owner, on the ratchet's rows: "Go ahead and setup a session to clear those out". The first 24 were the code that opens, keeps and checks a book, and the rules table run, which read a page and wrote a document in one function.
+
+**Ruled** (the session's shape, by the plan's Q2). `open-books.mjs` holds the books a seat has open and `table-press.mjs` reads a table's pages into records; both are adapters. `transforms/rules-tables.mjs` builds the document from the records alone and names the books it serves. A new table's book is added to that list, and `test-treasure-binding.mjs` fails where it is missing.
+
+**Rejected.** `cookbookSessionDoc`, which handed an open document to any caller. Nothing called it, and its rule is gone from `ratchet-symbols.mjs` with it.
+
+**Cost.** `importBookArt` stays listed: it hands an open document to the picture upload, and leaves with it.
+
+## 2026-12-24 — A creature's defenses, leaders and groups are stated by position
+
+**Problem.** Five scans read them from the prose by its words. They missed what a page phrased otherwise, and gave a creature the defenses its text says another has.
+
+**Ruled** (the session's shape). The entry's row states the place of each part, and `placed-values.mjs` reads it, as it does a rules table's. The same places hold a template's token colours and the rolls its menu prints. The press adds what the entry states (`withStated`), so every binder reads one node. This supersedes `defenseScan` in the 2026-11-17 entry on resistance's two figures.
+
+**Rejected.** A scan as a fallback for an entry that states nothing: a new creature would read wrong without a word.
+
+**Cost.** A creature added to a cookbook has no defenses, leaders or group until its row states them.
+
+## 2026-12-24 — A keyed room is a Region on its map, stated beside its pin — SUPERSEDED IN PART 2026-12-24
+
+**Problem.** The owner, on AX1's rooms: "Rooms need to become regions tokens on the map." A keyed place had a pin and no area, so what reads a place's Region (where the party stands, what a trap covers, where occupants are set down) had nothing to read.
+
+**Ruled** (the session's shape). A `places` row may state `outline`, a list of rings in page points, and `holes` cut from them. `placeRegionData` lays them as one Region, linked to the place by the flag a Judge's own link writes, with no behaviour, drawn on the Regions layer alone. One entry that covers several drawn rooms is one Region of several shapes, and two entries that share a room share its shape. The pin stays.
+
+**Which outline.** Whole cells on a plan drawn to its grid, half cells in a cave, a rectangle in a building: an area, never the traced wall. Where two rooms join without a door, the opening's middle parts them.
+
+**Rejected.** A flood from the pin at import: rooms joined by an open arch run together. Snapping to core's grid shape, as a zone is: a building's rooms do not follow the cells.
+
+**Cost.** A map the world already holds keeps its shape and gains no Regions until it is imported again. A corridor with no entry has no place, so no Region.
+
+## 2026-12-24 — Two Regions that touch never share a colour
+
+**Ruled.** The owner, on the coloured maps: "Need a color rule to make same color never border, I can't tell at a glance".
+
+**Chosen in the building, not by the owner.**
+
+- `region-colors.mjs` gives every room of an imported map its colour, for every book. Two rooms border where no more than a wall's thickness lies between their sides, and those never match; near shades count as a match. Of the colours left, one that no room at a corner wears is taken first, then one that no room within a cell and a half wears.
+- The compiler refuses a map whose neighbours cannot be told apart. The picture tools read the same rule.
+- A city's quarters keep the colours the printed map gives them, and are refused only where two neighbours match.
+
+**Cost.** On a plan of many small rooms, two that meet only at a corner can share a colour.
+
+## 2026-12-24 — Rooms that share a description are separate places
+
+**Problem.** One entry that describes several drawn rooms was one place with one Region of several shapes, so its rooms shared a colour, their contents and what a search had found.
+
+**Ruled.** The owner: "Rooms can share descriptions but still be separate rooms", "like repeated npcs". Of an entry whose text does not say which room holds a thing, the owner: "Bring me that case if it happens".
+
+**Chosen in the building, not by the owner.**
+
+- Each room is a register row of its own (`meta.room`), inside the entry's place, with its own pin, Region and Things here. The entry stays a place, without a pin.
+- The text is held once, on the entry's place. A room's notes embed it with core's `@Embed`, so an edit there shows in every room.
+- A thing the text gives to each room, or to one it names, stands in that room. Any other stays once on the entry.
+- A picture-read entry's rooms read the entry's own boxes, and count their creatures in its text as any place does. A scenario's rooms file in its folder. This retires "A key the plan prints on several rooms is pinned once" (2026-11-13).
+- The occupants an entry prints stand in each room whose row states them (`transforms/place-rooms.mjs`), one creature between the rooms, and not on the entry. Asked who goes where in AX1's shared rooms, the owner took "Per room where it fits": a patient to each ward's patient rooms, the sleeping guards' dice to each dormitory. The troopers' and soldiers' trunks stay on the entry.
+
+**Rejected.** A copy of the text in each room: one correction would then be made many times.
+
+**Supersedes in part.** "A keyed room is a Region on its map, stated beside its pin", where one entry that covers several rooms is one Region of several shapes. The new evidence is the owner's words above.
+
+## 2026-12-24 — Treasure, magic items, merchandise and traps are cut by position
+
+**Problem.** The owner, on the ratchet's rows: "Go ahead and setup a session to clear those out". Thirteen rows read these books' words at import: a lot's kind, an armament's grid, a trap's levels, a race's goods, a random row's special result.
+
+**Ruled** (the session's shape). What a word decided is now stated by place: a list by its band's key, a part of a cell or a sentence by its words' indexes. The shape at that place is checked when it is read, and a miss is left blank or whole and reported. The word readers live on in `tools/importer/draft-hoard-spans.mjs`, where the two table checks hold every stated place against the page.
+
+**Rejected.** A new cell pattern for a caption's lot: `applyCellPattern` is a row of its own. Trap and demand places in the register: the compiler would have to change for two lists.
+
+**Cost.** No check holds the trap and demand places against the page before an import does. A reprint that moves a word leaves that trap's levels in its description.
+
+## 2026-12-24 — Every place a book disagrees with itself is an entry in ERRATA.md, and a setting plays the corrections
+
+**Ruled (owner).** On the Hit Dice of young and old monsters, which most printed figures round down against the written sentence: "That consistently should have a toggle built in as an errata." And: "Using errata is an off by default module setting". Asked whether others had been "glossed over instead of preserved as requested", the search found the entries added to [ERRATA.md](ERRATA.md) this day.
+
+- One world setting, `useErrata` (`lib/errata.mjs`), read by the Hit Dice rounding alone.
+- Supersedes 2026-12-11 in its "No erratum is registered for them" bullet. *New evidence:* the owner's question above.
+- **Chosen in the building, not by the owner.** With the setting on, a printed percentage cut short of a third counts as the third, since 33% itself reproduces fewer printed figures than the written rule does.
+
+## 2026-12-24 — A page number printed in imported text is a link
+
+**Problem.** The owner: "if it imports pg XX and it's a monster table, then the importer grabs the monster from pg XX". Imported text named pages as plain words.
+
+**Ruled** (the session's shape). One step for every book, on the way from a read page to a document (`linkedText`). `printed-refs.mjs` holds the one pattern that reads a page mark. The book is the one its sentence names, else the one being read. `ref-targets.mjs` looks up the entries of that page and takes the one the row or sentence names. An imported one is a core content link; one not imported yet opens the page, and opens the entry once it is there.
+
+**Rejected.** A guess: two names or none on the page link the page alone, and a book the module does not know links nothing. A pass over the world after each import, which a link that looks when pressed makes needless.
+
+**Cost.** Text already in a world has no links until it is imported or repaired again. A cell of a rules table stays plain, since the tools read it.
+
+## 2026-12-24 — Every outside door of a drawn building is a way in, and nobody stands in two rooms
+
+The owner, on a fort map and its building plans: "any entrance takes you to the map, if you can orient based on the
+approach that is good but not required". A building is one box on the outer map, with a link for each outside door of its
+plan; a token that steps on it is asked which. The side it came from is not read.
+
+The owner, on a room an entry's heading leaves out by a misprint: "Accept as a typo, not even errata, but check if anything
+is double assigned". The room joins the others of that entry. `assignmentProblems` (`tools/importer/scenario-rules.mjs`)
+refuses a square inside two rooms of one storey, and a creature two rooms of one entry both name. A loft drawn on the room
+it covers states `over`. The hospitalists' line stays on the corridor, whose throw meets them, and the same creature stands
+in each of their rooms: a room's occupant may name the entry that prints its line (`of`).
+
+## 2026-12-24 — A barracks' soldiers are a pool its rooms draw from
+
+The owner, on a barracks whose text gives its garrison and not who sleeps where: "pick without replace. It rolls based on
+what's left, in this case 3 times each room is entered, and then removes them from the table count". The block's row states
+`pool`: the stat line of each kind of soldier and, by position, how many, what is in the trunk of each, and how many a room
+draws. The import makes one table a block (`importing/place-pools.mjs`), fills only what is empty, and writes neither what
+was drawn nor who stands in a room, so nobody counts twice. The rooms draw after dark alone (`night`), as the owner chose:
+the page has both barracks largely deserted by day.
+
+**Chosen in the building, not by the owner.** Where a row is an outer room with the trunks and an inner one with the bunks,
+the inner room draws, since the page has the soldiers asleep there; the trunk's coin stands on the soldier's line.

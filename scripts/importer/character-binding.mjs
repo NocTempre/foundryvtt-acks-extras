@@ -176,8 +176,8 @@ export function ownedChoice(names, owns) {
  * @param {string[]|null} [options.weapons]
  *   the weapon names a transform stated for this line (`transforms/ax3-weapons.mjs`), `[]` for none; they fill the
  *   weapons table in place of the names read out of the line's attack and damage words. Null leaves that reading
- * @param {string[]|null} [options.equipment]
- *   the equipment pieces a transform stated for this line (`transforms/person-equipment.mjs`); they stand in place of
+ * @param {{place: string, name: string}[]|null} [options.equipment]
+ *   the equipment pieces a transform stated for this line, each with its list on the sheet (`transforms/person-equipment.mjs`); they stand in place of
  *   the pieces split out of the line's equipment text. Null leaves that reading
  * @param {{class: {name: string, level: number}|null, unclassed: boolean, proficiencies: object[], perDay: Record<string, number>, repertoire: Array<{level: number, names: string[]}>}|null} [options.facts]
  *   the class, level, proficiencies and spells a transform stated for this line (`transforms/person-facts.mjs`); they
@@ -240,20 +240,26 @@ export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, boo
 
   const worn = splitOutside(sl.acNote ?? "", /[,&]/).filter((p) => /[a-z]/i.test(p));
   const coins = {};
+  /** @type {Record<string, string[]>} */
+  const lists = { worn, backpack: [], sack: [], pouch: [] };
   const bookNames = [];
   // A thousands comma is part of its number, not a list's separator.
-  for (const piece of equipment ?? splitOutside(String(sl.equipment ?? "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1"), /[,;]/)) {
+  /** @type {string[]} */
+  const split = equipment ? [] : splitOutside(String(sl.equipment ?? "").replaceAll(/(\d),(?=\d{3}(?!\d))/gu, "$1"), /[,;]/u);
+  /** @type {{place: string, name: string}[]} */
+  const pieces = equipment ?? split.map((name) => ({ place: "worn", name }));
+  for (const { place, name: piece } of pieces) {
     // A coin's closing bracket is a note about it ("(banked)"), not a piece of gear.
     const coin = COIN_RE.exec(piece.replace(/\s*\([^()]*\)\s*$/, "").trim());
     if (coin) {
       const box = coin[2].toLowerCase();
       coins[box] = (coins[box] ?? 0) + Number(coin[1].replace(/,/g, ""));
     } else {
-      worn.push(piece);
+      lists[place]?.push(piece);
       bookNames.push(...bookSpells(piece));
     }
   }
-  set("gear.worn.list", worn.join("\n"));
+  for (const [place, list] of Object.entries(lists)) set(`gear.${place}.list`, list.join(place === "pouch" ? ", " : "\n"));
   for (const [box, count] of Object.entries(coins)) set(`coin.${box}`, count);
 
   (weapons ?? weaponNames(sl, { unclassed })).forEach((name, i) => (i < SHEET_ROWS.weapon ? set(`weapon.${i}.name`, name) : unplaced.push({ kind: "weapon", name })));
@@ -315,7 +321,7 @@ export function asPrintedBlock({ id, statline = "", differences = [], rows = [] 
     ...differences.map((d) => p(d.label, differs(d))),
     ...rows.map((r) => p(r.label, r.text)),
   ].join("");
-  return `<div class="${AS_PRINTED_CLASS}" data-acks-entry="${escapeText(id).replace(/"/g, "&quot;")}"><h3>${escapeText(heading)}</h3>${body}</div>`;
+  return `<div data-acks-entry="${escapeText(id).replace(/"/g, "&quot;")}" class="${AS_PRINTED_CLASS}"><h3>${escapeText(heading)}</h3>${body}</div>`;
 }
 
 /**

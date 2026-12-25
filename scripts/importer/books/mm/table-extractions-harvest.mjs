@@ -23,7 +23,7 @@ const NAMES_UNTIL = "\\s(?:proficiency|throw)";
 /** The harvest extractions, under the `harvest` document id. */
 export const harvestExtractions = {
   harvest: {
-    pages: "MM 366, 371-372",
+    pages: "MM 366-373",
     tables: {
       // The ruinous-effects grid: a row per kind of component, its cell kept as
       // printed. The kind's label is the row's key and, as printed, its label.

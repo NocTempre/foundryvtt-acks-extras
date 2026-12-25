@@ -69,6 +69,19 @@ function figureAt(value, level) {
 }
 
 /**
+ * The pool of Hit Dice a spell affects at a caster level, against the Hit Dice its
+ * targets hold. A creature whose Hit Dice are not read counts for none.
+ * @param {{hdPool?: unknown}|null} target  the spell's `target` figures
+ * @param {number|null} level
+ * @param {Array<number|null>} held  each target's Hit Dice
+ * @returns {{max: number|null, total: number}|null}  null where the spell states no pool
+ */
+export function poolOf(target, level, held) {
+  if (target?.hdPool == null) return null;
+  return { max: positive(figureAt(target.hdPool, level)), total: held.reduce((/** @type {number} */ sum, hd) => sum + (hd ?? 0), 0) };
+}
+
+/**
  * The number of targets a spell takes at a caster level, with the parts it is
  * made of: its number plus the step's figure once for each completed step of
  * caster levels (`countStep`: `per` for each `every` levels, rounded down). A

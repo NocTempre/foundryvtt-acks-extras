@@ -6,17 +6,14 @@
 import assert from "node:assert";
 import fs from "node:fs";
 import { openBook } from "../../scripts/importer/extract.mjs";
-import { FILES, referenceComplete } from "./reference-lib.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
 import { WEAPON_TABLE, bindWeaponRow, bindAmmoRow, ammoLoad } from "../../scripts/importer/weapon-tables.mjs";
 import { pressGrid } from "../../scripts/importer/grid-press.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { initCookbook } from "../../scripts/importer/importing/state.mjs";
 import * as weaponRecords from "../../scripts/importer/transforms/weapon-grid-records.mjs";
 
-if (!referenceComplete()) {
-  console.log("test-weapon-tables: reference PDFs absent — skipped.");
-  process.exit(0);
-}
+if (booksMissing("test-weapon-tables")) process.exit(0);
 
 const { doc } = await openBook(fs.readFileSync(FILES.rr), { book: "rr" });
 initCookbook({ sessionDocs: new Map([["rr", { doc }]]) });

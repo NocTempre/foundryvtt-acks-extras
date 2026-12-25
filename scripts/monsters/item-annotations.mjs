@@ -20,6 +20,7 @@ import { DAMAGE_TYPES, NATURAL_WEAPONS, SPECIAL_ABILITIES, USAGE, choicesOf } fr
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { elementOf } from "../lib/util.mjs";
 import { findItemSheetHost, scrollerOf } from "../lib/item-sheet-host.mjs";
+import { GOODS_CLASS, goodsGroup, isPelt } from "./pelt-goods.mjs";
 import { coreDamageKey, damageTypeUpdate, extraordinaryOf, ownDamageType } from "../lib/damage-type.mjs";
 
 const SECTION_CLASS = "acks-monsters-flags";
@@ -161,6 +162,8 @@ export function registerItemAnnotations() {
 
   Hooks.on("renderApplicationV2", (app, element) => {
     try {
+      const pelt = isPelt(Reflect.get(app, "document")) ? elementOf(element) : null;
+      if (pelt && !pelt.querySelector(`.${GOODS_CLASS}`)) findItemSheetHost(pelt).appendChild(goodsGroup(Reflect.get(app, "document")));
       const item = annotatedItem(app);
       if (!item) return;
       const root = elementOf(element);

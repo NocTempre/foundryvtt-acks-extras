@@ -10,28 +10,15 @@
    below the base ramp: the design system's display face is unreadable at hint
    sizes. */
 
-/* Body scrolls, footer stays: the apply must not be something to hunt for.
-   The frame's content box is the flex column — the parts are its children,
-   and `.application .window-content` is (0,2,0) in core, so the leading module
-   class plus `.application` is what out-specifies it. */
-.acks-extras-battlemap.application .window-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  padding: 0;
-}
-
 .acks-extras-battlemap .acks-extras-battlemap-body {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 8px;
+  padding: var(--acks-sp-4);
 }
 
 .acks-extras-battlemap-body,
 .acks-extras-battlemap-body input,
-.acks-extras-battlemap-body button,
 .acks-extras-battlemap-foot {
   font-size: var(--acks-fs-base);
 }
@@ -40,8 +27,8 @@
 .acks-extras-battlemap-card {
   border: var(--acks-border-soft);
   background: var(--acks-paper-warm);
-  padding: 8px 10px;
-  margin-bottom: 8px;
+  padding: var(--acks-sp-4) var(--acks-sp-4);
+  margin-bottom: var(--acks-sp-4);
 }
 
 .acks-extras-battlemap-cardhead {
@@ -49,7 +36,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--acks-sp-4);
 }
 
 .acks-extras-battlemap-cell {
@@ -61,7 +48,7 @@
 
 .acks-extras-battlemap-unit {
   font-size: var(--acks-fs-label);
-  color: var(--acks-ink-faint);
+  color: var(--acks-ink-soft);
   text-transform: var(--acks-caps);
   letter-spacing: var(--acks-caps-tracking, 0.06em);
 }
@@ -70,7 +57,7 @@
 .acks-extras-battlemap-meter {
   height: 3px;
   background: var(--acks-rule-color-soft);
-  margin: 7px 0 5px;
+  margin: var(--acks-sp-3) 0 var(--acks-sp-2);
 }
 
 .acks-extras-battlemap-meterbar {
@@ -82,15 +69,15 @@
   font-size: var(--acks-fs-base);
   color: var(--acks-ink-soft);
   line-height: 1.35;
-  margin: 2px 0;
+  margin: var(--acks-sp-1) 0;
 }
 
 /* A titled rule instead of a fieldset: same grouping, far less furniture. */
 .acks-extras-battlemap-rule {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 10px 0 6px;
+  gap: var(--acks-sp-3);
+  margin: var(--acks-sp-4) 0 var(--acks-sp-3);
 }
 
 .acks-extras-battlemap-rule::after {
@@ -112,16 +99,16 @@
 .acks-extras-battlemap-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--acks-sp-3);
   align-items: flex-end;
-  margin-bottom: 6px;
+  margin-bottom: var(--acks-sp-3);
 }
 
 .acks-extras-battlemap-field {
   display: flex;
   flex-direction: column;
   flex: 1 1 6rem;
-  gap: 2px;
+  gap: var(--acks-sp-1);
 }
 
 .acks-extras-battlemap-field > span {
@@ -143,7 +130,7 @@
   font-size: var(--acks-fs-base);
   color: var(--acks-ink-faint);
   line-height: 1.3;
-  margin: 2px 0 6px;
+  margin: var(--acks-sp-1) 0 var(--acks-sp-3);
 }
 
 /* A number and the unit it is in, as one control: the unit is never left to
@@ -151,7 +138,7 @@
 .acks-extras-battlemap-withunit {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-battlemap-withunit input {
@@ -173,7 +160,7 @@
 .acks-extras-battlemap-spans {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--acks-sp-2);
   flex: 0 0 auto;
   font-size: var(--acks-fs-label);
   text-transform: var(--acks-caps);
@@ -206,24 +193,21 @@
   white-space: nowrap;
 }
 
-/* A sample row's own text yields to its value box rather than pushing it off
-   the end of a narrow window. */
+/* A sample row's own text takes a second line rather than pushing its value
+   box off the end of a narrow window. */
 .acks-extras-battlemap-samples li > span:first-child {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* One scale decision: its field and the chips that fill it, banded together
    so a chip cannot read as belonging to the field beside it. */
 .acks-extras-battlemap-scalefield {
-  margin-bottom: 8px;
+  margin-bottom: var(--acks-sp-4);
 }
 
 .acks-extras-battlemap-scalefield .acks-extras-battlemap-chips {
-  margin-bottom: 2px;
+  margin-bottom: var(--acks-sp-1);
 }
 
 /* A row whose columns differ in height: the units select stays level with the
@@ -247,9 +231,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 8px;
-  padding: 4px 8px;
+  gap: var(--acks-sp-3);
+  margin-bottom: var(--acks-sp-4);
+  padding: var(--acks-sp-2) var(--acks-sp-4);
   border: 1px solid var(--acks-spot);
   background: color-mix(in srgb, var(--acks-burgundy) 30%, transparent);
   font-family: var(--acks-caps-font, var(--acks-font-display));
@@ -261,7 +245,7 @@
 .acks-extras-battlemap-armed button {
   flex: 0 0 auto;
   width: auto;
-  padding: 1px 8px;
+  padding: var(--acks-sp-1) var(--acks-sp-4);
   line-height: 1.4;
   border-radius: var(--acks-radius);
 }
@@ -269,34 +253,34 @@
 .acks-extras-battlemap-check {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 3px;
+  gap: var(--acks-sp-3);
+  margin-bottom: var(--acks-sp-1);
 }
 
 .acks-extras-battlemap-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
-  margin-bottom: 6px;
+  gap: var(--acks-sp-1);
+  margin-bottom: var(--acks-sp-3);
 }
 
 .acks-extras-battlemap-chips button {
   flex: 0 1 auto;
   width: auto;
-  padding: 2px 9px;
+  padding: var(--acks-sp-1) var(--acks-sp-4);
   line-height: 1.4;
   border-radius: var(--acks-radius);
 }
 
 .acks-extras-battlemap-chips button.active {
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
-  border-color: var(--acks-spot);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-battlemap-samples {
   list-style: none;
-  margin: 0 0 6px;
+  margin: 0 0 var(--acks-sp-3);
   padding: 0;
   max-height: 8rem;
   overflow-y: auto;
@@ -306,15 +290,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 1px 2px;
+  gap: var(--acks-sp-3);
+  padding: var(--acks-sp-1) var(--acks-sp-1);
   border-bottom: var(--acks-border-soft);
 }
 
 .acks-extras-battlemap-samples li button {
   flex: 0 0 auto;
   width: auto;
-  padding: 0 5px;
+  padding: 0 var(--acks-sp-2);
   line-height: 1.3;
   border-radius: var(--acks-radius);
 }
@@ -323,14 +307,14 @@
 .acks-extras-battlemap-note {
   border-left: 3px solid var(--acks-spot);
   background: var(--acks-paper-warm);
-  padding: 6px 8px;
-  margin: 6px 0;
+  padding: var(--acks-sp-3) var(--acks-sp-4);
+  margin: var(--acks-sp-3) 0;
 }
 
 .acks-extras-battlemap-note button {
-  margin-top: 5px;
+  margin-top: var(--acks-sp-2);
   width: auto;
-  padding: 3px 9px;
+  padding: var(--acks-sp-1) var(--acks-sp-4);
   border-radius: var(--acks-radius);
 }
 
@@ -339,9 +323,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 8px;
-  padding: 4px 8px;
+  gap: var(--acks-sp-3);
+  margin-bottom: var(--acks-sp-4);
+  padding: var(--acks-sp-2) var(--acks-sp-4);
   border-left: 3px solid var(--acks-spot);
   background: var(--acks-paper-warm);
   font-size: var(--acks-fs-base);
@@ -351,13 +335,13 @@
 .acks-extras-battlemap-cleared button {
   flex: 0 0 auto;
   width: auto;
-  padding: 1px 8px;
+  padding: var(--acks-sp-1) var(--acks-sp-4);
   line-height: 1.4;
   border-radius: var(--acks-radius);
 }
 
 .acks-extras-battlemap-warn {
-  margin: 4px 0;
+  margin: var(--acks-sp-2) 0;
   color: var(--acks-danger-ink);
   line-height: 1.35;
 }
@@ -373,10 +357,10 @@
   overflow: hidden;
   border-top: var(--acks-border-soft);
   background: var(--acks-paper-warm);
-  padding: 8px;
+  padding: var(--acks-sp-4);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-battlemap-foot > * {
@@ -409,14 +393,14 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--acks-sp-1);
 }
 
 .acks-extras-battlemap-rows li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 8px;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
   line-height: 1.3;
 }
 
@@ -438,62 +422,64 @@
 .acks-extras-battlemap-rownote {
   flex: 1 0 100%;
   font-size: var(--acks-fs-base);
-  color: var(--acks-ink-faint);
+  color: var(--acks-ink-soft);
 }
 
 .acks-extras-battlemap-primary {
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
-  border-color: var(--acks-spot);
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: var(--acks-fs-body);
-  letter-spacing: var(--acks-caps-tracking, 0.05em);
-  text-transform: var(--acks-caps);
+  background: var(--acks-extras-main-fill);
+  color: var(--acks-extras-main-ink);
+  border-color: var(--acks-extras-main-fill);
 }
 
 .acks-extras-battlemap-primary:disabled {
-  opacity: 0.5;
+  border-color: var(--acks-extras-off-line);
+  background: var(--acks-extras-off-fill);
+  color: var(--acks-extras-off-ink);
+  cursor: not-allowed;
 }
 
 /* The scene-config row's inline toggle. */
 .acks-extras-battlemap-auto {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: var(--acks-sp-2);
   white-space: nowrap;
 }
 
-/* The city-incidents row: the table takes the width, and a figure is a caption
-   beside a box only wide enough for the three digits it will ever hold. */
-.acks-extras-battlemap-incidents .acks-extras-battlemap-incident-table {
-  flex: 1 1 12em;
+/* A map's own table: the socket across the row, then its figures, each a
+   caption beside a box only wide enough for the three digits it will ever hold. */
+.acks-extras-battlemap-encounters > * {
+  flex: 1 1 100%;
   min-width: 0;
+}
+
+.acks-extras-battlemap-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
 }
 
 .acks-extras-battlemap-figure {
   display: inline-flex;
   align-items: center;
-  gap: 0.3em;
+  gap: var(--acks-sp-2);
   white-space: nowrap;
   flex: 0 0 auto;
 }
 
-.acks-extras-battlemap-incidents input[type="number"] {
+.acks-extras-battlemap-figures input[type="number"] {
   flex: 0 0 4.5em;
   width: 4.5em;
 }
 
 /* The terrain brush palette: one swatch per terrain kind, the armed one
    marked. Colour does the talking; the name confirms it. */
-.acks-extras-terrain-palette .window-content {
-  padding: 0.5rem;
-}
 
 /* The part's single root (an AppV2 template part renders one node). */
 .acks-extras-terrain-palette-body {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras-terrain-swatches {
@@ -503,21 +489,23 @@
      label, so a long kind pushes the second column past the window's edge,
      where the scroll contract clips it instead of scrolling. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-terrain-swatch {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
   width: 100%;
-  padding: 0.2rem 0.35rem;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   text-align: left;
 }
 
 .acks-extras-terrain-swatch.is-active,
 .acks-extras-terrain-size.is-active {
-  outline: 2px solid var(--acks-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-terrain-chip {
@@ -539,9 +527,9 @@
 }
 
 .acks-extras-terrain-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
   font-size: var(--acks-fs-label);
 }
 
@@ -556,12 +544,12 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: calc(4px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-terrain-layer,
 .acks-extras-map-mode {
-  padding: calc(3px * var(--acks-extras-k)) calc(6px * var(--acks-extras-k));
+  padding: var(--acks-sp-1) var(--acks-sp-3);
   font-size: var(--acks-fs-label);
   letter-spacing: var(--acks-caps-tracking, 0.05em);
   text-transform: var(--acks-caps);
@@ -575,9 +563,9 @@
 }
 
 .acks-extras-map-mode.is-active {
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
-  border-color: var(--acks-spot);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 /* The layers read as tabs: square, joined along a rule, the inactive ones
@@ -595,14 +583,15 @@
 }
 
 .acks-extras-terrain-layers .acks-extras-terrain-layer.is-active {
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 /* The size buttons: a swatch's padding, and the chosen one marked as an
    active swatch is (its rule above). */
 .acks-extras-terrain-size {
-  padding: 0.2rem 0.35rem;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   font-size: var(--acks-fs-label);
   white-space: nowrap;
 }
@@ -620,20 +609,17 @@
 
 /* A group's name over its swatches, for a layer that registers groups. */
 .acks-extras-terrain-group {
-  margin-top: calc(4px * var(--acks-extras-k));
+  margin-top: var(--acks-sp-2);
 }
 
 /* The Map modes window: the mode pills, the mode's legend as a border swatch
    per value (a mode draws borders, so the chip is drawn as one), the map's
    climate, and the view's two controls. */
-.acks-extras-map-modes .window-content {
-  padding: 0.5rem;
-}
 
 .acks-extras-map-modes-body {
   display: flex;
   flex-direction: column;
-  gap: calc(6px * var(--acks-extras-k));
+  gap: var(--acks-sp-3);
   font-size: var(--acks-fs-body);
 }
 
@@ -643,13 +629,17 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(4px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-map-legend li::before {
+  display: none;
 }
 
 .acks-extras-map-legend li {
   display: flex;
   align-items: center;
-  gap: calc(6px * var(--acks-extras-k));
+  gap: var(--acks-sp-3);
   min-width: 0;
 }
 
@@ -671,7 +661,7 @@
 .acks-extras-map-stripes {
   display: flex;
   align-items: center;
-  gap: calc(6px * var(--acks-extras-k));
+  gap: var(--acks-sp-3);
   margin: 0;
 }
 
@@ -699,7 +689,7 @@
 .acks-extras-map-handout {
   display: flex;
   align-items: center;
-  gap: calc(6px * var(--acks-extras-k));
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras-map-opacity input[type="range"] {
@@ -741,7 +731,7 @@
 }
 
 .acks-extras-scene-system[data-system="none"] {
-  opacity: 0.55;
+  opacity: var(--acks-extras-off-mark);
 }
 
 /* The picker marks the system the map declares now. */
@@ -754,7 +744,7 @@
    shows the reason as its tooltip (`markBrushControl`). */
 #scene-controls-tools button.tool.acks-extras-brush-off {
   position: relative;
-  opacity: 0.45;
+  opacity: var(--acks-extras-off-mark);
   pointer-events: none;
 }
 

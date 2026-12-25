@@ -1,0 +1,1 @@
+- **The cacodemon's and the dragon's special abilities are read from your Monstrous Manual, and eleven cacodemon abilities cost what the page says** (MM 72). Import the template again to correct one already in the world (Actors tab → the cacodemon template → its abilities list).

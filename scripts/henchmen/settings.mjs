@@ -2,7 +2,7 @@
 /**
  * World settings. All under the module namespace; registered at init.
  */
-import { MODULE_ID } from "./constants.mjs";
+import { MODULE_ID, SETTING_LIVING } from "./constants.mjs";
 
 /** Register the henchmen feature's world settings. Called once at `init`. */
 export function registerSettings() {
@@ -12,7 +12,7 @@ export function registerSettings() {
     name: "ACKS-HENCHMEN.setting.autoRollCalamity",
     hint: "ACKS-HENCHMEN.setting.autoRollCalamityHint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: false,
   });
@@ -20,7 +20,7 @@ export function registerSettings() {
     name: "ACKS-HENCHMEN.setting.enforceHenchmanLimit",
     hint: "ACKS-HENCHMEN.setting.enforceHenchmanLimitHint",
     scope: "world",
-    config: true,
+    config: false,
     type: String,
     choices: {
       off: "ACKS-HENCHMEN.setting.limitOff",
@@ -33,15 +33,23 @@ export function registerSettings() {
     name: "ACKS-HENCHMEN.setting.wageReminders",
     hint: "ACKS-HENCHMEN.setting.wageRemindersHint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
+  });
+  reg(SETTING_LIVING, {
+    name: "ACKS-HENCHMEN.setting.livingExpenses",
+    hint: "ACKS-HENCHMEN.setting.livingExpensesHint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: false,
   });
   reg("autoRepairReferences", {
     name: "ACKS-HENCHMEN.setting.autoRepairReferences",
     hint: "ACKS-HENCHMEN.setting.autoRepairReferencesHint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });

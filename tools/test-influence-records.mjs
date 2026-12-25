@@ -9,6 +9,7 @@
  * kind and figure below is invented.
  */
 import assert from "node:assert/strict";
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const LIB = "ACKS-LIB";
 const INFLUENCE = "ACKS-INFLUENCE";
@@ -26,13 +27,6 @@ globalThis.ChatMessage = { getSpeakerActor: () => null };
 globalThis.CONFIG = { Actor: { documentClass: { prototype: {} }, dataModels: {} }, Item: { documentClass: class {}, dataModels: {} } };
 
 const { getRecordReactionMods, keptRecordRows, liveRecordIds, moraleWorkingLine } = await import("../scripts/influence/record-effects.mjs");
-
-let passed = 0;
-const ok = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
 
 /* --- Stand-ins ------------------------------------------------------------- */
 

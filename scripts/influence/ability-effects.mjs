@@ -19,7 +19,7 @@ import { ladderLevel } from "../lib/actor-read.mjs";
 import { rankOf } from "../lib/capabilities.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
 import { resolveLevelValue } from "../lib/vocab.mjs";
-import { gateVerdict } from "../lib/typed-modifiers.mjs";
+import { abilityRowPart, gateVerdict } from "../lib/typed-modifiers.mjs";
 import { actorToken } from "../lib/patches/attack-throw.mjs";
 import "../lib/roll-gate-kinds.mjs";
 
@@ -97,6 +97,7 @@ export function getAbilityReactionMods(actor, skipItemIds = new Set()) {
         vsAlignmentMode: effect.vsAlignmentMode || "gate",
         tones: effect.tones ?? [],
         optionalRule: effect.optionalRule || null,
+        stackPart: abilityRowPart(item, effect, { value }),
         kickerAt: Number.isFinite(effect.kickerAt) ? effect.kickerAt : null,
         kickerNote: effect.kickerNote || "",
         // Machine-classified, not chef-audited. See

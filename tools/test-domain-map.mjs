@@ -63,11 +63,11 @@ const scene = paintScene({
   id: "s1",
   uuid: "Scene.s1",
   name: "Scene 1",
-  grid: { ...cellGrid(), type: 2 },
+  grid: { ...cellGrid(), type: 2, isHexagonal: true },
   walls: [],
   getFlag: (ns, key) => flags[ns]?.[key],
 });
-const square = { ...scene, id: "s2", uuid: "Scene.s2", grid: { ...scene.grid, type: 1 }, regions: [] };
+const square = { ...scene, id: "s2", uuid: "Scene.s2", grid: { ...scene.grid, type: 1, isHexagonal: false }, regions: [] };
 globalThis.game = {
   actors,
   scenes: [scene, square],
@@ -80,7 +80,7 @@ globalThis.game = {
 globalThis.fromUuidSync = (uuid) => actors.find((a) => a.uuid === uuid) ?? null;
 
 const { MODULE_ID } = await import("../scripts/lib/constants.mjs");
-const { hashedColor, lighten } = await import("../scripts/lib/color.mjs");
+const { contrastOnBlack, hashedColor, lighten, readableOnBlack } = await import("../scripts/lib/color.mjs");
 const {
   PAINT_LAYERS, PAINT_LAYER_CHANGED_HOOK, TERRITORY_COLORS, TerrainPaletteApp, layerColorFor, layerLabelFor, paintHexAt,
   paintableValues, terrainPaint,
@@ -108,7 +108,7 @@ assert.equal(layerColorFor("Actor.gone", "domain"), ORPHAN_COLOR);
 // The palette folds the swatches under each realm's sovereign, and titles the pill in this feature's words.
 terrainPaint.setLayer("domain");
 try {
-  const ctx = await new TerrainPaletteApp()._prepareContext();
+  const ctx = await Object.assign(new TerrainPaletteApp(), { render: () => null })._prepareContext();
   assert.deepEqual(ctx.groups.map((g) => [g.label, g.swatches.map((s) => s.label)]), [
     ["Domain 1", ["Domain 1", "Domain 2", "Domain 3", "Domain 4"]], ["Domain 5", ["Domain 5"]],
   ]);
@@ -222,5 +222,9 @@ fire("deleteActor", d5);
 fire("createActor", place);
 assert.deepEqual(told, new Array(5).fill([PAINT_LAYER_CHANGED_HOOK, "domain"]),
   "a rename, a new liege, a new class, a domain made or deleted each tell the map and the palette");
+
+assert.equal(Math.round(contrastOnBlack("#ffffff")), 21, "white on black");
+assert.equal(readableOnBlack("#ece5d6"), "#ece5d6", "a colour that reads on black is left alone");
+for (const hex of ["#1f3f73", "#3f5212", "#4f2a73", "#000000", "#ff0000", "#0000ff"]) assert.ok(contrastOnBlack(readableOnBlack(hex)) >= 4.5, hex);
 
 console.log("test-domain-map: all checks passed");

@@ -21,10 +21,24 @@
         "ax5"
       ]
     },
+    "11vcsqe": {
+      "ref": "mm.beetleGiantLuminous",
+      "books": [
+        "ax1",
+        "le"
+      ]
+    },
     "1209acw": {
       "ref": "mm.faeriePixie",
       "books": [
         "ax4"
+      ]
+    },
+    "1277njs": {
+      "ref": "mm.maggotMurder",
+      "books": [
+        "ax5",
+        "ax6"
       ]
     },
     "12fi7vt": {
@@ -42,18 +56,22 @@
     "13grwa7": {
       "ref": "mm.gorillaCave",
       "books": [
+        "ax2",
         "le"
       ]
     },
     "147z11m": {
       "ref": "mm.beetleGiantBombardier",
       "books": [
+        "ax2",
         "ax4"
       ]
     },
     "154ljue": {
       "ref": "mm.ghoulGrave",
       "books": [
+        "ax1",
+        "ax5",
         "ax6",
         "le"
       ]
@@ -93,7 +111,9 @@
     "18fd4f9": {
       "ref": "mm.beastmanOrc",
       "books": [
-        "ax4"
+        "ax1",
+        "ax4",
+        "oys"
       ]
     },
     "18ow8g4": {
@@ -102,9 +122,16 @@
         "le"
       ]
     },
+    "18uh8wk": {
+      "ref": "mm.shadow",
+      "books": [
+        "ax2"
+      ]
+    },
     "1907zjx": {
       "ref": "mm.beetleGiantBombardier",
       "books": [
+        "ax2",
         "ax4"
       ]
     },
@@ -138,6 +165,12 @@
         "le"
       ]
     },
+    "1btzqoe": {
+      "ref": "mm.beastmanGnoll",
+      "books": [
+        "ax1"
+      ]
+    },
     "1c7dqwc": {
       "ref": "mm.lizardGiantHornedChameleon",
       "books": [
@@ -149,6 +182,18 @@
       "ref": "mm.rustbeast",
       "books": [
         "le"
+      ]
+    },
+    "1cewb2": {
+      "ref": "mm.spiderGiantCrab",
+      "books": [
+        "ax1"
+      ]
+    },
+    "1ck1aoi": {
+      "ref": "mm.hellhoundGreater",
+      "books": [
+        "ax2"
       ]
     },
     "1cn93bp": {
@@ -197,6 +242,7 @@
     "1fehdh3": {
       "ref": "mm.gorillaCave",
       "books": [
+        "ax2",
         "le"
       ]
     },
@@ -231,6 +277,12 @@
         "le"
       ]
     },
+    "1he8t72": {
+      "ref": "mm.skeleton",
+      "books": [
+        "ax2"
+      ]
+    },
     "1hkfyb6": {
       "ref": "mm.zombie",
       "books": [
@@ -255,6 +307,19 @@
         "le"
       ]
     },
+    "1jrtxwk": {
+      "ref": "mm.slimeSage",
+      "books": [
+        "ax1",
+        "ax2"
+      ]
+    },
+    "1jsig2u": {
+      "ref": "mm.troglodyte",
+      "books": [
+        "ax2"
+      ]
+    },
     "1kzx4jj": {
       "ref": "mm.rustbeast",
       "books": [
@@ -265,6 +330,12 @@
       "ref": "mm.manBerserker",
       "books": [
         "le"
+      ]
+    },
+    "1lcddvh": {
+      "ref": "mm.carrionHorror",
+      "books": [
+        "ax1"
       ]
     },
     "1m09leq": {
@@ -291,6 +362,26 @@
         "le"
       ]
     },
+    "1mt5hh9": {
+      "ref": "mm.beastmanGnoll",
+      "books": [
+        "ax1"
+      ]
+    },
+    "1mvve5q": {
+      "ref": "mm.beetleGiantLuminous",
+      "books": [
+        "ax1",
+        "le"
+      ]
+    },
+    "1nr645": {
+      "ref": "mm.slimeSage",
+      "books": [
+        "ax1",
+        "ax2"
+      ]
+    },
     "1o04gfy": {
       "ref": "mm.beastmanGnoll",
       "books": [
@@ -303,9 +394,22 @@
         "le"
       ]
     },
+    "1pn58mk": {
+      "ref": "mm.statueAnimatedChryselephantine",
+      "books": [
+        "ax2"
+      ]
+    },
+    "1r9xhds": {
+      "ref": "mm.scorpionGiant",
+      "books": [
+        "ax5"
+      ]
+    },
     "1rl482q": {
       "ref": "mm.beastmanOrc",
       "books": [
+        "ax1",
         "ax4"
       ]
     },
@@ -333,10 +437,35 @@
         "le"
       ]
     },
+    "1unxc6h": {
+      "ref": "mm.beetleGiantLuminous",
+      "books": [
+        "ax1",
+        "le"
+      ]
+    },
+    "1v3cu9o": {
+      "ref": "mm.fungusShrieking",
+      "books": [
+        "ax6"
+      ]
+    },
     "1v58frh": {
       "ref": "mm.fishGiantRockfish",
       "books": [
         "le"
+      ]
+    },
+    "1v5oert": {
+      "ref": "mm.skeleton",
+      "books": [
+        "ax2"
+      ]
+    },
+    "1v843qp": {
+      "ref": "mm.wormGiantBlack",
+      "books": [
+        "ax5"
       ]
     },
     "1v9o14o": {
@@ -357,6 +486,18 @@
         "le"
       ]
     },
+    "1vg6ugq": {
+      "ref": "mm.blobBlack",
+      "books": [
+        "ax2"
+      ]
+    },
+    "1wgfpn1": {
+      "ref": "mm.beastmanHobgoblin",
+      "books": [
+        "ax1"
+      ]
+    },
     "1wq2jxa": {
       "ref": "mm.basiliskPetrifying",
       "books": [
@@ -373,6 +514,12 @@
       "ref": "mm.varmintGiantRat",
       "books": [
         "le"
+      ]
+    },
+    "1xkudze": {
+      "ref": "mm.statueAnimatedIron",
+      "books": [
+        "ax2"
       ]
     },
     "1xncvrx": {
@@ -414,6 +561,7 @@
     "3545zn": {
       "ref": "mm.manBrigand",
       "books": [
+        "ax1",
         "le"
       ]
     },
@@ -421,6 +569,12 @@
       "ref": "mm.beastmanGoblin",
       "books": [
         "ax4"
+      ]
+    },
+    "5ui5ln": {
+      "ref": "mm.beastmanKobold",
+      "books": [
+        "ax1"
       ]
     },
     "74u9e5": {
@@ -435,10 +589,43 @@
         "le"
       ]
     },
+    "7d1ui7": {
+      "ref": "mm.shadow",
+      "books": [
+        "ax2"
+      ]
+    },
+    "7kppm9": {
+      "ref": "mm.moldMustard",
+      "books": [
+        "ax1",
+        "ax2"
+      ]
+    },
     "7wog0v": {
       "ref": "mm.ghoulGrave",
       "books": [
+        "ax1",
+        "ax5",
         "le"
+      ]
+    },
+    "86dpuk": {
+      "ref": "mm.beastmanGnoll",
+      "books": [
+        "ax1"
+      ]
+    },
+    "8ehfbb": {
+      "ref": "mm.spiderGiantCrab",
+      "books": [
+        "ax1"
+      ]
+    },
+    "8q3edr": {
+      "ref": "mm.troglodyte",
+      "books": [
+        "ax2"
       ]
     },
     "9fxghi": {
@@ -462,19 +649,28 @@
     "aq9gei": {
       "ref": "mm.beetleGiantBombardier",
       "books": [
+        "ax2",
         "ax4"
+      ]
+    },
+    "b4i8k8": {
+      "ref": "mm.wormGiantGrey",
+      "books": [
+        "ax2"
       ]
     },
     "br9b4j": {
       "ref": "mm.specter",
       "books": [
         "ax4",
+        "ax6",
         "le"
       ]
     },
     "by54xe": {
       "ref": "mm.manBrigand",
       "books": [
+        "ax1",
         "le"
       ]
     },
@@ -487,13 +683,21 @@
     "ee8ada": {
       "ref": "mm.gorillaCave",
       "books": [
+        "ax2",
         "le"
+      ]
+    },
+    "ew8mnt": {
+      "ref": "mm.statueAnimatedBronze",
+      "books": [
+        "ax2"
       ]
     },
     "fhia9q": {
       "ref": "mm.beastmanGoblin",
       "books": [
-        "ax4"
+        "ax4",
+        "oys"
       ]
     },
     "gg3xac": {
@@ -514,6 +718,12 @@
         "le"
       ]
     },
+    "i13ehm": {
+      "ref": "mm.shadow",
+      "books": [
+        "ax2"
+      ]
+    },
     "i6juf2": {
       "ref": "mm.cyclops",
       "books": [
@@ -530,6 +740,12 @@
       "ref": "mm.catSaberTooth",
       "books": [
         "le"
+      ]
+    },
+    "jlnc29": {
+      "ref": "mm.maggotMurder",
+      "books": [
+        "ax5"
       ]
     },
     "k3ovq1": {
@@ -559,13 +775,20 @@
     "lutwhq": {
       "ref": "mm.manBerserker",
       "books": [
-        "le"
+        "le",
+        "oys"
       ]
     },
     "ml57z5": {
       "ref": "mm.varmintGiantRat",
       "books": [
         "le"
+      ]
+    },
+    "ms69w8": {
+      "ref": "mm.snakePython",
+      "books": [
+        "ax2"
       ]
     },
     "n4rj8v": {
@@ -598,6 +821,18 @@
         "ax5"
       ]
     },
+    "op7xrn": {
+      "ref": "mm.scorpionGiant",
+      "books": [
+        "ax5"
+      ]
+    },
+    "p8ma28": {
+      "ref": "mm.statueAnimatedBronze",
+      "books": [
+        "ax2"
+      ]
+    },
     "pa8cac": {
       "ref": "mm.wolfCommon",
       "books": [
@@ -623,16 +858,54 @@
         "ax5"
       ]
     },
+    "rb618p": {
+      "ref": "mm.beastmanGnoll",
+      "books": [
+        "ax1"
+      ]
+    },
+    "rb6x45": {
+      "ref": "mm.gooGrey",
+      "books": [
+        "ax1"
+      ]
+    },
+    "rg8iqi": {
+      "ref": "mm.beastmanHobgoblin",
+      "books": [
+        "ax1"
+      ]
+    },
+    "rmj97t": {
+      "ref": "mm.slimeSage",
+      "books": [
+        "ax1",
+        "ax2"
+      ]
+    },
     "sbpyww": {
       "ref": "mm.owlbeast",
       "books": [
         "le"
       ]
     },
+    "sc1u6i": {
+      "ref": "mm.carrionHorror",
+      "books": [
+        "ax1"
+      ]
+    },
     "shxyce": {
       "ref": "mm.hobgholl",
       "books": [
+        "ax4",
         "le"
+      ]
+    },
+    "sqdq14": {
+      "ref": "mm.beastmanKobold",
+      "books": [
+        "ax1"
       ]
     },
     "t253x5": {
@@ -653,10 +926,22 @@
         "ax4"
       ]
     },
+    "t9hdaw": {
+      "ref": "mm.wormGiantBlack",
+      "books": [
+        "ax5"
+      ]
+    },
     "tacvve": {
       "ref": "mm.strix",
       "books": [
         "le"
+      ]
+    },
+    "tcjqvh": {
+      "ref": "mm.shadow",
+      "books": [
+        "ax2"
       ]
     },
     "u2a0l": {
@@ -677,6 +962,12 @@
         "le"
       ]
     },
+    "vt7k6i": {
+      "ref": "mm.beastmanKobold",
+      "books": [
+        "ax1"
+      ]
+    },
     "w4t1xx": {
       "ref": "mm.morlock",
       "books": [
@@ -695,10 +986,28 @@
         "le"
       ]
     },
+    "ylblou": {
+      "ref": "mm.beetleGiantBombardier",
+      "books": [
+        "oys"
+      ]
+    },
     "ynm75a": {
       "ref": "mm.bearBrown",
       "books": [
         "le"
+      ]
+    },
+    "ytg3p1": {
+      "ref": "mm.statueAnimatedBronze",
+      "books": [
+        "ax2"
+      ]
+    },
+    "zewiap": {
+      "ref": "mm.beastmanKobold",
+      "books": [
+        "ax1"
       ]
     }
   }

@@ -1,0 +1,1 @@
+- **A natural 1 fails a saving throw, and a natural 20 makes it** (character or monster sheet → a **Saving Throws** figure), whatever the target, as RR p. 10 has it. The sheet's adventuring throws follow the same rule, where a 20 is sure only for a character with the skill. The card says when the die decided. It needs the Revised Rulebook's tables imported.

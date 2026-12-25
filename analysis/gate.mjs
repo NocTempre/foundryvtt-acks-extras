@@ -8,9 +8,13 @@
  *   and rule passes and a new one fails.
  * - ESLint's whole-tree rules (`eslint.tree.config.mjs`) over every file, with no
  *   comment that waives a finding and a record that fails until it is pruned.
+ * - ESLint's rule for a recorded throw the change touches (`eslint.touched.config.mjs`).
  * - stylelint over every stylesheet, held to its own bulk suppressions file.
+ * - Color.js over the style control board, for the contrast floor (`contrast.mjs`).
+ * - Culori and Color.js over the same board, for the distance between two meanings (`distance.mjs`).
  * - html-validate and Biome over every template (`templates.mjs`).
  * - markdownlint over every document, with no record: none of its findings stand.
+ * - secretlint over every file, for what only this machine should know (`local-details.mjs`).
  * - knip over every file, held to the count of unused exports it found (`UNUSED`).
  * - The TypeScript type check over the whole program, which reports every file
  *   that opens with `// @ts-check`.
@@ -32,6 +36,9 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { contrast } from "./contrast.mjs";
+import { distance } from "./distance.mjs";
+import { localDetails } from "./local-details.mjs";
 import { templates } from "./templates.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -40,9 +47,10 @@ const ESLINT = path.join(import.meta.dirname, "node_modules/eslint/bin/eslint.js
 const STYLELINT = path.join(import.meta.dirname, "node_modules/stylelint/bin/stylelint.mjs");
 const TSC = path.join(import.meta.dirname, "node_modules/typescript-native/bin/tsc");
 const MARKDOWNLINT = path.join(import.meta.dirname, "node_modules/markdownlint-cli2/markdownlint-cli2-bin.mjs");
+const BIOME = path.join(import.meta.dirname, "node_modules/@biomejs/biome/bin/biome");
 const KNIP = path.join(import.meta.dirname, "node_modules/knip/bin/knip.js");
 /** What knip reports today. It only goes down: a change that clears some lowers it. */
-const UNUSED = "1486";
+const UNUSED = "1467";
 const SUPPRESSIONS = `${HERE}/eslint-suppressions.json`;
 /** The trees ESLint and the type check read; `vendor/` is code the module ships and did not write. */
 const SOURCE = /^(?:(?:scripts|tools|\.claude)\/(?!.*\/vendor\/).*|analysis\/[^/]+)\.mjs$/u;
@@ -186,18 +194,29 @@ function gate() {
   const lint = batches(files).map((some) => run([HEAP, ESLINT, "--config", `${HERE}/eslint.config.mjs`, "--suppressions-location", SUPPRESSIONS, "--pass-on-unpruned-suppressions", "--max-warnings", "0", ...fix, ...some])).some(Boolean);
   console.log("tree rules: every file");
   const tree = run([ESLINT, "--config", `${HERE}/eslint.tree.config.mjs`, "--no-inline-config", "--suppressions-location", `${HERE}/eslint-tree-suppressions.json`, "--max-warnings", "0", "scripts", "tools", ".claude", HERE]);
+  const scripts = written.filter((file) => file.startsWith("scripts/") && SOURCE.test(file) && fs.existsSync(path.join(ROOT, file)));
+  console.log(`recorded throws: ${scripts.length} script(s) the change writes`);
+  const touched = batches(scripts).map((some) => run([ESLINT, "--config", `${HERE}/eslint.touched.config.mjs`, "--no-inline-config", ...some])).some(Boolean);
   console.log("styles: every sheet");
   const styles = run([STYLELINT, "--config", `${HERE}/stylelint.config.mjs`, "--suppress-location", `${HERE}/stylelint-suppressions.json`, "--max-warnings", "0", ...fix, "styles/**/*.css", "vendor/acks-design/*.css"]);
+  console.log("contrast: every colour of the control board on its grounds");
+  const faint = contrast();
+  console.log("colour distance: every two meanings of the control board");
+  const close = distance();
   console.log("templates: every template");
   const markup = templates();
   console.log("documents: every one");
   const documents = run([MARKDOWNLINT, "--config", `${HERE}/.markdownlint-cli2.jsonc`, ...fix, "**/*.md"]);
+  console.log("local details: every file");
+  const local = localDetails();
+  console.log("lang keys: each one once");
+  const repeated = run([BIOME, "lint", "--only=suspicious/noDuplicateObjectKeys", "--files-max-size=5000000", "--max-diagnostics=5", "lang/en.json"]);
   console.log("unused code: every file");
   const unused = run([KNIP, "--config", `${HERE}/knip.json`, "--no-progress", "--reporter", "compact", "--max-issues", UNUSED]);
   const checked = git(["ls-files", "--", "scripts", "tools", ".claude", HERE]).filter((file) => SOURCE.test(file) && fs.existsSync(path.join(ROOT, file)) && CHECKED.test(fs.readFileSync(path.join(ROOT, file), "utf8")));
   console.log(`types: ${checked.length} file(s) open with // @ts-check`);
   const types = run([TSC, "-p", `${HERE}/tsconfig.json`, "--pretty", "false"]);
-  return unchecked.length || lint || tree || styles || markup || documents || unused || types ? 1 : 0;
+  return [unchecked.length, lint, tree, touched, styles, faint, close, markup, documents, local, repeated, unused, types].some(Boolean) ? 1 : 0;
 }
 
 /**

@@ -60,7 +60,6 @@ export default class AbilityExtras extends foundry.abstract.DataModel {
       // written against a capability is met by any ability providing it; two
       // abilities providing one capability do not stack.
       provides: refList(),
-      requires: str(), // prerequisite marker (detail lives in the lazy description)
       // Set while the mechanics below are a machine draft — classified by a
       // generic scan, not yet read against the page. The sheet flags them and
       // the printed text governs until the cookbook entry is audited.

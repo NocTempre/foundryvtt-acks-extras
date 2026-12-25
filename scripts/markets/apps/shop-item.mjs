@@ -31,8 +31,8 @@ const HEX = 16;
 class ShopItemWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-shop-item"],
-    position: { width: 420, height: /** @type {const} */ ("auto") },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-shop-item", "acks-extras-win--prompt"],
+    position: { height: /** @type {const} */ ("auto") },
     window: { resizable: true },
     actions: { shopAct: ShopItemWindow.#onAct, shopOpenItem: ShopItemWindow.#onOpenItem },
   };

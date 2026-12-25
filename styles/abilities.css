@@ -9,7 +9,7 @@
 .acks-abilities-effects li {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   align-items: baseline;
   padding: var(--acks-sp-1) 0;
   border-bottom: var(--acks-border-soft);
@@ -47,7 +47,7 @@
 }
 
 .acks-abilities-effect-chip.is-unverified {
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
 }
@@ -75,7 +75,7 @@
 /* A chip is a nested surface on the panel — the heavier tint, squared off,
    because the books round nothing. */
 .acks-abilities-caps code {
-  padding: 1px var(--acks-sp-3);
+  padding: var(--acks-sp-1) var(--acks-sp-3);
   border-radius: var(--acks-radius);
   font-family: var(--acks-font-mono);
   background: var(--acks-tint-2);
@@ -103,7 +103,7 @@
 .acks-abilities-ladder th,
 .acks-abilities-ladder td {
   border: var(--acks-border-soft);
-  padding: 1px 5px;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
   text-align: center;
   white-space: nowrap;
 }
@@ -145,39 +145,6 @@
   margin-top: var(--acks-sp-4);
 }
 
-/* Row controls: the same small square affordance on the Rolls tab and inside
-   the roll editor's table, because they do the same job in both. The mark rests
-   in soft ink and comes up to the spot colour under the pointer. The glyph is
-   named alongside the anchor so a core rule on `a` cannot out-specify the ink
-   and drag the control back to the unthemed link colour. */
-.acks-abilities-mini,
-.acks-abilities-mini i {
-  color: var(--acks-ink-soft);
-}
-
-.acks-abilities-mini {
-  flex: 0 0 auto;
-  padding: var(--acks-sp-1) 5px;
-  cursor: pointer;
-}
-
-.acks-abilities-mini:hover,
-.acks-abilities-mini:hover i {
-  color: var(--acks-spot);
-}
-
-/* An effect row's controls are buttons, so they reach the keyboard; core's
-   button frame is taken off so they sit in the row like the rolls tab's. */
-.acks-abilities-effects li button.acks-abilities-mini {
-  width: auto;
-  height: auto;
-  min-height: 0;
-  line-height: inherit;
-  background: none;
-  border: none;
-  box-shadow: none;
-}
-
 .acks-abilities-roll-label {
   flex: 1;
 }
@@ -188,7 +155,7 @@
 }
 
 .acks-abilities-roll-cond {
-  margin: 2px 0 0 26px;
+  margin: var(--acks-sp-1) 0 0 var(--acks-sp-7);
 }
 
 /* What a lettered rung entitles this character to — "no throw needed", "not
@@ -209,7 +176,7 @@
 }
 
 .acks-abilities-roll-note {
-  margin: 2px 0 0 26px;
+  margin: var(--acks-sp-1) 0 0 var(--acks-sp-7);
   font-style: italic;
 }
 
@@ -222,7 +189,7 @@
 
    TWO field dressings compete for this keyline and the selector has to clear
    both. The sheet theme dresses every field on an `.acks` window —
-   `body.acks-lib-sheet-theme .acks .window-content input:not([type="checkbox"])`
+   `body.acks-lib-sheet-theme .acks .window-content input:not([type="checkbox"], [type="radio"])`
    — at (0,4,2); the vendored design system dresses every field on an `.acks-ui`
    root — `.acks-ui :is(input[type="text"], …, select, textarea)` — at (0,2,1).
    Both set `border` as a SHORTHAND, so both claim the colour longhands. This
@@ -241,7 +208,7 @@
    that tells you which field you are in; the outline and the glyph carry the
    fault while the pointer is on it. */
 .acks-abilities-mechanics .acks-abilities-conflict.form-group .form-fields
-  :is(input:not([type="checkbox"]), select) {
+  :is(input:not([type="checkbox"], [type="radio"]), select) {
   border-color: var(--acks-danger);
   outline: var(--acks-rule-hair) solid var(--acks-danger);
 }
@@ -304,13 +271,13 @@
   grid-template-columns: 1fr 1fr 1.1fr 1fr 1.75rem;
   gap: var(--acks-sp-2);
   align-items: center;
-  margin-bottom: 3px;
+  margin-bottom: var(--acks-sp-1);
 }
 
 .acks-abilities-step-labels {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
-  margin-bottom: 1px;
+  margin-bottom: var(--acks-sp-1);
 }
 
 /* What the throw reads as for the character holding it — the answer to "did I
@@ -336,14 +303,14 @@
 .acks-abilities-picks {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--acks-sp-1) 10px;
-  margin-bottom: 3px;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
+  margin-bottom: var(--acks-sp-1);
 }
 
 .acks-abilities-pick {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--acks-sp-1);
   font-size: var(--acks-fs-label);
   white-space: nowrap;
 }
@@ -387,7 +354,7 @@
 .acks-extras-abilities-fav-throw {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--acks-sp-1);
   margin-right: var(--acks-sp-2);
   white-space: nowrap;
 }
@@ -407,7 +374,7 @@
 .acks-abilities-rolls.active {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 /* A notice carries its explanation in a tooltip, so it must look askable. */
@@ -421,18 +388,18 @@
 
 .acks-abilities-language-list {
   list-style: none;
-  margin: 0.2rem 0 0;
+  margin: var(--acks-sp-2) 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
 }
 
 .acks-abilities-language {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.05rem 0.4rem;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) var(--acks-sp-3);
   border: var(--acks-border-soft);
   font-size: var(--acks-fs-label);
 }
@@ -440,7 +407,7 @@
 /* An empty slot is a shape waiting to be filled, not a language. */
 .acks-abilities-language.is-empty {
   border-style: dashed;
-  opacity: 0.7;
+  color: var(--acks-ink-faint);
 }
 
 .acks-abilities-active-effects {

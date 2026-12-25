@@ -95,6 +95,7 @@
   },
   {
     "id": "jj.scenario9",
+    "occupantsInText": [{ "ref": "mm.sharkGreatWhite", "count": [2571, 2572] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 9",
@@ -125,6 +126,7 @@
   },
   {
     "id": "jj.scenario9-1",
+    "occupantsInText": [{ "ref": "mm.lizardman", "count": [167, 168] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 9 1",
@@ -143,6 +145,7 @@
   },
   {
     "id": "jj.scenario9-2",
+    "occupantsInText": [{ "ref": "mm.thrassianGreaterLizardman", "count": [146, 147] }, { "ref": "mm.lizardman", "count": [175, 177] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 9 2",
@@ -161,6 +164,8 @@
   },
   {
     "id": "jj.scenario9-3",
+    "occupantsInText": [{ "ref": "mm.thrassianGreaterLizardman", "count": [242, 243] }, { "ref": "mm.lizardman", "count": [270, 272] }],
+    "things": [{ "kind": "floor", "name": [89, 93], "holds": [{ "good": [119, 134], "at": [116, 118] }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 9 3",
@@ -199,6 +204,7 @@
   },
   {
     "id": "jj.scenario9-5",
+    "occupantsInText": [{ "ref": "mm.thrassianGreaterLizardman", "count": [150, 151] }, { "ref": "mm.lizardman", "count": [179, 181] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 9 5",
@@ -217,6 +223,7 @@
   },
   {
     "id": "jj.scenario9-6",
+    "things": [{ "kind": "trap", "name": [207, 222], "trap": { "text": [171, 284], "rider": [238, 252], "trigger": [256, 284] } }, { "kind": "trap", "name": [1055, 1070], "trap": { "text": [1012, 1082], "rider": [238, 252], "trigger": [256, 284] } }, { "kind": "fixture", "name": [286, 291], "holds": [{ "good": [319, 328] }, { "good": [368, 385], "cost": { "gp": [392, 399] }, "weight": { "at": [419, 420], "unit": [421, 426] } }] }, { "kind": "fixture", "name": [428, 440], "holds": [{ "good": [458, 474], "cost": { "gp": [989, 996] }, "weight": { "at": [1001, 1003], "unit": [1004, 1009] }, "magic": true }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 9 6",
@@ -239,6 +246,7 @@
   },
   {
     "id": "jj.scenario9-6b",
+    "things": [{ "kind": "fixture", "name": [124, 137], "holds": [{ "good": [159, 174], "cost": { "gp": [182, 188] } }, { "good": [199, 207], "cost": { "gp": [215, 221] } }, { "good": [351, 370], "cost": { "gp": [324, 330] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 9 6b",

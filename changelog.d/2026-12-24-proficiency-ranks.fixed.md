@@ -1,0 +1,1 @@
+- **Naturalism, Tracking and Magical Engineering improve with each rank taken** (a character's sheet → **Abilities**). Naturalism used to add its rank bonus from the first rank, and Healing showed the second rank's diagnosis throw at the first; import the Revised Rulebook again to correct both (RR 112, 113, 116, 120).

@@ -16,7 +16,7 @@
  * into the recipe's part shape, at generation, over the imported cells, so a
  * Judge's override of a table counts without a repair.
  */
-import { roleKeyOf } from "../importer/leader-roles.mjs";
+import { roleNamed } from "../importer/placed-values.mjs";
 
 /** Words a page puts before a creature to say what is done with it, not what it is: dropped before the fold. */
 export const QUALIFIERS = Object.freeze(["trained"]);
@@ -56,10 +56,11 @@ const containsAll = (big, small) => small.every((t) => big.includes(t)) && big.l
  * Match a printed word to the library. An entry answers only when its folded
  * tokens equal the word's and no other entry's do; a word with no equal entry
  * lists, as `candidates`, the entries that carry every one of its tokens and
- * more, and is never resolved by them.
+ * more, and is never resolved by them. A template's variant is also known by its
+ * own word (`label`) where no other variant has it.
  *
  * @param {string} word the creature as the page prints it
- * @param {{name: string, uuid?: string}[]} entries the library's index
+ * @param {{name: string, uuid?: string, label?: string, variant?: string}[]} entries the library's index
  * @param {{qualifiers?: string[]}} [options]
  * @returns {{status: string, entry: object|null, candidates: object[]}}
  */
@@ -70,6 +71,8 @@ export function resolveOutside(word, entries, { qualifiers = QUALIFIERS } = {}) 
   const equal = folded.filter((f) => sameTokens(f.tokens, wanted)).map((f) => f.entry);
   if (equal.length === 1) return { status: REFERENCE.resolved, entry: equal[0], candidates: [] };
   if (equal.length > 1) return { status: REFERENCE.ambiguous, entry: null, candidates: equal };
+  const own = folded.filter((f) => f.entry.variant && sameTokens(foldTokens(f.entry.label, []), wanted)).map((f) => f.entry);
+  if (own.length === 1) return { status: REFERENCE.resolved, entry: own[0], candidates: [] };
   const wider = folded.filter((f) => containsAll(f.tokens, wanted)).map((f) => f.entry);
   return { status: wider.length ? REFERENCE.partial : REFERENCE.none, entry: null, candidates: wider };
 }
@@ -128,7 +131,7 @@ const cellOf = (variant, role) => (variant ? `${variant}|${role}` : role);
 export function beastCellPart({ key, text, variant, units, cite = "" }) {
   const cell = readBeastCell(text);
   if (!cell || cell.kind === "perUnit") return null;
-  const role = cell.kind === "extra" ? roleKeyOf(cell.word) : null;
+  const role = cell.kind === "extra" ? roleNamed(cell.word) : null;
   if (cell.kind === "extra" && !role) return null;
   return {
     key,

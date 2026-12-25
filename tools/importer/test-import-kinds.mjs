@@ -18,12 +18,14 @@
  * tables) written by one more run. `viaBook` declares the first of these, and
  * `cookbookRunSet` answers it.
  */
-import assert from "node:assert";
+import { Coll } from "./coll-mock.mjs";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   ancestorsOf, groupBookOf, groupId, ownersOf, kindOf, booksOfKind, runSetFor, claimerPasses, ADVENTURE_BOOK_RUN,
 } from "../../scripts/importer/import-kinds.mjs";
+import { isOrganisationRow, isStrengthGridRow } from "../../scripts/importer/faction-binding.mjs";
+import { isKeyedPlace, isPoiEntry, keySpacesOf } from "../../scripts/importer/poi-binding.mjs";
 import { placePairs } from "../../scripts/importer/place-pair.mjs";
 import {
   IMPORT_KINDS, ENTRY_SOURCES, SHELF_REFILL, REPAIR_RUNS, TABLE_BOOKS, cookbookRunSet, cookbookReimportShelf, cookbookReimportBook,
@@ -35,11 +37,18 @@ import { mergedTally } from "../../scripts/importer/refresh.mjs";
 import { playStamp, pregenDefault } from "../../scripts/importer/held-edits.mjs";
 import { blockDigest, bookTable, bookText, readableText, sumKey, sumsUpdate } from "../../scripts/importer/prose.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
+import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { BOOKS, bookIsJudges } from "../../scripts/importer/books.mjs";
 import { GM_STEPS } from "../../scripts/importer/getting-started.mjs";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { importingSource } from "./importing-source.mjs";
+import { fillCarousing } from "../../scripts/importer/importing/carousing.mjs";
+import { journalBound } from "../../scripts/importer/importing/adventure-places.mjs";
 import { data as cookbookData } from "../../scripts/importer/importing/state.mjs";
+import { holds as check, passed as pass, same } from "../suite.mjs";
+
+/** A plain stand-in, as the writers take a document. */
+const asDocument = (/** @type {unknown} */ held) => /** @type {foundry.abstract.Document} */ (held);
 
 /**
  * Empties the loaded cookbook data. A `?shipped` copy of the facade shares
@@ -49,16 +58,6 @@ const resetCookbookData = () => {
   cookbookData.registers = null;
   cookbookData.books.clear();
   cookbookData.content.clear();
-};
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const same = (label, a, b) => {
-  assert.deepStrictEqual(a, b, label);
-  pass++;
 };
 
 /* --- the pure derivation, over a toy declaration --- */
@@ -543,10 +542,12 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   check("the tables' documents are written right after the classes, before the packages",
     chain.indexOf("stepTablesApply") === chain.indexOf("stepClasses") + 1 && chain.indexOf("stepTemplatePackages") === chain.indexOf("stepTablesApply") + 1);
   check("the adventures are written last", chain.at(-1) === "stepAdventures");
-  check("the book art follows the magic items and precedes the maps",
-    chain.indexOf("stepBookArt") === chain.indexOf("stepMagicItems") + 1 && chain.indexOf("stepScenes") === chain.indexOf("stepBookArt") + 1);
+  check("the books' items come right before the creatures that carry them, and the book art after them, right before the maps",
+    chain.join().includes("stepAdventureItems,stepMagicItems,stepMonsters") && chain.indexOf("stepBookArt") > chain.indexOf("stepMagicItems") && chain.indexOf("stepScenes") === chain.indexOf("stepBookArt") + 1);
   check("the book art step calls the book art run alone", recorded.stepBookArt.join() === "cookbookImportBookArt");
-  check("the chain has twenty-nine steps", chain.length === 29);
+  check("the chain has thirty steps", chain.length === 30);
+  check("the door types follow the tables they are read from, and come before the books' own doors",
+    chain.indexOf("stepDoorTypes") > chain.indexOf("stepTablesApply") && chain.indexOf("stepDoorTypes") < chain.indexOf("stepAdventureItems"));
   check("the hazards step follows the traps and calls no run of the api", chain.indexOf("stepHazards") === chain.indexOf("stepTraps") + 1 && recorded.stepHazards.length === 0);
   check("run alone, the apply step reads and applies in one call", recorded.stepTablesApply.join() === "cookbookImportTables");
 }
@@ -956,7 +957,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     });
     return [kept, tally.edits.length];
   };
-  const wrapped = para("Old.").replace('<div class="acks-extras-importer-book-text" data-acks-entry="ax1.npc2">', '<div data-acks-entry="ax1.npc2" class="acks-extras-importer-book-text">\n').replaceAll("</p>", "</p>\n").replace(' href="#"', "");
+  const wrapped = para("Old.").replace('<div data-acks-entry="ax1.npc2" class="acks-extras-importer-book-text">', '<div class="acks-extras-importer-book-text" data-acks-entry="ax1.npc2">\n').replaceAll("</p>", "</p>\n").replace(' href="#"', "");
   same("a biography whose block reads as it was written is rewritten", await keeps(doc(para("Old."), sums)), [false, 0]);
   same("one the editor re-serialized, its words as written, is rewritten", await keeps(doc(wrapped, sums)), [false, 0]);
   same("an edit inside its block is kept and listed under a decision", await keeps(doc(para("Old, and a word the Judge added."), sums)), [true, 1]);
@@ -1293,7 +1294,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   };
   const built = { name: "Thing", img: "icons/svg/coins.svg", type: "weapon", folder: "fold000000009", sort: 3, system: { n: 1 }, flags: { [MODULE_ID]: { cookbook: { id: "a" } } } };
   const tally = mergedTally("keep");
-  const out = await retypeInPlace(tally, doc, built);
+  const out = await retypeInPlace(tally, asDocument(doc), built);
   const [change] = written;
   same("one update, the type changed with the system and this module's stamp replaced whole, the play stamp dropped",
     [written.length, change.type, change.system instanceof ForcedReplacement, change.system.value, change[`flags.${MODULE_ID}.cookbook`] instanceof ForcedReplacement, change[`flags.${MODULE_ID}.playStamp`] instanceof ForcedDeletion],
@@ -1301,7 +1302,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   same("id, folder, sort and owners are left unwritten", ["_id", "folder", "sort", "ownership", "effects", "items"].filter((k) => k in change), []);
   check("counted once, and handed back as a plan", tally.recreated === 1 && out.recreated === doc && out.keptProse.length === 0);
   refuse = true;
-  const failed = await retypeInPlace(tally, doc, built);
+  const failed = await retypeInPlace(tally, asDocument(doc), built);
   same("an update the server refuses leaves the document as it stood, uncounted", [failed, tally.recreated], [{ refused: "error" }, 1]);
   refuse = false;
   const calls = [];
@@ -1316,7 +1317,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
       calls.push(["create", kind, data.map((d) => d._id), opts]);
     },
   };
-  await retypeInPlace(tally, actor, { ...built, type: "character", items: [{ _id: "new000000000001" }] });
+  await retypeInPlace(tally, asDocument(actor), { ...built, type: "character", items: [{ _id: "new000000000001" }] });
   same("an actor's own items go and the build's are laid down, after the type changed",
     calls, [["delete", "Item", ["old000000000001"]], ["create", "Item", ["new000000000001"], { keepId: true }]]);
   console.error = err;
@@ -1453,11 +1454,24 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
 /* --- a rules table's description under a decision --- */
 
 {
-  const table = (description) => ({
+  /** The row the world holds, built through its class as a repair builds one. */
+  class Row {
+    /** @type {(data: object) => void} */
+    constructor(data) {
+      Object.assign(this, data);
+    }
+
+    /** @returns {object} */
+    toObject() {
+      return Object.fromEntries(Object.entries(this));
+    }
+  }
+  const heldRow = new Row({ _id: "row0000000001", range: [1, 1], text: "old" });
+  const table = (/** @type {string} */ description) => ({
     uuid: "RollTable.tab0000000001",
     name: "Table",
     description,
-    results: [{ id: "row0000000001" }],
+    results: new Coll([["row0000000001", heldRow]]),
     writes: [],
     async update(patch) {
       this.writes.push(["update", patch]);
@@ -1468,18 +1482,21 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     async createEmbeddedDocuments(_type, rows) {
       this.writes.push(["create", rows.length]);
     },
+    updateEmbeddedDocuments(/** @type {string} */ _type, /** @type {object[]} */ rows) {
+      return Promise.resolve(this.writes.push(["change", rows]));
+    },
   });
-  const built = { formula: "1d6", description: "<p>Page text.</p>", results: [{ text: "a" }, { text: "b" }], flags: { [MODULE_ID]: { cookbook: { cite: "BK 1" } } } };
-  const run = async (decision, description = "<p>A note of the Judge's.</p>") => {
+  const built = { formula: "1d6", description: "<p>Page text.</p>", results: [{ range: [2, 2], text: "a" }, { range: [1, 1], text: "b" }], flags: { [MODULE_ID]: { cookbook: { cite: "BK 1" } } } };
+  const run = async (/** @type {Parameters<typeof mergedTally>[0]} */ decision, description = "<p>A note of the Judge's.</p>") => {
     const t = table(description);
     const repair = mergedTally(decision);
     await rewriteTable(t, built, repair);
     return { update: t.writes[0][1], rows: t.writes.slice(1), repair };
   };
   const kept = await run("keep");
-  same("under keep the Judge's description stands and is listed, and the rows are replaced",
+  same("under keep the Judge's description stands and is listed, and a row keeps its id",
     [kept.update, kept.rows, kept.repair.edits.map((e) => [e.key, e.page]), kept.repair.keptProse],
-    [{ formula: "1d6" }, [["delete", ["row0000000001"]], ["create", 2]], [["RollTable.tab0000000001#description", "<p>Page text.</p>"]], 1]);
+    [{ formula: "1d6" }, [["change", [{ _id: "row0000000001", text: "b" }]], ["create", 1]], [["RollTable.tab0000000001#description", "<p>Page text.</p>"]], 1]);
   const taken = await run({ take: new Set(["RollTable.tab0000000001#description"]) });
   same("a decision taking it writes the page's description and lists nothing", [taken.update.description, taken.repair.edits.length], ["<p>Page text.</p>", 0]);
   const empty = await run("keep", "");
@@ -1693,6 +1710,98 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   check("every shipped Judge's book is given the own-rows run", index.books.filter((id) => bookIsJudges(id)).every((id) => adventure.includes(id)));
   same("and so is each rulebook that prints rows of its own: the bestiary's creatures, the rules' journal",
     adventure.filter((id) => !bookIsJudges(id)).sort(), ["mm", "rr"]);
+}
+
+/* --- every shipped entry a transform is asked for is of a book it lists --- */
+
+{
+  /** @typedef {{kind: string, book?: string, fields?: Record<string, unknown>, carousing?: unknown, games?: unknown, reads?: unknown, build?: unknown, pool?: import("../../scripts/importer/transforms/place-pools.mjs").PoolStated, templateGear?: unknown, templateProfs?: unknown}} Entry */
+  const loaded = {
+    "ability-effects": await import("../../scripts/importer/transforms/ability-effects.mjs"),
+    "carousing-records": await import("../../scripts/importer/transforms/carousing-records.mjs"),
+    "class-meta-records": await import("../../scripts/importer/transforms/class-meta-records.mjs"),
+    "class-records": await import("../../scripts/importer/transforms/class-records.mjs"),
+    "equipment-records": await import("../../scripts/importer/transforms/equipment-records.mjs"),
+    "faction-records": await import("../../scripts/importer/transforms/faction-records.mjs"),
+    "games-records": await import("../../scripts/importer/transforms/games-records.mjs"),
+    "journal-records": await import("../../scripts/importer/transforms/journal-records.mjs"),
+    "magic-item-records": await import("../../scripts/importer/transforms/magic-item-records.mjs"),
+    "merchandise-records": await import("../../scripts/importer/transforms/merchandise-records.mjs"),
+    "monster-records": await import("../../scripts/importer/transforms/monster-records.mjs"),
+    "place-pools": await import("../../scripts/importer/transforms/place-pools.mjs"),
+    "poi-records": await import("../../scripts/importer/transforms/poi-records.mjs"),
+    "rolltable-records": await import("../../scripts/importer/transforms/rolltable-records.mjs"),
+    "spell-records": await import("../../scripts/importer/transforms/spell-records.mjs"),
+    "template-records": await import("../../scripts/importer/transforms/template-records.mjs"),
+    "trap-records": await import("../../scripts/importer/transforms/trap-records.mjs"),
+    "variation-records": await import("../../scripts/importer/transforms/variation-records.mjs"),
+    "vehicle-records": await import("../../scripts/importer/transforms/vehicle-records.mjs"),
+  };
+  const kinds = (/** @type {string[]} */ ...of) => (/** @type {Entry} */ entry) => of.includes(entry.kind);
+  const bookCode = /** @type {Record<string, {classUpdates?: {id: string}, powerIndex?: {id: string}}>} */ (BOOK_CODE);
+  const ownReaders = new Set(Object.values(bookCode).flatMap((book) => [book.classUpdates?.id, book.powerIndex?.id]));
+  // Each transform that keeps a list, with the entries the importer asks it for.
+  /** @type {Record<string, (entry: Entry, id: string, entries: Record<string, Entry>) => boolean>} */
+  const ASKED = {
+    "ability-effects": kinds("kind.power", "kind.proficiency", "kind.skill", "kind.combatProficiency"),
+    "carousing-records": (entry) => Boolean(entry.carousing ?? entry.fields?.["deeds.value"]),
+    // The class updates and the index of powers are read by their books' own code (`edition-updates-run.mjs`).
+    "class-meta-records": (entry, id) => entry.kind === "kind.classMeta" && !ownReaders.has(id),
+    "class-records": kinds("kind.class"),
+    "equipment-records": kinds("kind.equipment"),
+    "faction-records": (entry) => isOrganisationRow(entry) || isStrengthGridRow(entry),
+    "games-records": (entry) => Boolean(entry.games),
+    "journal-records": (entry, id, entries) => journalBound(entry, id, keySpacesOf(entries)),
+    "magic-item-records": kinds("kind.magicItem"),
+    "merchandise-records": kinds("kind.merchandise", "kind.merchandiseDemand"),
+    "monster-records": kinds("kind.monster", "kind.monsterLegacy", "kind.npc", "kind.pregen"),
+    "place-pools": (_entry, id, entries) => Object.values(entries).some(({ pool }) => pool && loaded["place-pools"].entriesOf(pool).includes(id)),
+    "poi-records": isPoiEntry,
+    "rolltable-records": kinds("kind.rolltable"),
+    "spell-records": kinds("kind.spell"),
+    "template-records": kinds("kind.monsterTemplate"),
+    "trap-records": kinds("kind.trap"),
+    "variation-records": kinds("kind.variation"),
+    "vehicle-records": kinds("kind.vehicle"),
+  };
+  const cookbooks = /** @type {Map<string, {entries: Record<string, Entry>, scenes?: object, book?: {id: string}}>} */ (cookbookData.books);
+  const contents = /** @type {typeof cookbooks} */ (cookbookData.content);
+  const shipped = [...cookbooks.values(), ...contents.values()]
+    .flatMap((cb) => Object.entries(cb.entries).map(([id, entry]) => ({ id, entry, entries: cb.entries, book: entry.book ?? cb.book?.id })));
+  const unlisted = (/** @type {typeof shipped} */ rows, /** @type {(row: typeof shipped[number]) => boolean} */ serves) => rows.filter((row) => !serves(row)).map((row) => row.id);
+  for (const [name, asks] of Object.entries(ASKED)) {
+    const transform = /** @type {Record<string, {serves: (id: string) => boolean}>} */ (/** @type {unknown} */ (loaded))[name];
+    const rows = shipped.filter(({ id, entry, entries }) => asks(entry, id, entries));
+    check(`the shipped cookbook has entries for ${name}`, rows.length > 0);
+    same(`${name} lists the book of every entry it is asked for`, unlisted(rows, ({ id }) => transform?.serves(id) === true), []);
+  }
+  const keyed = await import("../../scripts/importer/transforms/region-places.mjs");
+  same("region-places lists the book of every keyed place", unlisted(shipped.filter(({ id, entry, entries }) => isKeyedPlace(entry, id, new Set([...keySpacesOf(entries)].map(String)))), ({ id }) => keyed.servesKeyed(id)), []);
+  const maps = await import("../../scripts/importer/transforms/region-scene.mjs");
+  same("region-scene lists the book of every map and zone", [...cookbooks.values()].flatMap((cb) => Object.keys(cb.scenes ?? {})).filter((id) => !maps.servesMap(id) && !maps.REGION_ENTRIES.includes(id)), []);
+  // These read a part an entry states, so the part names the entries.
+  const facts = await import("../../scripts/importer/transforms/class-facts.mjs");
+  same("class-facts lists the book of every class that states its facts and has no recipe of its own", unlisted(shipped.filter(({ entry }) => entry.kind === "kind.class" && entry.reads && !entry.build), ({ entry }) => facts.serves(entry)), []);
+  const gear = await import("../../scripts/importer/transforms/template-gear.mjs");
+  same("template-gear lists every class that states its gear", unlisted(shipped.filter(({ entry }) => entry.templateGear), ({ id, book }) => Boolean(/** @type {Record<string, string[]>} */ (gear.BOOKS)[String(book)]?.includes(id))), []);
+  const { BOOKS: profBooks } = await import("../../scripts/importer/transforms/template-profs.mjs");
+  same("template-profs lists the book of every class that states them", unlisted(shipped.filter(({ entry }) => entry.templateProfs), ({ book }) => Object.hasOwn(profBooks, String(book))), []);
+  const { BOOKS: blockBooks } = await import("../../scripts/importer/transforms/stat-block-profs.mjs");
+  same("stat-block-profs lists the book of every stat block that states them", unlisted(shipped.filter(({ entry }) => entry.fields?.["stats.proficiencies"]), ({ book }) => Object.hasOwn(blockBooks, String(book))), []);
+  const tables = await import("../../scripts/importer/transforms/rules-tables.mjs");
+  same("rules-tables lists the book of every rules table", Object.values(TABLE_EXTRACTIONS).flatMap((doc) => Object.values(doc.tables)).map((table) => table.book).filter((book) => !Object.hasOwn(tables.BOOKS, book)), []);
+  const warnWas = console.warn;
+  /** @type {string[]} */
+  const warned = [];
+  console.warn = (/** @type {string} */ text) => warned.push(text);
+  for (const [bookId, cb] of cookbooks) {
+    if (Object.values(cb.entries).every((entry) => !ASKED["carousing-records"](entry, "", {}))) await fillCarousing(bookId, () => Promise.resolve(null));
+  }
+  console.warn = warnWas;
+  same("a book with no carousing is passed over in silence", warned, []);
+  // A transform with a list of its own joins the ones above.
+  const named = fs.readdirSync(new URL("../../scripts/importer/transforms/", import.meta.url)).filter((file) => /^export const serves\b/mu.test(fs.readFileSync(new URL(`../../scripts/importer/transforms/${file}`, import.meta.url), "utf8")));
+  same("every transform that answers for an entry is asked here", named.map((file) => file.replace(".mjs", "")).filter((name) => !(name in ASKED) && name !== "class-facts"), []);
 }
 
 namespace.importer = importerWas;

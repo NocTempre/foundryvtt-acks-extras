@@ -1,0 +1,1 @@
+- An imported ability, spell or monster is stored with the same fields its sheet saves, so opening one and saving it changes nothing (Settings tab → Game Settings → ACKS II — Extras → Manage imports). A repair fills in the ones a world already holds and reports none of them as edited.

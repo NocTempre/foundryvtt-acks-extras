@@ -22,24 +22,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { failed, softHolds as ok, softSame as check } from "./suite.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-
-let failed = 0;
-const check = (name, got, want) => {
-  const g = JSON.stringify(got);
-  const w = JSON.stringify(want);
-  if (g !== w) {
-    console.error(`FAIL ${name}\n  got:  ${g}\n  want: ${w}`);
-    failed++;
-  }
-};
-const ok = (name, cond, detail = "") => {
-  if (!cond) {
-    console.error(`FAIL ${name}${detail ? ` — ${detail}` : ""}`);
-    failed++;
-  }
-};
 
 /* ---------------- a world with packs, configured the way core configures them ---------------- */
 

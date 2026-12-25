@@ -44,6 +44,8 @@ export const STORES = Object.freeze({
   axc2: product("422743/axioms-compendium-volume-2-9-16"),
   pc: product("108830/acks-players-companion"),
   hfh: product("233226/heroic-fantasy-handbook"),
+  oys: product("497131/the-shucked-oyster"),
+  jsi: AUTARCH,
 });
 
 /** @type {(id: string, label: string, publisher: string, store?: Store) => ComingBook} */
@@ -79,7 +81,6 @@ export const COMING = Object.freeze([
   coming("musayyad", "Musayyad's Tomb", "Michael Strauss"),
   coming("orchidOubliette", "The Orchid Oubliette", "Michael and Brooke Strauss"),
   coming("powersOfTheMind", "Powers of the Mind", "Harpoon Cannon Gaming", HARPOON),
-  coming("shuckedOyster", "The Shucked Oyster", "Black Lodge Games", product("497131/the-shucked-oyster")),
   coming("spitefulSprings", "Spiteful Springs", "Zathras Adventures"),
   coming("stormlord", "The Stormlord's Citadel", ""),
   coming("tidalTower", "Tidal Terror Tower", "Olle Skogren"),

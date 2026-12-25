@@ -15,6 +15,7 @@ import { isPrimaryGM, unset } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { columnSpacingKnown } from "./column.mjs";
 import { isSceneLeaving, isTokenLeaving } from "./scene-leaving.mjs";
+import { storedPosition } from "../lib/token-centre.mjs";
 
 /**
  * Keeps the world in step with formation state (runs on the primary GM client
@@ -333,7 +334,7 @@ export async function syncPartyTokenSize(formation) {
   }
   const { width, height } = target;
 
-  const before = { x: token.x, y: token.y };
+  const before = storedPosition(token);
   // `resize`, never `update({width, height})`: width and height are MOVEMENT
   // fields, so a raw write anchors by the top-left corner and is measured and
   // wall-constrained like a walk; `resize` holds the centre still and carries
@@ -343,10 +344,11 @@ export async function syncPartyTokenSize(formation) {
 
   // The clock measures from the top-left corner, which holding the centre still
   // moves: re-baseline it.
-  if (token.x === before.x && token.y === before.y) return;
+  const after = storedPosition(token);
+  if (after.x === before.x && after.y === before.y) return;
   await patchFormation(formation.id, (record) => {
     if (!record.clock?.lastPosition) return false;
-    record.clock.lastPosition = { x: token.x, y: token.y };
+    record.clock.lastPosition = after;
   });
 }
 

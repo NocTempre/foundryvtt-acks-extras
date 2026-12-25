@@ -11,17 +11,13 @@
  * band's, and a figure the table does not give answers null.
  * Run: node tools/test-strength-attack.mjs
  */
-import assert from "node:assert/strict";
 import { extractTable } from "../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 import { strengthAttackBonus, strengthBandFor, strengthBands, STRENGTH_DOC } from "../scripts/monsters/strength-attack.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass } from "./suite.mjs";
 
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 const same = (label, a, b) => check(label, JSON.stringify(a) === JSON.stringify(b));
 
 const register = (tables, priority = PRIORITY.WORLD, pages = "XX 7") => registerTable({ id: STRENGTH_DOC, source: { pages }, tables }, { priority });
@@ -122,7 +118,7 @@ check("a score that is no whole number is null", strengthAttackBonus(2.5, 7) ===
 check("the header row is no score row", strengthAttackBonus("attribute", 7) === null);
 
 /* --- a Judge's override -------------------------------------------------------- */
-register({ strengthAttack: { attribute: { col1: "1 or less", col2: "2 or more", header: true }, 2: { col1: 90, col2: 91 } } }, PRIORITY.OVERRIDE);
+judgeEdit({ id: STRENGTH_DOC, tables: { strengthAttack: { attribute: { col1: "1 or less", col2: "2 or more", header: true }, 2: { col1: 90, col2: 91 } } } });
 {
   const hit = strengthAttackBonus(2, 7);
   check("the override's bands and cells are read in place of the import", hit.value === 91 && hit.band.key === "col2" && strengthBands().length === 2);

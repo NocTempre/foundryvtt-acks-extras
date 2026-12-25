@@ -7,6 +7,7 @@
  * Usage: node tools/test-followers-gate.mjs
  */
 import assert from "node:assert/strict";
+import { passed as n, testAsync as t } from "./suite.mjs";
 
 const warned = [];
 let prompts = 0;
@@ -36,13 +37,6 @@ globalThis.acksExtras = { lib: { tables: { hasDoc: () => true, getTable: (_d, id
 
 const { openFollowersDialog } = await import("../scripts/henchmen/apps/followers-dialog.mjs");
 const { followerGate } = await import("../scripts/henchmen/rules/followers.mjs");
-
-let n = 0;
-const t = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const actorOf = (level, stronghold) => ({
   name: "Tester",

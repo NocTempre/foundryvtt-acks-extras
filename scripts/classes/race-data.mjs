@@ -73,6 +73,10 @@ export default class RaceData extends foundry.abstract.TypeDataModel {
       stacksWith: str(),
       /** Printed XP discount on the stacked category's cost; null when none. */
       stackXpDiscount: num({ integer: true }),
+      /** How many sizes the class's hit die moves for this race; below zero is smaller. */
+      hitDieSteps: num({ integer: true }),
+      /** The most build points a category may take in a class of this race. */
+      categoryLimits: new ArrayField(new SchemaField({ category: str(), max: int(0, { min: 0 }) })),
       /** Extra hit points per level past the last die level the race prints. */
       hpPastLastDie: num({ integer: true }),
       /**

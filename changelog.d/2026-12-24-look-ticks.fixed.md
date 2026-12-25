@@ -1,0 +1,1 @@
+- Tick boxes and round choices in every ACKS window and chat card are drawn as the design guide draws them: a dark outlined box, with a burgundy mark when it is on. An empty one can be seen on both papers, and the "Who" choice (a character or creature sheet → Disguise) is drawn once.

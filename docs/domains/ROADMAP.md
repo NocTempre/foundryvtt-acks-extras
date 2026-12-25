@@ -8,22 +8,10 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 
 ## Wave 3 — the automation
 
-- **The favors-and-duties chart** as a roll table. The other rules tables
-  are read already; what wave 3
-  adds is their use, where a table the Judge's books did not yield degrades
-  to "not run" and the Judge can type the figure.
-- **The derivations**, pure and with every table passed in: families across a
-  realm, land revenue from land value and improvement, tribute in from the
-  vassals' last month, base morale and its parts, the stronghold minimum and
-  whether it is met, the growth limit, the title tier. An unset wave-1 line
-  derives; a typed one stands.
-- **The month**, GM only, in the Judge's order: favors and duties, revenue,
-  expenses, income into the treasury, growth, the morale roll, then the ledger
-  row. Apply-once by month index, with a claim before the write and a resume
-  for a month that wrote its row and not its coin. New fields with defaults:
-  favors' and duties' times, religion, occupation, tithes, the treasury (the
-  Ledger's empty treasury row then shows it), magistrates, the month's inputs,
-  the last month applied, the ledger rows.
+- **The title tier**, magistrates as actors, and tithes by congregation.
+- **An unpaid stronghold's decay**.
+- **A month left half run**: the domain is written first, then each settlement;
+  a settlement whose write fails is corrected by hand.
 - **The cut-over**: the henchmen facts (domain income, social rank,
   stronghold) read the domain record first; today they read an actor flag or a
   marker item. The location's market class likewise reads its override, then
@@ -37,15 +25,16 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 
 ## Not in any wave
 
-- Campaign experience from domain income.
-- Special domain types.
 - The hex survey and a ruler's believed land value.
-- Littoral hexes and navies.
-- What unpaid expenses cost.
-- Followers arriving with families.
-- Call to arms and scutage.
-- Senates, hijinks and syndicates.
-- Ending the month across a whole realm at once, or on a calendar trigger.
+- Call to arms: the troops themselves (their arrival is listed on the lord's Realm tab).
+- Domain encounters: looting supplies alone, and a reaction modified by what an envoy says, are by hand. Garrison troops and
+  their battle rating are typed.
+- Ending the month on a calendar trigger, the growth of a congregation (JJ 99), and a budget of each character's activities
+  (JJ 99-100).
+- The effects of a vagary of recruitment, which the card names and the Judge plays.
 - The party sheet naming its domain.
+- A construction project paid from a purse, and overseers picked from the characters rather than counted (RR 174).
 - A garrison troop roster (a record's troop table stays in the notes).
 - Prune survival for an organisation's seat.
+- Treasure for a ruler's entourage.
+- A planned realm's borders on the map, its troops by kind (JJ 210), and its rulers' incomes beside their experience thresholds (JJ 199).

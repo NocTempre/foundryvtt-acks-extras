@@ -17,12 +17,13 @@ import os from "node:os";
  * @param {object} [options]
  * @param {string} [options.cwd] Where each runs. Default: this process's directory.
  * @param {number} [options.limit] How many run at once. Default: one per processor, 8 at most.
- * @returns {Promise<Array<{args: string[], status: number|null}>>} How each
- *   ended, in the order listed. `status` is null for a script that could not
+ * @returns {Promise<Array<{args: string[], status: number|null, output: string}>>} How each
+ *   ended and what it printed, in the order listed. `status` is null for a script that could not
  *   be started or was stopped by a signal.
  */
 export async function sideBySide(scripts, { cwd = process.cwd(), limit = Math.min(8, os.availableParallelism()) } = {}) {
-  const ended = scripts.map(() => null);
+  /** @type {Array<{status: number|null, output: string}>} */
+  const ended = Array.from({ length: scripts.length });
   let shown = 0;
   let next = 0;
   const run = (args) =>
@@ -44,5 +45,5 @@ export async function sideBySide(scripts, { cwd = process.cwd(), limit = Math.mi
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, scripts.length)) }, worker));
-  return scripts.map((args, n) => ({ args, status: ended[n].status }));
+  return scripts.map((args, n) => ({ args, status: ended[n].status, output: ended[n].output }));
 }

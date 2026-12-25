@@ -21,9 +21,7 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   as a detailed writeup. The register covers the gazetteer everywhere and the
   writeups only where a quarter's own rows reach into them, so a person whose
   single statline sits in an unreached stretch has no row and cannot be
-  rostered. Two who lead the packs of one concealed AX3 body are in that
-  position, which is why it ships with a head and no members. Closing it is a
-  reading pass per quarter, not a mechanism.
+  rostered. Closing it is a reading pass per quarter, not a mechanism.
 
 - **A holding the players should not see, authored in a register.** The model
   and the sheet already conceal a holdings row, and a Judge sets one by hand.
@@ -45,12 +43,20 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   rows (the sheet supports it now) or a prose-value op that reads a number
   after a phrase the extraction locates by geometry, not by the phrase's words.
 
-- **Heat and laying low.** A `crime` row is recorded and shown as a prior
-  record; nothing yet cools it with time spent out of sight, and nothing
-  raises a search on the party's trail. Needs the crime-and-punishment
-  figures, which are printed and arrive through the importer.
-- **Prior-crime trial modifiers.** The rows are there to count; the
-  modifiers a trial applies are printed values.
+- **Heat in the ledger.** The Hijinks tab knows who is still sought after a
+  hijink; a `crime` row of the ledger does not, and nothing raises a search on
+  the party's trail.
+- **What a hijink does beyond the coin.** The rumor carousing hears, the map
+  treasure-hunting finds, the breach subverting opens and the senator slander
+  costs are named on the card and carried out by hand.
+- **The military and political hijinks** (RR 365-367) are thrown here; what they
+  do to a siege waits for that procedure, and what they do to a senate is typed
+  on the senator.
+- **What a senate brings its realm beyond morale and a duty.** The base loyalty
+  of its vassals is typed on their sheets, and a levy it passes is raised by
+  hand. Aims that clash are rerolled or edited by the Judge.
+- **A crew that turns on its boss, and an interpleader at a trial.** Both are
+  typed as a modifier.
 - **Several hunters in one quarter.** The board names the first faction that
   wants the party; a second is folded into the same flag. A card naming all
   of them wants a list on the board.
@@ -75,5 +81,5 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   snapshot from `acksExtras.markets.removeLoads`, the fee spent through the
   gold adapter, delivery on the world-time watcher by `createEmbeddedDocuments`
   onto the chosen place stamped for the trader, an intercepted consignment
-  reported to the Judge. The thief's smuggling hijink belongs to the domains
-  feature and is not built there either.
+  reported to the Judge. The thief's smuggling hijink is thrown on the
+  Hijinks tab and moves no loads.

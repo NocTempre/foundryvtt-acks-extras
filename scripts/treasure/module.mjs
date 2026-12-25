@@ -11,7 +11,8 @@ import { acksExtras } from "../namespace.mjs";
 import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
 import { docOf } from "../lib/util.mjs";
 import { DEAL_BLOCK_TEMPLATE, DEAL_OPTIONS_TEMPLATE, LANG, MODULE_ID, POT_HANDLER } from "./constants.mjs";
-import { dealOfferedPot, dealStagedPot, derivedApparentWorth, newDealPot } from "./deal.mjs";
+import { carryTreasure } from "./carry.mjs";
+import { dealOfferedPot, dealStagedPot, derivedApparentWorth, newDealPot, offerHoard, stageFound } from "./deal.mjs";
 import { registerApparentDerivation } from "../lib/item-model.mjs";
 import { declareTreasureTables } from "./expected.mjs";
 import { installDoorway } from "./doorway.mjs";
@@ -43,7 +44,7 @@ Hooks.once("init", () => {
   });
   acksExtras.treasure = { newPot, newDealPot, findPot };
   // The contract formation's rewards window divides a pot's treasure through (docs/lib/API.md, `treasure-finds`).
-  services.register("treasure-finds", { finds: findsFor, divide: divideFinds });
+  services.register("treasure-finds", { finds: findsFor, divide: divideFinds, stage: stageFound, offer: offerHoard, carry: carryTreasure });
   declareTreasureTables();
   registerApparentDerivation(derivedApparentWorth);
   // The shared deal-options partial, which the pot's rail and the fight-over card's Deal block name as `{{> …}}`, and the block that names it.

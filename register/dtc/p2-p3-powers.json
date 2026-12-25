@@ -7,7 +7,23 @@
     "name": "Cynicism",
     "anchor": { "runin": "Cynicism:" },
     "pages": [2],
-    "meta": { "category": "classPower" }
+    "meta": {
+      "category": "classPower"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(If\\s*they\\s*deliberately[^,]*?illusion)"
+        },
+        "from": {
+          "pattern": "illusion\\s*they\\s*gain\\s*\\+\\s*(\\d+)\\s*to\\s*the\\s*throw"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.masterBargainer",
@@ -17,7 +33,39 @@
     "name": "Master Bargainer",
     "anchor": { "runin": "Master Bargainer:" },
     "pages": [2],
-    "meta": { "category": "classPower" }
+    "meta": {
+      "category": "classPower",
+      "provides": [
+        "kw:bargaining"
+      ]
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "condition": "by the subject",
+        "conditionFrom": {
+          "pattern": "reaction\\s*roll\\s*(when\\s*negotiating[^.]*)"
+        },
+        "from": {
+          "pattern": "thus\\s*get\\s*\\+\\s*(\\d+)\\s*to\\s*their\\s*roll"
+        }
+      },
+      {
+        "type": "capability",
+        "from": {
+          "pattern": "equivalent\\s*to\\s*(\\w+)\\s*ranks?",
+          "into": "amount"
+        },
+        "note": "How many ranks of the proficiency it counts as."
+      },
+      {
+        "type": "capability",
+        "key": "reads.markets.bargaining",
+        "note": "Read by trades and ventures."
+      }
+    ]
   },
   {
     "id": "def.power.muleDriver",
@@ -37,7 +85,15 @@
     "name": "Professionalism",
     "anchor": { "runin": "Professionalism:" },
     "pages": [2],
-    "meta": { "category": "classPower" }
+    "meta": {
+      "category": "classPower",
+      "provides": [
+        "kw:profession"
+      ]
+    },
+    "effects": [
+      { "type": "capability", "key": "reads.markets.ventures", "note": "Read by ventures." }
+    ]
   },
   {
     "id": "def.power.wideExpertise",

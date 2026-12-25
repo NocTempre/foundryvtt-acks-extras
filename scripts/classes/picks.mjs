@@ -6,13 +6,14 @@
  *
  * An option the character already holds is shown and selectable; picking it
  * closes the rung and grants nothing, since `grantAbility` declines to double
- * what `ownsRef` recognises. Beside the options sit an "already on the sheet"
+ * what `ownsRef` recognises. An offer that `repeats` grants one more copy instead. Beside the options sit an "already on the sheet"
  * answer and a "leave open" answer. An open rung is recorded nowhere, so it
  * returns wherever the whole ladder is asked (the picker), not at the next
  * level-up.
  */
 import { LANG_PREFIX } from "./constants.mjs";
 import { optionsForChoice, ownsRef } from "./grants.mjs";
+import { refName } from "./registry.mjs";
 import { ladderLevel } from "../lib/actor-read.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 
@@ -36,14 +37,33 @@ export const grantableRefs = (answers) => [...new Set((answers ?? []).filter(gra
 
 const loc = makeLoc(LANG_PREFIX);
 
+/** The sources a template's own level-1 list draws from, so the template has always made these picks (RR Ch. 2). */
+const TEMPLATE_SOURCES = new Set(["classInventory", "generalList", "anyClass"]);
+
 /**
- * Is this level-1 offer one the chosen template has already answered?
- *
- * The level-1 proficiency picks are the template's to make (RR Ch. 2), so only
- * the `classInventory` and `generalList` sources are answered by it; a pick
- * among named alternatives stays on offer.
+ * The level-1 offers a chosen template leaves open. A pick among named
+ * alternatives is closed by the package handing one of them over, one offer
+ * for each ability handed; otherwise it stays on offer.
+ * @param {unknown} awards the level-1 choice rungs
+ * @param {{refs: Set<string>, names: Set<string>}|null} granted what the package hands over (`templateGrantKeys`), or null with no template
+ * @returns {unknown[]}
  */
-export const answeredByTemplate = (award) => ["classInventory", "generalList"].includes(award?.choice?.from);
+export function leftByTemplate(awards, granted) {
+  const rungs = Array.isArray(awards) ? awards : [];
+  if (!granted) return rungs;
+  /** @type {Set<string>} */
+  const spent = new Set();
+  return rungs.filter((/** @type {{choice?: {from?: string, refs?: string[]}}} */ { choice }) => {
+    if (TEMPLATE_SOURCES.has(choice?.from ?? "")) return false;
+    const handed = (choice?.refs ?? []).find((ref) => {
+      /** @type {string | null} */
+      const name = refName(ref);
+      return !spent.has(ref) && isGranted(granted, { ref, name });
+    });
+    if (handed) spent.add(handed);
+    return !handed;
+  });
+}
 
 /**
  * Every option a rung offers, with the ones the character already holds marked
@@ -58,7 +78,7 @@ export const answeredByTemplate = (award) => ["classInventory", "generalList"].i
  * (`choiceLists`); left out, no abilities are offered and the spells are the
  * ones held now.
  */
-export function rungOptions(choice, classItem, actor = null, granted = null, { level = null, lists = null } = {}) {
+export function rungOptions(choice, classItem, actor = null, /** @type {{refs: Set<string>, names: Set<string>} | null} */ granted = null, { level = null, lists = null } = {}) {
   return optionsForChoice(choice, classItem, { level: level ?? ladderLevel(actor), lists })
     .filter((o) => !isGranted(granted, o))
     .map((o) => ({

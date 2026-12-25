@@ -3,16 +3,17 @@
  * on two targets, and the seat that owns one of them is offered the press that
  * takes its entry back and no press on the other; and a spell whose damage row
  * states no die, cast from a Player's own sheet, asks that seat for a figure
- * once and the card rolls it. Spells, characters and dice are the tests' own
- * and are swept at their ends. The row of each spell is made in the spell
- * sheet's own editor, as `cast-dialog.spec.mjs` makes it.
+ * once and the card rolls it. A dispelling takes the spell it hits off its
+ * target, and the press beside it puts the spell back. Spells, characters and
+ * dice are the tests' own and are swept at their ends. The damage rows are made
+ * in the spell sheet's own editor, as `cast-dialog.spec.mjs` makes them.
  */
 import { test, expect, live, label, openSheet, opens, tab, shut, stored, rig, sidebarTab, viewScene, playerIds, tagOf, OWNER } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 /** A spell on a character owned as `ownership` says, its one damage row made in the spell sheet's editor: rolling `roll`, or stating no die where `roll` is blank. */
-async function caster(judge, ledger, tag, { roll, ownership = { default: 0 } }) {
+async function caster(/** @type {import("@playwright/test").Page} */ judge, /** @type {{create: (type: string, data: object, opts?: object) => Promise<{id: string, uuid: string, name: string}>}} */ ledger, /** @type {string} */ tag, /** @type {{roll: string, ownership?: Record<string, number>}} */ { roll, ownership = { default: 0 } }) {
   const hero = await ledger.create("Actor", { name: `Cast card caster ${tag}`, type: "character", system: { spells: { enabled: true } }, ownership });
   const spell = await ledger.create("Item", { name: `Cast card spell ${tag}`, type: "spell", system: { lvl: 1 } }, { parent: hero.uuid });
   const sheet = await openSheet(judge, spell.uuid);
@@ -31,16 +32,16 @@ async function caster(judge, ledger, tag, { roll, ownership = { default: 0 } }) 
   return { hero, spell };
 }
 
-/** Press Cast on the spell's row on the character's Magic tab; the sheet and the dialog it opens are answered. */
-async function openCast(page, hero, spell) {
+/** Right-click Cast on the spell's row on the character's Magic tab; the sheet and the dialog it opens are answered. */
+async function openCast(/** @type {import("@playwright/test").Page} */ page, /** @type {{uuid: string}} */ hero, /** @type {{id: string}} */ spell) {
   const open = await openSheet(page, hero.uuid);
   await tab(open, "magic");
-  const dialog = await opens(open.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`));
+  const dialog = await opens(open.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`), "right");
   return { sheet: open, dialog };
 }
 
 /** The cast cards of the spell named `name` on a seat's chat: the system's own card for the cast has no table, the module's has one. */
-async function castCard(page, name) {
+async function castCard(/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ name) {
   await sidebarTab(page, "chat");
   return page.locator("#chat [data-message-id]").filter({ hasText: name }).filter({ has: page.locator("table") });
 }
@@ -133,9 +134,103 @@ test("a damage row that states no die asks its caster's owner for a figure once,
   await expect(player.locator("#chat [data-spell-die-offer]").filter({ hasText: spell.name })).toHaveCount(1);
   await expect(player.locator("#chat [data-spell-die-offer]").filter({ hasText: spell.name }).locator("[data-spell-die-offer-save]:visible")).toHaveCount(0);
 
-  // The next cast asks nothing: its card posts with no window.
-  const again = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`));
+  // The next cast asks for no die: its card posts from the board with no other window.
+  const again = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`), "right");
   await again.locator('[data-action="cast"]').click();
   await expect(await castCard(player, spell.name)).toHaveCount(2);
   await expect(dieWindow(player)).toHaveCount(0);
+});
+
+/** A spell on a character of its own, its one row a `kind` acting on what the seat targets, made in the spell sheet's editor lasting as `lasts` says and, for a healing row, giving `roll` of the kind `healKind`. */
+async function rowCaster(/** @type {import("@playwright/test").Page} */ judge, /** @type {{create: (type: string, data: object, opts?: object) => Promise<{id: string, uuid: string, name: string}>}} */ ledger, /** @type {string} */ name, /** @type {string} */ kind, { lasts = "", roll = "", healKind = "" } = {}) {
+  const hero = await ledger.create("Actor", { name: `${name} caster`, type: "character", system: { spells: { enabled: true } } });
+  const spell = await ledger.create("Item", { name: `${name} spell`, type: "spell", system: { lvl: 1 } }, { parent: hero.uuid });
+  const sheet = await openSheet(judge, spell.uuid);
+  await tab(sheet, "mechanics");
+  const editor = await opens(sheet.locator('[data-action="effectAdd"]'));
+  await editor.locator('select[name="type"]').selectOption(kind);
+  await editor.locator('select[name="appliesTo"]').selectOption("target");
+  await editor.locator('select[name="saveEffect"]').selectOption("none");
+  if (lasts) await editor.locator('select[name="lasts"]').selectOption(lasts);
+  if (healKind) await editor.locator('select[name="healKind"]').selectOption(healKind);
+  if (roll) {
+    await editor.locator('input[name="roll"]').fill(roll);
+    await editor.locator('input[name="roll"]').blur();
+  }
+  await stored(judge, spell.uuid, "flags.acks-extras.spell.effects").toMatchObject([{ type: kind, appliesTo: "target", saveEffect: "none", ...(lasts ? { lasts } : {}), ...(healKind ? { healKind } : {}), ...(roll ? { roll } : {}) }]);
+  await shut(editor);
+  await shut(sheet);
+  return { hero, spell };
+}
+
+/** The Judge casts a spell from its own row at one target, dropped from the Actors directory. */
+async function castAt(/** @type {import("@playwright/test").Page} */ judge, /** @type {{hero: {uuid: string}, spell: {id: string}}} */ { hero, spell }, /** @type {{id: string}} */ target) {
+  const { sheet, dialog } = await openCast(judge, hero, spell);
+  const actors = await sidebarTab(judge, "actors");
+  await actors.locator(`[data-entry-id="${target.id}"]`).dragTo(dialog.getByText(label("ACKS-MAGIC.cast.dialog.drop")));
+  await dialog.locator('[data-action="cast"]').click();
+  await expect(dialog).toHaveCount(0);
+  await shut(sheet);
+}
+
+test("a dispelling throws against the spell on its target, and the press on its row puts the spell back", { annotation: { type: "replaces", description: "a hand walk of a dispelling cast" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const ward = await rowCaster(judge, ledger, `Dispel ward ${tag}`, "transform", { lasts: "duration" });
+  const breaker = await rowCaster(judge, ledger, `Dispel breaker ${tag}`, "dispel");
+  const bearer = await ledger.create("Actor", { name: `Dispel bearer ${tag}`, type: "character" });
+  const scene = await ledger.create("Scene", { name: `Dispel scene ${tag}`, width: 2000, height: 2000 });
+  for (const [i, actor] of [ward.hero, breaker.hero, bearer].entries()) await ledger.create("Token", { name: actor.name, actorId: actor.id, x: 300 + 300 * i, y: 300, actorLink: true }, { parent: scene.uuid });
+  await viewScene(judge, scene.id);
+
+  await castAt(judge, ward, bearer);
+  await stored(judge, bearer.uuid, "effects.0.flags.acks-extras.spellEffect.spellUuid").toBe(ward.spell.uuid);
+
+  // Every die comes up at its top face, which always hits: the spell ends, and the row names it.
+  await rig(judge, 0);
+  await castAt(judge, breaker, bearer);
+  await stored(judge, bearer.uuid, "effects").toEqual([]);
+  const row = (await castCard(judge, breaker.spell.name)).locator("tr").filter({ hasText: bearer.name });
+  await expect(row).toContainText(ward.spell.name);
+  await expect(row).toContainText(label("ACKS-MAGIC.cast.dispel.ended"));
+
+  // The press opens the list of spells met; the one unticked goes back on the bearer.
+  const board = await opens(row.locator('[data-action="magicCastEnds"]'));
+  await board.getByRole("checkbox", { name: ward.spell.name }).uncheck();
+  await board.locator('button[data-action="once"]').click();
+  await stored(judge, bearer.uuid, "effects.0.flags.acks-extras.spellEffect.spellUuid").toBe(ward.spell.uuid);
+  await expect(row).toContainText(label("ACKS-MAGIC.cast.dispel.stands"));
+});
+
+test("temporary hit points take the damage before the real ones, and Undo hands back what each lost", { annotation: { type: "replaces", description: "a hand walk of temporary hit points" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  // Invented figures: the first hit is inside the temporary hit points, and the second goes past what is left of them.
+  const [hp, given, hit] = [10, 5, 3];
+  const STACKS = "effects.0.flags.acks-extras.conditionStacks";
+  const giver = await rowCaster(judge, ledger, `Temporary giver ${tag}`, "heal", { lasts: "duration", roll: String(given), healKind: "temporary" });
+  const striker = await rowCaster(judge, ledger, `Temporary striker ${tag}`, "damage", { roll: String(hit) });
+  const bearer = await ledger.create("Actor", { name: `Temporary bearer ${tag}`, type: "character", system: { hp: { value: hp, max: hp } } });
+  const scene = await ledger.create("Scene", { name: `Temporary scene ${tag}`, width: 2000, height: 2000 });
+  for (const [i, actor] of [giver.hero, striker.hero, bearer].entries()) await ledger.create("Token", { name: actor.name, actorId: actor.id, x: 300 + 300 * i, y: 300, actorLink: true }, { parent: scene.uuid });
+  await viewScene(judge, scene.id);
+
+  await castAt(judge, giver, bearer);
+  await stored(judge, bearer.uuid, STACKS).toBe(given);
+  await stored(judge, bearer.uuid, "system.hp.value").toBe(hp);
+
+  // The first hit is taken whole by the temporary ones, and the row of its card says what they went from and to.
+  await castAt(judge, striker, bearer);
+  await stored(judge, bearer.uuid, STACKS).toBe(given - hit);
+  await stored(judge, bearer.uuid, "system.hp.value").toBe(hp);
+  const cards = await castCard(judge, striker.spell.name);
+  await expect(cards.last().locator("tr").filter({ hasText: bearer.name })).toContainText(label("ACKS-MAGIC.cast.detail.temporary", { before: given, after: given - hit }));
+
+  await castAt(judge, striker, bearer);
+  await expect(cards).toHaveCount(2);
+  await stored(judge, bearer.uuid, STACKS).toBe(0);
+  await stored(judge, bearer.uuid, "system.hp.value").toBe(hp + given - 2 * hit);
+
+  const second = cards.last().locator("tr").filter({ hasText: bearer.name });
+  await second.locator('[data-action="magicCastUndo"]').click();
+  await stored(judge, bearer.uuid, "system.hp.value").toBe(hp);
+  await stored(judge, bearer.uuid, STACKS).toBe(given - hit);
 });

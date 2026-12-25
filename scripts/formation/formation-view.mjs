@@ -28,7 +28,6 @@ import {
   getMemberActor,
   isSummonMember,
   mapperMembers,
-  mouthsOf,
   partyCarriers,
   partyHeadcount,
   realMembers,
@@ -47,6 +46,7 @@ import {
   partyCombatSpeed,
   partySpeed,
 } from "./formation-model.mjs";
+import { mealName, mealsOf } from "./sea-stores.mjs";
 import { detachRefusal, isMemberDeployed } from "./deployment.mjs";
 import { campNightView, campTabStands } from "./camp.mjs";
 import { isTemporaryAlly, summonOfData, summonRecordOf } from "../lib/summons-logic.mjs";
@@ -65,6 +65,7 @@ import { occupantsOf, draftPullOf } from "../vehicles/occupants.mjs";
 import { stationsFor } from "../vehicles/stations.mjs";
 import { deploymentOf } from "../vehicles/deploy.mjs";
 import { driftSummary } from "./lost.mjs";
+import { sailingReadout, seaView } from "./sea-view.mjs";
 import { shadowFor, shadowsOf, truePositionToken } from "./shadow.mjs";
 import {
   travelOf, trueTravelOf, countryOf, tokenCentre, dayBudget, dayIsSpent, effectiveSeason, navigationOwed,
@@ -82,9 +83,10 @@ import { COUNTRY_KEYS } from "../battlemap/country.mjs";
 import { ROAD_TINT, WATER_TINT } from "../battlemap/road-markers.mjs";
 import { sceneBlockFeet, sceneIncidents } from "../battlemap/scene-setup.mjs";
 import { feetPerUnit, isExpeditionScale, sceneMilesPerCell } from "../lib/distance-units.mjs";
+import { clockLineView } from "./clock-hand.mjs";
 import { clockReading, clockText, isNightNow, isNightOf } from "../lib/world-time.mjs";
 import {
-  SETTLEMENT_PACES, SETTLEMENT_LOCATIONS, ROUTE_KNOWLEDGE,
+  SETTLEMENT_DOC, SETTLEMENT_PACES, SETTLEMENT_LOCATIONS, ROUTE_KNOWLEDGE,
   SETTLEMENT_INTENTS, CONVEYANCES, HOUR_MODES,
   blocksPerTurn, citySpec, streetCadence, strayBlocks,
   resolveCityCadence, cadenceAttribution, districtReaction,
@@ -92,16 +94,22 @@ import {
 } from "./settlement.mjs";
 import { streetUnder } from "./zones.mjs";
 import { delveZones, journeyTravel } from "./encounter-zone.mjs";
+import { cityQuietBy } from "./encounter-use.mjs";
 import { zoneAnswers } from "./zone-layers.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { hunterName } from "./hunt.mjs";
+import { marchLength } from "./base-logic.mjs";
+import { baseView } from "./base-view.mjs";
 import { ownsMember, userOwnsMember } from "./membership.mjs";
 import { TERRAIN, travelMultiplier } from "../vehicles/vehicle-speed.mjs";
+import { roadUsed, widePace } from "./wide-march.mjs";
+import { sureFooting } from "./burden-beasts.mjs";
 import { carrierPool, wheelsEnter } from "./conveyance.mjs";
 import { buildMemberConveyance, buildMovementView, paceSetterNote } from "./movement-view.mjs";
 import { darkSightTip, encFigureOf, encTip, loadedCarrier, speedTip, trainPaceTip, trainStationsTip } from "./order-tips.mjs";
 import { holdOf } from "../vehicles/hold.mjs";
 import { citeOf } from "../lib/tables.mjs";
+import { tableTip } from "./figure-tip.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import {
   CLIMATES,
@@ -109,6 +117,7 @@ import {
   PRECIPITATION_KINDS,
   SEASONS,
   TEMPERATURE_BANDS,
+  WEATHER_DOC,
   WIND_BANDS,
   conditionsOf,
   generatorReady,
@@ -123,6 +132,7 @@ import { PARTY_CHECKS, resolveCheck } from "./party-rolls.mjs";
 import { planView } from "./turn-plan.mjs";
 import { buildCrossingView, canCross } from "./crossing.mjs";
 import { formatTurns, SPELL_SOURCES, turnDistance } from "./turn-engine.mjs";
+import { travelDays } from "./travel-ledger.mjs";
 import { trackedSpellTurns } from "./tracked-spell-turns.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { EPSILON, isFoundWater, provisionForecast, provisionOf, tidy } from "./provisions.mjs";
@@ -134,7 +144,9 @@ import { MOVEMENT_MODES, composeMovement } from "../lib/movement-modes.mjs";
 import { flightMultiplier, FLIGHT_LOADS } from "./flight.mjs";
 import { FORAGE_KINDS, forageSpecsOf, huntSpec, standingWaterOf } from "./foraging.mjs";
 import { forageThrowers, holdsSurvival } from "./forage-run.mjs";
+import { foragedView } from "./foraged-view.mjs";
 import { headOf } from "./camp-head.mjs";
+import { NIGHT_LIGHTS } from "./night-sight.mjs";
 import { campHeadsView } from "./camp-heads-view.mjs";
 import { searchSpec, searchesAvailable } from "./searching.mjs";
 import { weatherEffects, throwPenalty, foragePenalty } from "./weather-effects.mjs";
@@ -371,12 +383,12 @@ export function buildFormationView(formation) {
   view.dark = dark;
   view.partyImg = getPartyActor(formation)?.img ?? null;
   const load = carriedLoad(formation);
-  const count = formation.members.length;
+  const count = marchLength(formation);
   // Each member's own say on how they travel is a journey's; a fight freezes it.
   const going = journeying ? { load, pool: carrierPool(), t: travelOf(formation) } : null;
   const haltsColumn = realMembers(formation).some((m) => holdsColumn(getMemberActor(m), m, load));
   let ordinal = 0;
-  view.members = formation.members.map((member, index) => {
+  view.members = formation.members.slice(0, count).map((member, index) => {
     const grid = {
       cellIndex: index,
       rank: Math.floor(index / frontage) + 1,
@@ -453,7 +465,7 @@ export function buildFormationView(formation) {
       // Read only for a member the dark slows, so a party with nobody dimmed reads no table.
       blindTip: dark && !canSeeInDark(actor) ? blindTip() : "",
       first: index === 0,
-      last: index === formation.members.length - 1,
+      last: index === count - 1,
       roles: ROLE_ORDER.map((role) => ({
         key: role,
         label: game.i18n.localize(ROLE_LABELS[role]),
@@ -569,6 +581,7 @@ export function buildFormationView(formation) {
 
   // The delve's Turn plan: what each member spends the stationary turn on.
   const mode = travelOf(formation).mode;
+  view.base = baseView(formation);
   view.plan = mode === "journey" || mode === "settlement" ? null : planView(formation);
   // The crossing: the Dungeon tab's section, drawn from the party actor's own flag.
   view.crossing = mode === "journey" || mode === "settlement" ? null : buildCrossingView(formation);
@@ -882,17 +895,18 @@ function buildTrain(formation, partyPace) {
  * `zoneIds` the ones it stood in after its last spend, so a step the journey
  * prices reads the zone at the end of the leg its ground is read at.
  */
-export function travelReadout(formation, feet, { zoneIds = null } = {}) {
+function marchReadout(formation, feet, { zoneIds = null } = {}) {
   const t = travelOf(formation);
   const kind = DAY_KINDS[t.day?.kind] ?? DAY_KINDS.march;
   const conditions = conditionsOf(t.weather);
   const m = travelMultiplier({
     terrain: t.ground,
-    road: t.road,
+    road: roadUsed(formation, t.road),
     raining: Boolean(t.weather?.raining),
     snowing: Boolean(t.weather?.snowing),
     conditions,
     zone: journeyTravel(formation, { zoneIds }),
+    footing: sureFooting(formation, t.ground),
   });
 
   // The mode decides which of those factors the order actually meets, and a
@@ -901,7 +915,7 @@ export function travelReadout(formation, feet, { zoneIds = null } = {}) {
   // the parts arrive from whoever prices them, and the mode only says which
   // are consulted, in what order, and which stand in for which.
   const mode = t.movement.mode;
-  const parts = [...m.parts];
+  const parts = [...m.parts, ...widePace(formation, t.ground, mode)];
   let flight = null;
   if (mode === "flying") {
     flight = flightMultiplier({
@@ -937,8 +951,13 @@ export function travelReadout(formation, feet, { zoneIds = null } = {}) {
     dropped: composed.dropped,
     grounded: Boolean(flight?.grounded),
     ...e,
+    // The hours the day has and the miles they make at this speed.
+    budget: dayBudget(t, e.milesPerHour ?? null),
   };
 }
+
+/** The day's journey as it is made: a vessel's own sailing aboard one, else the march (`marchReadout`). */
+export const travelReadout = (formation, feet, options = {}) => sailingReadout(formation, feet) ?? marchReadout(formation, feet, options);
 
 /**
  * The miles a day the party covers on the march, whatever the day board says:
@@ -1119,6 +1138,7 @@ export function buildStripView(formation, speed, travelView = null) {
     strip.settlement = {
       clockLine: s.clockLine ?? "",
       rateBlocks: s.rateBlocks,
+      rateTip: s.rateTip,
       blocksUnpriced: Boolean(s.blocksUnpriced),
       straggling: Boolean(s.straggling),
       headcount: s.headcount,
@@ -1138,7 +1158,8 @@ export function buildStripView(formation, speed, travelView = null) {
     // Null while the expedition figures are not imported: the strip says so
     // rather than print a zero for a speed nobody priced.
     const milesPerHour = readout.milesPerHour ?? null;
-    const budget = dayBudget(t, milesPerHour);
+    const sailing = sailingReadout(formation, speed);
+    const { budget } = readout;
     const scene = getPartyScene(formation);
     // The cadence the engine spends by: the territory where the party REALLY
     // is (`spendJourneyMiles` reads the same), not the one it believes in.
@@ -1157,7 +1178,7 @@ export function buildStripView(formation, speed, travelView = null) {
     else next = "";
 
     strip.speed = {
-      milesPerHour,
+      milesPerHour: sailing ? sailing.said : milesPerHour,
       milesPerDay: readout.milesPerDay ?? null,
       hexesPerDay: readout.hexesPerDay ?? null,
       camp: Boolean(readout.camp),
@@ -1166,7 +1187,7 @@ export function buildStripView(formation, speed, travelView = null) {
       // whose whole point is explaining a silence. A part
       // that only says a table is missing (`missing`) is left out. The
       // last part is where the expedition figures came from.
-      partsLine: [
+      partsLine: sailing ? sailing.paceLine : [
         `${readout.feet}'/${loc("ACKS-FORMATION.app.turn")}`,
         ...(readout.parts ?? [])
           .filter((p) => !p.missing && (p.factor !== 1 || p.note))
@@ -1180,6 +1201,7 @@ export function buildStripView(formation, speed, travelView = null) {
         readout.expeditionTip,
       ].join(" · "),
     };
+    strip.atSea = Boolean(sailing);
     strip.walked = { miles: tenths(Number(t.day.miles) || 0), hours: tenths(Number(t.day.hours) || 0) };
     // A day nobody could price (its pace's hours, or the speed, not imported)
     // carries no budget: the tile says so instead of "of 0 h".
@@ -1302,7 +1324,8 @@ function buildSettlementView(formation, t) {
     entry: zoneHit.cadence?.entry?.region?.name ?? "",
     district: districtHit?.region?.name ?? "",
   });
-  const cadenceLine = said ? game.i18n.format(said.key, said.data) : "";
+  const quiet = cityQuietBy({ answer: zoneAnswers(zoneHit.layers), district, scene: getPartyScene(formation) });
+  const cadenceLine = quiet || (said ? game.i18n.format(said.key, said.data) : "");
   const districtName = districtHit?.region?.name ?? "";
   const reaction = districtReaction(district, { where: here.where });
   let districtReactionLine = "";
@@ -1409,6 +1432,7 @@ function buildSettlementView(formation, t) {
     shown: Boolean(game.user?.isGM) || userOwnsMember(formation, game.user) || Boolean(districtName || placeHere || districtPlace),
     // The RATE, kept apart from the tally the spread above carries.
     rateBlocks: rate.blocks,
+    rateTip: tableTip(SETTLEMENT_DOC, ["paces", "straggling"], [loc("ACKS-FORMATION.tip.blocks")]),
     blocksUnpriced: rate.blocks == null,
     straggling: (rate.parts ?? []).some((p) => p.key === "straggling"),
     throws: Boolean(spec.throws),
@@ -1417,6 +1441,8 @@ function buildSettlementView(formation, t) {
     noThrowReason: spec.throws ? "" : loc(`ACKS-FORMATION.settlement.${NO_THROW_REASONS[spec.reason] ?? "noThrowPace"}`),
     navTarget: spec.throws ? spec.target : null,
     navModifier: spec.throws ? (spec.modifier ?? 0) : 0,
+    navTip: tableTip(SETTLEMENT_DOC, ["navigation"], [loc("ACKS-FORMATION.tip.navigation")]),
+    strayTip: tableTip(SETTLEMENT_DOC, ["navigation"], [loc("ACKS-FORMATION.tip.stray")]),
     navUnpriced: Boolean(spec.throws) && spec.target == null,
     unpricedIntent: Boolean(cadence?.unpricedIntent),
     // What a failed throw costs, named beside the throw itself rather than
@@ -1448,13 +1474,13 @@ function buildSettlementView(formation, t) {
 /**
  * What the packs hold against the mouths in the order: the forecast the camp
  * block and the strip both print, read by the SAME readers the provisioning
- * uses (`foodDaysOf`, `mouthsOf`) so the forecast and the meal can never
+ * uses (`foodDaysOf`, `mealsOf`) so the forecast and the meal can never
  * disagree about what is carried or who eats it. `actors` is every member's,
- * since every pack feeds the order; `mouths` is `mouthsOf`, whose total the
+ * since every pack feeds the order; `mouths` is `mealsOf`, whose total the
  * forecast and both tips divide by, as the Mouths cell does.
  */
 function campSupplies(formation, t) {
-  const mouths = mouthsOf(formation ?? {});
+  const mouths = mealsOf(formation ?? {});
   const actors = mouths.rows.map((r) => r.actor).filter(Boolean);
   const food = actors.reduce((n, a) => n + foodDaysOf(a), 0);
   const water = actors.reduce((n, a) => n + waterDaysOf(a), 0);
@@ -1549,12 +1575,12 @@ function supplyTips({ actors, mouths, burden, forecast }) {
 
 /**
  * The mouths as a view carries them, with no document in it: `{total, rows}`,
- * a row `{name, bodies, stack}` for every member `mouthsOf` read, those that
+ * a row `{name, bodies, stack}` for every one `mealsOf` read, those that
  * eat none (the dead, a vehicle, an empty stack) included at zero.
  */
 const mouthsView = ({ total, rows }) => ({
   total,
-  rows: rows.map((r) => ({ name: r.actor?.name ?? "", bodies: r.bodies, stack: isGroupActor(r.actor) })),
+  rows: rows.map((r) => ({ name: mealName(r), bodies: r.bodies, stack: isGroupActor(r.actor) })),
 });
 
 /** The rungs of a ladder as `<option>` rows, the member's own marked selected. */
@@ -1596,6 +1622,16 @@ function throwerPick(formation, t, common) {
 }
 
 /**
+ * The hunt line's figures: a Survival holder hunts on a figure of their own, so it carries the lowest modifier and, where they differ, the highest (`bonusTop`).
+ * @param {unknown} territory
+ * @param {unknown[]} survivals who of the order holds Survival
+ */
+function huntLine(territory, survivals) {
+  const [low, top = low] = [false, true].filter((held) => survivals.includes(held)).map((survival) => huntSpec({ territory, survival }));
+  return low ? { ...low, bonusTop: top.bonus, varies: low.ok && low.bonus !== top.bonus, tip: tableTip("foraging", ["huntTarget", "huntTerritory", "survivalBonus"], [game.i18n.localize("ACKS-FORMATION.tip.hunt")]) } : null;
+}
+
+/**
  * The camp: what the party is living on, and who is going without — one
  * section, since a Judge asks how long the packs last, who is going short,
  * and whether tonight's foraging is worth the hours together. `milesPerDay` is
@@ -1607,7 +1643,7 @@ function throwerPick(formation, t, common) {
  * `foodTip` and `waterTip` are the parts of the two figures (`provisionTip`).
  * `forage` is a row per kind the day board set aside; the water row carries
  * `thrower` (`throwerPick`) where the order has members to choose between.
- * `mouths` is the total both divide by (`mouthsOf`), `mouthsView` its rows.
+ * `mouths` is the total both divide by (`mealsOf`), `mouthsView` its rows.
  * `vessels` is a row per water vessel a member carries, as `provisionOf` reads
  * it, found water left out since it is no container; `canRefill` says this seat owns at least one member, whose vessels the
  * Refill press fills. `members` is every member's hunger and thirst rung, the
@@ -1642,12 +1678,13 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
 
   // Every member is listed: a rung is a control, and the Judge needs the
   // well-fed beside the starving to set either by hand.
-  const members = actors.map((a) => {
+  const members = mouths.rows.filter((r) => r.actor).map((row) => {
+    const { actor: a } = row;
     const state = survivalStateOf(a);
     const editable = Boolean(a.isOwner);
     return {
       actorId: a.id,
-      name: a.name,
+      name: mealName(row),
       nourishment: state.nourishment,
       hydration: state.hydration,
       nourishmentLabel: loc(NOURISHMENT[state.nourishment].label),
@@ -1658,6 +1695,7 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
       handSet: { ...state.handSet },
       exposureLabel: state.exposure === "sheltered" ? "" : loc(EXPOSURE[state.exposure].label),
       conLost: state.conLost,
+      scurvy: state.scurvy,
     };
   });
 
@@ -1671,7 +1709,7 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
   // throws the party's water (`throwerPick`). The line shows the lowest modifier
   // the order's throws carry and, where they differ, the highest (`bonusTop`);
   // the party's one throw (`perParty`) shows its own.
-  const traits = mouths.rows.filter((r) => r.actor).map(({ member, actor }) => ({
+  const traits = mouths.rows.filter((r) => r.actor && !r.crew).map(({ member, actor }) => ({
     survival: holdsSurvival(actor),
     willingToSteal: headOf(t.camp.heads[member.actorId]).steal,
   }));
@@ -1692,16 +1730,20 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
           kind,
           label: game.i18n.localize(FORAGE_KINDS[kind].label),
           ...spec,
+          tip: tableTip("foraging", ["targets", "forageTerrain", "forageTerritory", "survivalBonus"], [loc("ACKS-FORMATION.tip.forage")]),
           varies: priced && spec.bonus !== spec.bonusTop,
           unpriced: !spec.ok,
           ...(kind === "water" && priced ? { thrower: throwerPick(formation, t, common) } : {}),
         };
       })
     : [];
-  const hunt = slots.includes("hunt") ? huntSpec({ territory: t.territory }) : null;
+  const hunt = slots.includes("hunt") ? huntLine(t.territory, traits.map((f) => f.survival)) : null;
 
   const search = slots.includes("search")
-    ? searchSpec({ milesPerDay: milesPerDay ?? null, terrain: t.ground, weather: throwPenalty(fx, "searching") })
+    ? {
+        ...searchSpec({ milesPerDay: milesPerDay ?? null, terrain: t.ground, weather: throwPenalty(fx, "searching") }),
+        tip: tableTip("searching", ["targets"], [loc("ACKS-FORMATION.tip.search")]),
+      }
     : null;
 
   // The Judge's two search answers. The stock is offered only where the hex
@@ -1742,6 +1784,7 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
     anyVessels: vessels.length > 0,
     canRefill: actors.some((a) => a.isOwner),
     members,
+    foraged: foragedView(formation),
     forage,
     hunt,
     search,
@@ -1833,6 +1876,8 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
   view.flightLoads = Object.entries(FLIGHT_LOADS).map(([value, cfg]) =>
     opt(value, game.i18n.localize(cfg.label), value === t.movement.load));
 
+  view.sea = seaView(formation, { judge: !asPlayer, supplies: view.camp });
+
   // The day's kind as a row of tiles, one pressed.
   view.dayKinds = Object.entries(DAY_KINDS).map(([key, cfg]) => ({
     key,
@@ -1892,7 +1937,9 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
   };
   // A party shown unknown country is shown no hex on its past days either:
   // the log's rows are named by the hex they ended in.
-  view.log = t.log.slice(0, 10).map((e) => ({
+  const finished = travelDays(formation, 10);
+  view.logLink = finished.link;
+  view.log = finished.days.map((e) => ({
     ...e,
     hex: blank ? "" : e.hex,
     kindLabel: game.i18n.localize(DAY_KINDS[e.dayKind]?.label ?? DAY_KINDS.march.label),
@@ -2037,9 +2084,10 @@ function whereView(formation, t) {
 }
 
 /** The words a route spares the throw by: a road's surface, or what the party follows. */
-function routeLabel(owed) {
-  if (owed.route === "road") return countryLabel("road", owed.road);
-  return countryLabel("following", owed.route);
+function routeLabel({ route, road }) {
+  if (route === "road") return countryLabel("road", road);
+  if (route === "vessel") return game.i18n.localize("ACKS-FORMATION.sea.ownCourse");
+  return countryLabel("following", route);
 }
 
 /**
@@ -2296,6 +2344,7 @@ function effectValue({ key, value, condition }) {
  */
 function buildWeatherView(t, opt, climate = null) {
   const w = t.weather;
+  const { moonlight, temperatureNight } = w;
   const season = effectiveSeason(t);
   const unset = game.i18n.localize("ACKS-FORMATION.travel.weather.unset");
   const bands = (vocab, current) => [
@@ -2308,25 +2357,31 @@ function buildWeatherView(t, opt, climate = null) {
 
   const conditions = conditionsOf(w);
   const fx = weatherEffects(conditions, { terrain: t.ground });
+  const seasonName = (/** @type {string} */ key) => game.i18n.localize(`ACKS-FORMATION.travel.weather.seasons.${key}`);
 
   return {
+    clock: clockLineView(),
     auto: Boolean(w.auto),
     fronts: Boolean(w.fronts),
     temperatureIcon: glyph(TEMPERATURE_BANDS, w.temperature),
     precipitationIcon: glyph(PRECIPITATION_KINDS, w.precipitation),
     windIcon: glyph(WIND_BANDS, w.wind),
     climate,
-    seasons: SEASONS.map((s) => opt(s, game.i18n.localize(`ACKS-FORMATION.travel.weather.seasons.${s}`), s === season.season)),
-    // When the calendar names the season the select only shows it: a pick the
-    // calendar would override is not a pick.
-    seasonFromCalendar: season.fromCalendar,
-    seasonHint: season.fromCalendar
-      ? game.i18n.format("ACKS-FORMATION.travel.weather.seasonFromCalendar", { name: season.calendarName })
-      : "",
+    seasonName: season.season ? seasonName(season.season) : "",
+    // The calendar's season is the first choice and follows the clock; any other is the hand's and stands until it is put back.
+    seasons: (season.calendarKey ? ["", ...SEASONS] : SEASONS).map((s) => opt(
+      s,
+      s ? seasonName(s) : game.i18n.format("ACKS-FORMATION.travel.weather.seasonFromCalendar", { season: seasonName(season.calendarKey) }),
+      s === (season.fromCalendar ? "" : season.season),
+    )),
+    seasonHint: season.calendarName
+      ? game.i18n.format(`ACKS-FORMATION.travel.weather.${season.fromCalendar ? "seasonFollows" : "seasonByHand"}`, { name: season.calendarName })
+      : game.i18n.localize("ACKS-FORMATION.travel.weather.seasonNoCalendar"),
     temperatures: bands(TEMPERATURE_BANDS, w.temperature),
     precipitations: bands(PRECIPITATION_KINDS, w.precipitation),
     winds: bands(WIND_BANDS, w.wind),
-    night: w.temperatureNight ? game.i18n.localize(TEMPERATURE_BANDS[w.temperatureNight]?.label ?? "") : "",
+    moonlights: bands(NIGHT_LIGHTS, moonlight),
+    night: temperatureNight ? game.i18n.localize(TEMPERATURE_BANDS[temperatureNight]?.label ?? "") : "",
     // Each chip wears the icon its own condition names, so the strip reads at a
     // glance and a Judge can pick the cold out of a row of five.
     chips: conditions.map((key) => ({
@@ -2336,6 +2391,7 @@ function buildWeatherView(t, opt, climate = null) {
     })),
     // What today's sky does, one line per stated effect; the figures are the
     // imported table's, and an unimported table leaves the list empty.
+    effectsTip: tableTip(WEATHER_DOC, ["conditionEffects"], [game.i18n.localize("ACKS-FORMATION.travel.enc.tip.sky")]),
     effects: fx.lines.map((line) => ({
       key: line.key,
       label: game.i18n.localize(`ACKS-FORMATION.travel.weather.effects.${line.key}`),

@@ -103,11 +103,17 @@ export function chipModelFor(actor) {
   return bare.any ? chipModel({ ...model, lifetimes: lifetimesFor(ledger) }) : bare;
 }
 
-/** Tell the user what a refused or short write came to. */
-export function announce(result) {
-  if (!result) return;
+/**
+ * Tell the user what a refused or short write came to.
+ * @param {unknown} answer what the ledger answered
+ * @returns {boolean} whether it was written
+ */
+export function announce(answer) {
+  const result = /** @type {{ok?: boolean, reason?: string, warn?: string} | null | undefined} */ (answer);
+  if (!result) return false;
   if (result.ok === false) notifyGuidance("warn", loc(`refused.${result.reason}`));
   else if (result.warn) notifyGuidance("warn", loc(`warn.${result.warn}`));
+  return result.ok === true;
 }
 
 /**

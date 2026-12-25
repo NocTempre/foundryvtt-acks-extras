@@ -10,23 +10,16 @@
  * name and every figure here is this file's own invention; no turn count, throw
  * target, length or penalty stands for any printed one.
  */
-import assert from "node:assert/strict";
-import { normalizeThings, reviseThings } from "../scripts/lib/place-things-logic.mjs";
+import { statedThings, thingParams } from "../scripts/importer/transforms/place-things.mjs";
+import { statedSpellsProblems } from "../scripts/importer/text-spans.mjs";
+import { occupantCountProblems, placeOccupants, textOccupants } from "../scripts/importer/transforms/place-occupants.mjs";
+import { normalizeThings, reviseThings, trapMarks } from "../scripts/lib/place-things-logic.mjs";
 import { CHECK } from "../scripts/scene-search/constants.mjs";
 import { crossingEdits, crossingOf, offeredKeys } from "../scripts/scene-search/keying-crossing-logic.mjs";
 import { KEYING_REFUSAL, editsFor, railOf, reachedFrom, tabOf, withoutReveals } from "../scripts/scene-search/keying-logic.mjs";
 import { sceneEntries } from "../scripts/scene-search/scene-logic.mjs";
 import { overlayLots } from "../scripts/scene-search/session-logic.mjs";
-
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 const t = (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key);
 const thing = (over = {}) => ({ id: "t1", kind: "fixture", ...over });
@@ -36,9 +29,34 @@ const apply = (list, id, change) => {
 };
 const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === id).layers[name];
 
-/* -------------------------------------------- */
-/*  reviseThings, the lib op                     */
-/* -------------------------------------------- */
+{
+  const step = { kind: "trap", name: [0, 6], trap: { text: [0, 6], underfoot: true } };
+  const things = statedThings({ things: [{ ...step, trap: { text: [0, 6] } }, step] }, "Grille", "zz.room1");
+  eq(things.map((read) => trapMarks({ params: thingParams(read) }).handled), [true, false], "an imported trap waits for a hand, and one its row marks underfoot goes off under a step");
+}
+
+{
+  const text = "a couple of brass lamps, forty-one crates and 30 silver pieces, a guide";
+  /** @type {(words: string) => [number, number]} */
+  const at = (words) => [text.indexOf(words), text.indexOf(words) + words.length];
+  /** @type {(coin: string, unit?: [number, number]) => number} */
+  const coinsOf = (coin, unit) => statedThings({ things: [{ kind: "container", name: at("crates"), holds: [{ coin, at: at("30"), ...(unit && { unit }) }] }] }, text, "zz.room2")[0]?.holds[0]?.count ?? 0;
+  eq([coinsOf("sp", at("silver pieces")), coinsOf("gp", at("silver pieces")), coinsOf("sp")], [30, 0, 0], "a coin the page spells out is the coin its stated words name, and no other");
+  eq(textOccupants([{ of: "zz.p1", index: 2 }, { ref: "zz.m1", count: at("couple") }, { ref: "zz.m2", count: at("guide") }], text), {
+    occupants: [{ ref: "", of: "zz.p1", index: 2, quantity: 1, formula: "" }, { ref: "zz.m1", of: "", index: 0, quantity: 2, formula: "" }],
+    problems: ["occupant 2 holds no count"],
+  }, "a creature with no stated count is one, a couple is two, and a span that is no count is a problem");
+  const node = { fields: { occupants: { "0.name": { text: "Guards" }, "0.count": "14 hired men" } } };
+  /** @type {(span?: [number, number]) => {occupantRefs: Record<string, null>, occupantCounts?: Record<string, [number, number]>}} */
+  const counted = (span) => ({ occupantRefs: { 0: null }, ...(span && { occupantCounts: { 0: span } }) });
+  eq([counted([0, 2]), counted()].map((entry) => placeOccupants("ax4.part1-5", entry, node)?.[0]?.quantity), [14, null], "a count printed with more words is read where the row states its figure");
+  eq([occupantCountProblems("ax4.part1-5", counted([0, 2]), node), occupantCountProblems("ax4.part1-5", counted([3, 8]), node)], [[], ["0"]], "a stated count that is no figure is a problem");
+  /** @type {(count: [number, number], level: [number, number]) => string[]} */
+  const perDay = (count, level) => statedSpellsProblems({ perDay: [{ count, level }] }, "3 5");
+  eq([perDay([0, 1], [2, 3]), perDay([2, 3], [0, 1]), perDay([0, 1], [0, 1]).length], [[], [], 1], "spells a day read with the count or the level first, and never both off one figure");
+}
+
+/* ---------------- reviseThings, the lib op ---------------- */
 
 {
   const stored = [thing({ id: "a", hint: "old", params: { odd: 1 }, state: { shown: true, layers: { hasty: { done: true } } }, layers: { hasty: { check: "search", anyone: true, yields: { clue: "keep", reveal: ["thing:b"] } } } }), thing({ id: "b" })];
@@ -68,9 +86,7 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   eq(reviseThings(stored, [{ id: "a", patch: { hidden: "no" } }])[0].hidden, false, "a non-boolean hidden is skipped");
 }
 
-/* -------------------------------------------- */
-/*  What a field writes                          */
-/* -------------------------------------------- */
+/* ---------------- What a field writes ---------------- */
 
 {
   const base = [thing({ id: "a", layers: { hasty: { check: "skill", capability: "kw:x", tools: ["Item.one"] } } })];
@@ -107,9 +123,7 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   for (const bad of ["0", "-1", "1.5", "abc"]) eq(apply(base, "a", { field: "turns", layer: "methodical", value: bad }).refusal, KEYING_REFUSAL.TURNS, `turns "${bad}" is refused`);
 }
 
-/* -------------------------------------------- */
-/*  A session's dealt lots never reach the list  */
-/* -------------------------------------------- */
+/* ---------------- A session's dealt lots never reach the list ---------------- */
 
 {
   const stored = [thing({ id: "chest", kind: "container", layers: { methodical: { check: "search" } } })];
@@ -123,9 +137,7 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   ok(session.lots.length === 1 && !JSON.stringify(next).includes("lot-1"), "no dealt lot's key lands in the place's list");
 }
 
-/* -------------------------------------------- */
-/*  Behind a clue                                */
-/* -------------------------------------------- */
+/* ---------------- Behind a clue ---------------- */
 
 {
   const stored = [
@@ -160,8 +172,38 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
 }
 
 /* -------------------------------------------- */
-/*  The rail                                     */
+/*  A lock, and using a fixture                  */
 /* -------------------------------------------- */
+
+{
+  const params = (list, id) => normalizeThings(list).find((x) => x.id === id).params;
+  const chest = [thing({ id: "box", kind: "container", state: { lock: { open: true } } })];
+  const key = { uuid: "Item.key", name: "A key", source: null };
+  let next = apply(chest, "box", { field: "lockLocked", value: true }).list;
+  for (const change of [{ field: "lockKeyAdd", value: key }, { field: "lockKeyAdd", value: { ...key, name: "Renamed" } }, { field: "lockMod", value: "-3" }]) next = apply(next, "box", change).list;
+  eq(params(next, "box").lock, { locked: true, keys: [{ ...key, name: "Renamed" }], lockMod: -3 }, "a lock's fields add to it, and one key is listed once");
+  eq(next[0].state, chest[0].state, "and what became of the lock stays");
+  eq(apply(next, "box", { field: "lockMod", value: "hard" }).refusal, KEYING_REFUSAL.MODIFIER, "a modifier is a whole number");
+  eq(params(apply(next, "box", { field: "lockKeyRemove", value: "Item.key" }).list, "box").lock.keys, [], "a key is taken off");
+  eq(apply([thing({ id: "t" })], "t", { field: "lockLocked", value: true }).edits, [], "a fixture takes no lock");
+
+  let lever = [thing({ id: "lever" }), thing({ id: "niche", hidden: true })];
+  for (const change of [{ field: "useOn", value: true }, { field: "useSetAdd", value: { kind: "table", uuid: "RollTable.a", name: "A" } }, { field: "useSetAdd", value: { kind: "trap", uuid: "Item.b", name: "B" } }, { field: "useSetRemove", value: "set-1" }, { field: "useSetAdd", value: { kind: "trap", uuid: "Item.c", name: "C" } }, { field: "useDoorAdd", value: "w1" }, { field: "useDoorAdd", value: "w1" }]) lever = apply(lever, "lever", change).list;
+  eq(params(lever, "lever").use, { on: true, sets: [{ id: "set-2", kind: "trap", uuid: "Item.b", name: "B" }, { id: "set-1", kind: "trap", uuid: "Item.c", name: "C" }], doors: ["w1"] }, "what a use sets off is a list, each row its own, and a door is named once");
+  const front = apply(lever, "niche", { field: "behind", value: "lever:use" }).list;
+  eq(params(front, "lever").use.reveal, ["thing:niche"], "a hidden thing is put behind using a fixture");
+  eq(apply(front, "lever", { field: "behind", value: "niche:hasty" }).refusal, KEYING_REFUSAL.CYCLE, "and the fixture never behind what it shows");
+  eq(params(apply(front, "niche", { field: "behind", value: "" }).list, "lever").use.reveal, [], "and taken from behind it");
+  eq(params(reviseThings(front, withoutReveals(normalizeThings(front), "thing:niche")), "lever").use.reveal, [], "a removed thing leaves no use pointing at it");
+
+  const entries = sceneEntries({ things: [...front, ...next] });
+  const names = new Map(entries.map((e) => [e.key, e.key]));
+  const drawn = (of) => railOf(entries.find((e) => e.key === of), entries, { names, t });
+  eq([drawn("thing:lever").lock, drawn("thing:box").use], [null, null], "a lock is a chest's and a use a fixture's");
+  eq(drawn("thing:niche").behind, { ...drawn("thing:niche").behind, value: "lever:use" }, "the rail reads what the niche is behind");
+}
+
+/* ---------------- The rail ---------------- */
 
 {
   const stored = [
@@ -213,9 +255,7 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   eq(orphan.layers[0].skill.options.map((o) => o.value), ["", "kw:lore"], "a proficiency no longer offered stays selectable while a layer names it");
 }
 
-/* -------------------------------------------- */
-/*  The tab                                      */
-/* -------------------------------------------- */
+/* ---------------- The tab ---------------- */
 
 {
   const stored = [thing({ id: "a", hidden: true, layers: { methodical: { yields: { reveal: ["thing:b"] } } } }), thing({ id: "b", kind: "lot" }), thing({ id: "c", kind: "obstacle" })];
@@ -238,9 +278,7 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   ok(named(() => "").includes("oldlore") && named(null).includes("oldlore"), "with no label the token's word stands");
 }
 
-/* -------------------------------------------- */
-/*  The Crossing fieldset                        */
-/* -------------------------------------------- */
+/* ---------------- The Crossing fieldset ---------------- */
 
 {
   // The stand-ins the formation modules need to load; the fieldset reads none of them.

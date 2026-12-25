@@ -10,7 +10,7 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 
 Not built:
 
-- **The scan backlog.** 34 entries still carry a scan-read modifier on a field the sheet writes (43 rows: 13 save, 9 surprise, 8 initiative, 8 AC, 4 attack throw, 1 damage). Each wants a register extraction that says whether the row is standing, gated or situational; until then it applies and reads "unverified". Deferred by the orchestrator's ruling of 2026-11-04, since those rows apply and are marked. Recount with the shipping executor over `cookbook/{proficiencies,powers,skills}.json`.
+- **The scan backlog.** The RR and JJ abilities whose scan-read modifier applied by itself have register extractions, except Short-Statured, whose reduction no locator can sign. The BtA, AXC, AX2, CAT, DTC and HFH entries are unread: each wants the same, and until then its rows apply and read "unverified".
 - **Roll-time scope (S6).** A row narrowed to a kind of opponent, an alignment, a tone or one activity is listed "at the roll" and applied by no roll yet; a quick effect is the Judge's route meanwhile.
 - **An orphaned quick effect.** When Update Abilities changes a row, its quick effect no longer matches any row (it is found by the row's content key), so the row offers Start again and the old effect stays until deleted by hand.
 - **Caps and sets.** A `modifies` row with `mode: "set"` (a cap on another

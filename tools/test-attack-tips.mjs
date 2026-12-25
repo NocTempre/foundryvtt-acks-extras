@@ -12,13 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-
-let passed = 0;
-const ok = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const fill = (text, data = {}) => String(text).replaceAll(/\{(\w+)\}/g, (mark, name) => (name in data ? String(data[name]) : mark));
@@ -334,6 +328,53 @@ await ok("with no effect on a field the system's own row stands, and a read that
   } finally {
     console.error = log;
   }
+});
+
+await ok("a sheet drawn before the conditions table has loaded reads its attack parts and logs nothing", async () => {
+  const { setReadMode, setTableSource } = await import("../scripts/lib/tables.mjs");
+  const { CONDITIONS_DOC, CONDITIONS_TABLE } = await import("../scripts/lib/conditions.mjs");
+  const { installCharge } = await import("../scripts/equipment/charge.mjs");
+  setReadMode(CONDITIONS_DOC, "refuse");
+  setTableSource({ present: (docId, tableId) => docId === CONDITIONS_DOC && tableId === CONDITIONS_TABLE, decoded: () => false, ensure: () => new Promise(noop) });
+  installCharge();
+  const log = console.error;
+  const said = [];
+  console.error = (...line) => said.push(line);
+  try {
+    const actor = boosted([], { stored: 2 });
+    assert.match(weaponTips(actor, makeWeapon(actor), { attackType: "melee" }).attack, /Melee Bonus/u);
+  } finally {
+    console.error = log;
+    setTableSource(null);
+  }
+  assert.deepEqual(said, []);
+});
+
+await ok("a part read reads no table a contributor's rule does not touch, and passes on the one it does, so the sheet waits for it", async () => {
+  const { setReadMode, setTableSource, isNotInHand } = await import("../scripts/lib/tables.mjs");
+  const { installBrawl } = await import("../scripts/equipment/brawl.mjs");
+  const { installLongWeapon } = await import("../scripts/equipment/long-weapon.mjs");
+  const { installMeleeShot } = await import("../scripts/equipment/melee-shot.mjs");
+  setReadMode("equipment", "refuse");
+  // Every table of the document is pending: a read of any is refused.
+  setTableSource({ present: (docId) => docId === "equipment", decoded: () => false, ensure: () => new Promise(noop) });
+  for (const install of [installBrawl, installLongWeapon, installMeleeShot]) install();
+  const log = console.error;
+  const said = [];
+  console.error = (...line) => said.push(line);
+  try {
+    const actor = boosted([], { stored: 2 });
+    const whole = makeWeapon(actor);
+    for (const attackType of ["melee", "missile"]) assert.ok(previewAttack(actor, whole, { attackType }));
+    const broken = Object.assign(makeWeapon(actor), { flags: { "acks-extras": { brokenShaft: true } } });
+    assert.throws(() => previewAttack(actor, broken, { attackType: "melee" }), isNotInHand);
+    assert.throws(() => weaponTips(actor, broken, { attackType: "melee" }), isNotInHand);
+    assert.equal(attackInFlight(actor), null, "a refused read leaves nothing in flight");
+  } finally {
+    console.error = log;
+    setTableSource(null);
+  }
+  assert.deepEqual(said, []);
 });
 
 console.log(`\n${passed} passed`);

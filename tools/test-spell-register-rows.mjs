@@ -19,32 +19,18 @@
  * Usage: node tools/test-spell-register-rows.mjs
  */
 import assert from "node:assert/strict";
+import { listWord } from "./lang-mock.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
+import { FakeItem, sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
-globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key }, system: { id: "acks" }, user: { targets: new Set() } };
+globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: listWord }, system: { id: "acks" }, user: { targets: new Set() } };
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 globalThis.ui = { notifications: { warn() {}, info() {} } };
-globalThis.Roll = class {
-  constructor(formula) {
-    this.formula = formula;
-  }
-
-  async evaluate() {
-    this.total = 7;
-    this.result = "7";
-    return this;
-  }
-};
-class FakeItem {
-  constructor(data, { parent } = {}) {
-    this.type = data.type;
-    this.parent = parent;
-    this.system = { ...data.system, getDamageFormula() { return this.damage.base.formula; }, getDamageModifiers() { return []; } };
-  }
-}
+globalThis.Roll = sevens();
 globalThis.CONFIG = { Item: { documentClass: FakeItem } };
 
 const { MONSTER_TYPES, SIZES } = await import("../scripts/monsters/config.mjs");
@@ -70,18 +56,6 @@ const { modifierDisposition } = await import("../scripts/lib/typed-modifiers.mjs
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cookbookDir = path.join(REPO, "cookbook");
 const cb = JSON.parse(fs.readFileSync(path.join(cookbookDir, "spells.json"), "utf8"));
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const specsOf = (id) => cb.entries[id].fields.effects.specs;
 const valuesOf = (id) => cb.entries[id].fields.values?.specs ?? [];
@@ -263,12 +237,12 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
     assert.equal(rowOf(ID.humanoid, "same").type, "limitation");
   });
 
-  t("slumber: an area condition row, a diameter sphere read from the page, and a gate on Hit Dice, kinds and the no-save threshold; no endsOn (lib's slumbering is lost to damage and moving)", () => {
+  t("slumber: an area condition row, a diameter sphere read from the page, and a gate on Hit Dice, kinds and the no-save threshold; no endsOn (lib's slumbering is lost to an attack, damage and moving)", () => {
     const sleep = rowOf(ID.slumber, "sleep");
     assert.deepEqual([sleep.type, sleep.appliesTo, sleep.conditions, sleep.lasts, sleep.saveEffect, sleep.endsOn], ["conditionGrant", "area", ["slumbering"], "duration", "negates", undefined]);
     assert.deepEqual(valuesOf(ID.slumber)[0].target, { model: "area", area: { shape: "sphere", measure: "diameter" } });
     assert.deepEqual(locatedBy(ID.slumber), ["save.category", "target.filters", "target.hdBelow", "save.exemptBelowHd", "target.area.size"]);
-    assert.deepEqual([...CONDITIONS.slumbering.lost], ["damage", "moved"]);
+    assert.deepEqual([...CONDITIONS.slumbering.lost], ["attacked", "damage", "moved"]);
   });
 
   t("word of command: one template row, expanded once per printed option into a pick group, each lasting to the bearer's following turn with prone untimed", () => {
@@ -501,7 +475,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
     for (const [id, key] of LINE_ROWS) {
       const spec = rowOf(id, key);
       assert.ok(["limitation", "capability"].includes(spec.type), `${id} ${key}`);
-      assert.equal(kindOf(spec.type), null);
+      assert.equal(writesRecipientRecord(spec), false);
       assert.equal(ROLLED_KINDS.includes(spec.type), false);
       assert.equal(isModRow(spec), false);
       assert.equal(spec.note, undefined, "no authored prose");
@@ -576,7 +550,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
       },
     };
   }
-  const spellOf = (rows) => ({ type: "spell", name: "Invented", uuid: "Actor.c1.Item.s1", img: "i.png", flags: { "acks-extras": { spell: { effects: rows } } }, parent: { isOwner: true, type: "character", uuid: "Actor.c1" } });
+  const spellOf = (rows) => /** @type {Item} */ (/** @type {unknown} */ ({ type: "spell", name: "Invented", uuid: "Actor.c1.Item.s1", img: "i.png", flags: { "acks-extras": { spell: { effects: rows } } }, parent: { isOwner: true, type: "character", uuid: "Actor.c1" } }));
 
   await ta("salving rest posts two lines and no section, so nothing rolls, heals or records at the cast", async () => {
     const r = runDeps();
@@ -703,7 +677,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   const bearerOf = (parts, { provides = [], id = "def.spell.testBuff", statuses = [], type = "character", size, kinds } = {}) => {
     const effect = { id: "fx1", disabled: false, flags: { "acks-extras": { rollMods: { id, label: "Testbuff", cite: "T 1", sourceAlignment: null, parts } } } };
     const items = provides.map((p, i) => ({ id: `a${i}`, type: "ability", name: `Held ${p}`, getFlag: (scope, key) => (scope === "acks-extras" && key === "extras" ? { provides: [p] } : undefined) }));
-    return {
+    return /** @type {Actor} */ (/** @type {unknown} */ ({
       name: "Bearer",
       type,
       items,
@@ -712,7 +686,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
       statuses: new Set(statuses),
       system: { saves: {}, details: { level: 3 }, ac: { value: 10 }, scores: { dex: { mod: 0 } } },
       getFlag: (scope, key) => (scope === "acks-extras" && key === "extras" ? { ...(size ? { size } : {}), ...(kinds ? { types: kinds } : {}) } : undefined),
-    };
+    }));
   };
 
   t("allure: a grant of the proficiency and a reaction bonus that waits for it; the bonus reads only where the proficiency is held, the grant only where it is not", () => {

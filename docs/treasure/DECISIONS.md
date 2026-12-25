@@ -908,3 +908,28 @@ unmarked combatant at zero hit points is still fallen.
 
 **Counter (weak):** an older provider's row has no `down`, so a reader treats it as not one. Provider and consumer
 ship together, so none exists. **Rejected:** keeping a second hit-point test in the pot beside the contract's.
+
+## 2026-12-24 — A deal shows its work, and its figures open on a right click
+
+The owner, 2026-12-22: "Normal click runs the automation with a traceable result card (shows the values that fed into
+it and the result) right click brings up the full override board, with and option to roll once and an option to save
+changes".
+
+**Ruled (the session's reading).** The card is whispered to the Judges alone, since it names what a masked card hides.
+Saved figures live on the pot, by style and type, and never on the imported table. A clause that names a choice among
+lists picks one by the share each has on the table of random types; one that names several "each" deals its count from
+every one. The picker offers one type of each category, the nearest average to the monsters' experience times the
+imported ratio, and presses nothing by itself.
+
+**Rejected:** saving to the imported table, which would change every other pot; an even pick among lists, which the
+table of random types already answers.
+
+## 2026-12-24 — Special treasures, scrolls and maps are rolled in full
+
+**Ruled (the session's reading).** A special treasure's worth is thrown once for the lot; a result that offers a choice
+keeps the lot as it was; gems from a special result are not swapped again; a captive weighs nothing in the pot. A
+scroll's spells are drawn evenly from the library's spells of the level on its tradition's list. A row that gives several
+scrolls or maps deals one card each. What one holds is a secret block in its description, so the Judge reveals it, and a
+scroll's spells also stand in the list a stored effect is kept in (`magic.stored`).
+
+**Rejected:** a Judge's field of its own on the item sheet, which core's secret block already is.

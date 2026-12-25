@@ -1,14 +1,14 @@
 // @ts-check
 /* global CONFIG */
 /**
- * Core patch: the system's reaction, ability-check, hit-dice, bonus-to-hit,
+ * Core patch: the system's ability-check, hit-dice, bonus-to-hit,
  * appearing and damage rolls ask for their roll mode in the legacy vocabulary
  * without reading Foundry's deprecated accessors.
  *
  * These methods end in the system's dice roll (a dialog, or a roll posted at
  * once) and have no other owner here, so each is wrapped once and its call into
  * core runs inside `withLegacyRollModes` (`lib/legacy-roll-modes.mjs`). The
- * saving throw, morale, loyalty and adventuring throws carry the same wrap in the
+ * saving throw, morale, reaction, loyalty and adventuring throws carry the same wrap in the
  * wrappers that already own those methods, and so does an item's
  * `rollFormula` (`abilities/roll-wrap.mjs`).
  *
@@ -19,7 +19,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { withLegacyRollModes } from "../legacy-roll-modes.mjs";
 
 /** The actor methods wrapped here; one that the system lacks is skipped. */
-export const ROLL_MODE_METHODS = Object.freeze(/** @type {const} */ (["rollReaction", "rollCheck", "rollHitDice", "rollBHR", "rollAppearing", "rollDamage"]));
+export const ROLL_MODE_METHODS = Object.freeze(/** @type {const} */ (["rollCheck", "rollHitDice", "rollBHR", "rollAppearing", "rollDamage"]));
 
 /** @typedef {{register: (owner: string, path: string, wrapper: (...args: never[]) => unknown, kind: "MIXED" | "WRAPPER") => unknown}} LibWrapper */
 /** @typedef {(...args: unknown[]) => unknown} RollMethod */

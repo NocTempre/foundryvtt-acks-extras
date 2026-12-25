@@ -2,8 +2,8 @@
  * Importing runtime: binding a class entry: prose parsers, ladders, training, paths, provenance, class updates.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
-import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
-import { trainingChanges, trainingIsBlank } from "../../classes/training-logic.mjs";
+import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { classTrainingData, trainingIsBlank } from "../../classes/training-logic.mjs";
 import { knownWeaponGrants, readTrainingReads } from "../training-terms.mjs";
 import { noteBlank } from "../blank-reads.mjs";
 import { BUILDER_DOC_ID, baseXpCost, xpSchedule } from "../../classes/builder-logic.mjs";
@@ -24,11 +24,13 @@ import { materializeTemplates } from "../../classes/template-packages.mjs";
 import { RACE_TYPE } from "../../classes/constants.mjs";
 import { spellNameKey, splitSpellNames, titleIndex } from "../../magic/spell-names.mjs";
 import {
-  lineOfData, data, cookbookEntry, bookOf, readableHere, verifyClaims, intFrom, NON_ABILITY_KINDS, CLASS_ITEM_TYPE,
+  lineOfData, data, cookbookEntry, bookOf, intFrom, NON_ABILITY_KINDS, CLASS_ITEM_TYPE,
   classEntries, spellEntries,
 } from "./state.mjs";
+import { readableHere, verifyClaims } from "../open-books.mjs";
 import { readForImport, passedOver } from "./read.mjs";
-import { listed, pressedNode } from "./entry-import.mjs";
+import { listed, pressedNode, wanted as wantedRows } from "./entry-import.mjs";
+import { counted, countedDocs } from "../progress.mjs";
 import * as classRecords from "../transforms/class-records.mjs";
 import {
   packFor, createDoc, claimImport, importedDocs, importedItem, ensureFolderPath, ensureItemFolder,
@@ -36,6 +38,7 @@ import {
 import { byCategory } from "./abilities.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { rowsSettled } from "../../equipment/weapon-rows.mjs";
+import { importNotice, notice, runNotice, said, tallied } from "../notice.mjs";
 
 /* -------------------------------------------- */
 /*  Classes (kind.class → acks-extras.class)    */
@@ -203,9 +206,9 @@ export function buildXp(build, raceCost, tables, maximumLevel, chassis) {
   const base = baseXpCost(state, tables, { values: [{ value: raceValue, xpCost: raceCost }] }, issues);
   const post = tables.budget.postEight ?? {};
   const increment = chassis === "crusader" || chassis === "thief" ? post.crusaderThief : post[chassis];
-  const flatAfter = tables.budget.xpFlatAfter;
-  if (issues.length || !Number.isInteger(increment) || !Number.isInteger(flatAfter)) return null;
-  const xp = xpSchedule(base, maximumLevel, { smoothing: tables.budget.smoothing, flatIncrement: increment, flatAfter });
+  const { xpFlatAfter: flatAfter, xpGrowth: growth } = tables.budget;
+  if (issues.length || !Number.isInteger(increment) || !Number.isInteger(flatAfter) || !Number.isInteger(growth)) return null;
+  const xp = xpSchedule(base, maximumLevel, { smoothing: tables.budget.smoothing, flatIncrement: increment, flatAfter, growth });
   return { xp, base, raceCost };
 }
 
@@ -281,7 +284,7 @@ export const editionKey = (key, edition) => (edition ? `${key}-${edition}` : key
 const NO_FACTS = Object.freeze({
   levels: [], ladders: [], gridLadders: [], slotRows: [], saves: [], attack: [], keyAttributes: [], requirements: [],
   cleaves: {}, gains: null, skills: [], classProfs: [], unresolvedProfs: [], awardAt: [], abilities: [], templateNames: [],
-  paths: [], bonus: 0, languages: null, priced: null,
+  paths: [], bonus: 0, templateInt: 0, languages: null, priced: null,
 });
 
 /**
@@ -373,17 +376,20 @@ export function bindClass(
     // A chef CHOICE award: a pick among named refs — the chooser offers
     // exactly the listed options and grants the one taken.
     if (a.choice?.refs?.length) {
+      /** @type {{from?: string, count?: number, refs: string[], label?: string, repeats?: boolean}} */
+      const offer = a.choice;
       return {
         atLevel: atLevel ?? 0,
         kind: "choice",
         ref: "",
         name: "",
         choice: {
-          from: "custom",
+          from: offer.from ?? "custom",
           filter: "",
-          count: a.choice.count ?? 1,
-          refs: a.choice.refs,
-          label: a.choice.label ?? "",
+          count: offer.count ?? 1,
+          repeats: offer.repeats === true,
+          refs: offer.refs,
+          label: offer.label ?? "",
         },
         note: atLevel == null ? "level unresolved" : (a.note ?? ""),
       };
@@ -392,13 +398,14 @@ export function bindClass(
     // copy (its `copies` span); the grant path counts same-ref rungs.
     const copies = facts.awardAt[i]?.copies ?? null;
     const count = copies ?? 1;
-    const counted = copies !== null;
+    const printed = copies !== null;
     const note =
-      atLevel == null ? "level unresolved" : a.copies && !counted ? "rank count not read; one is granted" : (a.note ?? "");
+      atLevel == null ? "level unresolved" : a.copies && !printed ? "rank count not read; one is granted" : (a.note ?? "");
     return Array.from({ length: count }, () => ({
       atLevel: atLevel ?? 0,
       kind: "fixed",
       ref: a.ref,
+      ...(a.needs ? { needs: a.needs } : {}),
       name: "",
       note,
     }));
@@ -477,9 +484,8 @@ export function bindClass(
       core: !!entry.meta?.core,
       // How much Intellect bonus this class's printed templates already spend,
       // so chargen does not offer it a second time and withholds what a lower
-      // Intellect cannot hold. A structural fact about the spread, like
-      // `factored` beside it.
-      templatesAssumeIntBonus: Number(entry.meta?.templatesAssumeIntBonus) || 0,
+      // Intellect cannot hold (RR 23).
+      templatesAssumeIntBonus: facts.templateInt,
       saves: [...facts.saves],
       attack: [...facts.attack],
       cleaves: facts.cleaves,
@@ -506,9 +512,8 @@ export function bindClass(
           // sibling in the other edition, which the class sheet links to.
           ...(edition ? { edition, ...(entry.meta?.convertedBy ? { sibling: entry.meta.convertedBy } : {}) } : {}),
         }, { run: false, require: ["id", "cite"] }),
-        // Which race these tongues belong to, and whether the class's own page stated them, so the
-        // race document is brought in step.
-        ...(raceKey ? { tongues: { race: raceKey, parsed: !!facts.languages } } : {}),
+        // Which race these tongues belong to, so the race document is brought in step.
+        ...(raceKey ? { tongues: { race: raceKey } } : {}),
         // What priced the experience column, for the sheet's provenance.
         ...(priced ? { xpBuild: buildProvenance(entry.build, priced) } : {}),
         minted: true,
@@ -560,16 +565,8 @@ function guardPaths(paths, id) {
  * the changes, so what the importer writes is what the class sheet edits.
  */
 export function trainingEffect(entry, training) {
-  return {
-    name: game.i18n?.format
-      ? game.i18n.format(`${LANG_PREFIX}.ui.classTraining`, { class: entry.name })
-      : `${entry.name} Training`,
-    img: DEFAULT_IMG.TRAINING,
-    changes: trainingChanges(training),
-    transfer: true,
-    disabled: false,
-    flags: { [MODULE_ID]: { minted: true } },
-  };
+  const name = game.i18n?.format ? game.i18n.format("ACKS-CLASSES.training.classEffect", { class: entry.name }) : `${entry.name} Combat Training`;
+  return { ...classTrainingData(name, training), flags: { [MODULE_ID]: { minted: true } } };
 }
 
 /**
@@ -836,18 +833,16 @@ const CLASS_SPEC = Object.freeze({
 export async function importClasses({ only = null } = {}) {
   // The macro that runs this is executable by every seat; the guard stops a
   // player with item-creation rights importing every class by pressing it.
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
   if (!CONFIG.Item.dataModels?.[CLASS_ITEM_TYPE]) {
-    notifyFault("warn", `${MODULE_ID} | the class item type is not registered in this world.`);
+    notifyFault("warn", notice("typeMissing", { kind: said("kind.classes") }));
     return [];
   }
   const made = [];
   let skipped = 0;
   const passed = passedOver();
   const build = await classBuilder();
-  for (const [id, entry] of classEntries()) {
-    if (only && !only.has(id)) continue;
-    if (!listed(CLASS_SPEC, id)) continue;
+  for (const [id, entry] of counted("classes", wantedRows(CLASS_SPEC, classEntries(), only))) {
     if (await importedItem(id)) {
       skipped++;
       continue;
@@ -865,7 +860,7 @@ export async function importClasses({ only = null } = {}) {
   await syncHeldRaceTongues();
   await materializeClassTemplates(made);
   ui.notifications?.info(
-    `${MODULE_ID} | classes: ${made.length} imported, ${skipped} already present${passed.clause}.`,
+    importNotice("classes", made.length, skipped, passed.lines),
   );
   return made;
 }
@@ -883,8 +878,9 @@ export async function importClasses({ only = null } = {}) {
 async function materializeClassTemplates(docs, { create = true } = {}) {
   const totals = { created: 0, relinked: 0, skippedEdited: 0, unresolved: 0 };
   let touched = 0;
-  for (const doc of docs ?? []) {
-    if (doc?.type !== CLASS_ITEM_TYPE || !(doc.system?.templates?.length > 0)) continue;
+  const rows = /** @type {({type?: string, system?: {templates?: unknown[]}} | null)[]} */ (docs ?? [])
+    .filter((row) => row?.type === CLASS_ITEM_TYPE && Boolean(row.system?.templates?.length));
+  for (const doc of countedDocs("class templates", rows)) {
     const line = lineOfData(doc);
     const pack = await packFor("Item", line);
     const tablePack = await packFor("RollTable", line);
@@ -906,17 +902,29 @@ async function materializeClassTemplates(docs, { create = true } = {}) {
  * document is skipped and counted.
  */
 export async function importTemplatePackages() {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
   const targets = (await importedDocs("Item", { type: CLASS_ITEM_TYPE })).filter((i) => (i.system?.templates?.length ?? 0) > 0);
   if (!targets.length) {
-    ui.notifications?.info(`${MODULE_ID} | no class documents with template rows — import classes first.`);
+    ui.notifications?.info(notice("noTemplateRows"));
     return null;
   }
   const totals = await materializeClassTemplates(targets);
   ui.notifications?.info(
-    `${MODULE_ID} | template packages: ${totals.created} created, ${totals.relinked} relinked, ${totals.skippedEdited} skipped (edited).`,
+    notice("templatePackages", { created: totals.created, relinked: totals.relinked, edited: totals.skippedEdited }),
   );
   return totals;
+}
+
+/**
+ * What the class update's confirm asks.
+ *
+ * @param {number} readable the classes to rewrite
+ * @param {number} closed the classes whose book is not open here
+ * @returns {string}
+ */
+function updateClassesText(readable, closed) {
+  const say = (/** @type {string} */ part, /** @type {number} */ n) => `<p>${game.i18n.format(`${LANG_PREFIX}.ui.updateClasses${part}`, { n })}</p>`;
+  return `${say("Text", readable)}${closed ? say("Closed", closed) : ""}`;
 }
 
 /**
@@ -940,32 +948,34 @@ export async function importTemplatePackages() {
  * @returns {Promise<number>} how many classes were rewritten
  */
 export async function cookbookUpdateClasses({ only = null, confirm = true, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (rewrites items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmRewrites"));
   const byId = new Map(classEntries());
+  /** @type {{flags: Record<string, {cookbook: {id: string}}|undefined>}[]} */
   const targets = (await importedDocs("Item", { type: CLASS_ITEM_TYPE })).filter((i) => {
     const cid = i.flags?.[MODULE_ID]?.cookbook?.id;
     return cid && byId.has(cid) && (!only || only.has(cid));
   });
   if (!targets.length) {
-    if (!repair) ui.notifications?.info(`${MODULE_ID} | no imported class documents to update.`);
+    if (!repair) ui.notifications?.info(notice("noClasses"));
     return 0;
   }
   await verifyClaims(targets.map((i) => i.flags[MODULE_ID].cookbook.id));
-  const readable = targets.filter((i) => readableHere(i.flags[MODULE_ID].cookbook.id));
+  const readable = targets.filter((i) => {
+    if (readableHere(i.flags[MODULE_ID].cookbook.id)) return true;
+    countRepair(repair, "book-closed", i);
+    return false;
+  });
   const closed = targets.length - readable.length;
-  if (repair) repair.refused += closed;
   if (!readable.length) {
-    ui.notifications?.info(`${MODULE_ID} | ${closed} imported class document(s) left as they are — this world holds no text of their book and its PDF is not on this seat.`);
+    ui.notifications?.info(notice("classesClosed", { n: closed }));
     return 0;
   }
   const ok =
     !confirm ||
     (await foundry.applications.api.DialogV2.confirm({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: "Update Classes" },
-      content:
-        `<p>Rewrite ${readable.length} imported class document(s) from the connected book? Hand edits on them are replaced, except a description you wrote, training you edited, and a level's experience or title you typed where the book's could not be read.</p>` +
-        (closed ? `<p>${closed} more come from a book this world holds no text of and whose PDF is not on this seat, and are left as they are.</p>` : ""),
+      window: { title: `${LANG_PREFIX}.ui.updateClassesTitle` },
+      content: updateClassesText(readable.length, closed),
       modal: true,
     }));
   if (!ok) return 0;
@@ -974,7 +984,7 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
   const written = [];
   let unread = closed;
   const build = await classBuilder();
-  for (const item of readable) {
+  for (const item of countedDocs("classes", readable)) {
     const id = item.flags[MODULE_ID].cookbook.id;
     const entry = byId.get(id);
     const found = cookbookEntry(id);
@@ -983,17 +993,17 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
     const node = bookId ? (await pressedNode(id, CLASS_SPEC)).node : null;
     if (bookId && !node) {
       unread++;
-      countRepair(repair, "no-match");
+      countRepair(repair, "no-match", item);
       continue;
     }
     const { built: doc, reason } = await build(id, entry, node);
     if (!doc) {
       unread++;
-      countRepair(repair, reason);
+      countRepair(repair, reason, item);
       continue;
     }
     const plan = await repairWrite(item, doc, REPAIR.class, repair);
-    countRepair(repair, plan);
+    countRepair(repair, plan, item);
     if (!plan.refused) written.push(plan.recreated ?? item);
   }
   await syncHeldRaceTongues();
@@ -1002,7 +1012,7 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
   // re-strips the arrays it restored, so a package is never handed over twice.
   await materializeClassTemplates(written);
   ui.notifications?.info(
-    `${MODULE_ID} | classes updated: ${written.length}${unread ? `; ${unread} left untouched — this world holds no text of their book and its PDF is not on this seat, or read nothing` : ""}.`,
+    runNotice(said("classesUpdated", { n: written.length }), [tallied("classesUnread", unread)]),
   );
   return written.length;
 }

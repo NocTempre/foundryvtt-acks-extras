@@ -38,8 +38,8 @@
  * the Journal's in shape: the same treasure-type letters and the same number of
  * legend rows and special lists.
  *
- * Requires the LOCAL Judges Journal, so it SKIPS (exit 0) where it is absent,
- * CI included; the Treasure Tome side is skipped where that book is absent.
+ * Requires the LOCAL Judges Journal, so it says NOT RUN (exit 0) where it is absent,
+ * CI included; the Treasure Tome side says so alone where that book is absent.
  * Output names extraction keys, bands and columns, never a cell's text.
  *
  * Usage: node tools/importer/check-treasure-tables.mjs   (also via `npm run validate`)
@@ -48,16 +48,14 @@ import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
-import { locatePageNumber } from "../../scripts/importer/tables-binding.mjs";
-import { DICE_RAW_KEYS, LEGEND_LISTS, SPECIAL_RAW_KEYS, TYPE_RAW_KEYS, UNIT_RAW_KEYS, VALUE_RAW_KEYS, assembleBands, assembleLegend, assembleSpecialPer, assembleTreasureTables, assembleTypeUnits, captionKinds, clean, keepCandidates, kindFormsOf, legendListOf } from "../../scripts/importer/treasure-binding.mjs";
+import { locatePageNumber } from "../../scripts/importer/table-press.mjs";
+import { DICE_RAW_KEYS, LEGEND_LISTS, SPECIAL_RAW_KEYS, TYPE_RAW_KEYS, UNIT_RAW_KEYS, VALUE_RAW_KEYS, assembleBands, assembleLegend, assembleSpecialPer, assembleTreasureTables, assembleTypeUnits, clean } from "../../scripts/importer/treasure-binding.mjs";
 import { TYPE_LETTERS } from "../../scripts/importer/table-extractions-treasure.mjs";
-import { BOOKS, hoardCellProblems } from "../../scripts/importer/transforms/hoard-cells.mjs";
-import { FILES } from "./reference-lib.mjs";
+import { BOOKS, hoardCellProblems, specialProblems } from "../../scripts/importer/transforms/hoard-cells.mjs";
+import { captionKinds, draftLots, keepCandidates, kindFormsOf, legendListOf, lotDrift } from "./draft-hoard-spans.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
 
-if (!fs.existsSync(FILES.jj)) {
-  console.log("treasure tables: SKIPPED — the local Judges Journal is not on this machine.");
-  process.exit(0);
-}
+if (booksMissing("treasure tables", ["jj"])) process.exit(0);
 
 /** The faces a special-treasure list may end on: the standard dice. */
 const DICE = new Set([4, 6, 8, 10, 12, 20, 100]);
@@ -66,12 +64,13 @@ const faults = [];
 const fail = (where, why) => faults.push(`${where}: ${why}`);
 
 const extractions = TABLE_EXTRACTIONS.treasure.tables;
+/** @type {Record<string, {numPages: number}>} */
 const books = { jj: (await openBook(fs.readFileSync(FILES.jj), { book: "jj" })).doc };
 const sides = ["jj"];
-if (fs.existsSync(FILES.tt)) {
+if (!booksMissing("treasure tables, the Treasure Tome side", ["tt"])) {
   books.tt = (await openBook(fs.readFileSync(FILES.tt), { book: "tt" })).doc;
   sides.push("tt");
-} else console.log("treasure tables: the local Treasure Tome is not on this machine; its side is skipped.");
+}
 
 /** The extraction a key is read with on one side: the Journal's own, the Tome's `over`, or the Tome-only table; null where the side has none. */
 function extractionOn(key, side) {
@@ -147,12 +146,12 @@ async function checkSide(side) {
       }
       rowsRead[key]++;
       letters[key].push(letter);
-      const cells = { head: row.head, ...Object.fromEntries(COIN_COLUMNS.map((c) => [c, row[c]])), magic: row.magic };
+      const cells = { category: row.category, avgValue: row.avgValue, ...Object.fromEntries(COIN_COLUMNS.map((c) => [c, row[c]])), magic: row.magic };
       for (const [col, text] of Object.entries(cells)) {
         const bad = cellFault(text);
         if (bad) fail(at(`${key} ${letter} ${col}`), bad);
       }
-      if (!/^[A-Za-z]+\s+\(?[\d,]+gp\)?$/.test(String(row.head ?? "").trim())) fail(at(`${key} ${letter} head`), "is not a category and an average value");
+      if (!/^[A-Za-z]+ [\d,]+ ?gp$/.test(`${row.category} ${row.avgValue}`)) fail(at(`${key} ${letter}`), "does not open on a category and an average value");
       for (const c of COIN_COLUMNS) if (!/^\d+%\s+\S/.test(String(row[c] ?? "").trim())) fail(at(`${key} ${letter} ${c}`), "does not open on a chance and its dice");
       const magic = String(row.magic ?? "").trim();
       if (!/^\d/.test(magic)) fail(at(`${key} ${letter} magic`), "does not open on a number (a line of the row below joined it, or its first line went to the row above)");
@@ -194,6 +193,11 @@ async function checkSide(side) {
   }
 
   /* --- special treasure ----------------------------------------------------- */
+  /** @typedef {{min: number, max: number, text?: string, spans?: import("../../scripts/importer/transforms/hoard-cells.mjs").SpecialPlaces, __missing?: boolean}} SpecialRow */
+  /** @type {(place: string, row: SpecialRow) => void} */
+  const checkPlaces = (place, { text, spans }) => {
+    for (const problem of specialProblems(clean(text) ?? "", spans)) fail(place, `its stated places do not read it: ${problem}`);
+  };
   const rawSpecial = {};
   const specialKinds = [];
   for (const rawKey of Object.values(SPECIAL_RAW_KEYS).flat()) {
@@ -202,9 +206,9 @@ async function checkSide(side) {
     rawSpecial[rawKey] = got.rows;
     if (got.empty) continue;
     rowsRead[rawKey] = 0;
-    for (const [rowKey, row] of Object.entries(got.rows)) {
+    for (const [rowKey, row] of Object.entries(/** @type {Record<string, SpecialRow>} */ (got.rows))) {
       if (rowKey === "caption") continue;
-      if (row?.__missing) {
+      if (row.__missing) {
         fail(at(`${rawKey} ${rowKey}`), "row not found on the page");
         continue;
       }
@@ -212,6 +216,7 @@ async function checkSide(side) {
       if (!Number.isFinite(row.min) || !Number.isFinite(row.max)) fail(at(`${rawKey} ${rowKey}`), "band label did not parse");
       const bad = cellFault(row.text);
       if (bad) fail(at(`${rawKey} ${row.min}-${row.max}`), bad);
+      checkPlaces(at(`${rawKey} ${rowKey}`), row);
     }
   }
   for (const [kind, rawKeys] of Object.entries(SPECIAL_RAW_KEYS)) {
@@ -251,17 +256,20 @@ async function checkSide(side) {
 
   /* --- each legend row names its list; each gem and jewelry list has one keep band --- */
   const captions = captionKinds(rawAll);
+  const drafts = draftLots(rawAll);
   const tagged = [];
   const legendRows = [];
   for (const [rawKey, key] of Object.entries(DICE_RAW_KEYS)) {
     const group = LEGEND_LISTS[key];
-    for (const [i, row] of (assembleLegend(rawAll[rawKey], { group, captions }) ?? []).entries()) {
+    for (const [i, row] of (assembleLegend(drafts[rawKey]) ?? []).entries()) {
       legendRows.push(row);
       if (row.list) tagged.push(row.list);
       else fail(at(`${key} ${i}`), `names no list: ${legendListOf(row.kind, group, i, captions).why}`);
     }
   }
   if (new Set(tagged).size !== tagged.length) fail(at("legends"), "two legend rows name the same list");
+  // What the extraction states by position is what the page's words say.
+  for (const row of lotDrift(rawAll)) fail(at(row), "its stated list or keep is not what its words say");
   const assembled = assembleTreasureTables(rawAll);
   const keeps = [];
   for (const list of Object.values(LEGEND_LISTS).flat()) {

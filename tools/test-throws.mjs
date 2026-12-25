@@ -15,6 +15,9 @@
 import assert from "node:assert/strict";
 import * as T from "../scripts/lib/tables.mjs";
 import { THROWS_DOC, THROW_TABLE, declareThrowTables, dieFloor, isAutoFail, isAutoSucceed, throwFigures, throwsCite } from "../scripts/lib/throws.mjs";
+import { reportProblem } from "../scripts/lib/report-data.mjs";
+import { asksBoard } from "../scripts/lib/throw-dialog.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
 
 let passed = 0;
 const t = (name, fn) => {
@@ -124,9 +127,32 @@ t("the cite is the page the import read, and null for a Judge's own edges", () =
   assert.equal(throwsCite(), "ZZ p. 4");
   assert.equal(throwFigures().cite, "ZZ p. 4");
   T.unregisterTable(THROWS_DOC);
-  T.registerTable({ id: THROWS_DOC, tables: { [THROW_TABLE]: { autoFailMax: 2, autoSucceedMin: 19 } } }, { priority: T.PRIORITY.OVERRIDE });
+  judgeEdit({ id: THROWS_DOC, tables: { [THROW_TABLE]: { autoFailMax: 2, autoSucceedMin: 19 } } });
   assert.equal(isAutoFail(2), true, "an override answers the figures");
   assert.equal(throwsCite(), null, "and holds no page");
+});
+
+t("a window's right click asks for the override board, and its middle click and left click do not", () => {
+  const asks = (/** @type {string} */ type, /** @type {number} */ button) => asksBoard({ type, button });
+  assert.deepEqual([asks("auxclick", 2), asks("contextmenu", 0), asks("auxclick", 1), asks("click", 0)], [true, true, false, false]);
+});
+
+// Foundry's own collections yield their values alone, as a list does.
+const shelf = (/** @type {string} */ documentName, /** @type {string[]} */ bad) => ({ documentName, size: 4, invalidDocumentIds: new Set(bad) });
+const [actors, items] = [shelf("Actor", ["a", "b"]), shelf("Item", [])];
+/** @type {string[]} */
+const copied = [];
+Object.assign(globalThis, {
+  window: { open: () => null },
+  ui: { notifications: { info: () => null } },
+  game: {
+    actors, items, scenes: items, journal: items, messages: items, collections: [actors, items],
+    i18n: { format: (/** @type {string} */ key) => key }, clipboard: { copyPlainText: (/** @type {string} */ text) => Promise.resolve(copied.push(text)) },
+  },
+});
+await reportProblem();
+t("the problem report counts the documents Foundry refused to load", () => {
+  assert.match(copied.join(""), /documentsFoundryRefusedToLoad: 2 Actor$/mu);
 });
 
 console.log(`test-throws: ${passed} checks passed.`);

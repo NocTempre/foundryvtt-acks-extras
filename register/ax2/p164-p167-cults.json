@@ -1,0 +1,156 @@
+[
+  {
+    "id": "def.power.ax2Cult1",
+    "icon": "icons/skills/melee/weapons-crossed-swords-black.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "Cult 1 (Elven Cultist)",
+    "anchor": {
+      "hash": "1otel9s",
+      "as": "display"
+    },
+    "pages": [
+      165,
+      166
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.ax2Cult2",
+    "icon": "icons/magic/death/skull-weapon-staff-glow-pink.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "Cult 2 (Elven Cultist)",
+    "anchor": {
+      "hash": "1p8is6t",
+      "as": "display"
+    },
+    "pages": [
+      166
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.ax2Cult3",
+    "icon": "icons/creatures/unholy/demon-fanged-horned-yellow.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "Cult 3 (Elven Cultist)",
+    "anchor": {
+      "hash": "1yv5x3w",
+      "as": "display"
+    },
+    "pages": [
+      166
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.ax2Cult4",
+    "icon": "icons/creatures/reptiles/snake-poised-white.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "Cult 4 (Elven Cultist)",
+    "anchor": {
+      "hash": "q7wy5",
+      "as": "display"
+    },
+    "pages": [
+      166
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.ax2Cult5",
+    "icon": "icons/magic/earth/projectile-stone-landslide.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "Cult 5 (Elven Cultist)",
+    "anchor": {
+      "hash": "d8hosh",
+      "as": "display"
+    },
+    "pages": [
+      166,
+      167
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.ax2PartialCorruption",
+    "icon": "icons/magic/death/undead-skeleton-worn-blue.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "Partial Corruption (Elf)",
+    "anchor": {
+      "runin": "Partial Corruption"
+    },
+    "pages": [
+      164
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.ax2ModerateCorruption",
+    "icon": "icons/magic/death/undead-skeleton-rags-fire-green.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "Moderate Corruption (Elf)",
+    "anchor": {
+      "runin": "Moderate Corruption"
+    },
+    "pages": [
+      164
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.ax2DeepCorruption",
+    "icon": "icons/magic/death/undead-skeleton-deformed-red.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "Deep Corruption (Elf)",
+    "anchor": {
+      "runin": "Deep Corruption"
+    },
+    "pages": [
+      164
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.ax2TotalCorruption",
+    "icon": "icons/magic/death/undead-skeleton-tusk-purple.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "Total Corruption (Elf)",
+    "anchor": {
+      "runin": "Total Corruption"
+    },
+    "pages": [
+      164
+    ],
+    "meta": {
+      "category": "classPower"
+    },
+    "assists": {
+      "descStopY": 705
+    }
+  }
+]

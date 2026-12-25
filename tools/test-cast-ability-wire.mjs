@@ -10,6 +10,7 @@
  * Usage: node tools/test-cast-ability-wire.mjs
  */
 import assert from "node:assert/strict";
+import { passed, test as t, testAsync as ta } from "./suite.mjs";
 
 /** A stand-in Roll: the formula's extremes by arithmetic, the throw landing on the high end. */
 const extreme = (formula, high) => {
@@ -70,18 +71,6 @@ const { castDuration } = await import("../scripts/magic/cast-duration.mjs");
 
 // The cast installs its claimant, its card hooks and the damage contributor, as the module does at `init`.
 registerCastSpell();
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /** The cast's lang root, as the stand-in localizer prints a key. */
 const ROOT = "ACKS-MAGIC.cast.";
@@ -196,7 +185,7 @@ t("castAbilitiesOf matches a caster's rows to the spell, and answers nothing for
   assert.equal(castAbilitiesOf({ type: "monster" }, spell, NO_TWIN), NO_ABILITIES);
   assert.equal(castAbilitiesOf(caster, null, NO_TWIN), NO_ABILITIES);
   const other = spellOn(casterOf([tideweaver()]), [burn()], { type: "evocation", schools: ["evocation"], elements: ["ember"] });
-  assert.deepEqual(Object.values(castAbilitiesOf(other.parent, other, NO_TWIN)).map((l) => l.length), [0, 0, 0], "a spell of another school and element meets none");
+  assert.deepEqual(Object.values(castAbilitiesOf(other.parent, other, NO_TWIN)).map((l) => l.length), [0, 0, 0, 0], "a spell of another school and element meets none");
 });
 
 t("an ifHas names an ability the caster holds with no spellcasting row of its own, and fails where it is not held", () => {
@@ -637,4 +626,4 @@ await ta("a recurring press reads the card's spell at its invocation level: the 
   assert.equal(emitted.length, 0, "with no level on the card the row stands at none and nothing is sent");
 });
 
-console.log(`\n${n} cast ability wiring tests passed`);
+console.log(`\n${passed} cast ability wiring tests passed`);

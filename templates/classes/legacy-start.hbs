@@ -1,0 +1,20 @@
+{{!-- Starting a character from the player's fund, as a window part (scripts/classes/legacy.mjs). --}}
+<div class="acks-extras-legacy__body">
+  {{#if canLedger}}
+  <fieldset data-legacy-section>
+    <legend>{{localize "ACKS-CLASSES.legacy.startLegend"}}</legend>
+    {{#if priors.length}}
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.legacy.prior"}}</label>
+      <div class="form-fields">
+        <select name="prior">{{#each priors}}<option value="{{uuid}}">{{label}}</option>{{/each}}</select>
+        <button type="button" data-action="start"><i class="fa-solid fa-person-walking-arrow-right" inert></i> {{localize "ACKS-CLASSES.legacy.startButton" name=actorName}}</button>
+      </div>
+      <p class="hint">{{localize "ACKS-CLASSES.legacy.startHint"}}</p>
+    </div>
+    {{else}}
+    <p class="hint">{{localize "ACKS-CLASSES.legacy.noPriors"}}</p>
+    {{/if}}
+  </fieldset>
+  {{/if}}
+</div>

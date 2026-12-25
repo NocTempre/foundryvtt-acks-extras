@@ -27,6 +27,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -230,13 +231,10 @@ class TestNodes(unittest.TestCase):
             f.write_text(json.dumps({"remote": {"hosts": "node-a"}}))
             self.assertEqual(board.read_test_nodes(f), [])
 
-    def test_default_path_is_the_rules_shelf_beside_the_repo(self):
-        saved = os.environ.pop("ACKS_TEST_NODES", None)
-        try:
-            self.assertEqual(board.test_nodes_path({"root": Path("/x/repo")}), Path("/x") / "acks-rules" / "test-servers" / "instances.json")
-        finally:
-            if saved is not None:
-                os.environ["ACKS_TEST_NODES"] = saved
+    def test_default_path_is_on_the_rules_shelf(self):
+        with mock.patch.dict(os.environ, {"ACKS_RULES": "/x/shelf"}):
+            os.environ.pop("ACKS_TEST_NODES", None)
+            self.assertEqual(board.test_nodes_path({"root": Path("/x/repo")}), Path("/x/shelf") / "test-servers" / "instances.json")
 
     def test_host_label(self):
         label = lambda h: board.host_label(h, NODES)

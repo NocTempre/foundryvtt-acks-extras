@@ -7,16 +7,10 @@
  * counted. Foundry-free; every figure and word below is invented.
  * Run: node tools/test-swig-logic.mjs
  */
-import assert from "node:assert/strict";
 import { DRINKER_KIND, drinkerKindOf, readDrink, swigOutcome, swigStampPlan } from "../scripts/lib/swig-logic.mjs";
 import { CONDITION_IDS } from "../scripts/lib/conditions.mjs";
 import { readTurnLife } from "../scripts/lib/turn-life.mjs";
-
-let pass = 0;
-const eq = (label, a, b) => {
-  assert.deepEqual(a, b, label);
-  pass++;
-};
+import { passed as pass, same as eq } from "./suite.mjs";
 
 const drink = { healDice: "2d4", saveKind: "sk", condition: "cn", successHealDice: "1d3", swigDice: "1d4" };
 

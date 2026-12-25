@@ -18,7 +18,9 @@
  *   no count states none, and its count stays blank until a Judge gives it;
  * - `noun` is the words the clause names its kind by, read as the text between
  *   its first and last word (a bracket the span opened closes with it);
- * - `first` is 1 where the noun is printed before the count.
+ * - `first` is 1 where the noun is printed before the count;
+ * - `lists` is the item lists a noun of several names, by their ids, and `each`
+ *   is 1 where the count is dealt from every one of them.
  *
  * `cover` lists the spans a cell prints but no clause reads (a bracketed
  * average, the words of a clause that never fires). Every token stands in
@@ -57,10 +59,15 @@ export function hoardTokenRuns(text) {
   return [...String(text ?? "").matchAll(TOKEN)].map((m) => ({ token: m[0], from: m.index, to: m.index + m[0].length }));
 }
 
-const isFigure = (token) => /^\d/.test(token);
+const isFigure = (/** @type {string} */ token) => /^\d/.test(token);
+/** @type {(span: unknown) => span is [number, number]} */
 const isSpan = (span) => Array.isArray(span) && span.length === 2 && Number.isInteger(span[0]) && Number.isInteger(span[1]);
 
-/** The words a count span reads as: a dice or whole token as it stands, a number word or article as its figure. */
+/**
+ * The words a count span reads as: a dice or whole token as it stands, a number word or article as its figure.
+ * @param {string} token
+ * @returns {string | null}
+ */
 function countOf(token) {
   if (parseDice(token)) return token;
   const key = printKey(token);
@@ -104,6 +111,7 @@ export function hoardCellProblems(text, cell) {
       const first = clause.first === 1;
       if (first ? noun[1] !== count[0] : count[1] !== noun[0]) problems.push(`${at}: the noun and the count are not neighbours in the order stated`);
     }
+    if (clause.lists != null && !(noun != null && Array.isArray(clause.lists) && clause.lists.length > 1 && clause.lists.every((id) => typeof id === "string" && id))) problems.push(`${at}: its lists are not two or more ids beside a noun`);
     const start = Math.min(...[chance, count, noun].filter(isSpan).map((s) => s[0]));
     if (Number.isFinite(start)) {
       if (start < last) problems.push(`${at}: stands before the clause above it`);
@@ -118,7 +126,13 @@ export function hoardCellProblems(text, cell) {
   return problems;
 }
 
-/** The text between the first and last token of a span, a bracket the span opened closing with it. */
+/**
+ * The text between the first and last token of a span, a bracket the span opened closing with it.
+ * @param {string} text
+ * @param {{token: string, from: number, to: number}[]} runs
+ * @param {number[]} span
+ * @returns {string}
+ */
 function nounText(text, runs, [from, to]) {
   let end = runs[to - 1].to;
   const opened = (text.slice(runs[from].from, end).match(/[([]/g) ?? []).length - (text.slice(runs[from].from, end).match(/[)\]]/g) ?? []).length;
@@ -131,7 +145,8 @@ function nounText(text, runs, [from, to]) {
  * whole number or null (a clause without one is thrown for no chance), `count`
  * the dice or figure text or null where the page prints none, `noun` the
  * clause's words as printed or null where the column names it, and `nounFirst`
- * true where the noun is printed before its count. `[]` for a cell with
+ * true where the noun is printed before its count. A noun of several lists
+ * carries their ids as `lists`, and `each: true` where every one is dealt. `[]` for a cell with
  * nothing in it. Null for a cell whose spans do not read.
  * @param {string} text the stored cell
  * @param {{read?: object[], cover?: number[][]}|null|undefined} cell the cell's entry
@@ -146,5 +161,99 @@ export function hoardTerms(text, cell) {
     count: clause.count ? countOf(runs[clause.count[0]].token) : null,
     noun: clause.noun ? nounText(String(text), runs, clause.noun) : null,
     ...(clause.first === 1 ? { nounFirst: true } : {}),
+    ...(clause.lists ? { lists: [...clause.lists], ...(clause.each === 1 ? { each: true } : {}) } : {}),
   }));
+}
+
+/** The coins a special treasure's worth is printed in. */
+const COINS = new Set(["cp", "sp", "ep", "gp", "pp"]);
+
+/** Sixths of a stone, the unit a weight is kept in. */
+const SIXTHS = 6;
+
+/**
+ * @typedef {{at: number, by?: number, plus?: AmountPlaces}} AmountPlaces a figure, what it is multiplied by, and a further amount
+ * @typedef {{n: number, count: AmountPlaces, noun?: {from: number, to: number}, kind?: string, worth?: AmountPlaces, coin?: number,
+ *   weight?: {whole?: number, part?: number, over?: number}, items?: boolean, per?: number, perGp?: number, limp?: boolean,
+ *   cover?: {from: number, to: number}}} SpecialPlaces one special result's places (`table-extractions-treasure-special.mjs`)
+ * @typedef {{count: string, kind?: string, noun?: string, worth?: string, coin?: string, weight6?: number, per?: string, perGp?: string, limp?: boolean}} SpecialTerms
+ */
+
+const isAmount = (/** @type {string} */ token) => isFigure(token) || parseDice(token) !== null;
+
+/** @type {(amount: AmountPlaces | undefined) => (number | undefined)[]} */
+const placesOf = (amount) => (amount ? [amount.at, amount.by, ...placesOf(amount.plus)] : []);
+
+/**
+ * What is wrong with the places stated for one special-treasure result; empty
+ * when it reads. Every figure in it is stated or covered, so places cut for
+ * another printing never read a shifted figure.
+ * @param {string} text the stored result
+ * @param {SpecialPlaces | null | undefined} stated its entry
+ * @returns {string[]}
+ */
+export function specialProblems(text, stated) {
+  const tokens = hoardTokenRuns(text).map((run) => run.token);
+  if (!stated || typeof stated !== "object") return ["no place is stated"];
+  if (stated.n !== tokens.length) return [`${tokens.length} tokens, not ${stated.n}`];
+  const { count, worth, weight, noun, kind, coin, per, perGp, cover } = stated;
+  const figures = new Set([...placesOf(count), ...placesOf(worth), weight?.whole, weight?.part, weight?.over, per, perGp].filter((i) => i !== undefined));
+  const covered = (/** @type {number} */ i) => cover !== undefined && i >= cover.from && i < cover.to;
+  return [
+    ...(Boolean(kind) === Boolean(noun) ? ["not one of a noun and a kind"] : []),
+    ...[...figures].filter((i) => !isAmount(tokens[i] ?? "")).map((i) => `token ${i} is not an amount`),
+    ...(coin === undefined || COINS.has(tokens[coin] ?? "") ? [] : [`token ${coin} is not a coin`]),
+    ...(noun && !(noun.from < noun.to && noun.to <= tokens.length) ? ["the noun is not a span"] : []),
+    ...tokens.flatMap((token, i) => (!isAmount(token) || figures.has(i) || covered(i) ? [] : [`token ${i} is a figure nothing reads`])),
+  ];
+}
+
+/**
+ * The amount stated, as the text `throwAmount` reads.
+ * @param {string[]} tokens
+ * @param {AmountPlaces} amount
+ * @returns {string}
+ */
+function amountText(tokens, { at, by, plus }) {
+  const bracketed = (/** @type {number} */ i) => (/[+-]/u.test(tokens[i] ?? "") ? `(${tokens[i]})` : tokens[i] ?? "");
+  const product = by === undefined ? tokens[at] ?? "" : `${bracketed(at)} × ${bracketed(by)}`;
+  return plus ? `${product} + ${amountText(tokens, plus)}` : product;
+}
+
+/**
+ * A weight in sixths of a stone, or its bare figure where it counts items.
+ * @param {string[]} tokens
+ * @param {{whole?: number, part?: number, over?: number}} weight
+ * @param {boolean} [items]
+ * @returns {number}
+ */
+function weightOf(tokens, { whole, part, over }, items) {
+  const read = (/** @type {number | undefined} */ i, /** @type {number} */ none) => (i === undefined ? none : Number((tokens[i] ?? "").replaceAll(",", "")));
+  return items ? read(whole, 0) : read(whole, 0) * SIXTHS + (read(part, 0) * SIXTHS) / read(over, 1);
+}
+
+/**
+ * The terms of one special-treasure result (`hoard-logic.mjs`, special bands);
+ * null where its places do not read.
+ * @param {string} text the stored result
+ * @param {SpecialPlaces | null | undefined} stated its entry
+ * @returns {SpecialTerms | null}
+ */
+export function specialTerms(text, stated) {
+  if (!stated || specialProblems(text, stated).length > 0) return null;
+  const runs = hoardTokenRuns(text);
+  const tokens = runs.map((run) => run.token);
+  const { kind, noun, worth, coin, weight, items, per, perGp, limp } = stated;
+  const count = amountText(tokens, stated.count);
+  if (kind || !noun) return { count, kind };
+  return {
+    count,
+    noun: nounText(text, runs, [noun.from, noun.to]),
+    ...(worth ? { worth: amountText(tokens, worth) } : {}),
+    ...(coin === undefined ? {} : { coin: tokens[coin] }),
+    ...(weight ? { weight6: weightOf(tokens, weight, items) } : {}),
+    ...(per === undefined ? {} : { per: tokens[per] }),
+    ...(perGp === undefined ? {} : { perGp: tokens[perGp] }),
+    ...(limp ? { limp: true } : {}),
+  };
 }

@@ -59,16 +59,18 @@
  */
 import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
 import { amountAfter, HP_MODE } from "../lib/hp-logic.mjs";
+import { STATUS_TEMPORARY } from "../lib/constants.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
 import { throwsSet } from "../lib/throws.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { actorDefenseRead, defenseStage } from "../lib/defenses.mjs";
-import { rowsOf, rowsForMode, castAt, rowNeedsThrow, saveFractionOf, damageOfRow, resistedDamage, awaitsFail, CAST_MODES } from "./cast-rows.mjs";
+import { rowsOf, rowsForMode, castAt, rowNeedsThrow, savedAfterThrow, throwLeader, throwLanded, saveFractionOf, damageOfRow, resistedDamage, awaitsFail, CAST_MODES } from "./cast-rows.mjs";
 import { spellEffectData, spellEffectOf } from "./spell-effect.mjs";
 import { isModRow, modParts, modRecordData } from "./cast-mods.mjs";
 import { liftPlan, isDestroyed, chosenWeapon, takesTargets } from "./cast-kinds.mjs";
 import { targetCount } from "./cast-range.mjs";
-import { actorAlignment, racesReady } from "../lib/actor-read.mjs";
+import { lastsOnClock, rowDuration } from "./cast-duration.mjs";
+import { actorAlignment, creatureKinds, pastHealing, racesReady } from "../lib/actor-read.mjs";
 import { saveSucceeds } from "../lib/saves.mjs";
 import { formulaBounds } from "../lib/dice-bounds.mjs";
 import { instanceCount, assignedOf } from "./cast-instances.mjs";
@@ -77,6 +79,11 @@ import { lifeOf, lifeEntry, roundsBounds, roundsFormulaOf, hasLife, readsFight }
 import { heldFight } from "./cast-fight.mjs";
 import { anchorsNeeded } from "./cast-recur.mjs";
 import { undoableEntry } from "./cast-card.mjs";
+import { dispelEntry, endsClaim, setEnds } from "./cast-dispel.mjs";
+import { applySet, carriedChange, handTotal, setClaim, setRefusal, withinReach } from "./cast-amount.mjs";
+import { TEMPORARY, applyTemporary, setTemporaryEntry } from "./cast-temporary.mjs";
+import { spellOfUuid } from "./item-spell.mjs";
+import { splitPowerUuid } from "./power-uuid.mjs";
 
 /** The relay's handler name on lib's socket transport. */
 export const CAST_APPLY_HANDLER = "magicCastApply";
@@ -95,6 +102,8 @@ export const entryId = (targetKey, rowKey) => `${targetKey}_${rowKey}`;
 
 /** The states an entry may be applied from. */
 const OPEN_STATES = Object.freeze(["pending", "throw", undefined]);
+
+/** @typedef {{state?: string, rolled?: number, critical?: boolean, applied?: number, steps?: object[], [key: string]: unknown}} Hit One thrown instance of an entry. */
 
 /** Entries being applied on this window, by message and id: a second press before the first lands passes them by. */
 const inFlight = new Set();
@@ -122,7 +131,8 @@ export function damageBounds(spec, { critical = false, thrown = false } = {}, bo
  * The amount one entry applies: the roll through the target's save, with what
  * each step did. A row whose save leaves a figure the module cannot compute is
  * the Judge's (`judge`), and a row with a throw is not saved against (the
- * throw was its resist). A damage row then meets the target's defenses against
+ * throw was its resist) unless it states a save effect of its own. An amount
+ * the row multiplies against the target's kinds is multiplied next. A damage row then meets the target's defenses against
  * its own types and extraordinary mark; a heal row meets none. A defense case
  * the module does not compute is also the Judge's, and answers the defense it
  * names as `defense`, with the steps taken before it.
@@ -131,17 +141,35 @@ export function damageBounds(spec, { critical = false, thrown = false } = {}, bo
  * @param {object} card
  * @param {object|null} resist
  * @param {number} rolled
- * @param {{sources?: object[], figures?: object}} [defenses]  the target's defenses (`actorDefenses`) and resistance's figures (`defenseFigures`); absent, the target meets none
+ * @param {{sources?: object[], figures?: object, kinds?: Set<string>}} [defenses]  the target's defenses (`actorDefenses`), resistance's figures (`defenseFigures`) and its creature kinds (`creatureKinds`); absent, the target meets none
  * @returns {{judge: boolean, saved: boolean|null, fraction: number|null, rolled: number, applied: number|null, steps: object[], defense?: object}}
  */
 export function amountOf(row, card, resist, rolled, defenses = {}) {
-  const made = saveFractionOf(row, card.save, rowNeedsThrow(row) ? null : resist);
+  const made = savedOn(row, card, rowNeedsThrow(row) && !savedAfterThrow(row) ? null : resist);
   if (made.fraction === null) return { judge: true, saved: made.saved, fraction: null, rolled, applied: null, steps: [] };
   const stage = row?.type === "heal" || !defenses.sources ? null : defenseStage(defenses.sources, damageOfRow(row), defenses.figures ?? {});
-  const out = amountAfter(rolled, { fraction: made.fraction, stages: [stage] });
+  const out = amountAfter(rolled, { fraction: made.fraction, stages: [versusStage(row, defenses.kinds), stage] });
   if (out.judge) return { judge: true, saved: made.saved, fraction: made.fraction, rolled, applied: null, steps: out.steps, defense: defenseOf(out.judge) };
   return { judge: false, saved: made.saved, fraction: made.fraction, rolled, applied: out.applied, steps: out.steps };
 }
+
+/** How many times over a row's amount lands on a creature of the kinds it names; 1 where it names none. */
+const timesOf = (row) => (row.timesVs?.kinds?.length && Number(row.timesVs.times) > 0 ? Number(row.timesVs.times) : 1);
+
+/** The stage that multiplies a row's amount against a target of one of its kinds, or null. */
+const versusStage = (row, kinds) => (timesOf(row) !== 1 && row.timesVs.kinds.some((kind) => kinds?.has(kind)) ? { key: "versus", factor: timesOf(row) } : null);
+
+/** What a target's resist leaves of one row of a card's cast (`saveFractionOf`). */
+const savedOn = (row, card, resist) => saveFractionOf(row, card.save, resist);
+
+/** How long one row of a card's cast stands (`rowDuration`). */
+const standsFor = (row, cast, card) => rowDuration(row, cast, card.casterLevel?.value);
+
+/** Does this row land with another row's throw that has not landed on the target? */
+const leaderOut = (rows, row, card, targetKey) => {
+  const leader = throwLeader(rows, row);
+  return Boolean(leader) && !throwLanded(card.entries?.[entryId(targetKey, leader?.key)]);
+};
 
 /** What an entry keeps of a judge stage to name the defense: `{label, band, types, source, cite, why}`. */
 const defenseOf = ({ label, band, types, source, cite, why }) => ({ label, band, types: [...(types ?? [])], source, cite: cite ?? null, ...(why ? { why } : {}) });
@@ -162,9 +190,10 @@ const defenseOf = ({ label, band, types, source, cite, why }) => ({ label, band,
  * `untimed` is written with no clock and no turn end, and the row's `endsOn` rides
  * on every record it writes, where lib's loss hooks read it.
  */
-export function conditionRecords(row, card, { resist, startTime, spell, spellImg, key, duration = card.duration, life = null, anchor = false, built = {} }) {
+export function conditionRecords(row, card, { resist, startTime, spell, spellImg, key, duration: cast = card.duration, life = null, anchor = false, built = {} }) {
+  const duration = standsFor(row, cast, card);
   const lived = Boolean(life?.rounds);
-  const timed = lived || ((row.lasts === "duration" || anchor) && duration && !duration.none);
+  const timed = lived || ((lastsOnClock(row) || anchor) && duration && !duration.none);
   const clock = lived ? { value: life.rounds, units: "rounds" } : duration;
   // A row that names no condition (an ignite row) and a recurring row's anchor, whatever the row names, leave one status-free record.
   const statuses = row.type === "conditionGrant" && !anchor ? Array.from(row.conditions ?? []) : [undefined];
@@ -181,6 +210,7 @@ export function conditionRecords(row, card, { resist, startTime, spell, spellImg
       castId: card.castId,
       role: "recipient",
       invocationLevel: card.invocationLevel,
+      casterLevel: card.casterLevel?.value,
       statuses: status ? (condition?.statuses ?? [status]) : [],
       system: condition?.system,
       condition: condition ?? undefined,
@@ -207,7 +237,11 @@ async function builtConditions(statuses, deps) {
   return built;
 }
 
-/** Is this entry's state one an apply may start from? */
+/**
+ * Is this entry's state one an apply may start from?
+ * @param {{state?: string} | null | undefined} entry
+ * @returns {boolean}
+ */
 const isOpen = (entry) => Boolean(entry) && OPEN_STATES.includes(entry.state);
 
 /**
@@ -285,7 +319,7 @@ const naturalFits = (natural, die) =>
  * Check a relayed request before the GM's client writes anything. Pure: the
  * world's answers arrive in `world`.
  *
- * @param {object} req  `{requestUserId, messageId, targetKey, resist, entries: [{rowKey, rolled, critical}]}`
+ * @param {{requestUserId?: string, messageId?: string, targetKey: string, resist?: import("./cast-card.mjs").SaveRead & {total?: number, natural?: number, success?: boolean, noSave?: boolean} | null, entries: Array<{rowKey: string, rolled?: number, critical?: boolean, set?: unknown, instances?: Hit[]}>}} req  what the seat asks; `set` is an amount typed over
  * @param {object} world
  * @param {{authorId: string}|null} world.message
  * @param {object|null} world.card  the message's cast card
@@ -331,8 +365,14 @@ export function checkApplyRequest(req, world) {
     const row = world.rows.find((r) => r.key === e.rowKey);
     if (!row) return { refused: "badRow" };
     // An entry the gate exempts is refused on the recomputed gate, whatever state the card's own word gives it.
-    if (card.entries?.[entryId(req.targetKey, e.rowKey)]?.state === "exempt" || world.gateOf?.(row.row)?.affected === false) return { refused: "exempt" };
-    if (!OPEN_STATES.includes(card.entries?.[entryId(req.targetKey, e.rowKey)]?.state)) return { refused: "applied" };
+    const stored = card.entries?.[entryId(req.targetKey, e.rowKey)];
+    if (stored?.state === "exempt" || world.gateOf?.(row.row)?.affected === false) return { refused: "exempt" };
+    if (leaderOut(world.rows, row.row, card, req.targetKey)) return { refused: "waitsThrow" };
+    // A typed amount is the caster's owner's word, marked on the card for every seat, and no dice bound it.
+    if (e.set !== undefined && setRefusal(e, row.row, stored) === null) continue;
+    // The spells a hand says ended are among those the entry's own throws met.
+    if (e.ends !== undefined && endsClaim(e, row.row, stored) !== null) continue;
+    if (e.set !== undefined || e.ends !== undefined || !OPEN_STATES.includes(stored?.state)) return { refused: "applied" };
     // A kind of the dispatch has no amount, and what its own check holds it to is its kind's (`applyKind`). A modifier or ward row has no amount either: its figure is the spell's, read at the roll.
     const kind = applyKind(row.row.type);
     if (kind) {
@@ -341,18 +381,13 @@ export function checkApplyRequest(req, world) {
       continue;
     }
     if (isModRow(row.row)) continue;
-    if (rowNeedsThrow(row.row)) {
-      const stored = card.entries?.[entryId(req.targetKey, e.rowKey)];
-      // An entry holding instances is applied by its hits; a request that names none, or more than the entry holds, is not its entry.
-      if (Array.isArray(e.instances) || Array.isArray(stored?.instances)) {
-        const refused = checkInstances(card, req.targetKey, row, e, stored, world);
-        if (refused) return { refused };
-        continue;
-      }
+    // An entry holding instances is applied by its hits; a request that names none, or more than the entry holds, is not its entry.
+    if (rowNeedsThrow(row.row) && (Array.isArray(e.instances) || Array.isArray(stored?.instances))) {
+      const refused = checkInstances(card, req.targetKey, row, e, stored, world);
+      if (refused) return { refused };
+      continue;
     }
-    const bounds = world.boundsOf(row, e.critical === true);
-    const rolled = Number(e.rolled);
-    if (!bounds || !Number.isFinite(rolled) || rolled < bounds.min || rolled > bounds.max) return { refused: "badAmount" };
+    if (!withinReach(e, handTotal(card, e.rowKey), () => world.boundsOf(row, e.critical === true))) return { refused: "badAmount" };
   }
   if (req.entries.some((e) => isModRow(world.rows.find((r) => r.key === e.rowKey)?.row))) {
     if (card.item?.targetKey === req.targetKey && !world.item) return { refused: "badItem" };
@@ -368,16 +403,20 @@ export function checkApplyRequest(req, world) {
  */
 function entryReach(entry, keyed, world) {
   if (!keyed) return null;
+  // A typed amount, and a rolled one a hand changed, is its own reach.
+  const shown = entry.set ? entry.applied : handTotal(world.card, keyed.key);
+  if (shown !== null) return shown;
   if (Array.isArray(entry.instances)) {
     let total = 0;
     for (const hit of entry.instances.filter((i) => i.state === "applied")) {
       const bounds = world.boundsOf(keyed, hit.critical === true);
       if (!bounds) return null;
-      total += bounds.max;
+      total += bounds.max * timesOf(keyed.row);
     }
     return total;
   }
-  return world.boundsOf(keyed, entry.critical === true)?.max ?? null;
+  const most = world.boundsOf(keyed, entry.critical === true)?.max ?? null;
+  return most === null ? null : most * timesOf(keyed.row);
 }
 
 /**
@@ -531,7 +570,7 @@ export function checkRevertRequest(req, world) {
  *
  * @param {object} card
  * @param {string} targetKey
- * @param {Array<{rowKey: string, rolled?: number|null}>} requests  a `rolled` that is null or absent reads the entry's own, else none
+ * @param {Array<{rowKey: string, rolled?: number|null, set?: number}>} requests  a `rolled` that is null or absent reads the entry's own, else none; `set` is an amount typed over the entry, whatever was applied before (`applySet`)
  * @param {object} deps
  * @param {string} deps.messageId
  * @param {Array<{row: object, key: string}>} deps.rows  the spell's keyed rows for the card's mode and picks; the only source of what a record holds
@@ -571,21 +610,24 @@ export async function applyOnTarget(card, targetKey, requests, deps) {
     const id = entryId(targetKey, r.rowKey);
     const key = `${deps.messageId}:${id}`;
     const keyedRow = (deps.rows ?? []).find((k) => k.key === r.rowKey);
-    if (card.entries?.[id]?.state === "exempt" || (keyedRow && gateOf(keyedRow.row)?.affected === false)) {
-      out.push({ id, skipped: "exempt" });
+    const exempt = card.entries?.[id]?.state === "exempt" || (keyedRow && gateOf(keyedRow.row)?.affected === false);
+    if (exempt || leaderOut(deps.rows, keyedRow?.row, card, targetKey)) {
+      out.push({ id, skipped: exempt ? "exempt" : "waitsThrow" });
       continue;
     }
-    if (inFlight.has(key) || !OPEN_STATES.includes(card.entries?.[id]?.state)) {
+    const typed = setClaim(r, keyedRow?.row, card.entries?.[id]);
+    const ends = endsClaim(r, keyedRow?.row, card.entries?.[id]);
+    if (inFlight.has(key) || !(typed || ends || OPEN_STATES.includes(card.entries?.[id]?.state))) {
       out.push({ id, skipped: "applied" });
       continue;
     }
     inFlight.add(key);
-    claimed.push({ r, id, key });
+    claimed.push({ r, id, key, typed, ends });
   }
   try {
-    if (resist?.success === false && claimed.length) await deps.lose(found.actor, "save");
+    if (resist?.success === false && claimed.some((c) => !c.typed?.again && !c.ends)) await deps.lose(found.actor, "save");
     const group = [];
-    for (const { r, id } of claimed) {
+    for (const { r, id, typed, ends } of claimed) {
       const keyed = (deps.rows ?? []).find((k) => k.key === r.rowKey);
       if (!keyed) {
         out.push({ id, skipped: "noRow" });
@@ -596,6 +638,20 @@ export async function applyOnTarget(card, targetKey, requests, deps) {
         continue;
       }
       const existing = card.entries?.[id] ?? {};
+      if (ends) {
+        const entry = await setEnds({ entry: existing, wanted: ends, found, deps });
+        await deps.writeEntry(id, entry);
+        out.push({ id, entry, again: true });
+        continue;
+      }
+      if (typed) {
+        const entry = keyed.row.healKind === TEMPORARY
+          ? await setTemporaryEntry({ amount: typed.amount, found, deps, existing, make: () => temporaryRecords({ card, keyed, deps }) })
+          : await applySet({ row: keyed.row, set: typed.amount, existing, rolled: card.rows?.[r.rowKey]?.total, target: found.hpTarget, by: deps.by ?? null, adjustHp: deps.adjustHp });
+        await deps.writeEntry(id, entry);
+        out.push({ id, entry, again: typed.again });
+        continue;
+      }
       const rolled = numOrNull(r.rolled) ?? numOrNull(existing.rolled ?? card.rows?.[r.rowKey]?.total) ?? undefined;
       // A thrown row's hits: the request's, else the ones its entry holds; null for any row that is not applied by instances.
       const hits = Array.isArray(r.instances) ? r.instances : rowNeedsThrow(keyed.row) && Array.isArray(existing.instances) ? existing.instances.filter((i) => i.state === "pending") : null;
@@ -603,9 +659,12 @@ export async function applyOnTarget(card, targetKey, requests, deps) {
       await deps.writeEntry(id, entry);
       out.push({ id, entry });
     }
-    if (group.length) await applyGroup({ card, targetKey, group, resist, found, deps, out });
+    // Rows that stand for different times are records of their own, so each ends on its own clock.
+    for (const part of Map.groupBy(group, ({ keyed }) => JSON.stringify(standsFor(keyed.row, {}, card))).values()) {
+      await applyGroup({ card, targetKey, group: part, resist, found, deps, out });
+    }
     // A recurring prompt's own entries (`card.recur`) are never anchored again: their cast wrote its anchors when it applied.
-    if (!target.self && !card.recur) await anchorRecurring({ card, targetKey, resist, found, deps, out, requests });
+    if (!target.self && !card.recur) await anchorRecurring({ card, targetKey, resist, found, deps, out: out.filter((o) => !o.again), requests });
   } finally {
     for (const { key } of claimed) inFlight.delete(key);
   }
@@ -624,7 +683,7 @@ async function applyGroup({ card, targetKey, group, resist, found, deps, out }) 
   const level = Number(card.casterLevel?.value);
   const made = modParts(
     group.map((g) => g.keyed),
-    { level: Number.isFinite(level) ? level : null, actorType: found.actor.type, itemId: named?.id ?? null, save: card.save ?? null, kind: card.pickKind?.key ?? null },
+    { level: Number.isFinite(level) ? level : null, itemId: named?.id ?? null, save: card.save ?? null, kind: card.pickKind?.key ?? null },
   );
   const data = deps.spell
     ? modRecordData(card, made.parts, {
@@ -633,7 +692,7 @@ async function applyGroup({ card, targetKey, group, resist, found, deps, out }) 
         item: named,
         sourceAlignment: deps.sourceAlignment ?? null,
         resist: resist ? { kind: resist.kind, category: resist.category, total: resist.total, target: resist.target, success: resist.success } : undefined,
-        duration: deps.duration,
+        duration: standsFor(group[0].keyed.row, deps.duration, card),
         lasting: made.lasting,
         endsOn: made.endsOn,
       })
@@ -688,6 +747,18 @@ async function applyIgnite({ card, keyed, found, deps, existing, base, rounds })
   return { ...base, state: "applied", saved: null, recordIds: ids, ...(life ? { life: lifeEntry(life, existing.life?.detail) } : {}) };
 }
 
+/**
+ * A curse or a change of form: the record of `applyIgnite` on whoever the save did not spare.
+ * @param {{keyed: {row: object}, card: {save: Parameters<typeof saveFractionOf>[1]}, resist: Parameters<typeof saveFractionOf>[2], base: object}} ctx
+ * @returns {Promise<Record<string, unknown>>}
+ */
+async function applySavedRecord(ctx) {
+  const { fraction, saved } = saveFractionOf(ctx.keyed.row, ctx.card.save, ctx.resist);
+  if (fraction === 0) return { ...ctx.base, state: "applied", saved, fraction, recordIds: [] };
+  const written = /** @type {object} */ (await applyIgnite(/** @type {Parameters<typeof applyIgnite>[0]} */ (/** @type {unknown} */ (ctx))));
+  return { ...written, saved };
+}
+
 /** The statuses a bearer already holds from one row of one cast: what a recurring failed save does not write twice. */
 function heldFromRow(actor, castId, rowKey) {
   const held = new Set();
@@ -712,9 +783,9 @@ async function applyConditionGrant({ card, keyed, resist, found, deps, existing,
   const noted = immune.length ? { immune } : {};
   if (awaitsFail(row) && !card.recur) return { ...base, state: "applied", saved: null, awaits: true, recordIds: [], ...noted };
   const failing = row.recurSave === "fail" && card.recur;
-  const made = failing ? { fraction: resist?.success === true ? 0 : 1, saved: resist?.success ?? null } : saveFractionOf(row, card.save, resist);
+  const made = failing ? { fraction: resist?.success === true ? 0 : 1, saved: resist?.success ?? null } : savedOn(row, card, resist);
   if (!wholeOrNone(made)) return { ...base, state: "judge", saved: made.saved };
-  if (made.fraction === 0) return { ...base, state: "applied", applied: 0, saved: true, recordIds: [], ...noted };
+  if (made.fraction === 0) return { ...base, state: "applied", applied: 0, saved: made.saved, recordIds: [], ...noted };
   const held = failing ? heldFromRow(found.actor, card.castId, key) : new Set();
   const named = Array.from(row.conditions ?? []).filter((c) => !left.has(c));
   const writes = named.filter((c) => !held.has(c));
@@ -746,13 +817,14 @@ async function applyConditionRemove({ keyed, found, deps, base }) {
  */
 async function applySlay({ card, keyed, resist, found, deps, base }) {
   const { row, key } = keyed;
-  const made = saveFractionOf(row, card.save, resist);
+  const made = savedOn(row, card, resist);
   if (!wholeOrNone(made) || !found.hpTarget) return { ...base, state: "judge", saved: made.saved };
-  if (made.fraction === 0) return { ...base, state: "applied", applied: 0, saved: true, recordIds: [] };
+  if (made.fraction === 0) return { ...base, state: "applied", applied: 0, saved: made.saved, recordIds: [] };
   const before = found.hpTarget.hp?.value ?? null;
   const entry = { ...base, state: "applied", saved: made.saved, recordIds: [], before, after: before, targetUuid: found.hpTarget.key ?? null, applied: 0 };
   if (Number.isFinite(before) && before > 0) {
-    const [result] = await deps.adjustHp([{ target: found.hpTarget, amount: before, multiplier: 1 }], { mode: HP_MODE.damage, floorAtZero: true });
+    // Set, and not dealt: a slaying is no damage for temporary hit points to take.
+    const [result] = await deps.adjustHp([{ target: found.hpTarget, amount: 0, multiplier: 1 }], { mode: HP_MODE.set });
     if (!result?.ok) return { ...base, state: "refused", saved: made.saved, before, after: before, why: result?.why ?? "failed" };
     Object.assign(entry, { before: result.before, after: result.after, applied: result.before - result.after });
   }
@@ -773,7 +845,7 @@ const destroyedCount = (card, rowKey, id) => Object.entries(card.entries ?? {}).
  * is refused as `badItem` and written as an entry that did nothing, and a holder with none is an applied entry that names no weapon.
  */
 async function applyDestroyItem({ card, keyed, id, resist, found, deps, existing, base }) {
-  const made = saveFractionOf(keyed.row, card.save, resist);
+  const made = savedOn(keyed.row, card, resist);
   if (!wholeOrNone(made)) return { ...base, state: "judge", saved: made.saved };
   const named = existing.item ?? null;
   if (!named) return { ...base, state: "applied", saved: made.saved, item: null, recordIds: [] };
@@ -798,8 +870,25 @@ async function applyNothing({ base }) {
   return { ...base, state: "applied", saved: null, recordIds: [] };
 }
 
+/**
+ * A row that ends other spells: a throw against each one standing on the target
+ * (`cast-dispel.mjs`), kept from a target that saved; a row that lasts writes the record of `applyIgnite` instead.
+ * @param {{card: object, keyed: {row: object}, resist: object | null, found: object, deps: object, base: object}} ctx
+ * @returns {Promise<object>}
+ */
+async function applyDispel(ctx) {
+  const { card, keyed, resist, found, deps, base } = ctx;
+  if (keyed.row.lasts !== "instant") return applyIgnite(/** @type {Parameters<typeof applyIgnite>[0]} */ (ctx));
+  const { fraction, saved } = savedOn(keyed.row, card, resist);
+  if (fraction === 0) return { ...base, state: "applied", saved, ends: [], recordIds: [] };
+  return dispelEntry({ row: keyed.row, card, caster: { level: null, attack: null, ...deps.dispeller }, found, deps, base: { ...base, saved } });
+}
+
 /** The appliers of the record family: one record on the recipient, timed by the row's own `lasts`. */
 const RECORDING = Object.freeze({ apply: applyIgnite, check: (keyed, e, world) => checkRounds(keyed.row, e, world) });
+
+/** The appliers of a record a saving throw may spare its target. */
+const SAVED_RECORDING = Object.freeze({ ...RECORDING, apply: applySavedRecord });
 
 /**
  * The row kinds a cast applies with no amount of their own, by type: the one dispatch (`cast-kinds.mjs` holds the same types' card and entry facts). Each entry:
@@ -812,10 +901,15 @@ const APPLIERS = Object.freeze({
   illusion: RECORDING,
   detect: RECORDING,
   light: RECORDING,
-  dispel: RECORDING,
+  dispel: Object.freeze({ ...RECORDING, apply: applyDispel }),
   createObject: RECORDING,
+  capability: RECORDING,
+  movement: RECORDING,
+  sense: RECORDING,
   wall: RECORDING,
   afflictionDelay: RECORDING,
+  curse: SAVED_RECORDING,
+  transform: SAVED_RECORDING,
   purify: Object.freeze({ apply: applyNothing }),
   seal: Object.freeze({ apply: applyNothing }),
   conditionGrant: Object.freeze({ apply: applyConditionGrant, check: (keyed, e, world) => checkRounds(keyed.row, e, world) }),
@@ -827,26 +921,36 @@ const APPLIERS = Object.freeze({
 /** The appliers of a row type, or null where the type is not a kind of the dispatch. */
 export const applyKind = (type) => (Object.hasOwn(APPLIERS, type) ? APPLIERS[type] : null);
 
+/** The records of one row of temporary hit points on one bearer, for the cast's duration, before they hold their amount. */
+async function temporaryRecords({ card, keyed, deps }) {
+  const row = { type: "conditionGrant", conditions: [STATUS_TEMPORARY], lasts: "duration" };
+  const built = await builtConditions([STATUS_TEMPORARY], deps);
+  return conditionRecords(row, card, { resist: null, startTime: deps.now(), key: keyed.key, duration: deps.duration ?? { none: "noDuration" }, spell: deps.spell, built });
+}
+
 /** One row on one target: the entry it leaves. `keyed` is the spell's own row, `id` its entry's id. */
 async function applyRow({ card, keyed, id, rolled, hits = null, resist, found, deps, existing, rounds = null, gate = null }) {
   const { row } = keyed;
   const by = deps.by ?? null;
+  if (row.healKind === TEMPORARY) return applyTemporary({ amount: rolled, found, deps, base: { rolled, by }, make: () => temporaryRecords({ card, keyed, deps }) });
   if (hits) return applyInstances({ card, keyed, hits, resist, found, deps, existing });
   const base = { rolled, by, ...(existing.throw ? { throw: existing.throw } : {}) };
   const kind = applyKind(row.type);
   // A kind has no amount, so a figure the card never held is no "rolled" on its entry.
   if (kind) return kind.apply({ card, keyed, id, resist, found, deps, existing, base: Number.isFinite(rolled) ? base : { ...base, rolled: undefined }, rounds, gate });
   // The defenses are read from the actor this client writes, as they stand now.
-  const defenses = deps.defenses ? deps.defenses(found.actor) : actorDefenseRead(found.actor);
+  const defenses = { ...(deps.defenses ? deps.defenses(found.actor) : actorDefenseRead(found.actor)), kinds: creatureKinds(found.actor) };
   const amount = amountOf(row, card, resist, rolled, defenses);
   if (amount.judge) return { ...base, state: "judge", saved: amount.saved, ...(amount.defense ? { fraction: amount.fraction, steps: amount.steps, defense: amount.defense } : {}) };
   const entry = { ...base, state: "applied", saved: amount.saved, fraction: amount.fraction, applied: amount.applied, steps: amount.steps };
   const before = found.hpTarget?.hp?.value ?? null;
   if (amount.applied > 0 && found.hpTarget) {
     const mode = row.type === "heal" ? HP_MODE.heal : HP_MODE.damage;
-    const [result] = await deps.adjustHp([{ target: found.hpTarget, amount: amount.applied, multiplier: 1 }], { mode });
+    if (mode === HP_MODE.heal && pastHealing(found.actor)) return { ...entry, state: "refused", before, after: before, why: "pastHealing" };
+    /** @type {import("./cast-amount.mjs").CardEntry[]} */
+    const [result] = await deps.adjustHp([{ target: found.hpTarget, amount: amount.applied, multiplier: 1 }], { mode, ...(row.type === "heal" ? { nonlethal: true } : {}) });
     if (!result?.ok) return { ...entry, state: "refused", before, after: before, why: result?.why ?? "failed" };
-    return { ...entry, before: result.before, after: result.after, targetUuid: found.hpTarget.key };
+    return { ...entry, before: result.before, after: result.after, ...carriedChange(result), targetUuid: found.hpTarget.key };
   }
   return { ...entry, before, after: before, targetUuid: found.hpTarget?.key ?? null };
 }
@@ -858,12 +962,14 @@ async function applyRow({ card, keyed, id, rolled, hits = null, resist, found, d
  * compute makes the whole entry the Judge's and writes nothing. The entry keeps
  * every instance, the missed ones as they were thrown and each hit with what it
  * applied.
+ * @param {{card: object, keyed: {row: object, key: string}, hits: Hit[], resist: object | null, found: {actor: Actor, hpTarget: {key?: string, hp?: {value?: number}} | null}, deps: {by?: string, defenses?: (actor: Actor) => object, adjustHp: (entries: object[], opts: object) => Promise<Array<{ok: boolean, before?: number, after?: number, why?: string}>>}, existing: {instances?: Hit[]}}} ctx
+ * @returns {Promise<object>}
  */
 async function applyInstances({ card, keyed, hits, resist, found, deps, existing }) {
   const { row } = keyed;
   const by = deps.by ?? null;
-  const defenses = deps.defenses ? deps.defenses(found.actor) : actorDefenseRead(found.actor);
-  const amounts = hits.map((hit) => amountOf(row, card, resist, Number(hit.rolled), defenses));
+  const defenses = { ...(deps.defenses ? deps.defenses(found.actor) : actorDefenseRead(found.actor)), kinds: creatureKinds(found.actor) };
+  const amounts = /** @type {Array<{judge?: boolean, saved?: boolean | null, fraction?: number, defense?: object, applied: number, steps?: object[]}>} */ (hits.map((hit) => amountOf(row, card, resist, Number(hit.rolled), defenses)));
   const held = Array.isArray(existing.instances) && existing.instances.length ? existing.instances : hits.map((hit) => ({ ...hit, state: "pending" }));
   const judged = amounts.find((a) => a.judge);
   const first = amounts[0];
@@ -884,7 +990,7 @@ async function applyInstances({ card, keyed, hits, resist, found, deps, existing
   if (applied > 0 && found.hpTarget) {
     const [result] = await deps.adjustHp([{ target: found.hpTarget, amount: applied, multiplier: 1 }], { mode: HP_MODE.damage });
     if (!result?.ok) return { ...entry, state: "refused", before, after: before, why: result?.why ?? "failed" };
-    return { ...entry, before: result.before, after: result.after, targetUuid: found.hpTarget.key };
+    return { ...entry, before: result.before, after: result.after, ...carriedChange(result), targetUuid: found.hpTarget.key };
   }
   return { ...entry, before, after: before, targetUuid: found.hpTarget?.key ?? null };
 }
@@ -894,7 +1000,7 @@ async function applyInstances({ card, keyed, hits, resist, found, deps, existing
  * the records it made are deleted by id, the effects it lifted are recreated under
  * their own ids (`restoreRecords`) and the weapon it marked destroyed is cleared
  * (`clearDestroyed`).
- * @param {object} entry  an entry the card holds
+ * @param {import("./cast-amount.mjs").CardEntry} entry  an entry the card holds
  * @param {object} deps  `{resolve, restoreHp, deleteRecords(actor, ids), restoreRecords(actor, datas), clearDestroyed(actor, itemId)}` and the card's target
  * @param {{uuid: string}} target
  * @returns {Promise<object>} the entry as it now stands
@@ -902,8 +1008,8 @@ async function applyInstances({ card, keyed, hits, resist, found, deps, existing
 export async function undoEntry(entry, target, deps) {
   if (entry?.state !== "applied") return entry;
   const found = await deps.resolve(target.uuid);
-  if (found?.actor && Number.isFinite(entry.before) && Number.isFinite(entry.after) && entry.before !== entry.after && found.hpTarget) {
-    await deps.restoreHp([{ target: found.hpTarget, ok: true, before: entry.before, after: entry.after }]);
+  if (found?.actor && Number.isFinite(entry.before) && Number.isFinite(entry.after) && (entry.before !== entry.after || entry.temporary) && found.hpTarget) {
+    await deps.restoreHp([{ target: found.hpTarget, ok: true, before: entry.before, after: entry.after, ...carriedChange(entry) }]);
   }
   if (found?.actor && entry.recordIds?.length) await deps.deleteRecords(found.actor, entry.recordIds);
   if (found?.actor && entry.lifted?.length) await deps.restoreRecords?.(found.actor, entry.lifted);
@@ -959,6 +1065,24 @@ export function anchoredRecordIds(effects, ids, anchor) {
 }
 
 /**
+ * What the world says of the spell behind a standing record (`cast-dispel.mjs` `SpellRead`).
+ * @param {{spellUuid: string}} record
+ * @returns {Promise<{name: string, curse: boolean, self: boolean}>}
+ */
+async function readStandingSpell({ spellUuid }) {
+  await fromUuid(splitPowerUuid(spellUuid).uuid).catch(() => null);
+  const spell = spellOfUuid(spellUuid);
+  if (!spell) return { name: "", curse: false, self: false };
+  const { castGateExtrasOf } = await import("./cast-spell.mjs");
+  const { byCookbookId, libraryTwinReady } = await import("../lib/library.mjs");
+  await libraryTwinReady(spell);
+  const lookups = { byCookbookId, fromUuidSync: (/** @type {string} */ uuid) => fromUuidSync(uuid) };
+  const { rows } = /** @type {{rows: Array<{type?: string}>}} */ (rowsOf(spell, lookups));
+  const { target } = /** @type {{target?: {model?: string}}} */ (castGateExtrasOf(spell, lookups));
+  return { name: spell.name, curse: rows.some((row) => row.type === "curse"), self: target?.model === "self" };
+}
+
+/**
  * The dependencies of a live write, on whichever client runs it. `anchor` is the
  * cast's `{castId, casterUuid}`: `deleteRecords` deletes only the effects whose
  * spell-effect mark carries both, so a record id the card names reaches nothing
@@ -987,6 +1111,8 @@ export async function liveApplyDeps(messageId, { writeEntry, by = null, anchor =
       const fresh = datas.filter((d) => d?._id && !actor.effects.has(d._id));
       if (fresh.length) await actor.createEmbeddedDocuments("ActiveEffect", fresh, { keepId: true });
     },
+    endRecords: (actor, ids) => actor.deleteEmbeddedDocuments("ActiveEffect", ids),
+    spellRead: readStandingSpell,
     now: () => game.time.worldTime,
     by: by ?? game.user.id,
     writeEntry,
@@ -1050,7 +1176,7 @@ async function castInputs(card, targetDoc, { recompute = false } = {}) {
   const { byCookbookId, cookbookId, libraryTwinReady } = await import("../lib/library.mjs");
   const { castGateExtrasOf } = await import("./cast-spell.mjs");
   const caster = card ? fromUuidSync(card.casterUuid) : null;
-  const spell = card ? fromUuidSync(card.spellUuid) : null;
+  const spell = card ? spellOfUuid(card.spellUuid) : null;
   // The rows, the gate's extras and the recomputed duration below read the spell's twin synchronously.
   await libraryTwinReady(spell);
   const lookups = { byCookbookId, fromUuidSync: (u) => fromUuidSync(u) };
@@ -1065,8 +1191,9 @@ async function castInputs(card, targetDoc, { recompute = false } = {}) {
     // The spell's count of targets (and of weapons a destroy row may take across the cast) at the card's caster and invocation levels; null where the import read none.
     itemCap: extras ? targetCount(extras.target, card?.casterLevel?.value ?? null, { reads: extras.reads?.count === true, invocation: castAt(card).invocationLevel }).value : null,
     gate: (actor, row) => targetGate({ actor, extras, row, level: card?.casterLevel?.value ?? null }),
+    dispeller: { level: numOrNull(card?.casterLevel?.value), attack: numOrNull(caster?.system?.attack?.throw), by: Number(card?.throwBy) || 0 },
     item: pick?.type === "weapon" ? { id: pick.id, name: pick.name } : null,
-    spellMeta: spell ? { uuid: spell.uuid, name: spell.name, img: spell.img, id: cookbookId(spell) || null, cite: spell.flags?.[MODULE_ID]?.[FLAG_SPELL]?.cite ?? "" } : null,
+    spellMeta: spell ? { uuid: spell.uuid, name: spell.name, img: spell.img, id: cookbookId(spell) || null, cite: spell.flags[MODULE_ID]?.[FLAG_SPELL]?.cite ?? "" } : null,
     sourceAlignment: caster ? actorAlignment(caster) || null : null,
     duration: spell && recompute ? await recomputeDuration(spell, card) : (card?.duration ?? { none: "noDuration" }),
   };
@@ -1100,7 +1227,7 @@ export async function worldFor(req, message, { card: given = null, source = null
       damage: resistedDamage(rows),
       // The caster's abilities, read live as the casting client read them, so the throw's bounds are the same.
       // The spell's own save modifier joins it where the card says the seat switched it on, its figure read from the spell at the card's level.
-      parts: [...castSaveParts(castAbilitiesOf(caster, spell)), ...spellSaveParts(spell?.flags?.[MODULE_ID]?.[FLAG_SPELL]?.save, { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })],
+      parts: [...castSaveParts(castAbilitiesOf(caster, spell)), ...spellSaveParts(spell?.flags[MODULE_ID]?.[FLAG_SPELL]?.save, { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })],
       // The spell's own save rows, read for this saver as the casting seat read them.
       ownRows: ownSaveRows(rows, { level: card.casterLevel?.value ?? null, label: card.spellName, cite: card.cite }),
     });
@@ -1137,7 +1264,7 @@ export async function worldFor(req, message, { card: given = null, source = null
 }
 
 /** What `applyOnTarget` reads of a cast, from `castInputs`. */
-export const castDeps = (inputs) => ({ rows: inputs.rows, duration: inputs.duration, item: inputs.item, spell: inputs.spellMeta, sourceAlignment: inputs.sourceAlignment, gate: inputs.gate, itemCap: inputs.itemCap });
+export const castDeps = (inputs) => ({ rows: inputs.rows, duration: inputs.duration, item: inputs.item, spell: inputs.spellMeta, sourceAlignment: inputs.sourceAlignment, gate: inputs.gate, itemCap: inputs.itemCap, dispeller: inputs.dispeller });
 
 /**
  * The relay's handler, on the GM's client: check, then apply. Answers
@@ -1287,7 +1414,7 @@ async function writeTargets(payload, message) {
   }));
   // The count the press judged (`pressApplyTargets`): the same figure and the same rows. A Judge's request is warned on its own seat, never refused here.
   const byJudge = game.users.get(payload.requestUserId)?.isGM === true;
-  const targetCap = byJudge || !takesTargets(world.rows ?? []) ? null : world.inputs.itemCap;
+  const targetCap = byJudge || !takesTargets(world.rows) ? null : world.inputs.itemCap;
   const verdict = checkTargetsRequest(payload, { ...world, tokens, targetCap });
   if (verdict.refused) return { ok: false, reason: verdict.refused };
   const { applyTargetsFrom } = await import("./cast-spell.mjs");

@@ -15,6 +15,17 @@
 import { optTable, quantity, resultText } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 
+/**
+ * What a printed ladder keeps of its declared row to be filled by: nothing where it names no `auto` source.
+ * @param {unknown} row
+ * @returns {{auto?: string, rungs?: unknown[]}}
+ */
+const autoFill = (row) => {
+  const { auto, rungs } = /** @type {{auto?: string, rungs?: unknown[]}} */ (row);
+  if (!auto) return {};
+  return rungs ? { auto, rungs } : { auto };
+};
+
 /** Ruledata document holding the morale pages' printed tables. */
 export const MORALE_DOC = "morale";
 
@@ -42,9 +53,10 @@ export function printedLabel(tableId, key, docId = MORALE_DOC) {
  *  - `ladder`, mutually exclusive rungs named by `rungs`. With a figure read
  *    for any rung it becomes a `select` of those rungs in page order under a
  *    blank first option, `byIndex` so the chosen OPTION is stored and two
- *    rungs with one figure, or a rung of zero, stay distinct.
+ *    rungs with one figure, or a rung of zero, stay distinct. Its `auto` source
+ *    answers the place of a rung in `rungs`, 0 for none (`rungOption`).
  *  - `printed`, one figure named by `figure`. Read, it becomes a `check` worth
- *    that figure.
+ *    that figure, ticked by the row's `auto` source where it names one.
  *  - `printedFactor`, a figure named by `figure` owed once per count of
  *    something. Read, it becomes a `factor`, keeping the row's `auto` count.
  *
@@ -73,7 +85,7 @@ export function modeRows(mode) {
       // each rung itself and shows its figure beside that name.
       const all = (mod.rungs ?? []).map((rung) => {
         const key = typeof rung === "string" ? rung : rung.figure;
-        const named = typeof rung === "string" ? {} : { label: rung.label, rung: rung.rung, showFigure: true };
+        const named = typeof rung === "string" ? { rung } : { label: rung.label, rung: rung.rung, showFigure: true };
         return { ...named, figure: printedFigure(tableId, key, docId), printedLabel: printedLabel(tableId, key, docId) };
       });
       const rungs = all.filter((rung) => rung.figure !== null);
@@ -97,13 +109,14 @@ export function modeRows(mode) {
         label: mod.label,
         type: "select",
         byIndex: true,
+        ...autoFill(mod),
         options: [{ value: 0, figure: 0, label: "ACKS-INFLUENCE.opt.dash" }, ...rungs.map((rung, i) => ({ value: i + 1, ...rung }))],
       };
     }
     if (mod.type === "printed") {
       const figure = printedFigure(tableId, mod.figure, docId);
       if (figure === null) return unread(mod);
-      return { key: mod.key, label: mod.label, type: "check", value: figure, showFigure: true, printedLabel: printedLabel(tableId, mod.figure, docId) };
+      return { key: mod.key, label: mod.label, type: "check", value: figure, showFigure: true, printedLabel: printedLabel(tableId, mod.figure, docId), ...autoFill(mod) };
     }
     if (mod.type === "printedFactor") {
       const figure = printedFigure(tableId, mod.figure, docId);

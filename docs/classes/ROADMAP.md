@@ -4,33 +4,6 @@ Re-issued 2026-11-14.
 
 Rulings are [DECISIONS.md](DECISIONS.md).
 
-## A racial power that raises the maximum level
-
-The owner's ruling (2026-11-11): the cap is a base plus a racial adjustment,
-where the base is the human cap (-1) or the points table's row (0 to 4), and the
-adjustment is the sum of the maximum-level adjustments the race's own powers
-carry, 0 for no race and for a race whose powers carry none. One human-bodied
-race's value-0 power is printed in the Judges Journal's custom-class chapter as
-raising the maximum level, and the same chapter lists a custom power with the
-same effect that any class below a printed ceiling may buy through the builder's
-powers. The adjustment's size is printed, so it is imported, never shipped.
-
-Not built, because the carrier is a design call. What exists today: a race rung
-has a `maxLevel` field the derivation does not read; a rung's `powers` are ability refs; an ability
-carries typed `modifier` effects, but `MODIFIER_TARGETS` names no maximum-level
-target; the importer materializes race documents only for the two races whose
-value ladders it reads (`builder-binding.mjs`), so the human-bodied race has no
-document to carry a power at all.
-
-Two carriers: (1) a `maximumLevel` modifier target, read from the power's own
-imported text through the ability effect scan or a register extraction, summed by
-the builder from the rung powers (and from `builder.powers`, which would give the
-custom power the same effect for free); (2) a Judge-editable adjustment field on
-the race rung, filled by a `proseValues` read of the power text. Either needs a
-race document for the human-bodied race, so an importer table for that race's
-ladder first. An unresolved power leaves its adjustment blank, with its page
-reference as the tooltip, and the cap is the base only.
-
 ## Starting templates, folded into the path group rather than pointed at
 
 A class's starting templates are one of its PATH groups by REFERENCE
@@ -54,22 +27,15 @@ side effect of whatever comes next.
   level-cap ladder; their spend/refresh rules arrive with their books'
   extractions (HFH ceremonial; By This Axe's invocation throw is magic's `gnosis`
   procedure).
-- **Builder cookbook, the rest of it** — still importer-side work: the
-  halfling race (JJ p302); the people races' attribute floors and their
-  max-level power (read as a power name, not applied to a cap); the
-  custom-power index with costs (JJ p308–331) and drawbacks; magic types
-  beyond arcane/divine (ceremonial, gnostic, alchemy, eldritch, fairie —
-  each its own `magicTypes` row from its book); and the boosted Arcane +
-  racial-value 5–8 rows of the two races that stack with arcane.
+- **Builder cookbook, the rest of it** — magic types beyond the five read so
+  far (gnostic, alchemy, fairie, each its own `magicTypes` row from its book);
+  four value-0 halfling powers with no ability entry (JJ 302), named in the
+  rung's note; spell-like powers priced by level (JJ 307) and what a race's own
+  powers cost it (JJ 335).
 - **Builder fidelity still open** — trade-off ELECTIONS are recorded as
   prose in `builder.notes` (the Ready-for-Play paragraphs name them; the
-  Judge ticks the boxes by hand); custom-power EFFECTS (a chosen power
-  grants its ability doc; what the power does is the abilities subsystem's
-  business); attack bands generated from bare progression parameters
+  Judge ticks the boxes by hand); attack bands generated from bare progression parameters
   (Monster/Hero) are flagged for verification against a printed table.
-- **Sheet editors for casting and templates** — both are stored and preserved
-  now; the constructor tabs that edit them arrive with the phases that
-  consume them.
 - **A kit spellbook's spells as linked spell items** — the cell's wording
   arrives as one description on the book; the spells it names are not read.
 - **Retiring the party actor properly** — the authority question is RULED: the
@@ -136,8 +102,6 @@ side effect of whatever comes next.
 - **Erosion on the calendar.** A marked proficiency is removed by the Judge;
   nothing watches world time to remove one on its cadence, and the mark's `since` is
   read by nothing yet.
-- **An unmark control.** A mark set in error comes off only by deleting the
-  item or clearing its flag by API.
 - **A cap on a 0th-level gain.** The gate has one threshold, so nothing stops
   a single award from carrying a 0th-level character past 1st's band.
 

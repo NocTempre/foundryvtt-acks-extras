@@ -2,23 +2,21 @@
  * LOCAL-ONLY: every table extraction cites the printed folio its page search lands
  * on, and its document's `source.pages` names that folio under the book's short
  * name. Runs each search the import makes (`extractionLocates` → `locatePageNumber`)
- * against the real books; prints ids and page numbers, never book text. Skips
- * without the ref lib.
+ * against the real books; prints ids and page numbers, never book text. Without
+ * the ref lib only the citations are held to each other.
  */
 import assert from "node:assert";
 import fs from "node:fs";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { BOOKS } from "../../scripts/importer/books.mjs";
-import { locatePageNumber, extractionLocates } from "../../scripts/importer/tables-binding.mjs";
-import { FILES, referenceComplete } from "./reference-lib.mjs";
+import { locatePageNumber, extractionLocates } from "../../scripts/importer/table-press.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
 
-if (!referenceComplete()) {
-  console.log("test-extraction-pages: reference PDFs absent — skipped.");
-  process.exit(0);
-}
+const bookless = booksMissing("test-extraction-pages");
 
 const docs = {};
+/** @type {(book: string) => Promise<{numPages: number}>} */
 const open = async (book) => (docs[book] ??= (await openBook(fs.readFileSync(FILES[book]))).doc);
 
 let pass = 0;
@@ -57,23 +55,23 @@ for (const [docId, docRec] of Object.entries(TABLE_EXTRACTIONS)) {
   const cited = citedFolios(docRec.source?.pages);
   check(`${docId}: source.pages names a book before its pages`, Boolean(cited));
   for (const [tableId, extraction] of Object.entries(docRec.tables)) {
-    for (const { id, args } of extractionLocates(extraction)) {
+    for (const { id, args, args: { printedPage } } of extractionLocates(extraction)) {
       const name = `${docId}.${tableId}${id ? `.${id}` : ""}`;
       const locates = Boolean(args.locate || args.locateKey || args.locateHeadingKey);
       check(`${name}: has a locate`, locates);
+      const short = BOOKS[args.book]?.short ?? args.book;
+      check(`${name}: ${docId} source.pages names ${short} ${printedPage}`, Boolean(cited?.[short]?.has(printedPage)));
       check(`${name}: reads a book with a reference file`, Boolean(FILES[args.book]));
-      if (!locates || !FILES[args.book]) continue;
+      if (bookless || !locates || !FILES[args.book]) continue;
       const doc = await open(args.book);
       const page = await locatePageNumber(doc, args);
       check(`${name}: located`, page != null);
       if (page == null) continue;
       const folio = await folioOf(args.book, doc, page);
-      const short = BOOKS[args.book]?.short ?? args.book;
-      check(`${name}: cites p${args.printedPage} and reads folio ${folio}`, folio === args.printedPage);
-      check(`${name}: ${docId} source.pages names ${short} ${folio}`, Boolean(cited?.[short]?.has(folio)));
+      check(`${name}: cites p${printedPage} and reads folio ${folio}`, folio === printedPage);
     }
   }
 }
 
 assert.deepStrictEqual(failures, [], `test-extraction-pages: ${failures.length} failed:\n  ${failures.join("\n  ")}`);
-console.log(`test-extraction-pages: ${pass} checks passed.`);
+if (!bookless) console.log(`test-extraction-pages: ${pass} checks passed.`);

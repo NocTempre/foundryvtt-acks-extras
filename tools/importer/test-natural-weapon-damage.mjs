@@ -11,19 +11,15 @@
  * like the import.
  * Run: node tools/importer/test-natural-weapon-damage.mjs
  */
-import assert from "node:assert/strict";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
-import { weaponsFromRoutine } from "../../scripts/importer/importing/monster.mjs";
+import { readFormAttacks } from "../../scripts/importer/transforms/attack-records.mjs";
+import { attackItems } from "../../scripts/importer/importing/monster.mjs";
 import { naturalWeaponDamageMap, NATURAL_DOC } from "../../scripts/monsters/natural-weapons.mjs";
 import { NATURAL_WEAPONS } from "../../scripts/lib/vocab.mjs";
 import { PRIORITY, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { judgeEdit } from "../judge-edit-mock.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const run = (str, x, y, w = str.length * 5) => ({ str, x, y, w, h: 9 });
 const EXTRACTIONS = TABLE_EXTRACTIONS.monsters.tables;
@@ -56,7 +52,7 @@ registerTable(
 check("a weapon word maps to its listed type, the first row's winning", naturalWeaponDamageMap().bite === "cold" && naturalWeaponDamageMap().claw === "fire");
 check("a row that is no damage type, or holds no list, adds nothing", !("tail" in naturalWeaponDamageMap()));
 
-registerTable({ id: NATURAL_DOC, tables: { naturalWeaponDamage: { fire: { weapons: ["claw"] } } } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: NATURAL_DOC, tables: { naturalWeaponDamage: { fire: { weapons: ["claw"] } } } });
 check("a Judge's override is read in place of the import", naturalWeaponDamageMap().claw === "fire" && naturalWeaponDamageMap().bite === undefined);
 resetTables();
 
@@ -64,11 +60,13 @@ const flagsOf = (item) => item.flags["acks-extras"];
 /** The system's own damage fields, where the type is written. */
 const baseOf = (item) => item.system.damage.base;
 
-/** The weapons an import writes for a routine and its damage cell, with the imported damage table `table` registered (none when null). */
-const routineItems = (table, types = null) => {
+/** @type {(table: object|null, types?: ({key?: string}|null)[]) => object[]} The weapons an import writes for a routine and its damage cell, with the imported damage table `table` registered (none when null). */
+const routineItems = (table, types = []) => {
   resetTables();
   if (table) registerTable({ id: NATURAL_DOC, tables: { naturalWeaponDamage: table } }, { priority: PRIORITY.WORLD });
-  return weaponsFromRoutine("2 (bite, claw 5+)", "1d6 / 1d4", types).items;
+  /** @type {import("../../scripts/importer/transforms/attack-records.mjs").FormMode["strikes"]} */
+  const strikes = [{ name: [0, 4], as: "bite", slot: 0, type: 0 }, { name: [6, 10], as: "claw", slot: 1, type: 1 }];
+  return attackItems(readFormAttacks([{ strikes }], "bite, claw", "1d6 / 1d4", types)).items;
 };
 {
   const items = routineItems({ cold: { weapons: ["bite"] } });

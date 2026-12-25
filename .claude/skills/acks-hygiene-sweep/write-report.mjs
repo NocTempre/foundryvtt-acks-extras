@@ -1,7 +1,7 @@
 /**
  * Turn a sweep.workflow.mjs return value into the audit deliverables.
  *
- * Writes, into the audit dir (default C:/Proj/acks-rules/hygiene-audit):
+ * Writes, into the audit dir (default `hygiene-audit` on the rules shelf, tools/local-paths.mjs):
  *   findings.csv     merged with any existing file — see MERGE RULES below
  *   TRIAGE.md        the narrative report
  *   coverage.csv     one row per category incl. zero-hit "confirmed clean"
@@ -34,9 +34,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { localPath } from "../../../tools/local-paths.mjs";
 
 const argv = process.argv.slice(2);
-const DEFAULT_AUDIT_DIR = "C:/Proj/acks-rules/hygiene-audit";
+const DEFAULT_AUDIT_DIR = localPath("rules", "hygiene-audit");
 
 const COLUMNS = [
   "id", "repo", "file", "line", "category", "severity", "summary",

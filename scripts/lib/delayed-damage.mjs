@@ -2,7 +2,8 @@
 /* global game, Hooks, ChatMessage, Roll */
 /**
  * Damage that lands on its bearer a count of its turns after it was dealt: the
- * record, the clocks that bring it due, and the readers that apply it.
+ * record, the clocks that bring it due, and the readers that apply it. A record
+ * may owe a condition in place of damage (`state`), for a poison's onset.
  *
  * The record is a `flags["acks-extras"].delayedDamage` flag on an Active Effect
  * of the struck creature: a clock and the damage, a flat `amount` or a dice
@@ -33,6 +34,7 @@
  * The rounds a fight still had to run become seconds at the world's round
  * length, read at the moment of conversion (`time-unit.mjs` `roundSeconds`).
  */
+import { automated, automationOn } from "./automations.mjs";
 import { MODULE_ID, LANG_PREFIX, FLAG_DELAYED_DAMAGE, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "./constants.mjs";
 import { readTurnLife, turnLifeStep } from "./turn-life.mjs";
 import { roundSeconds } from "./time-unit.mjs";
@@ -42,10 +44,17 @@ import { actorsHolding, flaggedEffects } from "./record-holders.mjs";
 import { serialLane } from "./lanes.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { isRecord } from "./sheet-rows.mjs";
+import { actorDefenses, defenseFigures, defenseStage } from "./defenses.mjs";
+import { amountAfter } from "./hp-logic.mjs";
+import { fightOf } from "./actor-read.mjs";
+import { timedConditionData } from "./timed-condition.mjs";
 
 /** @typedef {import("./record-holders.mjs").EffectLike} EffectLike */
 /** @typedef {import("./turn-life.mjs").TurnLife} TurnLife */
-/** @typedef {{amount: number|null, formula: string, source: string, cite: string}} Damage What a record deals and how the card names it. */
+/** @typedef {import("./timed-condition.mjs").TimedState} TimedState */
+/** @typedef {{types?: string[], share?: number, state?: TimedState, bearerId?: string}} Owed What a record may carry besides: the damage's types, which a defense reads as it lands, the share of the roll it deals, a condition in place of damage, or the bearer's own combatant where the clock counts another's turns. */
+/** @typedef {{formula: string, source: string, cite: string, combatId?: string, combatantId?: string}} AfterHit What a hit deals again a round later, on the turn of the combatant named, else a round on by the world clock. */
+/** @typedef {{amount: number|null, formula: string, source: string, cite: string} & Owed} Damage What a record deals and how the card names it. */
 /** @typedef {TurnLife & Damage} CombatRecord A record on the combat clock. */
 /** @typedef {{dueAt: number} & Damage} WorldRecord A record on the world clock. */
 /** @typedef {CombatRecord|WorldRecord} DelayedRecord */
@@ -54,8 +63,8 @@ import { isRecord } from "./sheet-rows.mjs";
 /** @typedef {{id?: string|null, combatants?: (Iterable<CombatantLike|null|undefined> & {get?: (id: string) => CombatantLike|undefined})|null}} CombatLike */
 /** @typedef {EffectLike & {id: string, setFlag: (scope: string, key: string, value: unknown) => Promise<unknown>, update: (data: Record<string, unknown>) => Promise<unknown>}} DocEffect An effect document, as an actor's own effects are. */
 /** @typedef {Pick<import("./hp.mjs").HpResult, "ok" | "why" | "before" | "after">} HpResult What the hit-point writer answers for one target, as far as this file reads it. */
-/** @typedef {{name: string, source: string, cite: string, amount: number, result: HpResult}} Landed */
-/** @typedef {{roll: (formula: string) => unknown, damage: (hit: {actor: Actor.Implementation, combatant: CombatantLike|null, amount: number}) => Promise<HpResult>, post: (entry: Landed) => Promise<void>}} DelayedDeps */
+/** @typedef {{name: string, source: string, cite: string, amount: number, result: HpResult, condition?: string}} Landed */
+/** @typedef {{roll: (formula: string) => unknown, damage: (hit: {actor: Actor.Implementation, combatant: CombatantLike|null, amount: number}) => Promise<HpResult>, post: (entry: Landed) => Promise<void>, soften?: (hit: {actor: Actor.Implementation, amount: number, record: DelayedRecord}) => number|null, afflict?: (hit: {actor: Actor.Implementation, combatant: CombatantLike|null, state: TimedState}) => Promise<string>}} DelayedDeps */
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -70,6 +79,25 @@ const COMBAT_KEYS = Object.freeze(["combatId", "combatantId", "edge", "count", "
 const wordsOf = (value) => (typeof value === "string" || typeof value === "number" ? String(value).trim() : "");
 
 /**
+ * What a flag holds beside its damage, each key only where it is stated.
+ * @param {Record<string, unknown>} raw
+ * @returns {Owed}
+ */
+function owedOf(raw) {
+  const types = Array.isArray(raw["types"]) ? raw["types"].map(wordsOf).filter(Boolean) : [];
+  const share = numOrNull(raw["share"]);
+  const state = isRecord(raw["state"]) ? raw["state"] : {};
+  const status = wordsOf(state["status"]);
+  const bearerId = wordsOf(raw["bearerId"]);
+  return {
+    ...(types.length > 0 ? { types } : {}),
+    ...(share !== null && share !== 1 ? { share } : {}),
+    ...(status ? { state: { status, lasts: wordsOf(state["lasts"]), unit: wordsOf(state["unit"]) } } : {}),
+    ...(bearerId ? { bearerId } : {}),
+  };
+}
+
+/**
  * A stored flag as a well-formed record, or null: a clock (the world's `dueAt`,
  * else a turn-life clock), a damage (a flat amount of zero or more, or a
  * formula) and the source it is named by. The page is blank where the carrier
@@ -82,8 +110,9 @@ export function readDelayedDamage(raw) {
   if (!isRecord(raw)) return null;
   const amount = numOrNull(raw["amount"]);
   const formula = typeof raw["formula"] === "string" ? raw["formula"].trim() : "";
-  if ((amount === null || amount < 0) && !formula) return null;
-  const damage = { amount: amount !== null && amount >= 0 ? amount : null, formula, source: wordsOf(raw["source"]), cite: wordsOf(raw["cite"]) };
+  const owed = owedOf(raw);
+  if ((amount === null || amount < 0) && !formula && !owed.state) return null;
+  const damage = { amount: amount !== null && amount >= 0 ? amount : null, formula, source: wordsOf(raw["source"]), cite: wordsOf(raw["cite"]), ...owed };
   const dueAt = numOrNull(raw["dueAt"]);
   if (dueAt !== null) return { dueAt, ...damage };
   const life = readTurnLife(raw);
@@ -158,7 +187,7 @@ export function delayedDamageToWorld(raw, combatId, { now, roundSeconds: seconds
   if (at === null) return { act: "none", record: null };
   const rounds = Math.max(record.count - record.seen, 0);
   const { amount, formula, source, cite } = record;
-  return { act: "convert", record: { dueAt: Math.ceil(at + rounds * seconds), amount, formula, source, cite } };
+  return { act: "convert", record: { dueAt: Math.ceil(at + rounds * seconds), amount, formula, source, cite, ...owedOf(record) } };
 }
 
 /**
@@ -168,12 +197,12 @@ export function delayedDamageToWorld(raw, combatId, { now, roundSeconds: seconds
  * fields being left out; otherwise `edge` is `start` unless named and `seen` is
  * none.
  *
- * @param {{amount?: number, formula?: string, source: string, cite?: string, dueAt?: number, combatId?: string, combatantId?: string, count?: number, edge?: string, name?: string, img?: string}} p
+ * @param {{amount?: number, formula?: string, source: string, cite?: string, dueAt?: number, combatId?: string, combatantId?: string, count?: number, edge?: string, name?: string, img?: string} & Owed} p
  * @returns {{name: string, img?: string, flags: Record<string, Record<string, DelayedRecord>>}|null}
  */
-export function delayedDamageEffectData({ amount, formula, source, cite = "", dueAt, combatId, combatantId, count, edge = "start", name, img }) {
+export function delayedDamageEffectData({ amount, formula, source, cite = "", dueAt, combatId, combatantId, bearerId, count, edge = "start", name, img, types, share, state }) {
   const clock = numOrNull(dueAt) !== null ? { dueAt } : { combatId, combatantId, edge, count, seen: 0 };
-  const record = readDelayedDamage({ ...clock, amount, formula, source, cite });
+  const record = readDelayedDamage({ ...clock, amount, formula, source, cite, types, share, state, ...(dueAt === undefined ? { bearerId } : {}) });
   if (!record) return null;
   return { name: name ?? source, ...(img ? { img } : {}), flags: { [MODULE_ID]: { [FLAG_DELAYED_DAMAGE]: record } } };
 }
@@ -209,11 +238,26 @@ const recordEffects = (actors) => /** @type {Generator<{actor: Actor.Implementat
  * @returns {Promise<Landed|null>}
  */
 async function deal(actor, combatant, name, record, deps) {
-  const amount = record.amount ?? numOrNull(await deps.roll(record.formula));
-  if (amount === null || amount < 0) return null;
+  const { source, cite, state } = record;
+  if (state) {
+    const condition = await deps.afflict?.({ actor, combatant, state });
+    return condition ? { name, source, cite, amount: 0, result: { ok: true }, condition } : null;
+  }
+  const rolled = record.amount ?? numOrNull(await deps.roll(record.formula));
+  if (rolled === null || rolled < 0) return null;
+  const amount = record.types || record.share !== undefined ? (deps.soften?.({ actor, amount: rolled, record }) ?? null) : rolled;
+  if (amount === null) return { name, source, cite, amount: rolled, result: { ok: false, why: loc("delayedDamage.judge", { amount: rolled }) } };
   const result = await deps.damage({ actor, combatant, amount });
-  return { name, source: record.source, cite: record.cite, amount, result };
+  return { name, source, cite, amount, result };
 }
+
+/**
+ * The combatant that bears a combat-clock record: the one it names, else the one whose turns it counts.
+ * @param {CombatLike|null|undefined} combat
+ * @param {DelayedRecord|null} record
+ * @returns {CombatantLike|null}
+ */
+const bearerOf = (combat, record) => (record && !onWorldClock(record) ? combat?.combatants?.get?.(record.bearerId ?? record.combatantId) : null) ?? null;
 
 /**
  * Apply a turn event to every delayed-damage record on the actors of `combat`.
@@ -234,7 +278,7 @@ export async function liftDelayedDamage(combat, combatantId, kind, deps) {
   const event = { kind, combatId: combat?.id ?? "", combatantId };
   for (const { actor, effect, raw } of recordEffects([...(combat?.combatants ?? [])].map((holder) => holder?.actor))) {
     const read = readDelayedDamage(raw);
-    const bearer = (read && !onWorldClock(read) ? combat?.combatants?.get?.(read.combatantId) : null) ?? null;
+    const bearer = bearerOf(combat, read);
     const step = delayedDamageStep(raw, event, { gone: !bearer?.actor, down: isDown(bearer) });
     if (step.act === "none") continue;
     try {
@@ -344,27 +388,57 @@ function foundryDeps() {
       const [written] = await adjustHp([{ target, amount, multiplier: 1 }], { mode: "damage" });
       return written ?? { ok: false, why: "failed" };
     },
-    post: async ({ name, source, cite, amount, result }) => {
+    soften: ({ actor, amount, record }) => {
+      const stage = defenseStage(actorDefenses(actor), { types: record.types ?? [] }, defenseFigures(actor));
+      return amountAfter(amount, { fraction: record.share ?? 1, stages: [stage] }).applied;
+    },
+    afflict: async ({ actor, combatant, state }) => {
+      const fight = combatant?.token ? fightOf(combatant.token) : null;
+      const at = fight?.combat.id && fight.combatant.id ? { combatId: fight.combat.id, combatantId: fight.combatant.id } : null;
+      const { data, name, count } = await timedConditionData({ state, rowKey: "delayed", fight: at });
+      await actor.createEmbeddedDocuments("ActiveEffect", [/** @type {ActiveEffect.CreateData} */ (data)]);
+      return count === null ? name : loc(`delayedDamage.lasts.${state.unit}`, { name, count });
+    },
+    post: async ({ name, source, cite, amount, result, condition }) => {
       const { renderRollCard } = await import("./roll-card.mjs");
       if (!result.ok) {
         notifyGuidance("warn", loc("delayedDamage.refused", { name, source, why: result.why ?? "" }));
         return;
       }
+      const dealt = cite ? loc("delayedDamage.detail", { amount, source, cite }) : loc("delayedDamage.detailBare", { amount, source });
       const content = renderRollCard({
-        title: loc("delayedDamage.title"),
+        title: loc(condition ? "delayedDamage.conditionTitle" : "delayedDamage.title"),
         sections: [{
           rows: [{
             name,
-            total: `${result.before} → ${result.after}`,
-            detail: cite ? loc("delayedDamage.detail", { amount, source, cite }) : loc("delayedDamage.detailBare", { amount, source }),
+            total: condition ?? `${result.before} → ${result.after}`,
+            detail: condition ? source : dealt,
             ...(cite ? { tooltip: cite } : {}),
           }],
         }],
-        labels: { total: loc("hp.card.colHp") },
+        labels: { total: condition ? loc("delayedDamage.colCondition") : loc("hp.card.colHp") },
       });
       if (content) await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker() });
     },
   };
+}
+
+/**
+ * Put on a struck creature what a hit deals it again a round later.
+ * @param {Actor.Implementation} actor
+ * @param {TokenDocument.Implementation | null} token  its body on the map
+ * @param {AfterHit} after
+ * @param {string[]} types  the hit's own damage types
+ * @returns {Promise<string | null>} the id of the effect that holds it
+ */
+export async function owedAfterHit(actor, token, { formula, source, cite, combatId = "", combatantId = "" }, types) {
+  const bearer = token && fightOf(token);
+  const counted = bearer?.combat.id === combatId && combatId && combatantId;
+  const clock = counted ? { combatId, combatantId, bearerId: bearer.combatant.id ?? "", count: 1 } : { dueAt: game.time.worldTime + roundSeconds() };
+  const data = delayedDamageEffectData({ formula, source, cite, types, name: loc("delayedDamage.again", { source }), img: "icons/svg/fire.svg", ...clock });
+  if (!data) return null;
+  const [made] = await actor.createEmbeddedDocuments("ActiveEffect", [/** @type {ActiveEffect.CreateData} */ (data)]);
+  return made?.id ?? null;
 }
 
 /**
@@ -393,11 +467,10 @@ export function installDelayedDamage() {
   installed = true;
   /** @type {(kind: "began"|"ended") => (combat: CombatLike, combatantId: string) => void} */
   const on = (kind) => (combat, combatantId) => {
-    if (!isPrimaryGM()) return;
-    void liftDelayedDamage(combat, combatantId, kind, foundryDeps());
+    if (isPrimaryGM()) void liftDelayedDamage(combat, combatantId, kind, foundryDeps());
   };
-  Hooks.on(TURN_BEGAN_HOOK, on("began"));
-  Hooks.on(TURN_ENDED_HOOK, on("ended"));
+  Hooks.on(TURN_BEGAN_HOOK, automated("automateDelayedDamage", on("began")));
+  Hooks.on(TURN_ENDED_HOOK, automated("automateDelayedDamage", on("ended")));
   Hooks.on("deleteCombat", (combat) => {
     if (!isPrimaryGM()) return;
     void queued(async () => {
@@ -405,10 +478,10 @@ export function installDelayedDamage() {
       const actors = [...[...combat.combatants].map((holder) => holder.actor), ...recordHolders()];
       const deps = foundryDeps();
       await convertDelayedDamage(combat, actors, { now, roundSeconds: roundSeconds() });
-      await liftWorldDelayedDamage(actors, now, deps);
+      if (automationOn("automateDelayedDamage")) await liftWorldDelayedDamage(actors, now, deps);
     });
   });
-  onWorldTimeAdvanced((worldTime) => {
+  onWorldTimeAdvanced(automated("automateDelayedDamage", (worldTime) => {
     void queued(async () => liftWorldDelayedDamage(recordHolders(), worldTime, foundryDeps()));
-  });
+  }));
 }

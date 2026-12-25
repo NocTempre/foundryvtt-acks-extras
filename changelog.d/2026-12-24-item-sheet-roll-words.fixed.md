@@ -1,0 +1,1 @@
+- On the light paper, the pinned rolls at the left of an item's sheet show their number again: it was white on white. A roll button with a damage symbol is outlined, so the symbol keeps the book's ink. *Item sheet → left edge.*

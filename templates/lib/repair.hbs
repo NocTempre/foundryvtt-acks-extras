@@ -35,7 +35,7 @@
       <p class="acks-extras-repair-failed">{{localize "ACKS-LIB.repair.scanFailed" error=check.error}}</p>
       {{else if check.scanned}}
         {{#if check.findings.length}}
-        <table class="acks-extras-repair-findings">
+        <table class="acks-table acks-table--compact acks-extras-repair-findings">
           <thead>
             <tr>
               <th scope="col">

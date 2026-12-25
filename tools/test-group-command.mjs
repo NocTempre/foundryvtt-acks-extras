@@ -9,6 +9,7 @@
  * Run: node tools/test-group-command.mjs
  */
 import assert from "node:assert/strict";
+import { queue as t, runQueued } from "./suite.mjs";
 
 /** The callbacks the lib registered on Foundry's hooks, by hook name. */
 const handlers = {};
@@ -64,9 +65,6 @@ const group = (stacks, officerLevel) =>
     stacks: stacks.map(([current, mounted]) => ({ size: { current }, mounted })),
     unit: { officerLevel },
   });
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
 
 t("troopCounts keeps each arm apart and counts no body twice", () => {
   assert.deepEqual(group([[10, false], [4, true], [3, false], [2, true]], 0).troopCounts, { infantry: 13, cavalry: 6 });
@@ -303,15 +301,4 @@ t("a direct write that closes no loop is let through", async () => {
   assert.notEqual((await preUpdate(a, { name: "A" })).result, false, "and one that touches no system data");
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    await fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-group-command: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-group-command");

@@ -1,11 +1,12 @@
-/* global game, ui, CONFIG, ChatMessage */
+/* global game, ChatMessage */
 /**
  * The Rolls tab: every throw the character can make, gathered into groups,
  * and the one function that makes one of them.
  *
- * Nothing here invents a throw. Saves, adventuring throws, the healing rate
- * and the two attack boxes go through the system's own actor methods (which
- * the module's attack patch wraps); a weapon's modes go through the item
+ * Nothing here invents a throw. A row is pressed on the one click rule, a right
+ * click opening its board (`lib/sheet-throws.mjs`): saves, the healing rate and
+ * surprise roll there; adventuring throws, loyalty, morale and the two attack
+ * boxes go through the system's own actor methods, each with its one wrapper; a weapon's modes go through the item
  * sheet's roll rows (core's targeting pipeline with the mode forced); an
  * ability's throws go through the abilities feature's roller. Initiative
  * rolls through the combat tracker when the character is a combatant and
@@ -25,7 +26,7 @@
  * kind, so a throw added later can never take its id.
  */
 import { LANG, SAVE_KEYS, ADVENTURING_KEYS } from "./constants.mjs";
-import { makeLoc, numOrNull, plainRoll, toNum as num } from "../lib/util.mjs";
+import { makeLoc, numOrNull, toNum as num } from "../lib/util.mjs";
 import { inService } from "../lib/actor-read.mjs";
 import { healRate } from "../lib/heal-rate.mjs";
 import { FRAME_LANG_PREFIX } from "../lib/frame.mjs";
@@ -39,13 +40,14 @@ import { partsText } from "./attack-tip-text.mjs";
 import { containedIn } from "../equipment/containers.mjs";
 import { rollsOf, keyOf, rollAbility, throwText, throwProvenance, noteProvenance, autoText, grantedThrows, availableThrows, rollGrantedThrow, warmBorrowedClasses, scoreTerm, scoreText, rollLabels } from "../abilities/ability-rolls.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { autoCardRow } from "../formation/party-rolls.mjs";
+import { PARTY_CHECKS, autoCardRow, conditionBonus, savedIdOf } from "../formation/party-rolls.mjs";
 import { adventuringThrow } from "../abilities/adventuring-throw.mjs";
 import { damageTypeOf, damageTypeLabel } from "../lib/damage-type.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { saveSystemKey, saveLabel } from "./snapshot.mjs";
 import { isAdventuring } from "../classes/grants.mjs";
-import { skipDialogFor } from "../lib/roll-dialog.mjs";
+import { boardOptions } from "../lib/attack-board.mjs";
+import { pressFormula, pressInitiative, pressSave, pressSurprise } from "../lib/sheet-throws.mjs";
 import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
 import { escapeEntries, escapePresses, rollEscapeId, targetRefs } from "../equipment/escape.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -294,6 +296,32 @@ export function rollInventory(actor, { loadout: held } = {}) {
 }
 
 /**
+ * The id an adventuring throw's saved change is kept under: the party check's own where one is made on the same figure.
+ * @param {string} key
+ * @returns {string}
+ */
+function adventuringId(key) {
+  const cfg = Object.values(PARTY_CHECKS).find((check) => check.advKey === key);
+  return cfg ? savedIdOf(cfg) : `check-${key}`;
+}
+
+/**
+ * What an adventuring figure is made of, as the board and the card name it: its source, each bonus, and the conditions.
+ * @param {Actor.Stored} actor
+ * @param {{source: string, standIn: {name: string} | null, skillName: string | undefined, parts: {kind?: string, label: string, value: number}[]}} found
+ * @returns {string}
+ */
+function adventuringSource(actor, found) {
+  /** @type {Record<string, string | undefined>} */
+  const names = { standIn: found.standIn?.name, skill: found.skillName };
+  const by = names[found.source];
+  const conditions = conditionBonus(actor);
+  const parts = found.parts.filter((part) => part.kind !== "conditions");
+  if (conditions) parts.push({ label: game.i18n.localize("ACKS-FORMATION.audit.part.conditions"), value: conditions });
+  return [by, ...parts.map(({ label, value }) => `${label} ${signed(value)}`)].filter(Boolean).join(", ");
+}
+
+/**
  * Make one roll by id. Returns false when the id names nothing rollable.
  */
 export async function rollById(actor, id, { event } = {}) {
@@ -312,8 +340,7 @@ export async function rollById(actor, id, { event } = {}) {
   }
   switch (kind) {
     case "save":
-      await actor.rollSave(saveSystemKey(a), { event });
-      return true;
+      return pressSave(actor, saveSystemKey(a), event);
     case "esc":
       return rollEscapeId(actor, String(id).split(":").slice(1).join(":"), { event });
     case "adv": {
@@ -339,20 +366,20 @@ export async function rollById(actor, id, { event } = {}) {
         return false;
       }
       const stored = Number(sys.adventuring?.[a]);
-      await actor.rollAdventuring(a, { event, ...(found.target != null && found.target !== stored ? { target: found.target } : {}) });
+      const press = event ? { press: { id: adventuringId(a), source: adventuringSource(actor, found) } } : {};
+      await actor.rollAdventuring(a, { event, ...press, ...(found.source === "skill" ? { proficient: true } : {}), ...(found.target != null && found.target !== stored ? { target: found.target } : {}) });
       return true;
     }
     case "bhr": {
       const rate = healRate(actor);
-      if (rate?.source === "system") await actor.rollBHR({ event });
-      else if (rate) await plainRoll(actor, rate.die, actor.getRollData?.() ?? sys, game.i18n.localize("ACKS.roll.bhr"));
+      if (rate) await pressFormula(actor, { id: "healing", title: game.i18n.localize("ACKS.roll.bhr"), formula: rate.die, data: actor.getRollData?.() ?? sys, event });
       return true;
     }
     case "morale":
       await actor.rollMorale({ event });
       return true;
     case "loyalty":
-      await actor.rollLoyalty({ event });
+      await actor.rollLoyalty({ event, press: true });
       return true;
     case "unarmed":
       await rollUnarmed(actor, { event });
@@ -366,25 +393,12 @@ export async function rollById(actor, id, { event } = {}) {
     }
     case "atk":
       // Core's own attack boxes: the character's throw with no weapon named.
-      await actor.makeAttackThrow({ attackType: a, skipDialog: skipDialogFor(event) });
+      await actor.makeAttackThrow({ attackType: a, ...boardOptions(event) });
       return true;
-    case "init": {
-      // A token's synthetic actor answers for its own token's combatant, a linked actor for its own
-      // (the world actor's sheet leaves out the combatants of unlinked tokens, as `Actor#rollInitiative` does).
-      const combatants = (game.combat?.getCombatantsByActor(actor) ?? []).filter((c) => actor.isToken || c.actor === actor);
-      if (combatants.length) {
-        await game.combat.rollInitiative(combatants.map((c) => c.id));
-        return true;
-      }
-      const formula = CONFIG.Combat?.initiative?.formula || "1d6 + @initiative.value";
-      await plainRoll(actor, formula, actor.getRollData?.() ?? sys, game.i18n.localize("ACKS.Initiative"));
-      return true;
-    }
-    case "surprise": {
-      const mod = num(a === "others" ? sys.surprise?.surpriseothers : sys.surprise?.avoidsurprise);
-      await plainRoll(actor, `1d6 + ${mod}`, {}, game.i18n.localize(a === "others" ? "ACKS.SurpriseOthers" : "ACKS.AvoidSurprise"));
-      return true;
-    }
+    case "init":
+      return pressInitiative(actor, "1d6 + @initiative.value", event);
+    case "surprise":
+      return pressSurprise(actor, a, event);
     case "wpn": {
       const item = actor.items.get(a);
       if (!item) return false;

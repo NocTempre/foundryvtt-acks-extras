@@ -1,0 +1,1 @@
+- **A foe can be marked surrendered or captured.** In the **Combat** tab of the sidebar, right-click the foe and pick **Surrendered** or **Captured**; the token's own status menu has both too. A marked foe no longer attacks or casts, counts among its side's losses for morale, and counts as overcome in the party's **Rewards** window. (RR 307-308, 310)

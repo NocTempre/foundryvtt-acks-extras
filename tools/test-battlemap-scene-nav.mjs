@@ -14,10 +14,7 @@
  * nothing here is a printed value.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
-const okAsync = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok, testAsync as okAsync } from "./suite.mjs";
 
 globalThis.foundry = {
   utils: {

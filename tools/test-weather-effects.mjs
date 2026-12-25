@@ -13,9 +13,7 @@ import {
   weatherEffects, linesOf, throwPenalty, foragePenalty, weatherEffectsReady,
   WEATHER_THROWS, WEATHER_FORAGE,
 } from "../scripts/formation/weather-effects.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const SAMPLE = {
   id: "weather",

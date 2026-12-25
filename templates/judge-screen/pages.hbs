@@ -1,0 +1,27 @@
+{{!-- The open panels, of which the drawer shows as many as there is room for. Each page is its tables, drawn from the lines the import read, placed as the page is printed. --}}
+<div class="acks-extras-judge-screen__pages {{#if forward}}is-enlarged{{/if}}" data-part-pages>
+  {{#if panels}}<button type="button" class="acks-extras-ctl acks-extras-judge-screen__along" data-action="along" data-by="-1" aria-label="{{localize 'ACKS-JUDGESCREEN.before'}}" data-tooltip hidden><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>{{/if}}
+  {{#each panels as |p|}}
+  <section class="acks-extras-judge-screen__panel" aria-label="{{p.label}}" data-open>
+    <header class="acks-extras-judge-screen__strip">
+      <button type="button" class="acks-extras-ctl" data-action="turn" data-panel="{{p.panel}}" data-by="-1" aria-label="{{localize 'ACKS-JUDGESCREEN.previous'}}" data-tooltip><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+      <select data-panel="{{p.panel}}" aria-label="{{localize 'ACKS-JUDGESCREEN.pagePick'}}">
+        {{#each p.pages as |page|}}<option value="{{page.value}}" {{#if page.selected}}selected{{/if}}>{{page.label}}</option>{{/each}}
+      </select>
+      <button type="button" class="acks-extras-ctl" data-action="turn" data-panel="{{p.panel}}" data-by="1" aria-label="{{localize 'ACKS-JUDGESCREEN.next'}}" data-tooltip><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+      <button type="button" class="acks-extras-ctl {{#if p.isForward}}is-on{{/if}}" data-action="enlarge" data-panel="{{p.panel}}" aria-pressed="{{#if p.isForward}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-JUDGESCREEN.enlarge'}}" data-tooltip><i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i></button>
+      <button type="button" class="acks-extras-ctl" data-action="close" data-panel="{{p.panel}}" aria-label="{{localize 'ACKS-JUDGESCREEN.close'}}" data-tooltip {{#if ../single}}disabled{{/if}}><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </header>
+    <div class="acks-extras-judge-screen__sheet">
+      {{#if p.blocks}}
+      <div class="acks-extras-judge-screen__page" data-page="{{p.page}}">
+        {{#each p.blocks as |b|}}
+        {{> "modules/acks-extras/templates/judge-screen/block.hbs" b=b magnify=true}}
+        {{/each}}
+      </div>
+      {{else}}<p class="acks-empty-hint">{{localize "ACKS-JUDGESCREEN.noPage"}}</p>{{/if}}
+    </div>
+  </section>
+  {{/each}}
+  {{#if panels}}<button type="button" class="acks-extras-ctl acks-extras-judge-screen__along" data-action="along" data-by="1" aria-label="{{localize 'ACKS-JUDGESCREEN.after'}}" data-tooltip hidden><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>{{/if}}
+</div>

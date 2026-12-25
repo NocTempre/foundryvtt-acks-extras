@@ -6,27 +6,18 @@
  *
  * Run: npm test
  */
-import assert from "node:assert";
+import { CountedApplication } from "./app-mock.mjs";
+import { echoWords } from "./foundry-mock.mjs";
+import { holds as check, passed as pass } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 const SETTINGS_STATE = { overlayItemLoss: true };
-// An interpolating mock: a format result carries its data, so a tooltip's
-// parts can be asserted by name.
 globalThis.game = {
   settings: { get: (_m, k) => SETTINGS_STATE[k] },
-  i18n: {
-    has: () => false,
-    localize: (x) => x,
-    format: (k, d = {}) => (Object.keys(d).length ? `${k} ${JSON.stringify(d)}` : k),
-  },
+  i18n: echoWords,
   modules: { get: () => ({ active: false }) },
   users: { activeGM: null },
 };
-class StubApplicationV2 {
-  constructor(options = {}) { this.options = options; }
-  render() { return this; }
-  close() { return this; }
-}
 // A confirm the way core resolves one: a pressed button answers its callback
 // and, where that is nullish, its own action string; closing answers null.
 let pressed = "yes";
@@ -45,7 +36,7 @@ globalThis.foundry = {
   utils: { deepClone: (x) => JSON.parse(JSON.stringify(x)), randomID: () => "rand0000", mergeObject: (a, b) => ({ ...a, ...b }) },
   data: { operators: { ForcedDeletion: class ForcedDeletion {} } },
   applications: {
-    api: { ApplicationV2: StubApplicationV2, HandlebarsApplicationMixin: (Base) => class extends Base {}, DialogV2 },
+    api: { ApplicationV2: CountedApplication, HandlebarsApplicationMixin: (Base) => class extends Base {}, DialogV2 },
     handlebars: { loadTemplates: () => {} },
     instances: new Map(),
   },
@@ -58,9 +49,6 @@ const { itemLossAcOf } = await import("../scripts/equipment/properties.mjs");
 const { conditionOf } = await import("../scripts/equipment/item-sheet/snapshot.mjs");
 const { restoreItemLoss } = await import("../scripts/equipment/item-loss-flow.mjs");
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
 
 const FIGURES = { threshold: -9, step: 4, clothingStones: 1, lightMax: 2, heavyMin: 5, acPerStone: 3 };
 registerTable({

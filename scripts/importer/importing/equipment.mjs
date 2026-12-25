@@ -10,8 +10,10 @@ import { slugLabel } from "../table-extract.mjs";
 import { WEAPON_TABLE, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
 import { pressGrid } from "../grid-press.mjs";
 import { ARMOR_TABLE, bindArmorRow } from "../armor-tables.mjs";
+import { BOOK_CODE } from "../books/index.mjs";
+import { poisonRows } from "../transforms/poison-records.mjs";
 import { priceRowsOf, priceMapOf, priceFor, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
-import { progressBar } from "../progress.mjs";
+import { progressBar, counted } from "../progress.mjs";
 import { nameKeys, slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
 import { equipmentClass } from "../../equipment/profiles.mjs";
@@ -31,13 +33,14 @@ import {
 import { abilityIcon } from "./abilities.mjs";
 import { weaponBaseDamage } from "../../lib/damage-type.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
-import { listed, pressedNode, repairFromPress } from "./entry-import.mjs";
+import { listed, pressedNode, repairFromPress, wanted } from "./entry-import.mjs";
 import * as vehicleRecords from "../transforms/vehicle-records.mjs";
 import * as equipmentRecords from "../transforms/equipment-records.mjs";
 import * as weaponRecords from "../transforms/weapon-grid-records.mjs";
 import * as armorRecords from "../transforms/armor-grid-records.mjs";
 import * as priceRecords from "../transforms/price-grid-records.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { importNotice, notice, runNotice, said } from "../notice.mjs";
 
 /**
  * Does the document the library holds already say everything this import
@@ -147,9 +150,10 @@ const VEHICLE_ACTOR_TYPE = VEHICLE_TYPE;
  * See docs/importer/DECISIONS.md, "The vehicle table's pairs are speed tiers, and a howdah's cargo is a passenger count".
  */
 export function bindVehicleRow(row, entry, id) {
+  /** @type {ReturnType<typeof vehicleRecords.landFacts> & {built?: import("../vehicle-build.mjs").VehicleBuild} | {kind: "sea"}} */
   const facts = row.facts;
   if (facts.kind === "sea") return bindSeaVesselRow(row, entry, id);
-  const { cargo, speeds, trades, crew } = facts;
+  const { cargo, speeds, trades, crew, built } = facts;
 
   const roles = [];
   if (crew?.passengers === undefined && crew?.driver !== undefined) {
@@ -170,6 +174,7 @@ export function bindVehicleRow(row, entry, id) {
     flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id: `${id}.${rowClaimKey(row)}`, cite: entry.cite ?? "" }) } },
     system: {
       kind: "land",
+      ...built,
       description: bookText([], entry.cite ?? "", { id, book: entry.book, page: entry.pages?.[0] }),
       ...(cargo.length ? { cargo: { capacityStone: cargo[0], ...(passengers ? { passengers } : {}) } } : {}),
       ...(roles.length ? { crew: { roles } } : {}),
@@ -249,20 +254,18 @@ const VEHICLE_SPEC = Object.freeze({
  * counts into the tally; an entry whose book is not open here counts refused.
  */
 export async function importVehicles({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmActors"));
   if (!CONFIG.Actor.dataModels?.[VEHICLE_ACTOR_TYPE]) {
-    notifyFault("warn", `${MODULE_ID} | the vehicle actor type is not registered in this world.`);
+    notifyFault("warn", notice("typeMissing", { kind: said("kind.vehicles") }));
     return [];
   }
   const made = [];
   let skipped = 0;
-  for (const [id, entry] of vehicleEntries()) {
-    if (only && !only.has(id)) continue;
-    if (!listed(VEHICLE_SPEC, id)) continue;
+  for (const [id, entry] of counted("vehicles", wanted(VEHICLE_SPEC, vehicleEntries(), only))) {
     const { node, reason } = await pressedNode(id, VEHICLE_SPEC);
     // Nothing to read: the book is not connected or its file cannot be opened, or its page no longer matches.
     if (!node) {
-      if (repair) countRepair(repair, reason === "book-closed" ? "book-closed" : "no-match");
+      if (repair) countRepair(repair, reason === "book-closed" ? "book-closed" : "no-match", id);
       continue;
     }
     for (const grid of Object.values(node.fields?.grids ?? {})) {
@@ -271,7 +274,7 @@ export async function importVehicles({ only = null, repair = null } = {}) {
         const have = await importedActor(rowId, { copies: false });
         if (have) {
           skipped++;
-          if (repair) countRepair(repair, await repairWrite(have, bindVehicleRow(row, entry, id), REPAIR.vehicle, repair));
+          if (repair) countRepair(repair, await repairWrite(have, bindVehicleRow(row, entry, id), REPAIR.vehicle, repair), rowId);
           continue;
         }
         const doc = await claimActorImport(rowId, async () => {
@@ -284,7 +287,7 @@ export async function importVehicles({ only = null, repair = null } = {}) {
     }
   }
   ui.notifications?.info(
-    `${MODULE_ID} | vehicles: ${made.length} imported, ${skipped} already present${repair ? ", repaired in place" : ""}.`,
+    importNotice("vehicles", made.length, skipped, [repair ? said("repaired") : ""]),
   );
   return made;
 }
@@ -641,7 +644,12 @@ async function importEquipmentItem(found, id, folderId, node) {
   const folder = folderId ?? (await ensureItemFolder(id))?.id ?? null;
   // Two books printing one thing is one document (`reconcileByName`).
   const verdict = await reconcileByName(doc, id, bookOf(found));
-  if (verdict.skip) return verdict.doc;
+  if (verdict.skip) {
+    // The kept document took this entry's name and figures: the rest, its page reference included, is written as a repair writes it.
+    const kept = /** @type {{getFlag: (scope: string, key: string) => {id?: string}|undefined}} */ (verdict.doc);
+    if (kept.getFlag(MODULE_ID, "cookbook")?.id === id) await refreshImported(/** @type {object} */ (kept), doc, REPAIR.equipment);
+    return verdict.doc;
+  }
   const item = await createDoc(Item, {
     ...doc,
     folder,
@@ -710,7 +718,7 @@ async function buildEquipmentItem(found, id, node) {
  * tables it writes over as well.
  */
 export async function importAllEquipment({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
   const ids = cookbookEquipmentIds().filter((id) => !only || only.has(id));
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressEquipment`), ids.length);
   let created = 0;
@@ -736,7 +744,7 @@ export async function importAllEquipment({ only = null, repair = null } = {}) {
   } finally {
     bar.finish();
   }
-  if (passed.lines.length) ui.notifications?.info(`${MODULE_ID} | equipment: ${passed.lines.join("; ")}.`);
+  if (passed.lines.length) ui.notifications?.info(runNotice(said("equipment", { list: passed.lines.join("; ") }), []));
   const over = { closed: passed.closed, unmatched: passed.unmatched };
   // The tables are no entry's: a pass narrowed to entries reaches only the tables
   // its repair tally names (`tally.tables`); a whole import reaches all three.
@@ -745,8 +753,9 @@ export async function importAllEquipment({ only = null, repair = null } = {}) {
   const armor = tables.has("armor") ? await importArmor(undefined, { repair }) : null;
   // Last: it asks which price rows the entries above already claim.
   const priced = tables.has("priced") ? await importPricedGear(undefined, { repair }) : null;
+  const poisons = tables.has("priced") ? await importPoisons(undefined, { repair }) : null;
   reportOverlaps();
-  return { total: ids.length, created, animals, passed: over, weapons, armor, priced };
+  return { total: ids.length, created, animals, passed: over, weapons, armor, priced, poisons };
 }
 
 
@@ -1033,6 +1042,58 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
     created++;
   }
   return { rows: rows.length, created };
+}
+
+/**
+ * The item one printed poison becomes: a dose with its price, and the poison's
+ * figures under the module's `poison` flag, which the item sheet edits.
+ * @param {import("../transforms/poison-records.mjs").PoisonRow} row
+ * @param {string} id
+ * @param {string} cite
+ */
+export function poisonDoc(row, id, cite) {
+  const name = game.i18n.format(`${LANG_PREFIX}.poison.${row.forage === null ? "venom" : "toxin"}`, { name: row.name });
+  const doc = pricedDoc({ name, cost: row.cost, weight6: null, section: "", capacity: null }, id, cite);
+  const figures = { saveMod: row.saveMod, injury: row.injury, ingestion: row.ingestion, effects: row.effects, forage: row.forage };
+  doc.img = "icons/consumables/potions/bottle-round-corked-green.webp";
+  doc.flags[MODULE_ID].poison = { ...figures, source: name, cite };
+  // The page's own figures beside the stamp, so a repair tells a Judge's figure from the page's.
+  doc.flags[MODULE_ID].cookbook.read = { poison: structuredClone(figures) };
+  return doc;
+}
+
+/**
+ * Materialize the poisons lists (RR p. 131), one dose a row, on the price list's
+ * shelf. `repair` writes the rows this world already holds over in place.
+ * @param {string} [folderId]
+ * @param {{repair?: object|null}} [opts]
+ * @returns {Promise<{table: number, created: number, reason?: string}>}
+ */
+export async function importPoisons(folderId, { repair = null } = {}) {
+  let rows;
+  try {
+    const press = await pressGrid(BOOK_CODE.rr.poisonGrid);
+    if (press.reason === "book-closed") return { table: 0, created: 0, reason: "book not connected" };
+    rows = poisonRows(press);
+  } catch (error) {
+    console.error(`${MODULE_ID} | poison-list extraction failed`, error);
+    return { table: 0, created: 0, reason: "extraction error" };
+  }
+  if (!rows.length) return { table: 0, created: 0, reason: "table not found in book" };
+  const folder = folderId ?? (await ensureItemFolder("def.priced."))?.id ?? null;
+  const cite = citeFor(BOOK_CODE.rr.poisonGrid.book, BOOK_CODE.rr.poisonGrid.page);
+  let created = 0;
+  for (const row of rows) {
+    const id = pricedId(`poison ${row.name}`);
+    const held = await importedItem(id);
+    if (held) {
+      await rewriteRow(held, () => poisonDoc(row, id, cite), REPAIR.poison, repair);
+      continue;
+    }
+    rememberImported(id, await createDoc(Item, { ...poisonDoc(row, id, cite), folder }));
+    created++;
+  }
+  return { table: rows.length, created };
 }
 
 /**

@@ -19,6 +19,7 @@ import { creatureAttackModifiers, savingThrowFields } from "../actor-compat.mjs"
 import { attackThrowModifiersFor, damageModifiersFor } from "../patches/attack-throw.mjs";
 import { boundOptions, loyaltyBounds, moraleBounds } from "../score-bounds.mjs";
 import { ACTOR_TYPE } from "../vocab.mjs";
+import { STOCK_HEALING_DIE, STOCK_HIT_DICE } from "../stock-dice.mjs";
 
 /**
  * The data model for the animal actor sub-type.
@@ -42,10 +43,10 @@ export default class AnimalData extends foundry.abstract.TypeDataModel {
       // --- The monster-shaped combat block. Same paths, same initials. ---
       isNew: new BooleanField({ initial: false }),
       hp: new SchemaField({
-        hd: new StringField({ required: true, initial: "1d8", blank: false }),
+        hd: new StringField({ required: true, initial: STOCK_HIT_DICE, blank: false }),
         value: new NumberField({ required: true, initial: 4 }),
         max: new NumberField({ required: true, initial: 4 }),
-        bhr: new StringField({ required: true, initial: "1d3", blank: false }),
+        bhr: new StringField({ required: true, initial: STOCK_HEALING_DIE, blank: false }),
       }),
       ac: new SchemaField({
         value: new NumberField({ initial: 0 }),

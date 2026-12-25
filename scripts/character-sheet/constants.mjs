@@ -74,7 +74,7 @@ export const LIGHT_ICONS = Object.freeze({
   day: "fa-solid fa-sun",
   blind: "fa-solid fa-eye-slash",
   torch: "fa-solid fa-fire-flame-curved",
-  lantern: "fa-solid fa-lightbulb",
+  lantern: "fa-solid fa-fire-flame-simple acks-extras-gi--old-lantern",
   candle: "fa-solid fa-fire-flame-simple",
   shadowy: "fa-solid fa-eye-low-vision",
   lightless: "fa-solid fa-eye",

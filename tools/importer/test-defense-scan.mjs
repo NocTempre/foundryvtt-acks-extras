@@ -1,90 +1,52 @@
 /**
- * What the importer reads of a creature's defenses and of resistance's two
- * printed figures, and how a monster binding stores a band.
+ * What the importer reads of a creature's stated defenses and of resistance's
+ * two printed figures, and how a monster binding stores a band.
  *
  * Every creature and every sentence below is INVENTED, and every figure in a
- * fixture differs from the one a page prints: what this pins is the reading
- * (a flaw read from a sentence of its own, a susceptibility's multiple and
- * save modifier read only beside their cue, an unread figure left absent) and
- * that the resistance extraction's anchors find a clause by its words and take the
- * figure after it. The extraction against the real page is `test-extraction-content`.
+ * fixture differs from the one a page prints: what this pins is the reading (a
+ * word read only where the entry states it, one that is not there left out and
+ * named) and that the resistance extraction's anchors find a clause by its
+ * words and take the figure after it. The extraction against the real page is
+ * `test-extraction-content`.
  */
 import assert from "node:assert/strict";
-import { defenseScan, mergeDefenses } from "../../scripts/importer/executor.mjs";
+import { mergeDefenses, readDefenses, statedDefenses } from "../../scripts/importer/transforms/defense-bands.mjs";
 import { packDefenseBand, statBlockExtras } from "../../scripts/importer/transforms/stat-block.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
+import { passed, test as t } from "../suite.mjs";
 
-let passed = 0;
-const t = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+/* --- a statement's places -------------------------------------------------- */
 
-const scan = (...lines) => defenseScan(lines.map((text) => ({ text })), {});
+const TEXT = "The reedling shrugs off ordinary cold but silver bites. Fire hurts it: thrice the harm, and saves at −3 in dry air.";
+/** @type {(word: string) => [number, number]} */
+const at = (word) => [TEXT.indexOf(word), TEXT.indexOf(word) + word.length];
+/** @type {(as: string, word: string) => {as: string, at: number, to: number}} */
+const placed = (as, word) => ({ as, at: at(word)[0], to: at(word)[1] });
 
-/* --- the silver flaw ------------------------------------------------------ */
-
-t("a sentence saying silver counts as extraordinary sets the flaw on the defense it changes", () => {
-  const out = scan(
-    "The mothwraith is immune to all mundane damage. However, damage dealt by silver weapons is considered to be extraordinary damage.",
-  );
-  assert.equal(out.immunities.mundane, true);
-  assert.equal(out.immunities.silverFlaw, true);
+t("each word and figure is read where the statement places it", () => {
+  const { bands, problems } = readDefenses({
+    immunities: { damage: [at("cold")], mundane: at("ordinary"), silver: at("silver") },
+    susceptibilities: { damage: [at("Fire")], factor: placed("times", "thrice"), save: placed("int", "−3"), note: at("in dry air") },
+  }, TEXT);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(bands.immunities, { damage: ["cold"], effects: [], conditions: [], mundane: true, extraordinary: false, silverFlaw: true });
+  assert.deepEqual(bands.susceptibilities.damage, ["fire"]);
+  assert.equal(bands.susceptibilities.factor, 3);
+  assert.equal(bands.susceptibilities.save, -3);
+  assert.equal(bands.susceptibilities.note, "in dry air");
 });
 
-t("a silver flaw on a resistance sets it there, and an immunity that turns on no quality takes none", () => {
-  const out = scan(
-    "The ashhound is resistant to mundane damage and immune to cold damage.",
-    "It treats silver weapons as if they were magic.",
-  );
-  assert.equal(out.resistances.silverFlaw, true);
-  assert.ok(!("silverFlaw" in out.immunities), "the cold immunity names no quality");
+t("a place that holds none of the sheet's words is left out and named, never guessed", () => {
+  const { bands, problems } = readDefenses({ immunities: { effects: [at("reedling")], extraordinary: at("ordinary") }, susceptibilities: { factor: placed("times", "harm") } }, TEXT);
+  assert.deepEqual(bands.immunities.effects, []);
+  assert.equal(bands.immunities.extraordinary, false);
+  assert.ok(!("factor" in bands.susceptibilities));
+  assert.equal(problems.length, 3);
 });
 
-t("silver named as treasure, or in a sentence that does not call it extraordinary, is no flaw", () => {
-  const treasure = scan("The vault hound is immune to mundane damage.", "Its lair holds a silver ring and a silver weapon rack.");
-  assert.ok(!("silverFlaw" in treasure.immunities));
-  const covered = scan("The brass shade is immune to mundane damage and to silver weapons.");
-  assert.ok(!("silverFlaw" in covered.immunities));
-});
-
-t("the flaw without a defense it can change reads no band", () => {
-  assert.equal(scan("Damage dealt by silver weapons is considered to be extraordinary damage."), null);
-});
-
-/* --- a susceptibility's figures ------------------------------------------- */
-
-t("the multiple and the save modifier are read from the creature's own sentences, signs and all", () => {
-  const out = scan("The reedling is susceptible to cold damage. It saves against cold at a −3 penalty and suffers triple damage dice.");
-  assert.deepEqual(out.susceptibilities.damage, ["cold"]);
-  assert.equal(out.susceptibilities.factor, 3);
-  assert.equal(out.susceptibilities.save, -3);
-});
-
-t("a figure in the sentence that names the susceptibility is read too", () => {
-  const out = scan("The sandmite is vulnerable to fire damage and takes twice damage from it, saving at +1.");
-  assert.equal(out.susceptibilities.factor, 2);
-  assert.equal(out.susceptibilities.save, 1);
-});
-
-t("a susceptibility that prints no figure stays without them", () => {
-  const out = scan("The reedling is susceptible to cold damage.", "It keeps to the reeds.");
-  assert.deepEqual(out.susceptibilities.damage, ["cold"]);
-  assert.ok(!("factor" in out.susceptibilities) && !("save" in out.susceptibilities));
-});
-
-t("a multiple or a modifier with no cue beside it, or past the next sentence, is not read", () => {
-  const stray = scan(
-    "The reedling is susceptible to cold damage.",
-    "It moves twice as fast in water. It deals double damage with its bite.",
-    "Its allies fight at +2 to attack throws.",
-  );
-  assert.ok(!("factor" in stray.susceptibilities), "twice as fast and a bite are no multiple of damage taken");
-  assert.ok(!("save" in stray.susceptibilities), "an attack bonus is no save modifier");
-  const far = scan("The reedling is susceptible to cold damage.", "It keeps to the reeds.", "It takes double damage from salt.");
-  assert.ok(!("factor" in far.susceptibilities), "the third sentence is out of reach");
+t("an entry that states no defenses has none, whatever its text says", () => {
+  assert.equal(statedDefenses(undefined, "The reedling is immune to fire damage.", "x.reedling"), undefined);
 });
 
 /* --- merging with the type's own defenses ---------------------------------- */
@@ -105,12 +67,12 @@ t("a merge keeps the creature's figures over the type's, ORs the flaw and unions
   assert.equal(out.immunities.mundane, true);
 });
 
-t("a merge of bands with no flaw, figure, condition or note adds none of those keys", () => {
+t("a merge of bands with no figure or note adds neither key", () => {
   const out = mergeDefenses(
     { resistances: { damage: ["fire"], effects: [], mundane: false, extraordinary: false } },
     { resistances: { damage: ["cold"], effects: [], mundane: false, extraordinary: false } },
   );
-  assert.deepEqual(out.resistances, { damage: ["fire", "cold"], effects: [], mundane: false, extraordinary: false });
+  assert.deepEqual(out.resistances, { damage: ["fire", "cold"], effects: [], conditions: [], mundane: false, extraordinary: false, silverFlaw: false });
 });
 
 /* --- the stored band ------------------------------------------------------- */

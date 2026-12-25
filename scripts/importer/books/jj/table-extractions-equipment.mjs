@@ -18,6 +18,12 @@ export const SHIELD_FORM_KEYS = Object.freeze(["auxiliary", "buckler", "crescent
 /** A carry position's cell: the lines of one wrapped block, joined with spaces. */
 const cell = (key, x, w) => ({ key, x, w, row: true, pattern: "raw", joinGap: 1.2 });
 
+/** The counts a sentence may spell out. */
+const COUNT_WORDS = Object.freeze({
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30,
+});
+
 /**
  * The Judges Journal's contribution for `equipment`, `{docId: {pages, tables}}`.
  * `shieldVariantsRaw` stores, per form key, the cell text of each carry position
@@ -27,7 +33,7 @@ const cell = (key, x, w) => ({ key, x, w, row: true, pattern: "raw", joinGap: 1.
  */
 export const equipmentExtractions = {
   equipment: {
-    pages: "JJ 408",
+    pages: "JJ 93, 408",
     tables: {
       shieldVariantsRaw: {
         shape: "gridRows",
@@ -45,6 +51,19 @@ export const equipmentExtractions = {
           cell("defend", 500, 60),
         ],
         rows: SHIELD_FORM_KEYS.map((key) => ({ key, labelRe: `^${key}$` })),
+      },
+      // What a dose treats, and what a coat's second and third day do to it.
+      poisonUse: {
+        shape: "proseValues",
+        printedPage: 93,
+        locate: "Use of Poison",
+        values: [
+          { key: "missiles", findRe: "treat\\s+([a-z]+)\\s+arrows", group: 1, words: COUNT_WORDS },
+          { key: "darts", findRe: "([a-z]+)\\s+darts\\s*,", group: 1, words: COUNT_WORDS },
+          { key: "secondSave", findRe: "second\\s+day\\s*,", take: "signed", span: 60 },
+          { key: "secondShare", findRe: "second\\s+day\\s*,", take: "fractionWord", span: 200 },
+          { key: "thirdSave", findRe: "third\\s+day\\s*,", take: "signed", span: 60 },
+        ],
       },
     },
   },

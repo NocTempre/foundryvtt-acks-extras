@@ -64,6 +64,10 @@ import { version } from "../../vendor/pdfjs/pdf.mjs";
 import { placementsOfPage, textRuns, traceExtractionWalls } from "./extract.mjs";
 import { wallTraceInputs } from "./wall-trace.mjs";
 import { releaseDoc } from "./release-doc.mjs";
+import { progressBar } from "./progress.mjs";
+import { BOOKS } from "./books.mjs";
+import { LANG_PREFIX } from "./constants.mjs";
+import { locOr } from "../lib/util.mjs";
 import { SavedPictures, ocrPictureExtractions, picturesOf, pictureKey } from "./picture-reads.mjs";
 
 /** The failures of a picture read that mean this seat has no usable PDF: the save stops, and what the world holds stands. */
@@ -253,6 +257,14 @@ export class SavedBook {
     return new SavedPage(entry, this.#json.fonts);
   }
 }
+
+/**
+ * What a run is called in the list of running jobs.
+ * @param {string} bookId
+ * @returns {string}
+ */
+const readingLabel = (bookId) =>
+  locOr(`${LANG_PREFIX}.ui.progressReadBook`, "{book}").replace("{book}", /** @type {Record<string, {label: string}>} */ (BOOKS)[bookId]?.label ?? bookId);
 
 /**
  * The saved books of a world: which one is current for a book, how it is
@@ -724,6 +736,8 @@ export class ParsedBooks {
     const bytes = buffer.byteLength;
     const { doc, numPages, title } = await this.#open(bookId, buffer);
     let saved;
+    // The Books tab's row shows the pages too; this is the line a run that had to make the text first waits behind.
+    const bar = progressBar(readingLabel(String(bookId)), numPages, { toast: false });
     try {
       saved = await parseDocument(doc, {
         book: bookId,
@@ -736,10 +750,12 @@ export class ParsedBooks {
         stamp: this.#stamp,
         onPage: (page, total) => {
           this.#progress.set(bookId, { page, total, src });
+          bar.step();
           this.#changed(bookId, "progress");
         },
       });
     } finally {
+      bar.finish();
       await releaseDoc(doc);
     }
     // A book re-staged while it parsed is another file: the pointer would name a parse of the old one.

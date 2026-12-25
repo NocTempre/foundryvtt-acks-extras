@@ -41,6 +41,7 @@ import { createReader, openPinned, pagePictures, pictureBySize, scaledPicture, t
 import { SCALE, BOX_PAD, sampleBox, readBoxReads, pictureRuns } from "../../scripts/importer/picture-text.mjs";
 import { pageArtPlacements } from "../../scripts/importer/extract.mjs";
 import { sceneFrame } from "../../scripts/importer/scene-binding.mjs";
+import { localPath } from "../local-paths.mjs";
 import { FILES, OCR_READS } from "./reference-lib.mjs";
 import { extractionOf, boxKey } from "./ocr-author-read.mjs";
 import {
@@ -58,7 +59,7 @@ export const FIRST_PAGE = 417;
 export const OUT = path.join(OCR_READS, BOOK);
 
 /** The oracle: the fan wiki's text of Appendix A. A derived text; the print wins over it. */
-export const ORACLE = "C:\\Proj\\acks-reference\\WIKI-SNAPSHOT\\judges\\md\\appendix-a-adventure-scenarios.md";
+export const ORACLE = localPath("reference", "WIKI-SNAPSHOT", "judges", "md", "appendix-a-adventure-scenarios.md");
 
 /** J0's expected hashes per page. */
 export const J0_HASHES = path.join(OUT, "j0-hashes.json");

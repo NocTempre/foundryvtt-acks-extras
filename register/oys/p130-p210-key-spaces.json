@@ -1,0 +1,5 @@
+[
+  {"id": "oys.d1", "kind": "kind.location", "book": "oys", "name": "Dungeon 1", "anchor": {"hash": "18kyh4f"}, "pages": [130]},
+  {"id": "oys.d2", "kind": "kind.location", "book": "oys", "name": "Dungeon 2", "anchor": {"hash": "qo0dcv"}, "pages": [168]},
+  {"id": "oys.d3", "kind": "kind.location", "book": "oys", "name": "Dungeon 3", "anchor": {"hash": "n2cnnp"}, "pages": [210]}
+]

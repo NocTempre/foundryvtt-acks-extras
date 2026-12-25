@@ -1,0 +1,1 @@
+- **A third rank of Healing, Knowledge, Performance or Profession earns its own month again.** The line under the purse on a character sheet stopped at the second rank after an import. Import the Revised Rulebook's tables again (RR 112, 116-117).

@@ -1,0 +1,1 @@
+- **The Eroding mark can be taken off a proficiency** (Actors sidebar tab → the character's sheet → **Abilities** tab → the eraser on the proficiency's row). Before, the proficiency had to be deleted.

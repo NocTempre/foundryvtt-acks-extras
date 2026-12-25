@@ -389,7 +389,7 @@ export function chipModel({ ledger, today, lifetimes, loc, judge, owns = judge =
         amount: e.amount,
         tag,
         tip: loc(e.stays ? "entryTipStays" : "entryTip", { name: nameOf(e), tag, day: e.day ?? "" }),
-        glyph: e.stays ? "fa-thumbtack" : e.by === "judge" ? "fa-hand" : spent ? "fa-wand-sparkles" : "fa-bolt",
+        glyph: e.stays ? "fa-thumbtack" : e.by === "judge" ? "fa-hand" : spent ? "fa-wand-sparkles" : "fa-star-shooting acks-extras-gi--star-swirl",
         spent,
         stays: Boolean(e.stays),
         fromStays: Boolean(e.fromStays),

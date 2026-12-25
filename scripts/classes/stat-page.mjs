@@ -24,12 +24,15 @@
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { CHARGEN_DOC, STANDARD_KEY, allowanceOf, attributeRule, methodKeys, offeredVariants, poolOf } from "./chargen-values.mjs";
 import { classesSets } from "./rules.mjs";
+import { resolveKeyAttributes, unmetRequirements } from "./attributes.mjs";
+import { ADJUST, adjustHtml, adjusted, freeScore, newAdjusting, rollBonus, ruleOn } from "./score-adjust.mjs";
+import { keyAttributeFloor } from "./xp-bonus.mjs";
 import { classItems, classDocuments, byBookOrder, refsReady, withoutAlternates } from "./registry.mjs";
 import { legalTemplates, netBonusPicks, templateShortfall, applyChargen } from "./chargen.mjs";
 import { choiceLists, choosableGenerals, refOf } from "./grants.mjs";
 import { classPanelHtml, picksPanelHtml, templatePanelHtml } from "./panels.mjs";
 import { startingAgeOf } from "./starting-age.mjs";
-import { answeredByTemplate, isGranted, rungLabel, rungOptions } from "./picks.mjs";
+import { isGranted, leftByTemplate, rungLabel, rungOptions } from "./picks.mjs";
 import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs";
 import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
@@ -123,7 +126,21 @@ const loc = makeLoc(LANG_PREFIX);
 const isStatPage = (root) =>
   Boolean(root.querySelector('button[data-action="rollTemplate"]')) && Boolean(root.querySelector('input[name="scores.template"]'));
 
-/** The attribute scores as currently entered, keyed by their score key. */
+/** @typedef {import("./score-adjust.mjs").Scores} Scores */
+/**
+ * What one open page holds between redraws.
+ * @typedef {{actor: Actor.Stored, cls?: ClassRead|null, classUuid: string, templateMin: number|null,
+ *   bonusPicks: string[], awardPicks: string[], rolledWith: Record<string, string>,
+ *   adjust: import("./score-adjust.mjs").Adjusting, judge: boolean, keep: boolean, manual: boolean, manualInForce: boolean,
+ *   submitted?: boolean, roll?: number|null, gold?: number|null, template?: unknown, redraw?: () => void}} PageState
+ * @typedef {{system: {keyAttributes?: string[]}}} ClassRead
+ */
+
+/**
+ * The attribute scores as currently entered, keyed by their score key.
+ * @param {HTMLElement} root
+ * @returns {Scores}
+ */
 function scoresOn(root) {
   const out = {};
   for (const input of root.querySelectorAll('input[data-kind="score"]')) {
@@ -151,19 +168,6 @@ const currentMethod = () => {
   const key = game.settings?.get?.(MODULE_ID, METHOD_SETTING);
   return methodKeys().includes(key) ? key : STANDARD_KEY;
 };
-
-/**
- * Requirements this class states that these scores do not meet.
- *
- * A score that has not been rolled is unknown, never zero: it fails nothing.
- */
-export function unmetRequirements(classItem, scores) {
-  return (classItem.system?.requirements ?? []).filter((r) => {
-    if (!r.attr || typeof r.min !== "number") return false;
-    const score = scores[r.attr];
-    return typeof score === "number" && score < r.min;
-  });
-}
 
 /**
  * Throw the template die for a character who left it unthrown, and take the
@@ -221,21 +225,28 @@ function applyRule(root, state, judge) {
 }
 
 /**
- * Raise a score the printed method sets a floor under. The modifier beside it
- * is re-derived from the actor's own data model, never a copied table; if that
- * cannot be reached the box is left blank. See docs/classes/DECISIONS.md, "The
+ * Write a score onto the page. The modifier beside it is re-derived from the
+ * actor's own data model, never a copied table; if that cannot be reached the
+ * box is left blank. See docs/classes/DECISIONS.md, "The
  * page is three columns, and it enforces the campaign's dice".
+ * @param {HTMLElement} root
+ * @param {unknown} actor
+ * @param {string} key
+ * @param {number|null} score
  */
-function raiseToMinimum(root, actor, key, minimum) {
+function writeScore(root, actor, key, score) {
+  /** @type {HTMLInputElement|null} */
   const input = root.querySelector(`input[name="scores.${key}"]`);
-  if (!input || Number.isNaN(input.valueAsNumber) || input.valueAsNumber >= minimum) return false;
-  input.value = minimum;
+  if (!input) return;
+  input.value = score ?? "";
+  /** @type {HTMLInputElement|null} */
   const mod = root.querySelector(`input[name="scores.${key}.mod"]`);
   if (mod) {
     let derived = "";
     try {
       // The system's static reader answers for a score the actor does not hold yet.
-      const value = actor.system?.constructor?.getAttributeModifier?.(minimum);
+      const model = /** @type {{system?: {constructor?: {getAttributeModifier?: (score: number|null) => unknown}}}} */ (actor).system?.constructor;
+      const value = model?.getAttributeModifier?.(score);
       // Written unsigned: a leading "+" fails a number input's sanitisation and lands empty.
       if (Number.isFinite(value)) derived = String(value);
     } catch {
@@ -243,14 +254,65 @@ function raiseToMinimum(root, actor, key, minimum) {
     }
     mod.value = derived;
   }
+}
+
+/**
+ * Raise a score the printed method sets a floor under; whether it was below it.
+ * @param {HTMLElement} root
+ * @param {unknown} actor
+ * @param {string} key
+ * @param {number} minimum
+ * @returns {boolean}
+ */
+function raiseToMinimum(root, actor, key, minimum) {
+  /** @type {HTMLInputElement|null} */
+  const input = root.querySelector(`input[name="scores.${key}"]`);
+  const held = input?.valueAsNumber ?? Number.NaN;
+  if (Number.isNaN(held) || held >= minimum) return false;
+  writeScore(root, actor, key, minimum);
   return true;
+}
+
+/**
+ * A press in the box that changes rolled scores (`score-adjust.mjs`), written to the page.
+ * @param {HTMLElement} root
+ * @param {PageState} state
+ * @param {string} act
+ * @returns {Promise<void>}
+ */
+async function pressAdjust(root, state, act) {
+  if (act === "roll") await rollBonus(state.adjust, state.actor);
+  else {
+    const scores = scoresOn(root);
+    const next = adjusted(act, state.adjust, scores, resolveKeyAttributes(state.cls?.system.keyAttributes, scores));
+    if (!next) return;
+    for (const [key, score] of Object.entries(next)) if (score !== scores[key]) writeScore(root, state.actor, key, score);
+    recomputeStats(root);
+  }
+  refresh(root, state);
+}
+
+/**
+ * A score cleared or set by hand gives back the dice it claimed.
+ * @param {PageState} state
+ * @param {string} key
+ */
+function unclaim(state, key) {
+  delete state.rolledWith[key];
+  freeScore(state.adjust, key);
 }
 
 /* -------------------------------------------- */
 /*  Rebuilding the injected boxes                */
 /* -------------------------------------------- */
 
-/** Write markup into a box only when it differs from what is on screen. */
+/**
+ * Write markup into a box only when it differs from what is on screen.
+ * @param {HTMLElement} root
+ * @param {string} cls
+ * @param {PageState} state
+ * @param {string} html
+ */
 function put(root, cls, state, html) {
   const box = root.querySelector(`.${cls}`);
   if (!box || state.html[cls] === html) return;
@@ -267,6 +329,8 @@ function put(root, cls, state, html) {
  * Called on every change the page can make: the classes qualified for, the
  * bonus proficiencies Intellect buys and the templates the die reaches all
  * follow the scores.
+ * @param {HTMLElement} root
+ * @param {PageState} state
  */
 function refresh(root, state) {
   if (!root.querySelector(`.${CLASSBOX}`)) return;
@@ -274,14 +338,16 @@ function refresh(root, state) {
   const rolled = templateRollOn(root);
   const isGM = game.user.isGM;
   const judge = isGM && state.judge;
-  // Building without a package at all (JJ Ch. 16), behind the Judge override.
-  const manual = judge && state.manual;
+  // Building without a package at all (JJ 387): the Judge override's, or any player's where the campaign allows it.
+  const packageOptional = judge || ruleOn("noPackage");
+  const manual = packageOptional && state.manual;
   const method = currentMethod();
   state.templateFormula = formulaOf(root, "rollTemplate");
 
   // The version of an ACKS I class the world's setting does not prefer is the Judge override's to offer.
   const all = (judge ? classItems() : withoutAlternates(classItems())).sort(byBookOrder);
-  const qualified = all.filter((c) => !unmetRequirements(c, scores).length);
+  const floor = keyAttributeFloor();
+  const qualified = all.filter((c) => !unmetRequirements(c, scores, floor).length);
   const offered = judge ? all : qualified;
 
   // A class the scores no longer qualify for stops being the selection.
@@ -304,7 +370,7 @@ function refresh(root, state) {
   const assumed = cls?.system?.templatesAssumeIntBonus ?? 0;
   const picks = netBonusPicks(intScore, assumed);
   const short = templateShortfall(intScore, assumed);
-  const unmet = cls ? unmetRequirements(cls, scores) : [];
+  const unmet = cls ? unmetRequirements(cls, scores, floor) : [];
 
   /* --- column one: the rule the attributes are rolled under --- */
 
@@ -338,6 +404,8 @@ function refresh(root, state) {
      </div>`,
   );
 
+  put(root, ADJUST, state, adjustHtml(state.adjust, scores, resolveKeyAttributes(cls?.system?.keyAttributes, scores)));
+
   /* --- column two: the class, then the die read against it --- */
 
   // The class and template boxes are the picker's (panels.mjs); this page adds
@@ -352,19 +420,19 @@ function refresh(root, state) {
       unmet,
       // The age the apply will roll, said before it is applied.
       hint: startingAgeOf(cls) ? loc("chargen.startingAge", { formula: startingAgeOf(cls) }) : "",
-      controls: isGM
+      controls: isGM || packageOptional
         ? `<div class="form-group">
-             <label class="checkbox" data-tooltip="${esc(loc("chargen.judgeUnlockHint"))}"><input type="checkbox" name="acks-judge"${
-                state.judge ? " checked" : ""
-              } /> ${esc(loc("chargen.judgeUnlock"))}</label>
+             ${isGM ? `<label class="checkbox" data-tooltip="${esc(loc("chargen.judgeUnlockHint"))}"><input type="checkbox" name="acks-judge"${state.judge ? " checked" : ""} /> ${esc(loc("chargen.judgeUnlock"))}</label>` : ""}
              ${
-                judge
+                packageOptional
                   ? `<label class="checkbox" data-tooltip="${esc(loc("chargen.manualHint"))}"><input type="checkbox" name="acks-manual"${
                     state.manual ? " checked" : ""
-                  } /> ${esc(loc("chargen.manual"))}</label>
-                    <label class="checkbox" data-tooltip="${esc(loc("chargen.keepHint"))}"><input type="checkbox" name="acks-keep"${
-                      state.keep ? " checked" : ""
-                    } /> ${esc(loc("chargen.keep"))}</label>`
+                  } /> ${esc(loc("chargen.manual"))}</label>`
+                  : ""
+              }
+             ${
+                judge
+                  ? `<label class="checkbox" data-tooltip="${esc(loc("chargen.keepHint"))}"><input type="checkbox" name="acks-keep"${state.keep ? " checked" : ""} /> ${esc(loc("chargen.keep"))}</label>`
                   : ""
               }
            </div>`
@@ -396,10 +464,10 @@ function refresh(root, state) {
   /* --- column three: what is left to choose --- */
 
   const awards = (cls?.system?.awards ?? []).filter((a) => a.atLevel === 1 && a.kind === "choice");
-  const asked = template ? awards.filter((a) => !answeredByTemplate(a)) : awards;
   // The Intellect picks are in addition to the template's own list (RR p. 23),
   // but exclude an ability the package hands over.
   const granted = template ? templateGrantKeys(template) : null;
+  const asked = leftByTemplate(awards, granted);
   const generalOptions = choosableGenerals(state.lists?.abilities)
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((i) => ({ ref: refOf(i), name: i.name }))
@@ -442,10 +510,11 @@ function refresh(root, state) {
   // (RR ch. 1), with the formula core's own button carries.
   const goldButton = root.querySelector('button[data-action="rollGold"]');
   if (goldButton) {
-    goldButton.disabled = !judge;
-    goldButton.classList.toggle(SPENT, !judge);
+    const rollsGold = judge || manual;
+    goldButton.disabled = !rollsGold;
+    goldButton.classList.toggle(SPENT, !rollsGold);
     const goldFormula = goldButton.dataset.formula ?? "";
-    goldButton.dataset.tooltip = !judge
+    goldButton.dataset.tooltip = !rollsGold
       ? loc("chargen.goldFromTemplate")
       : goldFormula
         ? loc("chargen.goldRoll", { formula: goldFormula })
@@ -511,6 +580,7 @@ function layout(root) {
   scoresPanel.insertAdjacentElement("afterend", middle);
 
   scoresPanel.prepend(box(RULES));
+  scoresPanel.append(box(ADJUST));
   statsPanel.parentElement.prepend(box(`standard-form panel ${PICKS}`));
   // The summary panel is hidden, not removed: core writes into its three boxes
   // after every score without checking they exist.
@@ -578,6 +648,8 @@ function recomputeStats(root) {
  * Runs on the first render, ahead of the library wait, so a roll thrown before
  * the injected controls arrive still counts against the dice allowance; until
  * `inject` has built the boxes, `refresh` does nothing. Idempotent per page.
+ * @param {object} app
+ * @param {HTMLElement} root
  */
 function wrapRolls(app, root) {
   if (wrappedPages.has(app)) return;
@@ -590,10 +662,11 @@ function wrapRolls(app, root) {
         await withLegacyRollModes(() => original.call(this, event, target));
         const state = states.get(app);
         if (!state) return;
-        await classesSets.chargen.load();
+        await Promise.all([classesSets.chargen.load(), classesSets.experience.load()]);
         if (action === "rollScore") {
           const { score, formula } = target.dataset;
           state.rolledWith[score] = formula;
+          freeScore(state.adjust, score);
           const floor = attributeRule(currentMethod())?.groups?.find((g) => g.pool === poolOf(formula))?.floor;
           const judge = game.user.isGM && state.judge;
           if (floor && !judge && raiseToMinimum(root, state.actor, score, floor)) recomputeStats(root);
@@ -606,6 +679,12 @@ function wrapRolls(app, root) {
   }
 }
 
+/**
+ * Draw the module's boxes into a page and listen to them.
+ * @param {object} app
+ * @param {HTMLElement} root
+ * @param {PageState} state
+ */
 function inject(app, root, state) {
   // The module's own marker on the page root; its styles hang off this, since
   // CSS here is namespaced `acks-extras-`.
@@ -623,7 +702,7 @@ function inject(app, root, state) {
       input.value = "";
       const mod = fields.querySelector(`input[name="${input.name}.mod"]`);
       if (mod) mod.value = "";
-      delete state.rolledWith[key];
+      unclaim(state, key);
       recomputeStats(root);
       refresh(root, state);
     });
@@ -641,6 +720,12 @@ function inject(app, root, state) {
 
   if (!root.dataset.acksChargenBound) {
     root.dataset.acksChargenBound = "1";
+    /** @param {string} act */
+    const press = (act) => {
+      pressAdjust(root, state, act).catch((/** @type {unknown} */ error) => {
+        console.error(`${MODULE_ID} | the scores could not be changed`, error);
+      });
+    };
 
     root.addEventListener("change", (event) => {
       const name = event.target?.name ?? "";
@@ -661,14 +746,24 @@ function inject(app, root, state) {
           .catch((error) => console.warn(`${MODULE_ID} | judge unlock not remembered`, error));
       } else if (name.startsWith("acks-award-")) state.awardPicks[Number(name.slice(11))] = event.target.value;
       else if (name.startsWith("acks-bonus-")) state.bonusPicks[Number(name.slice(11))] = event.target.value;
+      else if (name.startsWith("acks-adjust-die:")) {
+        press(`${name.replace("acks-adjust-", "")}:${event.target.value}`);
+        return;
+      } else if (name.startsWith("acks-adjust-")) state.adjust[name.replace("acks-adjust-", "")] = event.target.value;
       else if (name.startsWith("scores.")) {
         // A score set by hand clears its modifier box and frees its dice allowance.
         const mod = root.querySelector(`input[name="${name}.mod"]`);
         if (mod) mod.value = "";
-        delete state.rolledWith[name.split(".", 2)[1]];
+        unclaim(state, name.split(".", 2)[1]);
         recomputeStats(root);
       }
       refresh(root, state);
+    });
+
+    root.addEventListener("click", (event) => {
+      /** @type {HTMLElement|null} */
+      const button = event.target.closest("[data-adjust]");
+      if (button) press(button.dataset.adjust ?? "");
     });
 
     // Picks are read at submit and applied at close, once core's score write has
@@ -708,6 +803,7 @@ function inject(app, root, state) {
 /* -------------------------------------------- */
 
 /** Per-application state, so two open generators do not share a selection. */
+/** @type {WeakMap<object, PageState>} */
 const states = new WeakMap();
 /** The pages whose roll actions are wrapped. */
 const wrappedPages = new WeakSet();
@@ -765,6 +861,7 @@ export function registerChargenPage() {
           bonusPicks: [],
           awardPicks: [],
           rolledWith: {},
+          adjust: newAdjusting(),
           judge: Boolean(game.user.getFlag(MODULE_ID, JUDGE_FLAG)),
           keep: false,
           manual: false,
@@ -782,7 +879,7 @@ export function registerChargenPage() {
       // Read the classes unconditionally; never gate it on the library reading
       // empty. See docs/classes/DECISIONS.md, "the library is warmed
       // unconditionally, because emptiness is not coldness".
-      const [classes, lists] = await Promise.all([classDocuments(), choiceLists(), classesSets.chargen.load()]);
+      const [classes, lists] = await Promise.all([classDocuments(), choiceLists(), classesSets.chargen.load(), classesSets.experience.load()]);
       await refsReady();
       if (!root.isConnected || !classes.length) return;
       // The pick options read these, the page redrawing from the same state.

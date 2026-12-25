@@ -42,6 +42,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { notRun } from "./book-checks.mjs";
 import { LIB_COMMUNITY } from "./reference-lib.mjs";
 import { ARB_POSTS, ARB_SOURCE } from "../../scripts/importer/arb/posts.mjs";
 import { findSection, normaliseBody } from "../../scripts/importer/arb/body.mjs";
@@ -170,7 +171,7 @@ for (const { slug } of ARB_POSTS) {
   }
   const copy = path.join(LOCAL, `${slug}.json`);
   const body = fs.existsSync(copy) ? normaliseBody(JSON.parse(fs.readFileSync(copy, "utf8")).body_html) : null;
-  if (!body) notes.push(`${slug}: no local copy, shape lint only`);
+  if (!body) notRun(`web posts, ${slug}`, "no local copy, so its shape alone is linted");
   const rows = authored.rows.map((r) => ({ ...r }));
   const ctx = lintContext(rows);
   if (!ctx.classes) notes.push(`${slug}: no cookbook/classes.json, references not linted`);
@@ -299,7 +300,7 @@ for (const { slug } of PD_POSTS) {
   }
   const copy = path.join(PD_LOCAL, `${slug}.json`);
   const body = fs.existsSync(copy) ? normaliseBody(JSON.parse(fs.readFileSync(copy, "utf8")).body_html) : null;
-  if (!body) notes.push(`${slug}: no local copy, shape lint only`);
+  if (!body) notRun(`web posts, ${slug}`, "no local copy, so its shape alone is linted");
   const rows = authored.rows.map((r) => ({ ...r }));
   const scopeOf = (row) => {
     if (isRuleRow(row)) return body;

@@ -26,19 +26,23 @@ import { openRecruitDialog, openRecruitSpecial } from "./apps/recruit-dialog.mjs
 import { createPosting, processLocation, processAllLocations, effectiveMarketClass } from "./engine/recruitment.mjs";
 import { materializePendingHires } from "./apps/recruit-dialog.mjs";
 import { postSlaveMarketCard, slaveryEnabled } from "./engine/slavery-market.mjs";
-import { hire, checkHenchmanLimit, addSpecialHire, hireExistingActor, payOwedSigningBonus, forgiveSigningBonus } from "./engine/hire.mjs";
+import { enrollHenchman, hire, checkHenchmanLimit, addSpecialHire, hireExistingActor, payOwedSigningBonus, forgiveSigningBonus } from "./engine/hire.mjs";
 import { onTimeAdvanced, advanceDays, now } from "./time.mjs";
 import { bindCardListeners, registerCardAction } from "./chat/cards.mjs";
 
 import { registerEventEngine, installWagePayment, openLoyaltyRoll, openObedienceRoll, recordCalamity, payWagesFor, wageBill, enrollNewcomers, forgiveWageDebts, setPermanentCompensated, allEmployers, effectiveLoyaltyFor, effectiveMoraleFor } from "./engine/events.mjs";
+import { askWhoLeaves, registerRosterCards } from "./engine/roster-cards.mjs";
 import { installUnitWage } from "./unit-wage-figure.mjs";
 import { openRosterApp } from "./apps/roster-app.mjs";
 import { serviceNodes } from "./engine/service-tree.mjs";
+import { makeNpc, rollNpcClass } from "./engine/npc-maker.mjs";
 import "./engine/unit-command.mjs";
 import "./engine/training.mjs";
 import { elementOf, findActor, ownsSheet, primaryGMSettled } from "../lib/util.mjs";
 import { installHirelingsGrid } from "./apps/hirelings-grid.mjs";
+import { mayOfferService } from "./engine/monster-own-actor.mjs";
 import { recruitMonster, hireMonster, validateMonsterRecruit } from "./engine/monster.mjs";
+import * as services from "../lib/services.mjs";
 import { openFollowersDialog } from "./apps/followers-dialog.mjs";
 import { henchmenSets } from "./rules.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -72,6 +76,9 @@ Hooks.once("init", () => {
       `${T}/service-panel.hbs`,
       `${T}/chat/throw-card.hbs`,
       `${T}/chat/event-card.hbs`,
+      // A partial, included by the Equipment tab of a sheet that keeps living expenses.
+      `${T}/living-section.hbs`,
+      `${T}/earnings-section.hbs`,
     ]);
   } catch (error) {
     console.warn(`${MODULE_ID} | template preload skipped`, error);
@@ -104,7 +111,7 @@ Hooks.once("setup", async () => {
     try {
       globalThis.acksExtras?.lib.tables.expectTables?.("availability", ["henchmanAvailability", "mercenaryAvailability", "specialistAvailability", "searchFees", "arrivalProse"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("rarity", ["classRarityTables", "rarityAvailability", "randomHenchmanLevel", "classDistribution", "specificQualificationMods"]);
-      globalThis.acksExtras?.lib.tables.expectTables?.("wages", ["henchmanWageByLevel", "signingBonus", "mercenaryWages", "henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "commandCapacity", "baseLoyalty", "mercenaryOfficers", "humanTroops", "humanTroopsVeteran", "veteranShare", "eliteTroops", "eliteMarines", "commonGear", "manualOfArms", "conscriptShares", "conscriptPool", "troopTraining"]);
+      globalThis.acksExtras?.lib.tables.expectTables?.("wages", ["henchmanWageByLevel", "signingBonus", "mercenaryWages", "henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "earnings", "livingExpenses", "livingStandards", "commandCapacity", "baseLoyalty", "mercenaryOfficers", "humanTroops", "humanTroopsVeteran", "veteranShare", "eliteTroops", "eliteMarines", "commonGear", "manualOfArms", "conscriptShares", "conscriptPool", "troopTraining"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("people", ["cultures", "classPercentages", "occupationTypes", "occupationSubTables", "occupationPackages", "classRestrictions", "cultureAppearance", "ageByClass", "hirelingAttributes", "proficienciesByAge", "hd0", "dwarvenCastes"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("slavery", ["commonSlaves", "slaveTroopCosts", "slaveLoyalty", "soldierRules"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("settlement", ["marketClassByFamilies"]);
@@ -195,6 +202,13 @@ Hooks.once("ready", () => {
   if (!assertAcksSystem("henchmen automation expects the ACKS II system.")) return;
 
   registerEventEngine();
+  registerRosterCards();
+  // The contract formation's NPC party press makes its people through (docs/lib/API.md, `npc-maker`).
+  services.register("npc-maker", { rollClass: rollNpcClass, make: makeNpc, serve: enrollHenchman });
+  services.register("monster-recruit", { offers: mayOfferService, recruit: recruitMonster });
+  Hooks.on(HOOKS.HIRED, (hired) => {
+    void askWhoLeaves(hired);
+  });
   installUnitWage();
   registerInfluenceIntegration();
 

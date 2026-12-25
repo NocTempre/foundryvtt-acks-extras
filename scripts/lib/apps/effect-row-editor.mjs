@@ -14,10 +14,10 @@
  * every editor on the store when it deletes or reorders a row. The one exception
  * is a figure on the invocation scale: a spell's kind switch (a button group)
  * offers "By invocation level", and the rungs of the ladder it holds are edited
- * inline and kept as a draft until the pinned footer's "Save row", which writes
+ * inline and kept as a draft until "Save row" under the last of them, which writes
  * every changed ladder of the row at once. A figure that is no ladder, and every
  * other field, keeps applying on change. A user the store does not let
- * write sees the rungs read-only, with no footer (`rung-view.mjs`).
+ * write sees the rungs read-only, with no Save row (`rung-view.mjs`).
  *
  * A modifier or ward row edits its scope: the kinds it applies against, an
  * alignment (a fixed one or the source's) with its mode, and the enemy test. Each
@@ -94,6 +94,8 @@ import { RUNG_ACTIONS, actionsContext, kindAllowed, kindContext, TABLE_KIND, lad
 import { kindKeys } from "../actor-read.mjs";
 import { SIDE_OPTIONS, USE_OPTIONS, kindOptions, mergeReachEdit, reachControls, useKindFor, useOptionOf } from "../reach-edit.mjs";
 import { notifyGuidance } from "../notify.mjs";
+import { isRecord } from "../sheet-rows.mjs";
+import { readerChoices } from "../ability-readers.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -109,9 +111,9 @@ const RUNG_ACTIONS_PARTIAL = `modules/${MODULE_ID}/templates/lib/rung-actions.hb
  * member; `levelValue` the flat / per-level pair; `list` a comma line.
  */
 const FIELD_SPECS = {
-  "appliesTo": { kind: "select", choices: (domain) => V.choicesOf(V.effectSubjectsFor(domain)) },
+  "appliesTo": { kind: "select", choices: (/** @type {string} */ domain) => V.choicesOf(V.effectSubjectsFor(domain)) },
   // A spellcasting row's target is one of the caster's three figures; every other row's a modifier target.
-  "target": { kind: "text", list: (domain, row) => (row?.type === "spellcastingMod" ? bucketChoices() : V.choicesOf(V.MODIFIER_TARGETS)) },
+  "target": { kind: "text", list: (/** @type {string} */ domain, /** @type {{type?: string}} */ row) => targetChoices(row) },
   "mode": { kind: "select", choices: () => V.choicesOf(V.EFFECT_MODES) },
   "value": { kind: "levelValue" },
   "forWhat": { kind: "text" },
@@ -133,6 +135,9 @@ const FIELD_SPECS = {
   "movementMode": { kind: "select", choices: () => V.choicesOf(V.MOVEMENT_TYPES) },
   "spell": { kind: "text" },
   "frequency": { kind: "select", choices: () => vocabChoices("spellLikeFreq") },
+  "wait": { kind: "number", step: "1", min: "0" },
+  "waitUnit": { kind: "select", choices: () => vocabChoices("timeUnit") },
+  "notEngaged": { kind: "boolean" },
   "castingTime": { kind: "text" },
   "school": { kind: "text" },
   "casterLevelDelta": { kind: "number" },
@@ -169,7 +174,8 @@ const FIELD_SPECS = {
   "vsAlignmentMode": { kind: "select", choices: () => V.choicesOf(V.SCOPE_ALIGNMENT_MODES) },
   "vsEnemy": { kind: "boolean" },
   "anyOf": { kind: "branches" },
-  "key": { kind: "text" },
+  // The markers a feature finds an ability by, offered on a capability row.
+  "key": { kind: "text", list: (/** @type {string} */ domain, /** @type {{type?: string}} */ row) => (domain === "ability" && row.type === "capability" ? readerChoices() : {}) },
   "saveEffect": { kind: "select", choices: () => vocabChoices("saveEffect") },
   "delivery": { kind: "select", choices: () => vocabChoices("effectDelivery") },
   "extraordinary": { kind: "select", choices: () => ({ true: loc("field.extraordinaryYes"), false: loc("field.extraordinaryNo") }) },
@@ -184,6 +190,16 @@ const FIELD_SPECS = {
   "exemptSizeFrom": { kind: "text", list: () => sizeChoices() },
   // The size key a target must be strictly above to be exempt, beside the at-or-above one.
   "exemptSizeOver": { kind: "text", list: () => sizeChoices() },
+  // The Hit Dice this row alone reaches: the most, and the figure to stay under.
+  "hdCap": { kind: "levelValue" },
+  "hdBelow": { kind: "levelValue" },
+  // How long an `own` lasting stands.
+  "lastsFor.value": { kind: "number", step: "1", min: "0" },
+  "lastsFor.unit": { kind: "select", choices: () => V.choicesOf(V.TIME_UNITS) },
+  "lastsFor.perLevel": { kind: "boolean" },
+  // What a damage row's amount is multiplied by, and the creature kinds it is multiplied against.
+  "timesVs.times": { kind: "number", min: "0" },
+  "timesVs.kinds": { kind: "list" },
   // A modifier on the saving throw made against the spell itself.
   "ownSave": { kind: "boolean" },
   // A modifier whose creature kind the caster picks at the cast, from the row's `vsKinds`.
@@ -202,7 +218,13 @@ const FIELD_SPECS = {
   "saveCategories": { kind: "list" },
   "bySelection": { kind: "boolean" },
   "perDie": { kind: "boolean" },
+  "waives": { kind: "select", choices: () => V.choicesOf(V.SWAP_STEPS) },
+  "waived": { kind: "boolean" },
   "max": { kind: "levelValue" },
+  "rollBonus": { kind: "levelValue" },
+  "rollBonusMax": { kind: "levelValue" },
+  "throwDice": { kind: "levelValue" },
+  "throwDiceMax": { kind: "levelValue" },
   "pick": { kind: "text" },
   "pickOption": { kind: "text" },
   // The invocation levels a row applies at, both inclusive; a blank side is open.
@@ -223,6 +245,8 @@ const FIELD_SPECS = {
   // holds only where the roll names that occasion. Disabled under another kind of gate.
   "gate.status": { kind: "text", list: () => V.choicesOf(V.CONDITION_KEYS) },
   "gate.occasion": { kind: "boolean" },
+  // A modifier's ambush gate, on the same terms.
+  "gate.ambush": { kind: "boolean" },
   // A light row's three radii in feet, each blank until typed (`lightBands`).
   "lightBands.daylight": { kind: "number", step: "1", min: "0" },
   "lightBands.bright": { kind: "number", step: "1", min: "0" },
@@ -231,7 +255,18 @@ const FIELD_SPECS = {
   "reach": { kind: "reach" },
 };
 
-/** The three figures of a spellcasting row's `target`, each with the lang label it is offered under. */
+/**
+ * The words offered for a row's `target`: a spellcasting row's figures, what a
+ * dispelling reaches, or the rolls and figures a modifier acts on.
+ * @param {{type?: string} | null | undefined} row
+ * @returns {Record<string, string>}
+ */
+function targetChoices(row) {
+  if (row?.type === "spellcastingMod") return bucketChoices();
+  return row?.type === "dispel" ? vocabChoices("dispelReach") : V.choicesOf(V.MODIFIER_TARGETS);
+}
+
+/** The figures of a spellcasting row's `target`, each with the lang label it is offered under. */
 function bucketChoices() {
   return Object.fromEntries(SPELLCASTING_TARGETS.map((key) => [key, loc(`bucket.${key}`)]));
 }
@@ -247,7 +282,7 @@ function bucketChoices() {
 const TRACKED_KINDS = ["transform", "wall", "detect", "dispel", "illusion", "light", "teleport", "createObject", "structural", "curse", "afflictionDelay", "seal"];
 
 /** The `lasts` values a tracked kind's select offers, in the order shown. */
-const TRACKED_LASTS = ["duration", "instant"];
+const TRACKED_LASTS = ["duration", "instant", "own"];
 
 /** Is this row a tracked kind whose `lasts` select is the short one? */
 const isTrackedRow = (row) => TRACKED_KINDS.includes(row?.type);
@@ -299,10 +334,13 @@ const GATE_KIND = "armourCeiling";
 const LIGHT_GATE_KIND = "light";
 
 /** The figures a spellcasting row's `target` names; `magic/cast-abilities.mjs` `ABILITY_BUCKETS` is the reader. */
-const SPELLCASTING_TARGETS = ["casterLevel", "save", "damage"];
+const SPELLCASTING_TARGETS = ["casterLevel", "save", "damage", "ceremony"];
 
 /** The gate kind a modifier row takes once a status is named on it. */
 const STATUS_GATE_KIND = "status";
+
+/** The gate kind a modifier row takes once it is marked as counting on an ambush. */
+const AMBUSH_GATE_KIND = "ambush";
 
 /** The page reference the store names for its row, where it names one: a string or a function of nothing. */
 function citeOfStore(store) {
@@ -321,14 +359,36 @@ const SCOPE_FIELDS = [...BRANCH_FIELDS, "anyOf"];
 /** The radius fields of a light row, widest light level first; each is a member of the row's `lightBands`. */
 const LIGHT_BAND_FIELDS = new Set(["lightBands.daylight", "lightBands.bright", "lightBands.dim"]);
 
+/** The fields a modifier row shows only while its target is `swapWaiver`. */
+const SWAP_FIELDS = ["waives", "waived"];
+
+/**
+ * @param {unknown} name
+ * @param {unknown} target
+ */
+const showsSwap = (name, target) => target === "swapWaiver" || SWAP_FIELDS.every((field) => field !== name);
+
+/** The fields that say how long an `own` lasting stands, shown only while the row lasts so; each is a member of the row's `lastsFor`. */
+const OWN_LASTING_FIELDS = ["lastsFor.value", "lastsFor.unit", "lastsFor.perLevel"];
+const LASTS_FIELDS = ["lasts", ...OWN_LASTING_FIELDS];
+
+/**
+ * @param {unknown} name
+ * @param {unknown} lasts
+ */
+const showsOwnLasting = (name, lasts) => lasts === "own" || OWN_LASTING_FIELDS.every((field) => field !== name);
+
 /** The fields of a kind with no entry of its own in `TYPE_FIELDS`. */
 const DEFAULT_FIELDS = ["appliesTo", "value", "range"];
+
+/** The Hit Dice a row alone reaches. */
+const HD_FIELDS = ["hdCap", "hdBelow"];
 
 /** Which fields each kind edits, in the order they are shown; the tail is shared. */
 const TYPE_FIELDS = {
   // A modifier's tail groups what narrows it: scope, the kind the caster picks, the attack kinds, then the gates.
-  modifier: ["appliesTo", "target", "mode", "value", "forWhat", "ownSave", "stacksWith", "notStacksWith", "ifHas", ...SCOPE_FIELDS, "pickKind", "attackKinds", "gate.light", "gate.status", "gate.occasion", "endsOn", "appliesToRoll", "lasts", "reversed"],
-  ward: ["appliesTo", "value", "range", "saveEffect", ...SCOPE_FIELDS, "endsOn", "lasts", "reversed"],
+  modifier: ["appliesTo", "target", ...SWAP_FIELDS, "mode", "value", "perDie", "forWhat", "ownSave", "stacksWith", "notStacksWith", "ifHas", ...SCOPE_FIELDS, "pickKind", "attackKinds", "gate.light", "gate.status", "gate.occasion", "gate.ambush", "endsOn", "appliesToRoll", ...LASTS_FIELDS, "exemptSizeOver", "reversed"],
+  ward: ["appliesTo", "value", "range", "saveEffect", ...SCOPE_FIELDS, "endsOn", ...LASTS_FIELDS, "reversed"],
   attributeSubstitution: ["attribute", "insteadOf", "target"],
   throw: ["forWhat", "roll", "rollType", "value"],
   progressionAs: ["as", "atLevelNum", "atLevelDen"],
@@ -336,37 +396,39 @@ const TYPE_FIELDS = {
   limitation: ["restriction", "forWhat", "appliesToRoll", "gate.armourMax", "gate.noShield"],
   outcome: ["trigger", "naturalMax", "belowFraction", "consequence", "appliesToRoll"],
   requires: ["refs", "choose"],
-  grants: ["refs", "choose", "appliesTo", "mode", "value", "atLevelNum", "atLevelDen"],
-  modifies: ["refs", "domain", "target", "mode", "value", "appliesTo", "appliesToRoll", "ifHas"],
+  grants: ["refs", "choose", "appliesTo", "mode", "value", "atLevelNum", "atLevelDen", ...LASTS_FIELDS, "exemptSizeOver"],
+  modifies: ["refs", "domain", "target", "mode", "value", "appliesTo", "appliesToRoll", "ifHas", ...LASTS_FIELDS, "exemptSizeOver"],
   reroll: ["forWhat", "target", "keep", "times"],
   companion: ["ref", "amount"],
-  immunity: ["appliesTo", "damage", "effects", "conditions"],
-  resistance: ["appliesTo", "damage", "effects", "conditions"],
-  susceptibility: ["appliesTo", "damage", "effects", "conditions"],
-  sense: ["appliesTo", "sense", "vision", "range"],
-  movement: ["appliesTo", "movementMode", "value"],
+  immunity: ["appliesTo", "refs", "damage", "effects", "conditions", ...LASTS_FIELDS, "exemptSizeOver"],
+  resistance: ["appliesTo", "damage", "effects", "conditions", ...LASTS_FIELDS],
+  susceptibility: ["appliesTo", "damage", "effects", "conditions", ...LASTS_FIELDS],
+  sense: ["appliesTo", "sense", "vision", "range", "exemptSizeOver"],
+  movement: ["appliesTo", "movementMode", "value", "exemptSizeOver"],
   naturalAttack: ["naturalWeapon", "roll", "damage", "routine"],
-  spellLike: ["spell", "frequency", "castingTime"],
+  spellLike: ["spell", "frequency", "value", "wait", "waitUnit", "castingTime"],
   spellcastingMod: ["target", "value", "school", "casterLevelDelta", "schools", "elements", "bySelection", "saveCategories", "perDie", "stacksWith", "notStacksWith", "ifHas"],
-  resource: ["resource", "action", "amount"],
-  conditionGrant: ["appliesTo", "conditions", "saveEffect", "lasts", "rounds", "untimed", "endsOn", "recur", "recurAt", "recurSave", "recurTarget", "exemptSizeFrom", "exemptSizeOver", "reversed"],
+  resource: ["resource", "action", "amount", "frequency", "target", "roll"],
+  conditionGrant: ["appliesTo", "conditions", "saveEffect", "delivery", ...LASTS_FIELDS, "rounds", "untimed", "endsOn", "recur", "recurAt", "recurSave", "recurTarget", ...HD_FIELDS, "exemptSizeFrom", "exemptSizeOver", "reversed"],
   conditionRemove: ["appliesTo", "conditions"],
-  ignite: ["appliesTo", "lasts", "rounds", "endsOn", "reversed"],
+  ignite: ["appliesTo", ...LASTS_FIELDS, "rounds", "endsOn", "reversed"],
   economic: ["amount", "unit", "period"],
-  capability: ["ref", "frequency", "restriction", "notStacksWith"],
-  damage: ["appliesTo", "roll", "damage", "value", "max", "saveEffect", "delivery", "extraordinary", "lasts", "rounds", "recur", "recurAt", "recurSave", "recurTarget", "exemptSizeFrom", "exemptSizeOver", "reversed"],
-  heal: ["appliesTo", "healKind", "roll", "value", "max", "saveEffect", "reversed"],
-  summon: ["summonFormat", "ref", "amount", "value", "max", "control", "controlEnd"],
+  capability: ["ref", "appliesTo", "range", "amount", "frequency", "value", "wait", "waitUnit", "restriction", "notEngaged", ...LASTS_FIELDS, "notStacksWith"],
+  damage: ["appliesTo", "roll", "rollBonus", "rollBonusMax", "damage", "value", "max", "timesVs.times", "timesVs.kinds", "saveEffect", "delivery", "throwDice", "throwDiceMax", "extraordinary", ...LASTS_FIELDS, "rounds", "recur", "recurAt", "recurSave", "recurTarget", ...HD_FIELDS, "exemptSizeFrom", "exemptSizeOver", "reversed"],
+  heal: ["appliesTo", "healKind", "roll", "rollBonus", "rollBonusMax", "value", "max", "saveEffect", "recur", "recurAt", "recurTarget", "reversed"],
+  summon: ["summonFormat", "ref", "amount", "roll", "value", "max", "control", "controlEnd"],
   control: ["appliesTo", "control"],
   // Neither kind reads a figure: a save decides whether it lands, and `appliesTo` names who it meets.
-  slay: ["appliesTo", "saveEffect", "reversed"],
+  slay: ["appliesTo", "saveEffect", "delivery", ...HD_FIELDS, "reversed"],
   destroyItem: ["appliesTo", "saveEffect", "reversed"],
   // A delayed affliction names the effects it holds back for as long as it lasts.
-  afflictionDelay: ["appliesTo", "effects", "lasts"],
+  afflictionDelay: ["appliesTo", "effects", ...LASTS_FIELDS],
   // The other tracked kinds keep the default figure fields and add how long the record stands.
-  ...Object.fromEntries(TRACKED_KINDS.filter((kind) => kind !== "afflictionDelay").map((kind) => [kind, [...DEFAULT_FIELDS, "lasts"]])),
+  ...Object.fromEntries(TRACKED_KINDS.filter((kind) => kind !== "afflictionDelay").map((kind) => [kind, [...DEFAULT_FIELDS, ...LASTS_FIELDS]])),
   // A light row also edits the radius it sheds at each light level.
-  light: [...DEFAULT_FIELDS, ...LIGHT_BAND_FIELDS, "lasts"],
+  light: [...DEFAULT_FIELDS, ...LIGHT_BAND_FIELDS, ...LASTS_FIELDS],
+  dispel: [...DEFAULT_FIELDS, "target", ...LASTS_FIELDS],
+  transform: [...DEFAULT_FIELDS, "exemptSizeOver", ...LASTS_FIELDS],
 };
 const TAIL_FIELDS = ["condition", "note"];
 /**
@@ -375,14 +437,17 @@ const TAIL_FIELDS = ["condition", "note"];
  * @typedef {{kind?: string, breakpoints?: Rung[]}} LevelValue
  */
 const SET_FIELDS = new Set(["damage", "effects", "conditions", "attackKinds", "endsOn", "untimed"]);
-const LIST_FIELDS = new Set(["refs", "vsKinds", "stacksWith", "notStacksWith", "ifHas", "schools", "elements", "saveCategories"]);
+const LIST_FIELDS = new Set(["refs", "vsKinds", "stacksWith", "notStacksWith", "ifHas", "schools", "elements", "saveCategories", "timesVs.kinds"]);
 /**
  * A level table's accessible name for one control of rung `i`.
  * @type {(what: string, i: number) => string}
  */
 const rungLoc = (what, i) => game.i18n.format(`${LANG_PREFIX}.rungEditor.rung.${what}`, { n: i + 1 });
 /** The fields edited as a level value, which a merge lays over the stored one rather than replacing. */
-const LEVEL_VALUE_FIELDS = new Set(["value", "max"]);
+const LEVEL_VALUE_FIELDS = new Set(["value", "max", "rollBonus", "rollBonusMax", "throwDice", "throwDiceMax", ...HD_FIELDS]);
+
+/** Whom a cast's row acts on, what its save does, how long it lasts and whether it is the reversed form's: offered on every kind a spell's row can be but a summoning, which a cast reads only the form of. */
+const CAST_FIELDS = ["appliesTo", "saveEffect", ...LASTS_FIELDS, "reversed"];
 
 /** The choice group a row belongs to and its option within it: offered on every kind a spell's row can be. */
 const PICK_FIELDS = ["pick", "pickOption"];
@@ -393,24 +458,24 @@ const INVOCATION_FIELDS = ["invocationFrom", "invocationTo"];
 /** The fields whose control carries a tooltip saying what the field does; each reads `tip.<name>`. */
 const TIPPED_FIELDS = new Set([
   "key", "saveEffect", "delivery", "extraordinary", "lasts", "recur", "pick", "reversed", "stacksWith", "notStacksWith",
-  "max", "pickOption", "recurAt", "recurSave", "recurTarget", "rounds", "exemptSizeFrom",
+  "max", "rollBonus", "rollBonusMax", "throwDice", "throwDiceMax", "pickOption", "recurAt", "recurSave", "recurTarget", "rounds", "exemptSizeFrom",
   "exemptSizeOver", "ownSave", "pickKind", "attackKinds", "endsOn", "untimed", "ifHas", "appliesToRoll",
   "schools", "elements", "bySelection", "saveCategories", "perDie", "gate.occasion",
-  "invocationFrom", "invocationTo", "controlEnd",
+  "invocationFrom", "invocationTo", "controlEnd", ...HD_FIELDS, ...OWN_LASTING_FIELDS, "timesVs.times", "timesVs.kinds",
 ]);
 
 /** The located figures: while one is blank its tooltip carries the page reference of the store's row, when the store names one. */
-const LOCATED_FIELDS = new Set(["rounds", "exemptSizeFrom", "exemptSizeOver"]);
+const LOCATED_FIELDS = new Set(["rounds", "exemptSizeFrom", "exemptSizeOver", "lastsFor.value", "timesVs.times"]);
 
 /** The fields only a spell's row edits: what a cast does with the row, which no ability row has. */
 const SPELL_ONLY_FIELDS = new Set([
   "saveEffect", "delivery", "extraordinary", "lasts", "recur", "pick", "reversed",
-  "max", "pickOption", "recurAt", "recurSave", "recurTarget", "rounds", "exemptSizeFrom", "stacksWith",
-  "exemptSizeOver", "ownSave", "pickKind", "endsOn", "untimed", "controlEnd", ...INVOCATION_FIELDS,
+  "max", "rollBonus", "rollBonusMax", "throwDice", "throwDiceMax", "pickOption", "recurAt", "recurSave", "recurTarget", "rounds", "exemptSizeFrom", "stacksWith",
+  "exemptSizeOver", "ownSave", "pickKind", "endsOn", "untimed", "controlEnd", ...INVOCATION_FIELDS, ...HD_FIELDS, ...OWN_LASTING_FIELDS, "timesVs.times", "timesVs.kinds",
 ]);
 
-/** What a spell-only field is still offered on, outside a spell: an ability's spellcasting row stacks by it. */
-const ABILITY_KEEPS = { spellcastingMod: new Set(["stacksWith"]) };
+/** What a spell-only field is still offered on, outside a spell: an ability's spellcasting row stacks by it, and a bonus given to allies lasts by it. */
+const ABILITY_KEEPS = { spellcastingMod: new Set(["stacksWith"]), capability: new Set(LASTS_FIELDS) };
 
 /** The name of the reach group among a row's fields. */
 const REACH_GROUP = "reach";
@@ -418,13 +483,16 @@ const REACH_GROUP = "reach";
 /** The domains whose rows the item runner reads a `reach` from: an ability's and a carried item's, never a spell's. */
 const REACH_DOMAINS = new Set(["ability", V.GEAR_DOMAIN]);
 
+/** The cast's fields a kind of row is offered in a spell. */
+const castFields = (/** @type {string} */ type) => (type === "summon" ? ["reversed"] : CAST_FIELDS);
+
 /**
  * The fields a row of this type edits in a store of this domain; outside a
  * spell the cast's fields are left out, and an ability's or a carried item's
  * row ends with the reach group (`reach`), on every kind.
  */
 export const fieldsForType = (type, domain = "spell") => [
-  ...new Set([...(TYPE_FIELDS[type] ?? DEFAULT_FIELDS), ...PICK_FIELDS, ...INVOCATION_FIELDS, ...TAIL_FIELDS].filter((name) => domain === "spell" || !SPELL_ONLY_FIELDS.has(name) || ABILITY_KEEPS[type]?.has(name))),
+  ...new Set([...(TYPE_FIELDS[type] ?? DEFAULT_FIELDS), ...(domain === "spell" ? castFields(type) : []), ...PICK_FIELDS, ...INVOCATION_FIELDS, ...TAIL_FIELDS].filter((name) => domain === "spell" || !SPELL_ONLY_FIELDS.has(name) || ABILITY_KEEPS[type]?.has(name))),
   ...(REACH_DOMAINS.has(domain) ? [REACH_GROUP] : []),
 ];
 
@@ -446,7 +514,7 @@ function withRungs(stored, fragment) {
 
 /**
  * The window's store and edit test, as its table and branch actions use them.
- * @typedef {{index: number, store: {read: () => Record<string, unknown>[], write: (rows: object[]) => Promise<unknown>}, rungs: {editable: () => boolean, discard: (fields: string[]) => void}, render: () => unknown}} RowWindow
+ * @typedef {{index: number, store: {domain?: string, read: () => Record<string, unknown>[], write: (rows: object[]) => Promise<unknown>}, rungs: {editable: () => boolean, discard: (fields: string[]) => void}, render: () => unknown}} RowWindow
  */
 
 /**
@@ -489,9 +557,9 @@ async function writeBranches(editor, form, index) {
   const current = rows[win.index];
   if (!current || !win.rungs.editable()) return;
   /** @type {{anyOf?: Branch[]}} */
-  const next = mergeRowEdit(current, form ?? {});
+  const next = withRowDefaults(mergeRowEdit(current, form ?? {}), win.store.domain);
   const branches = [...(next.anyOf ?? [])];
-  if (index === undefined) branches.push({});
+  if (index === undefined) branches.push({ vsAlignmentMode: ROW_DEFAULTS.vsAlignmentMode });
   else branches.splice(Number(index), 1);
   rows[win.index] = { ...next, anyOf: branches };
   await win.store.write(rows);
@@ -524,6 +592,23 @@ function withBranches(stored, fragment) {
 function mergeLevelValue(stored, fragment) {
   const had = /** @type {LevelValue | undefined} */ (stored);
   return { ...had, ...withKindChoice(had, withRungs(had, /** @type {LevelValue} */ (fragment))) };
+}
+
+/** What a row outside a spell's holds in a choice nobody set: the values the row schema starts with. */
+const ROW_DEFAULTS = Object.freeze({ appliesTo: "self", vsAlignmentMode: "gate" });
+
+/**
+ * An edited row with its unset choices as `ROW_DEFAULTS` states them. A spell's row (`domain`) keeps a blank subject,
+ * which says that the row names nobody.
+ * @template {Record<string, unknown>} T
+ * @param {T} row
+ * @param {string} [domain] the store's domain
+ * @returns {T}
+ */
+export function withRowDefaults(row, domain) {
+  if (domain === "spell") return row;
+  const unset = Object.entries(ROW_DEFAULTS).filter(([field]) => row[field] === "");
+  return { ...row, ...Object.fromEntries(unset) };
 }
 
 /**
@@ -570,7 +655,9 @@ export function mergeRowEdit(current, form) {
   // over it, and the row keeps its kind or takes the armour limit's once a
   // field of it is set; a row that sets none stays a plain limitation.
   // The status gate's fields are set apart: they never ride into another kind's gate.
-  const { status, occasion, ...fragment } = form.gate && typeof form.gate === "object" ? form.gate : {};
+  const { status, occasion, ambush, ...fragment } = form.gate && typeof form.gate === "object" ? form.gate : {};
+  // An unticked box on a gate that says nothing about shields goes on saying nothing.
+  if (fragment.noShield === false && typeof current.gate?.noShield !== "boolean") delete fragment.noShield;
   if (form.gate && typeof form.gate === "object" && (current.gate?.kind || fragment.armourMax || fragment.noShield)) next.gate = { ...current.gate, ...fragment, kind: current.gate?.kind || GATE_KIND };
   if (form.gate && typeof form.gate === "object" && "light" in fragment) {
     const gate = lightGateOf(current.gate, fragment.light);
@@ -579,6 +666,11 @@ export function mergeRowEdit(current, form) {
   }
   if (form.gate && typeof form.gate === "object" && "status" in form.gate) {
     const gate = statusGateOf(next.gate, status, occasion);
+    if (gate) next.gate = gate;
+    else delete next.gate;
+  }
+  if (form.gate && typeof form.gate === "object" && "ambush" in form.gate) {
+    const gate = ambushGateOf(next.gate, ambush === true || ambush === "true");
     if (gate) next.gate = gate;
     else delete next.gate;
   }
@@ -621,6 +713,20 @@ function statusGateOf(stored, status, occasion) {
   const named = String(status ?? "").trim();
   if (named) return { ...rest, kind: STATUS_GATE_KIND, status: named, ...(occasion === true || occasion === "true" ? { occasion: true } : {}) };
   delete rest.kind;
+  return Object.keys(rest).length ? rest : undefined;
+}
+
+/**
+ * A row's gate once its ambush box is ticked or cleared, on the terms of `statusGateOf`.
+ * @param {unknown} stored the row's gate so far
+ * @param {boolean} on
+ * @returns {object|undefined} the gate the row now holds, undefined for none
+ */
+function ambushGateOf(stored, on) {
+  const gate = isRecord(stored) ? stored : {};
+  if (gate["kind"] && gate["kind"] !== AMBUSH_GATE_KIND) return gate;
+  const rest = Object.fromEntries(Object.entries(gate).filter(([key]) => key !== "kind" && key !== "ambush"));
+  if (on) return { ...rest, kind: AMBUSH_GATE_KIND, ambush: true };
   return Object.keys(rest).length ? rest : undefined;
 }
 
@@ -722,17 +828,15 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-effect-editor"],
-    position: { width: 480, height: "auto" },
+    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-effect-editor", "acks-extras-win--prompt"],
+    position: { height: "auto" },
     window: { icon: "fa-solid fa-gears", contentClasses: ["standard-form"], resizable: true },
     form: { handler: EffectRowEditor.#onChange, submitOnChange: true, closeOnSubmit: false },
     actions: { ...RUNG_ACTIONS, figureKind: EffectRowEditor.#onFigureKind, tableRungAdd: EffectRowEditor.#onTableRung, tableRungRemove: EffectRowEditor.#onTableRung, branchAdd: EffectRowEditor.#onBranch, branchRemove: EffectRowEditor.#onBranch, summonAdd: EffectRowEditor.#onSummonAdd, summonRemove: EffectRowEditor.#onSummonRemove },
   };
 
-  // The body is the scroller and the footer a part of its own, so the rungs' Save row stays pinned below the fields.
   static PARTS = {
-    form: { template: `modules/${MODULE_ID}/templates/lib/effect-row-editor.hbs`, templates: [RUNG_LADDER, FIGURE_KIND], scrollable: [""] },
-    footer: { template: `modules/${MODULE_ID}/templates/lib/rung-footer.hbs`, templates: [RUNG_ACTIONS_PARTIAL] },
+    form: { template: `modules/${MODULE_ID}/templates/lib/effect-row-editor.hbs`, templates: [RUNG_LADDER, FIGURE_KIND, RUNG_ACTIONS_PARTIAL], scrollable: [""] },
   };
 
   /**
@@ -793,7 +897,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     context.none = loc("none");
     // A spell's summon row lists its creatures in one block where `ref` stood, and its number rides on each line.
     const listed = domain === "spell" && row.type === "summon";
-    const names = ["key", ...fieldsForType(row.type, domain)].filter((name) => !(listed && name === "amount"));
+    const names = ["key", ...fieldsForType(row.type, domain)].filter((name) => !(listed && name === "amount") && showsSwap(name, row.target) && showsOwnLasting(name, row.lasts));
     const cite = citeOfStore(this.store);
     // The row's ladders, in the order shown: one Save row writes every changed one.
     const ladders = domain === "spell" ? names.filter((name) => FIELD_SPECS[name]?.kind === "levelValue" && isInvocationLadder(foundry.utils.getProperty(row, name))) : [];
@@ -858,6 +962,10 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
         field.disabled = Boolean(row.gate?.kind) && row.gate.kind !== STATUS_GATE_KIND;
         field.tip = loc(field.disabled ? "statusLocked" : name === "gate.status" ? "statusTip" : "tip.gate.occasion");
       }
+      if (name === "gate.ambush") {
+        field.disabled = Boolean(row.gate?.kind) && row.gate.kind !== AMBUSH_GATE_KIND;
+        field.tip = loc(field.disabled ? "ambushLocked" : "tip.gate.ambush");
+      }
       if (name === "ref" && row.type === "summon") {
         field.drop = true;
         const named = field.value ? resolveCreature(field.value, this.#creatureLookups())?.name : null;
@@ -866,8 +974,12 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       return field;
     });
     // A set offering nothing (conditions the row does not list) is left off the window.
-    context.fields = context.fields.filter((field) => !(FIELD_SPECS[field.name]?.hideEmpty && !field.options?.length));
-    context.footer = { show: ladders.length > 0 && this.rungs.editable(), ...actionsContext(this.rungs, { group: "row", keys: ladders, idBase: this.id, saveLabel: "saveRow" }) };
+    /** @type {{name: string, options?: object[], ladder?: object, ladderActions?: object}[]} */
+    const fields = context.fields.filter((field) => !(FIELD_SPECS[field.name]?.hideEmpty && !field.options?.length));
+    // One bar under the last ladder saves them all: a rung is a draft until then, while every other field is written as it changes.
+    const last = fields.findLast((field) => field.ladder);
+    if (last && this.rungs.editable()) last.ladderActions = actionsContext(this.rungs, { group: "row", keys: ladders, idBase: this.id, saveLabel: "saveRow" });
+    context.fields = fields;
     return context;
   }
 
@@ -960,15 +1072,20 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
-  /** @override */
-  async _onRender(context, options) {
-    await super._onRender(context, options);
-    wireRungs(this);
-    for (const group of this.element?.querySelectorAll?.("[data-acks-extras-ref-drop]") ?? []) {
+  /**
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    wireRungs({ element, rungs: this.rungs });
+    for (const group of element.querySelectorAll("[data-acks-extras-ref-drop]")) {
       group.addEventListener("dragover", (event) => event.preventDefault());
       group.addEventListener("drop", (event) => this.#onDropRef(event, group));
     }
-    for (const list of this.element?.querySelectorAll?.("[data-acks-extras-summon-list]") ?? []) this.#wireCreatureList(list);
+    for (const list of element.querySelectorAll("[data-acks-extras-summon-list]")) this.#wireCreatureList(list);
   }
 
   /**
@@ -1136,12 +1253,8 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     }
     for (const name of LIST_FIELDS) {
-      if (typeof data[name] === "string") {
-        data[name] = data[name]
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean);
-      }
+      const typed = foundry.utils.getProperty(data, name);
+      if (typeof typed === "string") foundry.utils.setProperty(data, name, typed.split(",").map((s) => s.trim()).filter(Boolean));
     }
     splitBranchKinds(data.anyOf);
     // The reach group's two kind picks are sets one level down.
@@ -1190,6 +1303,15 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
+   * The row an edit makes in this window's store (`mergeRowEdit`, `withRowDefaults`).
+   * @param {object} current
+   * @param {object} form
+   */
+  #edited(current, form) {
+    return withRowDefaults(mergeRowEdit(current, form), String(this.store.domain ?? ""));
+  }
+
+  /**
    * Write the window's current state back to the row and re-render. The
    * fields not on screen keep what the row holds — switching kinds costs
    * nothing that was typed under the previous one.
@@ -1198,7 +1320,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const rows = this.store.read();
     const current = rows[this.index];
     if (!current) return this.close();
-    rows[this.index] = mergeRowEdit(current, { ...this.#fromForm(), ...patch });
+    rows[this.index] = this.#edited(current, { ...this.#fromForm(), ...patch });
     await this.store.write(rows);
     this.render();
   }
@@ -1263,7 +1385,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const rows = this.store.read();
     const current = rows[this.index];
     if (!current) return;
-    rows[this.index] = mergeRowEdit(current, values);
+    rows[this.index] = this.#edited(current, values);
     await this.store.write(rows);
   }
 }
@@ -1315,7 +1437,7 @@ export function effectRowActions(storeOf) {
     // A spell row carries a key a repair matches by; a Judge's starts with `_`, which no register key does.
     // A carried item's row carries one too: the runner finds a row, and the ring it raises, by its key.
     const key = `_${foundry.utils.randomID(8)}`;
-    rows.push(store.domain === "spell" ? { key, type: "damage" } : store.domain === V.GEAR_DOMAIN ? { key, type: "modifier" } : { type: "modifier" });
+    rows.push(store.domain === "spell" ? { key, type: "damage" } : store.domain === V.GEAR_DOMAIN ? { key, type: "modifier", ...ROW_DEFAULTS } : { type: "modifier", ...ROW_DEFAULTS });
     const written = (await store.write(rows)) ?? rows;
     openEffectEditor(store, written.length - 1);
   }

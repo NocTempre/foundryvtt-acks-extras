@@ -12,12 +12,7 @@ import { mergedRepair, mergedStep, secondPass, uniqueEdits } from "../../scripts
 import { mergedTally, repairWrite, countRepair } from "../../scripts/importer/refresh.mjs";
 import { bookText } from "../../scripts/importer/prose.mjs";
 import { marketProfileUpdate } from "../../scripts/importer/market-profile-binding.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 /**
  * A scope of two steps over invented documents. `notes` holds a Judge's edit
@@ -182,6 +177,9 @@ function scope({ answer = true, editedBy = { "doc.a": "Judge text" } } = {}) {
   log.length = 0;
   const rewritten = await mergedRepair({ pass, choose: async () => ({ take: new Set(), pregens: new Map([["Actor.p1", "rewrite"]]) }) });
   ok("a character answered rewrite is counted rewritten from pass two, and keeps no copy", rewritten.rewritten === 1 && rewritten.restored === 0 && rewritten.kept.length === 0, JSON.stringify(rewritten));
+  const refreshing = (/** @type {object} */ tally) => Promise.resolve(Object.assign(tally, { pregens: [{ uuid: "Actor.p1", changed: false }], rewritten: 1, seen: new Set(["Actor.p1"]) }));
+  const same = /** @type {{pregens: number, rewritten: number}} */ (await mergedRepair({ pass: refreshing, choose: () => assert.fail("asked") }));
+  ok("a character as imported is refreshed unasked and counted no changed one", "second" in same && same.pregens === 0 && same.rewritten === 0);
   log.length = 0;
   const left = await mergedRepair({ pass, choose: async () => ({ take: new Set(), pregens: new Map([["Actor.p1", "leave"]]) }) });
   ok("a character left runs nothing more", log.join() === "people:1,places:1" && left.restored === 0 && !("second" in left), log.join());

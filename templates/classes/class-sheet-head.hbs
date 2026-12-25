@@ -1,6 +1,6 @@
 <div class="acks-extras-classes-head">
 <header class="acks-extras-classes-header">
-  <img class="profile-img" src="{{item.img}}" data-edit="img" data-action="editImage" title="{{item.name}}" />
+  <img class="profile-img" src="{{item.img}}" data-edit="img" data-action="editImage" alt="{{item.name}}" />
   <div class="acks-extras-classes-headmain">
     <input name="name" type="text" value="{{item.name}}" placeholder="{{localize "ACKS-CLASSES.sheet.name"}}" />
     <div class="acks-extras-classes-source">
@@ -15,10 +15,8 @@
 </header>
 
 {{#if isStub}}<p class="notification info">{{localize "ACKS-CLASSES.sheet.stubNotice"}}</p>{{/if}}
-{{#if xpUnread}}<p class="notification info">{{localize "ACKS-CLASSES.sheet.xpUnread" cite=cite}}</p>{{else if titlesUnread}}<p class="notification info">{{localize "ACKS-CLASSES.sheet.titlesUnread" cite=cite}}</p>{{/if}}
+{{#if xpUnread}}<p class="notification info">{{#if cite}}{{localize "ACKS-CLASSES.sheet.xpUnread" cite=cite}}{{else}}{{localize "ACKS-CLASSES.sheet.xpBlank"}}{{/if}}</p>{{else if titlesUnread}}<p class="notification info">{{localize "ACKS-CLASSES.sheet.titlesUnread" cite=cite}}</p>{{/if}}
 {{#if keyMissing}}<p class="notification warning">{{localize "ACKS-CLASSES.sheet.keyMissing"}}</p>{{/if}}
 {{#if sibling}}<p class="notification info"><span>{{sibling.label}}: <a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{sibling.ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{sibling.name}}</a></span></p>{{/if}}
 {{#if credit}}<p class="notification info"><span>{{localize "ACKS-CLASSES.sheet.credit"}}: <a href="{{credit.url}}" target="_blank" rel="noopener noreferrer" data-tooltip="{{localize "ACKS-CLASSES.sheet.creditOpen"}}">{{credit.name}}</a></span></p>{{/if}}
-
-{{> "templates/generic/tab-navigation.hbs"}}
 </div>

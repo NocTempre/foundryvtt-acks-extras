@@ -15,6 +15,7 @@ import { sceneReasonText } from "./words.mjs";
 import { createWaysIn } from "./ways-in.mjs";
 import { partyOfRecord } from "./ways-in-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { pickOne } from "../lib/ask.mjs";
 
 /**
  * The party a fight-over card names, where this seat owns one of its members
@@ -28,6 +29,20 @@ function ownedPartyOfCard(messageId, recordOf) {
   const id = partyOfRecord(Object.values(getFormations()), normalizeRecord(raw));
   const formation = id ? getFormation(id) : null;
   return formation && userOwnsMember(formation, game.user) ? formation : null;
+}
+
+/**
+ * Ask the Judge which of several places to search.
+ * @param {Actor[]} places
+ * @returns {Promise<Actor|null>} null when dismissed
+ */
+async function choosePlace(places) {
+  const uuid = await pickOne({
+    title: game.i18n.localize("ACKS-LOCATION.sceneSearch.choose.title"),
+    label: game.i18n.localize("ACKS-LOCATION.sceneSearch.choose.label"),
+    options: places.map((place) => ({ value: place.uuid, label: place.name })),
+  });
+  return places.find((place) => place.uuid === uuid) ?? null;
 }
 
 /**
@@ -50,6 +65,7 @@ export function createLiveWaysIn({ open, openScreen, stamp, record }) {
     hasSession: (formation) => Boolean(readSession(formation)),
     tokenOf: (formation) => getPartyToken(formation),
     around: placesAround,
+    choose: choosePlace,
     record,
     open,
     openScreen,

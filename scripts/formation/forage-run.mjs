@@ -10,11 +10,15 @@ import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
 import { figureOf, tidy } from "./provisions.mjs";
-import { getMemberActor, realMembers, isDown, mouthsOf } from "./formation-model.mjs";
+import { getMemberActor, getPartyActor, realMembers, isDown, mouthsOf } from "./formation-model.mjs";
+import { isParty } from "./party-record.mjs";
 import { holdsAbility } from "../lib/capabilities.mjs";
 import { travelOf } from "./travel.mjs";
-import { forageSpecsOf, huntSpec, forageYield, partyThrows, standingWaterOf, FORAGE_KINDS } from "./foraging.mjs";
+import { forageSpecsOf, huntSpec, forageYield, partyGroups, standingWaterOf, yieldDays, FORAGE_KINDS } from "./foraging.mjs";
+import { markFed } from "./provision-spend.mjs";
 import { autoVerdict, rollThrow } from "../lib/throws.mjs";
+import { traceOf } from "../lib/roll-dialog.mjs";
+import { askThrows, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { headOf } from "./camp-head.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, foragePenalty } from "./weather-effects.mjs";
@@ -28,24 +32,66 @@ const DEPOSIT_NAMES = Object.freeze({
 });
 
 /**
- * Does this yield feed anybody?
- *
- * A yield that states who its weight feeds, or that is already counted in
- * days, is provisions. Anything else is material — firewood is the case, and
- * it is measured in the weight the party has to carry.
+ * One throw of the day's work as it came out, plain values only: `parts` are the
+ * roll's terms (`{value, label}`, the label "" on the worked-out modifier),
+ * `target` the one it was read against and `changed` the line saying what a hand
+ * changed, "" for nothing.
+ * @typedef {{kind: string, name: string, parts: Array<{value: number, label: string}>, natural: number|null, total: number, target: number, beat: boolean, changed: string}} ForageThrow
  */
-function provisioning(yielded) {
-  return Boolean(yielded) && (yielded.feeds != null || yielded.unit === "days");
-}
+
+/** @typedef {import("./party-record.mjs").MemberActor} MemberActor */
+
+/** @typedef {{key: string, name: string, actor: MemberActor, holder: unknown, target: number, modifier: number, proficient: boolean}} Thrower One priced throw of the day's work; `holder` keeps a saved change to it, the party for the party's own. */
+
+/** @typedef {{ok: boolean, automatic?: boolean, perParty?: boolean, missing?: string, target: number, bonus: number, territory?: string}} WorkSpec A forage or hunt spec; the figures are absent where it is not `ok`. */
+
+/** @typedef {{kind: string, unpriced?: string|true, automatic?: boolean, perParty?: boolean, by?: string, groups?: number[], territory?: string, throwers?: Thrower[], find?: {perThrow: number, unit: string|null}}} Work `find` is what a success brings where the foraging tables do not price it. */
+
+/** @typedef {{kind: string, unpriced?: string|true, automatic?: boolean, throws?: number, found?: number|null, unit?: string|null, rolls?: ForageThrow[], fed?: string[], perParty?: boolean, by?: string, territory?: string}} ForageResult */
+
+/** @typedef {{k: string, label?: string, names?: string, amount?: unknown, throws?: number, by?: string}} ForageLine */
+
+/** @typedef {{kinds?: string[], hunting?: boolean, thrower?: string|null}} DayAsked */
 
 /**
- * One d20 against a target and its modifier, settled on the general rule's
- * edges first (`proficient`: the thrower holds Survival) and the total after.
+ * The id a saved change to a kind's throw is kept under.
+ * @param {string} kind
+ * @returns {string}
  */
-async function throwAgainst(target, modifier = 0, proficient = false) {
-  const { roll, natural } = await rollThrow({ parts: [modifier] });
-  return { roll, total: roll.total, beat: autoVerdict(natural, { proficient: Boolean(proficient) }) ?? roll.total >= target };
+export const savedIdOf = (kind) => `forage-${kind}`;
+
+/**
+ * Make one priced throw, with its saved change and its edit: the general rule's edges first
+ * (`proficient`: the thrower holds Survival) and the total after. The one place a
+ * foraging or hunting throw is finished.
+ * @param {string} kind
+ * @param {Thrower} thrower
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdit|null} [edit]
+ * @returns {Promise<ForageThrow>}
+ */
+async function throwAgainst(kind, { name, holder, target: worked, modifier, proficient }, edit = null) {
+  const { asked, target, changed } = editedThrow({ modifier, target: worked }, edit, savedChange(holder, savedIdOf(kind)));
+  const { roll, natural } = await rollThrow({ parts: [modifier], asked });
+  return {
+    kind,
+    name,
+    parts: [{ value: modifier, label: "" }, ...(asked ? [asked] : [])],
+    natural,
+    total: roll.total,
+    target,
+    beat: autoVerdict(natural, { proficient }) ?? roll.total >= target,
+    changed,
+  };
 }
+
+/** @type {Readonly<Record<string, {label: string}>>} */
+const KINDS = FORAGE_KINDS;
+
+/**
+ * The label of a kind of the day's work.
+ * @param {string} kind
+ */
+export const kindLabel = (kind) => KINDS[kind]?.label ?? (kind === "fish" ? "ACKS-FORMATION.sea.fishing.item" : null) ?? "ACKS-FORMATION.travel.activity.hunt";
 
 /**
  * Add days of a provision to an actor's pack.
@@ -53,14 +99,15 @@ async function throwAgainst(target, modifier = 0, proficient = false) {
  * Stacks onto an existing foraged item rather than littering the sheet with
  * one item per successful day. The pack is read and written in the goods turn.
  */
-async function deposit(actor, kind, days) {
+export async function deposit(actor, kind, days) {
   if (!actor || !(days > 0)) return null;
   return inGoodsTurn(() => depositNow(actor, kind, days));
 }
 
 /** `deposit`, inside its goods turn. */
 async function depositNow(actor, kind, days) {
-  const name = DEPOSIT_NAMES[kind] ?? DEPOSIT_NAMES.food;
+  const fish = kind === "fish";
+  const name = fish ? loc("sea.fishing.item") : DEPOSIT_NAMES[kind] ?? DEPOSIT_NAMES.food;
   const existing = actor.items.find((i) => i.name === name);
   if (existing) {
     const held = quantityOf(existing);
@@ -76,7 +123,8 @@ async function depositNow(actor, kind, days) {
     name,
     type: "item",
     system: { quantity: days },
-    flags: { [MODULE_ID]: { foraged: kind } },
+    // Fish feeds as food does and is no fresh food (RR p. 321).
+    flags: { [MODULE_ID]: fish ? { foraged: "food", provision: { fresh: false } } : { foraged: kind } },
   }]);
   return made ?? null;
 }
@@ -94,7 +142,7 @@ export const holdsSurvival = (actor) => holdsAbility(actor, "kw:survival", /surv
  * throws.
  * @param {object} formation
  * @param {object} t  `travelOf(formation)`
- * @returns {{member: object, actor: object, survival: boolean, willingToSteal: boolean, eligible: boolean}[]}
+ * @returns {{member: import("./party-record.mjs").Member, actor: MemberActor, survival: boolean, willingToSteal: boolean, eligible: boolean}[]}
  */
 export function forageThrowers(formation, t = travelOf(formation)) {
   return realMembers(formation)
@@ -110,91 +158,163 @@ export function forageThrowers(formation, t = travelOf(formation)) {
 }
 
 /**
+ * The row id a key of the day's throws names, "" for the party's own throw.
+ * @param {string} key
+ */
+export const forageKeyActor = (key) => key.slice(key.indexOf(":") + 1);
+
+/**
+ * The one throw the whole party makes of a kind, `by` the member who makes it ("" for the party's best).
+ * @param {unknown} formation
+ * @param {string} kind
+ * @param {WorkSpec} spec
+ * @param {ReturnType<typeof forageThrowers>} traits
+ * @param {string} by
+ * @returns {Work}
+ */
+function pooledWork(formation, kind, spec, traits, by) {
+  const name = by === "" ? loc("forageRun.pooledOption") : by;
+  // The party's throw is priced on the party's best Survival, so any forager holding it makes the throw proficient.
+  const proficient = traits.some((f) => f.survival);
+  return {
+    kind,
+    perParty: true,
+    by,
+    // The group the page caps counts creatures, so a stack counts the bodies it holds.
+    groups: partyGroups(mouthsOf(formation).total),
+    throwers: traits.slice(0, 1).map(({ actor }) => ({ key: `${kind}:`, name, actor, holder: getPartyActor(formation), target: spec.target, modifier: spec.bonus, proficient })),
+  };
+}
+
+/**
+ * The day's work priced before a die is rolled, one entry a kind: `unpriced`
+ * (a figure never imported), `automatic`, or the `throwers`, each with its key
+ * (`<kind>:<row id>`, the id "" for the party's own throw), and for whom each of
+ * its throws finds: `groups` holds one count of creatures a throw.
+ * @param {unknown} formation
+ * @param {Required<DayAsked>} asked
+ */
+function pricedWork(formation, { kinds, hunting, thrower }) {
+  const t = travelOf(formation);
+  const traits = forageThrowers(formation, t);
+  const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
+  const standingWater = standingWaterOf(t);
+  /** @type {(kind: string, specs: WorkSpec[]) => Thrower[]} */
+  const each = (kind, specs) => traits.flatMap((f, n) => {
+    const spec = specs[n];
+    return spec ? [{ key: `${kind}:${f.member.actorId}`, name: f.actor.name, actor: f.actor, holder: f.actor, target: spec.target, modifier: spec.bonus, proficient: f.survival }] : [];
+  });
+
+  /** @type {Work[]} */
+  const work = [];
+  for (const kind of traits.length ? kinds : []) {
+    if (!KINDS[kind]) continue;
+    /** @type {{own: WorkSpec[], party: WorkSpec, best: number}} */
+    const { own, party, best } = forageSpecsOf({
+      kind, terrain: t.ground, territory: t.territory, standingWater, weather: foragePenalty(fx, kind),
+    }, traits);
+    // A picked member throws the party's water on their own figures.
+    const picked = kind === "water" && thrower ? traits.findIndex((f) => f.actor.id === thrower) : -1;
+    const spec = picked >= 0 && party.ok && !party.automatic ? own[picked] ?? party : party;
+    if (!spec.ok) work.push({ kind, unpriced: spec.missing ?? true });
+    else if (spec.automatic) work.push({ kind, automatic: true });
+    else if (spec.perParty) {
+      work.push(pooledWork(formation, kind, spec, traits, traits[picked >= 0 ? picked : best]?.actor.name ?? ""));
+    } else work.push({ kind, groups: [1], throwers: each(kind, own) });
+  }
+  /** @type {WorkSpec[]} */
+  const hunts = hunting ? traits.map((f) => huntSpec({ territory: t.territory, survival: f.survival })) : [];
+  const [first] = hunts;
+  if (first) work.push(first.ok ? { kind: "hunt", groups: [1], territory: first.territory, throwers: each("hunt", hunts) } : { kind: "hunt", unpriced: first.missing ?? true });
+  return { work, traits };
+}
+
+/**
+ * The override board of the day's foraging and hunting throws, on the seat that
+ * pressed: a row for each throw `may` lets this seat change.
+ * @param {unknown} formation
+ * @param {DayAsked} asked  what `runForageDay` will be asked
+ * @param {{event?: unknown, may?: (key: string) => boolean}} [opts]
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdits|null>} `runForageDay`'s `edits`; null when the board was closed or saved
+ */
+export async function askForageDay(formation, { kinds = ["food"], hunting = false, thrower = null }, { event = null, may = () => true } = {}) {
+  const { work } = pricedWork(formation, { kinds, hunting, thrower });
+  const rows = work.flatMap(({ kind, throwers = [] }) => throwers.filter((who) => may(who.key))
+    .map((who) => ({ key: who.key, name: who.name, source: game.i18n.localize(kindLabel(kind)), modifier: who.modifier, target: who.target, holder: who.holder, id: savedIdOf(kind) })));
+  return askThrows({ title: loc("forageRun.work"), rows, event });
+}
+
+/**
+ * What one success brings each creature it finds for, and the unit it is counted
+ * in: a kind that feeds is counted in days; firewood feeds no one, so its stone stays stone.
+ * @param {ReturnType<typeof forageYield>} yielded
+ * @returns {{perThrow: number, unit: string|null}}
+ */
+function findOf(yielded) {
+  const days = yieldDays(yielded);
+  return { perThrow: days ?? yielded?.amount ?? 0, unit: days === null ? yielded?.unit ?? null : "days" };
+}
+
+/**
+ * Make one kind's throws and put what they find in the finders' packs.
+ * @param {Work} work
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} edits
+ * @returns {Promise<ForageResult>}
+ */
+export async function throwWork({ kind, throwers = [], groups = [], perParty = false, by = "", territory, find }, edits) {
+  const { perThrow, unit } = find ?? findOf(forageYield(kind));
+  /** @type {ForageThrow[]} */
+  const rolls = [];
+  let found = 0;
+  for (const who of throwers) {
+    for (const group of groups) {
+      const thrown = await throwAgainst(kind, who, edits[who.key] ?? null);
+      rolls.push(thrown);
+      if (!thrown.beat || perThrow <= 0) continue;
+      found += perThrow * group;
+      if (!perParty) await deposit(who.actor, kind, perThrow);
+    }
+  }
+  if (perParty && found > 0) await deposit(throwers[0]?.actor, kind, found);
+  return { kind, throws: rolls.length, found, unit, rolls, ...(perParty ? { perParty, by } : {}), ...(territory ? { territory } : {}) };
+}
+
+/**
  * Work the country for one day. Water is thrown for the party once; food
  * and firewood are each forager's own attempt, priced on that forager's own
- * Survival and willingness to steal; hunting is its own throw again.
+ * Survival and willingness to steal; hunting is its own throw again, on the
+ * hunter's own Survival. A Survival holder who forages for food feeds themselves
+ * without the throw (RR ch. 6, Hunting and Foraging), so the day counts them fed
+ * and the throw is for more.
  *
  * `thrower` is an actor id: the member who throws the party's water, each of
  * its throws priced on that member's own willingness to steal and the party's
  * Survival (`forageSpecsOf`). An id that is no forager, or none, leaves the
  * throw the party's best, which the card names as the member who holds that
  * figure, or as the party's best where no one named does. Food, firewood and
- * hunting ignore it.
- * @param {object} formation
- * @param {{kinds?: string[], hunting?: boolean, thrower?: string|null}} [o]
+ * hunting ignore it. Each result carries its throws (`rolls`, `ForageThrow`),
+ * and the feed's entry keeps them all as `data.throws`.
+ * @param {unknown} formation
+ * @param {DayAsked & {edits?: import("../lib/throw-dialog.mjs").ThrowEdits}} [o]
+ *   `edits` are the figures changed before the throws, by the throw's key (`askForageDay`)
  */
-export async function runForageDay(formation, { kinds = ["food"], hunting = false, thrower = null } = {}) {
-  if (!game.user?.isGM) return null;
-  const t = travelOf(formation);
-  const traits = forageThrowers(formation, t);
-  const actors = traits.map((f) => f.actor);
-  if (!actors.length) return null;
-  const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
-  const standingWater = standingWaterOf(t);
+export async function runForageDay(formation, { kinds = ["food"], hunting = false, thrower = null, edits = {} } = {}) {
+  if (!game.user?.isGM || !isParty(formation)) return null;
+  const { work, traits } = pricedWork(formation, { kinds, hunting, thrower });
+  if (!traits.length) return null;
 
+  /** @type {ForageResult[]} */
   const results = [];
-
-  for (const kind of kinds) {
-    if (!FORAGE_KINDS[kind]) continue;
-    const { own, party, best } = forageSpecsOf({
-      kind, terrain: t.ground, territory: t.territory, standingWater, weather: foragePenalty(fx, kind),
-    }, traits);
-    // A picked member throws the party's water on their own figures.
-    const picked = kind === "water" && thrower ? traits.findIndex((f) => f.actor.id === thrower) : -1;
-    const spec = picked >= 0 && party.ok && !party.automatic ? own[picked] : party;
-    if (!spec.ok) { results.push({ kind, unpriced: spec.missing ?? true }); continue; }
-
-    const yielded = forageYield(kind);
-    if (spec.automatic) {
-      // Standing water needs no throw: everyone fills what they can carry.
-      results.push({ kind, automatic: true, found: yielded?.amount ?? null });
-      continue;
-    }
-
-    // A kind that feeds converts its weight into days; firewood does not
-    // feed anyone, so its stone stays stone.
-    const perThrow = yielded ? yielded.amount * (yielded.feeds ?? 1) : 0;
-    const unit = provisioning(yielded) ? "days" : (yielded?.unit ?? null);
-
-    if (spec.perParty) {
-      // The group the page caps counts creatures, so a stack counts the bodies it holds.
-      const throws = partyThrows(mouthsOf(formation).total);
-      let found = 0;
-      // The party's throw is priced on the party's best Survival, so any forager holding it makes the throw proficient.
-      const skilled = traits.some((f) => f.survival);
-      for (let n = 0; n < throws; n++) {
-        const r = await throwAgainst(spec.target, spec.bonus, skilled);
-        if (r.beat && yielded) found += perThrow;
-      }
-      if (found > 0) await deposit(actors[0], kind, found);
-      const by = traits[picked >= 0 ? picked : best]?.actor.name ?? "";
-      results.push({ kind, throws, found, unit, perParty: true, by });
-    } else {
-      let found = 0;
-      for (const [n, actor] of actors.entries()) {
-        const r = await throwAgainst(own[n].target, own[n].bonus, traits[n].survival);
-        if (!r.beat || !yielded) continue;
-        found += perThrow;
-        await deposit(actor, kind, perThrow);
-      }
-      results.push({ kind, throws: actors.length, found, unit });
-    }
-  }
-
-  if (hunting) {
-    const spec = huntSpec({ territory: t.territory });
-    if (!spec.ok) results.push({ kind: "hunt", unpriced: spec.missing });
+  for (const entry of work) {
+    const { kind, unpriced, automatic } = entry;
+    if (unpriced) results.push({ kind, unpriced });
+    // Standing water needs no throw: everyone fills what they can carry.
+    else if (automatic) results.push({ kind, automatic: true, found: forageYield(kind)?.amount ?? null });
     else {
-      const yielded = forageYield("food");
-      let found = 0;
-      for (const [n, actor] of actors.entries()) {
-        const r = await throwAgainst(spec.target, spec.bonus, traits[n].survival);
-        if (!r.beat || !yielded) continue;
-        const days = yielded.amount * (yielded.feeds ?? 1);
-        found += days;
-        await deposit(actor, "hunt", days);
-      }
-      results.push({ kind: "hunt", throws: actors.length, found, territory: spec.territory });
+      const fed = kind === "food" ? traits.filter((f) => f.survival && f.eligible) : [];
+      for (const { actor } of fed) await markFed(actor, formation, 1);
+      const done = await throwWork(entry, edits);
+      results.push(fed.length ? { ...done, fed: fed.map((f) => f.actor.name) } : done);
     }
   }
 
@@ -206,29 +326,43 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
  * What the day's work turned up, as lines of data (a lang key for the kind's
  * label, and its figures) that the card and the feed both read. A kind with a
  * figure nobody imported has no line.
+ * @param {ForageResult[]} results
+ * @returns {ForageLine[]}
  */
 function forageLines(results) {
-  return results.filter((r) => !r.unpriced).map((r) => {
-    const label = FORAGE_KINDS[r.kind]?.label ?? "ACKS-FORMATION.travel.activity.hunt";
+  const fed = results.flatMap((r) => (r.fed ? [{ k: "fed", names: r.fed.join(", ") }] : []));
+  return [...fed, ...results.filter((r) => !r.unpriced).map((r) => {
+    const label = kindLabel(r.kind);
     if (r.automatic) return { k: "automatic", label };
     // A party-wide throw (water) names who threw it; "" is the party's best with no one named.
     const by = r.perParty ? { by: r.by ?? "" } : {};
-    if (!(r.found > 0)) return { k: "nothing", label, throws: r.throws, ...by };
+    if (!r.found || r.found <= 0) return { k: "nothing", label, throws: r.throws, ...by };
     return { k: r.unit === "days" ? "found" : "foundStone", label, amount: tenths(r.found), throws: r.throws, ...by };
-  });
+  })];
 }
 
-/** What the day's work turned up, told to the table in one card and kept in the feed. */
-async function postForage(formation, results) {
+/**
+ * What the day's work turned up, told to the table in one card and kept in the feed.
+ * @param {import("./party-record.mjs").PartyRecord} formation
+ * @param {ForageResult[]} results
+ * @param {{title?: string, notes?: string[]}} [card]  its heading, and more trace lines as plain text
+ */
+export async function postForage(formation, results, { title = loc("forageRun.title"), notes = [] } = {}) {
   const lines = forageLines(results);
   if (!lines.length) return;
-  const data = { lines };
-  // The feed prints lines as text; the card is markup, so a thrower's name is escaped for it alone.
-  const cardData = { lines: lines.map((l) => (l.by ? { ...l, by: esc(l.by) } : l)) };
+  const throws = results.flatMap((r) => r.rolls ?? []);
+  const data = { lines, throws };
+  // The die of each throw and the target it was read against, then what was changed about it.
+  const traces = [...throws.map((r) => {
+    const line = loc("forageRun.trace", { kind: game.i18n.localize(kindLabel(r.kind)), name: r.name, throw: traceOf(r), target: r.target });
+    return r.changed ? `${line} ${r.changed}` : line;
+  }), ...notes];
+  // The feed prints lines as text; the card is markup, so a name is escaped for it alone.
+  const cardData = { lines: lines.map((l) => ({ ...l, ...(l.by ? { by: esc(l.by) } : {}), ...(l.names ? { names: esc(l.names) } : {}) })) };
   const message = await ChatMessage.create({
     speaker: { alias: loc("forageRun.speaker") },
-    content: `<div class="acks-extras-forage-card"><h3>${loc("forageRun.title")}</h3>`
-      + `<ul>${sightingLines({ summary: "forage", data: cardData }).map((l) => `<li>${l}</li>`).join("")}</ul></div>`,
+    content: `<div class="acks-extras-forage-card"><h3>${title}</h3>`
+      + `<ul>${sightingLines({ summary: "forage", data: cardData }).map((l) => `<li>${l}</li>`).join("")}</ul>${traces.map((line) => `<p class="hint">${esc(line)}</p>`).join("")}</div>`,
   });
   await addSighting(formation, { kind: "forage", summary: "forage", data, messageId: message?.id ?? null });
 }

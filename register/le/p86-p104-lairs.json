@@ -1,6 +1,8 @@
 [
   {
     "id": "le.lair113",
+    "things": [{ "kind": "floor", "holds": [{ "good": [3918, 3941], "cost": { "gp": [3943, 3948] }, "weight": { "at": [3952, 3953], "unit": [3954, 3956] } }, { "good": [3966, 3985], "at": [3962, 3965], "cost": { "gp": [3987, 3989] }, "weight": { "at": [3993, 3994], "unit": [3995, 3997] } }] }, { "kind": "floor", "holds": [{ "good": [4039, 4068], "at": [4036, 4038], "cost": { "gp": [4070, 4071] }, "weight": { "at": [4080, 4081], "unit": [4082, 4084], "per": [4089, 4090] } }] }, { "kind": "floor", "holds": [{ "good": [4163, 4176], "at": [4160, 4162], "cost": { "gp": [4178, 4181] }, "lot": true }, { "good": [4197, 4227], "at": [4195, 4196], "cost": { "gp": [4229, 4232] }, "lot": true }] }, { "kind": "floor", "holds": [{ "good": [4310, 4329], "at": [4306, 4309], "cost": { "gp": [4331, 4334] } }] }, { "kind": "container", "hidden": true, "holds": [{ "good": [4546, 4557], "at": [4542, 4545], "cost": { "gp": [4559, 4562] } }, { "good": [4569, 4578], "cost": { "gp": [4580, 4583] } }, { "good": [4590, 4599], "cost": { "gp": [4601, 4603] } }, { "good": [4618, 4624], "at": [4612, 4617], "cost": { "gp": [4626, 4628] } }, { "coin": "gp", "at": [4668, 4673] }, { "coin": "sp", "at": [4677, 4682] }, { "coin": "cp", "at": [4690, 4695] }], "name": [4521, 4536] }, { "kind": "floor", "holds": [{ "coin": "cp", "at": [4821, 4826] }, { "coin": "sp", "at": [4833, 4836] }, { "good": [4853, 4876], "at": [4851, 4852], "cost": { "gp": [4878, 4880] } }, { "good": [4893, 4906], "at": [4890, 4892], "cost": { "gp": [4908, 4910] } }, { "good": [4927, 4959], "at": [4925, 4926], "cost": { "gp": [4961, 4964] }, "weight": { "at": [4968, 4969], "unit": [4970, 4972] } }] }],
+    "lines": {"4": {"hd": [23, 24]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 113",
@@ -19,6 +21,8 @@
   },
   {
     "id": "le.lair114",
+    "things": [{ "kind": "container", "name": [1098, 1109], "copies": [1096, 1097], "holds": [{ "coin": "cp", "at": [1115, 1120] }] }, { "kind": "container", "name": [1135, 1146], "copies": [1133, 1134], "holds": [{ "coin": "sp", "at": [1152, 1157] }] }, { "kind": "floor", "holds": [{ "good": [935, 955], "at": [933, 934], "cost": { "gp": [957, 958] }, "weight": { "at": [962, 963], "unit": [964, 966] } }, { "good": [977, 991], "at": [974, 976], "cost": { "sp": [993, 994] }, "weight": { "at": [998, 1001], "unit": [1002, 1004] } }, { "good": [1014, 1028], "at": [1012, 1013], "cost": { "gp": [1030, 1032] }, "weight": { "at": [1039, 1040], "unit": [1041, 1043] } }, { "good": [1054, 1076], "at": [1051, 1053], "cost": { "gp": [1078, 1080] }, "weight": { "at": [1084, 1085], "unit": [1086, 1088] } }] }, { "kind": "floor", "holds": [{ "good": [1201, 1214], "cost": { "gp": [1216, 1217] }, "weight": { "at": [1224, 1225], "unit": [1226, 1228] } }, { "good": [1233, 1244], "at": [1231, 1232], "cost": { "sp": [1246, 1247] }, "weight": { "at": [1251, 1254], "unit": [1255, 1257] } }, { "good": [1272, 1283], "at": [1269, 1271], "cost": { "gp": [1285, 1287] }, "weight": { "at": [1291, 1292], "unit": [1293, 1295] } }] }, { "kind": "trap", "name": [345, 359], "trap": { "text": [292, 480], "save": "paralysis", "rider": [445, 457], "trigger": [300, 329] } }],
+    "lines": {"0": {"mv": [19, 23], "attacks": [{"name": [50, 54], "throw": [60, 61], "dmg": [88, 93]}, {"name": [55, 59], "throw": [60, 61], "dmg": [94, 99]}, {"name": [66, 78], "throw": [79, 80], "dmg": [103, 109]}]}, "2": {"mv": [11, 15]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 114",
@@ -36,6 +40,7 @@
   },
   {
     "id": "le.lair115",
+    "lines": {"3": {"attacks": [{"name": [43, 49], "throw": [50, 51]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 115",
@@ -53,6 +58,7 @@
   },
   {
     "id": "le.lair116",
+    "things": [{ "kind": "container", "name": [1523, 1534], "hidden": true, "holds": [{ "coin": "sp", "at": [1541, 1546] }, { "good": [1552, 1567], "at": [1550, 1551], "cost": { "gp": [1569, 1572] } }, { "good": [1588, 1594], "at": [1586, 1587], "cost": { "gp": [1596, 1598] } }] }, { "kind": "container", "name": [1607, 1629], "holds": [{ "coin": "ep", "at": [1640, 1645] }], "hidden": true }, { "kind": "container", "name": [1607, 1629], "holds": [{ "coin": "ep", "at": [1640, 1645] }], "hidden": true }, { "kind": "container", "name": [1679, 1691], "holds": [{ "coin": "gp", "at": [1698, 1703] }, { "good": [1709, 1798], "cost": { "gp": [1800, 1805] } }, { "good": [1820, 1844], "at": [1814, 1819], "cost": { "gp": [1846, 1851] } }], "hidden": true }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 116",
@@ -71,6 +77,8 @@
   },
   {
     "id": "le.lair117",
+    "things": [{ "kind": "floor", "hidden": true, "holds": [{ "coin": "ep", "at": [3953, 3958] }, { "coin": "gp", "at": [3962, 3967] }, { "coin": "pp", "at": [3975, 3980] }] }, { "kind": "floor", "holds": [{ "good": [4051, 4067], "magic": true }, { "good": [4112, 4136], "magic": true }] }, { "kind": "container", "name": [4160, 4172], "holds": [{ "good": [4186, 4234], "cost": { "gp": [4236, 4242] } }, { "good": [4249, 4307], "cost": { "gp": [4309, 4314] } }, { "good": [4321, 4368], "cost": { "gp": [4370, 4375] } }, { "good": [4382, 4401], "cost": { "gp": [4456, 4461] } }] }, { "kind": "trap", "name": [3277, 3289], "trap": { "text": [3230, 3316], "trigger": [3233, 3271], "damage": [3482, 3487], "save": "death", "rider": [3685, 3709] } }, { "kind": "exit", "name": [3833, 3852], "hidden": true }, { "kind": "floor", "holds": [{ "good": [4993, 5007], "magic": true, "gear": true }, { "good": [5108, 5116], "magic": true, "gear": true }, { "good": [5233, 5241], "magic": true, "gear": true }, { "good": [5348, 5362], "magic": true, "gear": true }] }, { "kind": "floor", "holds": [{ "good": [4532, 4560], "magic": true, "item": "jj.item35" }, { "good": [4562, 4585], "magic": true }, { "good": [4591, 4627], "magic": true }] }],
+    "lines": {"0": {"attacks": [{"name": [56, 61], "throw": [72, 73], "dmg": [81, 85]}, {"name": [65, 71], "throw": [72, 73]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 117",
@@ -89,6 +97,7 @@
   },
   {
     "id": "le.lair118",
+    "things": [{ "kind": "floor", "holds": [{ "good": [3843, 3870], "cost": { "gp": [3872, 3875] }, "weight": { "at": [3879, 3880], "unit": [3881, 3883] } }] }, { "kind": "container", "name": [5291, 5311], "holds": [{ "coin": "sp", "at": [5326, 5331] }], "copies": [5287, 5290] }, { "kind": "floor", "holds": [{ "good": [5351, 5394], "cost": { "gp": [5419, 5422] }, "weight": { "at": [5429, 5432], "unit": [5433, 5435] }, "at": [5348, 5350] }] }, { "kind": "floor", "holds": [{ "good": [5577, 5636], "cost": { "gp": [5638, 5643] } }, { "good": [5652, 5713], "at": [5648, 5651], "cost": { "gp": [5715, 5718] } }, { "good": [5736, 5794], "at": [5732, 5735], "cost": { "gp": [5796, 5799] } }] }, { "kind": "container", "name": [5856, 5880], "holds": [{ "coin": "gp", "at": [5890, 5895] }, { "good": [5904, 5920], "cost": { "gp": [5922, 5927] } }, { "good": [5949, 5967], "at": [5946, 5948], "cost": { "gp": [5969, 5971] }, "weight": { "at": [5980, 5981], "unit": [5982, 5984], "per": [5989, 5991] } }, { "good": [6009, 6025], "at": [6006, 6008], "cost": { "gp": [6027, 6029] }, "weight": { "at": [6033, 6036], "unit": [6037, 6039] } }] }, { "kind": "floor", "holds": [{ "good": [6350, 6369], "at": [6346, 6349], "cost": { "gp": [6371, 6376] } }, { "good": [6391, 6407], "at": [6389, 6390], "cost": { "gp": [6409, 6412] }, "weight": { "at": [6416, 6419], "unit": [6420, 6422] } }] }, { "kind": "floor", "holds": [{ "good": [6573, 6588], "at": [6570, 6572], "cost": { "gp": [6590, 6593] }, "weight": { "at": [6597, 6598], "unit": [6599, 6601] } }] }, { "kind": "floor", "holds": [{ "good": [6636, 6679], "cost": { "gp": [6681, 6686] } }, { "good": [6806, 6835], "magic": true }] }, { "kind": "floor", "holds": [{ "good": [6979, 7009], "magic": true }, { "good": [7045, 7074], "magic": true, "item": "jj.item34" }, { "good": [7082, 7115], "magic": true, "item": "jj.item34" }] }, { "kind": "container", "name": [7127, 7145], "holds": [{ "good": [7154, 7180], "cost": { "gp": [7182, 7185] } }, { "good": [7192, 7215], "cost": { "gp": [7217, 7222] } }, { "good": [7233, 7252], "cost": { "gp": [7254, 7259] } }] }, { "kind": "container", "name": [7276, 7282], "holds": [{ "good": [7343, 7359], "magic": true }] }, { "kind": "floor", "holds": [{ "good": [7437, 7462], "magic": true, "gear": true }, { "good": [7596, 7621], "magic": true, "gear": true }, { "good": [7737, 7746], "magic": true, "at": [7735, 7736], "gear": true }] }, { "kind": "trap", "name": [6241, 6257], "trap": { "text": [6185, 6311], "rider": [6274, 6311] } }, { "kind": "exit", "name": [5105, 5129], "hidden": true }, { "kind": "exit", "name": [8328, 8352], "hidden": true, "copies": [8324, 8327] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 118",
@@ -109,6 +118,7 @@
   },
   {
     "id": "le.lair119",
+    "things": [{ "kind": "container", "holds": [{ "coin": "cp", "at": [3401, 3406] }, { "coin": "sp", "at": [3413, 3418] }], "name": [3379, 3389] }, { "kind": "floor", "holds": [{ "good": [3481, 3497], "cost": { "gp": [3499, 3500] }, "at": [3478, 3480] }] }, { "kind": "floor", "holds": [{ "good": [3548, 3569], "at": [3545, 3547], "cost": { "gp": [3571, 3572] }, "weight": { "at": [3576, 3579], "unit": [3580, 3582] } }] }, { "kind": "floor", "holds": [{ "coin": "cp", "at": [3668, 3671] }, { "coin": "sp", "at": [3675, 3678] }, { "good": [3689, 3717], "at": [3686, 3688], "cost": { "gp": [3719, 3721] } }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 119",
@@ -144,6 +154,7 @@
   },
   {
     "id": "le.lair121",
+    "things": [{ "kind": "floor", "holds": [{ "coin": "sp", "at": [1249, 1254] }, { "good": [1260, 1265], "at": [1258, 1259], "cost": { "gp": [1267, 1269] } }, { "good": [1276, 1289], "at": [1274, 1275], "cost": { "gp": [1291, 1293] } }, { "good": [1305, 1314], "at": [1303, 1304], "cost": { "gp": [1316, 1319] } }, { "good": [1331, 1336], "at": [1329, 1330], "cost": { "gp": [1338, 1341] } }, { "good": [1373, 1393], "magic": true }, { "good": [1421, 1446], "magic": true }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 121",
@@ -161,6 +172,7 @@
   },
   {
     "id": "le.lair122",
+    "things": [{ "kind": "floor", "holds": [{ "good": [707, 731], "cost": { "gp": [733, 736] }, "weight": { "at": [740, 743], "unit": [744, 746] } }, { "good": [751, 779], "cost": { "gp": [781, 784] }, "weight": { "at": [788, 793], "unit": [794, 796] } }, { "good": [809, 838], "at": [804, 808], "cost": { "gp": [840, 843] } }, { "coin": "sp", "at": [857, 862] }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 122",
@@ -179,6 +191,8 @@
   },
   {
     "id": "le.lair123",
+    "things": [{ "kind": "floor", "holds": [{ "good": [3313, 3317], "at": [3307, 3312], "cost": { "gp": [3319, 3321] } }, { "good": [3340, 3345], "at": [3334, 3339], "cost": { "gp": [3347, 3348] } }] }, { "kind": "floor", "holds": [{ "coin": "cp", "at": [3805, 3811] }, { "coin": "sp", "at": [3815, 3820] }, { "coin": "ep", "at": [3828, 3833] }] }, { "kind": "container", "name": [4098, 4102], "holds": [{ "good": [4110, 4143], "cost": { "gp": [4145, 4150] } }, { "good": [4158, 4177], "cost": { "gp": [4179, 4182] } }, { "good": [4189, 4240], "cost": { "gp": [4242, 4247] } }, { "good": [4267, 4277], "at": [4261, 4266], "cost": { "gp": [4279, 4281] } }] }, { "kind": "floor", "holds": [{ "good": [4319, 4332], "at": [4316, 4318], "cost": { "sp": [4334, 4335] }, "weight": { "at": [4339, 4340], "unit": [4341, 4343] } }, { "good": [4366, 4386], "cost": { "gp": [4388, 4389] }, "weight": { "at": [4393, 4394], "unit": [4395, 4397] } }, { "good": [4403, 4417], "at": [4400, 4402], "cost": { "sp": [4419, 4420] }, "weight": { "at": [4424, 4427], "unit": [4428, 4430] } }, { "good": [4441, 4452], "at": [4438, 4440], "cost": { "gp": [4454, 4455] }, "weight": { "at": [4459, 4462], "unit": [4463, 4465] } }, { "good": [4475, 4495], "at": [4473, 4474], "cost": { "gp": [4497, 4498] }, "weight": { "at": [4502, 4503], "unit": [4504, 4506] } }, { "good": [4512, 4530], "at": [4509, 4511], "cost": { "gp": [4532, 4534] }, "weight": { "at": [4538, 4539], "unit": [4540, 4542] } }, { "good": [4553, 4563], "at": [4550, 4552], "cost": { "gp": [4565, 4566] }, "weight": { "at": [4570, 4573], "unit": [4574, 4576] } }, { "good": [4588, 4597], "at": [4584, 4587], "cost": { "gp": [4599, 4600] }, "weight": { "at": [4604, 4605], "unit": [4606, 4608], "per": [4613, 4615] } }, { "good": [4622, 4636], "at": [4618, 4621], "cost": { "gp": [4638, 4641] }, "weight": { "at": [4645, 4647], "unit": [4648, 4650] }, "lot": true }, { "good": [4661, 4675], "at": [4659, 4660], "cost": { "gp": [4677, 4680] }, "weight": { "at": [4684, 4685], "unit": [4686, 4688] } }, { "good": [4702, 4722], "cost": { "gp": [4724, 4727] }, "weight": { "at": [4731, 4733], "unit": [4734, 4736] } }] }],
+    "lines": {"0": {"attacks": [{"name": [36, 44], "throw": [45, 46], "dmg": [64, 69]}, {"name": [51, 54], "throw": [55, 56], "dmg": [73, 78]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 123",
@@ -197,6 +211,8 @@
   },
   {
     "id": "le.lair124",
+    "things": [{ "kind": "floor", "holds": [{ "coin": "cp", "at": [3870, 3876] }, { "coin": "sp", "at": [3883, 3889] }] }, { "kind": "floor", "holds": [{ "good": [4134, 4148], "at": [4131, 4133], "cost": { "sp": [4150, 4151] }, "weight": { "at": [4155, 4158], "unit": [4159, 4161] } }, { "good": [4172, 4192], "at": [4169, 4171], "cost": { "gp": [4194, 4195] }, "weight": { "at": [4199, 4202], "unit": [4203, 4205] } }, { "good": [4215, 4236], "at": [4213, 4214], "cost": { "gp": [4238, 4239] }, "weight": { "at": [4243, 4244], "unit": [4245, 4247] } }, { "good": [4258, 4269], "at": [4255, 4257], "cost": { "gp": [4271, 4272] }, "weight": { "at": [4276, 4279], "unit": [4280, 4282] } }, { "good": [4294, 4313], "cost": { "gp": [4315, 4316] }, "weight": { "at": [4320, 4321], "unit": [4322, 4324] } }, { "good": [4334, 4363], "at": [4332, 4333], "cost": { "gp": [4365, 4367] }, "weight": { "at": [4371, 4372], "unit": [4373, 4375] } }, { "good": [4385, 4401], "at": [4383, 4384], "cost": { "gp": [4403, 4405] }, "weight": { "at": [4409, 4410], "unit": [4411, 4413] } }, { "good": [4424, 4457], "at": [4421, 4423], "cost": { "gp": [4459, 4460] }, "weight": { "at": [4464, 4465], "unit": [4466, 4468], "per": [4473, 4474] } }, { "good": [4480, 4493], "at": [4477, 4479], "cost": { "gp": [4495, 4497] }, "weight": { "at": [4501, 4502], "unit": [4503, 4505] } }, { "good": [4515, 4542], "at": [4513, 4514], "cost": { "gp": [4544, 4546] }, "weight": { "at": [4550, 4551], "unit": [4552, 4554] } }, { "good": [4564, 4600], "at": [4562, 4563], "cost": { "gp": [4602, 4605] }, "weight": { "at": [4609, 4610], "unit": [4611, 4613] } }, { "good": [4625, 4634], "at": [4621, 4624], "cost": { "gp": [4636, 4637] }, "weight": { "at": [4641, 4642], "unit": [4643, 4645], "per": [4650, 4651] } }, { "good": [4656, 4692], "at": [4654, 4655], "cost": { "gp": [4694, 4697] }, "weight": { "at": [4701, 4703], "unit": [4704, 4706] } }, { "good": [4721, 4744], "at": [4718, 4720], "cost": { "gp": [4746, 4748] }, "weight": { "at": [4752, 4753], "unit": [4754, 4756] } }] }, { "kind": "floor", "holds": [{ "good": [4808, 4817], "at": [4806, 4807], "cost": { "gp": [4819, 4821] }, "weight": { "at": [4825, 4827], "unit": [4828, 4830] }, "lot": true }] }, { "kind": "container", "name": [4857, 4880], "holds": [{ "coin": "ep", "at": [4886, 4891] }, { "good": [4897, 4908], "at": [4895, 4896], "cost": { "gp": [4910, 4912] } }, { "good": [4924, 4934], "at": [4922, 4923], "cost": { "gp": [4936, 4938] } }, { "good": [4950, 4984], "cost": { "gp": [4986, 4989] } }, { "good": [5001, 5040], "cost": { "gp": [5042, 5045] } }, { "good": [5064, 5085], "cost": { "gp": [5087, 5089] }, "at": [5056, 5060] }] }],
+    "lines": {"1": {"attacks": [{"name": [37, 45], "throw": [46, 47], "dmg": [64, 69]}]}, "3": {"attacks": [{"name": [39, 44], "throw": [57, 58], "dmg": [66, 71]}, {"name": [48, 56], "throw": [57, 58], "dmg": [66, 71]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 124",
@@ -215,6 +231,8 @@
   },
   {
     "id": "le.lair125",
+    "things": [{ "kind": "floor", "holds": [{ "good": [900, 931], "magic": true, "gear": true }] }],
+    "lines": {"1": {"attacks": [{"name": [39, 44], "throw": [51, 52], "dmg": [60, 63]}, {"name": [39, 44], "throw": [51, 52], "dmg": [64, 67]}, {"name": [46, 50], "throw": [51, 52], "dmg": [68, 71]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 125",
@@ -232,6 +250,7 @@
   },
   {
     "id": "le.lair126",
+    "lines": {"1": {"attacks": [{"name": [48, 54], "throw": [55, 56], "dmg": [64, 67]}, {"name": [48, 54], "throw": [55, 56], "dmg": [68, 71]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 126",
@@ -249,6 +268,8 @@
   },
   {
     "id": "le.lair127",
+    "things": [{ "kind": "floor", "holds": [{ "coin": "gp", "at": [376, 381] }, { "good": [390, 404], "at": [385, 389], "cost": { "gp": [406, 409] } }, { "good": [461, 476], "magic": true }] }],
+    "lines": {"0": {"attacks": [{"name": [57, 66], "throw": [67, 68], "dmg": [76, 79]}, {"name": [57, 66], "throw": [67, 68], "dmg": [80, 83]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 127",
@@ -265,6 +286,7 @@
   },
   {
     "id": "le.lair128",
+    "things": [{ "kind": "floor", "holds": [{ "coin": "ep", "at": [1078, 1084] }, { "coin": "gp", "at": [1091, 1096] }, { "good": [1125, 1156], "at": [1119, 1124], "cost": { "gp": [1158, 1160] } }, { "good": [1175, 1225], "at": [1170, 1174], "cost": { "gp": [1227, 1230] } }, { "good": [1244, 1273], "at": [1240, 1243], "cost": { "gp": [1275, 1278] }, "weight": { "at": [1282, 1283], "unit": [1284, 1286] } }, { "good": [1300, 1315], "cost": { "gp": [1317, 1320] }, "weight": { "at": [1324, 1325], "unit": [1326, 1328] } }] }, { "kind": "container", "name": [1333, 1348], "holds": [{ "good": [1333, 1386], "cost": { "gp": [1388, 1391] } }, { "good": [1407, 1413], "at": [1401, 1406], "cost": { "gp": [1415, 1418] } }, { "good": [1434, 1444], "at": [1428, 1433], "cost": { "gp": [1446, 1448] } }, { "good": [1466, 1476], "at": [1462, 1465], "cost": { "gp": [1478, 1480] } }] }, { "kind": "floor", "holds": [{ "good": [1492, 1518], "cost": { "gp": [1520, 1525] } }, { "good": [1541, 1567], "at": [1535, 1540], "cost": { "gp": [1569, 1571] } }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 128",
@@ -282,6 +304,7 @@
   },
   {
     "id": "le.lair129",
+    "things": [{ "kind": "floor", "holds": [{ "coin": "pp", "at": [1144, 1149] }] }, { "kind": "floor", "holds": [{ "coin": "ep", "at": [1200, 1205] }, { "coin": "gp", "at": [1209, 1214] }, { "coin": "pp", "at": [1218, 1223] }, { "good": [1230, 1234], "cost": { "gp": [1236, 1239] } }, { "good": [1246, 1259], "cost": { "gp": [1261, 1266] } }, { "good": [1273, 1289], "cost": { "gp": [1291, 1296] } }, { "good": [1307, 1333], "cost": { "gp": [1335, 1340] } }] }, { "kind": "floor", "holds": [{ "coin": "ep", "at": [1378, 1383] }, { "good": [1389, 1420], "cost": { "gp": [1422, 1427] } }, { "good": [1434, 1459], "magic": true, "gear": true }, { "good": [1464, 1478], "magic": true, "gear": true }, { "good": [1501, 1520], "magic": true }] }, { "kind": "floor", "holds": [{ "coin": "ep", "at": [1579, 1584] }, { "coin": "pp", "at": [1588, 1593] }, { "good": [1629, 1651], "magic": true }, { "good": [1677, 1700], "magic": true }, { "good": [1746, 1772], "magic": true, "gear": true }, { "good": [1828, 1847], "magic": true, "gear": true }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 129",
@@ -299,6 +322,7 @@
   },
   {
     "id": "le.lair130",
+    "things": [{ "kind": "floor", "holds": [{ "good": [624, 628], "cost": { "gp": [630, 635] } }, { "good": [643, 653], "cost": { "gp": [655, 658] } }, { "good": [666, 674], "cost": { "gp": [676, 679] } }, { "good": [687, 691], "cost": { "gp": [693, 695] } }, { "good": [702, 708], "cost": { "gp": [710, 712] } }, { "good": [720, 725], "cost": { "gp": [727, 729] } }, { "good": [736, 745], "cost": { "gp": [747, 749] } }, { "good": [786, 805], "magic": true }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 130",
@@ -316,6 +340,7 @@
   },
   {
     "id": "le.lair131",
+    "things": [{ "kind": "floor", "holds": [{ "good": [1118, 1219], "cost": { "gp": [1221, 1227] } }, { "good": [1234, 1297], "cost": { "gp": [1299, 1305] } }, { "good": [1324, 1350], "cost": { "gp": [1352, 1357] }, "at": [1316, 1320] }] }, { "kind": "floor", "holds": [{ "good": [535, 548], "cost": { "gp": [575, 581] } }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 131",
@@ -350,6 +375,7 @@
   },
   {
     "id": "le.lair133",
+    "things": [{ "kind": "floor", "holds": [{ "good": [277, 309], "cost": { "gp": [311, 314] }, "weight": { "at": [318, 320], "unit": [321, 323] }, "at": [274, 276] }] }, { "kind": "floor", "holds": [{ "good": [486, 514], "at": [483, 485], "cost": { "gp": [516, 519] }, "weight": { "at": [523, 524], "unit": [525, 527] } }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 133",
@@ -367,6 +393,7 @@
   },
   {
     "id": "le.lair134",
+    "things": [{ "kind": "container", "name": [1304, 1314], "holds": [{ "coin": "ep", "at": [1323, 1328] }, { "coin": "gp", "at": [1332, 1337] }, { "good": [1345, 1356], "at": [1341, 1344], "cost": { "gp": [1358, 1361] } }, { "good": [1368, 1372], "cost": { "gp": [1374, 1379] } }, { "good": [1386, 1393], "cost": { "gp": [1395, 1400] } }, { "good": [1411, 1435], "cost": { "gp": [1437, 1442] } }] }, { "kind": "container", "holds": [{ "good": [1477, 1494], "cost": { "gp": [1496, 1499] } }, { "good": [1506, 1533], "cost": { "gp": [1535, 1540] } }, { "good": [1591, 1606], "magic": true, "item": "jj.item10" }, { "good": [1651, 1668], "magic": true }], "name": [1466, 1469] }, { "kind": "floor", "holds": [{ "good": [1725, 1755], "magic": true }, { "good": [1779, 1797], "magic": true }, { "good": [1843, 1866], "magic": true }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 134",
@@ -402,6 +429,7 @@
   },
   {
     "id": "le.lair136",
+    "things": [{ "kind": "floor", "holds": [{ "good": [182, 203], "at": [179, 181], "cost": { "gp": [211, 214] } }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 136",
@@ -453,6 +481,7 @@
   },
   {
     "id": "le.lair139",
+    "things": [{ "kind": "floor", "holds": [{ "good": [3549, 3559], "at": [3546, 3548], "cost": { "gp": [3561, 3564] }, "weight": { "at": [3568, 3571], "unit": [3572, 3574] } }] }, { "kind": "container", "name": [3638, 3656], "holds": [{ "coin": "gp", "at": [3666, 3671] }, { "good": [3681, 3693], "at": [3678, 3680], "cost": { "gp": [3695, 3697] } }] }, { "kind": "floor", "hidden": true, "holds": [{ "good": [3740, 3766], "magic": true }, { "good": [3874, 3902], "magic": true, "item": "jj.item35" }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 139",
@@ -471,6 +500,7 @@
   },
   {
     "id": "le.lair140",
+    "things": [{ "kind": "floor", "holds": [{ "good": [215, 234], "cost": { "gp": [236, 238] } }, { "good": [254, 280], "cost": { "gp": [282, 285] } }] }, { "kind": "floor", "hidden": true, "holds": [{ "good": [484, 555], "at": [482, 483], "cost": { "gp": [557, 562] } }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 140",

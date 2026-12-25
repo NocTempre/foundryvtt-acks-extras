@@ -12,13 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { boundaryProblems, checkRows, firstBodyLine, labelAfterVariant, opensWith, readNameOf, variantLedLine, parsePages, seedRows, writeRows } from "./census-rows.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, test as t } from "../suite.mjs";
 
 const e = (ord, pdfPage, heading, extra = {}) => ({ n: ord, id: `zz.item${ord}`, pdfPage, column: 0, y: 100 + ord, category: "rings", heading, key: printKey(heading), ...extra });
 const census = {

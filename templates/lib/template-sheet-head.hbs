@@ -18,7 +18,7 @@
         <span class="base-name">{{base.name}}</span>
         {{#if canGenerate}}
           <button type="button" class="icon" data-action="clearBase"
-                  title="{{localize 'ACKS-LIB.template.clearBase'}}">✕</button>
+                  aria-label="{{localize 'ACKS-LIB.template.clearBase'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
         {{/if}}
       </div>
     {{else}}

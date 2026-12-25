@@ -13,16 +13,10 @@ import { UNREAD_FIGURES, unreadActorPaths, unreadRecord, unreadOfStatline } from
 import { statblockColumns } from "../../scripts/monsters/statblock.mjs";
 import { blankedFigures, blankUnreadRows } from "../../scripts/monsters/unread-figures.mjs";
 import { registerTable } from "../../scripts/lib/tables.mjs";
+import { passed as n, testAsync as t } from "../suite.mjs";
 
 // An invented one-band fighter line, so a line's save binds: the imported table the targets are read from.
 registerTable({ id: "monsters", tables: { fighterSaves: { rows: [{ min: 0, max: null, paralysis: 1, death: 2, blast: 3, implements: 4, spells: 5 }] } } });
-
-let n = 0;
-const t = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const LINE = "MV 50’, AC 4, HD 3, hp 17, #AT 1 (poke 8+: 1d4 piercing), SV F3, ML +1, AL N, XP 77";
 const CITE = "ZZ p.9";

@@ -39,12 +39,12 @@
             </select>
           </td>
           <td>
-            {{#if placed}}{{placeFamilies}}
+            {{#if placed}}<span data-tooltip="ACKS-DOMAINS.tip.place">{{placeFamilies}}</span>
             {{else}}<input type="number" min="0" step="1" name="system.holdings.{{index}}.families" value="{{families}}" {{@root.lock}}
                            aria-label="{{localize 'ACKS-DOMAINS.field.urbanFamilies'}}" />{{/if}}
           </td>
           <td>
-            {{#if placed}}{{placeMarketClass}}
+            {{#if placed}}<span data-tooltip="ACKS-DOMAINS.tip.place">{{placeMarketClass}}</span>
             {{else}}
             <select name="system.holdings.{{index}}.marketClass" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.field.marketClass'}}">
               {{#each marketClassOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
@@ -60,7 +60,7 @@
                      aria-label="{{localize 'ACKS-DOMAINS.field.hidden'}}" data-tooltip="{{localize 'ACKS-DOMAINS.hint.hidden'}}" /></td>
           {{/if}}
           <td class="row-actions">
-            {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="holdings" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+            {{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="holdings" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
           </td>
         </tr>
         {{/each}}
@@ -72,7 +72,7 @@
     {{#if canEdit}}
     <div class="acks-extras-domain-sheet__actions">
       {{#if canCreate}}
-      <button type="button" class="acks-btn acks-btn--primary acks-btn--sm" data-action="foundSettlement"
+      <button type="button" class="acks-btn acks-btn--sm" data-action="foundSettlement"
               data-tooltip="{{localize 'ACKS-DOMAINS.hint.found'}}">
         <i class="fa-solid fa-flag" inert></i> {{localize "ACKS-DOMAINS.frame.found"}}
       </button>
@@ -119,13 +119,13 @@
           <td><input type="text" name="system.structures.{{index}}.note" value="{{note}}" {{@root.lock}}
                      aria-label="{{localize 'ACKS-DOMAINS.field.note'}}" /></td>
           <td class="row-actions">
-            {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="structures" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+            {{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="structures" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
           </td>
         </tr>
         {{/each}}
         <tr class="acks-extras-domain-total">
           <td colspan="5">{{localize "ACKS-DOMAINS.field.strongholdValue"}}</td>
-          <td>{{strongholdValue.shown}}{{#if strongholdValue.unknown}}+{{/if}}</td>
+          <td data-tooltip="ACKS-DOMAINS.tip.stronghold">{{strongholdValue.shown}}{{#if strongholdValue.unknown}}+{{/if}}</td>
           <td colspan="2"></td>
         </tr>
       </tbody>

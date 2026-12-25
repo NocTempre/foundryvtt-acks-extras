@@ -91,6 +91,15 @@ ok("food and water are dealt independently — parched but well fed is a real da
   assert.equal(day.short, true, "short in either is short");
 });
 
+ok("water under half a day's need is dealt and drunk, apart from none; food under half is not", () => {
+  const even = provisionDay({ mouths: 4, food: 1, water: 1, policy: "even" });
+  assert.deepEqual(even.meals.map((m) => [m.food, m.water]), new Array(4).fill(["none", "scant"]));
+  assert.deepEqual([even.water.shares, even.water.remaining], [[0.25, 0.25, 0.25, 0.25], 0]);
+  const triage = provisionDay({ mouths: 4, food: 4, water: 1.25, policy: "triage" });
+  assert.deepEqual(triage.water.levels, ["full", "scant", "none", "none"], "the next in line takes what is left");
+  assert.equal(triage.water.remaining, 0);
+});
+
 ok("what is dealt feeds straight into the ladder", () => {
   const day = provisionDay({ mouths: 2, food: 1, water: 4, policy: "triage" });
   // The unfed one takes the ladder's first step; the fed one does not.
@@ -523,8 +532,8 @@ ok("a share is drawn from the member's own pack first, then from the rest of the
   const [a, b, c] = [carrying(ownA), carrying(ownB), carrying(ownC)].map((x, i) => ({ ...x, name: "ABC"[i] }));
   const rows = await spendShares([a, b, c], [2, 0, 1], spendFood);
   assert.deepEqual(rows.map((r) => r.days), [2, 0, 1]);
-  assert.deepEqual(rows[0].from, [{ name: "Trail Loaf", owner: "A", days: 1 }, { name: "Trail Loaf", owner: "B", days: 1 }], "A ate its own day and then one of B's");
-  assert.deepEqual(rows[2].from, [{ name: "Trail Loaf", owner: "B", days: 1 }]);
+  assert.deepEqual(rows[0].from, [{ name: "Trail Loaf", owner: "A", days: 1, fresh: true }, { name: "Trail Loaf", owner: "B", days: 1, fresh: true }], "A ate its own day and then one of B's");
+  assert.deepEqual(rows[2].from, [{ name: "Trail Loaf", owner: "B", days: 1, fresh: true }]);
   assert.deepEqual([ownA.system.quantity, ownB.system.quantity, ownC.system.quantity], [0, 1, 0]);
   const short = await spendShares([a, b], [1, 2], spendFood);
   assert.deepEqual(short.map((r) => [r.days, r.short]), [[0, 1], [1, 1]], "what no pack can give stays owing");

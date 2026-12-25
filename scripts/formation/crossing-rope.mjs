@@ -37,6 +37,9 @@ import { belayBand, belayMargin, grappleAcHint, grappleBands, grappleSlip, rappe
 import {
   CROSSING_FLAG, billCrossing, citeFor, clockOpen, crawlLoadFor, crossingMembers, crossingReadsReady, fallWords, judgeModSetBy, paceOfRow, readCrossing, refusalText, rowFor, spelunkingRef, standingOf, stoneFor, syncHeld, targetTooltip, writeMemberPatches,
 } from "./crossing.mjs";
+import { traceLine } from "../lib/roll-dialog.mjs";
+import { keyOf, keyedThrow } from "./edit-keys.mjs";
+import { askThrow, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { attackThrowRowsOf, modifiedFormula } from "../lib/patches/attack-throw.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -145,17 +148,60 @@ async function writeHook(formation, crossingId, { hook, ropeFixed = null, far = 
   return true;
 }
 
-/** The roll's formula: the system's attack die, the thrower's own rows and the range's penalty as a labelled row. */
-function formulaOf(rows, penalty) {
-  const range = penalty ? [{ label: loc("crossing.hook.part.rangeRow"), value: -penalty }] : [];
-  return modifiedFormula(attackDie(), [...rows, ...range]);
+/** @typedef {{label: string, value: number|string}} HookPart */
+
+/** @typedef {{target: number|null, penalty?: number, refusal?: unknown, warn?: unknown}} HookRow What a hook's throw reads of its row (`rowOf`). */
+
+/**
+ * The rows a hook's throw adds to the die: the thrower's own and the range's penalty as a labelled row.
+ * @param {import("./party-record.mjs").Body["actor"]} actor
+ * @param {HookRow} row
+ * @returns {Promise<HookPart[]>}
+ */
+async function throwRowsOf(actor, row) {
+  const own = (await attackThrowRowsOf(actor, "thrown")) ?? [];
+  return row.penalty ? [...own, { label: loc("crossing.hook.part.rangeRow"), value: -row.penalty }] : own;
+}
+
+/**
+ * What the rows add as whole numbers, a row written as dice left out.
+ * @param {HookPart[]} rows
+ */
+const rowsSum = (rows) => rows.reduce((sum, r) => sum + (Number(r.value) || 0), 0);
+
+/**
+ * The override board of the hook throw, on the seat that pressed; a saved change is
+ * kept on the thrower. A press the row refuses asks nothing, and the throw says why.
+ * @param {unknown} formation
+ * @param {string} actorId
+ * @param {unknown} [event]
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdit|null>} `throwHook`'s `edit`; null when the board was closed or saved
+ */
+export async function askHook(formation, actorId, event = null) {
+  await crossingReadsReady(formation);
+  const crossing = readCrossing(formation);
+  if (!crossing || hookPressRefusal(formation, actorId)) return {};
+  /** @type {import("./party-record.mjs").Body[]} */
+  const bodies = crossingMembers(formation);
+  const entry = bodies.find((e) => e.member.actorId === actorId);
+  if (!entry) return {};
+  /** @type {HookRow} */
+  const row = rowOf(crossing, entry, { judge: game.user.isGM, owns: true });
+  const rows = await throwRowsOf(entry.actor, row);
+  return askThrow({
+    title: loc("crossing.hook.card.title"), name: entry.actor.name, source: [targetTip(crossing, row), ...rows.map((r) => `${r.label} ${r.value}`)].join(" · "),
+    modifier: rowsSum(rows), target: row.target, holder: entry.actor, id: "hook", event,
+  });
 }
 
 /** The words of a throw's outcome. */
 const outcomeWords = (read) => loc(`crossing.hook.outcome.${read}`);
 
-/** The Judges' card for one throw: the thrower, the total against the target, each part and the outcome, the loose hook told. */
-function throwCard({ crossing, entry, row, roll, natural, read, made, warn }) {
+/**
+ * The Judges' card for one throw: the thrower, the total against the target, each part and the outcome, the loose hook told.
+ * @param {{crossing: unknown, entry: import("./party-record.mjs").Body, row: HookRow, roll: {total: number}, natural: number|null, read: string, made: {modifiers: HookPart[]}, thrown: ReturnType<typeof editedThrow>, warn?: unknown}} thrown
+ */
+function throwCard({ crossing, entry, row, roll, natural, read, made, thrown, warn }) {
   const modifiers = made.modifiers.map((m) => `${m.label} ${m.value}`);
   const foot = [];
   if (warn) foot.push(loc("crossing.card.overRefusal", { reason: refusalText(row.refusal, entry.actor) || loc("crossing.card.overRefusalBare") }));
@@ -167,9 +213,11 @@ function throwCard({ crossing, entry, row, roll, natural, read, made, warn }) {
       rows: [{
         name: entry.actor.name,
         total: roll.total,
-        target: row.target,
+        target: thrown.target,
         targetTooltip: targetTip(crossing, row),
         detail: loc("crossing.card.botch", { natural }),
+        trace: traceLine(roll),
+        changed: thrown.changed,
         outcome: outcomeWords(read),
         emphasis: read === "missed" ? "failure" : "success",
       }],
@@ -192,10 +240,11 @@ function throwCard({ crossing, entry, row, roll, natural, read, made, warn }) {
  * @param {object} [o]
  * @param {boolean} [o.player] read the row for a player's seat, which blocks where a Judge is warned
  * @param {string|null} [o.crossingId] the crossing the requester saw; null skips the check
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdit|null} [o.edit] what a hand changed before the throw (`askHook`)
  * @returns {Promise<{ok: boolean, refused?: string, message?: object, read?: string}>}
  *   `refused` is `notGM`, `closed`, `stale`, `notHook`, `member`, `busy`, `absence` (a figure was never imported) or the row's reason
  */
-export async function throwHook(formation, actorId, { player = false, crossingId = null } = {}) {
+export async function throwHook(formation, actorId, { player = false, crossingId = null, edit = null } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
   await crossingReadsReady(formation);
   const crossing = readCrossing(formation);
@@ -211,14 +260,15 @@ export async function throwHook(formation, actorId, { player = false, crossingId
   const key = `${crossing.id}:hook`;
   return holdOnce(flying, key, { ok: false, refused: "busy" }, async () => {
     if (row.warn) notifyGuidance("warn", refusalText(row.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
-    const rows = (await attackThrowRowsOf(entry.actor, "thrown")) ?? [];
-    const made = formulaOf(rows, row.penalty);
-    const { roll, natural } = await rollThrow({ formula: made.formula, data: entry.actor.getRollData?.() ?? {} });
+    const rows = await throwRowsOf(entry.actor, row);
+    const thrown = editedThrow({ modifier: rowsSum(rows), target: row.target }, edit, savedChange(entry.actor, "hook"));
+    const made = modifiedFormula(attackDie(), rows);
+    const { roll, natural } = await rollThrow({ formula: made.formula, asked: thrown.asked, data: entry.actor.getRollData?.() ?? {} });
     // A crawl's hook has no loose state: the page prints none, so no natural is read against a slip band there.
-    const read = hookRead({ natural, total: roll.total, target: row.target, slipBand: crawl ? null : grappleSlip(), exploding20s: explodesTwenties() });
+    const read = hookRead({ natural, total: roll.total, target: thrown.target, slipBand: crawl ? null : grappleSlip(), exploding20s: explodesTwenties() });
     if (!(await writeHook(formation, crossing.id, hookStep(crossing.hook, actorId, read, { far: crawl })))) return { ok: false, refused: "stale" };
     const message = await postToJudges({
-      content: throwCard({ crossing, entry, row, roll, natural, read, made, warn: row.warn }),
+      content: throwCard({ crossing, entry, row, roll, natural, read, made, thrown, warn: row.warn }),
       speaker: { alias: formation.name },
       rolls: [roll],
     });
@@ -626,6 +676,51 @@ function belayRowOf(formation, crossing, climber, belayer, rope, seat) {
   return { ...row, belay, figure, stone, exempt: held.climbing && held.mountaineering };
 }
 
+/** The id a belayer's throw to hold a fall is kept under. */
+const BELAY_THROW = "belay";
+
+/** The id a belayer's own Climbing throw, after a failed belay, is kept under. */
+const BELAY_CLIMB = "belayClimb";
+
+/** The belayer's own Climbing throw, at his own figure on this crossing with the climber's stone and no exemption; its target null where a figure is not read. */
+function belayClimb(formation, crossing, belayer, stone) {
+  /** @type {{target: number|null, figure: object, judgeMod: number, judgeModBy: string|null, traverse: object, proficiency?: {route: string|null}}} */
+  const own = rowFor(formation, crossing, belayer, { judge: true }).row;
+  return { own, target: Number.isFinite(own.target) && Number.isFinite(stone) ? own.target + Math.max(0, stone) : null };
+}
+
+/**
+ * The override board's rows of the belays a climber's fall may call, each
+ * belayer's two throws, up the chain of those who belay one another.
+ * @param {object} formation
+ * @param {{members?: Record<string, {belay?: {by: string, rope: number|null}}|undefined>}} crossing
+ * @param {string} climberId
+ * @returns {import("../lib/throw-dialog.mjs").ThrowRow[]}
+ */
+export function belayRows(formation, crossing, climberId) {
+  /** @type {import("./party-record.mjs").Body[]} */
+  const entries = crossingMembers(formation);
+  const entryOf = (/** @type {string} */ id) => entries.find((e) => e.member.actorId === id) ?? null;
+  /** @type {import("../lib/throw-dialog.mjs").ThrowRow[]} */
+  const rows = [];
+  /** @type {Set<string>} */
+  const met = new Set();
+  const linkOf = (/** @type {string} */ id) => crossing.members?.[id]?.belay;
+  let climber = climberId;
+  for (let link = linkOf(climber); link?.by && !met.has(link.by); link = linkOf(climber)) {
+    met.add(link.by);
+    const [c, b] = [entryOf(climber), entryOf(link.by)];
+    const row = c && b ? belayRowOf(formation, crossing, c, b, link.rope, { judge: true, owns: true }) : null;
+    if (!row?.can) break;
+    const of = { modifier: 0, holder: b.actor };
+    rows.push({ ...of, key: keyOf(BELAY_THROW, link.by), id: BELAY_THROW, name: b.actor.name, source: loc("crossing.belay.card.title"), target: row.belay.target });
+    const { target } = belayClimb(formation, crossing, b, row.stone);
+    if (target !== null) rows.push({ ...of, key: keyOf(BELAY_CLIMB, link.by), id: BELAY_CLIMB, name: loc("crossing.belay.climbRow", { name: b.actor.name }), target });
+    climber = link.by;
+  }
+  return rows;
+}
+
 /** The belayer's target as a tooltip: his own figure with its parts, the climber's stone or the exemption, then the page. */
 function belayTip(row) {
   const parts = [targetTooltip(row.figure, 0)];
@@ -733,11 +828,12 @@ function ownFall(formation, crossing, entry) {
  * @param {object} formation
  * @param {object} crossing the open crossing as read before the throw
  * @param {string} climberId
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [edits] what a hand changed about the belayers' throws (`belayRows`)
  * @returns {Promise<null|{engaged: boolean, held: boolean, fall: object|null, rope: number|null, others: Array<{id: string, set: object}>,
  *   released: string[], foot: string[], rows: object[], rolls: object[], subtitle: string}>}
  *   `held` is that the belay stopped the climber's fall, `fall` the fall he makes where it did not, `others` the records of the belayers it dropped
  */
-export async function belayFall(formation, crossing, climberId) {
+export async function belayFall(formation, crossing, climberId, edits = {}) {
   const link = crossing.members?.[climberId]?.belay;
   if (!link?.by) return null;
   const entries = crossingMembers(formation);
@@ -763,38 +859,40 @@ export async function belayFall(formation, crossing, climberId) {
       if (crossing.members?.[belayer]?.state === "fell") return skip(climber, "fell");
       const row = belayRowOf(formation, crossing, c, b, rope, { judge: true, owns: true });
       if (!row.can) return skip(climber, row.unknown.length ? "figure" : "rope");
-      const { roll, natural } = await rollThrow();
+      const { asked, target: needed, changed } = keyedThrow(edits, BELAY_THROW, b.actor, { target: row.belay.target });
+      const { roll, natural } = await rollThrow({ asked });
       rolls.push(roll);
-      // The belay is a Dungeonbashing check, so its holder is the belay figure's own skilled flag.
-      const auto = autoVerdict(natural, { proficient: row.figure?.skilled === true });
-      const read = belayRead({ natural, total: roll.total, target: row.belay.target, band: belayBand(), margin: belayMargin(), auto });
+      // The belay is a Dungeonbashing check, so its holder is the belay figure's own `proficient`.
+      const auto = autoVerdict(natural, { proficient: row.figure?.proficient === true });
+      const read = belayRead({ natural, total: roll.total, target: needed, band: belayBand(), margin: belayMargin(), auto });
       rows.push({
         name: b.actor.name,
         total: roll.total,
-        target: row.belay.target,
+        target: needed,
         targetTooltip: belayTip(row),
+        changed,
         detail: loc("crossing.card.botch", { natural }),
         outcome: loc(`crossing.belay.outcome.${read.held ? "held" : read.danger ? "danger" : "failed"}`),
         emphasis: read.held ? "success" : "failure",
       });
       if (!read.danger) return read;
-      // The belayer's own Climbing throw, at his own figure on this crossing with the climber's stone and no exemption.
-      const own = rowFor(formation, crossing, b, { judge: true }).row;
-      if (!Number.isFinite(own.target) || !Number.isFinite(row.stone)) {
+      const { own, target: figured } = belayClimb(formation, crossing, b, row.stone);
+      if (figured === null) {
         foot.push(loc("crossing.belay.climbUnread", { name: b.actor.name }));
         return { ...read, drops: false };
       }
-      const target = own.target + Math.max(0, row.stone);
-      const { roll: climb, natural: climbNatural } = await rollThrow();
+      const { asked: climbAsked, target, changed: climbChanged } = keyedThrow(edits, BELAY_CLIMB, b.actor, { target: figured });
+      const { roll: climb, natural: climbNatural } = await rollThrow({ asked: climbAsked });
       rolls.push(climb);
-      // The climb's holder is whoever the row's way in names (Climbing, a mountaineer or an assist), the plan's `proficient`.
-      const drops = !(autoVerdict(climbNatural, { proficient: own.proficiency?.route != null }) ?? climb.total >= target);
+      // The climb's holder is whoever the row's way in names (Climbing, a mountaineer or an assist), or anyone with Adventuring.
+      const drops = !(autoVerdict(climbNatural, { proficient: own.proficiency?.route != null || own.figure.proficient === true }) ?? climb.total >= target);
       rows.push({
         name: loc("crossing.belay.climbRow", { name: b.actor.name }),
         total: climb.total,
         target,
         targetTooltip: [targetTooltip(own.figure, own.judgeMod, paceOfRow(own), own.judgeModBy, own.traverse), loc("crossing.belay.part.stone", { value: tenths(row.stone) }), belayCite()].join(" · "),
         detail: loc("crossing.card.botch", { natural: climbNatural }),
+        changed: climbChanged,
         outcome: loc(`crossing.belay.climb.${drops ? "falls" : "holds"}`),
         emphasis: drops ? "failure" : "success",
       });

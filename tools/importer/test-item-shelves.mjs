@@ -25,15 +25,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { importingSource } from "./importing-source.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const COOKBOOK = path.join(ROOT, "cookbook");
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 
 /* ------------------------------------------------------------------ */
 /*  What the module says                                               */

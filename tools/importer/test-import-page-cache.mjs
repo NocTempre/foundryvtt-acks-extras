@@ -15,23 +15,21 @@
  * pages never print, so a locate scans the whole book. The world is the
  * bookless-import suite's shape.
  */
-import assert from "node:assert";
-import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { pageItems } from "../../scripts/importer/extract.mjs";
-import { importTables, tableExtractionBooks } from "../../scripts/importer/tables-binding.mjs";
+import { importTables } from "../../scripts/importer/tables-binding.mjs";
+import { tableExtractionBooks } from "../../scripts/importer/table-press.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { pdfGuess } from "../../scripts/importer/table-extract.mjs";
 import * as services from "../../scripts/lib/services.mjs";
 import { initCookbook, loadCookbook, cookbookEntry, cookbookCite, cookbookImportAbilities, cookbookUpdateAbilities } from "../../scripts/importer/importing.mjs";
-import { holdingReads, readForImport, repairFromEntry } from "../../scripts/importer/importing/read.mjs";
+import { holdingReads, noticingOwed, readForImport, repairFromEntry } from "../../scripts/importer/importing/read.mjs";
+import { pressEntry } from "../../scripts/importer/entry-press.mjs";
+import { listed } from "../../scripts/importer/importing/entry-import.mjs";
+import { runLost, runNotes } from "../../scripts/importer/progress.mjs";
 import { abilityData } from "../../scripts/importer/importing/actor-import.mjs";
 import { laddersForEntry } from "../../scripts/importer/importing/classes.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { gameOver, itemClass, itemShelf, MockFolder, noticesTo } from "./world-mock.mjs";
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- an invented book that counts its page reads ------------------------------------------ */
 
@@ -102,20 +100,21 @@ const most = (doc) => Math.max(0, ...doc.reads.values());
   };
 
   const sessions = await open();
+  initCookbook({ sessionDocs: sessions });
   const doc = bookDocs.get(book);
-  const first = await importTables(sessions, { only: [docId] });
+  const first = await importTables({ only: [docId] });
   ok("a locate that finds nothing reports each extraction as not found", first.missingTables.length >= 3, `${first.missingTables.length}`);
   ok("every page of the book was extracted", doc.reads.size === PAGES, `${doc.reads.size}`);
   ok("each page was extracted once for the whole call, not once per extraction", most(doc) === 1 && total(doc) === PAGES, `max ${most(doc)}, total ${total(doc)}`);
 
   doc.reads.clear();
-  await importTables(sessions, { only: [docId] });
+  await importTables({ only: [docId] });
   ok("the next call reads the pages afresh", most(doc) === 1 && total(doc) === PAGES, `max ${most(doc)}, total ${total(doc)}`);
 
   // A read that fails is not remembered: the next locate in the same call tries again.
   doc.reads.clear();
   doc.failOnce = 1;
-  const failed = await importTables(sessions, { only: [docId] });
+  const failed = await importTables({ only: [docId] });
   ok("a failed read lands in the report", failed.missingTables.some((m) => /read failed/.test(m)), failed.missingTables.join("|"));
   ok("and is retried by the next extraction, then cached", doc.reads.get(1) === 2 && doc.reads.get(2) === 1, `page 1 ${doc.reads.get(1)}, page 2 ${doc.reads.get(2)}`);
   ok("a document nothing was found for is never handed to the store", !imported.length, imported.join());
@@ -123,134 +122,14 @@ const most = (doc) => Math.max(0, ...doc.reads.values());
 
 /* --- cookbookUpdateAbilities: one cache per run -------------------------------------------- */
 
-class Coll extends Map {
-  * [Symbol.iterator]() {
-    yield* this.values();
-  }
-
-  find(fn) {
-    for (const v of this.values()) if (fn(v)) return v;
-    return undefined;
-  }
-
-  filter(fn) {
-    return [...this.values()].filter(fn);
-  }
-
-  some(fn) {
-    return [...this.values()].some(fn);
-  }
-
-  map(fn) {
-    return [...this.values()].map(fn);
-  }
-}
-
-let serial = 0;
-const id16 = (tag) => `${tag}${String(++serial)}`.padEnd(16, "0").slice(0, 16);
-const getFlag = function (scope, key) {
-  return this.flags?.[scope]?.[key];
-};
-
-class MockPack {
-  constructor(collection, type, label) {
-    this.collection = collection;
-    this.documentName = type;
-    this.metadata = { packageType: "world", label, type };
-    this.docs = new Coll();
-    this.folders = new Coll();
-  }
-
-  get index() {
-    return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
-  }
-
-  async getIndex() {
-    return this.index;
-  }
-
-  async getDocument(id) {
-    return this.docs.get(id) ?? null;
-  }
-
-  async getDocuments({ _id__in: ids } = {}) {
-    return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
-  }
-
-  has(id) {
-    return this.docs.has(id);
-  }
-
-  get(id) {
-    return this.docs.get(id);
-  }
-}
-
-const ITEM_PACK = "world.acks-cookbook--item";
-const shelf = new MockPack(ITEM_PACK, "Item", libraryPackLabel("Item"));
-const packs = new Coll([[ITEM_PACK, shelf]]);
-
-class MockItem {
-  static documentName = "Item";
-  static async create(data, { pack } = {}) {
-    const _id = data._id ?? id16("it");
-    const doc = {
-      ...structuredClone(data),
-      id: _id,
-      _id,
-      pack: pack ?? null,
-      documentName: "Item",
-      uuid: pack ? `Compendium.${pack}.Item.${_id}` : `Item.${_id}`,
-      getFlag,
-      async update(patch) {
-        Object.assign(this, patch);
-        return this;
-      },
-    };
-    (pack ? packs.get(pack).docs : game.items).set(_id, doc);
-    return doc;
-  }
-
-  static async createDocuments(list, opts = {}) {
-    return Promise.all(list.map((d) => MockItem.create(d, opts)));
-  }
-
-  static async deleteDocuments(ids, { pack } = {}) {
-    const target = pack ? packs.get(pack).docs : game.items;
-    return ids.map((id) => {
-      const doc = target.get(id);
-      target.delete(id);
-      return doc;
-    }).filter(Boolean);
-  }
-}
+const { packs } = itemShelf();
 
 const notices = [];
-globalThis.ui = {
-  notifications: {
-    info: (m) => notices.push(["info", m]),
-    warn: (m) => notices.push(["warn", m]),
-    error: (m) => notices.push(["error", m]),
-  },
-};
-globalThis.game = {
-  user: { isGM: true },
-  i18n: { localize: (k) => k, format: (k, d) => `${k}|${JSON.stringify(d)}` },
-  settings: { get: () => undefined },
-  items: new Coll(),
-  actors: new Coll(),
-  folders: new Coll(),
-  collections: new Map([["Item", new Coll()]]),
-  packs,
-};
+globalThis.ui = noticesTo(notices);
+globalThis.game = gameOver(packs);
+const MockItem = itemClass(packs);
+globalThis.Folder = MockFolder;
 globalThis.Item = MockItem;
-globalThis.Folder = {
-  async create(data, { pack } = {}) {
-    const folder = { ...data, id: id16("fo"), uuid: `Folder.${serial}`, folder: data.folder ? { id: data.folder } : null };
-    (pack ? packs.get(pack).folders : game.folders).set(folder.id, folder);
-    return folder;
-  },
-};
 globalThis.foundry = {
   data: { operators: { ForcedDeletion: class ForcedDeletion {} } },
   utils: {
@@ -309,6 +188,42 @@ function fetched(url) {
   abilityBook.reads.clear();
   await cookbookUpdateAbilities();
   ok("the next run reads the page afresh", abilityBook.reads.get(2) === 1, `${abilityBook.reads.get(2)}`);
+
+  /* --- a run counts and names the entries it could not write ------------------------------ */
+  {
+    const warnWas = console.warn;
+    console.warn = String;
+    const unlisted = { label: "test", serves: () => false };
+    const told = () => /** @type {string[][]} */ (notices).filter(([, text]) => text.includes("ui.lostEntries"));
+    await noticingOwed(() => pressEntry("def.prof.gamma"));
+    ok("a run that lost nothing says nothing", told().length === 0 && runLost.size === 0, JSON.stringify(told()));
+    await noticingOwed(async () => {
+      listed(unlisted, "def.prof.gamma");
+      listed(unlisted, "def.prof.gamma");
+      // A run inside the run speaks with it.
+      await noticingOwed(() => Promise.resolve(listed(unlisted, "def.prof.delta")));
+    });
+    ok("entries no transform lists are said once, by count and name", told().length === 1 && told()[0][0] === "warn" && told()[0][1].includes('"n":2') && told()[0][1].includes("Gamma, Delta"), JSON.stringify(told()));
+    ok("and kept for the line the finished run leaves", [...runLost].join() === "def.prof.gamma,def.prof.delta" && runNotes.length === 1, [...runLost].join());
+    notices.length = 0;
+    await noticingOwed(() => Promise.resolve(Array.from({ length: 13 }, (_, n) => listed(unlisted, `zz.lost${n}`))));
+    ok("a long list names the first dozen and counts the rest", told()[0][1].includes("lostEntriesMore") && told()[0][1].includes('"more":1') && !told()[0][1].includes("zz.lost12"), JSON.stringify(told()));
+    notices.length = 0;
+    // Its name stands nowhere on the page, as in another printing.
+    const { fields } = /** @type {{entry: {fields: {name?: object}}}} */ (cookbookEntry("def.prof.gamma")).entry;
+    fields.name = { op: "value", page: 2, box: { x0: 0, x1: 1, y0: 0, y1: 1 }, pattern: "raw" };
+    await noticingOwed(() => pressEntry("def.prof.gamma"));
+    delete fields.name;
+    ok("an entry whose page does not answer is lost", told().length === 1 && told()[0][1].includes("Gamma"), JSON.stringify(told()));
+    notices.length = 0;
+    listed(unlisted, "def.prof.gamma");
+    await noticingOwed(() => Promise.resolve());
+    ok("outside a run nothing is counted", told().length === 0, JSON.stringify(told()));
+    console.warn = warnWas;
+    notices.length = 0;
+    runLost.clear();
+    runNotes.length = 0;
+  }
 
   /* --- the read hold: one execution per entry while it stands --------------------------- */
   const GAMMA = "def.prof.gamma";

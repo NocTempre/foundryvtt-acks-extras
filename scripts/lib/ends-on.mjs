@@ -5,13 +5,14 @@
  * `loseRecords`) deletes what this names.
  *
  * An `endsOn` flag is a list of causes. `damage` is the bearer losing hit
- * points; `attack` is the bearer making an attack throw of its own. A flag that
+ * points; `attack` is the bearer making an attack throw of its own; `cast` is the
+ * bearer casting a spell; `save` is the bearer failing a saving throw. A flag that
  * is not a list, and a word that is no cause, end nothing. Foundry-free.
  */
 import { MODULE_ID, FLAG_ENDS_ON } from "./constants.mjs";
 
 /** The things a record can end on. */
-export const ENDS_ON_CAUSES = Object.freeze(["damage", "attack"]);
+export const ENDS_ON_CAUSES = Object.freeze(["damage", "attack", "cast", "save"]);
 
 /**
  * Whether a stored word is one of the causes.

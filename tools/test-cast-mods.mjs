@@ -7,6 +7,7 @@
  * Usage: node tools/test-cast-mods.mjs
  */
 import assert from "node:assert/strict";
+import { passed as n, test as t } from "./suite.mjs";
 
 globalThis.game = { i18n: { format: (key, data = {}) => `${key} ${JSON.stringify(data)}`, localize: (key) => key }, system: { id: "acks" } };
 
@@ -16,18 +17,11 @@ const { spellEffectOf } = await import("../scripts/magic/spell-effect.mjs");
 const { registerItemBonusSource } = await import("../scripts/lib/roll-mods.mjs");
 const { castVerdicts, blocked } = await import("../scripts/magic/cast-plan.mjs");
 
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-
 const keyed = (row, key = row.key) => ({ row, key });
 const mod = (over = {}) => ({ key: "edge", type: "modifier", target: "attackThrow", appliesTo: "recipient", value: 2, lasts: "duration", ...over });
 const ward = (over = {}) => ({ key: "circle", type: "ward", appliesTo: "recipient", lasts: "duration", vsAlignment: "chaotic", ...over });
 
-t("only a row that waits for a roll is a part; a standing figure, an unlisted target and the opponent's row are lines", () => {
+t("a scoped row and a standing figure are parts; an unlisted target and the opponent's row are lines", () => {
   const rows = [
     keyed(mod({ key: "scoped", target: "ac", vsKinds: ["undead"] })),
     keyed(mod({ key: "plain" })),
@@ -36,8 +30,8 @@ t("only a row that waits for a roll is a part; a standing figure, an unlisted ta
     keyed({ key: "mend", type: "heal", roll: "1d6" }),
   ];
   const out = modParts(rows, { level: 3 });
-  assert.deepEqual(out.parts.map((p) => [p.key, p.on]), [["scoped", "ac"]]);
-  assert.deepEqual(out.lines.map((l) => l.key), ["plain", "init", "theirs"], "an unscoped, ungated modifier is a standing figure for a character");
+  assert.deepEqual(out.parts.map((p) => [p.key, p.on]), [["scoped", "ac"], ["plain", "attack"]]);
+  assert.deepEqual(out.lines.map((l) => l.key), ["init", "theirs"]);
   assert.equal(isModRow(rows[4].row), false);
   assert.deepEqual(ROW_ON, { attackThrow: "attack", damage: "damage", ac: "ac", save: "save", proficiencyThrow: "throw", reaction: "reaction", grant: "grant" });
 });
@@ -191,7 +185,7 @@ const { modifierDisposition, DISPOSITION } = await import("../scripts/lib/typed-
 /** An actor carrying the record one cast's parts wrote, as lib's readers see it. */
 const bearerOf = (parts, { id = "def.spell.testBuff", statuses = [], name = "Bearer", saves = { death: { value: 12 }, spell: { value: 14 } } } = {}) => {
   const effect = { id: "fxbuff", disabled: false, flags: { "acks-extras": { rollMods: { id, label: "Testbuff", cite: "T 1", sourceAlignment: null, parts } } } };
-  return { name, type: "character", effects: [effect], appliedEffects: [effect], statuses: new Set(statuses), system: { saves, save: { mod: 0 }, scores: { wis: { mod: 0 } }, details: { level: 3 } }, getFlag: () => undefined };
+  return /** @type {Actor} */ (/** @type {unknown} */ ({ name, type: "character", effects: [effect], appliedEffects: [effect], statuses: new Set(statuses), system: { saves, save: { mod: 0 }, scores: { wis: { mod: 0 } }, details: { level: 3 } }, getFlag: () => undefined }));
 };
 
 t("a set row on armour class keeps its mode and its attack kinds, and is a part (modifierDisposition: set, narrowed, gate)", () => {
@@ -276,15 +270,19 @@ t("a grant writes its ref and mode with a blank figure kept null, an auto throw 
   assert.deepEqual(out.lines.map((l) => l.key), ["none"]);
 });
 
-t("an immunity row is an immune part by its spells and conditions; one naming neither stays a line; lib reads it", () => {
+t("an immunity row is an immune part by its spells and conditions; one naming damage is a defense part; one naming none stays a line; lib reads it", () => {
   const both = { key: "willing", type: "immunity", appliesTo: "recipient", refs: ["def.spell.testSlick"], conditions: ["prone", "paralysis"], lasts: "duration" };
   const damageOnly = { key: "fireproof", type: "immunity", appliesTo: "recipient", damage: ["fire"] };
-  const out = modParts([keyed(both), keyed(damageOnly)], { level: 3 });
-  assert.deepEqual(out.parts.map((p) => [p.on, p.spells, p.conditions, "value" in p]), [["immune", ["def.spell.testSlick"], ["prone", "paralysis"], false]]);
-  assert.deepEqual(out.lines.map((l) => l.key), ["fireproof"]);
+  const bare = { key: "bare", type: "immunity", appliesTo: "recipient" };
+  const out = modParts([keyed(both), keyed(damageOnly), keyed(bare)], { level: 3 });
+  assert.deepEqual(out.parts.map((p) => [p.on, p.spells, p.conditions, "value" in p]), [["immune", ["def.spell.testSlick"], ["prone", "paralysis"], false], ["defense", undefined, undefined, false]]);
+  assert.deepEqual([out.parts[1].band, out.parts[1].damage], ["immunities", ["fire"]]);
+  assert.deepEqual(out.lines.map((l) => l.key), ["bare"]);
   const found = recordImmunity(bearerOf(out.parts), { spell: { id: "def.spell.testSlick", provides: [] }, conditions: ["prone", "sleep"] });
   assert.ok(found.spell);
   assert.deepEqual(Object.keys(found.conditions), ["prone"]);
+  const holder = (extra) => ({ items: [{ type: "ability", name: "Unsleeping", flags: { "acks-extras": { extras: { effects: [{ type: "immunity", conditions: ["slumbering"], ...extra }] } } } }] });
+  assert.deepEqual([holder({}), holder({ condition: "while angry" })].map((a) => [Object.keys(recordImmunity(a, { conditions: ["slumbering", "prone"] }).conditions), recordImmunity(a, { conditions: ["slumbering"] }).pending.length]), [[["slumbering"], 0], [[], 1]], "an ability's own row answers, one under a condition is left to the table");
 });
 
 t("a pickKind row is narrowed to the one kind chosen, the row's first where none is, and never to a kind it does not list", () => {

@@ -3,8 +3,9 @@ import { rootCarrierOf, attachmentOf, carrierChain, ATTACH_ROLES } from "../lib/
 import { landSpeed } from "../vehicles/vehicle-speed.mjs";
 import { draftPullOf } from "../vehicles/occupants.mjs";
 import { holdOf } from "../vehicles/hold.mjs";
+import { isEngine } from "../vehicles/engine.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
-import { borneWeight6, characterSpeeds, load6, loadStone } from "../lib/capacity.mjs";
+import { borneWeight6, load6, loadStone, speedsOf } from "../lib/capacity.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import { tenths } from "../lib/util.mjs";
 import {
@@ -24,6 +25,7 @@ import { SUMMON_COPY_FLAG, isTemporaryAlly, summonOfData } from "../lib/summons-
 import { KEEP_HIT_POINTS_OPTION } from "../lib/constants.mjs";
 import { atRestKnown } from "./at-rest.mjs";
 import { isRecord } from "../lib/sheet-rows.mjs";
+import { atBase, awayOf, baseLast, marchLength } from "./base-logic.mjs";
 import { bodyCount, isGroupActor } from "../lib/group-logic.mjs";
 import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
@@ -32,7 +34,6 @@ import { isNightNow } from "../lib/world-time.mjs";
 import { conditionValues, speedMath } from "../lib/conditions.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
 import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
-import { ownSpeeds } from "../lib/movement-scales.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { placeBodies } from "../lib/body-placement.mjs";
 import { equipForRole } from "./judge-override.mjs";
@@ -45,6 +46,7 @@ import { saveSubgroupRoles, takeSubgroupRoles } from "./subgroups.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { storedPosition } from "../lib/token-centre.mjs";
 import { isSceneLeaving, isTokenLeaving } from "./scene-leaving.mjs";
 
 /** World-setting key holding all formation records, keyed by formation id. */
@@ -93,6 +95,7 @@ export function getFormations() {
  * none, and is written whole.
  */
 const readAs = new WeakMap();
+/** @typedef {{members: ({actorId?: string, blank?: boolean, roles?: string[]} | null)[], subgroups?: unknown}} MemberRecord a stored party, as a joining reads it */
 
 /**
  * The party's name: the linked party actor's, the one identity a Judge renames
@@ -304,6 +307,7 @@ function commit(mutate) {
     const all = foundry.utils.deepClone(readFormations());
     const result = await mutate(all);
     if (result === false) return false;
+    for (const record of Object.values(all)) baseLast(record);
     await game.settings.set(MODULE_ID, SETTING_FORMATIONS, all);
     return result;
   });
@@ -626,6 +630,13 @@ export const actorMapsProficiently = (actor) => holdsAbility(actor, "kw:mapping"
 export const hasEndurance = (actor) => holdsAbility(actor, "kw:endurance", /^endurance\b/i);
 
 /**
+ * Whether this body rests awake, by meditating, and may keep the watch while it does (Wakefulness, RR p. 121).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export const restsAwake = (actor) => holdsAbility(actor, "kw:wakefulness", /^wakefulness$/iu);
+
+/**
  * Can this member work the mapper's kit now? Not when the actor is gone, the
  * party has left the member behind, the cell is a stack (no single pair of
  * hands), or the member is down or dead.
@@ -678,12 +689,10 @@ const paceBearing = (actor, stone) => {
 };
 
 /**
- * Exploration speed in feet/turn: a creature on the monster chassis moves at
- *  its own (`ownSpeeds`, the system's Move first), anyone else at the figure
- *  every seat reads (`characterSpeeds`).
+ * Exploration speed in feet/turn (lib's `speedsOf`).
  */
 export function explorationSpeedOf(actor) {
-  return (isMonsterChassis(actor) ? ownSpeeds(actor) : characterSpeeds(actor)).exploration ?? 0;
+  return speedsOf(actor).exploration ?? 0;
 }
 
 /**
@@ -697,12 +706,10 @@ const combatBearing = (actor, stone) => {
 
 /**
  * Combat speed in feet per round, read where `explorationSpeedOf` reads the
- * same actor's pace: a creature on the monster chassis's own figures
- * (`ownSpeeds`), else the figure every seat reads (`characterSpeeds`). Null
- * where none answers.
+ * same actor's pace; null where nothing answers.
  */
 export function combatSpeedOf(actor) {
-  return (isMonsterChassis(actor) ? ownSpeeds(actor) : characterSpeeds(actor)).combat;
+  return speedsOf(actor).combat;
 }
 
 /**
@@ -748,11 +755,12 @@ export function isStackMember(member) {
  * a blank (a gap is a square somebody deliberately left empty), and a stack's
  * whole living headcount for a stack.
  *
- * A member whose actor is gone still holds its square: the marching order should
+ * A member at the base marches in no square. One whose actor is gone still holds its square: the marching order should
  * not silently close up around a character whose sheet was deleted.
  */
 export function cellBodies(member) {
   if (!member || member.blank || !member.actorId) return 1;
+  if (atBase(member)) return 0;
   const actor = getMemberActor(member);
   return actor ? bodyCount(actor) : 1;
 }
@@ -778,7 +786,7 @@ export function partyHeadcount(formation) {
  * dead (a stack's dead are already out of its count), and a vehicle or a member
  * whose actor is gone eats none. Any other member, a mount for one, stays one
  * body. A member left behind is not with the party: it is no row, so neither
- * its mouth nor its pack counts. Summons of one world copy share an actor and
+ * its mouth nor its pack counts. One at the base still eats. Summons of one world copy share an actor and
  * so one pack and one ladder; they are one row that eats for each of them, as a
  * stack does. The one count the Supplies figure, the Mouths cell, the Supplies
  * press and End day agree on; `partyHeadcount` is the muster, which counts a
@@ -788,11 +796,11 @@ export function mouthsOf(formation) {
   const rows = [];
   const summoned = new Map();
   for (const member of realMembers(formation)) {
-    if (member.left) continue;
+    if (member.left && !atBase(member)) continue;
     const actor = getMemberActor(member);
     let bodies = 1;
     if (!actor || actor.type === VEHICLE_TYPE) bodies = 0;
-    else if (isGroupActor(actor)) bodies = cellBodies(member);
+    else if (isGroupActor(actor)) bodies = bodyCount(actor);
     else if (isPerson(actor) && isDead(actor, member)) bodies = 0;
     const shared = actor && isSummonMember(member) ? summoned.get(actor.id) : null;
     if (shared) shared.bodies += bodies;
@@ -837,6 +845,9 @@ export function memberHp(member, actor = getMemberActor(member)) {
  * dead, or dying). Given the member, it reads the member's own token
  * (`memberOwnToken`), whose figures for an unlinked member are not the world
  * actor's.
+ * @param {unknown} actor
+ * @param {object|null} [member]
+ * @returns {boolean}
  */
 export function isDown(actor, member = null) {
   return bodyDown(member ? memberOwnToken(member) : null, actor) !== null;
@@ -959,9 +970,10 @@ export function carrierSpeedFor(carrier, formation, { adding = 0 } = {}) {
   return explorationSpeedOf(carrier);
 }
 
-/** The carrier setting this actor's pace, or null for an actor on their own legs. */
+/** The carrier setting this actor's pace, or null for an actor on their own legs, as the crew of artillery that nothing carries are. */
 function pacingCarrierOf(actor) {
-  return ATTACH_ROLES[attachmentOf(actor)?.role]?.setsPace ? rootCarrierOf(actor) : null;
+  const root = ATTACH_ROLES[attachmentOf(actor)?.role]?.setsPace ? rootCarrierOf(actor) : null;
+  return isEngine(root) ? null : root;
 }
 
 /**
@@ -1104,6 +1116,23 @@ export function paceSetter(formation) {
   return slowest;
 }
 
+/** What carries each marching member, null for one on its own legs; a member left behind is not on the march. */
+const marchingCarriers = (formation) => (formation ? realMembers(formation) : []).filter((m) => !m.left).map((m) => getMemberActor(m)).filter(Boolean).map(pacingCarrierOf);
+
+/** Is this carrier a vehicle that takes to the water? */
+const afloat = (carrier) => carrier?.type === VEHICLE_TYPE && carrier.system?.kind !== "land";
+
+/**
+ * The vessel the whole marching party is aboard, the first member's where they
+ * are aboard several; null while anyone marching is not on one.
+ * @param {unknown} formation
+ * @returns {Actor|null}
+ */
+export function vesselOf(formation) {
+  const carriers = marchingCarriers(formation);
+  return carriers.length && carriers.every(afloat) ? carriers[0] : null;
+}
+
 /**
  * How the party moves, read off what carries it: `vessel` with every marching
  * member aboard one, `vehicle` with anyone's root carrier a land vehicle (its
@@ -1112,14 +1141,9 @@ export function paceSetter(formation) {
  * attachments `partySpeed` reads. A member left behind is not on the march.
  */
 export function derivedMovementMode(formation) {
-  const roots = realMembers(formation)
-    .filter((m) => !m.left)
-    .map((m) => getMemberActor(m))
-    .filter(Boolean)
-    .map(pacingCarrierOf);
+  const roots = marchingCarriers(formation);
   const carried = roots.filter(Boolean);
   if (!carried.length) return "foot";
-  const afloat = (c) => c.type === VEHICLE_TYPE && c.system?.kind !== "land";
   if (carried.length === roots.length && carried.every(afloat)) return "vessel";
   return carried.some((c) => c.type === VEHICLE_TYPE && !afloat(c)) ? "vehicle" : "mounted";
 }
@@ -1129,12 +1153,13 @@ export function derivedMovementMode(formation) {
  * member with a shining magic light? Presence is the state, not the figure: a
  * flame whose reach is not imported counts, and so does a magic light whose
  * bands are blank, which is what a cast writes until a reach is imported or
- * typed. A shuttered or stowed one does not.
+ * typed. A shuttered or stowed one does not, nor does one at the base.
  */
 export function formationHasLight(formation) {
-  if ((formation.lights ?? []).some((l) => l.lit && !l.shielded)) return true;
+  const away = new Set(awayOf(formation).map((m) => m.actorId));
+  if ((formation.lights ?? []).some((l) => l.lit && !l.shielded && !away.has(l.bearerId))) return true;
   return (formation.members ?? []).some((m) => {
-    if (!m?.actorId || m.blank) return false;
+    if (!m?.actorId || m.blank || atBase(m)) return false;
     return magicLights(getMemberActor(m)).some((light) => light.state === LIGHT_STATE.SHINING);
   });
 }
@@ -1279,7 +1304,7 @@ export async function adoptPartyToken(formationId, tokenDoc) {
     if (linked && linked.id !== tokenDoc.id) return false;
     record.sceneId = tokenDoc.parent.id;
     record.tokenId = tokenDoc.id;
-    record.clock = { ...record.clock, lastPosition: { x: tokenDoc.x, y: tokenDoc.y } };
+    record.clock = { ...record.clock, lastPosition: storedPosition(tokenDoc) };
   });
   if (stored) await syncPartyActorSpeed(foundry.utils.deepClone(stored));
   return stored;
@@ -1350,7 +1375,7 @@ export async function ensurePartyToken(formation, scene, x, y) {
     record.sceneId = scene.id;
     record.tokenId = tokenDoc.id;
     // Seed the movement tracker so the first drag measures from here.
-    record.clock = { ...record.clock, lastPosition: { x: tokenDoc.x, y: tokenDoc.y } };
+    record.clock = { ...record.clock, lastPosition: storedPosition(tokenDoc) };
   });
   Object.assign(formation, foundry.utils.deepClone(stored ?? getFormation(formation.id) ?? {}));
   formation.sceneId = scene.id;
@@ -1462,9 +1487,6 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
 
   // With no token in hand a mover brings the stash the old party held.
   const member = { actorId: actor.id, roles: [], tokenData: tokenDoc ? tokenDoc.toObject() : (leaving ? memberStash(leaving) : null) };
-  // A group that named this actor kept the roles it held when it left; they come
-  // back where its kit allows, and the entry is emptied.
-  member.roles = takeSubgroupRoles(formation, actor.id, (role) => missingRoleGear(actor, role).length === 0);
   const inFight = Boolean(tokenDoc) && Boolean(formation.combat?.active) && Boolean(formation.combat.combatId);
   if (inFight) {
     member.deployedTokenId = tokenDoc.id;
@@ -1472,12 +1494,30 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
     member.deployedCombatId = formation.combat.combatId;
   }
 
-  // New members fill the first empty slot in the grid, else march at the rear.
-  const blankIndex = formation.members.findIndex((m) => m?.blank);
-  if (blankIndex !== -1) formation.members[blankIndex] = member;
-  else formation.members.push(member);
   // Stash before destroy: the member (and its token snapshot) hit storage now.
-  await updateFormation(formation);
+  // Placed in the record read inside the lock: a whole `members` list written
+  // from this copy would drop whoever joined since it was read.
+  const outcome = { joined: false };
+  const stored = /** @type {MemberRecord | null} */ (await patchFormation(formation.id, (/** @type {MemberRecord} */ record) => {
+    if (record.members.some((m) => m?.actorId === actor.id)) return false;
+    // A group that named this actor kept the roles it held when it left; they
+    // come back where its kit allows, and the entry is emptied.
+    member.roles = takeSubgroupRoles(record, actor.id, (role) => missingRoleGear(actor, role).length === 0);
+    // New members fill the first empty slot in the grid, else march at the rear.
+    const blankIndex = record.members.findIndex((m) => m?.blank);
+    if (blankIndex === -1) record.members.push(member);
+    else record.members[blankIndex] = member;
+    outcome.joined = true;
+    return true;
+  }));
+  if (stored) {
+    const copies = /** @type {(MemberRecord | undefined)[]} */ ([formation, readAs.get(formation)]);
+    for (const held of copies.filter((copy) => copy !== undefined)) {
+      held.members = foundry.utils.deepClone(stored.members);
+      held.subgroups = foundry.utils.deepClone(stored.subgroups);
+    }
+  }
+  if (!outcome.joined) return formation;
   for (const role of member.roles) Hooks.callAll("acksExtras.roleChanged", actor, { actorId: actor.id, role, held: true });
 
   // The mover leaves the old party only now that the new record holds them and
@@ -1504,7 +1544,7 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
     const scene = tokenDoc.parent;
     // The first stashed token seeds the party token, wherever it stood.
     const needsPartyToken = !getPartyToken(formation);
-    const { x, y } = tokenDoc;
+    const { x, y } = storedPosition(tokenDoc);
     if (!inFight) await scene.deleteEmbeddedDocuments("Token", [tokenDoc.id]);
     if (needsPartyToken) await ensurePartyToken(formation, scene, x, y);
   }
@@ -1977,8 +2017,8 @@ export async function pruneFormations() {
 /** Swap two grid cells (member↔member or member↔blank). */
 export async function swapCells(formation, index, delta) {
   const target = index + delta;
-  if (index < 0 || index >= formation.members.length) return formation;
-  if (target < 0 || target >= formation.members.length) return formation;
+  const count = marchLength(formation);
+  if (index < 0 || index >= count || target < 0 || target >= count) return formation;
   const cells = formation.members;
   [cells[index], cells[target]] = [cells[target], cells[index]];
   await updateFormation(formation);
@@ -2360,7 +2400,7 @@ export async function autoArrange(formation) {
   const POLEARM = /spear|polearm|pole\s*arm|lance|pike|halberd|glaive/i;
   const frontage = getFrontage(formation);
 
-  const entries = realMembers(formation).map((member, index) => {
+  const entries = realMembers(formation).filter((member) => !atBase(member)).map((member, index) => {
     const actor = getMemberActor(member);
     const items = actor?.items ?? [];
     const roles = member.roles ?? [];
@@ -2431,7 +2471,7 @@ export async function autoArrange(formation) {
     cells.push(...backLine.map((e) => e.member));
   }
 
-  formation.members = cells;
+  formation.members = [...cells, ...awayOf(formation)];
   await updateFormation(formation);
   return formation;
 }

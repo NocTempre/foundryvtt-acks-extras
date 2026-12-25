@@ -11,6 +11,18 @@
 const CLASSES = ["acks-ui", "acks-extras", "acks-extras-markets-dialog", "acks-extras-scroll"];
 
 /**
+ * Open the page that holds a field the form refuses, which the browser cannot
+ * point at while its page is hidden.
+ * @param {foundry.applications.api.ApplicationV2.Any} dialog
+ */
+function showRefused(dialog) {
+  dialog.element.addEventListener("invalid", (event) => {
+    const page = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest(".tab[data-tab]"));
+    if (page && !page.classList.contains("active")) dialog.changeTab(page.dataset["tab"] ?? "", page.dataset["group"] ?? "");
+  }, true);
+}
+
+/**
  * Ask a market question and answer what the form held.
  * @param {object} opts
  * @param {string} opts.title        the window title
@@ -19,16 +31,19 @@ const CLASSES = ["acks-ui", "acks-extras", "acks-extras-markets-dialog", "acks-e
  * @param {string} opts.label        the submit button's words
  * @param {string} opts.icon         the submit button's icon class
  * @param {boolean} [opts.disabled]  the button is dead
+ * @param {"prompt"|"form"} [opts.size]  the window's opening size, by its name in the style board
  * @returns {Promise<object|null>} the form's fields, expanded by name, or null when dismissed
  */
-export async function askMarketForm({ title, template, context, label, icon, disabled = false }) {
+export async function askMarketForm({ title, template, context, label, icon, disabled = false, size = "prompt" }) {
   const content = await foundry.applications.handlebars.renderTemplate(template, context);
   const data = await foundry.applications.api.DialogV2.input({
-    classes: CLASSES,
+    classes: [...CLASSES, "acks-extras-scroll", `acks-extras-win--${size}`],
     window: { title },
-    position: { width: 420 },
     content,
     ok: { label, icon, disabled },
+    render: (/** @type {Event} */ _event, /** @type {foundry.applications.api.ApplicationV2.Any} */ dialog) => {
+      showRefused(dialog);
+    },
   });
   return data && typeof data === "object" ? foundry.utils.expandObject(data) : null;
 }

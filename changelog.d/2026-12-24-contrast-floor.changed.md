@@ -1,0 +1,1 @@
+- **Quiet words, warnings and empty places are easier to read** on striped and picked rows of every window, and a filled bar ends in a line that shows on dark paper too. Every color of the shared look now meets the WCAG 2.2 AA contrast numbers, in the light and the dark setting.

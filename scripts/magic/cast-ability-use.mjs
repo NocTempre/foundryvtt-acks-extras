@@ -15,26 +15,29 @@ import { matchAbilities, perDieTotal } from "./cast-abilities.mjs";
 import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { abilityRefs } from "../lib/capabilities.mjs";
 import { carrierOf } from "../lib/patches/attack-throw.mjs";
+import { powerCastRows } from "../lib/power-place.mjs";
 import { spellcastingRows } from "../lib/typed-modifiers.mjs";
+import { spellOfUuid } from "./item-spell.mjs";
 
 /** What a cast with no matching ability reads: an empty bucket for each thing an ability can change. */
-export const NO_ABILITIES = Object.freeze({ casterLevel: [], save: [], damage: [] });
+export const NO_ABILITIES = Object.freeze({ casterLevel: [], save: [], damage: [], ceremony: [] });
 
 /** The world lookups the spell's library twin needs. */
 const liveLookups = () => ({ byCookbookId, fromUuidSync: (uuid) => globalThis.fromUuidSync?.(uuid) });
 
 /**
- * The parts of the caster's abilities that apply to one spell, per bucket
- * (`matchAbilities`): `{casterLevel, save, damage}`, each a list of parts. A
- * caster with no abilities, no spell, or no row that matches gets empty buckets.
+ * The parts of the caster's abilities, and of a place of power it stands in, that apply to one spell, per bucket
+ * (`matchAbilities`): `{casterLevel, save, damage, ceremony}`, each a list of parts. A
+ * caster with no abilities, no spell, or no row that matches gets empty buckets, and
+ * so does an item's power, which casts at the item's own level.
  *
  * @param {object} caster  the casting actor
  * @param {object} spell
  * @param {{byCookbookId: Function, fromUuidSync: Function}} [lookups]
  */
 export function castAbilitiesOf(caster, spell, lookups = liveLookups()) {
-  if (!caster?.items || !spell) return NO_ABILITIES;
-  const rows = spellcastingRows(caster);
+  if (!caster?.items || !spell || spell.power) return NO_ABILITIES;
+  const rows = spellcastingRows(caster).concat(powerCastRows(caster));
   if (!rows.length) return NO_ABILITIES;
   return matchAbilities(rows, spell, { has: abilityRefs(caster), lookups });
 }
@@ -78,13 +81,13 @@ export const abilityDamageContributor = {
   carriers: ["damage"],
   async ready({ item } = {}) {
     const carried = carrierOf(item);
-    const spell = carried?.spellUuid ? globalThis.fromUuidSync?.(carried.spellUuid) : null;
+    const spell = carried?.spellUuid ? spellOfUuid(carried.spellUuid) : null;
     if (spell) await libraryTwinReady(spell);
   },
   damage(ctx, _attackType, modifiers) {
     const carried = carrierOf(ctx?.item);
     if (!carried) return modifiers;
-    const spell = carried.spellUuid ? globalThis.fromUuidSync?.(carried.spellUuid) : null;
+    const spell = carried.spellUuid ? spellOfUuid(carried.spellUuid) : null;
     const rows = castDamageRows(castAbilitiesOf(ctx.actor, spell), String(ctx.item?.system?.getDamageFormula?.("base") ?? ""));
     return rows.length ? [...modifiers, ...rows] : modifiers;
   },

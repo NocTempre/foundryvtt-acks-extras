@@ -17,16 +17,18 @@
  * The body is its own scroller (`scrollable: [""]`) so a re-render after each change
  * keeps its place; the footer is a second part so Reset all and Close stay pinned.
  */
-import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
-import { libraryRows } from "../lib/library.mjs";
+import { loadVariantCreatures } from "../lib/template-variants.mjs";
+import { outsideLibrary } from "./organisation-run.mjs";
 import { hostGenOf, unitsOf } from "../lib/org.mjs";
 import { templateOf } from "../lib/org-chart-ui-logic.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import {
-  LINKED_ROLES, addPart, linkChanges, readCopyAt, readStored, recipeAt, recipeUpdate, resetAll, resetPart, savePart, sentenceMarks,
+  LINKED_ROLES, addPart, linkChanges, readCopyAt, recipeAt, recipeUpdate, resetAll, resetPart, savePart, sentenceMarks,
 } from "./recipe-editor-logic.mjs";
-import { RECIPE_STATES, buildContext, changesFor, doorOf, extrasAt, problemsOf } from "./recipe-editor-view.mjs";
+import { RECIPE_STATES, buildContext, changesFor, doorOf, flagsAt, problemsOf } from "./recipe-editor-view.mjs";
+import { recipeCellsOf } from "../importer/ecology-recipe.mjs";
+import { cookbookEntry } from "../importer/importing/state.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -50,8 +52,7 @@ const OPEN = new Map();
 export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-recipe-{id}",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-recipe"],
-    position: { width: 900, height: 640 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-recipe", "acks-extras-flush", "acks-extras-win--sheet", "acks-extras-win--tall"],
     window: { icon: "fa-solid fa-list-check", resizable: true },
     actions: {
       state: RecipeEditor.#onState,
@@ -147,23 +148,19 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
     this.element.querySelector(".acks-extras-recipe-sentence.is-selected")?.scrollIntoView?.({ block: "nearest" });
   }
 
-  /** The prose the reading pane marks: the stored Combat and Ecology fields and the encounter lines, read again by the reader. */
+  /** The prose the reading pane marks: the stored Combat and Ecology fields, against what the creature's cookbook entry states of them. */
   #read(recipe) {
-    const extras = extrasAt(this.#doc, this.#target);
-    const read = readStored({
-      combat: extras.description?.combat ?? "", ecology: extras.description?.ecology ?? "", encounter: extras.encounter ?? null,
-      variant: this.#target.optionKey ?? "", cite: "",
-    });
-    return sentenceMarks(read.paragraphs, recipe, read.sentences);
+    const { extras, cookbook } = flagsAt(this.#doc, this.#target);
+    return sentenceMarks(extras?.description ?? {}, recipe, recipeCellsOf(cookbookEntry(cookbook?.id)));
   }
 
   /**
-   * The library's monsters and animals, as the Roll builds the index its mount and beast words resolve against.
-   * They are index rows tested on the core `type` field, which a shelf's startup rows already carry, so the list is
-   * whole before any index read and the window needs no redraw.
+   * The library's creatures, as the Roll builds the index its mount and beast words resolve against. Its rows are
+   * tested on the core `type` field, which a shelf's startup rows already carry; the templates are loaded first.
    */
-  #library() {
-    return libraryRows("Actor", isMonsterChassis).map((a) => ({ name: a.name, uuid: a.uuid }));
+  async #library() {
+    await loadVariantCreatures();
+    return outsideLibrary();
   }
 
   /** @override */
@@ -173,7 +170,7 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
     const readCopy = readCopyAt(doc, this.#target);
     const edited = recipe.find((p) => p?.key === this.#editKey);
     const role = this.#draft?.values?.role ?? edited?.role;
-    const library = this.#editKey && LINKED_ROLES.includes(role) ? this.#library() : [];
+    const library = this.#editKey && LINKED_ROLES.includes(role) ? await this.#library() : [];
     const cite = readCopy.find((p) => p?.cite)?.cite || recipe.find((p) => p?.cite)?.cite || "";
     const ctx = buildContext({
       recipe, readCopy, state: this.#state, place: this.#place, editKey: edited ? this.#editKey : "", draft: this.#draft,
@@ -365,8 +362,8 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
   /** Link the part in edit to a library entry. */
   static async #onLinkEntry(_event, target) {
     const key = this.#editKey;
-    const entry = { uuid: target.dataset.uuid, name: target.dataset.name };
-    const landed = await this.#write((recipe, copy) => savePart(recipe, copy, key, linkChanges(entry)));
+    const { uuid = "", variant = "", name = "" } = /** @type {HTMLElement} */ (target).dataset;
+    const landed = await this.#write((recipe, copy) => savePart(recipe, copy, key, linkChanges({ uuid, variant, name })));
     if (!landed) return;
     this.#changing = false;
     this.#linkQuery = "";

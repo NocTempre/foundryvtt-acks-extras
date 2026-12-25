@@ -7,7 +7,6 @@
  * being any page's; the category tokens are invented too, so no list of the
  * book's options is reproduced. No value is read off a book.
  */
-import assert from "node:assert";
 import {
   WEAPON_PROSE_DOC_ID, WEAPON_LISTS_DOC_ID, WEAPON_LISTS_IMPORTED_HOOK, PRODUCES, applyWeaponListsImport, assembleWeaponLists, assembleCategory,
   categoryOf, optionOf, parseDealtBy, parseFocus, parseMarkedOptions, parseNouns, parseOptions, parsePrereqs, parseSelection, parseThrowable, parseTwoHands,
@@ -21,16 +20,8 @@ import { registerTable, unregisterTable, resetTables, expectedTables, PRIORITY }
 import * as services from "../scripts/lib/services.mjs";
 import { WEAPON_CATEGORY } from "../scripts/equipment/config.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
+import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 // The tokens the options are placed on: invented, with the catch-all under OTHER.
 const TOKENS = Object.freeze({ ZORK: "zork", BLORP_FLIB: "blorpFlib", OTHER: "other" });
@@ -409,11 +400,11 @@ registerTable({ id: WEAPON_LISTS_DOC, tables: { category: L.category, focus: L.f
 const first = weaponLists();
 eq("the imported lists are read", Object.keys(first).sort(), ["category", "focus"]);
 check("the same object comes back until a layer changes", weaponLists() === first);
-registerTable({ id: WEAPON_LISTS_DOC, tables: { focus: { only: ["zorks"] } } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: WEAPON_LISTS_DOC, tables: { focus: { only: ["zorks"] } } });
 const overridden = weaponLists();
 eq("a Judge's override of one list wins over the import's, and the rest stands", [overridden.focus, overridden.category], [{ only: ["zorks"] }, L.category]);
 check("and answers from a new object", overridden !== first && weaponLists() === overridden);
-unregisterTable(WEAPON_LISTS_DOC, { priority: PRIORITY.OVERRIDE });
+undoJudgeEdit(WEAPON_LISTS_DOC);
 eq("withdrawing the override restores the import's", weaponLists().focus, L.focus);
 unregisterTable(WEAPON_LISTS_DOC);
 eq("withdrawing the import leaves none", weaponLists(), null);
@@ -476,14 +467,11 @@ registerWeaponSource({ rows: { zork: { name: "Zork" } } });
 eq("a row the lists never resolved is no answer", optionVerdict(by("narrow.1"), { key: "zork" }), null);
 registerWeaponSource(rowsSeen);
 
-registerTable(
-  { id: WEAPON_LISTS_DOC, tables: { options: { narrow: { options: [null, { n: "x", nouns: ["a"] }, { n: 1, nouns: "zorks" }, { n: 2, nouns: ["blorps"] }, { n: 2, nouns: ["flibs"] }] }, martial: "bad", broad: { options: "bad" } } } },
-  { priority: PRIORITY.OVERRIDE },
-);
+judgeEdit({ id: WEAPON_LISTS_DOC, tables: { options: { narrow: { options: [null, { n: "x", nouns: ["a"] }, { n: 1, nouns: "zorks" }, { n: 2, nouns: ["blorps"] }, { n: 2, nouns: ["flibs"] }] }, martial: "bad", broad: { options: "bad" } } } });
 eq("a malformed override keeps the options that read and drops the rest", weaponOptions().map((o) => [o.id, o.nouns]), [["narrow.2", ["blorps"]]]);
 check("and answers from a new array", weaponOptions() !== flat);
 eq("the resolver reads it the same way", resolveRows({ blorp: grid.blorp }, weaponLists()).blorp.options, ["narrow.2"]);
-unregisterTable(WEAPON_LISTS_DOC, { priority: PRIORITY.OVERRIDE });
+undoJudgeEdit(WEAPON_LISTS_DOC);
 eq("withdrawing the override restores the import's options", weaponOptions().length, 7);
 unregisterTable(WEAPON_LISTS_DOC);
 eq("withdrawing the import leaves none", weaponOptions(), []);
@@ -553,9 +541,9 @@ eq("withdrawing the import leaves none", weaponOptions(), []);
   const fragments = /\(([^)]+)\)\s*$/.exec(named)[1].split(",").map((s) => s.trim()).filter(Boolean);
   eq("and the comma-split fragments each resolve to the same option", fragments.map(martialOption), ["martial.2", "martial.2"]);
 
-  registerTable({ id: WEAPON_LISTS_DOC, tables: { options: { martial: { options: [{ n: 1, label: "zorks", nouns: ["zorks"] }] } } } }, { priority: PRIORITY.OVERRIDE });
+  judgeEdit({ id: WEAPON_LISTS_DOC, tables: { options: { martial: { options: [{ n: 1, label: "zorks", nouns: ["zorks"] }] } } } });
   eq("a Judge's override of the lists reaches the vocabulary at once", entries().map(([key]) => key), ["martial.1"]);
-  unregisterTable(WEAPON_LISTS_DOC, { priority: PRIORITY.OVERRIDE });
+  undoJudgeEdit(WEAPON_LISTS_DOC);
   unregisterTable(WEAPON_LISTS_DOC);
   registerWeaponSource(before);
   eq("withdrawn, the vocabulary is empty again and is still the provider's", [entries(), hasSelectionProvider(martialItem)], [[], true]);

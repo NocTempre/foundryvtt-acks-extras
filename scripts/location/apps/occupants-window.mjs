@@ -28,8 +28,7 @@ const wholeCount = (value, max = Infinity) => Math.min(max, Math.max(0, Math.flo
 /** The window over one place's occupants. */
 export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-occupants"],
-    position: { width: 560, height: 640 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-occupants", "acks-extras-flush", "acks-extras-win--form", "acks-extras-win--tall"],
     window: { icon: "fa-solid fa-people-group", resizable: true },
     actions: {
       placeOut: OccupantsWindow.#onPlace,
@@ -233,6 +232,21 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onFirstRender(context, options);
     // A change made under a pressed button is written after the press, so a count typed and then Place clicked still presses Place.
     writeOnChange(this.element, (field) => this.#onChange(field));
+    /** @type {HTMLElement} */ (this.element).addEventListener("input", (event) => {
+      this.#onType(/** @type {HTMLInputElement} */ (event.target));
+    });
+  }
+
+  /**
+   * A count or hit points half typed are kept, so a redraw a token's move brings leaves them.
+   * @param {HTMLInputElement} control
+   */
+  #onType(control) {
+    const row = /** @type {HTMLElement | null} */ (control.closest("[data-key]"));
+    const entry = /** @type {Map<string | undefined, {count: number, hp: string}>} */ (this.#rows).get(row?.dataset.key);
+    if (!entry || control.value === "") return;
+    if (control.dataset.field === "count") entry.count = /** @type {number} */ (wholeCount(control.value, control.max === "" ? Infinity : Number(control.max)));
+    else if (control.dataset.field === "hp") entry.hp = control.value;
   }
 
   /** A control changed: the model takes it, and the footer reads it again. */

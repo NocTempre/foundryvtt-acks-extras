@@ -1,0 +1,1 @@
+- **Repair everything no longer lists a creature family you never edited because a second book added to it** (Settings tab → Game Settings → ACKS II — Extras → Manage imports → **Import** tab → **Repair everything**). A family already in your world when the second book was imported is listed one last time: choose **Reset it**, and it is not listed again.

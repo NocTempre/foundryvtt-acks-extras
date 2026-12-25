@@ -10,13 +10,15 @@
  */
 import { MODULE_ID, FLAG_EXTRAS, ABILITY_TYPE } from "./constants.mjs";
 import AbilityExtras from "./ability-extras.mjs";
-import { slug, ATTRIBUTES, isMeasure, ITEM_TYPE, capabilityForId, satisfies, TIME_UNITS } from "../lib/vocab.mjs";
+import { slug, ATTRIBUTES, isMeasure, ITEM_TYPE, capabilityForId, categoryOfRef, satisfies, TIME_UNITS } from "../lib/vocab.mjs";
+import { isAdventuring } from "../classes/grants.mjs";
 import { postSecretThrow } from "../lib/roll-audience.mjs";
 import { cookbookId, byCookbookId, byCookbookIdAsync, itemCite, redrawOpen } from "../lib/library.mjs";
 import { resolveStacking } from "../lib/typed-modifiers.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
 import { throwResolution, recordParts, rollModsOf } from "../lib/roll-mods.mjs";
 import { disguiseRule, disguiseThrowEntries } from "../lib/disguise-rule.mjs";
+import { gearAidEntries } from "../equipment/gear-aids.mjs";
 import { availableRollMods } from "../lib/spell-sources.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { hasCapability, rankOf } from "../lib/capabilities.mjs";
@@ -24,7 +26,10 @@ import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
 import { countKey, escape as esc } from "../lib/util.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { ruledOutCircumstances, wornCircumstances } from "../lib/actor-disguise.mjs";
-import { auditLine, rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
+import { auditLine, situationalLabel } from "../lib/roll-dialog.mjs";
+import { circumstanceField, circumstanceLines, circumstanceName, cited, offerFields, offersOf, provenance, signed, takenOffers, waitingOn, workedLine } from "./throw-text.mjs";
+/** @import { Throw, Verdict } from "./throw-text.mjs" */
+import { asksBoard, askThrowUnder, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { autoVerdict, d20Natural, explodedD20, rollThrow } from "../lib/throws.mjs";
 // The classes registry, not lib: lib cannot see the world's class documents,
 // so it answers null for the `progression` kind a borrowed ladder uses.
@@ -39,6 +44,7 @@ export function scalesFor(actor, item) {
   return {
     level: ladderLevel(actor),
     rank: rankOf(actor, item),
+    willBonus: Math.max(0, abilityMod(actor, "wil")),
   };
 }
 
@@ -54,8 +60,17 @@ const namesActivity = (forWhat, wanted) =>
 /** The page an imported item's own stamp names, or the empty string: the citation a figure's tooltip points at. */
 export const citeOf = itemCite;
 
-/** An ability as the `{id, provides}` a capability test reasons over. */
-const refOf = (item) => ({ id: cookbookId(item) || null, provides: item?.getFlag?.(MODULE_ID, FLAG_EXTRAS)?.provides ?? [] });
+/** An ability as the `{id, provides}` a capability test reasons over, with its category; Adventuring, which nobody learns, has none. */
+const refOf = (item) => {
+  const { provides, category } = item?.getFlag?.(MODULE_ID, FLAG_EXTRAS) ?? {};
+  return { id: cookbookId(item) || null, provides: provides ?? [], category: isAdventuring(item) ? "" : (category ?? "") };
+};
+
+/** Whether a row's ref names what is thrown: its category, its definition or a capability it provides. */
+const refNames = (ref, subject) => {
+  const category = categoryOfRef(ref);
+  return category === null ? satisfies([subject], ref) : subject.category === category;
+};
 
 /** The capabilities an ability provides, its own id's included, folded. */
 const capsOf = (ref) => [...(ref.id ? [capabilityForId(ref.id)] : []), ...ref.provides.map((p) => String(p).toLowerCase())];
@@ -82,11 +97,11 @@ const noRecord = () => ({ outcome: "throw", add: [], total: 0, set: null, auto: 
  * orients it (`below` makes the higher target the better). `circumstances` are
  * the words the throw is made under, which release the parts that wait on one.
  * The Disguise figures a Judge imported (`disguiseThrowEntries`) join the actor's
- * records; a part that names `kw:disguise` reaches no other ability's throw.
+ * records, and so does what the gear it carries adds (`gearAidEntries`); a part that names `kw:disguise` reaches no other ability's throw.
  */
 function recordThrow(actor, item, roll, { circumstances = null } = {}) {
   if (!actor || !item) return noRecord();
-  return throwResolution(actor, { subject: refOf(item), rollKey: handleOf(item, roll), rollType: roll?.rollType || "above", circumstances, entries: [...rollModsOf(actor), ...disguiseThrowEntries(disguiseRule(actor))] });
+  return throwResolution(actor, { subject: refOf(item), rollKey: handleOf(item, roll), rollType: roll?.rollType || "above", circumstances, entries: [...rollModsOf(actor), ...disguiseThrowEntries(disguiseRule(actor)), ...gearAidEntries(actor)] });
 }
 
 /** A record's part as the `{label, cite, value}` a surface prints: the spell's name, its page and its figure. */
@@ -123,13 +138,14 @@ function recordNote(record, { set = record.set, added = record.add, yielded = []
  * proficiency throw, after stacking.
  *
  * A row acts when its `target` is the proficiency throw, it is the holder's own
- * and additive, one of its `refs` names a capability the subject provides, and
- * every `ifHas` is held by the character. Two rows whose abilities provide one
+ * and additive, one of its `refs` names a capability the subject provides or its
+ * category (`refNames`), and every `ifHas` is held by the character. Two rows whose abilities provide one
  * capability, or that name each other in `notStacksWith`, do not stack: the
- * larger applies. A row scoped by `appliesToRoll` applies to that throw alone.
+ * larger applies. A row scoped by `appliesToRoll` applies to that throw alone,
+ * and a measure, which has no target to move, takes only a row that names it.
  *
  * @param {Actor} actor
- * @param {{id: string|null, provides: string[]}} subject what is being thrown: an
+ * @param {{id: string|null, provides: string[], category?: string}} subject what is being thrown: an
  *   ability's own reference, or the capability an Adventuring figure stands for
  * @param {object} [opts]
  * @param {object} [opts.roll] the throw being resolved
@@ -151,14 +167,14 @@ export function modifiesParts(actor, subject, { roll = null, unskilled = false }
     const ref = refOf(other);
     for (const effect of extras.effects ?? []) {
       if (effect?.type !== "modifies" || effect.target !== THROW_TARGET) continue;
-      if ((effect.appliesTo ?? "self") !== "self") continue;
-      if (effect.mode && effect.mode !== "add") continue;
-      if ((effect.refs ?? []).every((token) => !satisfies([subject], token))) continue;
+      const whose = effect.appliesTo ?? "";
+      if ((whose !== "" && whose !== "self") || (effect.mode && effect.mode !== "add")) continue; // a blank subject is the bearer
+      if ((effect.refs ?? []).every((named) => !refNames(named, subject))) continue;
       const needs = effect.ifHas ?? [];
       if (unskilled && needs.some((token) => satisfies([subject], token))) continue;
       if (needs.some((token) => !hasCapability(actor, token))) continue;
       const scoped = String(effect.appliesToRoll ?? "");
-      if (scoped && roll?.key !== scoped) continue;
+      if (scoped ? roll?.key !== scoped : measures(roll)) continue;
       const scales = scalesFor(actor, other);
       const value = resolve ? resolve(effect.value, scales.level, scales) : (effect.value?.flat ?? null);
       if (typeof value !== "number" || !value) continue;
@@ -187,7 +203,8 @@ export function modifiesParts(actor, subject, { roll = null, unskilled = false }
  * naming a capability it provides (`modifiesParts`). Each ability counts once
  * (a second copy is rank, RR §III.3); one scoped by `appliesToRoll` applies to
  * that throw alone; a conditioned one naming no throw is returned in `pending`,
- * unapplied. See docs/abilities/DECISIONS.md, "A modifier must name what it
+ * unapplied, for the throw's board to offer. A conditioned row in `replace` mode
+ * stands in place of the pending row of its `key`. See docs/abilities/DECISIONS.md, "A modifier must name what it
  * modifies, and may name the throw".
  *
  * A third source is the character's spell records (`recordThrow`): the bonuses
@@ -219,14 +236,15 @@ export function throwModifiers(actor, item, roll = null, { record = null } = {})
     for (const effect of other.getFlag(MODULE_ID, FLAG_EXTRAS)?.effects ?? []) {
       if (effect?.type !== "modifier" || effect.target !== THROW_TARGET) continue;
       // A penalty imposed on the ability's victims is not its holder's.
-      if ((effect.appliesTo ?? "self") !== "self") continue;
-      if (effect.mode && effect.mode !== "add") continue;
+      const whose = effect.appliesTo ?? "";
+      const replaces = effect.mode === "replace" && Boolean(effect.key && effect.condition);
+      if ((whose !== "" && whose !== "self") || (effect.mode && effect.mode !== "add" && !replaces)) continue; // a blank subject is the bearer
       // `forWhat` may name several activities; any member matching is a match.
       if (!effect.forWhat || !namesActivity(effect.forWhat, mine)) continue;
 
       const scales = scalesFor(actor, other);
       const amount = resolve ? resolve(effect.value, scales.level, scales) : (effect.value?.flat ?? null);
-      if (typeof amount !== "number" || !amount) continue;
+      if (typeof amount !== "number" || (!amount && !replaces)) continue;
 
       const scoped = String(effect.appliesToRoll ?? "");
       if (scoped) {
@@ -237,13 +255,15 @@ export function throwModifiers(actor, item, roll = null, { record = null } = {})
         }
         continue;
       }
-      if (effect.condition) out.pending.push({ name: other.name, amount, condition: effect.condition });
+      if (effect.condition) out.pending.push({ key: effect.key ?? "", replaces, name: other.name, amount, condition: effect.condition });
       else {
         out.bonus += amount;
         out.parts.push({ label: other.name, value: amount, cite: citeOf(other), itemId: other.id });
       }
     }
   }
+
+  out.pending = offersOf(out.pending);
 
   for (const part of modifiesParts(actor, refOf(item), { roll }).kept) {
     out.bonus += part.value;
@@ -255,9 +275,6 @@ export function throwModifiers(actor, item, roll = null, { record = null } = {})
   }
   return out;
 }
-
-/** A number with its sign always shown. Its text lands in roll formulas, so a negative keeps the ASCII hyphen; lib's `signed` writes U+2212, which a formula cannot parse. */
-const signed = (n) => `${n >= 0 ? "+" : ""}${n}`;
 
 /**
  * Is this throw a MEASURE — dice with nothing to beat? The one predicate every
@@ -325,6 +342,8 @@ export const scoreApplies = (roll) => {
  * written as the modifier, not the target it moved. Given a throw the term does
  * not move, the line says where it lands instead: in a measure's result, or
  * nowhere on an exact-match throw.
+ * @param {ReturnType<typeof scoreTerm>} term
+ * @param {Throw} [roll]
  */
 export function scoreText(term, roll = null) {
   const written = scoreWritten(term);
@@ -333,7 +352,10 @@ export function scoreText(term, roll = null) {
   return game.i18n.format(key, { term: written });
 }
 
-/** The term as the modifier it is written as, with no claim about the target. */
+/**
+ * The term as the modifier it is written as, with no claim about the target.
+ * @param {ReturnType<typeof scoreTerm>} term
+ */
 function scoreWritten(term) {
   if (!term) return "";
   const where = { score: term.label, mod: signed(term.mod) };
@@ -579,6 +601,8 @@ function settleKeys(rolls) {
  * The key of the throw a bare roll reaches — the stored default, or the first.
  * A stored key naming no current throw (deleted, or re-imported away) reads as
  * the first; it is resolved on read, never repaired on write.
+ * @param {unknown} item
+ * @returns {string|null}
  */
 export function defaultKeyOf(item) {
   const rolls = rollsOf(item);
@@ -712,14 +736,33 @@ function rollableFormula(roll, item) {
 }
 
 /**
- * The formula to roll: a measure's dice with its score term appended (in the
- * formula, not the total, so Foundry's dice box agrees); any other throw's
- * formula unchanged — its score is already in the target.
+ * What the character's other abilities add to a measure: the `modifies` rows that name it by key, after stacking. Empty for any other throw.
+ * @param {Throw} roll
+ * @param {Item} item
+ * @param {Actor | null} actor
+ * @returns {ReturnType<typeof modifiesParts>["kept"]}
+ */
+function measureParts(roll, item, actor) {
+  if (!actor || !measures(roll)) return [];
+  /** @type {unknown} */
+  const subject = refOf(item);
+  return modifiesParts(actor, subject, { roll }).kept;
+}
+
+/**
+ * The formula to roll: a measure's dice with its score term and what other
+ * abilities add to it (`measureParts`) appended (in the formula, not the total,
+ * so Foundry's dice box agrees); any other throw's formula unchanged — its
+ * score and modifiers are already in the target.
+ * @param {Throw} roll
+ * @param {Item} item
+ * @param {Actor | null} actor
+ * @returns {string}
  */
 function measuredFormula(roll, item, actor) {
   const formula = rollableFormula(roll, item);
   if (!measures(roll)) return formula;
-  const bonus = scoreTerm(roll, actor)?.bonus ?? 0;
+  const bonus = (scoreTerm(roll, actor)?.bonus ?? 0) + measureParts(roll, item, actor).reduce((sum, part) => sum + part.value, 0);
   return bonus ? `${formula} ${signed(bonus)}` : formula;
 }
 
@@ -769,12 +812,17 @@ function timeLine(roll, item) {
  * that is more than dice, the throw's condition, its stated time and any
  * unresolved-target reason. A measure is unscored and carries no target line.
  * `lines` are the sentences a ticked circumstance adds (`circumstanceLines`).
+ * @param {Item} item
+ * @param {Actor | null} actor
+ * @param {Throw} roll
+ * @param {{target: number | null, success: boolean | null, suffix: string, verdict: Verdict & {outcome: string, text: string}, evaluated?: Roll, lines?: string[]}} result
  */
 async function cardData(item, actor, roll, { target, success, suffix, verdict, evaluated, lines = [] }) {
   const term = scoreTerm(roll, actor);
-  const outcome = verdict?.outcome ?? "throw";
+  const { outcome } = verdict;
   const details = [
     evaluated ? esc(auditLine(evaluated)) : "",
+    outcome === "throw" ? esc(workedLine(roll, verdict)) : "",
     // An automatic or unavailable rung prints its cell, not a missing-target line.
     outcome !== "throw"
       ? esc(outcome === "auto" ? autoText(verdict) : game.i18n.format("ACKS-ABILITIES.roll.noneDetail", { cell: verdict.text || "—" }))
@@ -862,11 +910,12 @@ function successOf(type, total, target) {
  * the thrower holds the ability. Any other throw, and any throw with no target,
  * is scored by its total alone.
  */
-async function castThrow({ base, extra, type, target, proficient }) {
+async function castThrow({ base, parts = [], extra, label = situationalLabel(), type, target, proficient }) {
   // A throw the general rule reads rolls the d20 throw's die: the exploding one while the system's Exploding 20s is on.
   const { roll: evaluated, total } = await rollThrow({
     formula: type === "above" && target != null ? explodedD20(base) : base,
-    parts: [{ value: Math.trunc(Number(extra)) || 0, label: situationalLabel() }],
+    parts,
+    asked: { value: Math.trunc(Number(extra)) || 0, label },
   });
   const scored = successOf(type, total, target);
   const auto = type === "above" && target != null ? autoVerdict(d20Natural(evaluated), { proficient }) : null;
@@ -888,12 +937,11 @@ async function castThrow({ base, extra, type, target, proficient }) {
  *
  * @param {Item} item
  * @param {string} [key] the throw; the ability's default when omitted
- * @param {object} [opts]
- * @param {number} [opts.bonus] a situational modifier, joined to the formula as its own term
+ * @param {{bonus?: number, against?: number|null}} [opts] `bonus` a situational modifier, joined to the formula as its own term; `against` a target to roll against in place of the one worked out, whose `base` and `modifiers` stay
  * @returns {Promise<{roll: object, actor: Actor|null, verdict: object, outcome: string, type: string, total: number|null, target: number|null, base: number|null, modifiers: Array<{kind: string, label: string, value: number}>, success: boolean|null, evaluated: Roll|null}|null>}
  *   null when the ability has no throw
  */
-export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
+export async function evaluateThrow(item, key, { bonus = 0, against = null } = {}) {
   await warmBorrowedClasses(item);
   const picked = pickThrow(item, key);
   if (!picked) return null;
@@ -915,17 +963,18 @@ export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
   if (verdict.outcome !== "throw") return out;
 
   const target = verdict.target;
+  const aim = target == null ? null : Number(against ?? target);
   const { evaluated, total, success } = await castThrow({
     base: measuredFormula(roll, item, actor),
     extra: Math.trunc(Number(bonus)) || 0,
     type,
-    target,
+    target: aim,
     proficient: actor != null,
   });
   const modifiers = target == null ? [] : verdict.record?.set ? verdict.parts : targetModifiers(roll, actor, item);
   // An exact-match throw takes no bonus, so its base is its target.
   const shift = type === "result" ? 0 : type === "below" ? -modifierTotal(modifiers) : modifierTotal(modifiers);
-  return { ...out, total, target, base: target == null ? null : target + shift, modifiers, success, evaluated };
+  return { ...out, total, target: aim, base: target == null ? null : target + shift, modifiers, success, evaluated };
 }
 
 /**
@@ -934,21 +983,22 @@ export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
  * (`secrecyOf`) is the Judges' wherever the roll started. Success is scored only when a target is known; a
  * measure's total is the whole answer.
  *
- * A throw asks for a situational modifier first, unless `skipDialog` is true
- * or the system's skip key is held on `event`; the modifier joins the formula
- * as its own term, never the target. A rung with nothing to roll asks nothing.
+ * A click rolls at once, with what the ability keeps for the throw; a right
+ * click opens the board (`askThrowUnder`), unless `skipDialog` is true. A
+ * modifier joins the formula as its own term, never the target. A rung with
+ * nothing to roll asks nothing.
  *
  * @param {Item} item
  * @param {string} [key] the throw; the ability's default when omitted
  * @param {object} [opts]
- * @param {Event} [opts.event]          the gesture that asked, read for the skip key
+ * @param {Event} [opts.event]          the gesture that asked, read for a right click
  * @param {boolean} [opts.skipDialog]   true rolls without asking
- * @param {number} [opts.bonus]         the situational modifier, or what the dialog opens on
- * @param {string} [opts.messageMode]   the visibility, or what the dialog opens on; a secret throw overrides it
+ * @param {number} [opts.bonus]         the situational modifier, or what the board opens on
+ * @param {string} [opts.messageMode]   the visibility; a secret throw overrides it
  * @param {boolean} [opts.post=true]     false posts nothing: the caller shows the result on a card of its own, and the answer adds `evaluated`, `ticked` and `lines`
- * @param {string} [opts.audience]       with `post: false`, who reads the caller's card, already localized: the window states it in place of a visibility choice (a secret throw states its own)
+ * @param {string} [opts.audience]       with `post: false`, who reads the caller's card, already localized: the board states it
  * @returns {Promise<{total: number|null, target: number|null, success: boolean|null, outcome: string, secret?: true, evaluated?: Roll|null, ticked?: string[], lines?: string[]}|null>}
- *   null when the ability has no throw or the dialog was closed; `secret` is
+ *   null when the ability has no throw or the board was closed or saved; `secret` is
  *   present on a throw posted to the Judges (`secrecyOf`). With `post: false`,
  *   `evaluated` is the roll (null where nothing was rolled), `ticked` the
  *   circumstance words the throw was made under and `lines` the card lines
@@ -976,70 +1026,12 @@ function lineCard({ title, actor, detail, tip, audit = "", total, target, suffix
   return renderRollCard({ title, subtitle: actor?.name ?? "", sections: [{ rows: [row] }] });
 }
 
-/** The form name the box of one circumstance word answers by. */
-const circumstanceName = (word) => `circumstance-${word}`;
-
-/**
- * The record parts a throw told and left unapplied because they wait on a
- * circumstance a throw can name, grouped by that word, each as the verdict's
- * pending entry. Empty where the throw has none.
- *
- * @param {{record?: {pending: Array<{when?: string}>}}} verdict
- * @returns {Map<string, object[]>}
- */
-function waitingOn(verdict) {
-  const waiting = new Map();
-  for (const entry of verdict?.record?.pending ?? []) {
-    if (!entry.when) continue;
-    if (!waiting.has(entry.when)) waiting.set(entry.when, []);
-    waiting.get(entry.when).push(entry);
-  }
-  return waiting;
-}
-
-/** The word's name on a control: the lang key where the module words it, else the label of the first record part that waits on it. */
-function circumstanceLabel(word, entries) {
-  const key = `ACKS-ABILITIES.roll.circumstance.${word}`;
-  return game.i18n.has(key) ? game.i18n.localize(key) : entries[0].label;
-}
-
-/**
- * One box a throw's roll window offers for a circumstance record parts wait on,
- * unticked unless `worn` (the thrower's mask names it) and drawn locked when
- * `locked`. Its hint names each part with its figure, or as a bar.
- */
-function circumstanceField(word, entries, { worn = false, locked = false } = {}) {
-  const hint = entries
-    .map((p) => (p.bar ? game.i18n.format("ACKS-ABILITIES.roll.circumstance.bars", { name: p.label }) : `${p.label} ${Number.isFinite(p.value) ? signed(p.value) : ""}`.trim()))
-    .join(" · ");
-  return { name: circumstanceName(word), label: circumstanceLabel(word, entries), kind: "checkbox", value: worn, locked, hint };
-}
-
-/**
- * The card's lines for the circumstances a throw was made under: each ticked
- * word with the parts it added, a warning for each word the worn mask names that
- * a Judge left unticked (`unworn`), a warning for each word the worn mask rules
- * out that a Judge ticked (`against`), and a warning where a part bars the throw
- * (a Judge's, which posts).
- */
-function circumstanceLines(ticked, waiting, verdict, barring, unworn = [], against = []) {
-  const lines = [];
-  for (const word of ticked) {
-    const parts = (verdict.record?.added ?? []).filter((p) => p.when === word);
-    if (parts.length) {
-      lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.line", { word: circumstanceLabel(word, waiting.get(word)), parts: parts.map((p) => `${cited(p)} ${signed(p.value)}`).join(" · ") }));
-    }
-  }
-  for (const word of unworn) lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.unticked", { word: circumstanceLabel(word, waiting.get(word)) }));
-  for (const word of against) lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.against", { word: circumstanceLabel(word, waiting.get(word)) }));
-  if (barring) lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.warned", { name: barring }));
-  return lines;
-}
-
 /**
  * Roll and post a throw `pickThrow` (or a granted one) resolved; the one place a
  * throw is posted. `line` (`{detail, tip}`) posts it as a one-line party card in
  * place of the system's own card.
+ * @param {Item} item
+ * @param {{roll: Throw & Record<string, unknown>, actor: Actor | null, verdict: Verdict & {outcome: string, target: number | null, text: string}}} picked
  */
 async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageMode, line = null, post = true, audience = "" } = {}) {
   await warmBorrowedClasses(item);
@@ -1062,7 +1054,7 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   // states it, and the post goes to them through `postSecretThrow`.
   const secret = secrecyOf(roll, item) === "secret";
   const told = secret ? { secret: true } : {};
-  let mode = secret ? "blind" : messageMode;
+  const mode = secret ? "blind" : messageMode;
 
   // What a caller that posts for itself (`post: false`) is handed besides the verdict.
   const handed = (evaluated, ticked, lines) => (post ? {} : { evaluated, ticked, lines });
@@ -1079,7 +1071,9 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
 
   const type = roll.rollType || "above";
   const base = measuredFormula(roll, item, actor);
-  let extra = Math.trunc(Number(bonus)) || 0;
+  const given = Math.trunc(Number(bonus)) || 0;
+  const keptAs = `throw-${slug(handleOf(item, roll))}`;
+  const offers = verdict.record?.set ? [] : throwModifiers(actor, item, roll).pending;
 
   // The throw read under no circumstance: the boxes are built from what it
   // leaves waiting, and a bar is judged against it, so a bar the worn mask or a
@@ -1092,24 +1086,23 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   const mine = (word) => worn.includes(word) && !game.user.isGM;
   // A word the worn mask rules out is locked unticked on a player's seat.
   const barredFor = (word) => ruledOut.includes(word) && !game.user.isGM;
-  // With no window the throw is made under the worn words alone.
+  // On a click the throw is made under the worn words alone.
   let ticked = worn;
-  if (!skipDialogFor(event, skipDialog)) {
-    const asked = await rollDetailsDialog({
+  let edit = null;
+  let boxes = [];
+  if (asksBoard(event) && skipDialog !== true) {
+    const words = [...waiting].map(([word, entries]) => circumstanceField(word, entries, { worn: worn.includes(word), locked: mine(word) || barredFor(word) }));
+    const asked = await askThrowUnder({
       title: label,
-      formula: base,
-      messageMode: mode,
-      lockMode: secret || !post,
-      visibilityText: post || secret ? "" : audience,
-      bonus: extra,
-      hint: type === "below" ? game.i18n.localize("ACKS-ABILITIES.roll.belowHint") : "",
-      fields: [...waiting].map(([word, entries]) => circumstanceField(word, entries, { worn: worn.includes(word), locked: mine(word) || barredFor(word) })),
+      row: { name: actor?.name ?? item.name, source: [workedLine(roll, verdict), scoreText(scoreTerm(roll, actor), roll)].filter(Boolean).join(" · "), modifier: given, target: measures(roll) ? null : verdict.target, blank: !measures(roll), holder: item, id: keptAs },
+      boxes: [...words, ...offerFields(offers)],
+      hint: [post || secret ? "" : audience, type === "below" ? game.i18n.localize("ACKS-ABILITIES.roll.belowHint") : ""].filter(Boolean).join(" "),
     });
     if (!asked) return null;
-    extra = asked.bonus;
-    mode = asked.messageMode;
+    edit = asked.edit;
+    boxes = asked.ticked;
     // A locked box is the mask's to say, never the form's.
-    ticked = [...waiting.keys()].filter((word) => mine(word) || (!barredFor(word) && asked.fields[circumstanceField(word, waiting.get(word)).name]));
+    ticked = [...waiting.keys()].filter((word) => mine(word) || (!barredFor(word) && asked.ticked.includes(circumstanceName(word))));
   }
   // A Judge may leave a worn word unticked, and the card says so.
   const unworn = worn.filter((word) => !ticked.includes(word));
@@ -1128,9 +1121,11 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
     if (post) await postAutomatic(item, actor, roll, verdict, mode, secret);
     return { total: null, target: null, success: true, outcome: "auto", ...told, ...handed(null, ticked, []) };
   }
-  const lines = line ? [] : circumstanceLines(ticked, waiting, verdict, barring, unworn, against);
-  const target = verdict.target;
-  const { evaluated, total, success } = await castThrow({ base, extra, type, target, proficient: actor != null });
+  const thrown = editedThrow({ modifier: given, target: measures(roll) ? null : verdict.target }, edit, savedChange(item, keptAs));
+  const taken = takenOffers(offers, boxes, type);
+  const lines = line ? [] : [...circumstanceLines({ ticked, unworn, against, barring }, waiting, verdict), ...measureParts(roll, item, actor).map((part) => `${part.label} ${signed(part.value)}${part.cite ? ` (${part.cite})` : ""}`), ...taken.lines, thrown.changed].filter(Boolean);
+  const { target } = thrown;
+  const { evaluated, total, success } = await castThrow({ base, parts: taken.parts, extra: thrown.modifier, label: thrown.asked?.label, type, target, proficient: actor != null });
   if (!post) return { total, target, success, outcome: "throw", ...told, ...handed(evaluated, ticked, lines) };
 
   const suffix = type === "above" ? "+" : type === "below" ? "-" : "";
@@ -1138,7 +1133,7 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   // The card, or a plain line when it cannot render (a moved or renamed core
   // template): a missing template costs the throw its banner, never its result.
   let content = null;
-  if (line) content = lineCard({ title: label, actor, ...line, audit: auditLine(evaluated), total, target: measures(roll) ? null : target, suffix, success });
+  if (line) content = lineCard({ title: label, actor, ...line, detail: [line.detail, thrown.changed].filter(Boolean).join(" · "), audit: auditLine(evaluated), total, target: measures(roll) ? null : target, suffix, success });
   else {
     try {
       content = await foundry.applications.handlebars.renderTemplate(
@@ -1232,42 +1227,6 @@ async function postAutomatic(item, actor, roll, verdict, messageMode, secret = f
 /*  What spell records tell of a throw           */
 /* -------------------------------------------- */
 
-/** The throw's sign: "-" under, nothing on an exact match, "+" otherwise. */
-const suffixOf = (roll) => (roll?.rollType === "below" ? "-" : roll?.rollType === "result" ? "" : "+");
-
-/** A spoken part with its page: "Spell (RR p.1)". */
-const cited = (p) => (p.cite ? `${p.label} (${p.cite})` : p.label);
-
-/**
- * The parts behind a throw a spell record touched, as one line for a tooltip:
- * what made it automatic, the target a part set, every bonus with its source
- * (abilities, spells, the score, conditions), what yielded to what and a part
- * that bars the throw. Empty where no record touched the throw.
- */
-function provenance(roll, verdict) {
-  const note = verdict?.record;
-  if (!note) return "";
-  const bits = [];
-  if (note.auto) bits.push(`${cited(note.auto)} ${game.i18n.localize("ACKS-ABILITIES.roll.autoShort")}`);
-  if (note.set) bits.push(note.set.value == null ? cited(note.set) : `${cited(note.set)} = ${note.set.value}${suffixOf(roll)}`);
-  for (const part of verdict.parts ?? []) {
-    const label = part.kind === "conditions" ? game.i18n.localize("ACKS-LIB.statusPalette.source.condition") : part.label;
-    bits.push(`${part.cite ? `${label} (${part.cite})` : label} ${signed(part.value)}`.trim());
-  }
-  for (const p of note.dropped) {
-    const name = `${cited(p)} ${p.set ? (p.value == null ? "" : `${p.value}${suffixOf(roll)}`) : signed(p.value)}`.trim();
-    bits.push(game.i18n.format("ACKS-LIB.rollMods.yields", { name, to: p.yieldsTo }));
-  }
-  // A part the throw cannot tell applies is named and never added, so the Judge sees it beside the figure.
-  for (const p of note.pending) {
-    const name = `${p.label} ${Number.isFinite(p.value) ? signed(p.value) : ""}`.trim();
-    bits.push(game.i18n.format("ACKS-ABILITIES.roll.pendingShort", { name }));
-  }
-  // A part that bars the throw is named, so a tooltip read while a mask is worn says why a player cannot roll it.
-  if (note.bar) bits.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.bars", { name: cited(note.bar) }));
-  return bits.join(" · ");
-}
-
 /**
  * Where a throw's figure came from, for `data-tooltip-text`: the parts a spell
  * record added or set, each with its page, what yielded, and what could not be
@@ -1346,6 +1305,11 @@ const blankGrantRoll = () => ({ key: "grant", label: "", formula: coreThrowDie()
  * where there is no figure; else the spell, the level the definition is read at
  * with what that level is made of, and the parts behind the figure. `names` is
  * every spell that gives the throw, each with its page, where more than one does.
+ * @param {{label: string, atLevel?: {parts?: {label?: string, value?: string | number}[]}}} hit
+ * @param {Throw} roll
+ * @param {Verdict & {outcome: string, target: number | null}} verdict
+ * @param {number | null} level
+ * @param {string[]} [names]
  */
 function grantTip(hit, roll, verdict, level, names = [hit.label]) {
   if (verdict.target == null && verdict.outcome !== "auto") return names.join(" · ");
@@ -1354,7 +1318,7 @@ function grantTip(hit, roll, verdict, level, names = [hit.label]) {
   if (!verdict.record?.set) bits.push(names.join(" · "));
   else bits.push(...names.filter((n) => n !== hit.label));
   if (level != null && !verdict.record?.set) {
-    const made = (hit.atLevel?.parts ?? []).map((p) => `${p?.label ?? ""} ${p?.value ?? ""}`.trim()).filter(Boolean);
+    const made = (hit.atLevel?.parts ?? []).map((p) => `${p.label ?? ""} ${p.value ?? ""}`.trim()).filter(Boolean);
     bits.push([game.i18n.format("ACKS-ABILITIES.roll.grantedAt", { level }), ...made].join(" · "));
   }
   bits.push(provenance(roll, verdict));

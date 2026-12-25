@@ -19,7 +19,7 @@ The group is the second Foundry document the lib subsystem owns, after `acks-ext
 it reuses that type's whole apparatus — `acksCompatStubs()`, `savingThrowFields()`,
 the `library:true` setup-registration timing, the `game.acks.lib` deferral shim.
 
-## The model (`scripts/data/group-data.mjs`)
+## The model (`scripts/lib/data/group-data.mjs`)
 
 ### Member records ARE ActorDeltas
 
@@ -79,7 +79,7 @@ typed stands through every Roll.
 The internal type name is deliberately neutral (`group`) so it never contradicts a
 displayed noun the way `unit` would on a kobold pack.
 
-## The lifecycle (`scripts/group.mjs` + `scripts/group-logic.mjs`)
+## The lifecycle (`scripts/lib/group.mjs` + `scripts/lib/group-logic.mjs`)
 
 Deploy/recall is the **compatibility strategy**: a deployed member is an
 ordinary token over an ordinary actor, so combat, the equipment feature and

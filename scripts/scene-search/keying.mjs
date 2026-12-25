@@ -1,4 +1,4 @@
-/* global game, foundry, ui */
+/* global game, foundry, fromUuid */
 /**
  * Keying on the table: the Foundry half of `keying-logic.mjs`. It draws the one
  * keying rail (`templates/scene-search/keying-rail.hbs`) for both windows that
@@ -21,17 +21,31 @@ import { definitionId } from "../lib/capabilities.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { spendPicks } from "../lib/picks.mjs";
 import { writeOnChange } from "../lib/press-safe-change.mjs";
-import { removeThingFrom, reviseThingsOn, thingsOf, updateThingOn } from "../lib/place-things.mjs";
-import { ITEM_TYPE, capabilityForId } from "../lib/vocab.mjs";
+import { THING_KINDS } from "../lib/place-things-logic.mjs";
+import { addThingTo, removeThingFrom, reviseThingsOn, thingsOf, updateThingOn } from "../lib/place-things.mjs";
+import { dealRows } from "../treasure/printed-hoards.mjs";
+import { hoardTypes } from "../treasure/hoard.mjs";
+import { ACTOR_TYPE, ITEM_TYPE, capabilityForId } from "../lib/vocab.mjs";
 import { capabilityLabel } from "../abilities/ability-sheet.mjs";
 import { hazardKeyResolver } from "../formation/hazard-entry.mjs";
 import { figureRefKey } from "../formation/hazard-keys.mjs";
 import { PARAM_KEYS, PICK_KEYS, SQUEEZE_SHAPES, penaltyPicksOf, readParam, readPick, setupKeysOf } from "../formation/hazard-logic.mjs";
 import { waterPenaltySteps } from "../formation/swimming.mjs";
+import { getFormation, getFormations, getPartyToken, memberActorById, realMembers } from "../formation/formation-model.mjs";
+import { formationSets } from "../formation/rules.mjs";
+import { springThing, trapIsSet } from "../formation/trap-zone.mjs";
+import { placesAround } from "../location/places-around.mjs";
+import { pickOne } from "../lib/ask.mjs";
+import { fieldHtml } from "../lib/roll-dialog.mjs";
+import { askBoard, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
+import { keySourceOf, sameKey } from "../equipment/containers.mjs";
+import { selectedDoor } from "../formation/doors.mjs";
 import { dropOnPlace } from "../formation/region-place-row.mjs";
-import { regionOfLocation, sceneOfLocation } from "../location/scene-link.mjs";
 import { crossingEdits, crossingOf } from "./keying-crossing-logic.mjs";
-import { ROOT, editsFor, railOf, tabOf, withoutReveals } from "./keying-logic.mjs";
+import { KEYING_REFUSAL, ROOT, editsFor, railOf, tabOf, withoutReveals } from "./keying-logic.mjs";
+import { effectsOf, sceneOfPlace, setChestLock, useSetOf, useThing } from "./handling.mjs";
+import { lockOf, lockedShut, useOf, useSpent } from "./handling-logic.mjs";
+import { HOLD } from "./holds-logic.mjs";
 import { sceneEntries } from "./scene-logic.mjs";
 import { derivedInputs, plateNamesOf } from "./session.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -48,13 +62,16 @@ export const KEYING_TEMPLATES = Object.freeze([
 /** The tab's id on the place sheet. */
 export const KEYING_TAB = "things";
 
+/** @typedef {{element: HTMLElement, render: () => unknown, keyingPlace?: () => Actor|null, actor?: Actor}} RailApp  A window that draws the rail. */
+/** @typedef {{field: string, layer?: string, value?: unknown}} Change */
+
 /** The entry each place sheet has open in its tab, by sheet: held by the window, never written. */
 const opened = new WeakMap();
 
-/** A word, formatted where it carries data. */
+/** @type {(key: string, data?: Record<string, unknown>) => string} A word, formatted where it carries data. */
 const say = (key, data = {}) => game.i18n.format(key, data);
 
-/** A document's name by uuid, or empty where it does not resolve. */
+/** @type {(uuid: string) => string} A document's name by uuid, or empty where it does not resolve. */
 function nameOfRef(uuid) {
   return docOf(uuid)?.name ?? "";
 }
@@ -85,9 +102,6 @@ export function proficiencyChoices(redraw = null) {
   return [...byToken.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/** The scene a place's map is: its linked map, else the scene its Region sits on. */
-const sceneOfPlace = (place) => sceneOfLocation(place) ?? regionOfLocation(place)?.parent ?? null;
-
 /** The crossing's own readers, which the Crossing fieldset reads and writes through. */
 const CROSSING_READERS = Object.freeze({ PARAM_KEYS, PICK_KEYS, SQUEEZE_SHAPES, figureRefKey, penaltyPicksOf, readParam, readPick, setupKeysOf });
 
@@ -113,7 +127,8 @@ async function crossingInputs(entry) {
 export async function railFor(entries, key, redraw = null) {
   const entry = key ? entries.find((e) => e.key === key) : null;
   if (!entry) return null;
-  const rail = railOf(entry, entries, { names: plateNamesOf(entries), proficiencies: proficiencyChoices(redraw), nameOfRef, t: say });
+  const names = plateNamesOf(entries);
+  const rail = railOf(entry, entries, { names, effects: (use) => effectsOf(use, names), proficiencies: proficiencyChoices(redraw), letters: hoardTypes("classic"), nameOfRef, trapIsSet, t: say });
   if (!rail.keyable || entry.kind !== "obstacle") return rail;
   return { ...rail, crossing: crossingOf(entry, { ...(await crossingInputs(entry)), t: say }) };
 }
@@ -131,7 +146,7 @@ export async function railFor(entries, key, redraw = null) {
  */
 export async function prepareKeyingTab(sheet, context) {
   context.keying = null;
-  if (!game.user?.isGM) return;
+  if (!game.user.isGM) return;
   const place = sheet.actor;
   const entries = sceneEntries({ things: thingsOf(place), ...derivedInputs(place, sceneOfPlace(place)) });
   const names = plateNamesOf(entries);
@@ -139,6 +154,7 @@ export async function prepareKeyingTab(sheet, context) {
   const key = tab.things.some((row) => row.key === opened.get(sheet)) ? opened.get(sheet) : null;
   context.keying = {
     ...tab,
+    kinds: ADDED_KINDS.map((kind) => ({ kind, label: say(`${ROOT}tab.add.${kind}`) })),
     things: tab.things.map((row) => ({ ...row, open: row.key === key })),
     rail: await railFor(entries, key, sheet),
     count: tab.things.length,
@@ -147,25 +163,56 @@ export async function prepareKeyingTab(sheet, context) {
 
 /** Wire the tab's rail after a render. A seat that is not a Judge has none. */
 export function bindKeyingTab(sheet) {
-  if (game.user?.isGM) bindKeyingRail(sheet);
+  if (game.user.isGM) bindKeyingRail(sheet);
 }
 
-/** Open a thing's rail in the tab, or close it where it is already open. @this {ActorSheet} */
+/**
+ * Open a thing's rail in the tab, or close it where it is already open.
+ * @this {ActorSheet}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
 function onOpenThing(_event, target) {
   const key = target.dataset.key;
   opened.set(this, opened.get(this) === key ? null : key);
   this.render();
 }
 
+/** The kinds of thing a hand may add with no item to drop: the room itself, something that holds goods, something to look at, and a way out. */
+const ADDED_KINDS = Object.freeze([THING_KINDS.FLOOR, THING_KINDS.CONTAINER, THING_KINDS.FIXTURE, THING_KINDS.EXIT]);
+
+/**
+ * Add a thing of a kind to the place by hand, and open its rail.
+ * @this {ActorSheet}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function onAddThing(_event, target) {
+  const kind = ADDED_KINDS.find((held) => held === target.dataset.kind);
+  const list = kind ? /** @type {Array<{id: string}>|null} */ (await addThingTo(this.actor, { kind })) : null;
+  if (!list) return;
+  opened.set(this, `thing:${list.at(-1)?.id}`);
+  this.render();
+}
+
 /** The rail's own actions, which every window that draws it spreads into its `actions`. */
 export const KEYING_RAIL_ACTIONS = {
   keyShow: onShow,
+  keySpring: formationSets.party.command(onSpring),
   keyRemove: onRemove,
   keyToolRemove: onToolRemove,
+  keyHoldRemove: onHoldRemove,
+  keyHoldLair: onHoldLair,
+  keyLockToggle: onLockToggle,
+  keyLockKeyRemove: onLockKeyRemove,
+  keyUse: rollAction(formationSets.party.command(onUse)),
+  keyUseReady: onUseReady,
+  keyUseRemove: onUseRemove,
+  keyUseDoor: onUseDoor,
 };
 
 /** The Things here tab's actions: the rail's and the row that opens it. */
-export const KEYING_ACTIONS = { keyingOpen: onOpenThing, ...KEYING_RAIL_ACTIONS };
+export const KEYING_ACTIONS = { keyingOpen: onOpenThing, keyingAdd: onAddThing, ...KEYING_RAIL_ACTIONS };
 
 /**
  * Take a drop on the Things here tab: an Item some kind of thing accepts
@@ -189,11 +236,11 @@ export async function takeThingDrop(sheet, event, item) {
 /*  The rail                                     */
 /* -------------------------------------------- */
 
-/** The window's place, from its own `keyingPlace()`. */
+/** @type {(app: RailApp) => Actor|null} The window's place, from its own `keyingPlace()`. */
 const placeOf = (app) => app.keyingPlace?.() ?? null;
 
-/** The thing id the rail a control sits in is for. */
-const idOf = (control) => control.closest?.("[data-thing-id]")?.dataset?.thingId ?? "";
+/** @type {(control: HTMLElement) => string} The thing id the rail a control sits in is for. */
+const idOf = (control) => /** @type {HTMLElement|null} */ (control.closest("[data-thing-id]"))?.dataset.thingId ?? "";
 
 /** Tell the Judge why a change wrote nothing. */
 function refused(refusal) {
@@ -203,7 +250,13 @@ function refused(refusal) {
 /** The rail fields that write into the thing's `params`, which the Crossing fieldset owns. */
 const CROSSING_FIELDS = new Set([...PARAM_KEYS, ...PICK_KEYS]);
 
-/** Apply one change to the thing, from the list as the place holds it now; true where it wrote. */
+/**
+ * Apply one change to the thing, from the list as the place holds it now; true where it wrote.
+ * @param {RailApp} app
+ * @param {string} id
+ * @param {Change} what
+ * @returns {Promise<boolean>}
+ */
 async function change(app, id, what) {
   const place = placeOf(app);
   if (!place || !id) return false;
@@ -218,11 +271,17 @@ async function change(app, id, what) {
   return Boolean(written);
 }
 
-/** The change a control's value stands for, or null for a control the rail does not own. */
+/**
+ * The change a control's value stands for, or null for a control the rail does not own.
+ * @param {HTMLInputElement} control
+ * @returns {Change|null}
+ */
 function changeOf(control) {
-  const field = control.dataset?.keyField;
+  const field = control.dataset.keyField;
   if (!field) return null;
   const value = control.type === "checkbox" ? control.checked : control.value;
+  if (field === "holdLetter") return value ? { field: "holdAdd", value: { kind: HOLD.HOARD, letter: value } } : null;
+  if (field === "holdCount") return { field, value: { id: control.dataset.hold, count: value } };
   return { field, layer: control.dataset.layer, value };
 }
 
@@ -231,15 +290,21 @@ function changeOf(control) {
  * on the tools field joins the layer's tools. A write the place's own update
  * answers with a draw; a refusal draws too, so the field does not keep the
  * value that was turned down.
- * @param {object} app the window, with `keyingPlace()` and `render()`
+ * @param {RailApp} app the window, with `keyingPlace()` and `render()`
  */
 export function bindKeyingRail(app) {
-  const rail = app.element?.querySelector?.(".acks-extras-keying");
+  const rail = app.element.querySelector(".acks-extras-keying");
   if (!rail) return;
+  /** @param {HTMLInputElement} control */
   const writeField = async (control) => {
     const what = changeOf(control);
     if (!what) return;
     const id = idOf(control);
+    if (what.field === "lockJammed") {
+      const place = placeOf(app);
+      if (place) await setChestLock(place, id, { jammed: what.value === true });
+      return;
+    }
     const wrote = await change(app, id, what);
     spendPicks(rail, [control.dataset.pick]);
     if (!wrote) app.render();
@@ -252,24 +317,287 @@ export function bindKeyingRail(app) {
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = "link";
     });
-    zone.addEventListener("drop", async (event) => {
+    /** @param {DragEvent} event */
+    const takeDrop = async (event) => {
+      const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+      if (await takeHandled(app, zone, /** @type {{type?: string, uuid?: string}|null} */ (data))) return;
+      if (zone.dataset.keyDrop === "holds") {
+        const rows = data?.uuid ? await holdsOfDrop(data) : [];
+        if (rows.length) await change(app, idOf(zone), { field: "holdAdd", value: rows });
+        else refused(KEYING_REFUSAL.HOLD);
+      } else if (data?.type === "Item" && data.uuid) {
+        await change(app, idOf(zone), { field: "toolAdd", layer: zone.dataset.layer, value: data.uuid });
+      }
+    };
+    zone.addEventListener("drop", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-      if (data?.type !== "Item" || !data.uuid) return;
-      await change(app, idOf(zone), { field: "toolAdd", layer: zone.dataset.layer, value: data.uuid });
+      void takeDrop(event);
     });
   }
 }
 
-/** Show the entry to the table now: its `state.shown`, which a Reset of the place clears. @this {object} */
+/** @type {(item: Item) => string|null} */
+const sourceOf = keySourceOf;
+
+/** @type {(id: string) => Parameters<typeof useThing>[0]["formation"]} */
+const partyOf = getFormation;
+
+/**
+ * Take a drop on a lock's keys or on what a use sets off; false for a drop zone of neither.
+ * @param {RailApp} app
+ * @param {HTMLElement} zone
+ * @param {{type?: string, uuid?: string}|null} data
+ * @returns {Promise<boolean>}
+ */
+async function takeHandled(app, zone, data) {
+  const { keyDrop } = zone.dataset;
+  if (keyDrop !== "uses" && keyDrop !== "keys") return false;
+  const doc = data?.uuid ? /** @type {unknown} */ (await fromUuid(/** @type {Parameters<typeof fromUuid>[0]} */ (data.uuid))) : null;
+  if (keyDrop === "keys") {
+    if (data?.type === "Item") await addKey(app, idOf(zone), /** @type {Item|null} */ (doc));
+    return true;
+  }
+  const row = useSetOf(doc);
+  if (row) await change(app, idOf(zone), { field: "useSetAdd", value: row });
+  else refused(KEYING_REFUSAL.SETS);
+  return true;
+}
+
+/**
+ * List a dropped item as a key of a chest's lock, once.
+ * @param {RailApp} app
+ * @param {string} id
+ * @param {Item|null} item
+ */
+async function addKey(app, id, item) {
+  const lock = lockOf(thingsOf(placeOf(app)).find((thing) => thing.id === id));
+  if (!item || !lock || lock.keys.some((key) => sameKey(key, item))) return;
+  await change(app, id, { field: "lockKeyAdd", value: { uuid: item.uuid, name: item.name, source: sourceOf(item) } });
+}
+
+/**
+ * What a drop puts on a thing's list: an item, a table to roll, or a monster's own treasure types.
+ * @param {{type: string, uuid: string}} drop
+ * @returns {Promise<object[]>}
+ */
+async function holdsOfDrop({ type, uuid }) {
+  const doc = await fromUuid(uuid);
+  if (!doc) return [];
+  if (type === "Item") return [{ kind: HOLD.ITEM, uuid, name: doc.name }];
+  if (type === "RollTable") return [{ kind: HOLD.TABLE, uuid, name: doc.name }];
+  if (type !== "Actor" || doc.type !== ACTOR_TYPE.monster) return [];
+  return dealRows(doc).flatMap((row) => (row.letter ? new Array(row.hoards).fill({ kind: HOLD.HOARD, letter: row.letter }) : []));
+}
+
+/**
+ * Take one row off what a thing holds.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function onHoldRemove(_event, target) {
+  await change(this, idOf(target), { field: "holdRemove", value: target.dataset.hold });
+}
+
+/**
+ * Say this thing holds the lair's hoard.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function onHoldLair(_event, target) {
+  await change(this, idOf(target), { field: "holdAdd", value: { kind: HOLD.LAIR } });
+}
+
+/**
+ * Show the entry to the table now: its `state.shown`, which a Reset of the place clears.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
 async function onShow(_event, target) {
   const place = placeOf(this);
   const id = idOf(target);
   if (place && id) await updateThingOn(place, id, { state: { shown: true } });
 }
 
-/** Take the thing off the place, and every reveal that named it. @this {object} */
+/**
+ * The members who may have handled a thing of this place, as choices: those of the parties standing in it, or of every
+ * party where none does.
+ * @param {Actor} place
+ * @returns {Array<{value: string, label: string}>} `value` is the party's id and the member's, joined by a colon
+ */
+function handlersAt(place) {
+  const parties = Object.values(getFormations());
+  const here = parties.filter((party) => {
+    const token = getPartyToken(party);
+    return Boolean(token) && placesAround(token, token.parent).some((held) => held.place.uuid === place.uuid);
+  });
+  return (here.length ? here : parties).flatMap((/** @type {{id: string}} */ party) =>
+    realMembers(party).flatMap(({ actorId }) => {
+      const actor = memberActorById(party, actorId);
+      return actor ? [{ value: `${party.id}:${actorId}`, label: actor.name }] : [];
+    }),
+  );
+}
+
+/**
+ * Set the trap off on a member the Judge names.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function onSpring(_event, target) {
+  const place = placeOf(this);
+  const id = idOf(target);
+  if (!place || !id || !game.user.isGM) return;
+  const options = handlersAt(place);
+  if (!options.length) {
+    refused("noParty");
+    return;
+  }
+  const picked = await pickOne({ title: say(`${ROOT}spring.title`), options, label: say(`${ROOT}spring.who`), okLabel: say(`${ROOT}spring.label`) });
+  if (!picked) return;
+  const [partyId, actorId] = picked.split(":", 2);
+  const fired = await springThing(getFormation(partyId), place, id, actorId);
+  if (!fired) refused("spring");
+  this.render();
+}
+
+/**
+ * Open a chest's lock by hand, or lock it again.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function onLockToggle(_event, target) {
+  const place = placeOf(this);
+  const id = idOf(target);
+  if (place) await setChestLock(place, id, { open: lockedShut(thingsOf(place).find((thing) => thing.id === id)) });
+}
+
+/**
+ * Take one key off a chest's lock.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function onLockKeyRemove(_event, target) {
+  await change(this, idOf(target), { field: "lockKeyRemove", value: target.dataset.uuid });
+}
+
+/**
+ * Use a fixture on behalf of a member the Judge names. A right click opens the
+ * board: what the table is told and each thing that follows, for this use or saved.
+ * @this {RailApp}
+ * @param {Event} event
+ * @param {HTMLElement} target
+ */
+async function onUse(event, target) {
+  const place = placeOf(this);
+  const id = idOf(target);
+  const entries = place ? sceneEntries({ things: thingsOf(place) }) : [];
+  const entry = entries.find((held) => held.id === id);
+  const use = useOf(entry);
+  if (!place || !use || !game.user.isGM) return;
+  const options = handlersAt(place);
+  if (!options.length) {
+    refused("noParty");
+    return;
+  }
+  const board = asksBoard(event);
+  if (!board && useSpent(entry)) {
+    refused("spent");
+    return;
+  }
+  const title = say(`${ROOT}use.title`);
+  /** @typedef {{who: string|null, said: Parameters<typeof useThing>[0]["said"]}} Asked */
+  /** @type {Asked|null} */
+  const asked = board
+    ? await askUse({ title, options, use, names: plateNamesOf(entries), save: (said) => change(this, id, { field: "useSaved", value: said }) })
+    : { who: await pickOne({ title, options, label: say(`${ROOT}use.who`), okLabel: say(`${ROOT}use.label`) }), said: null };
+  if (!asked?.who) return;
+  const [partyId, actorId] = asked.who.split(":", 2);
+  await useThing({ formation: partyOf(partyId), place, id, actorId, said: asked.said });
+  this.render();
+}
+
+/**
+ * The board of one use: who, the line the table is told, and a box for each thing that follows.
+ * @param {{title: string, options: Array<{value: string, label: string}>, use: import("./handling-logic.mjs").Use, names: Map<string, string>, save: (said: object) => Promise<unknown>}} asked
+ * @returns {Promise<{who: string|null, said: Parameters<typeof useThing>[0]["said"]}|null>}
+ */
+function askUse({ title, options, use, names, save }) {
+  const effects = effectsOf(use, names);
+  const fields = [
+    { name: "who", label: say(`${ROOT}use.who`), kind: "select", options },
+    { name: "text", label: say(`${ROOT}use.text`), kind: "text", value: use.text },
+    ...effects.map((row, i) => ({ name: `effect.${i}`, label: row.label, kind: "checkbox", value: true })),
+  ];
+  return askBoard({
+    title,
+    content: `<p class="hint">${say(`${ROOT}use.boardHint`)}</p>${fields.map(fieldHtml).join("")}`,
+    read: (valueOf) => {
+      const kept = new Set(effects.filter((_row, i) => valueOf(`effect.${i}`) === "1").map(({ what, id }) => `${what} ${id}`));
+      return {
+        who: valueOf("who"),
+        said: {
+          text: (valueOf("text") ?? "").trim(),
+          sets: use.sets.filter(({ id }) => kept.has(`sets ${id}`)),
+          reveal: use.reveal.filter((key) => kept.has(`reveal ${key}`)),
+          doors: use.doors.filter((id) => kept.has(`doors ${id}`)),
+        },
+      };
+    },
+    save: async ({ said }) => {
+      if (said) await save(said);
+    },
+    once: { icon: "fa-solid fa-hand", label: say(`${ROOT}use.once`), class: "acks-btn--roll" },
+  });
+}
+
+/**
+ * Ready a fixture that works once to work again.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function onUseReady(_event, target) {
+  const place = placeOf(this);
+  if (place) await updateThingOn(place, idOf(target), { state: { used: null } });
+}
+
+/**
+ * Take a trap, a table, a door or a hidden thing off what using a fixture does.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function onUseRemove(_event, target) {
+  const { what, effect = "" } = target.dataset;
+  // What a use shows is held by the thing it shows, which is then behind nothing.
+  if (what === "reveal") await change(this, effect.replace("thing:", ""), { field: "behind", value: "" });
+  else await change(this, idOf(target), { field: what === "doors" ? "useDoorRemove" : "useSetRemove", value: effect });
+}
+
+/**
+ * Add the door selected on the Walls layer to what using a fixture opens.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function onUseDoor(_event, target) {
+  const wall = selectedDoor();
+  if (wall) await change(this, idOf(target), { field: "useDoorAdd", value: wall.id });
+}
+
+/**
+ * Take the thing off the place, and every reveal that named it.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
 async function onRemove(_event, target) {
   const place = placeOf(this);
   const id = idOf(target);
@@ -279,7 +607,12 @@ async function onRemove(_event, target) {
   this.render();
 }
 
-/** Take one tool off a layer. @this {object} */
+/**
+ * Take one tool off a layer.
+ * @this {RailApp}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
 async function onToolRemove(_event, target) {
   await change(this, idOf(target), { field: "toolRemove", layer: target.dataset.layer, value: target.dataset.uuid });
 }

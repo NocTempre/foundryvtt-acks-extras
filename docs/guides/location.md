@@ -14,10 +14,20 @@ some of them have a recruitment market. One actor type covers all of it.
    ![](../releases/v4.0.0/location-sheet.png)
 
    *A place inside another, with the one around it above its name.*
-5. Open the **Settings** tab. Type `8` under **Identical instances**. You see **×8**.
+5. Open the **Judge → Settings** tab. Type `8` under **Identical instances**. You see **×8**.
+6. Open the **Notes** tab. You see **Judge's notes (private)**.
 
-Drag the living things kept at a place onto **Who is here**. A deleted actor
-leaves a struck-through row.
+   ![](../releases/v4.1.0/location-judge-notes.png)
+
+   *A place's private record, beside the shared one and readable only by the
+   Judge.*
+
+## Say who is here
+
+A deleted actor leaves a struck-through row, kept so you can act on it.
+
+1. Open the **Actors** sidebar tab. Drag **Marcus** from the sidebar onto **Who is here**. You see **Marcus**.
+2. Press **No longer here** on **Marcus**. You see **Nobody is recorded here**.
 
 On a place with a market, **Influence** under **Who is here** asks which
 character is speaking and opens the Influence window for them, with any
@@ -28,9 +38,13 @@ a held one names the domain that holds the place around it. Which places a
 domain holds is kept on the domain's own sheet
 ([Holdings](domains.md#holdings)).
 
-![](../releases/v11.8.0/location-domain.png)
+### See which domain holds a place
 
-*A town a domain holds, naming the domain on its Contents tab.*
+1. Open the **Place → Contents** tab. You see **Barony of Reed**.
+
+   ![](../releases/v11.8.0/location-domain.png)
+
+   *A town a domain holds, naming the domain on its Contents tab.*
 
 A place's notes have a tab of their own, **Notes**, beside Contents. Everyone
 who can see the place reads its shared notes there, and its owners can write
@@ -40,69 +54,62 @@ locations** clears empty places at world start, and so is a place keyed with
 things ([Searching a scene](scene-search.md#key-a-place)), even with no token
 on a map.
 
-![](../releases/v4.1.0/location-judge-notes.png)
+## Link a map to a place
 
-*A place's private record, beside the shared one and readable only by the
-Judge.*
+The link is never made automatically: most scenes are battle maps and lighting
+tests.
 
-If the place is a map you already have, link it: **Scene config → Place**, or
-right-click the scene in the Scenes sidebar → **Create Place for Scene** (or
-**Open Place**, once it is linked). The link is never made automatically —
-most scenes are battle maps and lighting tests, and forty auto-created actors on
-first load is not a favour.
+- **Scene config → Place** links a scene to a place already made.
+- Right-clicking a scene in the Scenes sidebar tab offers **Create Place for
+  Scene**, or **Open Place** once it is linked.
 
-A place an adventure's import made belongs to a map that stays on the shelf
-until you take it out. A Judge's place sheet header then shows a dashed tag,
-the map's name and *on the shelf*; pressing it takes the map and its places
-into the world and opens it ([Taking a map
-out](importer.md#taking-a-map-out)).
+A place an adventure's
+import made belongs to a map that stays on the shelf until you take it out; the
+Judge's place sheet header shows the map's name and *on the shelf*, and pressing
+it brings the map and its places into the world
+([Taking a map out](importer.md#taking-a-map-out)).
 
-A place can also stand ON a map: drop the actor on any scene and its token is a
-point of interest — a marker with its name on hover and no bars, which the
-formation guide's [Points of interest](formation.md#points-of-interest) section
-walks. A quarter drawn as a district can name a place as its own from the
-district's sheet.
+A place dropped on any scene is a point of interest
+([formation](formation.md#points-of-interest)). A quarter drawn as a district
+can name a place as its own from the district's sheet.
 
 ## Mark a place's role
 
-A place can have a **Role**; **City gate** is the one offered. Pick it
-on the **Contents** tab, on the line with **Region**. The Judge sees the
-picker; players see a tag instead. The points-of-interest step of a settlement
-import marks a book's gates for you.
+A place can have a **Role**; **City gate** is the one offered. The Judge sees
+the picker, players a tag. The points-of-interest step of a settlement import
+marks a book's gates for you.
 
-A gate is a point of entry to the market it stands inside: put the gate inside
-a place that has a market (or anywhere below one). Its **Contents** tab then
-shows **Point of entry:** with the market's name, and an **Enter the market**
-button that opens the market's sheet on its **Ventures** tab, where entering
-is charged. A character standing at the gate's token counts as standing at
-the market, so they can enter, trade and store goods there even when the
-market's own token or map is elsewhere. A market without a gate is entered
-just as before. A gate with no market above it tells the Judge so on its
-sheet; an imported gate finds its market once the settlement's market step
-has run.
+On a gate placed inside a place that has a market, or anywhere below one:
 
-![](../releases/v9.7.0/location-role.png)
+1. Open the **Place → Contents** tab. Pick **City gate** under **Role**. You see **Point of entry:**.
+
+   ![](../releases/v9.7.0/location-role.png)
+2. Press **Riverside** on **Point of entry:**. You see **Ventures**.
+
+The link beside **Point of entry:** opens the market's **Ventures** tab, where
+entering is charged. A character standing at the gate's token counts as
+standing at the market, so they can enter, trade and store goods there even
+when the market's own token or map is elsewhere. A market without a gate is
+entered as before. A gate with no market above it tells the Judge so; an
+imported gate finds its market once the settlement's market step has run.
 
 ## A place that is a lair
 
-A place that is the lair of a monster, such as one an adventure's import
-makes, carries a **Lair** section on its **Contents** tab, below the occupants.
-Only the Judge sees it. The **Monster** line links the monster the place is the
-lair of, with the page the importer read it from in its tooltip; the
-**Encounter** line links the group the lair rolled and shows its head count.
-
-**Roll** makes that group: the monster's own in-lair count is thrown, an
-encounter group is made from it, and the place links it. A lair rolls once, so
-**Roll** is greyed out while the lair holds its group (delete the group to roll
-again) and wherever there is nothing to roll, and hovering it says why. A party
-arriving on the lair's Scene rolls it the same way
-([formation](formation.md#overland-travel)). A lair in a compendium rolls from its
-world copy: **Roll** is disabled on the shelf place, and a line beside it says
-to drag the place out of the compendium into the Actors sidebar and roll there.
+A place an adventure's import makes for a monster's lair opens **Who is here**
+with that monster's line, for the Judge alone, marked **Lair** and **Not rolled
+yet**. The die on it throws the monster's own in-lair count and writes the line,
+hidden from players; a party arriving on the lair's Scene rolls it the same way
+([formation](formation.md#overland-travel)). It rolls once: take the line off to
+roll again. A lair in a compendium rolls only from its world copy, which
+dragging it into the Actors sidebar makes. Any other line of creatures can be
+marked as in its lair, and a creature can stand on two lines.
 
 ## Store goods there
 
-1. Open the **Storage** tab.
+With several characters to leave goods from, the window asks whose they are under
+**From**; with one, it takes that character's.
+
+1. Open the **Place → Storage** tab.
 
    ![](../releases/v11.14.2/location-storage-off.png)
 
@@ -110,64 +117,58 @@ to drag the place out of the compendium into the Actors sidebar and roll there.
 2. Press **Hold goods here**. Press **Leave something here**.
 3. Pick **Marcus** under **From**. Tick **Rope**. Press **Leave it here**. You see **Rope**.
 
-Drag an item onto the place's sheet, or press **Leave something here** — on the
-**Storage** tab of the place's sheet (a seat with Observer or Owner on the place) or of your own
-character's sheet.
+   ![](../releases/v11.1.0/location-storage-player.png)
 
-**Drag it from a character's sheet, not from the Items sidebar.** Goods are
-filed under whose they are, and an item in the sidebar or a compendium belongs
-to nobody yet — there is no owner to file it under, so that drop is refused with
-a notice rather than landing unattributed. To put a hoard into play, give it to
-a character first (or to the party's pack mule) and stow it from there.
+   *A place that holds goods, a character's rope kept there.*
 
-Goods are grouped by **whose they are**, because a warehouse holding three
-characters' gear is three inventories in one actor, not a shared pile. Each
-character sees a **Take it back** button on their own rows; the GM sees it on
-all of them. A player does not have to own the place to leave goods there or take
-their own back.
+4. Press **Take it back** on **Rope**. You see **Nobody is keeping anything here yet**.
 
-![](../releases/v11.1.0/location-storage-player.png)
+**Leave something here** is on the **Storage** tab of the place's sheet (a seat
+with Observer or Owner on the place) or of your own character's sheet. Dragging
+an item from a character's sheet onto the place's sheet does the same; one from
+the Items sidebar or a compendium belongs to nobody yet, so that drop is refused
+with a notice. A hoard goes to a character first (or to the party's pack mule)
+and is stowed from there.
 
-*A player's seat, on the Storage tab of the system's character sheet: coin and
-a rope kept at a place the Judge runs, with the controls to leave more and to
-take it back.*
+Goods are grouped by **whose they are**: a warehouse holding three characters'
+gear is three inventories in one actor. Each character sees **Take it back** on
+their own rows; the GM sees it on all of them. A player need not own the place
+to leave goods there or take their own back.
 
-![](../releases/v11.14.2/location-storage-manager.png)
+A new location, and every place an import brings in, holds no goods until you
+press **Hold goods here**, pick it under **Add a place** in the storage manager
+(which also takes a cart, a stronghold or any actor that is not a character), or
+drop an item on its sheet. The manager lists every place that holds goods, empty
+or not, and only those are offered under **Move to**. A place that holds goods
+is kept when **Clean up empty locations** clears empty places at world start;
+**Stop holding goods** turns it off again.
 
-*Moving goods in and out of a place that holds them, and giving a character a
-vault.*
+One of those piles is **the house**: what the place itself owns rather than what
+somebody left there. A player takes a row of the house only once the place's
+owner presses the lock beside it (**Retrievable**) on the Storage tab, a spoil
+marked with a bone included; no throw claims it.
 
-A place holds goods only once you say so. A new location, and every place an
-import brings in, holds none until you press **Hold goods here** on its
-Storage tab, pick it under **Add a place** in the storage manager, or drop an
-item on its sheet yourself. **Add a place** also takes a cart, a stronghold or
-any other actor that is not a character. The manager lists every place that
-holds goods, empty or not, and only those are offered under **Move to**. A
-place that holds goods is kept when **Clean up empty locations** clears empty
-places at world start; **Stop holding goods** on the Storage tab turns it off again.
+### Pay the house
 
-One of those piles is **the house** — what the place itself owns rather than
-what somebody left there. A player takes a row of the house only once the
-place's owner releases it: on the location's sheet, **Storage** tab, press
-the lock beside the row (**Retrievable**) and it opens. That
-holds for a spoil too, marked with a bone; the owner releases it, and no throw
-claims it.
+A fee, a toll or a gift, with no purchase. On the place's sheet:
 
-To pay the house coin directly (a fee, a toll or a gift, with no purchase),
-press **Pay the house** beside **Leave something here** on the same Storage
-tab. Pick the character, tick the coins and type how many of each (a blank
-count pays the whole stack); exactly those coins leave the character and
-become the house's own coin, shown as the **House** figure, whose tooltip names
-its coins. There is no price and no change. A character out of reach of the
-place is refused with the reason, and the Judge sees the reason as a warning
-and pays anyway. The Judges and the character's owners get one whispered line
-saying who paid what. Paying does not need the place to hold goods, and it
-gives the payer no way to take the coin back: only the place's owner does,
-with **Take it back** or **Take everything**.
+1. Open the **Place → Storage** tab. Press **Pay the house**.
+2. Pick **Marcus** under **From**. Tick **Gold**. Press **Pay**. The chat shows **Marcus paid**.
+3. You see **Gold**.
 
-![](../releases/v4.0.0/location-house-pile.png)
+   ![](../releases/v4.0.0/location-house-pile.png)
 
-*A location's own coin and stock: the owner's locks, and a spoil beside them.*
+   *A place's own coin, paid in by a character.*
+
+A blank count pays the whole stack. Exactly the ticked coins become the
+house's own coin, shown as the **House** figure, whose tooltip names its coins;
+there is no price and no change. A character out of reach of the place is
+refused with the reason, and the Judge sees it as a warning and pays anyway.
+The Judges and the character's owners get one whispered line saying who paid
+what. Paying does not need the place to hold goods, and only the place's owner
+takes the coin back, with **Take it back** or **Take everything**.
+
+### What stored goods are
 
 Stored goods are real items on the location actor, so an item that has left a
 character genuinely stops weighing on them. Stowing is a **move, not a copy**:
@@ -179,184 +180,212 @@ them.
 > Attribution is a UI convention, not a security boundary. Anything that must
 > genuinely stay private belongs on a GM-owned actor.
 
-**Deleting a place returns its goods by default** — each owner gets a container
-named after the place. **Settings tab → Game Settings → ACKS II — Extras → When
-a place holding goods is deleted** can change that to *They are lost with the
-place*, for the campaign where a sacked city takes your warehouse with it.
+### When a place is deleted
 
-Coin stows like anything else you carry: drag a coin row onto a place or into a
-pouch, or pick it in **Deposit here**. To leave part of a purse, divide the
-stack first ([the character sheet](character-sheet.md#coin-and-stacks)) and
-stow the pile.
+Deleting a place returns its goods by default: each owner gets a container
+named after the place. For the campaign where a sacked city takes your
+warehouse with it:
 
-Coin that is safe is coin kept at a place; the module shows no **bank** column
-on any sheet. The system's money rows carry a bank figure of their own, and any
-balance found there is moved out when the world loads: a character's into their
-vault, and anyone else's (a monster, a hired unit, a token) into the coin they
-carry.
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Pick **They are lost with the place** under **When a place holding goods is deleted**.
+3. Press **Save Changes**.
+
+### Coin kept at a place
+
+Coin stows like anything else you carry: a coin row dragged onto a place or into
+a pouch, or ticked under **Leave something here**. Part of a purse is left by
+dividing the stack first ([the character sheet](character-sheet.md#coin-and-stacks)).
+
+The module shows no **bank** column on any sheet. A balance in the system's own
+bank figure is moved out when the world loads: a character's into their vault,
+anyone else's (a monster, a hired unit, a token) into the coin they carry.
 
 ## Paying with coin kept elsewhere
 
-Coin kept at a place is still yours to pay with. A payment draws on your
-stores in the order your sheet states
-([where coin is paid from](character-sheet.md#where-coin-is-paid-from-and-where-it-lands)),
-and coin that arrives can be sent to a place keeping coin for you.
+Coin kept at a place is still yours to pay with: a payment draws on your stores
+in [the order your sheet states](character-sheet.md#where-coin-is-paid-from-and-where-it-lands),
+and arriving coin can be sent to a place keeping coin for you. How far that
+reaches is the Judge's:
 
-How far that reaches is the Judge's, in **Settings tab → Game Settings → ACKS II —
-Extras → Paying with coin kept elsewhere**. It answers for every payment that does not itself say
-where it happens — a wage, a bribe, a fee:
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Pick **Coin on hand only** under **Paying with coin kept elsewhere**.
 
-- **All of it, wherever it is kept** — the default. A vault three days' ride
-  away pays as readily as a purse.
+   ![](../releases/v10.1.0/lib-coin-scope.png)
+
+   *The world setting as the Judge sees it.*
+
+3. Press **Save Changes**.
+
+It answers for every payment that does not itself say where it happens — a
+wage, a bribe, a fee:
+
+- **All of it, wherever it is kept** — the default.
 - **Coin on hand, and coin kept on the scene the payer stands on** — the
-  strongroom of the town you are in counts; the one in the town you left
-  does not.
-- **Coin on hand only** — what you carry, and nothing else. Coin kept at a
-  place has to be fetched before it can be spent.
+  strongroom of the town you are in counts; the one in the town you left does not.
+- **Coin on hand only** — coin kept at a place has to be fetched before it can
+  be spent.
 
-Some transactions say where they happen, and the setting does not move them.
-What you buy, sell, import or commission at a market is paid with coin on
-hand or kept at that market, whatever the world's setting
+What you buy, sell, import or commission at a market is paid with coin on hand
+or kept at that market, whatever the world's setting
 ([markets](markets.md#coin-at-a-market)).
-
-![](../releases/v10.1.0/lib-coin-scope.png)
-
-*The world setting as the Judge sees it, at its default.*
 
 On the system's own character sheet the Money header gains two lines: how
 much is kept for the character and at how many places, which opens the Storage
 tab, and the same **Pay from** and **Receive into** choices the module's sheet
 offers.
 
-![](../releases/v10.1.0/location-coin.png)
-
-*The system sheet's Inventory tab: the coin kept elsewhere totalled under the
-Money header, and the two choices above the coin rows.*
-
 ## Be somewhere to leave something there
 
 A character's own sheet lists the places their goods are, under **Kept
-elsewhere** on the Equipment tab, and each row says whether they can put
-something down there from where they are standing.
-
-The list is deliberately short. It holds **everywhere they actually keep
-something**, whatever else is true of it, plus **wherever they are standing
-right now**, their own vault, and any place they have **pinned**. A world with
-a whole imported city in it holds dozens of places nobody has ever left
-anything at, and none of them belong on a character sheet — so owning a place,
-or marching with someone who owns it, does not put it on the list by itself.
-Pin it while you are there and it stays.
-
-![](../releases/v7.7.0/storage-reach.png)
-
-*The lockup is a cart in the street beside them, so the deposit arrow is
-offered. The inn is a map they are not on, so the row names that map and offers
-no arrow — only the ways back out.*
+elsewhere** on the Equipment tab, each row saying whether they can put something
+down there from where they stand. The list holds **everywhere they actually keep something**, **wherever they are
+standing right now**, their own vault, and any place they have **pinned**.
+Owning a place, or marching with someone who owns it, does not put it on the
+list by itself. Pin it while you are there and it stays.
 
 A place that **is a map** is reached by being on it, whether or not it is the
-map currently up on everyone's screen. A place that is not a map — a cart, a
-shrine, a cellar — is reached by standing at its own token, or by a claim on it:
-your own vault, a place you hold, a place somebody you are marching with holds,
-or one you have **pinned** to your sheet by dragging it there. A character in a
-party has no token of their own, so the party's token is where they are.
+map up on everyone's screen. A place that is not a map — a cart, a shrine, a
+cellar — is reached by standing at its own token, or by a claim on it: your own
+vault, a place you or somebody you are marching with holds, or one you have
+**pinned** by dragging it onto your sheet. A character in a party has no token
+of their own, so the party's token is where they are.
 
-**Taking things back is never gated.** A character who has walked away from
-their own goods can still withdraw them from anywhere; it is only leaving
-something NEW that asks where you are standing.
+**Taking things back is never gated:** only leaving something NEW asks where you
+are standing.
 
 ## Give a character a vault
 
-A vault is a place of one character's own: only they and their players can reach
-it. One is made automatically the first time a balance is moved out of the
-system's bank figure (above), or an estate is settled on the character.
+A vault is a place of one character's own, which only they and their players can
+reach. One is made the first time a balance is moved out of the system's bank
+figure, or an estate is settled on the character.
 
-A vault that is **deleted does not come back on its own**. **Give a character a
-vault**, in the Storage manager (Settings tab → Game Settings → ACKS II —
-Extras → Storage manager → **Open Storage Manager**), makes one on demand.
+A vault that is **deleted does not come back on its own**. On a Judge's seat:
 
-This is not the same as the manager's **Add a place**, which makes a *shared*
-place — a wagon, a stronghold, an inn — that anyone with access can reach.
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Press **Open Storage Manager**. You see **Give a character a vault**.
+
+   ![](../releases/v11.14.2/location-storage-manager.png)
+
+   *The Storage Manager: moving goods in and out of a place that holds them, and
+   giving a character a vault.*
+
+Pressing **Give a character a vault** asks whose vault it is and makes one on
+demand. This is not the same as the manager's **Add a place**, which makes a
+*shared* place — a wagon, a stronghold, an inn — that anyone with access can
+reach.
 
 ## Add a market
 
-1. Open the **Settings** tab. Press **Add a market**. You see **Recruitment**.
-2. Open the **Settings** tab. Pick **IV** under **Market class override**.
+**Acting as** shows once the world holds a character to act as.
+
+1. Open the **Judge → Settings** tab. Press **Add a market**. You see **Hire**.
+2. Open the **Judge → Settings** tab. Pick **IV** under **Market class override**.
    Open the **Trade** tab. You see **Acting as**.
 
 A market with no class posts no search. Five more tabs appear: **Henchmen**,
 **Mercenaries**, **Specialists**, **Trade** and **Ventures**.
 
-**Remove the market**, on the same Settings tab, removes the data with it,
-not just the tabs.
+## Leave a class out of a market
 
-A market can disagree with the book about who is common here. On the
-**Settings** tab, **Class rarity here** takes a class and a tier, one row each: a
-directed search for that class then rolls on the tier you picked, whatever the
-rarity table says. A university town where mages are easy to find is one row.
+1. Open the **Judge → Settings** tab. Press **Add a class never offered here**.
 
-A market can also leave classes out. **Classes never offered here** lists
-them, one row each, picked from the classes your imported tables can offer: a
-candidate whose class roll lands on one rolls again, and a search asking for
-one is refused, the class shown greyed out in the search's list. A class you
-name yourself when placing a candidate as GM is still placed.
+   ![](../releases/v11.14.2/location-blocked-classes.png)
 
-![](../releases/v11.14.2/location-blocked-classes.png)
+   *A market's Settings tab with one class it never offers.*
 
-*A market's Settings tab with one class it never offers.*
+2. Press **Offer this class again**.
 
-The cultures the people here come from are the place's **Demographics**. A
+## Remove a market
+
+Removing the market removes its data with it, not just the tabs.
+
+1. Open the **Judge → Settings** tab. Press **Remove the market**. Press **Yes**. You see **Who is here**.
+
+## Keep a gladiator school
+
+Any place can hold a school. A Judge sets it up; the player who holds its keeper
+runs it from the same window.
+
+1. Press **Gladiator school**. Press **Open the school**. Press **Take a trainee**.
+   Type `Flint` under **Name**. Type `100` under **Price (gp)**. Press **Take in**.
+   You see **Flint**.
+2. Press **Change this fighter**. Type `The Unbowed` under **Nickname**.
+   Pick **Trained** under **How they stand**. Press **Keep**. You see **The Unbowed**.
+3. Open the **Staff** tab. Press **Add staff**. Type `50` under **Wage (gp a month)**. Press **Keep**.
+   You see **Trainer**.
+
+**Set up the school**, in the same section of the place's sheet, holds who keeps
+it and the terms everything is worked out from: prices, months of training,
+upkeep, wages, rents, prizes and the throws. Every term is blank until you type
+it or an import fills it, and one left blank is asked for instead of guessed.
+The books: AX3 pp. 104-106, whose three schools import filled in.
+
+- **The dice beside a trainee** throw for how the training ended, once its time
+  is over. A Judge may do it early.
+- **The dice beside a trained fighter** rent it out for one contest: the rent
+  comes in, the throw says how it went, and a win's prize goes to the fighter. A
+  right click changes the sums, says how it went by hand, or keeps the fighter's
+  own price.
+- **Send to the games** puts a fighter on the card of a place that holds games.
+  The rent, the prize and the record follow when that contest is decided there.
+- **Pay the months** appears when a month has begun since the last payment. It
+  takes the upkeep, the wages and a visiting healer's fee from the keeper's purse.
+
+A fighter's wins, losses and nickname stay with the character, and show on the
+bill of any games it enters. The **Money** tab shows what a
+month costs and the newest sums; every coin that moves is a row in the school's
+ledger. With nobody keeping the school, or with **Run a
+gladiator school by press** off (Settings tab → Game Settings → ACKS Extras →
+**Automations**), coin is moved by hand and you say how each throw went.
+
+## Who is common here
+
+A market can disagree with the book about who is common here. **Class rarity
+here** takes a class and a tier, one row each: a directed search for that class
+then rolls on the tier you picked, whatever the rarity table says. A university
+town where mages are easy to find is one row.
+
+**Classes never offered here** takes one row for each class the market leaves
+out, picked from the classes your imported tables can offer: a candidate whose
+class roll lands on one rolls again, and a search asking for one is refused,
+the class greyed out in the search's list. A class you name yourself when
+placing a candidate as GM is still placed.
+
+The place's **Demographics** list the cultures the people here come from. A
 candidate's culture is drawn from the listed cultures of their class's race,
 weighted as you set them; a race with none of its cultures listed draws from
-all of them.
-
-Who holds the town can matter too: see
+all of them. Who holds the town can matter too: see
 [what standing does](factions.md#what-standing-does).
 
 ## Macros
 
 The **ACKS Extras Macros** compendium (Compendium Packs sidebar tab) carries
-two storage macros.
-
-- **Open Storage Manager** opens the storage manager: every place you own
-  that holds goods, whose the goods are, and the controls to move them.
-- **My Stored Goods** opens your character's sheet on its Storage tab, which
-  lists what you have in storage and where.
+**Open Storage Manager**, which opens the manager, and **My Stored Goods**,
+which opens your character's sheet on its Storage tab.
 
 ## Common problems
 
-**The market tabs aren't there.** The place has no market. Press **Add a
-market** in the place sheet's header or on its Settings tab — they are opt-in
-per place.
-
-**A roster row is struck through.** Its actor was deleted. The row stays so you
-can act on it; remove it when you have.
+**The market tabs aren't there.** The place has no market. Markets are
+opt-in per place: **Add a market** is in the place sheet's header and on its
+Settings tab.
 
 **The breadcrumb stops short.** A parent points at a place you cannot see, or
 one in an unloaded compendium. The chain renders as far as it resolves.
 
 **Taking goods back isn't offered.** The goods are attributed to a character you
-do not own. The place's owner can reassign attribution in the **Storage manager** (Settings
-tab → Game Settings → ACKS II — Extras → Storage manager → **Reassign owner**).
+do not own. The place's owner can reassign attribution with **Reassign owner** in the storage manager.
 
 **"Nothing was moved."** The stack you picked is empty. A balance in the system's
-bank figure is not coin anyone carries — it is moved out at the next world
-load, a character's into their vault.
+bank figure is not coin anyone carries; it is moved out at the next world load.
 
 **"… carries no goods, so nothing can be handed to it."** The sheet you dropped
 something on lists no goods — an organisation, a party, or a hired unit for
 anything but coin — so nothing there could show it again. Nothing was moved
-or copied. Drop it on whoever is to carry it, or on a place.
-
-![](../releases/v10.1.0/lib-refusal.png)
-
-*The warning a rope dropped on an organisation's sheet gives. The rope stays
-with whoever held it.*
+or copied. Whoever is to carry it takes the drop, and so does a place.
 
 **"A GM must be connected for that."** The payment, deposit or withdrawal
 touches a place your seat cannot write to, and the Judge's seat carries those
 out. Nothing was taken; try again once the Judge is connected.
 
-**My character has no vault.** Deleting one does not regenerate it. A GM makes a
-new one with **Storage manager → Give a character a vault**.
-
-A character is who leaves goods, not a place: give a character a vault instead.
+**My character has no vault.** Deleting one does not regenerate it; a GM makes a
+new one ([above](#give-a-character-a-vault)).

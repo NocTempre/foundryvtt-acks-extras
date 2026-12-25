@@ -18,6 +18,7 @@ import { footnoteNames, isAutoFail, readLadder, readResearchProse, RESEARCH_DOC_
 import { marketSets, refuseQuiet } from "../rules.mjs";
 import { magicBasisOf } from "../rules/goods.mjs";
 import { enchantPlan, levelFor } from "../rules/magic-commission.mjs";
+import { byHand, typedCp } from "./by-hand.mjs";
 import { asMarket, err, logged, marketWriter, personHere } from "./caster-market.mjs";
 import { listedSource, orderedSource } from "./catalog-sources.mjs";
 import { printedError } from "./printed.mjs";
@@ -187,6 +188,31 @@ async function writeDrop(location, { id, requestUserId = null }) {
 }
 
 /**
+ * Change an order before its throw is made: the number it needs, the days left and what is still to pay.
+ * @param {Market} location
+ * @param {import("./caster-market.mjs").Request & {id: string, target?: number | null, days?: number | null, researchGp?: number | null}} request
+ * @returns {Promise<Answer>}
+ */
+async function writeAdjust(location, { id, target = null, days = null, researchGp = null, requestUserId = null }) {
+  const orders = ordersOf(location);
+  const order = orders.find((row) => row.id === id && !row.made);
+  if (!order) return err("notPending");
+  const buyer = await actorAt(order.buyerUuid);
+  if (!senderOwns(requestUserId, /** @type {never} */ (buyer ?? location))) return err("notYours");
+  const t = now();
+  const [aim, left] = [byHand(target, requestUserId), byHand(days, requestUserId)];
+  const before = { target: order.target, completionTime: order.completionTime, researchCp: order.researchCp };
+  Object.assign(order, {
+    target: aim ?? before.target,
+    completionTime: left === null ? before.completionTime : t + left * secondsPerDay(),
+    researchCp: typedCp(researchGp, before.researchCp, requestUserId),
+  });
+  const note = `${order.itemName}: set by hand to ${order.target}+, ${left === null ? "days as they were" : `${left} days`}, ${order.researchCp / 100}gp to pay (from ${before.target}+, ${before.researchCp / 100}gp)`;
+  await save(location, orders, [{ time: t, type: "enchanting", note, ref: id, actorUuid: order.buyerUuid, gp: 0 }]);
+  return { ok: true };
+}
+
+/**
  * End the commission whose days have passed: the throw is made, and the item handed over, held for its price, or lost.
  * @param {Market} location
  * @param {Enchanting} order marked `made` where the item waits for its price
@@ -233,5 +259,5 @@ export const resolveEnchanting = /** @type {never} */ (/** @type {import("../../
   { refuse: refuseQuiet },
 ));
 
-/** Run a magic commission's write (`order`, `collect`, `drop`) on the market's one writer. */
-export const performEnchanting = marketWriter("marketsEnchanting", { order: writeOrder, collect: writeCollect, drop: writeDrop });
+/** Run a magic commission's write (`order`, `collect`, `drop`, `adjust`) on the market's one writer. */
+export const performEnchanting = marketWriter("marketsEnchanting", { order: writeOrder, collect: writeCollect, drop: writeDrop, adjust: writeAdjust });

@@ -6,7 +6,7 @@
  * Every figure is INVENTED (`tools/weapon-fixture.mjs`) and read from no book;
  * a check pins the fixture's dice and never a printed one.
  */
-import assert from "node:assert";
+import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 const SETTINGS_STATE = { overlayShieldVariants: false, overlayManeuvers: true };
@@ -47,16 +47,6 @@ const { heldDieTip } = await import("../scripts/equipment/weapon-figures.mjs");
 const { attackOptionsFor } = await import("../scripts/lib/damage-type.mjs");
 const { useWeaponFixture, FIXTURE_ROWS } = await import("./weapon-fixture.mjs");
 useWeaponFixture();
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
 
 const ROW = FIXTURE_ROWS.sword;
 const OWN_ALTERNATE = "1d12";

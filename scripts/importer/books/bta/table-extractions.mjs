@@ -33,7 +33,7 @@ export const gnosisExtractions = {
   // cells are `c1`... in print order, and every cell is kept as printed.
   // Optional: a supplement.
   gnosis: {
-    pages: "BTA 120-123, 128",
+    pages: "BTA 120-124, 126, 128",
     tables: {
       // Invocation level (rows) by invoker level (columns): the header row
       // keeps the column scale so a reader can check which column is which.
@@ -171,6 +171,68 @@ export const gnosisExtractions = {
           { key: "rest", findRe: "resting\\s*for\\s*(\\d+\\s*[a-z]+)", group: 1, take: "window" },
           { key: "rite", findRe: "spending\\s*(\\d+\\s*[a-z]+(?:\\s*\\([^)]*\\))?)", group: 1, take: "window" },
         ],
+      },
+      // What an extemporaneous invocation takes off the throw (BTA 122).
+      extemporaneousProse: {
+        shape: "proseValues",
+        book: "bta",
+        optional: true,
+        printedPage: 122,
+        locate: "must make an invocation throw",
+        colSplit: VERSO,
+        values: [{ key: "extemporaneous", find: "Apply an additional", take: "signedInt", span: 12 }],
+      },
+      // The value of the object a trinket is made of, by invocation level: one
+      // used up and one that can be filled again (BTA 123).
+      trinketCosts: {
+        shape: "gridRows",
+        book: "bta",
+        optional: true,
+        printedPage: 123,
+        locate: "Making Trinkets",
+        locateBare: true,
+        column: { xMin: 340, xMax: 592, yMin: 610, yMax: 692 },
+        labelMaxX: 400,
+        rowTol: 4,
+        joinGap: 0.5,
+        cellColumns: [
+          { key: "disposable", x: 405, w: 90, pattern: "raw", row: true },
+          { key: "rechargeable", x: 500, w: 90, pattern: "raw", row: true },
+        ],
+        rows: Array.from({ length: 6 }, (_, i) => ({ key: `r${i + 1}`, labelRe: "^\\d+$", labelPattern: "labelInt" })),
+      },
+      // What storing an invocation takes off the throw, and what components other
+      // than its own take off for each of its levels (BTA 124).
+      trinketProse: {
+        shape: "proseValues",
+        book: "bta",
+        optional: true,
+        printedPage: 124,
+        locate: "store the invocation in the trinket",
+        colSplit: VERSO,
+        values: [
+          { key: "storing", find: "methodically, as desired. A special", take: "signedInt", span: 12 },
+          { key: "substitute", find: "will impose a penalty of", take: "signedInt", span: 12 },
+        ],
+      },
+      // A talisman's base cost and making time, by its bonus, for each type of
+      // invocation it aids (BTA 126).
+      talismanCosts: {
+        shape: "gridRows",
+        book: "bta",
+        optional: true,
+        printedPage: 126,
+        locate: "Making Talismans",
+        locateBare: true,
+        column: { xMin: 60, xMax: 300, yMin: 190, yMax: 245 },
+        labelMaxX: 100,
+        rowTol: 4,
+        joinGap: 0.5,
+        cellColumns: [
+          { key: "cost", x: 104, w: 94, pattern: "raw", row: true },
+          { key: "time", x: 200, w: 95, pattern: "raw", row: true },
+        ],
+        rows: Array.from({ length: 4 }, (_, i) => ({ key: `r${i + 1}`, labelRe: "^\\+\\d+$", labelPattern: "labelText" })),
       },
     },
   },

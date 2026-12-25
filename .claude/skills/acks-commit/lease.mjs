@@ -12,7 +12,10 @@
  *
  * Holding it is having created it: the create fails where the file exists, so
  * two runs never both succeed. The holder touches the file as it works, and
- * that modification time is its heartbeat. A lease is taken from its holder
+ * that modification time is its heartbeat. A worker thread does the touching,
+ * since the holder's own thread stands still through every synchronous step (a
+ * clone, a git commit); it stops once that thread has said nothing for
+ * `BUSY_MS`, so a holder that hangs still goes silent. A lease is taken from its holder
  * only where the holder's process is gone, or where the heartbeat has stood
  * still for `SILENT_MS` and still stands two heartbeats after it was first
  * seen so, which a machine waking from sleep does not show. Removing another
@@ -26,11 +29,14 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { Worker } from "node:worker_threads";
 
 /** How often a holder touches its lease. */
 export const BEAT_MS = 10_000;
 /** A heartbeat older than this, unchanged at the next look, is a holder that stopped. */
 export const SILENT_MS = 120_000;
+/** The longest a holder's own thread may stand in one synchronous step before its lease counts as abandoned. */
+const BUSY_MS = 900_000;
 /** A takeover directory older than this was left by a run that died inside it. */
 const TAKEOVER_MS = 30_000;
 /** The wait before asking again for a lease that was there a moment ago and is gone. */
@@ -147,6 +153,59 @@ export function clear(gitDir, judged, now = Date.now()) {
 }
 
 /**
+ * What the heartbeat's thread runs: touch the lease every `beatMs` while it is
+ * `token`'s and the holder's thread has answered within `busyMs`. Plain text,
+ * so the thread starts with no file to find.
+ */
+const BEATER = `
+const { workerData } = require("node:worker_threads");
+const { file, token, beatMs, busyMs, seen } = workerData;
+const fs = require("node:fs");
+const clock = new BigInt64Array(seen);
+setInterval(() => {
+  if (Date.now() - Number(Atomics.load(clock, 0)) > busyMs) return;
+  try {
+    if (JSON.parse(fs.readFileSync(file, "utf8")).token !== token) return;
+    const now = new Date();
+    fs.utimesSync(file, now, now);
+  } catch {}
+}, beatMs);
+`;
+
+/**
+ * Keep the lease `token` names touched until the answer is called.
+ *
+ * @param {string} gitDir
+ * @param {string} token
+ * @param {number} beatMs
+ * @returns {() => void}
+ */
+function startBeat(gitDir, token, beatMs) {
+  const seen = new SharedArrayBuffer(BigInt64Array.BYTES_PER_ELEMENT);
+  const clock = new BigInt64Array(seen);
+  const answer = () => {
+    Atomics.store(clock, 0, BigInt(Date.now()));
+  };
+  answer();
+  const timer = setInterval(answer, beatMs);
+  timer.unref();
+  const worker = new Worker(BEATER, { eval: true, execArgv: [], workerData: { file: fileOf(gitDir), token, beatMs, busyMs: BUSY_MS, seen } });
+  // A thread that cannot run leaves the holder's own touches.
+  /** @type {ReturnType<typeof setInterval>|undefined} */
+  let own;
+  worker.on("error", () => {
+    own = setInterval(() => beat(gitDir, token), beatMs);
+    own.unref();
+  });
+  worker.unref();
+  return () => {
+    clearInterval(timer);
+    clearInterval(own);
+    void worker.terminate();
+  };
+}
+
+/**
  * Take the lease, waiting for the run that holds it.
  *
  * @param {string} gitDir The repository's common git directory.
@@ -185,10 +244,9 @@ export async function acquire(gitDir, holder, { waitMs = 0, pollMs = 2000, onWai
       continue;
     }
     if (lease) {
-      const timer = setInterval(() => beat(gitDir, lease.token), beatMs);
-      timer.unref();
+      const stopBeat = startBeat(gitDir, lease.token, beatMs);
       const stop = () => {
-        clearInterval(timer);
+        stopBeat();
         release(gitDir, lease.token);
       };
       return { ...lease, waitedMs: now - started, stop };

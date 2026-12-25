@@ -27,22 +27,7 @@ import {
 import { creatureKeys, nameKeys } from "../../scripts/lib/vocab.mjs";
 import { LOCATION_TYPE, isPlaceRole } from "../../scripts/location/constants.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
-
-let failed = 0;
-const check = (name, got, want) => {
-  const g = JSON.stringify(got);
-  const w = JSON.stringify(want);
-  if (g !== w) {
-    console.error(`FAIL ${name}\n  got:  ${g}\n  want: ${w}`);
-    failed++;
-  }
-};
-const ok = (name, cond, detail = "") => {
-  if (!cond) {
-    console.error(`FAIL ${name}${detail ? ` — ${detail}` : ""}`);
-    failed++;
-  }
-};
+import { failed, softHolds as ok, softSame as check } from "../suite.mjs";
 
 /* ---------------- the group parse ---------------- */
 

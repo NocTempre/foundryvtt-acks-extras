@@ -7,13 +7,33 @@
     "description": { "locate": "proseFlow", "type": "blocks" }
   },
   "values": [
-    {
-      "field": "baseCostGp",
-      "from": { "into": "amount", "pattern": "Base\\s*Cost\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp" }
+    { "field": "baseCostGp", "from": {"into": "amount", "pattern": "Base\\s*Cost\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"} },
+    { "field": "apparentValueGp", "from": {"into": "amount", "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"} }
+  ],
+  "powerReads": {
+    "limit": [
+      { "into": "limit.count", "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)" },
+      { "into": "limit.per", "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)", "group": 2 }
+    ]
+  },
+  "powerSorts": {
+    "jj": {
+      "potions": { "frames": [{"page": 144, "x0": 40, "x1": 290, "y0": 252, "y1": 282}], "power": {"spend": "item"}, "from": [{"into": "cap.dice", "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"}, {"into": "cap.unit", "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)", "group": 2}] },
+      "rings": { "power": {"saveAs": "implements"} },
+      "scrolls": { "power": {"spend": "item", "activation": "round"} },
+      "misc": { "power": {"saveAs": "implements"} },
+      "wand": { "frames": [{"page": 151, "x0": 48, "x1": 304, "y0": 432, "y1": 462}], "power": {"spend": "charges", "saveAs": "implements"}, "from": [{"into": "bonus", "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"}] },
+      "rod": { "frames": [{"page": 151, "x0": 48, "x1": 304, "y0": 432, "y1": 462}], "power": {"spend": "charges", "saveAs": "implements"}, "from": [{"into": "bonus", "pattern": "rod\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"}] },
+      "staff": { "frames": [{"page": 151, "x0": 48, "x1": 304, "y0": 432, "y1": 462}], "power": {"spend": "charges", "saveAs": "implements"}, "from": [{"into": "bonus", "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"}] }
     },
-    {
-      "field": "apparentValueGp",
-      "from": { "into": "amount", "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp" }
+    "tt": {
+      "potions": { "frames": [{"page": 60, "x0": 40, "x1": 290, "y0": 282, "y1": 302}], "power": {"spend": "item", "saveAs": "implements"}, "from": [{"into": "cap.dice", "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"}, {"into": "cap.unit", "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)", "group": 2}] },
+      "rings": { "power": {"saveAs": "implements"} },
+      "scrolls": { "power": {"spend": "item", "activation": "round"} },
+      "misc": { "power": {"saveAs": "implements"} },
+      "wand": { "frames": [{"page": 101, "x0": 66, "x1": 312, "y0": 322, "y1": 352}], "power": {"spend": "charges", "saveAs": "implements"}, "from": [{"into": "bonus", "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"}] },
+      "rod": { "frames": [{"page": 101, "x0": 66, "x1": 312, "y0": 322, "y1": 352}], "power": {"spend": "charges", "saveAs": "implements"}, "from": [{"into": "bonus", "pattern": "rod\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"}] },
+      "staff": { "frames": [{"page": 101, "x0": 66, "x1": 312, "y0": 322, "y1": 352}], "power": {"spend": "charges", "saveAs": "implements"}, "from": [{"into": "bonus", "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"}] }
     }
-  ]
+  }
 }

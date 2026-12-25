@@ -8,6 +8,7 @@
  * Usage: node tools/test-grog-breakage.mjs
  */
 import assert from "node:assert/strict";
+import { passed, test as t } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 globalThis.foundry = { utils: { randomID: () => "rid" }, data: { operators: {}, EmanationShapeData: class {} } };
@@ -21,13 +22,6 @@ const { BEASTMAN_KIND } = await import("../scripts/monsters/organisation.mjs");
 const { MONSTER_TYPES } = await import("../scripts/monsters/config.mjs");
 const { MODULE_ID } = await import("../scripts/monsters/constants.mjs");
 const { ITEM_FLAGS } = await import("../scripts/equipment/constants.mjs");
-
-let passed = 0;
-const t = (name, fn) => {
-  fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
 
 const drinkItem = (id, ownKind) => ({ id, name: `Drink ${id}`, flags: { [MODULE_ID]: { [ITEM_FLAGS.DRINK]: { healDice: "1d4", ownKind } } } });
 const plain = (id) => ({ id, name: `Plain ${id}`, flags: {} });

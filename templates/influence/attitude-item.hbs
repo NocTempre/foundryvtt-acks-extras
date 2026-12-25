@@ -1,22 +1,39 @@
 <section class="standard-form attitude-body">
 
   <div class="attitude-header">
-    <img class="attitude-portrait" src="{{system.targetImg}}" alt="{{system.targetName}}"/>
+    <img class="attitude-portrait" src="{{system.targetImg}}" alt="{{system.targetName}}">
     <div class="attitude-header-fields">
       <div class="form-group">
         <label>{{localize 'ACKS-INFLUENCE.attitude.target'}}</label>
         <input type="text" name="system.targetName" value="{{system.targetName}}"
-               data-dtype="String" {{#unless editable}}disabled{{/unless}}/>
+               data-dtype="String" {{#unless editable}}disabled{{/unless}}>
       </div>
       <div class="form-group">
-        <label>{{localize 'ACKS-INFLUENCE.field.currentAttitude'}}</label>
-        <select name="system.attitude" data-dtype="Number"
-                {{#unless editable}}disabled{{/unless}}>
-          {{selectOptions attitudeChoices valueAttr="value" labelAttr="label" selected=system.attitude}}
-        </select>
+        <label for="{{item.id}}-cowed">{{localize 'ACKS-INFLUENCE.attitude.cowed'}}</label>
+        <input type="checkbox" id="{{item.id}}-cowed" name="system.cowed" data-tooltip="{{localize 'ACKS-INFLUENCE.attitude.cowedHint'}}"
+               {{checked system.cowed}} {{#unless editable}}disabled{{/unless}}>
       </div>
     </div>
   </div>
+
+  <div class="form-group stacked">
+    <span class="acks-label">{{localize 'ACKS-INFLUENCE.field.currentAttitude'}}</span>
+    {{> "modules/acks-extras/templates/lib/scale.hbs" attitude}}
+  </div>
+
+  <div class="form-group">
+    <label for="{{item.id}}-near">{{localize 'ACKS-INFLUENCE.attitude.whileNear'}}</label>
+    <select id="{{item.id}}-near" name="system.near" data-dtype="Number" data-tooltip="{{localize 'ACKS-INFLUENCE.attitude.whileNearHint'}}" {{#unless editable}}disabled{{/unless}}>
+      {{selectOptions nearChoices selected=system.near blank="" localize=true}}
+    </select>
+    <input type="text" name="system.nearWhy" value="{{system.nearWhy}}" aria-label="{{localize 'ACKS-INFLUENCE.attitude.nearWhy'}}" placeholder="{{localize 'ACKS-INFLUENCE.attitude.nearWhy'}}" {{#unless editable}}disabled{{/unless}}>
+  </div>
+
+  <fieldset>
+    <legend>{{localize 'ACKS-INFLUENCE.favor.title'}}</legend>
+    <div class="acks-extras-regard__lines acks-extras-regard__lines--flush">{{> "modules/acks-extras/templates/influence/favor-list.hbs"}}</div>
+    {{#if canWrite}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="favorAdd"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-INFLUENCE.favor.add"}}</button>{{/if}}
+  </fieldset>
 
   <fieldset>
     <legend>{{localize 'ACKS-INFLUENCE.attitude.attempts'}}</legend>
@@ -24,7 +41,7 @@
       <div class="form-group">
         <label>{{this.label}}</label>
         <input type="number" name="system.attempts.{{this.key}}"
-               value="{{this.value}}" data-dtype="Number" min="0" {{#unless ../editable}}disabled{{/unless}}/>
+               value="{{this.value}}" data-dtype="Number" min="0" {{#unless ../editable}}disabled{{/unless}}>
       </div>
     {{/each}}
   </fieldset>
@@ -44,7 +61,7 @@
     <prose-mirror class="acks-influence-attitude-notes content-sized" name="system.notes" value="{{system.notes}}" toggled
                   data-document-uuid="{{item.uuid}}" style="--min-height: 4rem;">{{{notesHTML}}}</prose-mirror>
     {{else}}
-    <div class="acks-influence-attitude-notes">{{{notesHTML}}}</div>
+    <div class="acks-influence-attitude-notes" data-prose>{{{notesHTML}}}</div>
     {{/if}}
   </div>
 

@@ -206,7 +206,7 @@ export function chooseVerdict({ picks = 0, chosen = [], believed = [], catalog =
 }
 
 /** The proficiency names that make a character a trader (ability names, matched in code). */
-const MERCHANT_PROFESSION = /^profession\b.*\bmerchant/i;
+export const MERCHANT_PROFESSION = /^profession\b.*\bmerchant/i;
 
 /**
  * Is this character a trader for the sake of the Trade tab? Any of: a

@@ -65,7 +65,7 @@ export function partyPoint(formation) {
  * turn-engine.mjs reads it; that module imports this one, so the read is
  * inline), since a drawing client's prepared `x`/`y` are a move's animation.
  */
-function tokenPoint(token) {
+export function tokenPoint(token) {
   const scene = token.parent;
   if (!scene?.grid) return null;
   const { level } = token._source ?? token;

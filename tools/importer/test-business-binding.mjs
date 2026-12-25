@@ -13,17 +13,10 @@
  * only beside the word that names it, and that a window with nothing to read
  * yields nothing rather than an empty shell.
  */
-import assert from "node:assert";
 import {
   assembleGateTolls, assembleSmuggling, assembleCityTravelTables,
 } from "../../scripts/importer/city-travel-binding.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
-const eq = (label, actual, expected) => {
-  assert.deepStrictEqual(actual, expected, label);
-  pass++;
-};
+import { holds as check, passed as pass, same as eq } from "../suite.mjs";
 
 /* --- gate tolls ---------------------------------------------------------- */
 const TOLLS = "Merchandise pays 3d4+1gp per 700 st carried through a gate, "

@@ -21,26 +21,26 @@
     <ol class="acks-extras-palette-tiles">
       {{#each on as |s|}}
       <li class="acks-extras-palette-tile" data-status="{{s.id}}" data-key="{{s.key}}" draggable="true" tabindex="0"
-          aria-label="{{s.aria}}" aria-describedby="{{@root.partId}}-keys" data-tooltip="{{s.name}} ({{s.sourceLabel}})">
+          aria-label="{{s.aria}}" aria-describedby="{{@root.partId}}-keys" data-tooltip-text="{{s.name}} ({{s.sourceLabel}})">
         <img src="{{s.img}}" alt="" draggable="false">
         <span class="acks-extras-palette-name">{{s.name}}</span>
         {{#if s.carries}}<i class="fa-solid fa-bolt acks-extras-palette-carries" aria-hidden="true"></i>{{/if}}
-        <span class="acks-extras-palette-acts">
-          <button type="button" tabindex="-1" data-action="moveEarlier" aria-label="{{localize 'ACKS-LIB.statusPalette.act.earlier' name=s.name}}">
+        <span class="acks-extras-palette-acts acks-extras-ctls">
+          <button type="button" tabindex="-1" class="acks-extras-ctl" data-action="moveEarlier" aria-label="{{localize 'ACKS-LIB.statusPalette.act.earlier' name=s.name}}">
             <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
           </button>
-          <button type="button" tabindex="-1" data-action="moveLater" aria-label="{{localize 'ACKS-LIB.statusPalette.act.later' name=s.name}}">
+          <button type="button" tabindex="-1" class="acks-extras-ctl" data-action="moveLater" aria-label="{{localize 'ACKS-LIB.statusPalette.act.later' name=s.name}}">
             <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
           </button>
           {{#if s.custom}}
-          <button type="button" data-action="editStatus" aria-label="{{localize 'ACKS-LIB.statusPalette.act.edit' name=s.name}}">
+          <button type="button" class="acks-extras-ctl" data-action="editStatus" aria-label="{{localize 'ACKS-LIB.statusPalette.act.edit' name=s.name}}">
             <i class="fa-solid fa-pen" aria-hidden="true"></i>
           </button>
-          <button type="button" data-action="deleteStatus" aria-label="{{localize 'ACKS-LIB.statusPalette.act.delete' name=s.name}}">
+          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="deleteStatus" aria-label="{{localize 'ACKS-LIB.statusPalette.act.delete' name=s.name}}">
             <i class="fa-solid fa-trash" aria-hidden="true"></i>
           </button>
           {{/if}}
-          <button type="button" tabindex="-1" data-action="takeOff" aria-label="{{localize 'ACKS-LIB.statusPalette.act.takeOff' name=s.name}}">
+          <button type="button" tabindex="-1" class="acks-extras-ctl" data-action="takeOff" aria-label="{{localize 'ACKS-LIB.statusPalette.act.takeOff' name=s.name}}">
             <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </span>
@@ -66,20 +66,20 @@
       <ul class="acks-extras-palette-tiles">
         {{#each g.entries as |s|}}
         <li class="acks-extras-palette-tile" data-status="{{s.id}}" data-key="{{s.key}}" draggable="true" tabindex="0"
-            aria-label="{{s.aria}}" aria-describedby="{{@root.partId}}-keys" data-tooltip="{{s.name}} ({{s.sourceLabel}})">
+            aria-label="{{s.aria}}" aria-describedby="{{@root.partId}}-keys" data-tooltip-text="{{s.name}} ({{s.sourceLabel}})">
           <img src="{{s.img}}" alt="" draggable="false">
           <span class="acks-extras-palette-name">{{s.name}}</span>
           {{#if s.carries}}<i class="fa-solid fa-bolt acks-extras-palette-carries" aria-hidden="true"></i>{{/if}}
-          <span class="acks-extras-palette-acts">
+          <span class="acks-extras-palette-acts acks-extras-ctls">
             {{#if s.custom}}
-            <button type="button" data-action="editStatus" aria-label="{{localize 'ACKS-LIB.statusPalette.act.edit' name=s.name}}">
+            <button type="button" class="acks-extras-ctl" data-action="editStatus" aria-label="{{localize 'ACKS-LIB.statusPalette.act.edit' name=s.name}}">
               <i class="fa-solid fa-pen" aria-hidden="true"></i>
             </button>
-            <button type="button" data-action="deleteStatus" aria-label="{{localize 'ACKS-LIB.statusPalette.act.delete' name=s.name}}">
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="deleteStatus" aria-label="{{localize 'ACKS-LIB.statusPalette.act.delete' name=s.name}}">
               <i class="fa-solid fa-trash" aria-hidden="true"></i>
             </button>
             {{/if}}
-            <button type="button" tabindex="-1" data-action="putOn" aria-label="{{localize 'ACKS-LIB.statusPalette.act.putOn' name=s.name}}">
+            <button type="button" tabindex="-1" class="acks-extras-ctl" data-action="putOn" aria-label="{{localize 'ACKS-LIB.statusPalette.act.putOn' name=s.name}}">
               <i class="fa-solid fa-plus" aria-hidden="true"></i>
             </button>
           </span>

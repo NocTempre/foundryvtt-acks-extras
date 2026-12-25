@@ -1,6 +1,15 @@
 {{!-- The place sheet's Things here tab (Judge only): what the place keys, each row opening the keying rail, and what the map says. --}}
 <div class="acks-extras-keying-tab">
+  <h4 class="acks-extras-keying-cap">{{localize "ACKS-LOCATION.place.occupants"}} ({{headcount}})</h4>
+  {{> "modules/acks-extras/templates/location/occupant-lines.hbs"}}
+  <h4 class="acks-extras-keying-cap">{{localize "ACKS-LOCATION.sceneSearch.keying.tab.things"}}</h4>
   <p class="acks-extras-keying-dropzone" data-tooltip="ACKS-LOCATION.sceneSearch.keying.tab.dropTip">{{localize "ACKS-LOCATION.sceneSearch.keying.tab.drop"}}</p>
+
+  <div class="acks-extras-keying-buttons">
+    {{#each keying.kinds}}
+    <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="keyingAdd" data-kind="{{kind}}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{label}}</button>
+    {{/each}}
+  </div>
 
   {{#each keying.things}}
   <div class="acks-extras-keying-row{{#if open}} is-open{{/if}}{{#if hidden}} is-hidden{{/if}}">

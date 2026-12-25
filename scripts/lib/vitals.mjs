@@ -170,7 +170,7 @@ export function peopleRows() {
 
 /**
  * Where the culture rows come from: `{origin, cite}`, `origin` `"judge"` where
- * a Judge's layer holds them, `"import"` with the page they were read from, and
+ * the Judge changed them, `"import"` with the page they were read from, and
  * `""` with nothing read. A table read, as `peopleRows` is.
  * @returns {{origin: "judge"|"import"|"", cite: string|null}}
  */

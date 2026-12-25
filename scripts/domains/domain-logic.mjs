@@ -9,8 +9,10 @@ import { ancestorUuids, indexPlaces } from "../lib/place-logic.mjs";
 import { ALIGNMENTS } from "../lib/vocab.mjs";
 import { hashedColor, lighten } from "../lib/color.mjs";
 import { escape, numOrNull } from "../lib/util.mjs";
-import { isIndex, isRecord } from "../lib/sheet-rows.mjs";
-import { CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, LINE_FIELDS, REVENUE_LINES } from "./constants.mjs";
+import { isIndex, isRecord, rowsOf } from "../lib/sheet-rows.mjs";
+import { ATTITUDES, STAYS } from "./incursion-logic.mjs";
+import { OUTCOMES } from "./recon-logic.mjs";
+import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, LINE_FIELDS, REVENUE_LINES } from "./constants.mjs";
 
 const ALIGNMENT_KEYS = Object.freeze(Object.keys(ALIGNMENTS));
 
@@ -30,16 +32,6 @@ const text = (v) => (v === null || v === undefined ? "" : String(v));
 const pick = (v, list) => (list.includes(v) ? v : "");
 
 /**
- * The rows of a list as an array, from an array or from the index-keyed object
- * a form submits for one (`{0: {...}, 1: {...}}`), in index order.
- */
-export function rowsOf(value) {
-  if (Array.isArray(value)) return [...value];
-  if (!isRecord(value)) return [];
-  return Object.keys(value).filter(isIndex).sort((a, b) => Number(a) - Number(b)).map((k) => value[k]);
-}
-
-/**
  * What a seat that is not shown a field cannot be allowed to write: a hidden
  * holding is kept whole, and a territory row's reveal mark and, while it is
  * unrevealed, its land value are kept as stored.
@@ -47,11 +39,12 @@ export function rowsOf(value) {
 const SECRETS = Object.freeze({
   holdings: { whole: (row) => Boolean(row.hidden), fields: () => ["hidden"] },
   territory: { whole: () => false, fields: (row) => (row.revealed ? ["revealed"] : ["revealed", "landValue"]) },
+  encounters: { whole: () => true, fields: () => [] },
 });
 
 /**
  * A domain record as a seat that is not shown its secrets sees it: the hidden
- * holdings dropped and each unrevealed territory row's land value blank. The
+ * holdings and the monsters that come dropped, and each unrevealed territory row's land value blank. The
  * record is not mutated.
  * @param {object} record the stored record
  * @returns {object}
@@ -60,13 +53,14 @@ export function shownRecord(record) {
   return {
     ...record,
     holdings: rowsOf(record?.holdings).filter((row) => !SECRETS.holdings.whole(row ?? {})),
+    encounters: [],
     territory: rowsOf(record?.territory).map((row) => (SECRETS.territory.fields(row ?? {}).includes("landValue") ? { ...row, landValue: null } : row)),
   };
 }
 
 /**
  * A record written from `shownRecord(stored)`, put back with what that view
- * left out: each hidden holding at its stored place, as stored, and each
+ * left out: the monsters that come, each hidden holding at its stored place, as stored, and each
  * unrevealed territory row's stored land value. The written record is changed
  * in place and returned. Rows only ever follow the stored ones, so the
  * written lists carry the stored rows first, in order, and any added after.
@@ -78,6 +72,7 @@ export function restoreSecrets(written, stored) {
   const holdings = [];
   for (const row of rowsOf(stored?.holdings)) holdings.push(SECRETS.holdings.whole(row ?? {}) ? structuredClone(row) : seen.shift());
   written.holdings = [...holdings.filter((row) => row !== undefined), ...seen];
+  written.encounters = structuredClone(rowsOf(stored.encounters));
   const land = rowsOf(stored?.territory);
   written.territory = rowsOf(written.territory).map((row, at) => {
     const was = land[at];
@@ -127,7 +122,7 @@ export function alignRowsById(sent, stored, { list = "", seesSecrets = true } = 
 
 /** Hex labels as a list of non-blank strings, from a list or from text split on commas, semicolons and spaces. */
 export function labelsOf(value) {
-  const raw = Array.isArray(value) || isRecord(value) ? rowsOf(value) : String(value ?? "").split(/[,;\s]+/);
+  const raw = Array.isArray(value) || isRecord(value) ? /** @type {(string | number | null)[]} */ (rowsOf(value)) : String(value ?? "").split(/[,;\s]+/);
   return raw.map((s) => String(s ?? "").trim()).filter(Boolean);
 }
 
@@ -249,16 +244,59 @@ export function normalizeVassalRow(raw, makeId = defaultId) {
   };
 }
 
-/** One favor or duty the domain owes or is owed. */
+/** One favor or duty the domain owes or is owed; one that names no way of being paid costs nothing, and one that does not say so lasts. */
 export function normalizeBond(raw, makeId = defaultId) {
   const r = isRecord(raw) ? raw : {};
-  return { id: text(r.id) || makeId(), label: text(r.label), note: text(r.note) };
+  return {
+    id: text(r.id) || makeId(),
+    label: text(r.label),
+    note: text(r.note),
+    gp: figure(r.gp),
+    pays: BOND_PAYS.includes(r.pays) ? r.pays : "none",
+    garrison: Boolean(r.garrison),
+    lasts: r.lasts !== false,
+    arrives: ARRIVALS.includes(r.arrives) ? r.arrives : "",
+    capGp: figure(r.capGp),
+    paidGp: figure(r.paidGp) ?? 0,
+    at: figure(r.at),
+  };
+}
+
+/** One part of what a vassal sent, still on its way. */
+function normalizeArrival(raw, makeId = defaultId) {
+  const r = isRecord(raw) ? raw : {};
+  return { id: text(r.id) || makeId(), label: text(r.label), from: text(r.from), kind: ARRIVALS.includes(r.kind) ? r.kind : "coin", gp: figure(r.gp), dueAt: figure(r.dueAt) };
 }
 
 /** One revenue or expense the named lines do not cover. A blank figure is unset. */
 export function normalizeOtherLine(raw, makeId = defaultId) {
   const r = isRecord(raw) ? raw : {};
   return { id: text(r.id) || makeId(), label: text(r.label), gp: figure(r.gp) };
+}
+
+/** One group of monsters that has come into the domain; a stay not known is passing through. */
+export function normalizeEncounter(raw, makeId = defaultId) {
+  const r = isRecord(raw) ? raw : {};
+  return {
+    id: text(r.id) || makeId(),
+    at: figure(r.at),
+    name: text(r.name),
+    uuid: text(r.uuid),
+    count: figure(r.count),
+    size: text(r.size),
+    br: figure(r.br),
+    stay: STAYS.includes(r.stay) ? r.stay : STAYS[0],
+    alignment: pick(r.alignment, ALIGNMENT_KEYS),
+    instinct: Boolean(r.instinct),
+    flies: Boolean(r.flies),
+    attitude: pick(r.attitude, ATTITUDES),
+    deployed: Boolean(r.deployed),
+    uneasy: Boolean(r.uneasy),
+    rulerSaw: pick(r.rulerSaw, OUTCOMES),
+    monstersSaw: pick(r.monstersSaw, OUTCOMES),
+    note: text(r.note),
+    edits: isRecord(r.edits) ? r.edits : {},
+  };
 }
 
 /** The lists of a domain record, each with the normaliser its rows go through. */
@@ -269,6 +307,8 @@ export const ROW_LISTS = Object.freeze({
   vassalRows: normalizeVassalRow,
   favors: normalizeBond,
   duties: normalizeBond,
+  arrivals: normalizeArrival,
+  encounters: normalizeEncounter,
   otherRevenue: normalizeOtherLine,
   otherExpenses: normalizeOtherLine,
 });
@@ -457,9 +497,10 @@ export function lineAmount(line, families) {
  * extra tax; a vassal whose tribute is unset is `unknown`.
  * @param {object[]} vassalRows
  * @param {{tributeGp: number|null}[]} vassalDomains plain records of the vassal actors
- * @returns {{total: number, unknown: number, count: number}}
+ * @param {number} [sharePct] how much of what they pay arrives, in whole gold pieces where any is lost
+ * @returns {{total: number, paid: number, unknown: number, count: number}} `paid` is what they sent
  */
-export function tributeInOf(vassalRows, vassalDomains = []) {
+export function tributeInOf(vassalRows, vassalDomains = [], sharePct = 100) {
   let total = 0;
   let unknown = 0;
   const rows = rowsOf(vassalRows);
@@ -473,7 +514,17 @@ export function tributeInOf(vassalRows, vassalDomains = []) {
     if (gp === null) unknown += 1;
     else total += gp;
   }
-  return { total, unknown, count: rows.length + (vassalDomains?.length ?? 0) };
+  return { total: sharePct === 100 ? total : Math.floor((total * sharePct) / 100), paid: total, unknown, count: rows.length + (vassalDomains?.length ?? 0) };
+}
+
+/**
+ * An unset line's amount from the imported tables, shaped as `lineAmount` shapes a typed one; null where they give neither side.
+ * @param {{peasant: number|null, urban: number|null}|undefined} sides
+ */
+function workedAmount(sides) {
+  const peasant = figure(sides?.peasant);
+  const urban = figure(sides?.urban);
+  return peasant === null && urban === null ? null : { peasant, urban, total: (peasant ?? 0) + (urban ?? 0), set: true, unknown: false, worked: true };
 }
 
 /**
@@ -483,15 +534,18 @@ export function tributeInOf(vassalRows, vassalDomains = []) {
  * unknown count of families; either one makes the ledger `partial`, and the
  * totals then say "at least", never "exactly".
  * @param {object} record a normalised domain record
- * @param {{families: {peasant: number|null, urban: number|null}, vassalDomains?: object[]}} ctx
+ * `worked` holds what the imported tables make of a line left unset; that
+ * line's amount is marked `worked`, and a typed one stands.
+ * @param {{families: {peasant: number|null, urban: number|null}, vassalDomains?: object[], worked?: {lines?: Record<string, {peasant: number|null, urban: number|null}>, tributeShare?: number}}} ctx
  */
-export function ledgerOf(record, { families, vassalDomains = [] } = {}) {
+export function ledgerOf(record, { families, vassalDomains = [], worked = {} } = {}) {
   const rec = normalizeDomain(record, { makeId: () => "" });
   const fam = families ?? { peasant: peasantFamiliesOf(rec.territory), urban: null };
   let unset = 0;
   let unknown = 0;
-  const side = (lines, keys) => keys.map((key) => {
-    const amount = lineAmount(lines[key], fam);
+  const side = (lines, /** @type {readonly string[]} */ keys) => keys.map((key) => {
+    const typed = lineAmount(lines[key], fam);
+    const amount = typed.set ? typed : workedAmount(worked.lines?.[key]) ?? typed;
     if (!amount.set) unset += 1;
     if (amount.unknown) unknown += 1;
     return { key, ...amount, note: lines[key].note };
@@ -505,7 +559,7 @@ export function ledgerOf(record, { families, vassalDomains = [] } = {}) {
   const otherRevenue = others(rec.otherRevenue);
   const otherExpenses = others(rec.otherExpenses);
 
-  const tributeIn = tributeInOf(rec.vassalRows, vassalDomains);
+  const tributeIn = tributeInOf(rec.vassalRows, vassalDomains, worked.tributeShare);
   unknown += tributeIn.unknown;
   // Tribute is owed only where there is a lord to owe it to.
   const owed = Boolean(rec.parentUuid || rec.liegeName);

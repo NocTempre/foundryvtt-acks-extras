@@ -12,12 +12,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass } from "./suite.mjs";
 
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 const same = (label, a, b) => check(label, JSON.stringify(a) === JSON.stringify(b));
 
 /* --- stand-ins ------------------------------------------------------------------ */
@@ -187,7 +184,7 @@ const added = (list) => list.slice(1);
   const rows = added(attack(monster(6), claw, "melee"));
   check("a zero cell is still a row", rows.length === 1 && rows[0].value === 0);
   check("a zero modifier on a wielded arm is still a row", (() => { const r = added(attack(monster(7), weapon("1d8", "weapon"), "melee")); return r.length === 1 && r[0].value === 0; })());
-  register({ strengthAttack: { attribute: { col1: "1 or less", col2: "2 or more", header: true }, 7: { col1: 90, col2: 91 } } }, PRIORITY.OVERRIDE);
+  judgeEdit({ id: STRENGTH_DOC, tables: { strengthAttack: { attribute: { col1: "1 or less", col2: "2 or more", header: true }, 7: { col1: 90, col2: 91 } } } });
   const row = added(attack(monster(7), claw, "melee"))[0];
   check("an override's cell is read", row.value === 91);
   check("an override has no page, so the label carries the shipped reference", row.label === "Strength 7, 5.5 average damage (MM ch. 3)");

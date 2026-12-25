@@ -29,19 +29,14 @@ import {
   UNARMOURED,
 } from "../scripts/monsters/kits.mjs";
 import { kitPresets, unionKitAxis } from "../scripts/importer/kit-presets.mjs";
-import { proseLeaderRoles, entryLeaderTemplate, STANDARD_ROLE } from "../scripts/importer/leader-roles.mjs";
+import { statedLeaderRoles, entryLeaderTemplate, STANDARD_ROLE } from "../scripts/importer/leader-roles.mjs";
 import { chooseAxes, optionAvailable, resolveActor } from "../scripts/lib/template-logic.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { applyCellPattern } from "../scripts/importer/table-extract.mjs";
 import { derivationTips } from "../scripts/monsters/statblock.mjs";
+import { passed, test as ok } from "./suite.mjs";
 
 const MID = "acks-extras";
-let passed = 0;
-const ok = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
 
 ok("a troop row's damage cell reads as the creature's own modifier", () => {
   assert.equal(troopDamage("BW"), 0);
@@ -122,8 +117,8 @@ const family = ({ roles = true } = {}) => {
   const cells = [];
   const out = { nameFormat: "{variant}" };
   if (roles) {
-    const memberText = new Map([["printer", "Each printer gang will be led by a champion with 6 AC, 4 HD, 20 hp, and a +3 damage bonus. Its drudges have Spd 30', AC 1, 2 hp, ML -2."]]);
-    proseLeaderRoles({ options, memberText, axes, cells, out });
+    const memberRoles = new Map([["printer", { champion: { ac: 6, hd: "4", hp: 20, dmg: 3 }, drudge: { speed: 30, ac: 1, hp: 2, morale: -2 } }]]);
+    statedLeaderRoles({ options, memberRoles, axes, cells, out });
   }
   kitPresets({ options, axes, cells, kits: importedKits() });
   return { axes, cells, system: { axes, cells, output: { nameFormat: out.nameFormat } } };
@@ -198,9 +193,8 @@ ok("a dependant is offered the stat block alone: no troop kit, no unarmoured", (
 
 ok("a creature outside a family takes its kind's kits on its leaders template, the lone variant no choice", () => {
   register();
-  const text = "Each printer gang will be led by a champion with 6 AC, 4 HD, 20 hp, and a +3 damage bonus.";
   const option = { ...member("printer", { count: 2, bonus: 1, ac: 3, mod: 1 }), nameLabel: "printer", html: "", token: {} };
-  const built = entryLeaderTemplate({ option, text });
+  const built = entryLeaderTemplate({ option, roles: { champion: { ac: 6, hd: "4", hp: 20, dmg: 3 } } });
   assert.ok(built);
   kitPresets({ options: [option], axes: built.axes, cells: built.cells, kits: importedKits() });
   const kit = built.axes.find((a) => a.key === KIT_AXIS);
@@ -246,7 +240,7 @@ ok("a leader's kit damage follows the row below the warrior's, over a warrior wi
   assert.deepEqual(bow.flags[MID].extras.derived.kit.damage, { value: 2, base: 0, step: 2, leaderDamage: 3, memberDamage: 1 });
   register();
   const bare = { ...member("printer", { count: 2, bonus: 1, ac: 3 }), nameLabel: "printer", html: "", token: {} };
-  const built = entryLeaderTemplate({ option: bare, text: "Each printer gang will be led by a champion with 6 AC, 4 HD, 20 hp, and a +3 damage bonus." });
+  const built = entryLeaderTemplate({ option: bare, roles: { champion: { ac: 6, hd: "4", hp: 20, dmg: 3 } } });
   kitPresets({ options: [bare], axes: built.axes, cells: built.cells, kits: importedKits() });
   const sys = { axes: built.axes, cells: built.cells, output: { nameFormat: built.out.nameFormat } };
   const lead = resolveActor(sys, { variant: "printer", role: "champion", [KIT_AXIS]: "lightInfantry" }, { templateName: "T" });

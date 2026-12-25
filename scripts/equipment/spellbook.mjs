@@ -163,9 +163,7 @@ async function writeSpellbookSpells(item, spells) {
   await item.setFlag?.(MODULE_ID, ITEM_FLAGS.SPELLBOOK, { ...rec, spells: clean });
   if (overCapacity(item) && game?.i18n) {
     notifyGuidance("warn",
-      game.i18n.has("ACKS-EQUIPMENT.spellbook.over")
-        ? game.i18n.format("ACKS-EQUIPMENT.spellbook.over", { name: item.name, used: pagesUsed(item), cap: pagesCapacity(item) })
-        : `${item.name}: ${pagesUsed(item)}/${pagesCapacity(item)} pages — over capacity.`,
+      game.i18n.format("ACKS-EQUIPMENT.spellbook.over", { name: item.name, used: pagesUsed(item), cap: pagesCapacity(item) }),
     );
   }
 }

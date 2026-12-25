@@ -7,36 +7,48 @@ the goods and demand a settlement trades in.
 
 ## Setup
 
-- Import the rules tables from your books via **the importer** (Settings tab →
-  Game Settings → ACKS II — Extras → **Manage imports**, or the **Import
-  Everything (GM)** and **Reimport One Shelf (GM)** macros → Rules tables, in
-  the **ACKS Extras Macros** compendium): equipment availability,
-  market characteristics, magic-item transactions, wages and construction,
-  and the market chapter's prose figures. Every number the market applies is
-  read from these; an action whose table is missing is refused, quietly, with no message.
-- Import **merchandise** (the same step): each trade good becomes a
-  Merchandise Item in a compendium the importer makes. A world Item of the same key
-  overrides it, and a good you make yourself joins every roll and window.
-- Give a place [a market](location.md#add-a-market), or make both at once
-  ([below](#make-a-market)).
-- Optional: **Settings tab → Game Settings → ACKS II — Extras → Market
-  parties → Configure parties** if more than one group trades separately;
-  otherwise the whole table is one party.
-- Optional: **Shop sources → Choose sources**, in the same Game Settings
-  category (Judge only), chooses where
-  every shop's stock comes from: the world's items and each Item compendium,
-  with how many priced items each holds. Untick a source and no shop lists
-  it. Every source is in until you untick it, so a compendium a module adds
-  later stocks the shops at once, except the Judge's own library shelves of
-  your adventure books: those start unticked, and a shelf the importer makes
-  later does too, until you tick it.
+- Every number the market applies is imported from your books: equipment
+  availability, market characteristics, magic-item transactions, wages and
+  construction, and the market chapter's prose figures. They are the importer's
+  Rules tables (Settings tab → Game Settings → ACKS II — Extras → **Manage
+  imports**, or the **Import Everything (GM)** and **Reimport One Shelf (GM)**
+  macros in the **ACKS Extras Macros** compendium). An action whose table is
+  missing is refused, quietly, with no message.
+- The same step imports **merchandise**: each trade good is a Merchandise Item
+  in a compendium the importer makes. A world Item of the same key overrides it.
+- A place needs [a market](location.md#add-a-market), or both are made at once
+  ([Make a market](#make-a-market)).
 
-![](../releases/v11.12.0/markets-shop-sources.png)
+### Choose the shop sources
 
-*Shop sources with every source ticked: the world's items and each Item
-compendium, each with how many priced items it holds.*
+The sources are the world's items and each Item compendium, each with how many
+priced items it holds, and only the Judge chooses them. Every source is in until
+unticked, so a compendium a module adds later stocks the shops at once. The
+exception is the Judge's library shelves of adventure books, made now or later:
+those start unticked.
+
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Press **Choose sources**.
+3. Untick **World items (sidebar)**.
+
+   ![](../releases/v11.12.0/markets-shop-sources.png)
+
+   *Shop sources with one source left out.*
+
+4. Press **Save**.
+
+### Split the table into market parties
+
+Each party has its own caps at a market; with none set up the whole table is one
+party. A party takes a name and its ticked members, kept when saved.
+
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Press **Configure parties**.
+3. Press **Add party**. You see **Save**.
 
 ## Make a market
+
+**Acting as** shows once the world holds a character to act as.
 
 1. Open the **Actors** sidebar tab. Press **New market**.
 2. Pick **IV** under **Market class override**.
@@ -47,48 +59,52 @@ is the tab for mercantile ventures.
 
 ## Acting as
 
-Every action on a market's Trade and Ventures tabs is taken as one character:
-the **Acting as** picker at the top of either tab, one choice for both. A
-player chooses among the
+Every action on a market's Trade and Ventures tabs is taken as one character,
+one choice for both tabs, remembered on that client. A player chooses among the
 characters they own; the Judge among the player characters and their own.
-The choice is remembered on that client. Orders, searches and ventures show
-to the party that made them; the Judge sees every party's, labelled, with a
-block per party of what it believes about demand and where its venture
-stands.
+Orders, searches and ventures show to the party that made them; the Judge sees
+every party's, labelled, with a block per party of what it believes about demand
+and where its venture stands. On a market's sheet, with a character of your own
+in place of Marcus:
+
+1. Open the **Trade** tab. Pick **Marcus** under **Acting as**.
 
 ## Buying and selling
 
-The Trade tab lists every priced item in the sources the shops stock from
-([Setup](#setup)), with live availability: so many per month per party at this
-market's class, scarce goods as a percent chance your merchants find one.
-Pick a kind of goods on the left, search by name, or sort by cost. Goods this
-market has none of are left out until **Show out of stock** is ticked. An
-item's name opens a window with its picture, weight and description.
-Buy opens the purchase dialog — quantity, an optional merchant Bargaining
-profile (GM), and for a large party the dedicated shopping day (RR 124).
-Purchases stack: countable gear merges, and thirty swords arrive as thirty
-swords to hand out. What arrives is the item the row lists, from the source
-it was listed from, even where another source holds one of the same name.
-Sell offers your own priced goods at their condition-reduced value; sold
-goods leave play.
+The Trade tab lists every priced item in the sources the shops stock from, with
+live availability: so many per month per party at this market's class, scarce
+goods as a percent chance your merchants find one. Goods this market has none of
+are left out until asked for. Goods are sorted by cost or name, and an item's
+name opens a window with its picture, weight and description.
 
-A **search day** (**Spend a search day**, on the Trade tab's toolbar) spends another dedicated day
-looking: your party's caps rise by one base increment and scarce goods get
-a fresh look.
+### Find something in the shop
 
-If the market cannot supply an item (tick **Show out of stock** to list it):
+On the market's sheet, with an item of your own in place of Tarn lantern:
 
-- **Import it** (in the purchase dialog): a merchant sources it from a local
-  or a regional hub, paid up front; the wait and the risk of loss in transit
-  are rolled for you (RR 124).
-- **Post a directed search** (binoculars on the row): say how many; the
-  merchant keeps looking each market month and holds a find for you.
-- **Commission it** (hammer on the row): a craftsman builds it at their
-  construction rate; wages up front, delivery on completion. Never a magic item.
+1. Open the **Trade** tab. Type `Tarn` under **Search goods…**. Tick **Show out of stock**.
+2. Press **Tarn lantern**. You see **Tarn lantern**.
 
-Masterwork gear appears only where the Judge switches the **Masterwork
-contact** on (Settings tab). The gate reads the masterwork tier the equipment
-sheet writes.
+- A row's buy button opens the purchase window: quantity, an optional merchant
+  Bargaining profile (GM), and for a large party the dedicated shopping day (RR
+  124). Countable gear merges, so thirty swords arrive as thirty swords to hand
+  out. What arrives is the item the row lists, from its own source.
+- Selling offers your own priced goods at their condition-reduced value; sold
+  goods leave play.
+- **Spend a search day** spends another dedicated day looking: your party's caps
+  rise by one base increment and scarce goods get a fresh look.
+
+For what the market cannot supply:
+
+- **Import it**, in the purchase window: a merchant sources it from a local or a
+  regional hub, paid up front; the wait and the risk of loss in transit are
+  rolled for you (RR 124).
+- **Post a directed search** (the binoculars on the row): the merchant keeps
+  looking each market month and holds a find for you.
+- **Commission it** (the hammer on the row): a craftsman builds it at their
+  construction rate, wages up front, delivery on completion. Never a magic item.
+
+Masterwork gear appears only where the Judge switches the **Masterwork contact**
+on (Settings tab). The gate reads the masterwork tier the equipment sheet writes.
 
 ## Coin at a market
 
@@ -109,14 +125,19 @@ that is on hand or at this market, and is carried loose otherwise. A venture's
 tolls, bribes, purchases and proceeds follow the same rule at the market they
 happen in.
 
-To keep coin at a market, open its **Storage** tab and press **Leave
-something here**, or drag a coin row onto the place. It lists there under your
-name.
+### Leave coin at a market
 
-![](../releases/v10.1.0/markets-coin.png)
+Coin left at a market is listed there under its owner's name, and a coin row
+dragged onto the place lands the same way. On the market's sheet, with a
+character of your own who carries Gold:
 
-*A market's Storage tab: the coin one character keeps there, which their
-purchases at this market draw on, beside the house's own.*
+1. Open the **Place → Storage** tab. Press **Hold goods here**. Press **Leave something here**.
+2. Pick **Marcus** under **From**. Tick **Gold**. Press **Leave it here**. You see **Gold**.
+
+   ![](../releases/v10.1.0/markets-coin.png)
+
+   *A market's Storage tab: the coin one character keeps there, which their
+   purchases at this market draw on.*
 
 ## Being at the market
 
@@ -127,128 +148,137 @@ for a character who cannot is refused before anything is rolled, and nothing
 moves. Where the market is on a map, the refusal names the character, the map
 and the market.
 
-![](../releases/v10.2.0/markets-away-refusal.png)
-
-*A player's purchase for a character who is not on the market's map: the
-refusal says who is not where.*
-
 The Judge's seat is not held to it. A trade the Judge makes for a character
 who is not there goes through, and a line opening **Judge's override** states
 the refusal that was set aside.
 
-![](../releases/v10.2.0/markets-judge-override.png)
-
-*The same purchase from the Judge's seat: it goes through, and the override
-line states the refusal it set aside.*
-
 ## Changing coin
 
-**Change coin** turns one denomination into another at face value: pick the
-stack, say how many, and pick what you want them as. It is a market's
-service rather than a party's, so it is refused where no market stands, and
-the place's owner can set a market's exchange to derived, market or none on the location
-sheet's Settings tab. A player's exchange is carried out on the Judge's seat, so
-coin moves only when both sides of it do.
+A market's changer turns one denomination into another at face value. It is a
+market's service rather than a party's, so it is refused where no market stands,
+and the place's owner can set the exchange to derived, market or none on the
+location sheet's Settings tab. A player's exchange is carried out on the Judge's
+seat, so coin moves only when both sides of it do. On the market's sheet:
+
+1. Open the **Trade** tab. Pick **Marcus** under **Acting as**. Press **Change coin**.
+2. Type `1` under **How many coins**. Pick **Silver (10 cp)** under **Into**. Press **Confirm**.
 
 ## Magic items
 
-The equipment sheet's Construction tab carries the magic panel: the GM
-marks an item magical with its kind, rarity, apparent value, and base cost.
+The GM marks an item magical, with its kind, rarity, apparent value and base
+cost, in the magic panel on the equipment sheet's Construction tab.
+Unidentified items trade at apparent value. Identification (JJ 130) runs through
+any qualified character or henchman; what a fully identified item sells and buys
+for is the book's (JJ 131). A magic item is banded on the magic grid, never the
+equipment one. One sold to a market stays on its shelf, a **held** row on the
+Trade tab, and can be bought back.
 
-Unidentified items trade at apparent value. Identification (JJ 130) runs
-through any qualified character or henchman; what a fully identified item sells
-and buys for is the book's (JJ 131). Availability and the purchase preview band
-a magic item on the magic grid, never the equipment one. A magic item sold to a market stays on its shelf — a **held** row on
-the Trade tab — and can be bought back.
-
-A market can roll what it has for sale: on its sheet, Trade → the Magic items
-shelf → **Magic items**, pick whether unsold items stay or go when the month
-turns. The shop then lists only what was rolled (TT 27) and what was sold to it.
-
-Other goods with only a chance of being in town (RR 124) are rolled one by one as
-they are bought, or all at once with **Ask for scarce goods** above the list.
+- The Trade tab's **Magic items** shelf rolls what the market has for sale, with
+  unsold items staying or going when the month turns. The shop then lists only
+  what was rolled (TT 27) and what was sold to it.
+- Other goods with only a chance of being in town (RR 124) are rolled one by one
+  as they are bought, or all at once with **Ask for scarce goods**.
 
 ## Merchandise
 
-![](../releases/v9.2.0/markets-merchandise.png)
+A Merchandise Item is one trade good: its price per stone and price step, the
+daily stones on offer by market class, the settlement age and terrain columns
+that move its demand, the peoples that want it, its band on the
+random-merchandise tables, and the item kinds it stands for. The importer fills
+these from your books (RR 374, JJ 202). One you make as a world Item, or a world
+Item with an imported good's key, takes part in every roll and window like a
+printed one. **Aliases** name the older or setting-book goods it stands for; a
+setting-book import translates through them first.
 
-*A Merchandise Item the Judge made: its key, tier and container, the prices
-and the stones offered per market class, and the demand columns it answers
-to.*
+### Make a good of your own
 
-A Merchandise Item is one trade good: its price per stone and price step,
-the daily stones on offer by market class, the settlement age and terrain
-columns that move its demand, the peoples that want it, its band on the
-random-merchandise tables, and the item kinds it stands for. The importer
-fills these from your books (RR 374, JJ 202); a good you add as a world
-Item — or a world Item with an imported good's key — takes part in every
-roll and window like a printed one. **Aliases** name the older or
-setting-book goods it stands for; a setting-book import translates through
-them first.
+1. Open the **Items** sidebar tab. Press **Create Item**.
+2. Type `Tarn salt` under **Name**. Pick **Merchandise** under **Type**.
+3. Press **Create Item**. You see **Merchandise: Tarn salt**.
+4. Type `tarnSalt` under **Key**.
+
+   ![](../releases/v9.2.0/markets-merchandise.png)
+
+   *A Merchandise Item the Judge made: its key, its tier and container, and what
+   each market class offers.*
+
+A good with no key is on no market's list.
 
 ## Demand
 
-A market's demand modifier per good is three layers: the **base** the
-Demand Generator or a book wrote, a derived layer reserved for trade routes,
-and the Judge's **pins**, which win. *Set demand* on a good's card in the Ventures tab sets,
-pins, clears or unpins one good; **Players see demand** (Settings tab) is the Judge switch
-that shows players the true modifiers rather than only what their party
+A market's demand modifier per good is three layers: the **base** the Demand
+Generator or a book wrote, a derived layer reserved for trade routes, and the
+Judge's **pins**, which win. **Players see demand** (Settings tab) is the Judge
+switch that shows players the true modifiers rather than only what their party
 believes.
 
-![](../releases/v9.2.0/markets-demand-generator.png)
+### Set a good's demand
 
-*The Demand Generator: the settlement's inputs, Step A rolled per good, the
-land-revenue picks, and (below) the preview of what Apply writes.*
+The Judge types, steps, pins or unpins a figure, and a blank field clears it. On the
+market's sheet, with a good of your own in place of Tarn salt:
 
-The **Demand Generator** (Ventures tab, Judge) builds the base from the
-settlement's age, water, biome, elevation, land revenue and peoples (JJ Ch6
-Step 7 A–D). Every good's roll and total is shown before anything is
-written; Apply replaces the base and leaves pins alone, and a base you typed
-or a book imported asks before it is replaced. The inputs and rolls are kept
-for the next visit.
+1. Open the **Trade → Ventures** tab. Press **Demand**.
+2. Type `2` under **Set demand for Tarn salt**.
+
+   ![](../releases/v9.2.0/markets-demand-generator.png)
+
+   *The Demand desk: a good's demand, set by hand.*
+
+The Judge's **Demand Generator**, in the Ventures tab's Demand view, builds the
+base from the settlement's age, water, biome, elevation, land revenue and
+peoples (JJ Ch6 Step 7 A–D), with the imported tables. Every good's roll and
+total is shown before anything is written; Apply replaces the base and leaves
+pins alone, and a base you typed or a book imported asks before it is replaced.
+The inputs and rolls are kept for the next visit.
 
 ## Market research
 
-![](../releases/v9.2.0/markets-trader-tab.png)
-
-*A trader's Trade tab as the player sees it: the party's reports by market
-with the modifiers each learned, and Compare across two markets.*
-
 An assessment (below) writes a **market report**: the market, when, who
-assessed, and the modifiers learned. Reports are Items kept in a trade
-house — a location actor the module makes on first use — and stamped to the
-assessor. A character with Bargaining, Mercantile Network, a merchant
-profession or a report of their own has a **Trade** tab, and no other
-character shows one. To give one to a character who has none, press
-**Trader: off (press to show the Trade tab)** in the sheet's header menu
-(Actors sidebar → the character's sheet → ⋮); the tab appears at once, and the
-**Trader** chip inside it turns it off again. In the tab, Research lists the party's reports by
-market, and Compare sets two markets side by side on believed demand only.
-A report can be opened and annotated, given to another character of the
-party, or discarded. A market's own Ventures tab lists the reports held
-about it. A false assessment is a report whose figures the Judge supplies;
-only the Judge's copy says so.
+assessed, and the modifiers learned. Reports are Items kept in a trade house, a
+location actor the module makes on first use, and stamped to the assessor. A
+market's own Ventures tab lists the reports held about it. A false assessment is
+a report whose figures the Judge supplies; only the Judge's copy says so.
+
+### Show a character's Trade tab
+
+A character with Bargaining, Mercantile Network, a merchant profession or a
+report of their own has a **Trade** tab, and no other character shows one. On
+the sheet of a character who has none:
+
+1. Press **Toggle Controls**. Press **Trader: off (press to show the Trade tab)**.
+2. Open the **Gear → Trade** tab.
+
+   ![](../releases/v9.2.0/markets-trader-tab.png)
+
+   *A trader's Trade tab.*
+
+The tab's four views are **This month** (what waits on the trader at every
+market, counted on the tab), **Holdings**, **Ledger** and **Research**, which
+lists the party's reports by market, sets two markets side by side on believed
+demand only, and holds the **Trader** chip that turns the tab off again. A report can be opened and annotated, given to another character of
+the party, or discarded.
 
 **A partial assessment leaves the choice to the trader, and the Judge answers
 it.** A partial result of **Assess supply & demand** leaves the report holding a
-number of picks; its owner chooses the goods on the report sheet (character
-sheet → Trade tab → Research → the report's sheet). Every chosen good reads
-"Awaiting the Judge" until the Judge answers it, and then shows its modifier
-(RR ch. 8, Assessing Supply and Demand). A false result asks the same choice
-and reads the same at both stages. The Judge gets a whispered card when a good
-is chosen; on the report's sheet, "Answer from the market" fills a partial
-report's goods from the market's demand, and on a false report the Judge types
-each figure into its field (clearing it returns the good to waiting). The
-assessment card links the report.
+number of picks, chosen on the report's sheet (RR ch. 8, Assessing Supply and
+Demand). Every chosen good reads "Awaiting the Judge" until the Judge answers,
+then shows its modifier; a false result asks the same choice and reads the same
+at both stages. The Judge gets a whispered card when a good is chosen. On the
+report's sheet, "Answer from the market" fills a partial report from the
+market's demand; on a false report the Judge types each figure, and clearing
+one returns the good to waiting. The assessment card links the report.
 
-![](../releases/v11.4.0/markets-partial-assessment.png)
+### Read a partial report
+
+On the sheet of a report with a good chosen and not yet answered:
+
+1. You see **Awaiting the Judge**.
+
+   ![](../releases/v11.4.0/markets-partial-assessment.png)
+
+   *A partial report on the Judge's seat: two goods answered, one waiting.*
 
 ## Setting-book market profiles
-
-![](../releases/v9.2.0/markets-setting-profiles.png)
-
-*A market a setting book prints: imported as a location with its market
-class and the base demand modifier for every good the book's grid names.*
 
 Importing a setting book that prints a regional demand grid and domain
 records (AX3) gives each market its class, urban families and base demand.
@@ -256,110 +286,131 @@ A market the book gives no other entry becomes a location of its own; its
 printed name arrives with the import. Older-edition goods translate to your
 merchandise through the Judge's aliases first, then the module's map. A good
 that translates nowhere is left out and named in a warning after the import;
-add that name to a merchandise item's **Aliases** and import again to bring
-it in. A class, family count or
+that name
+added to a merchandise item's **Aliases** brings it in on the next import. A class, family count or
 base you already set is kept, and a re-import refreshes only what the same
 page wrote.
 
 ## Mercantile ventures
 
-Ventures run from a market's **Ventures** tab, on dedicated days that
-resolve as game time passes. The top of the tab shows how your venture stands:
-the entry form until you are in, then what you entered with and paid. Below it
-are two views. **Arbitrage** has a row for each good with its base price, the
-demand you know of, what is open to trade and what you carry. **Demand** lists
-what you know of each good and the reports held here; the Judge types, steps or
-pins a figure there.
+Ventures run from a market's **Ventures** tab, on dedicated days that resolve as
+game time passes, and read the Mercantile rules tables. The top of the tab shows
+how your venture stands and **Needs you now**: the answers, bills and trips
+waiting. Below, **Goods** has a row for each good, and picking one opens its
+trade above the table; **Carriage**, **Investments and loans**, **Demand** and
+**Ledger** are the other views. A right click on a day or a trade opens its figures first.
 
-- **Enter the market** — declare what the party brings to the gate.
-  - **What you bring.** Declare cargo capacity, vehicles included
-    ([Taking it to market](vehicles.md#taking-it-to-market)). Under
-    **Goods at the gate** the form lists every merchandise load in the
-    packs of your party's members at the market and aboard each vehicle
-    you tick. It also lists the treasure or gear they carry that has a
-    merchandise type: tick **Brought to sell** on what you mean to sell.
-    Anything with no merchandise type is not listed and not charged.
-  - **What the gate takes.** The toll falls on your capacity, loaded or
-    empty, and your market impact is fixed from the imported baselines
-    (RR 371). The tariff (RR 372) falls on every load listed and on each
-    good brought to sell. It is charged at the rate your book prints for
-    the market's class on each good's base price; a good marked exempt on
-    its merchandise sheet pays nothing. The entry form shows every
-    charge, good by good, before you confirm. The trader pays it all, in
-    one payment; who in the party chips in is yours to settle. A market
-    set to charge its city's own toll and duty (Actors sidebar →
-    the market's sheet → Settings tab → **Gate toll**, the owner's switch on
-    a hand-made market and the Judge's on an imported one) takes those instead
-    of the class's toll and tariff: a toll on the merchandise aboard and a
-    duty on its value, each thrown once at the gate from the tables your
-    import holds, shown on the form as the span the throw can come to,
-    and paid in the same one payment.
-  - **No charge.** If a member at the market rules the domain the market
-    lies in, the gate takes neither charge. A good you tick **Smuggled**
-    pays no tariff. Tick **The party sneaks in** and the gate takes no
-    toll either, and everything you bring is smuggled. Either way the
-    Judge is told what came in and resolves the attempt.
-  - **As the party or separately** (RR ch. 8, Entering the Market,
-    Parties). A party of more than one chooses in the form's first step.
-    Entering separately, each character posts an entry of their own, with
-    their own vehicles, goods and toll, and trades in a venture of their
-    own; the form shows the maximum market impact each then gets. Once
-    one of you enters separately, the rest of the party can only enter
-    separately that month, until everyone has left. A vehicle goes through
-    the gate once a month, so each brings their own. Only the character
-    who rules the domain enters free.
-  - **Moorage and stabling** (RR 372). Choose whether your ships take a
-    berth and your animals the stables, or you anchor and pasture outside;
-    one choice covers the whole entry. Each wagon or cart you bring asks
-    how it is **Stabled as**, and remembers your answer for next time.
-    Count your loose animals by kind; the form shows the day's fee. You
-    pay it when you leave, for every day you stayed, the day you arrived
-    and the day you leave both included. A stay still running when the
-    month ends is charged then, to the day the month ends. Sneaking in does
-    not escape it; the character who rules the domain stays free. The rates
-    arrive with the Mercantile rules tables: until they are imported an entry
-    with anything to stable is refused.
-  - **Judge's options.** The Judge may have the tariff thrown at each entry
-    (Settings tab → Game Settings → ACKS II — Extras → **Randomize the market
-    tariff**); the form then shows the span it can come to. The dice arrive
-    with the Rules tables. The module charges nothing the book does not. A
-    Judge who wants more, such as a bribe at the gate or a guild fee, adds
-    it with a world script on the `acksExtras.marketGateQuote` hook (see
-    below).
+- **Enter the market** declares what the party brings to the gate.
+  - **What you bring** is cargo capacity, vehicles included
+    ([Taking it to market](vehicles.md#taking-it-to-market)), and the **Goods at
+    the gate**: every merchandise load carried by party members at the market or
+    aboard each vehicle brought, and treasure or gear with a merchandise type,
+    which goes in only when marked **Brought to sell**. Anything without a
+    merchandise type is not listed and not charged.
+  - **What the gate takes.** The toll falls on capacity, loaded or empty, and
+    market impact is fixed from the imported baselines (RR 371). The tariff (RR
+    372) falls on every load listed and each good brought to sell, at the rate
+    your book prints for the market's class on each good's base price; a good
+    marked exempt on its merchandise sheet pays nothing. Every charge is shown,
+    good by good, before you confirm, and the trader pays it all in one payment.
+    A market can instead charge its city's own toll and duty (the **Gate toll**
+    switch on its Settings tab, the owner's on a hand-made market and the
+    Judge's on an imported one): each is thrown once at the gate from your
+    import's tables and shown as the span the throw can come to.
+  - **No charge.** A member at the market who rules its domain pays neither. A
+    good marked **Smuggled** pays no tariff, and a party that sneaks in pays no
+    toll and smuggles everything it brings. Either way the Judge is told what
+    came in and resolves the attempt.
+  - **As the party or separately** (RR ch. 8, Entering the Market, Parties). A
+    party of more than one chooses. Separately, each character posts an entry of
+    their own, with their own vehicles, goods and toll, trades in a venture of
+    their own, and is shown the maximum market impact each then gets. Once one
+    enters separately, the rest can only enter separately that month, until
+    everyone has left. A vehicle goes through the gate once a month.
+  - **Moorage and stabling** (RR 372). One choice covers the whole entry: a
+    berth and stables, or anchoring and pasturing outside. Each wagon or cart
+    keeps how it was last stabled, loose animals are counted by kind, and the
+    day's fee is shown. It is paid on leaving, for every day stayed, the first
+    and last included. A stay still running when a month ends is paid to that
+    day and counted afresh from there. Sneaking in does not escape it; the domain's ruler stays free. Until the Mercantile rules tables are
+    imported, an entry with anything to stable is refused.
+  - **Judge's options.** With **Randomize the market tariff** (Settings tab →
+    Game Settings → ACKS II — Extras → Automations) the tariff is thrown at each entry, from
+    the Rules tables' dice, and the form shows its span. The module charges nothing the book does not; a
+    bribe at the gate or a guild fee is a world script (below).
 
-- **Assess supply & demand** — opens the influence page against the
-  market: your Charisma, a tone proficiency, a bribe (RR 287) and your
-  reaction effects set the Judge's throw against the imported bands, which
-  decides how many demand modifiers you learn, and whether they are true;
-  what you learn lands as a market report (RR 373). The bribe is paid to
-  the market as the day is posted, whatever the day brings. From a player's
-  seat the throw is secret: the card goes to the Judges and the player sees
-  `???` in its place.
-- **Solicit** on a good's row in the **Arbitrage** view: opens base stones ×
-  impact to trade and reveals the month's price (rolled once per type per
-  month).
-- **Trade** on a good you solicited, from its row: pick buy or sell, the
-  stones and the hold they go into or come out of. **Haggle** first if you
-  want a better price (RR 376). What comes of it stands for that character
-  and that good until the month turns, whichever way you trade: a step on
-  the price, a step in return for a concession you accept or decline, more
-  talk, no more talk, or a merchant who will not deal. The Judge can add an
-  adjustment to the roll, and clear what stands with the x beside it.
-- **Leave the market** when you are done, or to declare again — you pay
-  your stay, the toll and tariff stay with the gate, what you solicited
-  closes, and any of your party's days still queued are withdrawn. Leaving
-  is refused while your purse cannot cover the stay. Entering again pays
-  the gate again.
+- **Assess supply & demand** opens the influence page against the market: your
+  Charisma, a tone proficiency, a bribe (RR 287) and your reaction effects set
+  the Judge's throw against the imported bands, which decides how many demand
+  modifiers you learn, and whether they are true; what you learn lands as a
+  market report (RR 373). The bribe is paid to the market as the day is posted.
+  From a player's seat the throw is secret and the player sees `???`.
+- **Solicit**, on a good's row in Goods, opens base stones × impact to trade
+  and reveals the month's price (rolled once per type per month).
+- **Trade**, on a solicited good you have picked, takes buy or sell, the stones and the
+  hold. **Haggle** first for a better price (RR 376): what comes of it (a step
+  on the price, a concession to accept or decline, more talk, no more talk, or
+  a merchant who will not deal) stands for that character and good until the
+  month turns. The Judge can adjust the roll, and clear what stands with the x.
+- **Leave the market** when you are done, or to declare again: you pay your
+  stay, the toll and tariff stay with the gate, what you solicited closes, and
+  your party's days still queued are withdrawn. Leaving is refused while your
+  purse cannot cover the stay. Entering again pays the gate again. The Judge
+  can type what the stay costs with a right click.
+- **A visit that runs past the month's end goes on.** The party is still in the
+  market when the new month begins and pays no second toll. What it solicited
+  last month has lapsed and the prices are new. It does not go on for a trader
+  who has since entered another market, or who is no longer within reach of this
+  one. The **Automations** switch **Carry a visit on when the month turns** turns
+  this off: then the party enters again each month.
 
-**Adding your own gate charges.** The gate charges what the book charges and
-nothing else. A house rule goes in a world script, which must run on every
-client: a module of your own, or a script macro run at startup. It listens on
-`acksExtras.marketGateQuote`, which runs whenever the gate quotes: in the
-entry form's preview and again at payment. A handler reads the quote and
-pushes charges onto `quote.extra`, in copper, and the trader pays them with
-the rest. The entry form lists each added charge and the ledger records
-it. A handler must give the same answer every time, or the preview
-and the payment disagree.
+### A trade route, month after month
+
+The whole trade of a venturer runs through this one tab, market by market:
+buy, load, leave, travel, enter, deliver and sell.
+
+**The steady route is the venturer's own.** On the character's sheet, **Trade tab
+→ Holdings** lists the **Steady trade routes**. Each names its two markets and
+the goods it carries (RR 41), and its goods show a **Route** mark in Goods at
+both ends. The Judge can give one to any character; a player's needs the power.
+
+**Goods are handled before they leave.** A purchase, a sale and a shipper's cargo
+each take time to load or unload (RR 377, 382), and a player cannot leave the
+market until it is done. **Needs you now** asks **Who watches the goods**. A lot
+handled to the end with nobody named goes to the Judge, who sees **Goods handled
+with nobody watching** there: **Roll the loss** throws the dice your Mercantile
+rules print, a right click opens the dice or takes a typed percent, and **Nothing
+lost** lets it go. What is lost comes out of the hold or off the price; the card
+says what had already been moved elsewhere, for the Judge to settle. For a
+shipper's cargo the card says how much is missing, and the claim is the Judge's.
+
+**Carriage** is cargo and passengers taken along for a fee (RR 378-382). A trip is
+announced, a day is spent asking for each kind, a contract is thrown for what
+they offer, and the load is taken on for part of its fee. A charter takes the
+whole caravan. Shippers' cargo pays no tariff at the gate. Passengers can be
+bought food for the days of travel as they come aboard. The rest is paid on
+**Deliver**, once the carrier has entered the market the trip goes to. The next
+trip opens filled in from the last one, the other way about, or from the steady
+route. Miles come from the Judge's trade route between the two markets, or from
+the straight line between their markers on one map, and can be typed over.
+
+### Announce a trip
+
+On the **Ventures** tab of the market you leave from, with Old harbor marked on
+the same map, four squares of 6 miles away:
+
+1. Press **Carriage**. Press **Announce a trip**. You see **Announce a trip from Old ford**.
+2. Pick **Old harbor (24 mi.)** under **Market**. Type `7` under **Days until it
+   leaves**.
+3. Open the **Impact** tab. Tick **Roads, rivers and coast all the way**. Press
+   **Announce a trip**. You see **Trip to Old harbor**.
+
+**Adding your own gate charges.** A house rule goes in a world script that runs
+on every client: a module of your own, or a script macro run at startup. It
+listens on `acksExtras.marketGateQuote`, which runs whenever the gate quotes, in
+the entry form's preview and again at payment, so a handler must give the same
+answer every time. It pushes charges onto `quote.extra`, in copper; the trader
+pays them with the rest, the form lists each and the ledger records it.
 
 ```js
 Hooks.on("acksExtras.marketGateQuote", (quote, { location }) => {
@@ -367,50 +418,45 @@ Hooks.on("acksExtras.marketGateQuote", (quote, { location }) => {
 });
 ```
 
-The quote holds what is assessed (`loads`) and what is smuggled
-(`smuggled`), plus the book's charges (`tollCp`, `tariff`) and the
-`privilege` or `sneaked` that waived them. The handler's second argument
-also says whether the trader enters `separately`. The stay is
-`quote.stay`: its `lines`, and `cpPerDay`, the day's fee in copper, which a
-handler may set to charge a different stay; the days are counted as above.
-The same functions are on `acksExtras.markets.gate`, and the stay's on
-`acksExtras.markets.stay`.
+The quote holds what is assessed (`loads`) and what is smuggled (`smuggled`),
+the book's charges (`tollCp`, `tariff`) and the `privilege` or `sneaked` that
+waived them; the second argument also says whether the trader enters
+`separately`. The stay is `quote.stay`, with its `lines` and `cpPerDay`, the
+day's fee in copper, which a handler may set. The same functions are on
+`acksExtras.markets.gate`, the stay's on `acksExtras.markets.stay`.
 
-**A mercantile network counts in a market its holder has visited before.** On
-a venture each solicitation reads the goods of a market class larger or with
-more market impact; the module picks whichever opens more, good by good, and
-the entry form lets the trader choose one for the visit. Tolls and the
-month's prices never move (RR ch. 8, Entering the Market). A market is known
-only from an earlier visit: the days of one stay are one visit, and an entry,
-a hire or a purchase counts. The Judge's switch on the market's Trade tab
-marks it known as well.
+**A mercantile network counts in a market its holder has visited before.** On a
+venture each solicitation reads the goods of a market class larger or with more
+market impact, whichever opens more, good by good, and the entry form lets the
+trader choose one for the visit. Tolls and the month's prices never move (RR ch.
+8, Entering the Market). The days of one stay are one visit; an entry, a hire or
+a purchase counts, and the Judge's switch on the Trade tab marks a market known.
 
-The queue under the buttons lists your party's days still to resolve. The
-same trader cannot queue the same day twice; a queued day has a withdraw
-button (the Judge's, or the owner's of the trader who posted it), and nothing
-paid for it comes back.
-
-A day that cannot resolve because its table is not imported is logged as
-failed and posts nothing. Merchandise loads ride in the hold
-they were bought into, your packs or a vehicle's, one stone per unit, ready
-to haul to a market whose demand pays better.
+The queue under the buttons lists your party's days still to resolve. The same
+trader cannot queue the same day twice; a queued day can be withdrawn by the
+Judge or the posting trader's owner, and nothing paid for it comes back. A day
+whose table is not imported is logged as failed and posts nothing. Merchandise
+loads ride in the hold they were bought into, packs or vehicle, one stone per
+unit.
 
 ## Trade history
 
-**Trade history** on a market's Trade tab lists what your own traders did
-there, newest first, with each row's coin movement and the net; the Judge
-sees every trader's rows with a trader column. The same history, across
-every market, is on a trader's own character sheet under its Trade tab. A
-trader reads their assessment rows as the report said — a false picture is
-listed as partial.
+**Trade history** on a market's Trade tab lists what your own traders did there,
+newest first, with each row's coin and the net; the Judge sees every trader's
+rows. A character's **Trade tab → Ledger** has the same a month at a time, across
+every market. There the Judge begins a **venture**: who owns it, who ran it, the
+month's profit and each member's experience (RR 423-424), all editable until the
+month is closed. A false assessment is listed as partial.
 
 ## The clock
 
-Imports, commissions, searches, and venture days all resolve when world
-time advances (any worldTime clock), on the GM's client. The **Catch up** button in
-the place sheet's header settles what came due while no Judge was connected.
+Imports, commissions, searches and venture days resolve when world time
+advances (any worldTime clock), on the GM's client. What came due while no Judge
+was connected is settled by hand. On the market's sheet:
+
+1. Press **Catch up**.
 
 While a Judge is connected, a market's own lists (its log, goods ledger, import
-orders, commissions, searches and venture days) are written on the Judge's
-seat, one market at a time in the order the seats asked, so two seats working
-one market do not undo each other.
+orders, commissions, searches and venture days) are written on the Judge's seat,
+one market at a time in the order the seats asked, so two seats working one
+market do not undo each other.

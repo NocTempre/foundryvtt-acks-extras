@@ -22,6 +22,12 @@ export const CAST_MODES = Object.freeze({ normal: "normal", reversed: "reversed"
 /** The delivery kinds that make the caster land an attack throw first. */
 const THROWN = Object.freeze(["melee", "missile"]);
 
+/**
+ * One effect row of a spell (`effectField`).
+ * @typedef {{type: string, key?: string, delivery?: string, lasts?: string, saveEffect?: string, recurSave?: string, pick?: string, invocationFrom?: number|null, invocationTo?: number|null, [field: string]: unknown}} SpellRow
+ */
+/** @typedef {{row: SpellRow, key: string, index: number}} KeyedRow */
+
 /** The raw `effects` of an item's spell flag, as an array of rows; `effects` may arrive numeric-keyed. */
 export function effectRowsOf(item) {
   const effects = item?.flags?.[MODULE_ID]?.[FLAG_SPELL]?.effects;
@@ -175,6 +181,7 @@ export function readsInvocation(node) {
  * @param {object[]} rows
  * @param {string} mode  a `CAST_MODES` key
  * @param {{invocationLevel?: number|null, dice?: Record<string, string>}|null} [at]
+ * @returns {KeyedRow[]}
  */
 export const rowsOfMode = (rows, mode, at = null) =>
   keyedRows(rows)
@@ -208,7 +215,7 @@ export const optionTokenOf = (row, key = row?.key) => String(row?.pickOption ?? 
 export function pickGroups(rows, mode, at = null) {
   const groups = new Map();
   for (const entry of rowsOfMode(rows, mode, at)) {
-    const id = String(entry.row.pick ?? "").trim();
+    const id = (entry.row.pick ?? "").trim();
     if (!id) continue;
     if (!groups.has(id)) groups.set(id, new Map());
     const options = groups.get(id);
@@ -231,6 +238,7 @@ export function pickGroups(rows, mode, at = null) {
  * @param {string} mode  a `CAST_MODES` key
  * @param {Record<string, string>} [picks]  group id to option token
  * @param {{invocationLevel?: number|null}|null} [at]  the invocation level the rows are read at (`rowsOfMode`)
+ * @returns {KeyedRow[]}
  */
 export function rowsForMode(rows, mode, picks = {}, at = null) {
   const kept = rowsOfMode(rows, mode, at);
@@ -241,7 +249,7 @@ export function rowsForMode(rows, mode, picks = {}, at = null) {
     chosen.set(group.id, option.token);
   }
   return kept.filter(({ row, key }) => {
-    const id = String(row.pick ?? "").trim();
+    const id = (row.pick ?? "").trim();
     return !chosen.has(id) || chosen.get(id) === optionTokenOf(row, key);
   });
 }
@@ -270,7 +278,7 @@ export const awaitsFail = (row) => row?.type === "conditionGrant" && row.recur =
  * The recurring rows of one moment, from keyed rows (`keyedRows`, `rowsForMode`):
  * those that repeat and name that moment in `recurAt`. A recurring row with no
  * moment is named at none.
- * @param {Array<{row: object, key: string, index: number}>} rows
+ * @param {KeyedRow[]} rows
  * @param {"casterTurn"|"bearerStart"|"bearerEnd"} moment
  */
 export const recurringRows = (rows, moment) => (rows ?? []).filter(({ row }) => isRecurring(row) && row.recurAt === moment);
@@ -281,14 +289,35 @@ export const castersTurnRecurs = (rows) => recurringRows(rows, "casterTurn").len
 /** Does this row need the caster's attack throw to land before it applies? */
 export const rowNeedsThrow = (row) => row?.type === "damage" && THROWN.includes(row.delivery);
 
+/**
+ * Is this a thrown row its target also saves against? Only a row that states its own `saveEffect` is; any other was resisted by the throw.
+ * @param {SpellRow} row
+ */
+export const savedAfterThrow = (row) => rowNeedsThrow(row) && !["", "none"].includes(row.saveEffect ?? "");
+
+/**
+ * The thrown damage row a row waits on, or null. A row of another kind that names
+ * an attack throw (a slaying touch) makes none itself: it lands where the
+ * cast's thrown row of the same delivery lands. With no such row it waits on none.
+ * @param {Array<{row: {type?: string, delivery?: string}, key: string}>|null|undefined} rows  the cast's keyed rows
+ * @param {{type?: string, delivery?: string}|null|undefined} row
+ */
+export const throwLeader = (rows, row) => (row && row.type !== "damage" && THROWN.includes(row.delivery ?? "") ? ((rows ?? []).find((k) => rowNeedsThrow(k.row) && k.row.delivery === row.delivery) ?? null) : null);
+
+/**
+ * Did any throw of this entry land?
+ * @param {{instances?: Array<{state: string}>}|null|undefined} entry
+ */
+export const throwLanded = (entry) => (entry?.instances ?? []).some((i) => i.state !== "throw" && i.state !== "missed");
+
 /** Does a spell hold a reverse form among its rows? */
 export const hasReversedRows = (rows) => (rows ?? []).some((row) => row?.reversed === true);
 
 /**
  * What a target's saving throw leaves of one row. A row's own `saveEffect`
  * wins over the spell's `save.effect`. Negation leaves nothing and halving half
- * of the amount; any other effect on a passed save has no figure the module
- * can compute, so the fraction is null and the entry is the Judge's. A failed
+ * of the amount; a `passed` row is whole on a passed save and nothing on any
+ * other; any other effect on a passed save has no figure the module can compute, so the fraction is null and the entry is the Judge's. A failed
  * save, and a spell with no save to make, leave the whole amount. A row no
  * saving throw governs (`saveEffect: none`) takes the whole amount whatever the
  * target rolled, and the entry is not marked saved.
@@ -302,6 +331,7 @@ export function saveFractionOf(row, spellSave, resist) {
   const effect = String(row?.saveEffect || spellSave?.effect || "");
   const success = resist?.success;
   if (effect === "none") return { fraction: 1, effect, saved: null };
+  if (effect === "passed") return { fraction: success === true ? 1 : 0, effect, saved: success ?? null };
   if (success !== true) return { fraction: 1, effect, saved: success === false ? false : null };
   if (effect === "negates") return { fraction: 0, effect, saved: true };
   if (effect === "half") return { fraction: 0.5, effect, saved: true };

@@ -11,7 +11,7 @@
  * Nothing here sets `audited`. Merging an extraction makes an entry CORRECT;
  * signing it off is a separate human/senior act after reading the result.
  *
- * Usage: node tools/merge-extractions.mjs <book> <extractionFile> [--apply]
+ * Usage: node tools/importer/merge-extractions.mjs <book> <extractionFile> [--apply]
  *        (default is a dry run: report what would merge and what fails)
  */
 import fs from "node:fs";
@@ -19,19 +19,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { materializeRolls, materializeEffects, effectScan } from "../../scripts/importer/executor.mjs";
+import { FILES as REFERENCE } from "./reference-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const LIB = "C:\\Proj\\acks-reference\\ACKSII";
-const FILES = {
-  rr: `${LIB}\\ACKSII_Revised_Rulebook_DIGITAL_FINAL_r10_2nd_Printing.pdf`,
-  jj: `${LIB}\\ACKSII_Judges_Journal_DIGITAL_FINAL_r9_2nd_Printing.pdf`,
-  mm: `${LIB}\\ACKSII_Monstrous_Manual_DIGITAL_FINAL_r7_2nd_Printing.pdf`,
-};
+const FILES = { rr: REFERENCE.rr, jj: REFERENCE.jj, mm: REFERENCE.mm };
 
 const [book, extractionFile, ...flags] = process.argv.slice(2);
 const apply = flags.includes("--apply");
 if (!book || !extractionFile || !FILES[book]) {
-  console.error("usage: node tools/merge-extractions.mjs <rr|jj|mm> <extractionFile> [--apply]");
+  console.error("usage: node tools/importer/merge-extractions.mjs <rr|jj|mm> <extractionFile> [--apply]");
   process.exit(1);
 }
 

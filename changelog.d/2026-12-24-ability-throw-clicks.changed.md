@@ -1,0 +1,1 @@
+- **An ability's throw rolls on a click, and a right click opens its figures** (character sheet → **Abilities** → a throw's button, or its row on **Rolls**; the ability's own **Rolls** tab). The card names every bonus behind the target. The right click's window changes the modifier or the target for one roll or for good.

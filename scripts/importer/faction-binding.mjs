@@ -15,12 +15,19 @@
  * See docs/importer/DECISIONS.md, "An organisation the book introduces by name is an authored row".
  */
 import { MODULE_ID } from "./constants.mjs";
-import { FACTION_KINDS, FACTION_TYPE, RELATION_STANCES } from "../factions/constants.mjs";
+import { FACTION_INKS, FACTION_KINDS, FACTION_TYPE, RELATION_STANCES } from "../factions/constants.mjs";
 import { districtPlaceId, poiGroupOf } from "./poi-binding.mjs";
-import { caseCarriesNothing, titleCaseHeading } from "./printed-name.mjs";
+import { caseCarriesNothing, printKey, titleCaseHeading } from "./printed-name.mjs";
 
 /** Whether a cookbook entry is an authored organisation. */
 export const isOrganisationRow = (entry) => entry?.kind === "kind.organisation" && Boolean(entry?.organisation) && typeof entry.organisation === "object";
+
+/**
+ * The colour an organisation's `ink` word names, or null.
+ * @param {{ink?: string}} organisation
+ * @returns {string | null}
+ */
+const inkOf = ({ ink = "" }) => Object.entries(FACTION_INKS).find(([word]) => word === ink)?.[1] ?? null;
 
 /**
  * An authored organisation's block, read defensively: the kind and every
@@ -28,20 +35,24 @@ export const isOrganisationRow = (entry) => entry?.kind === "kind.organisation" 
  * each quarter it controls turned into the id of that quarter's own place.
  *
  * A member is an id, or `{id, hidden}` where the page keeps the tie secret.
- * `hidden` gates display, never access (`occupantField`).
+ * `hidden` gates display, never access (`occupantField`). A member's `title`, a
+ * relation's `source` and a senator's `name` and `party` are cuts (`cutText`);
+ * a member's `count` names the read field that counts them.
  * @param {string} book
  * @param {object} entry the organisation's cookbook entry
  * @param {Record<string, object>} entries the book's cookbook entries
- * @returns {{kind: string, namedAfterSeat: boolean, seat: string, seatQuarter: string, holdings: string[], leader: string,
- *   members: {id: string, hidden: boolean}[], controls: string[], relations: {to: string, stance: string, hidden: boolean}[]}}
+ * @returns {{kind: string, color: string | null, namedAfterSeat: boolean, seat: string, seatQuarter: string, holdings: string[], unheld: string[], leader: string,
+ *   members: {id: string, hidden: boolean, title?: Cut, count?: string}[], controls: string[],
+ *   relations: {to: string, stance: string, hidden: boolean, source?: Cut}[], aims: {text: Cut, when?: Cut, hidden: boolean}[], senators: {id: string, name?: Cut, party?: Cut}[]}}
  */
 export function organisationPlan(book, entry, entries = {}) {
   const o = entry?.organisation ?? {};
-  const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x) : []);
+  const ids = (v) => /** @type {string[]} */ (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x) : []);
   const quarterOf = (id) => poiGroupOf(entries[id]?.meta?.group)?.district ?? "";
-  const person = (v) => {
+  const person = (/** @type {string | {id?: unknown, hidden?: unknown, title?: Cut, count?: string} | null | undefined} */ v) => {
+    const said = typeof v === "object" && v !== null ? v : {};
     const id = typeof v === "string" ? v : typeof v?.id === "string" ? v.id : "";
-    return id ? { id, hidden: (typeof v === "object" && v?.hidden === true) } : null;
+    return id ? { id, hidden: said.hidden === true, ...(said.title ? { title: said.title } : {}), ...(said.count ? { count: said.count } : {}) } : null;
   };
   const head = person(o.leader);
   // One row per person; a tie is concealed when any spelling of it says so.
@@ -53,22 +64,81 @@ export function organisationPlan(book, entry, entries = {}) {
     else members.push(p);
   }
   const leader = head?.id ?? "";
+  const ground = /** @type {{holdings?: unknown, unheld?: unknown}} */ (/** @type {unknown} */ (o));
   return {
     kind: FACTION_KINDS.includes(o.kind) ? o.kind : "other",
+    color: inkOf(o),
     // The entry's name is the seat's keyed heading, and the key number is the place's.
     namedAfterSeat: o.nameFrom === "seat",
     seat: typeof o.seat === "string" ? o.seat : "",
     // Where the organisation is seated until its own keyed place is imported.
     seatQuarter: quarterOf(o.seat),
-    holdings: ids(o.holdings),
+    holdings: ids(ground.holdings),
+    // Places inside a holding that the page says are not the body's.
+    unheld: ids(ground.unheld),
     leader,
     // The leader belongs to it, first; a secret leader is rostered secret.
     members,
     controls: [...new Set(ids(o.controls).map(quarterOf).filter(Boolean).map((q) => districtPlaceId(book, q)))],
-    relations: (Array.isArray(o.relations) ? o.relations : [])
-      .filter((r) => typeof r?.to === "string" && r.to && RELATION_STANCES.includes(r?.stance))
-      .map((r) => ({ to: r.to, stance: r.stance, hidden: r.hidden === true })),
+    relations: /** @type {({to: string, stance: string, hidden?: unknown, source?: Cut} | null)[]} */ (Array.isArray(o.relations) ? o.relations : [])
+      .flatMap((r) => (typeof r?.to === "string" && r.to && RELATION_STANCES.includes(r.stance)
+        ? [{ to: r.to, stance: r.stance, hidden: r.hidden === true, ...(r.source ? { source: r.source } : {}) }] : [])),
+    aims: /** @type {{text: Cut, when?: Cut, hidden?: boolean}[]} */ (Array.isArray(o.aims) ? o.aims : []).map((aim) => ({ ...aim, hidden: aim.hidden === true })),
+    senators: /** @type {{id?: unknown, name?: Cut, party?: Cut}[]} */ (Array.isArray(o.senators) ? o.senators : []).map((s) => ({ ...s, id: ids([s.id])[0] ?? "" })),
   };
+}
+
+/**
+ * A stretch of one of the organisation's own read fields: from and to a letter
+ * of it, with the `printKey` of the words and the page they stand on.
+ * @typedef {{field: string, at: [number, number], key: string, cite?: string}} Cut
+ */
+
+/** @typedef {{fields?: Record<string, unknown>}} Node an executed entry */
+
+/** @type {(node: Node | null | undefined, cut: Cut | undefined) => string} The words a cut takes from an executed node, opening on a capital; "" where the page reads anything but what was cut. */
+export function cutText(node, cut) {
+  if (!cut) return "";
+  const read = node?.fields?.[cut.field];
+  const { text, title, caps } = /** @type {{text?: string, title?: string | null, caps?: boolean}} */ ((Array.isArray(read) ? read[0] : read) ?? {});
+  const words = (text ?? title ?? "").slice(...cut.at).trim();
+  if (!words || printKey(words) !== cut.key) return "";
+  return caps === true ? titleCaseHeading(words) : `${words[0].toUpperCase()}${words.slice(1)}`;
+}
+
+/** @type {(node: Node | null | undefined, terms: {title?: Cut, count?: string}) => {title: string, quantity: number | null}} What a member's row is told by the page: the title, and the count where one whole number is printed. */
+export function memberTerms(node, { title, count }) {
+  const n = count ? node?.fields?.[count] : null;
+  return { title: cutText(node, title), quantity: typeof n === "number" && Number.isInteger(n) ? n : null };
+}
+
+/** @type {(node: Node | null | undefined, tie: {source?: Cut}, cite?: string) => string} A relation's note: the sentence that states the tie and its page, or the organisation's own page. */
+export function relationNote(node, { source }, cite = "") {
+  const words = cutText(node, source);
+  return words ? `${words} (${source?.cite})` : cite;
+}
+
+/** @type {(node: Node | null | undefined, aims: {text: Cut, when?: Cut, hidden: boolean}[]) => {text: string, when: string, page: string, hidden: boolean}[]} What a body wants, as its sheet's own dialog writes it; an aim the page no longer reads so is left out. */
+export const aimsData = (node, aims) => aims.map(({ text, when, hidden }) => ({ text: cutText(node, text), when: cutText(node, when), page: text.cite ?? "", hidden })).filter(({ text }) => text);
+
+/** @type {(note: string, source: Cut | undefined, cite: string) => boolean} Whether a stored note is the one an import wrote for this relation, told by the sentence's key. */
+const isWrittenNote = (note, source, cite) => {
+  const tail = source ? ` (${source.cite})` : "";
+  return note === cite || (Boolean(source) && note.endsWith(tail) && printKey(note.slice(0, -tail.length)) === source?.key);
+};
+
+/**
+ * A council's seats: one row per senator the page names, tied to the person's
+ * actor where there is one, and as many seats as rows. Null where it seats nobody.
+ * @param {object|null} node the executed organisation
+ * @param {{id: string, name?: Cut, party?: Cut}[]} senators
+ * @param {(id: string) => {uuid: string, level: number}|null} actorOf the person's actor and level, as the tab's own picker writes them
+ */
+export function senateData(node, senators, actorOf) {
+  const rows = senators
+    .map((s, i) => ({ id: `seat${i + 1}`, uuid: "", ...actorOf(s.id), name: cutText(node, s.name), party: cutText(node, s.party) }))
+    .filter((s) => s.uuid || s.name);
+  return rows.length ? { senate: { seats: rows.length }, senators: rows } : null;
 }
 
 /**
@@ -80,12 +150,16 @@ export function organisationPlan(book, entry, entries = {}) {
  * into the regions it draws (`controlledRegions`).
  * @param {object} p
  * @param {string} p.name as read off the page, or the entry's label
+ * @param {string} [p.kind]
+ * @param {string | null} [p.color]
  * @param {string} [p.gmNotes] materialized book text
  * @param {{uuid: string, name: string}[]} [p.holdings]
+ * @param {ReturnType<typeof aimsData>} [p.aims]
+ * @param {object|null} [p.council] a council's fields (`senateData`)
  * @param {object} p.stamp the document's `cookbook` flag
  */
 export function organisationData({
-  name, kind = "other", gmNotes = "", seatUuid = "", leaderUuid = "", holdings = [], folderId = null, stamp,
+  name, kind = "other", color = null, gmNotes = "", seatUuid = "", leaderUuid = "", holdings = [], aims = [], council = null, folderId = null, stamp,
 }) {
   return {
     name,
@@ -94,6 +168,7 @@ export function organisationData({
     folder: folderId,
     system: {
       kind: FACTION_KINDS.includes(kind) ? kind : "other",
+      color,
       seatUuid,
       leaderUuid,
       // The overview is the Judge's, so it lands in `gmNotes`; the public
@@ -102,6 +177,8 @@ export function organisationData({
       gmNotes,
       holdings: holdings.filter((h) => h?.uuid).map((h) => ({ uuid: h.uuid, name: h.name ?? "", note: "", hidden: false })),
       members: [],
+      aims,
+      ...council,
     },
     flags: {
       [MODULE_ID]: {
@@ -187,7 +264,7 @@ export function strengthFromGrid(grid, colKeys, { revenue = "", note = "" } = {}
  * whose other end exists and which the sheet does not already carry. A row the
  * Judge has rewritten is the Judge's, so a held uuid is never touched.
  * @param {{uuid: string}[]} held the faction's current relation rows
- * @param {{to: string, stance: string, hidden: boolean}[]} planned
+ * @param {{to: string, stance: string, hidden: boolean, note?: string}[]} planned a row's own `note` stands before the shared one
  * @param {Map<string, {uuid: string, name: string}>} factions built organisations by cookbook id
  * @param {string} [note] a page reference for the row
  */
@@ -198,7 +275,7 @@ export function owedRelations(held, planned, factions, note = "") {
     const other = factions.get(r.to);
     if (!other?.uuid || have.has(other.uuid)) continue;
     have.add(other.uuid);
-    rows.push({ uuid: other.uuid, name: other.name ?? "", stance: r.stance, note, hidden: r.hidden });
+    rows.push({ uuid: other.uuid, name: other.name ?? "", stance: r.stance, note: r.note ?? note, hidden: r.hidden });
   }
   return rows;
 }
@@ -208,11 +285,12 @@ export function owedRelations(held, planned, factions, note = "") {
  * their uuids: what `organisationData` and `owedRelations` build from the plan.
  * Clear Unused reads a world organisation against these, so a row the import
  * grew onto it since its Adventure was stored is not a Judge's edit. A target
- * the world holds no document for is skipped, as the import skips it.
+ * the world holds no document for is skipped, as the import skips it. A
+ * relation's `note` is a test, since its words are the page's.
  * @param {ReturnType<typeof organisationPlan>} plan
  * @param {(id: string) => string|null} nameOf the name of the world document built for a cookbook id
  * @param {string} [note] the page reference the relation rows carry
- * @returns {{holdings: {name: string, note: string, hidden: boolean}[], relations: {name: string, stance: string, note: string, hidden: boolean}[]}}
+ * @returns {{holdings: {name: string, note: string, hidden: boolean}[], relations: {name: string, stance: string, note: (note: string) => boolean, hidden: boolean}[]}}
  */
 export function writtenRows(plan, nameOf, note = "") {
   const named = (id) => {
@@ -222,7 +300,7 @@ export function writtenRows(plan, nameOf, note = "") {
   return {
     holdings: (plan?.holdings ?? []).map(named).filter((name) => name !== null).map((name) => ({ name, note: "", hidden: false })),
     relations: (plan?.relations ?? [])
-      .map((r) => ({ name: named(r.to), stance: r.stance, note, hidden: r.hidden }))
+      .map((r) => ({ name: named(r.to), stance: r.stance, note: (/** @type {string} */ told) => isWrittenNote(told, r.source, note), hidden: r.hidden }))
       .filter((r) => r.name !== null),
   };
 }

@@ -1,0 +1,10 @@
+{{!-- One printed line. A cell answers a press by the spot it stands for. --}}
+<tr class="{{#if row.isBand}}is-band{{/if}} {{#if row.isAgain}}is-again{{/if}} {{#if row.isFirst}}is-first{{/if}} {{#if row.isHeld}}acks-extras-pick is-on{{/if}}">
+  {{#each row.cells as |cell|}}
+  {{#if cell.isHead}}
+  <th class="{{cell.look}}" data-spot="{{cell.key}}" tabindex="-1" {{#if (gt cell.rows 1)}}rowspan="{{cell.rows}}"{{/if}} {{#if (gt cell.cols 1)}}colspan="{{cell.cols}}"{{/if}}>{{cell.text}}</th>
+  {{else}}
+  <td class="{{cell.look}} {{#if cell.isHeld}}acks-extras-pick is-on{{/if}} {{#if cell.isChanged}}is-changed{{/if}}" data-spot="{{cell.key}}" tabindex="-1" {{#if (gt cell.rows 1)}}rowspan="{{cell.rows}}"{{/if}} {{#if (gt cell.cols 1)}}colspan="{{cell.cols}}"{{/if}}>{{cell.text}}</td>
+  {{/if}}
+  {{/each}}
+</tr>

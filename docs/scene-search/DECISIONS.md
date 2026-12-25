@@ -71,7 +71,7 @@ that would block every point-bearing thing in a world with no import. Open for
 the owner. The gate would go in `activities.mjs` `blockedOf` and
 `resolveSceneCheck`.
 
-## 2026-11-19 — The screen: what S4 built to the boards, and where it stopped
+## 2026-11-19 — The screen: what S4 built to the boards, and where it stopped — SUPERSEDED IN PART 2026-12-24
 
 Built to the approved boards (SceneJudge, ScenePlayer, SceneCards): the header,
 the bar, the cards with their two rails, the party, the log and the haul tray,
@@ -270,7 +270,7 @@ pinned the rest.
   Power", prints an activation by concentration and no throw (read against the
   reference snapshot before landing).
 
-## 2026-11-19 — Harvest waits on the monster-import audit; a fallen body opens its own sheet
+## 2026-11-19 — Harvest waits on the monster-import audit; a fallen body opens its own sheet — SUPERSEDED 2026-12-24
 
 - **Ruled.** The owner, relayed 2026-11-19: "Defer, the MM imports already
   partially carry that data, and those need a full audit in general that I will
@@ -418,3 +418,71 @@ Supersedes in part "The API's `end` has no control to move" (2026-11-29) and, in
 **Ruled.** End search sits beside Show the scene and is drawn, while a search is open, for a seat that may update the party actor holding the session flag. A core confirm asks first. A button drawn for a seat is honored for it: `end` and `writeSession`'s unset check that seat's `canUserModify(…, "update")` on the party actor in place of the GM check, and the unset is the seat's own write. The whole-session writes stay a GM client's, the executor of "Writes come from the pressing Judge's client" (2026-11-18), and Show the scene stays the Judge's, since it reveals what the Judge prepared.
 
 **Counter (medium):** a write from a player's client departs from the pattern of a press relayed to the Judge's client. It is one unset, and nothing else writes the session as it ends. **Rejected:** relaying the press to the Judge's client, as Round and Spend a turn are. Foundry already lets that seat make the write, so the relay would add only a condition Foundry does not impose, that a Judge is connected.
+
+## 2026-12-24 — The scene is redrawn around who is looking, and the room holds the hoard
+
+The owner asked: "Steal ideas from the SotS module for improving the scene/loot
+card pile", and chose "Build all of it" on the board. Supersedes in part "The
+screen: what S4 built to the boards, and where it stopped" (2026-11-19): its bar
+and caps, its two rails with a picker, and its haul tray. Taken from the sister
+module: the member picked first, so that the checks they can make are lit; the
+place as the holder of its loot; and finds listed by finder.
+
+- **A lair's hoard is found by searching the room** (JJ 124), not on the bodies.
+  A place with no floor thing is given one when a search opens there. The Judge may
+  name another thing as the hoard's holder. What a creature carried stays on its body.
+- **One search of the room finds everything hidden in reach** (RR 265): its lots,
+  the hidden things and the secret doors. A room may be searched again, for what
+  lay out of reach the first time.
+- **The room search never turns out a body.** The owner: "Build all of it with the
+  caveat that searching a body is a thing that is important in acks (harvesting,
+  hidden loot, etc)". A body keeps its two checks, its lots and its parts.
+- **The pot says what is found**, and the session follows it. A lot carries who
+  found it and where, and the screen and the pot read the same field.
+- **Ending can post what turned up**, a box ticked in the confirm. The post names
+  finds only, never what is left.
+- **A result can be set by hand** with no throw and no turn, credited to whoever is
+  looking.
+
+Rejected from the sister module: its mood marks and its own look. Cost: things a
+place holds are dealt once, until a Reset of the thing.
+
+## 2026-12-24 — A body's parts are harvested from its entry
+
+Supersedes "Harvest waits on the monster-import audit; a fallen body opens its own
+sheet" (2026-11-19). **New evidence:** the audit landed, and the owner chose "Build
+harvesting now": "Each body lists its monster's parts. A member who qualifies
+spends the book's turns to harvest one, and it joins the loot. You can edit every
+value."
+
+- **The turn plan pays for it** as its own activity, `sceneHarvest`, one part to an
+  assignment. The time and the prerequisites come from the `harvest` rules tables
+  (MM 371-372). With none imported the time is blank, and a Judge types it or takes
+  the part by hand.
+- **Two earlier answers of the owner's hold:** time between printed steps is "Round
+  up", and for a dual-typed creature "Any of its rows" qualifies a harvester.
+- **A part's kind is guessed from its name** (`harvest-logic.mjs`) and is a field the
+  Judge changes. The guess is the session's, not the owner's.
+- **The table sees a body's parts once the Judge says so.** What a creature is worth
+  is the Judge's until then.
+- **A part leaves the body only where the token has an actor of its own**, so one
+  kill never strips a shared creature. Elsewhere the session alone keeps that it
+  was taken.
+
+Not built, and on the roadmap: identifying a component, keeping one fresh, and
+taking hides or venom as crafts of their own.
+
+## 2026-12-24 — A body's parts are told by a throw from its column
+
+**Built** (MM pp. 366, 371). **Chosen in the building, not by the owner.** Whoever is looking throws the best of the proficiencies the page names; a success posts the answer and, once no special component is still a secret, lists the parts for the players. A repeated try is not refused: the Judge holds the page's limit on it. A drawn dose is the imported poison whose name fits the creature, else one made of its own attack's figures.
+
+## 2026-12-25 — A chest's lock is worked as a door's, and a fixture is used
+
+**Asked for by the owner**: controls "for levers, fonts and altars, for locks on chests in rooms". **Chosen in the building, not by the owner:**
+
+- **A chest's lock is handed to the door code as a wall.** Key, picks, jam and bash are the door's own (RR 266-267), so a chest has no second lock rule. It is neither battered nor spiked.
+- **Every visible fixture is offered for use**, and one with nothing set says so to the Judges alone: a shorter list would tell the players which one matters.
+- Using one takes a round. A trap it sets off stays set, and a table it rolls is read by the Judges.
+- A fixture that works once is made ready by hand or by a Reset.
+
+**Rejected.** A new kind of thing for a lever: a fixture is one already, and imports write fixtures.

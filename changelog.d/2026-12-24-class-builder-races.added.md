@@ -1,0 +1,1 @@
+- **A race can change the size of a class's hit die and limit its build points, and a power can raise a class's maximum level.** Import the Judges Journal again to fill these for its races. Where: a race's sheet, under "Build point limits" and "Hit die sizes".

@@ -44,7 +44,7 @@
 
   <section class="acks-extras-kits-sec">
     <h3 class="acks-extras-kits-h">{{localize "ACKS-MONSTERS.kits.random.stacks"}} <small>{{canDrawLine}}</small></h3>
-    <table class="acks-extras-kits-table">
+    <table class="acks-table acks-table--compact acks-extras-kits-table">
       <thead>
         <tr>
           <th scope="col">{{localize "ACKS-MONSTERS.kits.random.colStack"}}</th>
@@ -87,7 +87,7 @@
       <label class="acks-extras-kits-check"><input type="radio" name="kit" value="{{uuid}}" {{#if checked}}checked{{/if}}> {{name}}</label>
       <span class="acks-extras-kits-line">
         {{line}}
-        <span class="acks-extras-kits-fig" data-tooltip-text="{{itemsTip}}">{{items}}</span>{{#if cite}}<span class="acks-extras-kits-cite"> {{cite}}</span>{{/if}}
+        <span class="acks-extras-kits-fig" data-tooltip-text="{{itemsTip}}">{{items}}</span>{{#if cite}}<span data-cited="{{cite}}" class="acks-extras-kits-cite"> {{cite}}</span>{{/if}}
         {{#if notSuit}}<strong>{{notSuitLine}}</strong>{{/if}}
       </span>
       <button type="button" data-action="openKit" data-uuid="{{uuid}}">{{#if needsSuits}}{{localize "ACKS-MONSTERS.kits.list.suitsOpen"}}{{else}}{{localize "ACKS-MONSTERS.kits.list.open"}}{{/if}}</button>

@@ -66,7 +66,7 @@ what actually ships is what gets checked.
 What it flags:
 
 - **Local-only rules extracts** (`RULES.md`, `PROFICIENCIES.md`,
-  `*Reactions-Reference.md`) — these belong in `C:\Proj\acks-rules\<feature>\`
+  `*Reactions-Reference.md`) — these belong on the machine's rules shelf
   and were purged from every repo history 2026-07-16.
 - **`ruledata/`** — a hard path ban, not a judgement call: book tables shipped
   publicly from that directory until the 2026-07-19 ruling that no value read

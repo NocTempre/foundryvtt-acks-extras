@@ -8,7 +8,7 @@
  * before the day the current visit began (`visitStartDay`). The signs: a ledger
  * row stamped to the trader (they bought, sold, hired, entered or assessed
  * there); a venture day the trader posted, or an entry their party posted; a
- * venture row for the party from an earlier month; or the Judge's list on the
+ * venture row for the party from an earlier month, unless this visit went on from it; or the Judge's list on the
  * trader (`knownMarkets`), which is undated and stands for a history older
  * than the record. Venture days and venture rows are never pruned, so they are
  * the durable half of the record: never prune them without moving that
@@ -60,7 +60,7 @@ export function knownSource({ ledger = [], actions = [], ventures = [], knownMar
   if ((ledger ?? []).some((row) => row?.actorUuid === actorUuid && before(row.time))) return "record";
   const ours = (a) => a?.actorUuid === actorUuid || (partyId != null && a?.kind === "enter" && a.partyId === partyId);
   if ((actions ?? []).some((a) => ours(a) && before(a.postedTime))) return "record";
-  if (partyId != null && (ventures ?? []).some((v) => v?.partyId === partyId && Number(v.monthStartTime) < Number(monthStart))) return "record";
+  if (partyId != null && (ventures ?? []).some((v) => v?.partyId === partyId && Number(v.monthStartTime) < Number(monthStart) && !(v.entered && Number(v.enteredTime) > 0 && !before(v.enteredTime)))) return "record";
   return null;
 }
 

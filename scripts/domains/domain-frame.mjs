@@ -5,8 +5,7 @@
  * saying what those figures leave out. Pure over the
  * sums the sheet has already read (`familiesOf`, `hexCountOf`,
  * `strongholdValueOf`, `ledgerFor`) and a `loc` for the words, so
- * tools/test-domains.mjs pins it without a running Foundry; domain-sheet.mjs
- * binds it to the window.
+ * it runs without Foundry; domain-sheet.mjs binds it to the window.
  *
  * A rail shows what the record states and nothing more: a count with rows
  * nobody counted reads as "at least" (`more`), and a month whose ledger is
@@ -61,7 +60,7 @@ export function railsOf({ families, hexCount, strongholdValue, ledger, partialNo
     ],
     month: [
       cell({ key: "revenue", icon: "fa-solid fa-coins", name: loc("field.totalRevenue"), value: ledger?.totals?.revenue, partial, partialNote, tab: "ledger" }),
-      cell({ key: "expenses", icon: "fa-solid fa-hand-holding-dollar", name: loc("field.totalExpenses"), value: ledger?.totals?.expenses, partial, partialNote, tab: "ledger" }),
+      cell({ key: "expenses", icon: "fa-solid fa-coins acks-extras-gi--coins", name: loc("field.totalExpenses"), value: ledger?.totals?.expenses, partial, partialNote, tab: "ledger" }),
       cell({ key: "income", icon: "fa-solid fa-scale-balanced", name: loc("field.income"), value: ledger?.totals?.income, partial, partialNote, tab: "ledger" }),
     ],
   };

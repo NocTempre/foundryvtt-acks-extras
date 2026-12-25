@@ -23,32 +23,32 @@
             <span class="acks-magic-effect-text">{{row.text}}</span>
             {{#if row.option}}<span class="acks-magic-effect-option" data-tooltip-text="{{localize 'ACKS-MAGIC.mech.optionTip'}}">{{row.option}}</span>{{/if}}
             <span class="acks-magic-effect-origin" tabindex="0"
-                  data-tooltip-text="{{#if (eq row.origin 'register')}}{{localize 'ACKS-MAGIC.mech.originRegister'}}{{else}}{{localize 'ACKS-MAGIC.mech.originHand'}}{{/if}}">
-              <i class="fa-solid {{#if (eq row.origin 'register')}}fa-book{{else}}fa-hand{{/if}}" aria-hidden="true"></i>
-              <span class="acks-sr-only">{{#if (eq row.origin 'register')}}{{localize 'ACKS-MAGIC.mech.originRegister'}}{{else}}{{localize 'ACKS-MAGIC.mech.originHand'}}{{/if}}</span>
+                  data-tooltip-text="{{row.originLabel}}">
+              <i class="fa-solid {{row.originIcon}}" aria-hidden="true"></i>
+              <span class="acks-sr-only">{{row.originLabel}}</span>
             </span>
             {{#if row.unread}}
-              <span class="acks-magic-effect-unread hint" tabindex="0" data-tooltip-text="{{row.cite}}">{{row.unread}}{{#if row.cite}} · {{row.cite}}{{/if}}</span>
+              <span data-cited="{{row.cite}}" class="acks-magic-effect-unread hint" tabindex="0" data-tooltip-text="{{row.cite}}">{{row.unread}}{{#if row.cite}} · {{row.cite}}{{/if}}</span>
             {{/if}}
             {{#if @root.editable}}
               <span class="acks-magic-effect-ctls">
                 {{#unless @first}}
-                  <button type="button" class="acks-magic-ctl" data-action="effectMoveUp" data-index="{{row.index}}"
+                  <button type="button" class="acks-extras-ctl" data-action="effectMoveUp" data-index="{{row.index}}"
                           aria-label="{{localize 'ACKS-MAGIC.mech.moveUp'}}" data-tooltip="{{localize 'ACKS-MAGIC.mech.moveUp'}}">
                     <i class="fa-solid fa-arrow-up" inert></i>
                   </button>
                 {{/unless}}
                 {{#unless @last}}
-                  <button type="button" class="acks-magic-ctl" data-action="effectMoveDown" data-index="{{row.index}}"
+                  <button type="button" class="acks-extras-ctl" data-action="effectMoveDown" data-index="{{row.index}}"
                           aria-label="{{localize 'ACKS-MAGIC.mech.moveDown'}}" data-tooltip="{{localize 'ACKS-MAGIC.mech.moveDown'}}">
                     <i class="fa-solid fa-arrow-down" inert></i>
                   </button>
                 {{/unless}}
-                <button type="button" class="acks-magic-ctl" data-action="effectEdit" data-index="{{row.index}}"
+                <button type="button" class="acks-extras-ctl" data-action="effectEdit" data-index="{{row.index}}"
                         aria-label="{{localize 'CONTROLS.CommonEdit'}}" data-tooltip="{{localize 'CONTROLS.CommonEdit'}}">
-                  <i class="fa-solid fa-pen-to-square" inert></i>
+                  <i class="fa-solid fa-pen" inert></i>
                 </button>
-                <button type="button" class="acks-magic-ctl acks-magic-ctl--danger" data-action="effectDelete" data-index="{{row.index}}"
+                <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="effectDelete" data-index="{{row.index}}"
                         aria-label="{{localize 'COMMON.Delete'}}" data-tooltip="{{localize 'COMMON.Delete'}}">
                   <i class="fa-solid fa-trash" inert></i>
                 </button>

@@ -6,8 +6,12 @@
  * draft rows become a column set. Pure, so the suites and the sheet read one
  * implementation.
  */
-import { MODULE_ID } from "./constants.mjs";
+import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
+import { makeLoc } from "../lib/util.mjs";
 import { fits, rangeOf, rowDigest, sameColumn } from "../lib/table-codecs.mjs";
+import { TABLE_COLUMN_PREFIX, humanize } from "../lib/table-shapes.mjs";
+
+const RULE_TABLE_PREFIX = `${LANG_PREFIX}.ruleTable`;
 
 /** @typedef {import("../lib/table-codecs.mjs").Column} Column */
 /** @typedef {{key: string, value: unknown, absent: boolean, raw: boolean}} ItemField one field of a list line: the item column's key (blank for a plain item), its stored value, whether the stored item held no such key, and whether the stored item is one the item columns do not shape */
@@ -200,6 +204,18 @@ export function listShown(column, value) {
 }
 
 /**
+ * A value as a view cell reads it.
+ * @param {Column} column
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function shownText(column, value) {
+  if (isBlank(value)) return "—";
+  if (typeof value === "boolean") return makeLoc(RULE_TABLE_PREFIX)(value ? "yes" : "no");
+  return column.type === "list" ? listShown(column, value) : cellText(column, value);
+}
+
+/**
  * A result's `range` as the pieces a view says in words: `single`, `span`,
  * `atMost` (no lower edge), `atLeast` (no upper edge) or `any` (both open). An
  * open end is never reported as the number core stores for it.
@@ -224,13 +240,24 @@ export function rangeParts(result) {
  */
 export function rowEdited(result, codecColumns) {
   if (!codecColumns) return false;
-  const sum = result?.flags?.[MODULE_ID]?.cookbook?.sum;
+  const stamp = /** @type {{flags?: import("./table-source.mjs").TableData["flags"]} | null | undefined} */ (result)?.flags?.[MODULE_ID]?.cookbook;
+  // A row added blank by hand keeps a digest for the re-import's sake, and was never the import's.
+  if (stamp?.added) return false;
+  const sum = stamp?.sum;
   return typeof sum === "string" && sum !== "" && sum !== rowDigest(result, codecColumns);
 }
 
 /**
+ * A readable name with its first letter alone in capitals.
+ * @param {string} text
+ * @returns {string}
+ */
+const sentence = (text) => text.slice(0, 1) + text.slice(1).toLowerCase();
+
+/**
  * A column's label as words: the localized words where the label is a lang
- * key (a codec's columns carry one), else the label as written, else the key.
+ * key (a codec's columns carry one), a codec's key made readable where no words
+ * are written for it, else the label as written, else the key.
  * @param {{key?: string, label?: string}} column
  * @param {{has?: Function, localize?: Function}|null} [i18n] where words come from; offline, none
  * @returns {string}
@@ -238,6 +265,7 @@ export function rowEdited(result, codecColumns) {
 export function columnWords(column, i18n = globalThis.game?.i18n) {
   const label = String(column?.label ?? "").trim();
   if (label && i18n?.has?.(label)) return i18n.localize(label);
+  if (label.startsWith(`${TABLE_COLUMN_PREFIX}.`)) return sentence(humanize(label.slice(TABLE_COLUMN_PREFIX.length + 1)));
   return label || String(column?.key ?? "");
 }
 

@@ -14,6 +14,7 @@ import {
 import { ANIMAL_TYPE } from "../scripts/lib/constants.mjs";
 import { divideXp, awardXp } from "../scripts/formation/xp-shares.mjs";
 import * as tables from "../scripts/lib/tables.mjs";
+import { ratingText, wholeFigure, workMonsterXp } from "../scripts/lib/monster-xp.mjs";
 
 globalThis.acksExtras = { lib: { tables } };
 
@@ -157,6 +158,19 @@ assert.equal(keepsExperienceOnFlag(null), false);
     "each source named, adding up to the figure; a source with no name of its own shows as written");
   assert.equal(experienceView(actor("character")), null, "a character's experience is its own sheet's");
   for (const k of ["game", "foundry", "Hooks", "ui"]) delete globalThis[k];
+}
+
+/* --- what a creature is worth (RR 310) ------------------------------------ */
+{
+  const table = { under1: { base: 2, perAbility: 1 }, hd1: { base: 7, perAbility: 3 }, hd1Plus: { base: 9, perAbility: 4 }, hd2: { base: 30, perAbility: 11 } };
+  const worth = (/** @type {number} */ count, /** @type {number} */ bonus, /** @type {number} */ abilities, beyond = /** @type {number | null} */ (100)) => workMonsterXp({ count, bonus, abilities }, { table, beyond })?.xp;
+  assert.deepEqual([worth(1, 0, 0), worth(1, 0, 2), worth(1, 1, 2)], [7, 13, 17], "the base, a bonus for each ability, and the row above for a bonus to the die");
+  assert.deepEqual([worth(1, -1, 1), worth(0.5, 0, 0)], [3, 2], "less than one whole die");
+  assert.equal(worth(2, 3, 1), 41, "a die with no row above keeps its own");
+  assert.equal(worth(4, 0, 1), 441, "past the table each die adds to the base and the bonus alike");
+  assert.deepEqual([worth(4, 0, 1, null), workMonsterXp({ count: 1, bonus: 0, abilities: 0 }, { table: null, beyond: null })?.xp], [undefined, undefined], "nothing is guessed");
+  assert.deepEqual([wholeFigure("1,250"), wholeFigure(""), wholeFigure("-4")], [1250, null, null]);
+  assert.equal(ratingText({ count: 3, bonus: -1, abilities: 2 }), "3−1**");
 }
 
 console.log("test-experience: OK (pure store, a character's call, a monster's flag, an animal, refusals, Deal XP, the panel row)");

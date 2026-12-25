@@ -25,7 +25,7 @@ import { withLegacyRollModes } from "../lib/legacy-roll-modes.mjs";
 /**
  * Route an ability's roll through the multi-roll roller, with the gesture that
  * asked: core's sheet sends `skipDialog`, the chat card's button its `event`,
- * and `item.use()` neither, which shows the dialog.
+ * and `item.use()` neither, which rolls at once.
  *
  * An ability with no throw shows its card instead of rolling. Core's own
  * "no roll, so show it" branch in `use()` tests `system.roll`, which defaults

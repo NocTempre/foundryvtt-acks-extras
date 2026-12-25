@@ -1,0 +1,43 @@
+# MODULE-OWNED. One form per kind of report; the kinds, their reminders and these
+# file names match the site's "Report a bug" page. Reports are triaged through the
+# acks-bug-triage pipeline.
+name: A rule or figure looks wrong
+description: The module applies a rule, a number or a description differently from the book
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The page reference matters most: it lets the rule be checked against the book.
+
+        **Never paste book text, attach page scans or upload a book PDF.** Name the book and page instead, like "ACKS II Revised Rulebook p. 47".
+  - type: input
+    id: cite
+    attributes:
+      label: Book and page
+      description: "Where the book says it."
+      placeholder: "ACKS II Revised Rulebook p. 47"
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where you saw it, and what it says there
+      description: "Which sheet, roll or chat card, and the figure or result it gave."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What it should be
+      description: "In your own words, not the book's."
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from Foundry
+      description: "In Foundry, open the **Settings** sidebar tab and press **Report a problem** under Help and Documentation. That copies the report, so paste it here. No such button, or the module does not load? Write the module's version and Foundry's, the other modules you use, and anything red from the browser console (F12, Console tab)."
+      render: text
+    validations:
+      required: false

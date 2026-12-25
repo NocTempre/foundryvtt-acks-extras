@@ -15,6 +15,14 @@
         "category": "equipment",
         "group": "weapon"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            0,
+            3
+          ]
+        }
+      },
       "icon": "icons/weapons/crossbows/crossbow-heavy-black.webp",
       "fields": {
         "name": {
@@ -62,6 +70,20 @@
               }
             }
           ]
+        },
+        "priceCell": {
+          "op": "text",
+          "page": 70,
+          "paras": [
+            {
+              "box": {
+                "x0": 226,
+                "x1": 256,
+                "y0": 127,
+                "y1": 131
+              }
+            }
+          ]
         }
       }
     },
@@ -79,6 +101,12 @@
         "group": "gear"
       },
       "statedFigures": {
+        "cost": {
+          "gp": [
+            0,
+            2
+          ]
+        },
         "weight": {
           "at": [
             220,
@@ -131,6 +159,20 @@
               }
             }
           ]
+        },
+        "priceCell": {
+          "op": "text",
+          "page": 70,
+          "paras": [
+            {
+              "box": {
+                "x0": 226,
+                "x1": 256,
+                "y0": 164,
+                "y1": 168
+              }
+            }
+          ]
         }
       }
     },
@@ -148,6 +190,12 @@
         "group": "gear"
       },
       "statedFigures": {
+        "cost": {
+          "gp": [
+            0,
+            2
+          ]
+        },
         "weight": {
           "at": [
             697,
@@ -202,6 +250,20 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "priceCell": {
+          "op": "text",
+          "page": 70,
+          "paras": [
+            {
+              "box": {
+                "x0": 226,
+                "x1": 256,
+                "y0": 276,
+                "y1": 280
               }
             }
           ]

@@ -6,7 +6,6 @@
  * Every sentence and figure here is INVENTED, shaped like prose without being
  * any page's; no value is read off a book.
  */
-import assert from "node:assert";
 import {
   DELVE_ENCOUNTER_DOC_ID, PRODUCES, assembleDelveEncounterTables, parseDice, parseEvery, parseTarget,
 } from "../scripts/importer/delve-encounter-binding.mjs";
@@ -14,18 +13,10 @@ import { applyAssembled } from "../scripts/importer/apply-assembled.mjs";
 import { DELVE_ENCOUNTER_DOC, importedEncounterCadence } from "../scripts/formation/constants.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 import { PRIORITY, registerTable, unregisterTable } from "../scripts/lib/tables.mjs";
+import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 const applyDelveEncounterImport = () => applyAssembled(DELVE_ENCOUNTER_DOC_ID, assembleDelveEncounterTables, PRODUCES);
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
 
 /* ------------------------------ parsers ------------------------------ */
 
@@ -63,10 +54,10 @@ const none = { die: null, every: null, target: null, distance: null };
 eq("nothing registered, every figure null", importedEncounterCadence(), none);
 registerTable({ id: DELVE_ENCOUNTER_DOC, tables: { die: "1d8", every: 6, target: 3, distance: "3d4*20" } }, { priority: PRIORITY.WORLD });
 eq("the import is read", importedEncounterCadence(), { die: "1d8", every: 6, target: 3, distance: "3d4*20" });
-registerTable({ id: DELVE_ENCOUNTER_DOC, tables: { every: 2, distance: " 2D10 x 5 " } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: DELVE_ENCOUNTER_DOC, tables: { every: 2, distance: " 2D10 x 5 " } });
 eq("an override of some tables leaves the rest imported, and a Judge's spelling of dice is rebuilt",
   importedEncounterCadence(), { die: "1d8", every: 2, target: 3, distance: "2d10*5" });
-unregisterTable(DELVE_ENCOUNTER_DOC, { priority: PRIORITY.OVERRIDE });
+undoJudgeEdit(DELVE_ENCOUNTER_DOC);
 registerTable({ id: DELVE_ENCOUNTER_DOC, tables: { die: "1d8; game.exit()", every: 0, target: "x", distance: "d6" } }, { priority: PRIORITY.WORLD });
 eq("a figure that is not what it should be reads as absent, and nothing but dice reaches a roll", importedEncounterCadence(), none);
 unregisterTable(DELVE_ENCOUNTER_DOC, { priority: PRIORITY.WORLD });

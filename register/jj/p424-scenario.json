@@ -85,6 +85,7 @@
   },
   {
     "id": "jj.scenario8",
+    "occupantsInText": [{ "ref": "jj.scenario8-npc2", "count": [903, 908] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 8",
@@ -110,6 +111,7 @@
   },
   {
     "id": "jj.scenario8-1",
+    "things": [{ "kind": "trap", "name": [132, 138], "trap": { "text": [140, 231], "rider": [202, 231] } }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 8 1",
@@ -128,6 +130,7 @@
   },
   {
     "id": "jj.scenario8-2",
+    "occupantsInText": [{ "ref": "mm.khepri", "count": [0, 4] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 8 2",
@@ -222,6 +225,7 @@
   },
   {
     "id": "jj.scenario8-7",
+    "things": [{ "kind": "fixture", "name": [236, 246], "holds": [{ "good": [289, 305], "cost": { "gp": [312, 319] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 8 7",
@@ -278,6 +282,7 @@
   },
   {
     "id": "jj.scenario8-10",
+    "things": [{ "kind": "floor", "name": [306, 314], "holds": [{ "good": [344, 373], "cost": { "gp": [380, 387] }, "weight": { "at": [408, 411], "unit": [412, 417] } }, { "good": [483, 502], "item": "jj.item107", "magic": true }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 8 10",

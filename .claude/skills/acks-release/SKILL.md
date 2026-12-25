@@ -17,16 +17,15 @@ asks. What a release owes a reader is step 2's changelog, where each bullet
 says where its feature is found.
 
 **A release states rules too**: step 2's changelog entries assert what the
-book says. Verify before asserting, in `.claude/rules/rules-lookup.md`'s order
-(snapshot → local extracts and `DECISIONS.md` → PDF last). Cite
-book/chapter/section; the snapshot is LOCAL-ONLY and its paths never appear in
-a changelog, a commit message or a tag.
+book says. Verify before asserting. Cite book/chapter/section; the
+sources are LOCAL-ONLY and their paths never appear in a changelog, a commit
+message or a tag.
 
 **Keep a checkpoint, and resume from what the world says.** A release can
 outlast its session: a limit lands between the release commit and the smoke
 walk, or after the tag and before the checks. As each step below ends, append
-one line to `C:\Proj\acks-rules\release-checkpoints\<repo>-v<version>.md`
-(LOCAL-ONLY, beside the intake ledger; the session's scratch space where that
+one line to `release-checkpoints/<repo>-v<version>.md` on the rules shelf
+(`node tools/local-paths.mjs`; LOCAL-ONLY, beside the intake ledger; the session's scratch space where that
 shelf is absent): the step, its result, the output line that shows it, `HEAD`,
 and from step 4 the gated tree id and the release commit's sha.
 
@@ -92,7 +91,9 @@ the full pipeline (build + validate, no publish) is available anytime:
    any fix released with it (a fix that is released at once rides this commit,
    so one gate covers both). Its clone gate runs `build:packs`, `validate` and
    `test` on the release's own tree; a run in the working tree reads every
-   session's in-flight hunks, so only this one counts. A release takes no
+   session's in-flight hunks, so only this one counts. A `NOT RUN` line under
+   the landing is a check that found no book, and step 6 refuses the commit
+   for it: land from a machine that holds the books. A release takes no
    carried base: a commit that lands under the gate means the gate runs again.
 5. **Smoke, on a test node** where the machine file reserves the main server
    (`docs/DECISIONS.md`, 2026-11-27). `git status --porcelain` must name no
@@ -109,7 +110,7 @@ the full pipeline (build + validate, no publish) is available anytime:
    gitignored local-only rules suites exist only in the working tree, and this
    is their one run. **This is the GO-LIVE
    GATE** (TOOLCHAIN §4a: no waiver, so a machine without
-   `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` stops here and the report says so);
+   `TEST_ENVIRONMENT.md` stops here and the report says so);
    the environment and its seats are `.claude/rules/live-testing.md`. Run the
    smoke from a real load, errors recorded from before `init`:
    `npm run e2e -- smoke`. It is the only walk a release
@@ -127,7 +128,8 @@ the full pipeline (build + validate, no publish) is available anytime:
 6. **Preflight on the commit.** With the world still up:
    `node tools/release-preflight.mjs --at <sha>`, `<sha>` the release commit.
    It judges that commit and takes no `--live-pending`: a smoke walk not run or
-   not current on that commit's runtime tree and a version a peer has published
+   not current on that commit's runtime tree, a book check not run in its gate
+   and a version a peer has published
    since step 2 each stop the release here. A published version moves the
    release to the day's next: edit `module.json` and the changelog heading,
    land that again through step 4's route, and run steps 5 and 6 again.

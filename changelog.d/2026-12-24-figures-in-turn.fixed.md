@@ -1,0 +1,1 @@
+- **Two figures typed one after the other are both kept.** On the lists a sheet saves as you type, the second figure could put back what the first had replaced. Fixed for a place's research projects and forays (Actors sidebar tab → open a place → Research tab, Forays tab), an organisation's hijinks and senate (its Hijinks and Senate tabs) and a domain's encounters.

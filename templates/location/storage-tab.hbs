@@ -3,7 +3,7 @@
   <div class="acks-location-storage-intro">
     {{#if hasGoods}}
       <span>{{localize "ACKS-LOCATION.storage.tabIntro"}}</span>
-      <span class="acks-location-storage-total">{{coinGC}} {{localize "ACKS-LOCATION.storage.gp"}}</span>
+      <span class="acks-location-storage-total" data-tooltip="ACKS-LOCATION.tip.coinAll">{{coinGC}} {{localize "ACKS-LOCATION.storage.gp"}}</span>
     {{else}}
       <span>{{localize "ACKS-LOCATION.storage.tabEmpty"}}</span>
     {{/if}}
@@ -15,13 +15,13 @@
         <img class="acks-location-place-img" src="{{place.img}}" alt="{{place.name}}" />
         {{#if place.canOpen}}
         <a class="acks-location-place-name" data-acksl-action="openLocation">
-          {{#if place.isVault}}<i class="fas fa-vault"></i> {{/if}}{{place.name}}
+          {{#if place.isVault}}<i class="fas fa-treasure-chest acks-extras-gi--locked-chest"></i> {{/if}}{{place.name}}
         </a>
         {{else}}
         <span class="acks-location-place-name">{{place.name}}</span>
         {{/if}}
         {{#if place.coinGC}}
-          <span class="acks-location-coin">{{place.coinGC}} {{localize "ACKS-LOCATION.storage.gp"}}</span>
+          <span class="acks-location-coin" data-tooltip="ACKS-LOCATION.tip.coin">{{place.coinGC}} {{localize "ACKS-LOCATION.storage.gp"}}</span>
         {{/if}}
         <span class="acks-location-place-tools">
           {{#if place.canDeposit}}
@@ -33,7 +33,7 @@
                 own goods back does not, so retrieval stays below whatever this
                 says. The reason is named rather than the control just being
                 gone, which reads as a broken module. }}
-            <span class="acks-location-hint" data-tooltip="{{place.reachReason}}">
+            <span class="acks-location-hint" data-tooltip-text="{{place.reachReason}}">
               <i class="fas fa-lock"></i> {{localize "ACKS-LOCATION.storage.outOfReach"}}
             </span>
           {{/if}}
@@ -60,7 +60,7 @@
                        data-tooltip="{{localize 'ACKS-LOCATION.storage.quantityPrompt'}}" aria-label="{{localize 'ACKS-LOCATION.storage.quantityPrompt'}}" />
               {{/if}}
               <button type="button" class="acks-location-btn acks-location-btn--sm" data-acksl-action="retrieve"
-                      data-tooltip="{{localize 'ACKS-LOCATION.storage.retrieve'}}">
+                      data-tooltip="{{localize 'ACKS-LOCATION.storage.retrieve'}}" aria-label="{{localize 'ACKS-LOCATION.storage.retrieve'}}">
                 <i class="fas fa-up-long"></i>
               </button>
             </li>

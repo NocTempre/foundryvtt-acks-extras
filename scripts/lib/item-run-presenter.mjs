@@ -61,14 +61,13 @@ import { tokenEdgeGapFeet } from "./distance-units.mjs";
 import { judgeDeclares, registerHandler, relayToGM, requesterOf } from "./sockets.mjs";
 import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
-import { actorOfUuid, isPrimaryGM, makeLoc, unset } from "./util.mjs";
+import { actorOfUuid, escape as esc, isPrimaryGM, makeLoc, unset } from "./util.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { signed } from "./frame-model.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { referredName } from "./item-model.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 const HANDLER = Object.freeze({ recheck: `${MODULE_ID}.itemRun.recheck` });
 
 /** The card's words, localized: `itemRun.card.<key>` for each. */
@@ -430,7 +429,7 @@ function fuseBody(message, card) {
   const cite = card.cite ?? "";
   const roll = card.roll ?? null;
   const token = card.bearer?.uuid ? fromUuidSync(card.bearer.uuid) : null;
-  const targetTip = roll ? throwTip({ target: roll.target, base: roll.base, modifiers: roll.modifiers ?? [], notes: proficiencyNotes(roll), cite, words: w }) : null;
+  const targetTip = roll ? throwTip({ target: roll.figured ?? roll.target, base: roll.base, modifiers: roll.modifiers ?? [], notes: proficiencyNotes(roll), cite, words: w }) : null;
   const totalTip = roll ? loc("itemRun.card.lightTotalTip", { formula: roll.formula ?? "", natural: roll.natural ?? "" }) : "";
   return renderRollCard(fuseCardModel({
     title: loc(card.outcome === "lit" ? "itemRun.card.fuseTitle" : "itemRun.card.fuseTitleTried", { item: card.title ?? "" }), subtitle: card.bearer?.name,
@@ -527,6 +526,17 @@ function burstBody(message, card) {
 const OUTCOME_WORD_KEYS = ["saveAria", "swig", "healed", "successHealTip", "conditionTip", "noSaveLine", "heal", "healPressTip", "healAria", "askSave", "askSaveTip", "askSaveAria", "undoOutcomeTip", "undoOutcomeAria", ...DECLARE_WORD_KEYS];
 const outcomeWords = () => ({ ...words(), ...readWords(OUTCOME_WORD_KEYS) });
 
+/**
+ * A save card's words, with those its kind says otherwise.
+ * @param {unknown} view
+ * @param {unknown} card
+ * @returns {Record<string, string>}
+ */
+function wordsWith(view, card) {
+  const { words: own } = /** @type {{words?: (card: unknown) => Record<string, string>}} */ (view ?? {});
+  return { ...outcomeWords(), ...own?.(card) };
+}
+
 /** Whether this window's user owns a document, by Foundry's own test: a Judge's seat owns every one, and no role is read. */
 const ownsDoc = (doc) => doc?.isOwner === true;
 
@@ -583,6 +593,7 @@ const outcomeViews = new Map();
 /**
  * Register what a card kind draws beyond the common save card, so a feature's
  * words and presses stay in the feature (lib imports none). `view` holds any of:
+ * - `words(card)`: the card's words it says otherwise, over `OUTCOME_WORD_KEYS`;
  * - `lines(card)`: small print under the table, as strings;
  * - `result(card, entry, {cite, words})`: the result line of a verdict entry, `{text, tip?}`, or null for the common one;
  * - `closed(card)`: `{text, tip?}` where the card is settled for good (every row then reads it and offers no press), else null;
@@ -590,7 +601,7 @@ const outcomeViews = new Map();
  * - `press(message, name)`: runs the press an `itemRun.kind` button names, from this seat.
  * A non-object clears the kind.
  * @param {string} kind
- * @param {{lines?: Function, result?: Function, closed?: Function, extras?: Function, press?: Function}|null} view
+ * @param {{words?: (card: never) => Record<string, string>, lines?: Function, result?: Function, closed?: Function, extras?: Function, press?: Function}|null} view
  */
 export function registerOutcomeView(kind, view) {
   if (view && typeof view === "object") outcomeViews.set(kind, view);
@@ -608,7 +619,8 @@ export function registerOutcomeView(kind, view) {
  * Judge declared reads "(the Judge's call)" after its result.
  */
 function outcomeBody(message, card) {
-  const w = outcomeWords();
+  const view = outcomeViews.get(card.kind) ?? null;
+  const w = wordsWith(view, card);
   const swig = card.kind === "swig";
   const cite = card.cite || (swig ? swigCite() : "");
   const saveName = String(card.saveName ?? "");
@@ -616,7 +628,6 @@ function outcomeBody(message, card) {
   // A swig's one subject is the drinker the card is about; any other kind's subjects are bodies struck, shown to the seats that own them as the burst card and the once-only card show theirs.
   const shown = Object.values(card.subjects ?? {}).filter((sub) => swig || ownsDoc(fromUuidSync(sub.uuid)));
   const ids = { itemUuid: card.itemUuid, rowKey: card.rowKey ?? "", activationId: card.activationId };
-  const view = outcomeViews.get(card.kind) ?? null;
   const closed = view?.closed?.(card) ?? null;
   const rows = shown.map((sub) => {
     const entryKey = safeKey(sub.uuid);
@@ -904,8 +915,9 @@ function whisperBody(w, message) {
   }));
 }
 
-/** Say why a press was refused. */
+/** Say why a press was refused; a throw's window closed is no refusal. */
 function refusal(reason) {
+  if (reason === "closed") return;
   const key = ["waiting", "struck", "applied", "immune", "notOwner", "notBearer", "noCard", "gone", "figure", "noFigure", "noVerdict", "noStructure", "noSpot", "noScene", "notViewing", "failed", "relay", "notVehicle", "noHull", "judgeOnly"].includes(reason) ? reason : "press";
   notifyGuidance("warn", loc(`itemRun.refused.${key}`));
 }
@@ -932,13 +944,13 @@ async function applyAll(messageId) {
 }
 
 /** The press a button names, run from this seat. */
-async function press(message, button) {
+async function press(message, button, event = null) {
   const d = button.dataset;
   const ids = { itemUuid: d.itemUuid, rowKey: d.rowKey, activationId: d.activationId };
   const messageId = d.messageId || message.id;
   const fail = (out) => (out?.ok === false ? refusal(out.reason) : null);
   switch (d.action) {
-    case "itemRun.roll": return fail(await pressRoll({ ...ids, subject: d.subject, messageId, entryKey: d.entryKey ?? "" }));
+    case "itemRun.roll": return fail(await pressRoll({ ...ids, subject: d.subject, messageId, entryKey: d.entryKey ?? "" }, { ask: true, event }));
     case "itemRun.declare": return fail(await pressRoll({ ...ids, subject: d.subject, messageId, entryKey: d.entryKey ?? "", declared: d.declared === "true" }));
     case "itemRun.undo": return fail(await undoCardEntry({ messageId, entryKey: d.entryKey || safeKey(d.subject) }));
     case "itemRun.tick": return fail(await tickBearer({ itemUuid: ids.itemUuid, rowKey: ids.rowKey, messageId }));
@@ -968,7 +980,12 @@ function onRender(message, html) {
   const body = root?.querySelector?.(".message-content");
   if (!body || !(card || whisper)) return;
   body.innerHTML = whisper ? whisperBody(whisper, message) : cardBody(message, card);
-  bindCardButtons(body, { "[data-action^='itemRun.']": (button) => press(message, button) }, { failed: "an item card's button failed" });
+  /** @type {import("./card-buttons.mjs").CardPress} */
+  const run = (button, event) => press(message, button, event);
+  bindCardButtons(body, {
+    "[data-action='itemRun.roll']": { run, board: true },
+    "[data-action^='itemRun.']:not([data-action='itemRun.roll'])": run,
+  }, { failed: "an item card's button failed" });
 }
 
 let installed = false;

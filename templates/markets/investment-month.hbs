@@ -1,0 +1,32 @@
+<div class="acks-extras-markets-dialog-body">
+  {{#if rolled}}<p>{{{rolled}}}</p>{{/if}}
+  <p class="hint">{{#if unread}}{{localize "ACKS-MARKETS.invest.formUnread"}}{{else}}{{localize "ACKS-MARKETS.invest.formHint"}}{{/if}}</p>
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.invest.field.note"}}</label>
+    <input type="text" name="note" value="{{note}}">
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.invest.field.returnPct"}}</label>
+    <input type="number" name="returnPct" value="{{returnPct}}" step="any" data-tooltip="ACKS-MARKETS.invest.field.returnPctTip">
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.invest.field.worthPct"}}</label>
+    <input type="number" name="worthPct" value="{{worthPct}}" step="any" data-tooltip="ACKS-MARKETS.invest.field.worthPctTip">
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.invest.field.factorPct"}}</label>
+    <input type="number" name="factorPct" value="{{factorPct}}" min="0" step="any" data-tooltip="ACKS-MARKETS.invest.field.factorPctTip">
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.invest.field.factorMonths"}}</label>
+    <input type="number" name="factorMonths" value="{{factorMonths}}" min="0" step="1">
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.invest.field.idleMonths"}}</label>
+    <input type="number" name="idleMonths" value="{{idleMonths}}" min="0" step="1" data-tooltip="ACKS-MARKETS.invest.field.idleMonthsTip">
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.invest.field.closed"}}</label>
+    <input type="checkbox" name="closed" {{#if closed}}checked{{/if}} data-tooltip="ACKS-MARKETS.invest.field.closedTip">
+  </div>
+</div>

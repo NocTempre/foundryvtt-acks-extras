@@ -9,7 +9,9 @@
  * captions of the lists the import read, never against a name written here: a
  * noun that names no list, or two lists alike, rolls nothing. A placeholder
  * whose noun the cell printed before its count carries `typeList`; in classic
- * one that names no list begins at the type list instead (`startFor`). Every
+ * one that names no list begins at the type list instead (`startFor`). One
+ * whose clause names several lists carries them as `lists`, by id, and begins
+ * at the one a throw picks (`pickList`). Every
  * placeholder that matches is rolled once. A card never invents: where nothing
  * could be rolled it stays the placeholder it was, and an error entry says so.
  *
@@ -24,12 +26,27 @@
  * read at the deal. A find with no base or no cost stores nothing and ranks as it
  * did.
  */
-import { ARMS_RAW_KEYS, bonusNoun } from "../importer/magic-item-binding.mjs";
+import { ARMS_RAW_KEYS } from "../importer/transforms/arms-grids.mjs";
 import { creatureKeys, leadingNameHit, nameKeys } from "../lib/vocab.mjs";
 import { keyForName } from "../lib/weapons.mjs";
+import { FLAG_MAGIC } from "../magic/constants.mjs";
+import { STORED_KEY, cleanStored } from "../magic/research-project.mjs";
 import { MODULE_ID, POOL } from "./constants.mjs";
 import { parseDice } from "./hoard-logic.mjs";
 import { normalizeTruth } from "./pot-logic.mjs";
+
+/**
+ * @typedef {import("./hoard-map.mjs").Truth} Truth
+ * @typedef {import("../magic-items/roll-service.mjs").Start} Start
+ * @typedef {{classicType?: Start | null, classic?: Start[], heroic?: Start[]} | null} Lists `starts()`' shape
+ * @typedef {(expr: string) => {total: number} | Promise<{total: number}>} Die
+ * @typedef {{expr: string, sides: number, min: number, max: number, total: number}} Pick
+ * @typedef {{html: string, spells: Array<{uuid: string, name: string}>}} Written
+ * @typedef {import("../magic-items/contents-logic.mjs").Contents} Contents
+ * @typedef {import("./hoard-logic.mjs").AuditRow} AuditRow
+ * @typedef {{ok: boolean, reason?: string, item?: {text?: string, uuid?: string | null, flag?: unknown} | null, contents?: Contents}} Rolled
+ * @typedef {{name?: string, system?: {description?: string}, flags?: Record<string, Record<string, Record<string, unknown[]> | undefined> | undefined>}} ItemData
+ */
 
 /** The error code a deal carries for magic that could not be rolled; its `reason` says why. */
 export const MAGIC_ERROR = "magic-not-rolled";
@@ -44,6 +61,7 @@ export const MAGIC_REASON = Object.freeze({
   ambiguous: "ambiguous",
   compound: "compound",
   noRoller: "no-roller",
+  unlisted: "not-imported",
   noItem: "no-item",
   failed: "roll-failed",
 });
@@ -84,7 +102,7 @@ const listKeys = (entry) => new Set([...creatureKeys(entry.caption ?? ""), ...cr
  *
  * @param {string|null} noun the hoard cell's printed noun
  * @param {"classic"|"heroic"|"gritty"} style
- * @param {{classicType?: object|null, classic?: object[], heroic?: object[]}|null} lists `starts()`' shape: `[{key, id, caption}]` per group, and the type list's one entry
+ * @param {Lists} lists `[{key, id, caption}]` per group, and the type list's one entry
  * @param {{typeList?: boolean}} [opts] `typeList` marks a noun printed before its count
  * @returns {{ok: true, id: string}|{ok: false, reason: string}}
  */
@@ -101,6 +119,31 @@ export function startFor(noun, style, lists, { typeList = false } = {}) {
     return id ? { ok: true, id } : { ok: false, reason: "not-imported" };
   }
   return { ok: false, reason: entries.length ? MAGIC_REASON.noMatch : "not-imported" };
+}
+
+/**
+ * One of the lists a clause names, picked by a throw. The page states no way to
+ * pick, so each list weighs what the imported type list gives it (`share`, its
+ * faces there), and all weigh alike where that list gives none of them any. A
+ * list that was not imported cannot be picked; one alone is picked unthrown.
+ *
+ * @param {string[]} ids the lists' own ids, as the clause names them
+ * @param {Lists} lists
+ * @param {Die | null} die
+ * @returns {Promise<{list: Start, thrown?: Pick, reason?: undefined} | {reason: string, list?: undefined, thrown?: undefined}>}
+ */
+export async function pickList(ids, lists, die) {
+  const named = ids.map((id) => (lists?.classic ?? []).find((e) => e.key === id)).filter((e) => e !== undefined);
+  if (named.length !== ids.length) return { reason: MAGIC_REASON.unlisted };
+  if (named.length === 1) return { list: named[0] };
+  if (typeof die !== "function") return { reason: MAGIC_REASON.noRoller };
+  const weighed = named.some((e) => (e.share ?? 0) > 0);
+  const shares = named.map((e) => (weighed ? e.share ?? 0 : 1));
+  const top = shares.reduce((a, b) => a + b, 0);
+  if (top === 1) return { list: named[0] };
+  const { total } = await die(`1d${top}`);
+  const list = named.find((_, i) => total <= shares.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  return list ? { list, thrown: { expr: `1d${top}`, sides: top, min: 1, max: top, total } } : { reason: MAGIC_REASON.failed };
 }
 
 /**
@@ -132,6 +175,26 @@ export function unknownTruth(truth, placeholder = null) {
     data.flags[MODULE_ID].markets = markets;
   }
   return normalizeTruth({ ...truth, source: { uuid: truth.source?.uuid ?? null, data, variations: truth.source?.variations }, pool: POOL.magic, magical: true, detected: false, identified: "none", mask: passesFor(truth, placeholder) });
+}
+
+/**
+ * A rolled scroll's or map's truth with what it holds in its own snapshot: the
+ * words under its description, and a scroll's spells in the list a stored
+ * effect is kept in (`STORED_KEY`).
+ * @param {Truth} truth
+ * @param {Written} written
+ * @returns {Truth}
+ */
+function inscribed(truth, { html, spells }) {
+  if (!truth.source.data) return truth;
+  const data = /** @type {ItemData} */ (structuredClone(truth.source.data));
+  data.system = { ...data.system, description: `${data.system?.description ?? ""}${html}` };
+  if (spells.length > 0) {
+    const own = data.flags?.[MODULE_ID];
+    const magic = own?.[FLAG_MAGIC];
+    data.flags = { ...data.flags, [MODULE_ID]: { ...own, [FLAG_MAGIC]: { ...magic, [STORED_KEY]: cleanStored([...(magic?.[STORED_KEY] ?? []), ...spells]) } } };
+  }
+  return { ...truth, source: { ...truth.source, data } };
 }
 
 /**
@@ -226,7 +289,9 @@ export function findBase(name, bases) {
  */
 const armsNameOf = (item) => {
   if (typeof item?.armsType === "string" && item.armsType.trim()) return item.armsType;
-  return item?.arms?.name === true ? bonusNoun(item.text) : null;
+  if (item?.arms?.name !== true) return null;
+  const text = String(item.text ?? "").trim();
+  return text.slice(0, Math.max(0, text.search(/\s[+\-−–]\s*\d/u))).trim() || null;
 };
 
 /**
@@ -378,37 +443,49 @@ function auditRows(result, where, item) {
  * `{code: MAGIC_ERROR, reason, noun}`. Nothing throws.
  *
  * @param {object} args
- * @param {object[]} args.truths a deal's truths; a placeholder is a magic truth carrying `tableRef`, and `typeList` where its noun was printed before its count
+ * @param {Truth[] | null | undefined} args.truths a deal's truths; a placeholder is a magic truth carrying `tableRef`, and `typeList` where its noun was printed before its count
  * @param {"classic"|"heroic"|"gritty"} args.style
  * @param {string} args.where the audit rows' place, e.g. `<letter>.magic`
- * @param {{classicType?: object|null, classic?: object[], heroic?: object[]}|null} args.lists `startFor`'s lists
- * @param {((args: {from: string, style: string}) => Promise<object>)|null} args.roll the roll service's `roll`, with its roller bound
- * @param {(uuid: string) => Promise<object[]|null>} args.resolve the truths of the document a uuid names, or null
+ * @param {Lists} args.lists
+ * @param {((args: {from: string, style: string, armsSetting?: string}) => Promise<Rolled>)|null} args.roll the roll service's `roll`, with its roller bound
+ * @param {Die | null} [args.die] the die that picks among a card's `lists`
+ * @param {((uuid: string) => Promise<Truth[]|null>)|null} args.resolve the truths of the document a uuid names, or null
  * @param {string} [args.armsSetting] the pot's arms column (a setting key); blank rolls no type, so only a row that names its base stores `apparent`
  * @param {object[]} [args.bases] `armsBases`', read once for the deal
  * @param {(tier: string) => number|null|undefined} [args.masterwork] a masterwork tier's added cost in gp
- * @returns {Promise<{truths: object[], errors: object[], audit: object[]}>}
+ * @param {((contents: Contents, at: number) => Written)|null} [args.write] what one of a rolled scroll's or map's items is written with
+ * @returns {Promise<{truths: Truth[], errors: {code: string, reason: string, noun: string | null}[], audit: AuditRow[]}>}
  */
-export async function rollMagicTruths({ truths, style, where, lists, roll, resolve, armsSetting = "", bases = [], masterwork = null }) {
+export async function rollMagicTruths({ truths, style, where, lists, roll, die = null, resolve, armsSetting = "", bases = [], masterwork = null, write = null }) {
+  /** @type {Truth[]} */
   const out = [];
+  /** @type {{code: string, reason: string, noun: string | null}[]} */
   const errors = [];
+  /** @type {AuditRow[]} */
   const audit = [];
+  /** @type {Map<string, ReturnType<typeof startFor>>} */
   const starts = new Map();
-  for (const truth of truths ?? []) {
-    if (!isPlaceholder(truth)) {
-      out.push(truth);
+  for (const dealt of truths ?? []) {
+    if (!isPlaceholder(dealt)) {
+      out.push(dealt);
       continue;
     }
+    let truth = dealt;
     const noun = truth.tableRef ?? null;
-    const keep = (reason) => {
+    const keep = (/** @type {string} */ reason) => {
       out.push(truth);
       errors.push({ code: MAGIC_ERROR, reason, noun });
     };
     if (typeof roll !== "function") { keep(MAGIC_REASON.noRoller); continue; }
     const typeList = truth.typeList === true;
     const memo = `${typeList ? 1 : 0}|${noun}`;
-    if (!starts.has(memo)) starts.set(memo, startFor(noun, style, lists, { typeList }));
-    const start = starts.get(memo);
+    let start = starts.get(memo) ?? startFor(noun, style, lists, { typeList });
+    if (truth.lists) {
+      const { list, thrown, reason = MAGIC_REASON.failed } = await pickList(truth.lists, lists, die).catch(() => ({ reason: MAGIC_REASON.failed, list: undefined, thrown: undefined }));
+      if (list?.caption) truth = { ...truth, label: list.caption };
+      if (thrown) audit.push({ where, ...thrown, cite: lists?.classicType?.cite ?? null, magic: true, pick: true, caption: list?.caption ?? list?.key });
+      start = list ? { ok: true, id: list.id } : { ok: false, reason };
+    } else starts.set(memo, start);
     if (!start.ok) { keep(start.reason); continue; }
 
     let result;
@@ -418,6 +495,8 @@ export async function rollMagicTruths({ truths, style, where, lists, roll, resol
       result = null;
     }
     audit.push(...auditRows(result, where, result?.ok ? result.item : null));
+    const last = audit.at(-1);
+    if (result?.contents && last) last.contents = result.contents;
     if (!result?.ok) { keep(result?.reason ?? MAGIC_REASON.failed); continue; }
     const item = result.item;
     if (!item || item.flag || typeof item.text !== "string" || !item.text.trim()) { keep(MAGIC_REASON.noItem); continue; }
@@ -436,9 +515,15 @@ export async function rollMagicTruths({ truths, style, where, lists, roll, resol
     } catch {
       apparent = null;
     }
-    const worn = (t) => (apparent && !t.coin ? normalizeTruth({ ...t, apparent }) : t);
-    if (Array.isArray(found) && found.length) out.push(...found.map((t, i) => (isMagicPart(t, i) ? worn(unknownTruth(t, truth)) : t)));
-    else out.push(worn(normalizeTruth({ pool: POOL.magic, label: item.text.trim(), magical: true, detected: false, mask: passesFor({}, truth) })));
+    const worn = (/** @type {Truth} */ t) => (apparent && !t.coin ? normalizeTruth({ ...t, apparent }) : t);
+    const deal = (/** @type {Written | undefined} */ own) => {
+      if (Array.isArray(found) && found.length) out.push(...found.map((t, i) => (isMagicPart(t, i) ? worn(unknownTruth(i === 0 && own ? inscribed(t, own) : t, truth)) : t)));
+      else out.push(worn(normalizeTruth({ pool: POOL.magic, label: item.text.trim(), magical: true, detected: false, mask: passesFor({}, truth) })));
+    };
+    const { contents } = result;
+    if (contents) {
+      for (const at of contents.parts.keys()) deal(write?.(contents, at));
+    } else deal(undefined);
   }
   return { truths: out, errors, audit };
 }

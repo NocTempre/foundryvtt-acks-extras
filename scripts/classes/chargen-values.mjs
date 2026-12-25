@@ -17,7 +17,7 @@ export const CHARGEN_DOC = "chargen";
 
 /** Declare what is read, so import UX can name the gap. */
 export function registerChargenExpectations() {
-  expectTables(CHARGEN_DOC, ["standard", "variants", "templateDie", "startingAge"]);
+  expectTables(CHARGEN_DOC, ["standard", "variants", "scoreChanges", "templateDie", "startingAge"]);
 }
 
 /** The key of the printed method, always offered; it is this module's word for core's own rolls. */
@@ -29,9 +29,12 @@ export const variantKey = (n) => `variant${n}`;
 /** The dice term a formula opens with ("5d6kh3" is "5d6"), or "" for none. */
 export const poolOf = (formula) => /^\d+d\d+/.exec(String(formula ?? ""))?.[0] ?? "";
 
+/** @type {(id: string) => Record<string, unknown>|null|undefined} */
 const table = (id) => optTable(CHARGEN_DOC, id);
-const pool = (v) => (/^\d+d\d+$/.test(String(v ?? "")) ? String(v) : null);
-const whole = (v) => (Number.isInteger(v) && v > 0 ? v : null);
+/** @type {(v: unknown) => string|null} */
+const pool = (v) => (typeof v === "string" && /^\d+d\d+$/.test(v) ? v : null);
+/** @type {(v: unknown) => number|null} */
+const whole = (v) => (Number.isInteger(v) && Number(v) > 0 ? Number(v) : null);
 
 /**
  * The one-pool options the imported `variants` table holds, in the page's
@@ -116,6 +119,15 @@ export function allowanceOf(rule, rows) {
     left -= n;
   }
   return out;
+}
+
+/**
+ * What a player may do to rolled scores (JJ 387), null for each figure the world holds none of.
+ * @returns {{pool: string|null, cap: number|null, give: number|null, gain: number|null, floor: number|null}}
+ */
+export function scoreFigures() {
+  const t = table("scoreChanges") ?? {};
+  return { pool: pool(t.bonusPool), cap: whole(t.cap), give: whole(t.give), gain: whole(t.gain), floor: whole(t.floor) };
 }
 
 /** The imported die a starting-template table is rolled with, or null where the world holds none. */

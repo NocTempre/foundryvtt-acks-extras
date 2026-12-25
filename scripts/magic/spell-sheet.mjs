@@ -2,11 +2,12 @@
 /**
  * The ACKS Spell sheet is built at ready as a SUBCLASS of the system's own
  * registered `spell` item sheet, so it inherits the header and the
- * description tab verbatim, and adds two tabs over the spell primitive
+ * description tab verbatim, and adds three tabs over the spell primitive
  * (`flags["acks-extras"].spell`): **Overview** — the structured stat line,
- * the lists the spell prints on, the reversal pair — and **Mechanics** — the
+ * the lists the spell prints on, the reversal pair —, **Mechanics** — the
  * effect rows in the shared vocabulary, with the system's Active Effects
- * folded in below them, as the abilities sheet does.
+ * folded in below them, as the abilities sheet does — and **Build**
+ * (`spell-build.mjs`), whose charts load after the sheet opens.
  *
  * Core's own `lvl`, `class`, `range`, `duration` and `save` strings stay on
  * the description tab and MIRROR the flag: every write of the flag rewrites
@@ -17,6 +18,7 @@
  */
 import { MODULE_ID, FLAG_SPELL, LANG_PREFIX } from "./constants.mjs";
 import SpellExtras from "./spell-extras.mjs";
+import { BUILD_ACTIONS, BUILD_PANE, BuildTabMixin } from "./spell-build.mjs";
 import { effectRowView } from "./describe.mjs";
 import { displayRange, displayDuration, coreFieldsFrom, retiredWith } from "./spell-logic.mjs";
 import { effectRowActions } from "../lib/apps/effect-row-editor.mjs";
@@ -267,22 +269,25 @@ function knownTraditions(redraw) {
  */
 export function createSpellSheet(Base) {
   const P = Base.PARTS ?? {};
-  // THREE TABS: overview (the stat line as structure), description (core's
+  // FOUR TABS: overview (the stat line as structure), description (core's
   // own part — prose, and its string fields), mechanics (the effect rows and
-  // Foundry's Active Effects). Core's `effects` part is folded into
+  // Foundry's Active Effects), build (what a custom spell is made of). Core's `effects` part is folded into
   // mechanics rather than kept beside it.
   const parts = { header: P.header, tabs: P.tabs };
   parts.overview = { template: `${T}/tab-overview.hbs`, templates: [LEVEL_VALUE_PARTIAL, DURATION_PARTIAL, ...RUNG_PARTIALS], scrollable: [""] };
   if (P.description) parts.description = P.description;
   parts.mechanics = { template: `${T}/tab-mechanics.hbs`, templates: [CORE_EFFECTS_PARTIAL], scrollable: [""] };
+  parts.build = BUILD_PANE;
 
   const tabList = [{ id: "overview", icon: "fa-solid fa-wand-sparkles", label: `${LANG_PREFIX}.tab.overview` }];
   if (P.description) tabList.push({ id: "description", icon: "fa-solid fa-scroll", label: "ACKS.category.description" });
   tabList.push({ id: "mechanics", icon: "fa-solid fa-gears", label: `${LANG_PREFIX}.tab.mechanics` });
 
+  tabList.push({ id: "build", icon: "fa-solid fa-compass-drafting", label: `${LANG_PREFIX}.tab.build` });
+
   const ROW_ACTIONS = effectRowActions(spellEffectStore);
 
-  return class AcksSpellSheet extends Base {
+  return class AcksSpellSheet extends BuildTabMixin(Base) {
     static DEFAULT_OPTIONS = {
       classes: ["acks-ui", "acks", "acks2", "item-v2", "acks-extras", "acks-extras-scroll", "acks-magic-spell-sheet"],
       actions: {
@@ -291,6 +296,7 @@ export function createSpellSheet(Base) {
         listDelete: AcksSpellSheet.#onListDelete,
         openReverse: AcksSpellSheet.#onOpenReverse,
         ...RUNG_ACTIONS,
+        ...BUILD_ACTIONS,
         figureKind: AcksSpellSheet.#onFigureKind,
       },
     };
@@ -319,7 +325,11 @@ export function createSpellSheet(Base) {
       for (const [path, levelValue] of Object.entries(values)) await store.write(path, levelValue);
     }
 
-    /** @override */
+    /**
+     * @override
+     * @param {foundry.applications.api.ApplicationV2.RenderContext} context
+     * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+     */
     async _onRender(context, options) {
       await super._onRender(context, options);
       keyboardTabs(this.element);
@@ -343,7 +353,10 @@ export function createSpellSheet(Base) {
       }
     }
 
-    /** @override */
+    /**
+     * @override
+     * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+     */
     async _prepareContext(options) {
       const context = await super._prepareContext(options);
       const data = SpellExtras.fromItem(this.item).toObject();

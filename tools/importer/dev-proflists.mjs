@@ -10,7 +10,7 @@
  * IP posture as its siblings: a diagnostic for the authoring agent. It prints
  * book fragments and is never shipped, never pasted into a repo.
  *
- * Usage: node tools/dev-proflists.mjs [idSubstring]
+ * Usage: node tools/importer/dev-proflists.mjs [idSubstring]
  */
 import fs from "node:fs";
 import path from "node:path";

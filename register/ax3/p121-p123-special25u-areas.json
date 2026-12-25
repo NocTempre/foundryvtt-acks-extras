@@ -1,0 +1,48 @@
+[
+  {
+    "id": "ax3.special25u",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 25u",
+    "anchor": {
+      "hash": "g3ve37",
+      "as": "runin"
+    },
+    "pages": [
+      121
+    ],
+    "meta": {
+      "parent": "ax3.poi25"
+    }
+  },
+  {"id": "ax3.special25u-1", "kind": "kind.location", "book": "ax3", "name": "Special Location 25u 1", "anchor": {"hash": "83wn0g", "as": "runin"}, "pages": [121, 122], "meta": {"space": "ax3.special25u", "parent": "ax3.special25u"}, "things": [
+      {"kind": "container", "name": [1025, 1036], "holds": [{"coin": "ep", "at": [1043, 1048]}]},
+      {"kind": "container", "name": [1059, 1071], "holds": [{"coin": "gp", "at": [1078, 1083]}]},
+      {"kind": "container", "name": [1146, 1157], "holds": [{"good": [1218, 1251], "cost": {"gp": [1253, 1259]}}, {"good": [1266, 1285], "cost": {"gp": [1287, 1292]}}, {"good": [1299, 1322], "cost": {"gp": [1324, 1329]}}, {"good": [1336, 1366], "cost": {"gp": [1368, 1370]}}, {"good": [1383, 1406], "at": [1379, 1382], "cost": {"gp": [1408, 1411]}}]},
+      {"kind": "trap", "name": [604, 619], "hidden": true, "trap": {"text": [621, 828], "save": "blast", "damage": [741, 744], "trigger": [679, 700]}}
+    ]},
+  {
+    "id": "ax3.special25u-2",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 25u 2",
+    "anchor": {
+      "hash": "wds8xd",
+      "as": "runin"
+    },
+    "pages": [
+      122
+    ],
+    "meta": {
+      "space": "ax3.special25u",
+      "parent": "ax3.special25u"
+    }
+  },
+  {"id": "ax3.special25u-3", "kind": "kind.location", "book": "ax3", "name": "Special Location 25u 3", "anchor": {"hash": "1iokx1o", "as": "runin"}, "pages": [122, 123], "meta": {"space": "ax3.special25u", "parent": "ax3.special25u"}, "games": {"fighters": {"field": "fighters", "title": "games.combatant", "group": "Pit fights"}, "lists": [{"entry": "ax3.prose3", "field": "description", "para": 1, "name": [7, 8], "prize": 10}, {"entry": "ax3.prose3", "field": "description", "para": 1, "name": [16, 17, 18], "prize": 20, "share": 52}], "volunteers": true, "count": {"entry": "ax3.prose3", "field": "description", "para": 1, "word": 4}, "pictures": {"paper": {"page": 115, "box": {"x": 54, "y": 98.2, "w": 253, "h": 274.5}, "size": {"w": 507, "h": 550}}, "mark": {"page": 123, "box": {"x": 289.2, "y": 493.9, "w": 323.9, "h": 299.1}, "size": {"w": 648, "h": 599}}, "left": {"page": 197, "box": {"x": -1, "y": -1.1, "w": 614.1, "h": 624.6}, "size": {"w": 1229, "h": 1250}, "at": 100}, "right": {"page": 197, "box": {"x": -1, "y": -1.1, "w": 614.1, "h": 624.6}, "size": {"w": 1229, "h": 1250}, "at": 4}}}, "assists": {"fighters": {"page": 123, "columns": {"range": [55, 115], "d1": [180, 250], "d2": [250, 315], "d3": [315, 380], "d4": [380, 445], "d5": [445, 508], "d6": [508, 575]}, "rows": [{"range": [106, 113], "d1": [106, 113], "d2": [106, 113], "d3": [106, 113], "d4": [106, 113], "d5": [106, 113], "d6": [106, 113]}, {"range": [119.5, 126.5], "d1": [119.5, 126.5], "d2": [119.5, 126.5], "d3": [119.5, 126.5], "d4": [119.5, 126.5], "d5": [119.5, 126.5], "d6": [119.5, 126.5]}, {"range": [132.5, 139.5], "d1": [132.5, 139.5], "d2": [132.5, 139.5], "d3": [132.5, 139.5], "d4": [132.5, 139.5], "d5": [132.5, 139.5], "d6": [132.5, 139.5]}]}, "excludeBoxes": [{"page": 123, "x0": 48, "x1": 304, "y0": 74, "y1": 146}, {"page": 123, "x0": 304, "x1": 580, "y0": 74, "y1": 146}]}, "things": [
+      {"kind": "fixture", "holds": [{"good": [4358, 4389], "at": [4354, 4357], "cost": {"gp": [4391, 4394]}}, {"good": [4408, 4430], "at": [4404, 4407], "cost": {"gp": [4432, 4434]}}, {"good": [4446, 4466], "cost": {"gp": [4468, 4471]}}, {"good": [4480, 4502], "at": [4476, 4479], "cost": {"gp": [4504, 4507]}}, {"good": [4516, 4548], "at": [4512, 4515], "cost": {"gp": [4550, 4553]}}, {"good": [4564, 4581], "cost": {"gp": [4583, 4586]}}]}
+    ],
+    "occupantRefs": {"0": null, "1": null, "2": null, "3": null, "4": null, "5": null, "6": null, "7": null, "8": null}},
+  {"id": "ax3.special25u-4", "kind": "kind.location", "book": "ax3", "name": "Special Location 25u 4", "anchor": {"hash": "14n87ug", "as": "runin"}, "pages": [123], "meta": {"space": "ax3.special25u", "parent": "ax3.special25u"}, "assists": {"excludeBoxes": [{"page": 123, "x0": 48, "x1": 304, "y0": 606, "y1": 760}, {"page": 123, "x0": 304, "x1": 580, "y0": 74, "y1": 560}, {"page": 124, "x0": 30, "x1": 300, "y0": 74, "y1": 700}, {"page": 124, "x0": 300, "x1": 575, "y0": 74, "y1": 790}]}, "things": [
+      {"kind": "floor", "holds": [{"good": [954, 977], "cost": {"gp": [979, 981]}, "weight": {"at": [985, 986], "unit": [987, 989]}}, {"good": [994, 1021], "cost": {"gp": [1023, 1025]}, "weight": {"at": [1029, 1030], "unit": [1031, 1033]}}, {"good": [1038, 1078], "cost": {"gp": [1080, 1081]}, "weight": {"at": [1085, 1086], "unit": [1086, 1088]}}, {"good": [1108, 1130], "at": [1105, 1107], "cost": {"gp": [1132, 1133]}}]}
+    ]}
+]

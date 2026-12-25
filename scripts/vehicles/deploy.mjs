@@ -28,7 +28,7 @@ import { unset } from "../lib/util.mjs";
 /** The GM relay that stands or removes a marker for a seat without token rights. */
 export const MARKER_HANDLER = "vehicleMarker";
 
-const DEPLOYED_PATH = `flags.${MODULE_ID}.${PLACE_KEY}.deployed`;
+export const DEPLOYED_PATH = `flags.${MODULE_ID}.${PLACE_KEY}.deployed`;
 
 const formationApi = () => globalThis.acksExtras?.formation ?? null;
 const locationApi = () => globalThis.acksExtras?.location ?? null;
@@ -73,7 +73,7 @@ export function deploySite(vehicle) {
  * party so a party token narrower than a square is never overlapped; a hex or
  * gridless scene takes the corner as computed.
  */
-function markerSpot(scene, partyToken, prototype) {
+export function markerSpot(scene, partyToken, prototype) {
   const gs = scene.grid.size;
   const d = scene.dimensions;
   const w = (Number(prototype?.width) || 1) * gs;
@@ -130,12 +130,12 @@ async function markerRelay({ op, vehicleUuid, sceneId, x, y, tokenUuid, requestU
 registerHandler(MARKER_HANDLER, markerRelay);
 
 /**
- * Stand the vehicle's marker on a scene: a visible token of it already there
+ * Stand a place's marker on a scene: a visible token of it already there
  * is used as it is; otherwise one is created — by this client where it may
  * create tokens, through the GM where it may not.
  * @returns {Promise<{token: TokenDocument|null, created: boolean}>}
  */
-async function standMarker(vehicle, scene, partyToken) {
+export async function standMarker(vehicle, scene, partyToken) {
   const existing = scene.tokens.find((t) => t.actorId === vehicle.id && !t.hidden) ?? null;
   if (existing) return { token: existing, created: false };
   const spot = markerSpot(scene, partyToken, vehicle.prototypeToken);

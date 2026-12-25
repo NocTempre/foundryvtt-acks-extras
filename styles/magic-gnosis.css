@@ -7,7 +7,8 @@
   min-width: 0;
 }
 
-.acks-extras-gnosis__paces {
+/* The design system rules every fieldset, legend and list by element under `.acks-ui`; the parent class outranks it. */
+.acks-extras-gnosis > .acks-extras-gnosis__paces {
   display: flex;
   flex-wrap: wrap;
   gap: var(--acks-sp-2);
@@ -17,7 +18,7 @@
   min-width: 0;
 }
 
-.acks-extras-gnosis__paces > legend {
+.acks-extras-gnosis > .acks-extras-gnosis__paces > legend {
   padding: 0;
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
@@ -35,8 +36,10 @@
 }
 
 .acks-extras-gnosis__pace.is-selected {
-  border-color: var(--acks-ink);
-  font-weight: bold;
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 /* The radio is clipped, not hidden, so it keeps keyboard focus; the label carries the ring. */
@@ -44,10 +47,10 @@
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
+  margin: calc(-1 * var(--acks-sp-1));
   padding: 0;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -65,22 +68,13 @@
   height: 1.25em;
 }
 
-/* A game-icons file takes the label's own ink: the file is a mask over the text colour. */
-.acks-extras-gnosis__mask {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: currentcolor;
-  mask: var(--acks-extras-gnosis-glyph) center / contain no-repeat;
-}
-
 .acks-extras-gnosis__fig,
 .acks-extras-gnosis__time {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
 
-.acks-extras-gnosis__parts {
+.acks-extras-gnosis > .acks-extras-gnosis__parts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--acks-sp-1) var(--acks-sp-4);
@@ -91,9 +85,15 @@
   color: var(--acks-ink-soft);
 }
 
-.acks-extras-gnosis__parts > li {
+.acks-extras-gnosis > .acks-extras-gnosis__parts > li {
   display: inline-flex;
   gap: var(--acks-sp-2);
+  margin: 0;
+  padding: 0;
+}
+
+.acks-extras-gnosis > .acks-extras-gnosis__parts > li::before {
+  content: none;
 }
 
 /* The ceremony section of the casting strip (scripts/magic/ceremony-chip.mjs): stigma against its threshold, corruption and the wounds due. */
@@ -136,7 +136,7 @@
 /* Three static steps that split the threshold for display; they are no book tier and are dropped under forced colours. */
 .acks-extras-ceremony__steps {
   display: inline-flex;
-  gap: 2px;
+  gap: var(--acks-sp-1);
 }
 
 .acks-extras-ceremony__step {
@@ -221,7 +221,7 @@
 
 .acks-extras-ceremony__set-body {
   display: grid;
-  gap: 1px;
+  gap: var(--acks-sp-1);
   min-width: 0;
 }
 
@@ -243,7 +243,7 @@
 /* One diamond for each level: filled for an effective level, hollow for a level damage has cost. */
 .acks-extras-ceremony__set-marks {
   display: inline-flex;
-  gap: 2px;
+  gap: var(--acks-sp-1);
   color: var(--acks-spot);
 }
 

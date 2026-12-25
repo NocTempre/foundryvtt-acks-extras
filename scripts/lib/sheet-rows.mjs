@@ -8,7 +8,9 @@
  * initial, and an update keyed through a row's index
  * (`system.templates.0.abilities`) replaces the outer list with that one row.
  * `keepUnrenderedFields` answers the first from a sheet's `_processFormData`;
- * `rowListUpdate` answers the second for its add and delete controls.
+ * `rowListUpdate` answers the second for its add and delete controls. A
+ * submitted list stays keyed by index until the model cleans it: read it with
+ * `rowsOf`.
  */
 
 /**
@@ -27,6 +29,17 @@ export function isRecord(v) {
  */
 export function isIndex(key) {
   return /^\d+$/u.test(key);
+}
+
+/**
+ * The rows of a list as an array, from an array or from the index-keyed object
+ * a form submits for one (`{0: {...}, 1: {...}}`), in index order.
+ * @param {unknown} value
+ * @returns {unknown[]}
+ */
+export function rowsOf(value) {
+  if (!isKeyed(value)) return [];
+  return Object.keys(value).filter(isIndex).sort((a, b) => Number(a) - Number(b)).map((k) => value[k]);
 }
 
 /**

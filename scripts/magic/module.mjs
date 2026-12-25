@@ -9,11 +9,12 @@
  * edits it. Nothing mutates the acks system; the vocabulary comes from the
  * lib subsystem, and core's own display strings follow the flag.
  */
+import { expectTables } from "../lib/tables.mjs";
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
 import { MODULE_ID, FLAG_SPELL, SPELL_TYPE, LANG_PREFIX } from "./constants.mjs";
 import SpellExtras from "./spell-extras.mjs";
 import { createSpellSheet, spellEffectStore, LEVEL_VALUE_PARTIAL } from "./spell-sheet.mjs";
-import { parseRangeLine, parseDurationLine, displayRange, displayDuration, coreFieldsFrom, spellTraditions, spellDedupeKey } from "./spell-logic.mjs";
+import { parseRangeLine, parseDurationLine, displayRange, displayDuration, coreFieldsFrom, spellTraditions, spellDedupeKey, castMagicKind } from "./spell-logic.mjs";
 import { describeSpellEffect } from "./describe.mjs";
 import { stripModuleData } from "./uninstall.mjs";
 import { splitSpellNames, titleIndex, scanMonsterSpells, castsAsClass, castSourceOf } from "./spell-names.mjs";
@@ -29,7 +30,10 @@ import {
   makeRepertoireReady,
 } from "./repertoire.mjs";
 import { registerCastSummon, castSummon } from "./cast-summon.mjs";
-import { registerCastSpell, castReading } from "./cast-spell.mjs";
+import { registerCastSpell, castReading, CAST_SPELL_KEY } from "./cast-spell.mjs";
+import { registerSignatures, showBareCast } from "./signature-live.mjs";
+import { partText, resolveCheck } from "../formation/party-rolls.mjs";
+import { setSpentListener } from "../lib/patches/spell-use.mjs";
 import { registerCastGate } from "./cast-gate.mjs";
 import { registerGnosis } from "./cast-gnosis-live.mjs";
 import { GNOSIS_BAND_TEMPLATE } from "./cast-gnosis.mjs";
@@ -38,6 +42,9 @@ import { registerCastProcedure, procedureOfKind } from "./cast-procedure.mjs";
 import { implementsBucket, IMPLEMENTS_KEY } from "./cast-implements.mjs";
 import { powerApi, registerPower } from "./power-ledger-live.mjs";
 import { researchApi, registerProjects } from "./research-project-live.mjs";
+import { registerAftermath } from "./research-aftermath.mjs";
+import { prayersOf } from "./devotion.mjs";
+import * as services from "../lib/services.mjs";
 import { sacrificeApi, registerSacrifice } from "./sacrifice-live.mjs";
 import { RESEARCH_TEMPLATES } from "./research-tab.mjs";
 import { selfReach, selfReachReady, twinLookups } from "./cast-reach.mjs";
@@ -52,13 +59,21 @@ import { registerCastHeld } from "./cast-held.mjs";
 import { registerCastDeclare } from "./cast-declare.mjs";
 import { registerSpellDiePrompt } from "./spell-die-prompt.mjs";
 import { registerCastSeal } from "./cast-seal-live.mjs";
+import { registerItemPowers } from "./item-power-use.mjs";
+import { registerWornPowers } from "./item-power-worn.mjs";
+import { installItemPowerSheet } from "./item-power-sheet.mjs";
 import { coreItemSheetFor } from "../lib/util.mjs";
+import { stateForm } from "../lib/stored-form.mjs";
 import { TEMPLATE_HOOKS } from "../lib/constants.mjs";
 
 /** The dynamically-created sheet class (base is resolved at ready). */
 let AcksSpellSheet = null;
 
+stateForm(SPELL_TYPE, FLAG_SPELL, SpellExtras.normalize);
+
 Hooks.once("init", () => {
+  // What a spell heals in proportion to its patient (`proportional-heal.mjs`).
+  expectTables("optionalRules", ["magicalHealing", "healingDays"]);
   const api = {
     MODULE_ID,
     FLAG_SPELL,
@@ -114,6 +129,8 @@ Hooks.once("init", () => {
     research: researchApi,
     /** The blood sacrifice: `open(actor)` opens its window for a caster (sacrifice-live.mjs). */
     sacrifice: sacrificeApi,
+    /** The Congregation window of a divine caster. */
+    devotion: { open: async (/** @type {Actor.Stored} */ actor) => (await import("./apps/devotion-window.mjs")).openDevotion(actor) },
     get AcksSpellSheet() {
       return AcksSpellSheet;
     },
@@ -141,6 +158,7 @@ Hooks.once("init", () => {
     foundry.applications.handlebars.loadTemplates([
       `modules/${MODULE_ID}/templates/magic/tab-overview.hbs`,
       `modules/${MODULE_ID}/templates/magic/tab-mechanics.hbs`,
+      `modules/${MODULE_ID}/templates/magic/item-powers.hbs`,
       `modules/${MODULE_ID}/templates/magic/cast-dialog.hbs`,
       `modules/${MODULE_ID}/templates/magic/cast-dialog-footer.hbs`,
       GNOSIS_BAND_TEMPLATE,
@@ -214,6 +232,26 @@ Hooks.once("init", () => {
   } catch (error) {
     console.error(`${MODULE_ID} | the concentration and declaration hooks could not register`, error);
   }
+  // A cast the cast window did not take has no card of the module's, so its signature is shown on one of its own.
+  try {
+    registerSignatures({ resolveCheck, partText });
+    setSpentListener((item, options, key) => {
+      if (key === CAST_SPELL_KEY || item.type !== SPELL_TYPE || !item.parent) return undefined;
+      const { found } = castReading(item.parent, item, { classItem: classForActor(item.parent), tradition: options?.tradition ?? null });
+      const { flags, system } = /** @type {{flags: Record<string, Record<string, object>|undefined>, system: {class?: string}}} */ (/** @type {unknown} */ (item));
+      return showBareCast(item, castMagicKind({ tradition: /** @type {object|undefined} */ (found?.tradition), extras: flags[MODULE_ID]?.[FLAG_SPELL], systemClass: system.class }));
+    });
+  } catch (error) {
+    console.error(`${MODULE_ID} | the spell signatures could not register`, error);
+  }
+  // A magic item's use runs one of its powers, and its sheet lists them.
+  try {
+    registerItemPowers();
+    registerWornPowers();
+    installItemPowerSheet();
+  } catch (error) {
+    console.error(`${MODULE_ID} | the powers of magic items could not register`, error);
+  }
   // A sealed door is unlocked by the active GM's client when its cast ends.
   try {
     registerCastSeal();
@@ -236,11 +274,13 @@ Hooks.once("init", () => {
   // A seat that cannot write a location's research record asks the GM's client to.
   try {
     registerProjects();
+    registerAftermath();
   } catch (error) {
     console.error(`${MODULE_ID} | the research record could not register`, error);
   }
   // A Player's seat asks the GM's client to mark a blood sacrifice's victims dead.
   try {
+    services.register("campaign-income.prayer", { of: prayersOf });
     registerSacrifice();
   } catch (error) {
     console.error(`${MODULE_ID} | the blood sacrifice could not register`, error);

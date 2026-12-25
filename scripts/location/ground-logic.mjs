@@ -79,6 +79,24 @@ export function planSetDown({ seat, actor, item, hasSpot }) {
 }
 
 /**
+ * Whether a count of a carried stack may be strewn over a square, and the
+ * pile's flag. The refusals of `planSetDown` that are about who asks and whose
+ * goods they are.
+ * @param {object} facts
+ * @param {{judge: boolean, ownsCharacter: boolean}} facts.seat the asking USER
+ * @param {{uuid: string, name: string, isToken: boolean}} facts.actor
+ * @param {{name: string, count: number}} facts.item
+ * @param {number} facts.quantity
+ * @returns {{ok: false, reason: string}|{ok: true, quantity: number, flag: object}}
+ */
+export function planScatter({ seat, actor, item, quantity }) {
+  if (!seat.judge && !seat.ownsCharacter) return { ok: false, reason: SET_DOWN_REFUSALS.permission };
+  if (actor.isToken) return { ok: false, reason: SET_DOWN_REFUSALS.token };
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > item.count) return { ok: false, reason: "count" };
+  return { ok: true, quantity, flag: { ownerUuid: actor.uuid, ownerName: actor.name, containerName: item.name, building: true, scattered: true } };
+}
+
+/**
  * Can the pile be deleted? It holds nothing and is not still being built (the
  * transfer's own compensation deletes what it created on the pile, and that
  * must not take the pile with it).

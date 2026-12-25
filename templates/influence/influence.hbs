@@ -18,15 +18,7 @@
     </div>
     {{else}}
     <div class="influence-ladder">
-      <div class="influence-ladder-rungs">
-        {{#each ladder}}
-          <button type="button" data-action="setAttitude" data-index="{{this.index}}"
-                  class="influence-rung rung-{{this.index}} {{#if this.isActive}}active{{/if}}"
-                  data-tooltip-text="{{this.tip}}">
-            <span class="influence-rung-label">{{this.label}}</span>
-          </button>
-        {{/each}}
-      </div>
+      {{> "modules/acks-extras/templates/lib/scale.hbs" ladder}}
       <div class="influence-ladder-hint" data-tooltip-text="{{relationshipTip}}">
         {{localize 'ACKS-INFLUENCE.tracker.relationship'}}:
         <strong>{{relationshipText}}</strong>
@@ -127,7 +119,7 @@
                        value="{{this.value}}" data-dtype="Number" class="{{#if this.isGold}}influence-gold{{/if}}"
                        {{#if this.feeTip}}data-tooltip-text="{{this.feeTip}}"{{/if}} {{#if this.isDisabled}}disabled{{/if}}/>
               {{/if}}
-              {{#if this.isGold}}{{#unless this.masked}}<span class="influence-gp-suffix">gp</span>{{/unless}}{{/if}}
+              {{#if this.isGold}}{{#unless this.masked}}<span class="influence-gp-suffix">{{localize "ACKS-LIB.unit.gp"}}</span>{{/unless}}{{/if}}
             </div>
             <label class="influence-mod-label" for="{{@root.partId}}-mod-{{this.key}}"
                    {{#if this.figureTip}}data-tooltip-text="{{this.figureTip}}"{{/if}}>
@@ -197,8 +189,12 @@
       <input type="checkbox" name="opposed" {{#if system.opposed}}checked{{/if}}/>
       {{localize 'ACKS-INFLUENCE.field.opposed'}}
     </label>
+    {{#if system.opposed}}{{#unless targetHidden}}
+    <input type="number" name="opposedModifier" value="{{opposedModifier}}" data-dtype="Number" class="influence-final"
+           aria-label="{{localize 'ACKS-INFLUENCE.field.opposedModifier'}}" data-tooltip="{{localize 'ACKS-INFLUENCE.field.opposedModifierHint'}}">
+    {{/unless}}{{/if}}
     {{/if}}{{/unless}}
-    <button type="button" data-action="roll" class="influence-roll-btn">
+    <button type="button" class="acks-btn acks-btn--roll influence-roll-btn" data-action="roll">
       <i class="fa-solid fa-dice"></i> {{localize 'ACKS-INFLUENCE.action.roll'}}
     </button>
   </footer>

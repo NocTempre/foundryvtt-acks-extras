@@ -1,0 +1,1 @@
+- **The Map modes window no longer covers the Country brush's.** Opened over it, it hid the brush sizes; now whichever of the two opens second goes to the side of the first (Battle Map scene controls → **Country brush** and **Map modes**).

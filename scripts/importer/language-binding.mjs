@@ -22,6 +22,7 @@ import { ensureItemFolder, importedDocs, itemIds, packOptsFor } from "./importin
 import { MODULE_ID } from "./constants.mjs";
 import { cookbookId } from "../lib/library.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
+import { storedForm } from "../lib/stored-form.mjs";
 import { countRepair, repairWrite, REPAIR, unrepaired } from "./refresh.mjs";
 
 /** The system's own item type for a language. Never `ability`. */
@@ -164,6 +165,8 @@ export async function applyLanguageImport(table, { repair = null } = {}) {
     if (shipped) {
       const source = shipped.toObject();
       delete source._id;
+      // The loaded document is already in the system's current shape, so it takes the version a new one gets.
+      delete source.system?._schemaVersion;
       creates.push({ ...source, ...data, flags: { ...source.flags, ...data.flags } });
       adopted++;
       continue;
@@ -176,7 +179,7 @@ export async function applyLanguageImport(table, { repair = null } = {}) {
   const opts = await packOptsFor("Item");
   if (creates.length) {
     const folder = (await ensureItemFolder(creates[0].flags[MODULE_ID].cookbook.id))?.id ?? null;
-    const rows = itemIds(creates.map((d) => ({ ...d, folder })), { pack: opts.pack ?? null });
+    const rows = itemIds(creates.map((d) => storedForm({ ...d, folder })), { pack: opts.pack ?? null });
     await Item.createDocuments(rows, { ...opts, keepId: true });
   }
   if (stamps.length) await Item.updateDocuments(stamps, opts);

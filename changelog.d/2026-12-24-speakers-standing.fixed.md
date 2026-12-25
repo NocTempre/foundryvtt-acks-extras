@@ -1,0 +1,1 @@
+- **A faction's row about one character counts only when that character is the one talking** (Actors tab → a faction's sheet → **Standing** tab). It used to count on every party member's reaction roll while they marched together. Rows about the party still count for every member, and an organisation's rows only for those on its roster.

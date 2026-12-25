@@ -3,15 +3,15 @@
  * The location feature: location primitives for the module.
  *
  * Scope:
- *  - the `ruledata-import` provider (world-persisted rules tables mirrored into
- *    the lib tables registry on every client) and the Ruledata Browser — the GM's
- *    audit-and-tweak surface;
+ *  - the `ruledata-import` provider (the rules compendium's tables mirrored into
+ *    the lib tables registry on every client) and what it adds to that compendium's window;
  *  - the `acks-extras.location` actor and the STORAGE experience built on
  *    the lib storage primitives: the location sheet, the character sheet's
  *    Storage tab, the retirement of the system's banked-coin column, the vault
  *    sweep that moves banked balances somewhere real, and the GM storage manager;
  *  - the ground pile a character's container is set down into (`ground.mjs`).
  */
+import { installCarousing } from "./carousing.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE } from "./constants.mjs";
 import { primaryGMSettled, setPendingOwnership } from "../lib/util.mjs";
@@ -22,11 +22,13 @@ import { launchTimeOf, sparedByAge } from "./prune-age.mjs";
 
 /** World setting: empty, unremarkable locations self-clean at ready. */
 const PRUNE_SETTING = "pruneEmptyLocations";
-import { registerStoreSetting, registerPersisted, ruledataImport } from "./table-store.mjs";
+import { startTableStore, ruledataImport } from "./table-store.mjs";
 import { installSourceHooks } from "./table-source.mjs";
 import { installTableValidation } from "./table-validate.mjs";
 import { registerRuleTableSheet } from "./apps/rule-table-sheet.mjs";
-import { RuledataBrowser, openRuledataBrowser } from "./ruledata-browser.mjs";
+import { openMissingTables } from "./apps/blank-tables.mjs";
+import { MissingTablesMenu } from "./apps/blank-tables-menu.mjs";
+import { installPackEntries, openRulesTables } from "./pack-entries.mjs";
 import { LocationData } from "./data/location-data.mjs";
 import { LocationSheet, registerLocationSheet } from "./apps/location-sheet.mjs";
 import { installStorageTab } from "./apps/storage-tab.mjs";
@@ -60,7 +62,6 @@ import { installPlaceClass } from "./market-class.mjs";
 const PLACE_IMG = "icons/svg/house.svg";
 
 Hooks.once("init", () => {
-  registerStoreSetting();
   registerLocationRepairChecks();
 
   // Never gate this on an apiVersion check: lib attaches at import time, so it
@@ -69,27 +70,28 @@ Hooks.once("init", () => {
   // has one owner, and it is this feature".
   const lib = globalThis.acksExtras?.lib;
   lib.services.register("ruledata-import", ruledataImport);
-  const n = registerPersisted();
+  startTableStore();
   installSourceHooks();
   installTableValidation();
   registerRuleTableSheet();
-  console.log(`${MODULE_ID} | ruledata-import provider ready (${n} persisted table layer(s) mirrored)`);
+  installPackEntries();
+  console.log(`${MODULE_ID} | ruledata-import provider ready`);
 
   game.settings.register(MODULE_ID, PRUNE_SETTING, {
     name: `${LANG_PREFIX}.settings.pruneEmpty.name`,
     hint: `${LANG_PREFIX}.settings.pruneEmpty.hint`,
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
 
-  game.settings.registerMenu(MODULE_ID, "ruledataBrowser", {
-    name: "ACKS-LOCATION.browser.menuName",
-    label: "ACKS-LOCATION.browser.menuLabel",
-    hint: "ACKS-LOCATION.browser.menuHint",
-    icon: "fas fa-table-list",
-    type: RuledataBrowser,
+  game.settings.registerMenu(MODULE_ID, "missingTables", {
+    name: `${LANG_PREFIX}.missing.title`,
+    label: `${LANG_PREFIX}.missing.menuLabel`,
+    hint: `${LANG_PREFIX}.missing.menuHint`,
+    icon: "fa-solid fa-table-list",
+    type: MissingTablesMenu,
     restricted: true,
   });
 
@@ -119,6 +121,7 @@ Hooks.once("init", () => {
   });
 
   installStorageTab();
+  installCarousing();
   installManagerRefresh();
 
   // A place token's HUD opens the occupants window; the window redraws as bodies come and go.
@@ -174,7 +177,8 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", () => {
   acksExtras.location = {
-    openRuledataBrowser,
+    openRulesTables,
+    openMissingTables,
     openStorageManager,
     runVaultSweep,
     /**

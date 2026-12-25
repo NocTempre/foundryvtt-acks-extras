@@ -201,6 +201,13 @@ function bindLabels({ root, prefix, minted }) {
 }
 
 /**
+ * A group of controls and the caption in it that names them.
+ *
+ * @type {[group: string, caption: string][]}
+ */
+const CAPTIONED = [[".form-group", "label"], [".acks-extras-frame__fact", ".acks-extras-frame__fact-label"], [".acks-attribute", ".acks-attribute-name"]];
+
+/**
  * `for` names a single id, so a group with more than one control leaves the
  * rest silent once the first is bound; they borrow the group's caption
  * through `aria-labelledby` (the caption keeps its `for`).
@@ -213,15 +220,16 @@ function borrowCaptions(controls, { root, prefix, minted }) {
   let bound = 0;
   for (const control of controls) {
     if (named(control)) continue;
-    const group = control.closest(".form-group");
-    if (!group || !root.contains(group)) continue;
-    const caption = group.querySelector("label");
+    const [host, words] = CAPTIONED.find(([selector]) => control.closest(selector)) ?? [];
+    const group = host ? control.closest(host) : null;
+    if (!group || !words || !root.contains(group)) continue;
+    const caption = group.querySelector(words);
     if (!caption || caption.contains(control)) continue;
     if (!caption.id) {
       // Hung off the control the caption already names, so the pair stays
       // legible in the DOM and unique by construction.
-      const stem = caption.htmlFor || mintId(control, prefix, minted);
-      caption.id = `${stem}-caption`;
+      const names = caption.getAttribute("for");
+      caption.id = `${names === null || names === "" ? mintId(control, prefix, minted) : names}-caption`;
     }
     control.setAttribute("aria-labelledby", caption.id);
     bound++;

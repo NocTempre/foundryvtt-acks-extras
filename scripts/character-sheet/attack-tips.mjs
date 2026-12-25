@@ -18,6 +18,7 @@
  */
 import { previewAttack } from "../lib/patches/attack-throw.mjs";
 import { rollGateHeldBack } from "../lib/roll-gates.mjs";
+import { isNotInHand } from "../lib/tables.mjs";
 import { effectLines, kindWords, lineLabel } from "../lib/roll-mods.mjs";
 import { ATTACK_TYPE } from "../equipment/attack-mods.mjs";
 import { findLoadoutEffect, loadoutPart } from "../equipment/effects.mjs";
@@ -97,6 +98,7 @@ export function weaponTips(actor, item, { attackType, damageMode = null }) {
       damage: damagePartsText(withEffects(actor, read.damage, "damage", attackType), held.damage),
     };
   } catch (error) {
+    if (isNotInHand(error)) throw error;
     console.error("acks-extras | the parts of a weapon's attack could not be read; its row keeps its plain tooltips", error);
     return null;
   }

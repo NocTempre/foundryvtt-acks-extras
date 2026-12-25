@@ -8,9 +8,7 @@
 import assert from "node:assert/strict";
 import { evaluateRecipe, reachedWords, walk } from "../scripts/monsters/encounter-recipe.mjs";
 import { silentChoices, slotOptions, slotUnit, willMake } from "../scripts/monsters/organisation-preview.mjs";
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
+import { queue as t, runQueued } from "./suite.mjs";
 
 const RECIPE = [
   { key: "size-a", role: "unit", label: "Hold", source: { name: "bands" }, when: { place: "wilderness", state: "lair", units: ["hold"] }, count: { dice: "2d4" } },
@@ -129,15 +127,4 @@ t("a slot's Roll is a Roll of that one row at its level: the evaluator started f
   assert.deepEqual(walk(one.top).map((n) => n.unit), ["band"], "the slot's unit alone");
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-organisation-preview: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-organisation-preview");

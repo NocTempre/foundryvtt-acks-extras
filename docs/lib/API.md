@@ -1,4 +1,4 @@
-# lib API (apiVersion 121)
+# lib API (apiVersion 123)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -64,7 +64,7 @@ acksExtras.lib = {
 
 `groupEncounter` is `rollEncounter(group, stackKey, {context, state, roll})`, which
 sizes that one stack and resolves to `{ok, reason?, name?, why?, found?, total?, message?}`;
-`rollRefusal(group, stack)`; `makeEncounter(source)`; `defaultRollContext()`; and
+`rollRefusal(group, stack)`; `makeEncounter(source, {count})`; `defaultRollContext()`; and
 `ROLL_CONTEXT_HOOK`
 (`"acksExtrasGroupRollContext"`), called with `{scene, context}` for a feature to
 write `context` in place. `groups.sizeFromEcology(source, context, state)` takes
@@ -86,8 +86,7 @@ partial layer never hides the tables beneath it:
 | --- | --- |
 | `PRIORITY.SAMPLE` (0) | a module's own shipped config — automation and vocabulary only (extraction-program ruling: no book values, no samples), e.g. henchmen's `throws` and its one inferred `rarity` shift |
 | `PRIORITY.CATALOG` (10) | premium/companion content modules |
-| `PRIORITY.WORLD` (20) | per-world imported tables (via the `ruledata-import` contract): the `importedTables` setting's, and the tables of the world's rules compendium, decoded when read and merged per document |
-| `PRIORITY.OVERRIDE` (30) | a GM's hand edits: partial documents holding only the tables replaced in the location Ruledata Browser, persisted in the same store and reverted per table |
+| `PRIORITY.WORLD` (20) | the world's rules tables (via the `ruledata-import` contract): those of its rules compendium, a Judge's changes in them included, decoded when read and merged per document, and on the importing client this session's page reads |
 
 `registerTable(doc, {priority, source})` (same-layer re-registration
 replaces — idempotent re-import) · `initTables(doc)` (drop-in alias, layer
@@ -143,8 +142,8 @@ extraction's printed page (every block's page for a table gathered from several,
 only the blocks a run read), and an assembled table cites the raw tables its
 binding's `PRODUCES` map names. `citeOf(docId, tableId, subKey?)` answers from the
 layer a read takes the table from: the sub cite, else the table's, else that
-layer's `source.pages`; null for a table no layer holds, and for one a Judge's
-override or a module's sample supplies, since neither was read off a page.
+layer's `source.pages`; null for a table no layer holds, and for one a Judge
+changed or a module's sample supplies, since neither was read off a page.
 
 **A result's words** (apiVersion 106). `resultText(table, key)` answers the
 words a table prints for one result, whether its cell holds the string or a
@@ -178,48 +177,41 @@ so any provider can substitute data without consumer changes.
 when absent, never a throw); `names()`. Contract names and shapes are
 defined HERE, never by module ids.
 
-### Contract `ruledata-import` v2
+### Contract `ruledata-import` v3
 
-Provider: the location-domain binding target (the location feature). Consumers:
-content import flows (the importer subsystem, `scripts/importer/`), and
-equipment's unarmed-strike prompt and the character sheet's Homeland languages form for `setOverride`. Shape:
+Provider: the location feature. Consumers: content import flows (the importer
+subsystem, `scripts/importer/`), and `setTable` for a figure a Judge types in
+equipment's unarmed-strike prompt and the character sheet's Homeland languages
+form. Shape:
 
 ```js
 {
-  importDoc(doc, {priority = 20, source, decision?, edits?})
-    → Promise<{wrote, unchanged, held, refused}>,            // persist + register
-  removeDoc(docId, {priority = 20})       → Promise<void>,  // unpersist + unregister
-  listDocs() → [{id, priority, source}],
-  // v1.1 (additive): mirror every imported table into world documents
-  materializeDocs() → Promise<{exported, placeholders}>,
-  // v1.2 (additive): re-mirror the persisted store into the registry
-  reload() → {layers, docs},
-  // v1.3 (additive): the materialized documents, without the data —
-  // count for a remove-all confirm, remove for the sweep itself
-  countMaterializedDocs() → number,
-  removeMaterializedDocs() → Promise<number>,
-  // v1.4 (additive): count only what the SIDEBAR holds — for a consumer that
-  // deletes the library's packs whole and has counted their contents already
-  countMaterializedDocs({sidebar: true}) → number,
-  // v1.5 (additive): set one table's override, a Judge's own figure over an
-  // import; needs Foundry's SETTINGS_MODIFY permission, not GM status
-  setOverride(docId, tableId, data, meta = {}) → Promise<void>
+  importDoc(doc, {decision?, edits?})
+    → Promise<{wrote, unchanged, held, refused}>,  // store + register
+  askHeld() → Promise<string[]>,                   // put what imports held to the Judge; the documents rewritten
+  removeDoc(docId) → Promise<void>,                // delete + unregister
+  listDocs() → string[],                           // the document ids it reads tables of
+  reload() → void,                                 // forget page reads and decoded tables
+  setTable(docId, tableId, data) → Promise<boolean>,  // one table as the Judge's own
+  mayWriteTables() → boolean,                      // whether this seat may `setTable`
+  // delete what an earlier release stored; `keys` are `<docId>.<tableId>`;
+  // nothing is deleted where the compendium may not be written
+  removePageReads(keys) → Promise<number>
 }
 ```
 
-**v2.** A table that has a codec is written into the rules compendium, never into
-the setting; `removeDoc` deletes them too. `importDoc` answers with the table ids it
-`wrote`, found `unchanged` or `refused`, and the edits it `held`: an edited row
-or column set is kept unless `decision` takes it (`decides`, `held-edits.mjs`).
+A table is written into the rules compendium, its only copy. A page read, a
+table an importer assembles others from (`tableCodecs.isRawTable`), is not
+stored: it is held in memory until the page reloads or `reload()`, and a
+document that brings page reads replaces the ones held for it. A table that is
+neither has no stored form and is `refused`. `importDoc` answers with the table
+ids it `wrote`, found `unchanged` or `refused`, and the edits it `held`: an
+edited row or column set is kept unless `decision` takes it (`decides`,
+`held-edits.mjs`).
 
-Consumers hold no version handshake: each addition is feature-detected
-(`svc.countMaterializedDocs?.()`), so an older provider simply contributes
-nothing to the newer flow.
-
-Persistence (world storage, re-registration on world load, permission
-checks) is entirely the provider's job; consumers call `importDoc` and
-nothing else. No provider registered ⇒ `get("ruledata-import")` is `null`
-and import UIs say "no import target installed".
+Persistence, loading and permission checks are the provider's job. No provider
+registered ⇒ `get("ruledata-import")` is `null` and import UIs say "no import
+target installed".
 
 ### Contract `ability-provider` v1
 
@@ -240,7 +232,7 @@ else importing the definition from its own pipeline — and reports what it
 could not resolve; it never throws on content. The specialty suffix lands
 on the embedded copy's name only. No provider ⇒ consumers skip granting.
 
-### Contract `party-roster` v8
+### Contract `party-roster` v9
 
 Provider: formation (`scripts/formation/party-roster.mjs`). Consumers: the
 hit-point tool (`lib/hp.mjs`), which works on a whole party at once, the
@@ -270,8 +262,14 @@ the share-out tests ownership on each row's `actor`). Shape:
   // v7 (additive)
   changeStashedHp(partyId, actorId, {mode, amount, multiplier, floorAtZero}) → Promise<{ok: true, before, after, max} | {ok: false, why}>
   // v8 (additive): each member carries `down`
+  // v9 (additive)
+  passTime(actorId, {count, unit}) → Promise<{ok, reason?} | null>
 }
 ```
+
+`passTime` passes `count` of a `SPAN_UNITS` unit (`lib/world-time.mjs`) for the party that holds the actor: rounds and
+turns on its dungeon clock, hours and days as elapsed time. It answers null where no party holds the actor or the seat is
+not a Judge's, and `inCombat` while a fight holds the party. The influence card is its consumer.
 
 `down` is true for a member at or below zero hit points or marked defeated (`isDown`), a person, an animal, a vehicle
 or a summon alike. It is optional to a consumer; the treasure pot reads it in place of a hit-point test of its own.
@@ -386,7 +384,10 @@ pot's treasure among a party by shares and imports nothing of treasure. Shape:
   finds(user?) → [{potId, name, partyId, mayDivide, faceDown, lots: [{
     cardId, name, kind, coin, worth, claimedBy, holderId
   }]}],
-  divide(potId, input) → Promise<result>        // never throws on a refusal
+  divide(potId, input) → Promise<result>,       // never throws on a refusal
+  stage({name, gp, letter, times}) → Promise<pile|null> // Judge-only: a new staged pot of gold and a letter's magic items
+  offer({name, what, letter, creature}) → Promise<pile|null> // Judge-only: a staged pot with one hoard listed to deal, a creature's own hoards where the letter is its sheet's
+  carry({actorUuid, letter, times, magic}) → Promise<{ok, goods, magic, unrolled}> // Judge-only: put `times` hoards of a letter (a fraction is a share of one) and `magic[rarity]` items on an actor
 }
 ```
 
@@ -467,6 +468,43 @@ and when `open` throws, the system's own roll runs, with the creature's
 conditions held on its score (`withMoraleConditions`). `open` is handed the
 actor with its score as stored, and a page that wants the conditions reads
 them from `conditions.rollMath("morale", conditions.subjectOf(actor))`.
+
+### Contract `reaction-roll` v2
+
+Provider: the influence feature (`scripts/influence/reaction-press.mjs`).
+Consumer: the lib's wrapper of the system's `Actor#rollReaction`
+(`patches/reaction-roll.mjs`). The shape and the switches are `morale-roll`'s;
+`open` may answer a promise, and `false` hands the roll back to the system.
+v2 (additive): `open`'s options take `modifiers` (`{label, value}` rows the page opens with) and its creature may be
+null; `ready()` answers whether the page can name a result. The wandering monster card (`formation/encounter-scaling.mjs`)
+reads both.
+
+### Contract `npc-maker` v1
+
+Provider: henchmen (`scripts/henchmen/engine/npc-maker.mjs`, registered at
+`ready`). Consumers: formation's NPC party press and the domains'
+entourage. Judge-only; each call loads
+the tables it reads. Shape:
+
+```js
+{
+  rollClass({divine}?) → Promise<string|null>,  // a class key off the imported table, of a divine tradition where asked; "special" where the class is the Judge's to pick, null with nothing loaded
+  make({level, classKey, alignment, folder}) → Promise<{actor, className}|null>, // className "" where no class was bound
+  serve(master, actor) → Promise<unknown>       // puts `actor` on `master`'s roster as a henchman
+}
+```
+
+### Contract `monster-recruit` v1
+
+Provider: the henchmen feature. Consumer: the influence feature's reaction card
+(`scripts/influence/friendly-hire.mjs`). Shape:
+
+```js
+{
+  offers(creature, employer) → boolean     // whether the peaceful offer may be made
+  recruit(creature, employer) → Promise    // open the Reaction to Hiring Offer throw
+}
+```
 
 ### Contract `magic-item-roll` v2
 
@@ -759,6 +797,7 @@ level, scales)` returns the number at `level`:
 | `{ kind:"breakpoints", breakpoints:[{atLevel,value}] }` | `+1/+2/+3 @1/7/13` | last `value` whose `atLevel ≤ level` |
 | `{ kind:"progression", as, atLevelNum, atLevelDen }` | thief skills | `null` — caller resolves via the class table |
 | `{ kind:"conditional", on, breakpoints }` | cost by Arcane Value | ladder keyed on `scales[on]`, not level |
+| `{ kind:"scale", on }` | a Will bonus | `scales[on]` itself |
 
 A `conditional` reuses the breakpoint ladder unchanged — only the number fed
 into it differs — so `atLevel` there reads *"at this value of `on`"*. `on` is a
@@ -898,7 +937,7 @@ these are structured refs rather than free text. Any effect may carry:
 
 | field | meaning |
 | --- | --- |
-| `ref` / `refs` | the ability this effect targets (`modifies`), requires, or grants |
+| `ref` / `refs` | the ability this effect targets (`modifies`), requires, or grants; a `modifies` ref on the proficiency throw may name a category (`category:proficiency`) |
 | `name` | the name of the document `ref` points at, as the import materialized it (a summon row's creature); a label, never matched on |
 | `ifHas` | gate — applies only while the character *also* has these |
 | `mode` | `add` \| `replace` \| `set` ("instead of" is a replace variant) |
@@ -949,20 +988,20 @@ ability is resolved in this order (`modifierDisposition`):
 6. the rest is **standing**.
 
 `gate` (`effectField`) is `{kind, armourMax, noShield, loadMax, style, status,
-condition, round: {from, to}, ratio, side, band}`; the
+condition, round: {from, to}, ratio, side, band, ambush}`; the
 importer reads its figures off the page (`loadMax` through a `gate.loadMax`
 locator, the `armourMax` rung through a `gate.armourMax` locator whose captured
 clause the armour-limit word table maps to a ladder key) and the extraction ships
 only the kind. A gate with no rung answers null. Evaluators
 answer true, false, or null when they cannot decide, which lists the row as
-situational: lib registers `status`, equipment `lightlyEquipped` (armour rung
+situational: lib registers `status` and `noStatus` (`status` held, not held), equipment `lightlyEquipped` (armour rung
 and load in stone, against the loadout), `activeStyle`, and `specializedStyle`
 (the active style, specialized in). The
 `armourCeiling` gate is read off a `limitation` row, not a modifier: true is
 "the limit stands now".
 
 `standingModifiers(actor, {ctx, resolve})` values the standing and gated rows
-(the classes resolver where loaded; rank from `rankOf`, the copies) and then:
+(the classes resolver where loaded; rank from `rankOf`: the copies, each worth its `capability` row's `amount`) and then:
 
 - **copies** of one definition (one cookbook id, else one name) count once;
 - **stacking**, per field: the largest first, and a part is dropped when it
@@ -1042,7 +1081,7 @@ answers null there.
   among the rows that answer true (`multiplyDice`); a flat term, a formula with no
   dice term, a row with no delivery recorded, and a row whose gate cannot decide
   are left alone, and `ui.notifications.info` names the part once per attack
-  (`ACKS-LIB.gate.diceMultiplied`). A row with no gate always answers.
+  (`ACKS-LIB.gate.diceMultiplied`). `extraDamageDice` adds its dice after that. A row with no gate always answers.
 
 `stackingPart({value, label, ref, stacksWith, notStacksWith, ...rest})` is the
 one way to build a part for `resolveStacking`: it always gives `caps`
@@ -1085,8 +1124,7 @@ The dungeon turn and the round are the module's own units of game time (RR
 p. 263), stated in `time-unit.mjs`: `constants` carries no time constant, and
 no extraction produces a ruledata table for either count. A world's `formation`
 document may hold a `roundsPerTurn` or `turnsPerHour` table (an import made
-while the figure was imported, and a Judge's override of it in the Ruledata
-Browser, read through `getDoc` so the override layer wins), and a table holding a positive whole
+while the figure was imported, a Judge's change of it included), and a table holding a positive whole
 number stands in for its constant. The exports are
 `ROUNDS_PER_TURN`, `TURNS_PER_HOUR`, `SECONDS_PER_HOUR` and `HOURS_PER_DAY`, and
 the readers over them, each a positive number: `roundsPerTurn()`,
@@ -1370,15 +1408,17 @@ every attack.
 
 **What a creature imposes on the surprise roll.** `surprise-parts.mjs` reads an
 ability's `modifier` row `{target: "surprise", appliesTo: "opponent", value}` on
-a creature whose type has no `surpriseothers` field (a monster; a character's
-row is the loadout's, written to that field for core to read). `opposingSurpriseParts(actor)`
+a monster or an animal (a character's row is the loadout's, written to the
+system's `surpriseothers` field for core to read). `opposingSurpriseParts(actor)`
 answers `{parts: [{source, cite, value}], left: [{source, why}]}`, `why` being
-`gate` or `condition` for a row nothing at the matrix can decide;
-`surpriseAgainst(pools)` answers `{imposedOn: {monsters, adventurers}, left}`,
-the parts each side's roll gains, from the other side's combatants (`sideOfPool`:
-hostile, neutral and secret against friendly); `imposedOn` holds one part per side, the most adverse (`mostAdverse`: largest
-magnitude, a penalty first on a tie) with `others`, how many carriers it
-outweighs; `sumOfParts(parts)` adds a list, which here is that one part.
+`gate` or `condition` for a row nothing at the matrix can decide.
+`surpriseAgainst(pools)` answers `{imposedOn: {monsters, adventurers}, lifted, left}`.
+One figure governs a side (`sideOfPool`: hostile, neutral and secret against
+friendly): the smallest penalty any creature on it imposes, its field and its row
+together, a creature with neither counting as none (RR 282). `imposedOn` holds
+what that changes of the highest field, which core adds by itself, as one part or
+none; `lifted` names the rows set aside, with whose figure is used (`by`, `value`);
+`sumOfParts(parts)` adds a list, which here is that one part.
 
 The roll wrappers and the two helpers a roll's owner calls
 (`withMoraleConditions`, `withSurpriseConditions`) are

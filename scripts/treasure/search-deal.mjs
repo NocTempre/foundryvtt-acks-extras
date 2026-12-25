@@ -100,10 +100,10 @@ function press(message, control) {
   );
 }
 
-/** Open the Ruledata Browser on the treasure tables, for a seat that may modify world settings. */
+/** Open the rules compendium on the treasure tables, for a seat that may modify world settings. */
 function openTables() {
   if (!canBrowseTables(game.user)) return;
-  globalThis.acksExtras?.location?.openRuledataBrowser?.({ focus: [...TREASURE_TABLE_DOCS] });
+  globalThis.acksExtras?.location?.openRulesTables?.([...TREASURE_TABLE_DOCS]);
 }
 
 Hooks.on("renderChatMessageHTML", (message, html) => {

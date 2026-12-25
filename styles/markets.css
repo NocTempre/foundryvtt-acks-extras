@@ -5,12 +5,12 @@
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-extras-markets-toolbar {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   flex-wrap: wrap;
 }
 
@@ -18,12 +18,12 @@
 .acks-extras-markets-category {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras-markets-demand {
   display: flex;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
   flex-wrap: wrap;
   align-items: center;
 }
@@ -31,19 +31,16 @@
 .acks-extras-markets-demand-chip {
   border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
   border-radius: 3px;
-  padding: 0 0.35rem;
-  font-size: 0.9em;
+  padding: 0 var(--acks-sp-3);
+  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-markets-table td img {
   vertical-align: middle;
-  margin-right: 0.25rem;
+  margin-right: var(--acks-sp-2);
 }
 
 /* A shop row's window: the facts scroll and the buttons stay below them. */
-.acks-extras-markets-shop-item .window-content {
-  font-size: var(--acks-fs-body);
-}
 
 .acks-extras-markets-shop-item-body {
   flex: 1 1 auto;
@@ -54,7 +51,7 @@
 .acks-extras-markets-shop-item-head {
   display: flex;
   align-items: center;
-  gap: 0.75em;
+  gap: var(--acks-sp-5);
 }
 
 .acks-extras-markets-shop-item-img {
@@ -73,8 +70,8 @@
   flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
-  padding-top: 0.5em;
+  gap: var(--acks-sp-3);
+  padding-top: var(--acks-sp-3);
 }
 
 .acks-extras-markets-shop-item-foot button {
@@ -87,8 +84,8 @@
   table-layout: fixed;
 }
 
-.acks-extras-markets-spell-grid :is(td, thead th:not(:first-child)) {
-  padding: 0.125em;
+.acks-extras-markets-spell-grid.acks-table :is(tbody td, thead th:not(:first-child)) {
+  padding-inline: var(--acks-sp-1);
   text-align: center;
 }
 
@@ -103,7 +100,7 @@
   width: 100%;
   height: auto;
   min-height: 0;
-  padding: 0.25em 0.125em;
+  padding: var(--acks-sp-2) var(--acks-sp-1);
   line-height: 1.2;
 }
 
@@ -111,7 +108,7 @@
 .acks-extras-markets-shop {
   display: grid;
   grid-template-columns: minmax(9em, 13em) minmax(0, 1fr);
-  gap: 0.75em;
+  gap: var(--acks-sp-5);
   align-items: start;
 }
 
@@ -131,21 +128,21 @@
 .acks-extras-markets-shop-groups {
   display: flex;
   flex-direction: column;
-  gap: 0.125em;
+  gap: var(--acks-sp-1);
 }
 
 .acks-extras-markets-shop-groups {
-  padding-inline-start: 0.75em;
+  padding-inline-start: var(--acks-sp-5);
 }
 
 .acks-extras-markets-shop .acks-extras-markets-shop-shelf {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--acks-sp-3);
   width: 100%;
   height: auto;
   min-height: 0;
-  padding: 0.25em 0.5em;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   border: var(--acks-rule-hair) solid transparent;
   background: transparent;
   color: inherit;
@@ -159,20 +156,22 @@
 }
 
 .acks-extras-markets-shop .acks-extras-markets-shop-shelf:hover {
-  background: var(--acks-tint);
+  box-shadow: var(--acks-extras-point-line);
 }
 
 .acks-extras-markets-shop .acks-extras-markets-shop-shelf[aria-pressed="true"] {
-  background: var(--acks-tint-2);
-  border-color: var(--acks-spot);
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 .acks-extras-markets-shop-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35em 0.75em;
-  margin-bottom: 0.5em;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
+  margin-bottom: var(--acks-sp-3);
 }
 
 .acks-extras-markets-shop-bar input[type="search"] {
@@ -189,7 +188,7 @@
 .acks-extras-markets-shop-bar label {
   display: flex;
   align-items: center;
-  gap: 0.25em;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-markets-shop-bar input[type="number"] {
@@ -204,19 +203,15 @@
   margin-inline-start: auto;
 }
 
-.acks-extras-markets-shop .acks-extras-markets-shop-name,
-.acks-extras-markets-shop .acks-extras-markets-shop-act {
+.acks-extras-markets-shop .acks-extras-markets-shop-name {
   width: auto;
   height: auto;
   min-height: 0;
-  padding: 0.1em 0.25em;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
-}
-
-.acks-extras-markets-shop .acks-extras-markets-shop-name {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -251,7 +246,7 @@
   }
 
   .acks-extras-markets-shop .acks-extras-markets-table :is(th, td) {
-    padding-inline: 0.25em;
+    padding-inline: var(--acks-sp-2);
     overflow-wrap: anywhere;
   }
 }
@@ -259,8 +254,8 @@
 .acks-extras-markets-itemline {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.25rem;
+  gap: var(--acks-sp-4);
+  margin-bottom: var(--acks-sp-2);
 }
 
 .acks-extras-markets-receipt {
@@ -270,28 +265,28 @@
 .acks-extras-markets-dialog-body {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras-markets-ventures {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: var(--acks-sp-2);
 }
 
 /* Orders waiting on the next tick, newest last so the list reads in the order
    the Judge queued them. */
 .acks-extras-markets-queue {
   list-style: none;
-  margin: 0.2rem 0 0;
+  margin: var(--acks-sp-2) 0 0;
   padding: 0;
 }
 
 .acks-extras-markets-queue > li {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.1rem 0;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-1) 0;
 }
 
 .acks-extras-markets-queue > li:nth-child(odd) {
@@ -302,11 +297,11 @@
 .acks-extras-markets-trader {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras-markets-party {
-  padding: 0.2rem 0;
+  padding: var(--acks-sp-2) 0;
 }
 
 /* A pinned demand chip is marked so the Judge can tell an override from the
@@ -323,44 +318,34 @@
 }
 
 /* The Demand Generator. The state form submits on change and re-renders, so
-   the window content is the scroller (`acks-extras-scroll`) and the footer,
-   the last of the catalogue part, sticks to its bottom. Sizes that live in
+   the window content is the scroller (`acks-extras-scroll`). Sizes that live in
    boxes are em, so the type knob reaches the boxes as well as the glyphs. */
-.acks-extras-markets-generator .window-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  font-family: var(--acks-font-ui);
-  font-size: var(--acks-fs-body);
-}
 
 .acks-extras-markets-generator-settings,
 .acks-extras-markets-generator-catalog {
   flex: 0 0 auto;
-  padding-right: 0.25em;
+  padding-right: var(--acks-sp-2);
+  font-family: var(--acks-font-ui);
 }
 
 .acks-extras-markets-generator-footer {
-  position: sticky;
-  bottom: 0;
   display: flex;
   justify-content: flex-end;
-  gap: 0.5em;
-  padding-top: 0.5em;
-  background: var(--acks-paper);
+  gap: var(--acks-sp-3);
+  padding-top: var(--acks-sp-3);
 }
 
 .acks-extras-markets-generator .hint {
   color: var(--acks-ink-soft);
   font-size: var(--acks-fs-body);
   line-height: var(--acks-lh-snug);
-  margin: 2px 0;
+  margin: var(--acks-sp-1) 0;
 }
 
 .acks-extras-markets-generator-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: var(--acks-sp-3);
   align-items: flex-end;
 }
 
@@ -368,7 +353,7 @@
   flex: 1 1 10em;
   display: flex;
   flex-direction: column;
-  gap: 0.125em;
+  gap: var(--acks-sp-1);
   min-width: 6em;
 }
 
@@ -378,14 +363,14 @@
 }
 
 .acks-extras-markets-generator-subhead {
-  margin: 0.5em 0 0.25em;
+  margin: var(--acks-sp-3) 0 var(--acks-sp-2);
   font-size: var(--acks-fs-label);
 }
 
 .acks-extras-markets-generator-checks {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25em 1em;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
 }
 
 .acks-extras-markets-generator-race {
@@ -395,18 +380,18 @@
 .acks-extras-markets-generator-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
-  margin: 0.25em 0;
+  gap: var(--acks-sp-3);
+  margin: var(--acks-sp-2) 0;
 }
 
 .acks-extras-markets-generator-counts {
-  margin: 0.25em 0;
+  margin: var(--acks-sp-2) 0;
   font-weight: bold;
 }
 
 .acks-extras-markets-generator-picks {
   list-style: none;
-  margin: 0.25em 0;
+  margin: var(--acks-sp-2) 0;
   padding: 0;
 }
 
@@ -414,43 +399,20 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5em;
-  padding: 0.1em 0.25em;
+  gap: var(--acks-sp-3);
+  padding: var(--acks-sp-1) var(--acks-sp-2);
 }
 
 .acks-extras-markets-generator-picks > li:nth-child(odd) {
   background: var(--acks-tint);
 }
 
-/* Remove is a button, so the keyboard reaches it and a screen reader hears its
-   label; the chrome is stripped so it reads as the glyph it is. */
-.acks-extras-markets-generator-ctl {
-  flex: 0 0 auto;
-  width: 1.6em;
-  height: 1.6em;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
 .acks-extras-markets-generator-table {
   width: 100%;
-  border-collapse: collapse;
 }
 
-.acks-extras-markets-generator-table th,
-.acks-extras-markets-generator-table td {
-  padding: 0.1em 0.35em;
+.acks-extras-markets-generator-table.acks-table :is(th, td):not(:first-child) {
   text-align: center;
-}
-
-.acks-extras-markets-generator-table th:first-child,
-.acks-extras-markets-generator-table td:first-child {
-  text-align: left;
 }
 
 .acks-extras-markets-generator-table input[type="number"] {
@@ -465,23 +427,13 @@
 /* The market report sheet: a plain window, not a form. The body scrolls inside
    the window; type answers to the ramp, boxes to em so the knob reaches both. */
 
-.acks-extras-markets-report-sheet .window-content {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.acks-extras-markets-report-sheet.application .window-content {
-  font-family: var(--acks-font-ui);
-  font-size: var(--acks-fs-body);
-}
-
 .acks-extras-markets-report-header {
   flex: 0 0 auto;
   display: flex;
-  gap: 0.5em;
+  gap: var(--acks-sp-3);
   align-items: center;
-  margin-bottom: 0.25em;
+  margin-bottom: var(--acks-sp-2);
+  font-family: var(--acks-font-ui);
 }
 
 .acks-extras-markets-report-header .profile-img {
@@ -497,7 +449,7 @@
 
 .acks-extras-markets-report-title {
   margin: 0;
-  font-size: 1.25em;
+  font-size: var(--acks-fs-quote);
 }
 
 .acks-extras-markets-report-line {
@@ -509,14 +461,15 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding-right: 0.25em;
+  padding-right: var(--acks-sp-2);
+  font-family: var(--acks-font-ui);
 }
 
 .acks-extras-markets-report-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.25em 0.75em;
-  margin: 0.5em 0;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
+  margin: var(--acks-sp-3) 0;
 }
 
 .acks-extras-markets-report-facts dt {
@@ -528,26 +481,12 @@
 }
 
 .acks-extras-markets-report-subhead {
-  margin: 0.75em 0 0.25em;
+  margin: var(--acks-sp-5) 0 var(--acks-sp-2);
   font-size: var(--acks-fs-label);
 }
 
 .acks-extras-markets-report-table {
   width: 100%;
-  border-collapse: collapse;
-}
-
-.acks-extras-markets-report-table th,
-.acks-extras-markets-report-table td {
-  padding: 0.2em 0.35em;
-  text-align: start;
-  font-weight: normal;
-  border-bottom: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
-}
-
-.acks-extras-markets-report-table thead th {
-  color: var(--acks-ink-soft);
-  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-markets-report-table .acks-extras-markets-report-num {
@@ -580,11 +519,11 @@
 }
 
 .acks-extras-markets-report-save {
-  margin-top: 0.35em;
+  margin-top: var(--acks-sp-2);
 }
 
 .acks-extras-markets-report-choose {
-  margin: 0.75em 0 0;
+  margin: var(--acks-sp-5) 0 0;
   border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
@@ -596,7 +535,7 @@
 .acks-extras-markets-report-choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(12em, 100%), 1fr));
-  gap: 0.15em 0.75em;
+  gap: var(--acks-sp-1) var(--acks-sp-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -608,10 +547,10 @@
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
+  margin: calc(-1 * var(--acks-sp-1));
   padding: 0;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -636,20 +575,20 @@
 .acks-extras-markets-trader-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25em;
-  margin-top: 0.25em;
+  gap: var(--acks-sp-2);
+  margin-top: var(--acks-sp-2);
 }
 
 .acks-extras-markets-trader-pickers {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em 1em;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
 }
 
 .acks-extras-markets-trader-pickers label {
   display: flex;
   flex-direction: column;
-  gap: 0.125em;
+  gap: var(--acks-sp-1);
   flex: 1 1 10em;
   min-width: 0;
 }
@@ -661,24 +600,10 @@
 
 .acks-extras-markets-trader-table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: var(--acks-fs-body);
 }
 
-.acks-extras-markets-trader-table th,
-.acks-extras-markets-trader-table td {
-  padding: 0.2em 0.35em;
-  text-align: start;
-  font-weight: normal;
-  border-bottom: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
-}
-
-.acks-extras-markets-trader-table thead th {
-  color: var(--acks-ink-soft);
-  font-size: var(--acks-fs-fine);
-}
-
-.acks-extras-markets-trader-table td {
+.acks-extras-markets-goods .acks-nums,
+.acks-extras-markets-trader-table .acks-nums {
   text-align: end;
 }
 
@@ -688,8 +613,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25em 0.5em;
-  padding: 0.2em 0;
+  gap: var(--acks-sp-2) var(--acks-sp-3);
+  padding: var(--acks-sp-1) 0;
   border-bottom: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
@@ -702,13 +627,13 @@
   min-width: 0;
 }
 
-/* The Ventures tab: a title with the visit's standing, the entry's numbered steps or the visit's figures, and the work in two views. */
+/* The Ventures tab: the visit's figures or the entry form, what waits, and the work in five views. */
 .acks-extras-markets-desk {
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
-  margin-top: 0.75em;
-  padding: 0.75em;
+  gap: var(--acks-sp-5);
+  margin-top: var(--acks-sp-5);
+  padding: var(--acks-sp-5);
   border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
@@ -717,11 +642,7 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.25em 0.75em;
-}
-
-.acks-extras-markets-desk-title {
-  margin-top: 0.75em;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
 }
 
 .acks-extras-markets-desk-head > div {
@@ -729,37 +650,11 @@
   min-width: 0;
 }
 
-.acks-extras-markets-desk-head h3 {
-  margin: 0;
-  border: 0;
-}
-
-.acks-extras-markets-desk-status {
-  padding: 0.15em 0.75em;
-  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
-  border-radius: 1em;
-}
-
-.acks-extras-markets-desk-status.entered {
-  border-color: var(--acks-spot);
-  background: var(--acks-tint);
-}
-
-.acks-extras-markets-desk-status.entering,
-.acks-extras-markets-days {
-  border: var(--acks-rule-hair) dashed var(--acks-spot);
-}
-
-.acks-extras-markets-days {
-  margin-top: 0.75em;
-  padding: 0.5em 0.75em;
-}
-
 .acks-extras-markets-ask {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25em 0.5em;
+  gap: var(--acks-sp-2) var(--acks-sp-3);
 }
 
 .acks-extras-markets-ask[hidden],
@@ -767,37 +662,32 @@
   display: none;
 }
 
-.acks-extras-markets-step {
-  display: grid;
-  grid-template-columns: 2em minmax(0, 1fr);
-  gap: 0.75em;
-}
-
-.acks-extras-markets-step-number {
-  display: grid;
-  width: 2em;
-  height: 2em;
-  place-items: center;
-  border: var(--acks-rule-hair) solid var(--acks-spot);
-  border-radius: 50%;
-  font-weight: bold;
-}
-
 .acks-extras-markets-step-body {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
+  gap: var(--acks-sp-3);
   min-width: 0;
-}
-
-.acks-extras-markets-step-body h4 {
-  margin: 0.3em 0 0;
 }
 
 .acks-extras-markets-entry-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(13em, 100%), 1fr));
-  gap: 0.5em 0.75em;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+}
+
+/* Fields of one row stand on one line where a label beside them wraps. */
+.acks-extras-markets-entry-fields > .form-group {
+  align-self: end;
+}
+
+/* A part of a question stands apart from the part above it. */
+.acks-extras-markets-dialog-body > .acks-extras-markets-entry-fields + :is(.acks-extras-markets-entry-fields, .acks-extras-frame__rule) {
+  margin-top: var(--acks-sp-3);
+}
+
+/* Sentences to tick, and the fields under them: two to a row, not three. */
+.acks-extras-markets-entry-fields.is-wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(17em, 100%), 1fr));
 }
 
 .acks-extras-markets-entry-fields > label,
@@ -805,113 +695,52 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 0.15em;
+  gap: var(--acks-sp-1);
   min-width: 0;
 }
 
 .acks-extras-markets-entry-vehicles {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras-markets-entry-vehicle {
   display: flex;
   align-items: center;
-  gap: 0.4em;
-  padding: 0.35em 0.6em;
+  gap: var(--acks-sp-3);
+  padding: var(--acks-sp-2) var(--acks-sp-4);
   border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
 .acks-extras-markets-entry-vehicle.active {
-  border-color: var(--acks-spot);
-  background: var(--acks-tint);
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 .acks-extras-markets-entry-goods :is(th, td) {
-  padding: 0.2em 0.4em;
   overflow-wrap: anywhere;
-  text-align: start;
-}
-
-.acks-extras-markets-desk-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(8em, 100%), 1fr));
-  gap: 0.5em;
-}
-
-.acks-extras-markets-desk-tile {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 0.4em 0.6em;
-  background: var(--acks-tint);
 }
 
 .acks-extras-markets-views {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35em;
-}
-
-.acks-extras-markets-views > [aria-pressed="true"],
-.acks-extras-markets-demand-set > [aria-pressed="true"],
-.acks-extras-markets-primary:not(:disabled) {
-  border-color: var(--acks-spot);
-  background: var(--acks-tint);
-  font-weight: bold;
-}
-
-.acks-extras-markets-offer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5em 1em;
-  margin-top: 0.5em;
-  padding: 0.5em 0.6em;
-  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
-}
-
-.acks-extras-markets-offer.active {
-  border-color: var(--acks-spot);
-}
-
-.acks-extras-markets-offer-main {
-  flex: 1 1 16em;
-  min-width: 0;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-markets-offer-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15em 0.9em;
-}
-
-.acks-extras-markets-offer-tag {
-  padding: 0 0.4em;
-  background: var(--acks-tint);
-}
-
-.acks-extras-markets-offer-haggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-}
-
-.acks-extras-markets-offer-haggle.bad {
-  text-decoration: underline;
-}
-
-.acks-extras-markets-offer-haggle.good {
-  font-weight: bold;
+  gap: var(--acks-sp-1) var(--acks-sp-5);
 }
 
 .acks-extras-markets-offer-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 0.4em 0.5em;
+  gap: var(--acks-sp-3) var(--acks-sp-3);
 }
 
 .acks-extras-markets-offer-controls input[type="number"],
@@ -925,11 +754,75 @@
   width: auto;
 }
 
+/* The Ventures and Trade tabs' shared layout: facts in a row, a row's presses at its end, tables that scroll where the window is narrow. */
+.acks-extras-markets-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11em, 100%), 1fr));
+  gap: 0 var(--acks-sp-5);
+  margin-bottom: var(--acks-sp-3);
+}
+
+.acks-extras-markets-facts .acks-extras-frame__fact {
+  flex-wrap: wrap;
+}
+
+.acks-extras-markets-facts .acks-extras-frame__fact-label {
+  flex: 1 0 auto;
+}
+
+.acks-extras-markets-facts .acks-extras-frame__fact-value {
+  margin-inline-start: auto;
+}
+
+.acks-table td.acks-extras-markets-acts {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.acks-extras-markets-acts > * {
+  margin-inline-start: var(--acks-sp-2);
+  vertical-align: middle;
+}
+
+.acks-extras-markets-acts .acks-extras-markets-ask {
+  white-space: normal;
+}
+
+.acks-extras-markets-now td:first-child {
+  white-space: nowrap;
+}
+
+.acks-extras-markets-now td:nth-child(2) {
+  width: 100%;
+}
+
+.acks-extras-markets-views.is-main {
+  margin: var(--acks-sp-5) 0 var(--acks-sp-3);
+}
+
+.acks-extras-markets-hold {
+  width: 100%;
+}
+
+.acks-extras-markets-goods {
+  min-width: 34em;
+  margin-top: var(--acks-sp-3);
+}
+
+.acks-extras-markets-goods td.acks-nums,
+.acks-extras-markets-trader-table td.acks-nums {
+  white-space: nowrap;
+}
+
+.acks-extras-markets-trader-table td input[type="number"] {
+  width: 4.5em;
+}
+
 .acks-extras-markets-demand-set {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35em;
+  gap: var(--acks-sp-2);
 }
 
 /* A market's chat card: the market's name above the receipt, the button that opens it below. */
@@ -940,4 +833,24 @@
 
 .acks-extras-markets-new {
   flex: 0 0 auto;
+}
+
+/* A venture's month: its two tables scroll inside it rather than widen the sheet. */
+.acks-extras-markets-venture-month {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-markets-venture-head {
+  flex-wrap: wrap;
+}
+
+.acks-extras-markets-venture-month .acks-extras-markets-toolbar {
+  flex-wrap: wrap;
+}
+
+.acks-extras-markets-trader-table tfoot :is(th, td) {
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  text-align: start;
 }

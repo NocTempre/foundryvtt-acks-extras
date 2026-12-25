@@ -47,97 +47,22 @@
   --acks-extras-rail-tools: calc(32px * var(--acks-extras-k));
   --acks-extras-art: calc(202px * var(--acks-extras-k));
   --acks-extras-fill: 0%;
-  --acks-extras-magic: color-mix(in srgb, var(--acks-burgundy) 45%, var(--acks-ink) 55%);
-  --acks-extras-magic-ink: color-mix(in srgb, var(--acks-spot) 55%, var(--acks-ink) 45%);
-  --acks-extras-magic-tint: color-mix(in srgb, var(--acks-extras-magic) 12%, var(--acks-paper-pure));
-}
-
-.acks-extras-frame {
-  /* Neither figure carries the ratio: `width` is shadowed by core's inline
-   * write from the sheet's own `position` (the scaled opening width is
-   * applied in sheet.mjs instead); `min-width` is a literal floor. See
-   * docs/character-sheet/DECISIONS.md, "The canvas figures are a
-   * specification, scaled by a ratio". */
-  width: 900px;
-  min-width: 640px;
-
-  /* GEOMETRY ONLY: ground, ink and frame are the `.acks-ui` dress's. */
-}
-
-/* The folded card: the band, the portrait, the rails and the pin bar. */
-.acks-extras-frame.is-folded {
-  min-width: 380px;
 }
 
 /* --- Window chrome: the band IS the header. ------------------------------ */
 
-/* The header a sheet's band has been moved into (lib `moveBandIntoHeader`
- * names it): every sheet that draws its title band there shares this chrome,
- * the character sheet, the item sheet, the domain sheet and the party sheet
- * alike. Each sheet's own header rule adds what differs: the gap, the padding,
- * the ground and the rule under it. */
-.acks-extras.application > .window-header.acks-extras-band-header {
-  display: flex;
-  align-items: center;
-
-  /* The basis, not the height: core pins the header with `flex: 0 0 36px` off
-   * its own --header-height, and a flex-basis outranks `height: auto` on a flex
-   * item. Without this the band is cut off at both edges — it is taller than
-   * core's chrome by design, and the header clips what overflows it. */
-  flex: 0 0 auto;
-  height: auto;
-  color: var(--acks-ink);
-
-  /* As on the content below, and for the same reason: core sizes its own
-   * chrome, and the band lives inside that chrome rather than in the form. */
-  font-size: var(--acks-fs-body);
+/* The dark palette's quiet ink is tuned to dark paper, and this is the banner. */
+.acks-extras-band-header > .theme-dark > * {
+  --acks-ink-soft: var(--acks-on-burgundy-soft);
 }
 
-/* Core's own title and icon stay in the header for its drag handle and
- * accessible name, hidden: the band draws the title. */
-.acks-extras.application > .window-header.acks-extras-band-header :is(.window-icon, .window-title) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.acks-extras.application > .window-header.acks-extras-band-header .header-control {
-  flex: none;
-  inline-size: calc(26px * var(--acks-extras-k));
-  min-height: calc(26px * var(--acks-extras-k));
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--acks-spot);
-  font-size: var(--acks-fs-body);
-}
-
-.acks-extras.application > .window-header.acks-extras-band-header .header-control:hover {
-  background: var(--acks-tint);
-  color: var(--acks-spot);
-}
-
-.acks-extras-frame.application > .window-header,
-.acks-extras-item-sheet.application > .window-header {
-  gap: var(--acks-sp-2);
-  min-height: 0;
-  padding: 0 var(--acks-sp-2) 0 0;
-  background: transparent;
-  border-block-end: var(--acks-rule) solid var(--acks-spot);
+.acks-extras-band-header > .theme-dark ::placeholder {
+  color: var(--acks-on-burgundy-soft);
+  opacity: 1;
 }
 
 .acks-extras-frame.application .acks-extras-frame__content {
-  padding: 0;
   overflow: visible;
-
-  /* Re-take the type from core. `.window-content` carries a font-size of its
-   * own, and it is the element every panel inherits from, so the size set on
-   * the frame never reaches the body without this — the knob moved the window
-   * and nothing inside it. */
-  font-size: var(--acks-fs-body);
 }
 
 /* A sheet drawn as window parts scrolls its content box: the parts are its
@@ -182,7 +107,7 @@
   border: none;
   background: transparent;
   color: var(--acks-spot);
-  font-size: calc(15px * var(--acks-extras-k));
+  font-size: var(--acks-fs-banner);
   cursor: pointer;
 }
 
@@ -205,11 +130,9 @@
 
 .acks-extras-frame__rank {
   flex: none;
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10.5px * var(--acks-extras-k));
-  font-weight: var(--acks-caps-weight, var(--acks-weight-medium));
-  letter-spacing: var(--acks-caps-tracking, 0.09em);
-  text-transform: var(--acks-caps);
+  font-family: var(--acks-font-ui); /* the display face's 1 reads as an I */
+  font-size: var(--acks-extras-fs-small);
+  font-weight: var(--acks-weight-medium);
   color: var(--acks-ink-soft);
   white-space: nowrap;
 }
@@ -220,7 +143,7 @@
   border: none;
   font-family: var(--acks-font-display);
   font-weight: var(--acks-weight-bold);
-  font-size: calc(19px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-title);
   letter-spacing: 0.03em;
   padding-block: var(--acks-sp-1);
   min-height: 0;
@@ -228,11 +151,11 @@
 }
 
 .acks-extras-frame__band.is-folded .acks-extras-frame__name {
-  font-size: calc(15px * var(--acks-extras-k));
+  font-size: var(--acks-fs-banner);
 }
 
 .acks-extras-frame__band.is-folded .acks-extras-frame__rank {
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
 }
 
 /* The XP bar: burgundy toward the threshold, gold and labelled at it. */
@@ -254,7 +177,8 @@
   display: block;
   height: 100%;
   width: var(--acks-extras-fill);
-  background: var(--acks-burgundy);
+  background: var(--acks-extras-bar-fill);
+  box-shadow: inset -2px 0 var(--acks-extras-bar-edge);
 }
 
 .acks-extras-frame__xp > b {
@@ -263,7 +187,7 @@
   display: grid;
   place-items: center;
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.06em);
   text-transform: var(--acks-caps);
@@ -272,11 +196,11 @@
 }
 
 .acks-extras-frame__xp.is-full {
-  border-color: var(--acks-gold-deep);
+  border-color: var(--acks-extras-given-line);
 }
 
 .acks-extras-frame__xp.is-full .acks-extras-frame__xp-fill {
-  background: var(--acks-gold);
+  background: var(--acks-extras-given-solid);
 }
 
 /* A reading in the bar's place with no fill behind it — a creature's Hit
@@ -297,7 +221,7 @@
   position: relative;
   display: grid;
   grid-template-rows: repeat(6, var(--acks-extras-cell));
-  gap: calc(2px * var(--acks-extras-k));
+  gap: var(--acks-sp-1);
   flex: none;
   align-content: start;
 }
@@ -308,14 +232,14 @@
 
 .acks-extras-frame__rail--right {
   width: var(--acks-extras-rail-right);
-  margin-inline-start: calc(5px * var(--acks-extras-k));
+  margin-inline-start: var(--acks-sp-2);
 }
 
 /* The casters' column: the right rail's size, beside it. Its menu opens
    toward the prose, as the right rail's does. */
 .acks-extras-frame__rail--cast {
   width: var(--acks-extras-rail-right);
-  margin-inline-start: calc(2px * var(--acks-extras-k));
+  margin-inline-start: var(--acks-sp-1);
 }
 
 .acks-extras-frame__rail--tools {
@@ -336,10 +260,11 @@
   overflow: hidden;
 }
 
+/* The whole picture, never a square cut from it, which takes the head off a long or tall body. */
 .acks-extras-frame__img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   border: none;
 }
 
@@ -353,7 +278,7 @@
   display: flex;
   gap: var(--acks-sp-4);
   align-items: stretch;
-  padding-inline-start: calc(14px * var(--acks-extras-k));
+  padding-inline-start: var(--acks-sp-5);
 }
 
 .acks-extras-frame__prose-body {
@@ -366,7 +291,7 @@
 
 .acks-extras-frame__overline {
   font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
   color: var(--acks-ink-soft);
@@ -375,7 +300,7 @@
 
 .acks-extras-frame__description {
   font-family: var(--acks-font-body);
-  font-size: calc(13.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-body);
   line-height: 1.45;
   color: var(--acks-ink);
 }
@@ -402,7 +327,7 @@
 }
 
 .acks-extras-frame__prose .acks-tag {
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
 }
 
 /* A tag stating a figure nobody wrote down (the imported default): dashed and untinted. */
@@ -415,7 +340,7 @@
 .acks-extras-frame__prose .acks-tag.is-warn {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
 }
 
 /* --- Rail cells ----------------------------------------------------------- */
@@ -426,7 +351,7 @@
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 1px;
+  gap: var(--acks-sp-1);
   height: var(--acks-extras-cell);
   min-height: 0;
   width: 100%;
@@ -448,11 +373,11 @@
 }
 
 .acks-extras-frame__cell-glyph {
-  font-size: calc(13px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-frame__cell-glyph.is-big {
-  font-size: calc(18px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-title);
 }
 
 .acks-extras-frame__cell-img {
@@ -464,7 +389,7 @@
 
 .acks-extras-frame__cell-sub {
   font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-ink-soft);
 }
@@ -473,7 +398,7 @@
   position: absolute;
   inset-inline-end: 1px;
   inset-block-end: 1px;
-  font-size: calc(8px * var(--acks-extras-k));
+  font-size: var(--acks-fs-micro);
   color: var(--acks-ink-soft);
 }
 
@@ -483,13 +408,13 @@
   inset-block-start: 1px;
   min-width: calc(10px * var(--acks-extras-k));
   height: calc(10px * var(--acks-extras-k));
-  padding: 0 calc(2px * var(--acks-extras-k));
+  padding: 0 var(--acks-sp-1);
   display: grid;
   place-items: center;
-  background: var(--acks-spot);
-  color: var(--acks-on-burgundy);
+  background: var(--acks-extras-badge-fill);
+  color: var(--acks-extras-badge-ink);
   font-family: var(--acks-font-ui);
-  font-size: calc(8px * var(--acks-extras-k));
+  font-size: var(--acks-fs-micro);
   font-weight: var(--acks-weight-bold);
 }
 
@@ -502,7 +427,7 @@
 }
 
 .acks-extras-frame__in > i {
-  font-size: calc(24px * var(--acks-extras-k));
+  font-size: var(--acks-fs-h2);
   color: var(--acks-tint-2);
   -webkit-text-stroke: 1px var(--acks-ink);
 }
@@ -513,7 +438,7 @@
   display: grid;
   place-items: center;
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   font-weight: var(--acks-weight-bold);
   line-height: 1;
   color: var(--acks-ink);
@@ -522,14 +447,14 @@
 .acks-extras-frame__in.is-dash {
   width: calc(24px * var(--acks-extras-k));
   height: calc(24px * var(--acks-extras-k));
-  border: var(--acks-rule-hair) dashed var(--acks-ink-faint);
+  border: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
 }
 
 /* Two hands, open or clenched; joined on one haft for a two-handed weapon. */
 .acks-extras-frame__hands {
   display: flex;
-  gap: calc(4px * var(--acks-extras-k));
-  font-size: calc(12px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
+  font-size: var(--acks-fs-label);
   line-height: 1;
 }
 
@@ -552,15 +477,16 @@
   color: var(--acks-spot);
   border-color: var(--acks-spot);
   background: transparent;
-  font-size: calc(13px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-frame__cell.is-pad {
-  border: var(--acks-rule-hair) dashed var(--acks-ink-faint);
+  border: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
   background: transparent;
-  opacity: 0.55;
+  opacity: var(--acks-extras-off-mark);
 }
 
+/* A cell shows a reading, so "on" is a lozenge in its corner and not the fill. */
 .acks-extras-frame__cell.is-on::after {
   content: "";
   position: absolute;
@@ -583,13 +509,13 @@
 }
 
 .acks-extras-frame__cell.is-full {
-  border-color: var(--acks-burgundy);
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-badge-fill);
+  background: var(--acks-extras-badge-fill);
+  color: var(--acks-extras-badge-ink);
 }
 
 .acks-extras-frame__cell.is-full .acks-extras-frame__cell-sub {
-  color: var(--acks-on-burgundy);
+  color: var(--acks-extras-badge-ink);
 }
 
 .acks-extras-frame__cell.is-warn {
@@ -689,13 +615,13 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-3);
-  padding: calc(5px * var(--acks-extras-k)) calc(8px * var(--acks-extras-k));
+  padding: var(--acks-sp-2) var(--acks-sp-4);
   border: none;
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
   background: transparent;
   color: var(--acks-ink);
   font-family: var(--acks-font-ui);
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   text-align: start;
   cursor: pointer;
   white-space: nowrap;
@@ -706,12 +632,14 @@
 }
 
 .acks-extras-frame__menu-item:hover:not(:disabled) {
-  background: var(--acks-tint);
+  box-shadow: var(--acks-extras-point-line);
 }
 
 .acks-extras-frame__menu-item.is-on {
-  background: var(--acks-tint);
-  font-weight: var(--acks-weight-medium);
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 .acks-extras-frame__menu-item > i {
@@ -741,40 +669,41 @@
 }
 
 .acks-extras-frame__tabs .acks-tab {
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-weight-medium);
   letter-spacing: var(--acks-caps-tracking, 0.07em);
   padding: var(--acks-sp-3) var(--acks-sp-5);
+  min-height: var(--acks-extras-win-press);
   display: inline-flex;
   align-items: center;
 }
 
 .acks-extras-frame__tabs .acks-tab.active {
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-frame__tabs .acks-tab.is-dyn {
-  border-color: var(--acks-gold-deep);
-  color: var(--acks-gold-deep);
-  background: color-mix(in srgb, var(--acks-gold) 15%, transparent);
+  border-color: var(--acks-extras-given-line);
+  color: var(--acks-extras-given-ink);
+  background: var(--acks-extras-given-fill);
 }
 
 .acks-extras-frame__tabs .acks-tab.is-dyn.active {
-  background: var(--acks-gold);
-  color: var(--acks-ink);
+  background: var(--acks-extras-given-solid);
+  color: var(--acks-extras-given-solid-ink);
 }
 
 .acks-extras-frame__tabs .acks-extras-frame__fold {
-  padding: var(--acks-sp-3) calc(7px * var(--acks-extras-k));
+  padding: var(--acks-sp-3) var(--acks-sp-3);
   background: transparent;
 }
 
 .acks-extras-frame__tab-count {
   font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-weight-body);
-  opacity: 0.75;
   margin-inline-start: var(--acks-sp-2);
 }
 
@@ -783,12 +712,12 @@
   place-items: center;
   min-width: calc(14px * var(--acks-extras-k));
   height: calc(14px * var(--acks-extras-k));
-  padding: 0 calc(3px * var(--acks-extras-k));
-  margin-inline-start: calc(5px * var(--acks-extras-k));
-  background: var(--acks-gold);
-  color: var(--acks-ink);
+  padding: 0 var(--acks-sp-1);
+  margin-inline-start: var(--acks-sp-2);
+  background: var(--acks-extras-given-solid);
+  color: var(--acks-extras-given-solid-ink);
   font-family: var(--acks-font-ui);
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-weight-bold);
 }
 
@@ -808,7 +737,7 @@
 
 .acks-extras-frame__cols {
   display: grid;
-  gap: var(--acks-sp-4) calc(26px * var(--acks-extras-k));
+  gap: var(--acks-sp-4) var(--acks-sp-7);
   align-items: start;
 }
 
@@ -844,7 +773,7 @@
 .acks-extras-frame__intro,
 .acks-extras-frame__hint {
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
   padding-block: var(--acks-sp-2);
 }
@@ -855,7 +784,7 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: var(--acks-sp-3);
-  padding-block-end: calc(3px * var(--acks-extras-k));
+  padding-block-end: var(--acks-sp-1);
   border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
 }
 
@@ -871,7 +800,7 @@
 
 .acks-extras-frame__rule-title {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.1em);
   text-transform: var(--acks-caps);
@@ -881,7 +810,7 @@
 .acks-extras-frame__rule-note {
   margin-inline-start: auto;
   font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   color: var(--acks-ink-soft);
 }
 
@@ -889,9 +818,9 @@
   display: flex;
   align-items: baseline;
   gap: var(--acks-sp-3);
-  padding: var(--acks-sp-3) 0 calc(2px * var(--acks-extras-k));
+  padding: var(--acks-sp-3) 0 var(--acks-sp-1);
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
@@ -901,7 +830,7 @@
 .acks-extras-frame__subhead-note {
   margin-inline-start: auto;
   font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-weight-body);
   letter-spacing: 0;
   text-transform: none;
@@ -912,13 +841,13 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-3);
-  padding-block: calc(5px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-2);
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
 .acks-extras-frame__row.is-bare {
   border-block-end: none;
-  padding-block: calc(2px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-1);
 }
 
 .acks-extras-frame__row.is-head {
@@ -931,41 +860,41 @@
 }
 
 .acks-extras-frame__row.is-roll:hover {
-  background: var(--acks-tint);
+  box-shadow: var(--acks-extras-point-line);
 }
 
 .acks-extras-frame__row.is-disabled {
-  opacity: 0.6;
+  color: var(--acks-ink-faint);
 }
 
 .acks-extras-frame__row-text {
   display: grid;
-  gap: 1px;
+  gap: var(--acks-sp-1);
   min-width: 0;
   flex: 1;
 }
 
 .acks-extras-frame__row-label {
   font-family: var(--acks-font-ui);
-  font-size: calc(13px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-ink);
 }
 
 .acks-extras-frame__row-label.is-big {
-  font-size: calc(13.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-body);
   cursor: pointer;
 }
 
 .acks-extras-frame__row-line {
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
 }
 
 .acks-extras-frame__row-name {
   font-family: var(--acks-font-ui);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink);
 }
 
@@ -976,7 +905,7 @@ a.acks-extras-frame__gear-name:hover {
 
 .acks-extras-frame__row-value {
   font-family: var(--acks-font-ui);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   min-width: calc(30px * var(--acks-extras-k));
   text-align: end;
@@ -1007,13 +936,13 @@ a.acks-extras-frame__gear-name:hover {
 .acks-extras-frame__roll {
   display: inline-flex;
   align-items: center;
-  gap: calc(5px * var(--acks-extras-k));
-  padding: calc(3px * var(--acks-extras-k)) calc(8px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) var(--acks-sp-4);
   border: var(--acks-rule-hair) solid var(--acks-spot);
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  background: var(--acks-extras-roll-fill);
+  color: var(--acks-extras-roll-ink);
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
@@ -1025,13 +954,13 @@ a.acks-extras-frame__gear-name:hover {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: calc(18px * var(--acks-extras-k));
-  height: calc(18px * var(--acks-extras-k));
+  width: calc(var(--acks-extras-ctl-size) * var(--acks-extras-k));
+  height: calc(var(--acks-extras-ctl-size) * var(--acks-extras-k));
   padding: 0;
-  border: var(--acks-rule-hair) solid var(--acks-spot);
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
-  font-size: calc(10px * var(--acks-extras-k));
+  border: var(--acks-rule-hair) solid var(--acks-extras-button-line);
+  background: var(--acks-extras-roll-fill);
+  color: var(--acks-extras-roll-ink);
+  font-size: var(--acks-extras-fs-small);
   cursor: pointer;
 }
 
@@ -1050,29 +979,40 @@ a.acks-extras-frame__gear-name:hover {
 .acks-extras-frame__chip {
   display: inline-flex;
   align-items: center;
-  gap: calc(4px * var(--acks-extras-k));
-  padding: calc(3px * var(--acks-extras-k)) calc(6px * var(--acks-extras-k));
-  border: var(--acks-rule-hair) solid var(--acks-spot);
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) var(--acks-sp-3);
+  border: var(--acks-rule-hair) solid var(--acks-extras-button-line);
   background: transparent;
-  color: var(--acks-spot);
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9px * var(--acks-extras-k));
-  font-weight: var(--acks-caps-weight, var(--acks-weight-medium));
-  letter-spacing: var(--acks-caps-tracking, 0.08em);
+  color: var(--acks-extras-button-ink);
+  font-family: var(--acks-extras-button-font);
+  font-size: var(--acks-extras-button-size-small);
+  font-weight: var(--acks-extras-button-weight);
+  letter-spacing: var(--acks-tracking-caps);
   text-transform: var(--acks-caps);
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
 }
 
+/* Its gap sets its icon apart. */
+.acks-extras-frame__chip::before {
+  margin-inline-end: 0;
+}
+
 .acks-extras-frame__chip:hover {
-  background: var(--acks-tint);
+  background: var(--acks-extras-button-hover);
 }
 
 .acks-extras-frame__chip.is-gold {
-  border-color: var(--acks-gold-deep);
-  color: var(--acks-gold-deep);
-  background: color-mix(in srgb, var(--acks-gold) 15%, transparent);
+  border-color: var(--acks-extras-given-line);
+  color: var(--acks-extras-given-ink);
+  background: var(--acks-extras-given-fill);
+}
+
+.acks-extras-frame__chip.is-errata {
+  border-color: var(--acks-extras-errata-line);
+  color: var(--acks-extras-errata-ink);
+  background: var(--acks-extras-errata-fill);
 }
 
 /* Tones a chip can carry: a warning (something is owed) and the alarm (coin due). */
@@ -1113,7 +1053,7 @@ a.acks-extras-frame__gear-name:hover {
 .acks-extras-disguise__face-name {
   font-family: var(--acks-font-display);
   font-weight: var(--acks-weight-bold);
-  font-size: calc(16px * var(--acks-extras-k));
+  font-size: var(--acks-fs-quote);
 }
 
 .acks-extras-disguise__form {
@@ -1134,7 +1074,7 @@ a.acks-extras-frame__gear-name:hover {
 
 .acks-extras-disguise__label {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
@@ -1172,7 +1112,7 @@ a.acks-extras-frame__gear-name:hover {
 }
 
 .acks-extras-disguise__tile.is-blank {
-  color: var(--acks-ink-faint);
+  color: var(--acks-extras-empty-ink);
 }
 
 .acks-extras-disguise__tile-btn {
@@ -1208,7 +1148,7 @@ span.acks-extras-disguise__tile-btn {
   display: inline-block;
   width: calc(6px * var(--acks-extras-k));
   height: calc(6px * var(--acks-extras-k));
-  margin-inline-start: calc(2px * var(--acks-extras-k));
+  margin-inline-start: var(--acks-sp-1);
   border-radius: 50%;
   background: var(--acks-danger);
 }
@@ -1217,8 +1157,8 @@ span.acks-extras-disguise__tile-btn {
    plain-weight label, a value in the alarm or faint ink, a soft rule title,
    a rule note in the alarm ink, a bar whose clock has not started, and the
    blank square that holds a pin's place on a row that cannot be pinned. */
-.acks-extras-frame__row.is-off > :not(.acks-extras-frame__ctl) {
-  opacity: 0.55;
+.acks-extras-frame__row.is-off > :not(.acks-extras-ctl) {
+  color: var(--acks-ink-faint);
   text-decoration: line-through;
 }
 
@@ -1244,7 +1184,7 @@ span.acks-extras-disguise__tile-btn {
 
 .acks-extras-frame__bar.is-unset {
   border-block-end-style: dashed;
-  opacity: 0.6;
+  opacity: var(--acks-extras-off-mark);
 }
 
 .acks-extras-frame__pin.is-blank {
@@ -1254,13 +1194,13 @@ span.acks-extras-disguise__tile-btn {
 
 /* A granted throw a spell record holds: gold, as a gold pill is. */
 .acks-extras-frame__row.is-granted .acks-extras-frame__row-value {
-  color: var(--acks-gold-deep);
+  color: var(--acks-extras-given-ink);
 }
 
 .acks-extras-frame__row.is-granted .acks-extras-frame__mini {
-  border-color: var(--acks-gold-deep);
-  background: var(--acks-gold);
-  color: var(--acks-gold-ink);
+  border-color: var(--acks-extras-given-line);
+  background: var(--acks-extras-given-solid);
+  color: var(--acks-extras-given-solid-ink);
 }
 
 /* A granted throw the character could cast on itself and has not: pale, its die
@@ -1273,21 +1213,17 @@ span.acks-extras-disguise__tile-btn {
 
 .acks-extras-frame__row.is-latent .acks-extras-frame__mini {
   border-style: dashed;
-  border-color: var(--acks-ink-faint);
+  border-color: var(--acks-extras-empty-ink);
   background: transparent;
-  color: var(--acks-ink-faint);
+  color: var(--acks-extras-empty-ink);
   cursor: default;
-}
-
-.acks-extras-frame__ctl.is-faint {
-  color: var(--acks-ink-faint);
 }
 
 .acks-extras-frame__badge {
   display: inline-flex;
   align-items: baseline;
   gap: var(--acks-sp-2);
-  padding: calc(2px * var(--acks-extras-k)) calc(6px * var(--acks-extras-k));
+  padding: var(--acks-sp-1) var(--acks-sp-3);
   border: var(--acks-rule-hair) solid var(--acks-spot);
   background: var(--acks-tint);
   white-space: nowrap;
@@ -1295,7 +1231,7 @@ span.acks-extras-disguise__tile-btn {
 
 .acks-extras-frame__badge-k {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.06em);
   text-transform: var(--acks-caps);
@@ -1304,7 +1240,7 @@ span.acks-extras-disguise__tile-btn {
 
 .acks-extras-frame__badge-v {
   font-family: var(--acks-font-ui);
-  font-size: calc(11.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-ink);
 }
@@ -1328,7 +1264,8 @@ span.acks-extras-disguise__tile-btn {
 .acks-extras-frame__bar > i {
   display: block;
   height: 100%;
-  background: var(--acks-burgundy);
+  background: var(--acks-extras-bar-fill);
+  box-shadow: inset -2px 0 var(--acks-extras-bar-edge);
 }
 
 .acks-extras-frame__bar.is-thin {
@@ -1380,7 +1317,7 @@ span.acks-extras-disguise__tile-btn {
   align-items: flex-start;
   gap: var(--acks-sp-3);
   min-height: calc(34px * var(--acks-extras-k));
-  padding: calc(3px * var(--acks-extras-k)) 0;
+  padding: var(--acks-sp-1) 0;
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
@@ -1400,40 +1337,40 @@ span.acks-extras-disguise__tile-btn {
 .acks-extras-frame__where.is-span {
   flex-direction: column;
   align-items: flex-start;
-  gap: calc(2px * var(--acks-extras-k));
-  padding-block-start: calc(4px * var(--acks-extras-k));
-  padding-inline-start: calc(6px * var(--acks-extras-k));
+  gap: var(--acks-sp-1);
+  padding-block-start: var(--acks-sp-2);
+  padding-inline-start: var(--acks-sp-3);
   border-inline-start: calc(2px * var(--acks-extras-k)) solid var(--acks-spot);
 }
 
 .acks-extras-frame__where-hand {
   display: flex;
   align-items: center;
-  gap: calc(5px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-frame__where {
   display: flex;
   align-items: center;
-  gap: calc(5px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
   width: calc(92px * var(--acks-extras-k));
   flex: none;
-  padding-block-start: calc(6px * var(--acks-extras-k));
+  padding-block-start: var(--acks-sp-3);
   font-family: var(--acks-font-ui);
-  font-size: calc(11.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-spot);
 }
 
 .acks-extras-frame__slot.is-empty .acks-extras-frame__where {
   padding-block-start: 0;
-  color: var(--acks-ink-faint);
+  color: var(--acks-extras-empty-ink);
 }
 
 .acks-extras-frame__where > i {
   width: calc(14px * var(--acks-extras-k));
   text-align: center;
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-frame__slot-body {
@@ -1443,9 +1380,9 @@ span.acks-extras-disguise__tile-btn {
 
 .acks-extras-frame__slot-cap {
   flex: none;
-  padding-block-start: calc(6px * var(--acks-extras-k));
+  padding-block-start: var(--acks-sp-3);
   font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   color: var(--acks-ink-soft);
 }
 
@@ -1453,11 +1390,11 @@ span.acks-extras-disguise__tile-btn {
   display: flex;
   align-items: center;
   height: calc(20px * var(--acks-extras-k));
-  padding: 0 calc(6px * var(--acks-extras-k));
-  border: var(--acks-rule-hair) dashed var(--acks-ink-faint);
-  opacity: 0.5;
+  padding: 0 var(--acks-sp-3);
+  border: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
+  opacity: var(--acks-extras-off-mark);
   font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   letter-spacing: 0.04em;
   color: var(--acks-ink-soft);
 }
@@ -1469,7 +1406,7 @@ span.acks-extras-disguise__tile-btn {
 }
 
 .acks-extras-frame__gear {
-  padding-block: calc(3px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-1);
 }
 
 .acks-extras-frame__gear + .acks-extras-frame__gear {
@@ -1497,11 +1434,11 @@ span.acks-extras-disguise__tile-btn {
   position: absolute;
   inset-block-end: calc(-3px * var(--acks-extras-k));
   inset-inline-end: calc(-3px * var(--acks-extras-k));
-  padding-inline: calc(3px * var(--acks-extras-k));
+  padding-inline: var(--acks-sp-1);
   border: var(--acks-rule-hair) solid var(--acks-ink-faint);
   background: var(--acks-paper);
   font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-weight-medium);
   line-height: 1.2;
   color: var(--acks-ink);
@@ -1516,14 +1453,14 @@ span.acks-extras-disguise__tile-btn {
   border: var(--acks-rule-hair) solid var(--acks-ink-faint);
   background: var(--acks-tint);
   object-fit: cover;
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink);
 }
 
 .acks-extras-frame__gear-img.is-big {
   width: calc(32px * var(--acks-extras-k));
   height: calc(32px * var(--acks-extras-k));
-  font-size: calc(16px * var(--acks-extras-k));
+  font-size: var(--acks-fs-quote);
 }
 
 .acks-extras-frame__gear-img.is-big > img {
@@ -1542,12 +1479,12 @@ span.acks-extras-disguise__tile-btn {
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 1px;
+  gap: var(--acks-sp-1);
 }
 
 .acks-extras-frame__gear-name {
   font-family: var(--acks-font-ui);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink);
   cursor: pointer;
 }
@@ -1571,7 +1508,7 @@ span.acks-extras-disguise__tile-btn {
 
 .acks-extras-frame__gear-line {
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
 }
 
@@ -1579,65 +1516,27 @@ span.acks-extras-disguise__tile-btn {
   display: flex;
   align-items: center;
   gap: var(--acks-sp-3);
-  padding: calc(2px * var(--acks-extras-k)) 0 calc(2px * var(--acks-extras-k)) calc(32px * var(--acks-extras-k));
+  padding: var(--acks-sp-1) 0 var(--acks-sp-1) var(--acks-sp-8);
 }
 
-.acks-extras-frame__gear-head .acks-extras-frame__ctls {
+.acks-extras-frame__gear-head .acks-extras-ctls {
   margin-inline-start: auto;
 }
 
 .acks-extras-frame__contents {
-  padding-inline-start: calc(32px * var(--acks-extras-k));
-}
-
-/* Row controls: three groups with a hairline between. */
-.acks-extras-frame__ctls {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: calc(3px * var(--acks-extras-k));
+  padding-inline-start: var(--acks-sp-8);
 }
 
 .acks-extras-frame__grp {
   display: flex;
   align-items: center;
-  gap: calc(3px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-frame__grp + .acks-extras-frame__grp {
-  margin-inline-start: calc(4px * var(--acks-extras-k));
-  padding-inline-start: calc(6px * var(--acks-extras-k));
+  margin-inline-start: var(--acks-sp-2);
+  padding-inline-start: var(--acks-sp-3);
   border-inline-start: var(--acks-rule-hair) solid var(--acks-tint-2);
-}
-
-.acks-extras-frame__ctl {
-  display: inline-grid;
-  place-items: center;
-  width: calc(18px * var(--acks-extras-k));
-  height: calc(18px * var(--acks-extras-k));
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--acks-spot);
-  font-size: calc(11px * var(--acks-extras-k));
-  cursor: pointer;
-}
-
-.acks-extras-frame__ctl:hover:not(:disabled) {
-  background: var(--acks-tint);
-}
-
-.acks-extras-frame__ctl.is-on {
-  color: var(--acks-gold-deep);
-}
-
-.acks-extras-frame__ctl.is-locked {
-  color: var(--acks-ink-faint);
-  cursor: default;
-}
-
-.acks-extras-frame__ctl.is-blocked {
-  color: var(--acks-danger-ink);
 }
 
 /* --- Stats ---------------------------------------------------------------- */
@@ -1658,6 +1557,10 @@ span.acks-extras-disguise__tile-btn {
   text-align: center;
 }
 
+.acks-extras-frame__attrs .acks-attribute-mod {
+  padding-block: var(--acks-sp-2);
+}
+
 .acks-extras-frame__attrs-tools {
   display: grid;
   gap: var(--acks-sp-2);
@@ -1667,7 +1570,7 @@ span.acks-extras-disguise__tile-btn {
 .acks-extras-frame__pills {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(4px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
   padding: var(--acks-sp-3) 0 var(--acks-sp-2);
 }
 
@@ -1680,15 +1583,15 @@ span.acks-extras-disguise__tile-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: calc(4px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
   min-width: calc(30px * var(--acks-extras-k));
   height: calc(24px * var(--acks-extras-k));
-  padding: 0 calc(8px * var(--acks-extras-k));
+  padding: 0 var(--acks-sp-4);
   border: var(--acks-rule-hair) solid var(--acks-ink-faint);
   background: transparent;
   color: var(--acks-ink-faint);
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.06em);
   text-transform: var(--acks-caps);
@@ -1701,27 +1604,27 @@ button.acks-extras-frame__pill:not(:disabled) {
 }
 
 .acks-extras-frame__pill.is-on {
-  border-color: var(--acks-spot);
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-frame__pill.is-gold {
-  border-color: var(--acks-gold-deep);
-  background: var(--acks-gold);
-  color: var(--acks-ink);
+  border-color: var(--acks-extras-given-line);
+  background: var(--acks-extras-given-fill);
+  color: var(--acks-extras-given-ink);
 }
 
 .acks-extras-frame__pill.is-unset {
-  opacity: 0.55;
+  color: var(--acks-ink-faint);
   border-style: dashed;
 }
 
 .acks-extras-frame__pill.is-weapon {
   height: calc(20px * var(--acks-extras-k));
-  padding: 0 calc(6px * var(--acks-extras-k));
+  padding: 0 var(--acks-sp-3);
   font-family: var(--acks-font-ui);
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-weight-medium);
   letter-spacing: 0.02em;
   text-transform: none;
@@ -1730,12 +1633,11 @@ button.acks-extras-frame__pill:not(:disabled) {
 .acks-extras-frame__pill.is-filter {
   height: calc(22px * var(--acks-extras-k));
   font-family: var(--acks-font-ui);
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   letter-spacing: var(--acks-caps-tracking, 0.06em);
 }
 
 .acks-extras-frame__pill-n {
-  opacity: 0.7;
   font-weight: var(--acks-weight-body);
 }
 
@@ -1743,15 +1645,15 @@ button.acks-extras-frame__pill:not(:disabled) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(4px * var(--acks-extras-k));
-  padding: calc(3px * var(--acks-extras-k)) 0;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) 0;
 }
 
 .acks-extras-frame__filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(4px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
 }
 
 /* Facts: an icon, a label, a value or a write-on field. */
@@ -1759,7 +1661,7 @@ button.acks-extras-frame__pill:not(:disabled) {
   display: flex;
   align-items: center;
   gap: var(--acks-sp-3);
-  padding-block: calc(3px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-1);
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
@@ -1767,25 +1669,25 @@ button.acks-extras-frame__pill:not(:disabled) {
   width: calc(16px * var(--acks-extras-k));
   text-align: center;
   color: var(--acks-spot);
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-frame__fact-label {
   flex: 1;
   min-width: 0;
   font-family: var(--acks-font-ui);
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
 
 .acks-extras-frame__fact-note {
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   color: var(--acks-ink-faint);
 }
 
 .acks-extras-frame__fact-value {
   font-family: var(--acks-font-ui);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-ink);
 }
@@ -1793,7 +1695,7 @@ button.acks-extras-frame__pill:not(:disabled) {
 .acks-extras-frame__fact-unit {
   width: 5.5em;
   font-family: var(--acks-font-ui);
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   color: var(--acks-ink-faint);
 }
 
@@ -1809,13 +1711,25 @@ button.acks-extras-frame__pill:not(:disabled) {
   width: 5ch;
   min-height: 0;
   height: calc(22px * var(--acks-extras-k));
-  padding: 1px calc(4px * var(--acks-extras-k));
-  font-size: calc(12.5px * var(--acks-extras-k));
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  font-size: var(--acks-fs-label);
   text-align: center;
 }
 
 .acks-extras-frame .acks-input.acks-extras-frame__fact-input.acks-extras-frame__fact-input.is-wide {
   width: 9ch;
+}
+
+/* A word or a name takes the room its label leaves. */
+.acks-extras-frame .acks-input.acks-extras-frame__fact-input.acks-extras-frame__fact-input.is-words {
+  flex: 1 1 9ch;
+  width: auto;
+  min-width: 0;
+  text-align: start;
+}
+
+.acks-extras-frame__fact-label:has(~ .is-words) {
+  flex: none;
 }
 
 .acks-extras-frame .acks-input.acks-extras-frame__fact-input.acks-extras-frame__fact-input.is-xs {
@@ -1840,11 +1754,11 @@ button.acks-extras-frame__pill:not(:disabled) {
   display: flex;
   align-items: center;
   gap: var(--acks-sp-3);
-  padding: calc(6px * var(--acks-extras-k)) calc(10px * var(--acks-extras-k));
+  padding: var(--acks-sp-3) var(--acks-sp-4);
   border: var(--acks-rule-hair) solid var(--acks-spot);
   background: var(--acks-tint);
   font-family: var(--acks-font-ui);
-  font-size: calc(11.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink);
 }
 
@@ -1865,7 +1779,7 @@ button.acks-extras-frame__pill:not(:disabled) {
 .acks-extras-frame .acks-tag.is-warn {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
 }
 
 /* --- Class ---------------------------------------------------------------- */
@@ -1874,15 +1788,15 @@ button.acks-extras-frame__pill:not(:disabled) {
   display: flex;
   align-items: center;
   gap: var(--acks-sp-4);
-  padding: calc(8px * var(--acks-extras-k)) calc(10px * var(--acks-extras-k));
-  border: var(--acks-rule-hair) solid var(--acks-gold-deep);
-  background: color-mix(in srgb, var(--acks-gold) 15%, transparent);
-  color: var(--acks-gold-deep);
+  padding: var(--acks-sp-4) var(--acks-sp-4);
+  border: var(--acks-rule-hair) solid var(--acks-extras-given-line);
+  background: var(--acks-extras-given-fill);
+  color: var(--acks-extras-given-ink);
 }
 
 .acks-extras-frame__gold-title {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
@@ -1892,10 +1806,10 @@ button.acks-extras-frame__pill:not(:disabled) {
   display: flex;
   align-items: baseline;
   gap: var(--acks-sp-3);
-  padding-block: calc(4px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-2);
   border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
   font-family: var(--acks-font-ui);
-  font-size: calc(12px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-frame__delta-label {
@@ -1907,7 +1821,7 @@ button.acks-extras-frame__pill:not(:disabled) {
 }
 
 .acks-extras-frame__delta > i {
-  font-size: calc(9px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   color: var(--acks-spot);
 }
 
@@ -1926,16 +1840,16 @@ button.acks-extras-frame__pill:not(:disabled) {
 .acks-extras-frame__gold-btn {
   display: inline-flex;
   align-items: center;
-  gap: calc(6px * var(--acks-extras-k));
-  min-height: calc(34px * var(--acks-extras-k));
-  padding: calc(8px * var(--acks-extras-k)) calc(20px * var(--acks-extras-k));
-  border: var(--acks-rule-hair) solid var(--acks-gold-deep);
-  background: var(--acks-gold);
-  color: var(--acks-ink);
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(13px * var(--acks-extras-k));
-  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
-  letter-spacing: var(--acks-caps-tracking, 0.045em);
+  gap: var(--acks-sp-3);
+  min-height: calc(var(--acks-extras-button-height) * var(--acks-extras-k));
+  padding: var(--acks-sp-4) var(--acks-sp-6);
+  border: var(--acks-rule-hair) solid var(--acks-extras-given-line);
+  background: var(--acks-extras-given-solid);
+  color: var(--acks-extras-given-solid-ink);
+  font-family: var(--acks-extras-button-font);
+  font-size: var(--acks-extras-button-size);
+  font-weight: var(--acks-extras-button-weight);
+  letter-spacing: var(--acks-tracking-caps);
   text-transform: var(--acks-caps);
   cursor: pointer;
 }
@@ -1957,14 +1871,14 @@ button.acks-extras-frame__pill:not(:disabled) {
 .acks-extras-frame__card-tools {
   display: flex;
   justify-content: flex-end;
-  gap: calc(3px * var(--acks-extras-k));
-  padding-block-end: calc(2px * var(--acks-extras-k));
+  gap: var(--acks-sp-1);
+  padding-block-end: var(--acks-sp-1);
 }
 
 /* --- Effects -------------------------------------------------------------- */
 
 .acks-extras-frame__timer {
-  padding-block: calc(3px * var(--acks-extras-k));
+  padding-block: var(--acks-sp-1);
 }
 
 /* The kind a timer's bar tone stands for: a glyph in plain ink, so it reads in greyscale. */
@@ -1973,12 +1887,12 @@ button.acks-extras-frame__pill:not(:disabled) {
   display: grid;
   place-items: center;
   width: calc(14px * var(--acks-extras-k));
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
 }
 
 .acks-extras-frame__timer.is-disabled {
-  opacity: 0.6;
+  color: var(--acks-ink-faint);
 }
 
 /* --- Folded --------------------------------------------------------------- */
@@ -1991,7 +1905,7 @@ button.acks-extras-frame__pill:not(:disabled) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(4px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
   margin: 0 var(--acks-sp-5);
   padding: 0 0 var(--acks-sp-5);
 }
@@ -2004,13 +1918,13 @@ button.acks-extras-frame__pill:not(:disabled) {
 .acks-extras-frame__pinchip {
   display: inline-flex;
   align-items: center;
-  gap: calc(6px * var(--acks-extras-k));
-  padding: calc(5px * var(--acks-extras-k)) calc(9px * var(--acks-extras-k));
+  gap: var(--acks-sp-3);
+  padding: var(--acks-sp-2) var(--acks-sp-4);
   border: var(--acks-rule-hair) solid var(--acks-spot);
   background: linear-gradient(to right, var(--acks-tint) var(--acks-extras-fill), var(--acks-paper-pure) var(--acks-extras-fill));
   color: var(--acks-spot);
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
@@ -2031,7 +1945,7 @@ button.acks-extras-frame__pinchip {
 }
 
 .acks-extras-frame__pinchip > i {
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
 }
 
 .acks-extras-frame__pinchip > img {
@@ -2042,7 +1956,7 @@ button.acks-extras-frame__pinchip {
 
 .acks-extras-frame__pinchip > b {
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   letter-spacing: 0;
   text-transform: none;
   color: var(--acks-ink);
@@ -2050,7 +1964,7 @@ button.acks-extras-frame__pinchip {
 
 .acks-extras-frame__pinchip.is-tm {
   border-color: var(--acks-warning);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
   background: linear-gradient(to right, var(--acks-warning-tint) var(--acks-extras-fill), var(--acks-paper-pure) var(--acks-extras-fill));
 }
 
@@ -2115,7 +2029,7 @@ button.acks-extras-frame__pinchip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(4px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
 }
 
 /* The view cycle, the pencil and Reset, on one line under the rule. */
@@ -2123,17 +2037,18 @@ button.acks-extras-frame__pinchip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(4px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
   padding-block: var(--acks-sp-2) 0;
 }
 
 .acks-extras-frame__chip.is-on {
-  border-color: var(--acks-gold-deep);
-  color: var(--acks-gold-deep);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-frame__hint.is-editing {
-  color: var(--acks-gold-deep);
+  color: var(--acks-extras-given-ink);
 }
 
 /* A pill a hand moved off what the class prints wears a dot at its corner. */
@@ -2149,7 +2064,7 @@ button.acks-extras-frame__pinchip {
   width: calc(7px * var(--acks-extras-k));
   height: calc(7px * var(--acks-extras-k));
   border-radius: 50%;
-  background: var(--acks-gold-deep);
+  background: var(--acks-extras-given-line);
   box-shadow: 0 0 0 1px var(--acks-tint-2);
 }
 
@@ -2158,14 +2073,14 @@ button.acks-extras-frame__pinchip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(4px * var(--acks-extras-k));
-  padding: calc(3px * var(--acks-extras-k)) 0;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) 0;
 }
 
 .acks-extras-frame__shortcuts-caption {
   min-width: 5em;
   font-family: var(--acks-font-ui);
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   color: var(--acks-ink-faint);
   letter-spacing: var(--acks-caps-tracking, 0.06em);
   text-transform: var(--acks-caps);
@@ -2174,7 +2089,7 @@ button.acks-extras-frame__pinchip {
 .acks-extras-frame__pill.is-shortcut {
   height: calc(22px * var(--acks-extras-k));
   font-family: var(--acks-font-ui);
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-weight-medium);
   letter-spacing: 0.02em;
   text-transform: none;
@@ -2182,7 +2097,9 @@ button.acks-extras-frame__pinchip {
 
 /* A group no weapon is placed on stays focusable and refuses the press. */
 .acks-extras-frame__pill.is-shortcut[aria-disabled="true"] {
-  opacity: 0.55;
+  border-color: var(--acks-extras-off-line);
+  background: var(--acks-extras-off-fill);
+  color: var(--acks-extras-off-ink);
   cursor: not-allowed;
 }
 
@@ -2196,7 +2113,7 @@ button.acks-extras-frame__pinchip {
 /* Lit by a source this editor cannot withdraw: it answers with the reason, not the mouse. */
 button.acks-extras-frame__pill.is-locked:disabled {
   cursor: not-allowed;
-  opacity: 0.85;
+  color: var(--acks-ink-faint);
 }
 
 /* A companion slot with no creature in it says so, in soft ink. */

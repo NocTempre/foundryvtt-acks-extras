@@ -1,0 +1,1 @@
+- **What others think of the party is on one tab.** Party sheet → Standing sets organisations, people, animals and troops against the party and each member: standing, attitudes, favors owed, morale and loyalty. A picture opens that sheet and an arrow opens the reasons.

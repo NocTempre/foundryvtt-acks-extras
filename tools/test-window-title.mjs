@@ -9,9 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { clippedTitle, watchWindowTitle } from "../scripts/lib/window-title.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 /** The clock: timers queue here and run only when a test says the delay has passed. */
 const timers = new Map();

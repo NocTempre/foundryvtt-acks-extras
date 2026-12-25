@@ -7,7 +7,18 @@
     "name": "Bestial Tongues (Orc)",
     "anchor": { "runin": "Bestial Tongues:" },
     "pages": [48],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower"
+    },
+    "values": [
+      {
+        "field": "languageGrant",
+        "from": {
+          "into": "amount",
+          "pattern": "native\\s*tongue\\s*and\\s*([a-z]+|\\d+)\\s*bonus\\s*languages"
+        }
+      }
+    ],
     "assists": { "columns": [36, 312] }
   },
   {
@@ -18,7 +29,36 @@
     "name": "Fearsome Size (Orc)",
     "anchor": { "runin": "Fearsome Size:" },
     "pages": [48],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "damage",
+        "mode": "add",
+        "from": {
+          "on": "level",
+          "pairs": true,
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*damage[\\s\\S]*?At\\s*(\\d+)\\D+\\+(\\d+)[\\s\\S]*?At\\s*(\\d+)\\D+\\+(\\d+)\\D+(\\d+)\\D+\\+(\\d+)"
+        },
+        "note": "Applies from the first level; the page starts it part-way through."
+      },
+      {
+        "type": "modifier",
+        "target": "henchmanMorale",
+        "mode": "add",
+        "condition": "for some followers",
+        "conditionFrom": {
+          "pattern": "morale\\s*bonus\\s*to\\s*([^.]*)"
+        },
+        "from": {
+          "on": "level",
+          "pairs": true,
+          "pattern": "At\\s*(\\d+)\\w*\\s*level,[^.]*?grants\\s*a\\s*\\+\\s*(\\d+)\\s*morale\\s*bonus"
+        }
+      }
+    ],
     "assists": { "columns": [36, 312] }
   },
   {
@@ -51,7 +91,31 @@
     "name": "Subterranean (Orc)",
     "anchor": { "runin": "Subterranean:" },
     "pages": [48],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower",
+      "provides": [
+        "kw:lightlessvision"
+      ]
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "condition": "in some light",
+        "conditionFrom": {
+          "pattern": "attack\\s*throws\\s*(when\\s*in[^.]*)"
+        },
+        "from": {
+          "pattern": "penalty\\s*of\\s*(-\\d+)\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "capability",
+        "key": "reads.lib.senses",
+        "note": "Read by token vision."
+      }
+    ],
     "assists": { "columns": [36, 312] , "descStopY": 730 }
   },
   {
@@ -73,7 +137,51 @@
     "name": "Unempathic (Orc)",
     "anchor": { "runin": "Unempathic:" },
     "pages": [49],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "vsKinds": [
+          "human",
+          "elf",
+          "dwarf",
+          "halfling",
+          "gnome"
+        ],
+        "note": "vsKinds holds the scope.",
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "baseLoyalty",
+        "mode": "add",
+        "condition": "for some followers",
+        "conditionFrom": {
+          "pattern": "morale\\s*of\\s*([^.]*)"
+        },
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "henchmanMorale",
+        "mode": "add",
+        "condition": "for some followers",
+        "conditionFrom": {
+          "pattern": "morale\\s*of\\s*([^.]*)"
+        },
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+        }
+      }
+    ],
     "assists": { "columns": [62, 324], "descStopY": 398 }
   },
   {
@@ -84,7 +192,18 @@
     "name": "Bestial Tongues (Bugbear)",
     "anchor": { "runin": "Bestial Tongues:" },
     "pages": [51],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower"
+    },
+    "values": [
+      {
+        "field": "languageGrant",
+        "from": {
+          "into": "amount",
+          "pattern": "native\\s*tongue\\s*and\\s*([a-z]+|\\d+)\\s*bonus\\s*languages"
+        }
+      }
+    ],
     "assists": { "columns": [54, 330] }
   },
   {
@@ -95,7 +214,19 @@
     "name": "Battleborn (Bugbear)",
     "anchor": { "runin": "Battleborn:" },
     "pages": [51],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "damage",
+        "mode": "add",
+        "from": {
+          "pattern": "deal\\s*\\+\\s*(\\d+)\\s*damage\\s*in\\s*combat"
+        }
+      }
+    ],
     "assists": { "columns": [54, 330] }
   },
   {
@@ -106,7 +237,35 @@
     "name": "Fearsome Size (Bugbear)",
     "anchor": { "runin": "Fearsome Size:" },
     "pages": [51],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "damage",
+        "mode": "add",
+        "from": {
+          "on": "level",
+          "pairs": true,
+          "pattern": "reach\\s*(\\d+)\\D+\\+(\\d+)[\\s\\S]*?At\\s*(\\d+)\\D+\\+(\\d+)\\D+(\\d+)\\D+\\+(\\d+)[\\s\\S]*?At\\s*(\\d+)\\D+\\+(\\d+)\\D+(\\d+)\\D+\\+(\\d+)"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "henchmanMorale",
+        "mode": "add",
+        "condition": "for some followers",
+        "conditionFrom": {
+          "pattern": "morale\\s*bonus\\s*to\\s*([^.]*)"
+        },
+        "from": {
+          "on": "level",
+          "pairs": true,
+          "pattern": "At\\s*(\\d+)\\w*\\s*level,[^.]*?grants\\s*a\\s*\\+\\s*(\\d+)\\s*morale\\s*bonus"
+        }
+      }
+    ],
     "assists": { "columns": [54, 330], "anchor": "FearsomeSize:" }
   },
   {
@@ -117,7 +276,24 @@
     "name": "Naturally Stealthy (Bugbear)",
     "anchor": { "runin": "Naturally Stealthy:" },
     "pages": [51],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "surprise",
+        "mode": "add",
+        "appliesTo": "opponent",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(encountering\\s*\\w+)"
+        },
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*surprise\\s*rolls"
+        }
+      }
+    ],
     "assists": { "columns": [54, 330] }
   },
   {
@@ -172,7 +348,19 @@
     "name": "Subterranean (Bugbear)",
     "anchor": { "runin": "Subterranean:" },
     "pages": [52],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower",
+      "provides": [
+        "kw:lightlessvision"
+      ]
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.lib.senses",
+        "note": "Read by token vision."
+      }
+    ],
     "assists": { "columns": [44, 306] }
   },
   {
@@ -183,7 +371,51 @@
     "name": "Unempathic (Bugbear)",
     "anchor": { "runin": "Unempathic:" },
     "pages": [52],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "vsKinds": [
+          "human",
+          "elf",
+          "dwarf",
+          "halfling",
+          "gnome"
+        ],
+        "note": "vsKinds holds the scope.",
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "baseLoyalty",
+        "mode": "add",
+        "condition": "for some followers",
+        "conditionFrom": {
+          "pattern": "morale\\s*of\\s*([^.]*)"
+        },
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "henchmanMorale",
+        "mode": "add",
+        "condition": "for some followers",
+        "conditionFrom": {
+          "pattern": "morale\\s*of\\s*([^.]*)"
+        },
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+        }
+      }
+    ],
     "assists": { "columns": [44, 306], "descStopY": 385 }
   },
   {
@@ -194,7 +426,18 @@
     "name": "Bestial Tongues (Kobold)",
     "anchor": { "runin": "Bestial Tongues:" },
     "pages": [55],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower"
+    },
+    "values": [
+      {
+        "field": "languageGrant",
+        "from": {
+          "into": "amount",
+          "pattern": "native\\s*tongue\\s*and\\s*([a-z]+|\\d+)\\s*bonus\\s*languages"
+        }
+      }
+    ],
     "assists": { "columns": [62, 328], "descStopY": 676 }
   },
   {
@@ -238,7 +481,19 @@
     "name": "Subterranean (Kobold)",
     "anchor": { "runin": "Subterranean:" },
     "pages": [56],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower",
+      "provides": [
+        "kw:lightlessvision"
+      ]
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.lib.senses",
+        "note": "Read by token vision."
+      }
+    ],
     "assists": { "columns": [44, 306] }
   },
   {
@@ -249,7 +504,51 @@
     "name": "Unempathic (Kobold)",
     "anchor": { "runin": "Unempathic:" },
     "pages": [56],
-    "meta": { "category": "classPower" },
+    "meta": {
+      "category": "classPower"
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "vsKinds": [
+          "human",
+          "elf",
+          "dwarf",
+          "halfling",
+          "gnome"
+        ],
+        "note": "vsKinds holds the scope.",
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "baseLoyalty",
+        "mode": "add",
+        "condition": "for some followers",
+        "conditionFrom": {
+          "pattern": "morale\\s*of\\s*([^.]*)"
+        },
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "henchmanMorale",
+        "mode": "add",
+        "condition": "for some followers",
+        "conditionFrom": {
+          "pattern": "morale\\s*of\\s*([^.]*)"
+        },
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+        }
+      }
+    ],
     "assists": { "columns": [44, 306], "descStopY": 230 }
   }
 ]

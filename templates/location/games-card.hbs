@@ -1,0 +1,49 @@
+{{!-- The rest of the day's contests and the bets this seat may read. --}}
+<section class="acks-extras-games-body">
+  <div class="acks-extras-games-list">
+    {{#if rest.length}}
+    <ul aria-label="{{localize 'ACKS-LOCATION.games.dayCard'}}">
+      {{#each rest}}
+      <li data-bout="{{id}}">
+        {{#with sides.a}}<span class="acks-extras-games-face">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid {{figure}}" inert></i>{{/if}}</span>{{/with}}
+        <span class="acks-extras-games-names"><b>{{sides.a.name}}</b>{{#if sides.b.name}}<small>{{localize "ACKS-LOCATION.games.against"}}</small><b>{{sides.b.name}}</b>{{/if}}</span>
+        {{#with sides.b}}<span class="acks-extras-games-face">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid {{figure}}" inert></i>{{/if}}</span>{{/with}}
+        <span>{{kind}}{{#if won}}<br><span class="acks-tag">{{won}}</span>{{else if stakes}}<br>{{stakes}}{{/if}}</span>
+        <span class="acks-extras-games-ratio acks-nums" data-tooltip="ACKS-LOCATION.games.oddsHint">{{colon}}</span>
+        <span class="acks-extras-ctls">
+          {{#if won}}
+          {{else if @root.judge}}
+          <button type="button" class="acks-extras-frame__mini" data-action="decideBout" data-tooltip="ACKS-LOCATION.games.decideTip" aria-label="{{localize 'ACKS-LOCATION.games.decideBout'}}"><i class="fa-solid fa-dice" inert></i></button>
+          {{#if priced}}<button type="button" class="acks-extras-ctl" data-action="betOn" data-tooltip="ACKS-LOCATION.games.betFor" aria-label="{{localize 'ACKS-LOCATION.games.betFor'}}"><i class="fa-solid fa-coins" inert></i></button>{{/if}}
+          {{else if priced}}
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="betOn"><i class="fa-solid fa-coins" inert></i> {{localize "ACKS-LOCATION.games.bet"}}</button>
+          {{/if}}
+          {{#if @root.judge}}
+          <button type="button" class="acks-extras-ctl" data-action="editBout" data-tooltip="ACKS-LOCATION.games.editBout" aria-label="{{localize 'ACKS-LOCATION.games.editBout'}}"><i class="fa-solid fa-pen" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="dropBout" data-tooltip="ACKS-LOCATION.games.takeOff" aria-label="{{localize 'ACKS-LOCATION.games.takeOff'}}"><i class="fa-solid fa-xmark" inert></i></button>
+          {{/if}}
+        </span>
+      </li>
+      {{/each}}
+    </ul>
+    {{/if}}
+    {{#if bets.length}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-LOCATION.games.bettor"}}</th>
+        <th scope="col">{{localize "ACKS-LOCATION.games.betSide"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.games.stake"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.games.ifWon"}}</th>
+        {{#if judge}}<th scope="col"><span class="acks-sr-only">{{localize "ACKS-LOCATION.games.callOff"}}</span></th>{{/if}}
+      </tr></thead>
+      <tbody>
+        {{#each bets}}
+        <tr data-bet="{{id}}"><td>{{name}}</td><td>{{on}}</td><td class="acks-nums">{{stakeText}}</td><td class="acks-nums">{{backText}}</td>
+          {{#if @root.judge}}<td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="dropBet" data-tooltip="ACKS-LOCATION.games.callOff" aria-label="{{localize 'ACKS-LOCATION.games.callOff'}}"><i class="fa-solid fa-xmark" inert></i></button></td>{{/if}}
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+  </div>
+</section>

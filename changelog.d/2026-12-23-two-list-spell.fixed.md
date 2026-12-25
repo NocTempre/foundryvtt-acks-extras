@@ -1,0 +1,1 @@
+- **A spell on two of a character's lists follows the list it is cast from** (Actors sidebar tab → the character's sheet → **Magic** tab). A cast pressed under the second list, and a declared one that was lost, could follow the first list's way of casting.

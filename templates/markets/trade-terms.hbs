@@ -1,0 +1,23 @@
+{{!-- The figures a hand may type over in the Buy and Sell windows (`apps/terms-fields.mjs`). --}}
+{{#if terms.editable}}
+<div class="form-group">
+  <label>{{localize "ACKS-MARKETS.terms.unit"}}</label>
+  <input type="number" name="unitGp" value="{{terms.unitGp}}" min="0" step="any" data-tooltip="{{terms.unitTip}}">
+</div>
+{{/if}}
+{{#if isGM}}
+<div class="form-group">
+  <label>{{localize "ACKS-MARKETS.purchase.merchantRanks"}}</label>
+  <input type="number" name="merchantRanks" value="0" min="0" max="3" step="1">
+</div>
+<div class="form-group">
+  <label>{{localize "ACKS-MARKETS.purchase.merchantCha"}}</label>
+  <input type="number" name="merchantCha" value="" min="-3" max="3" step="1" data-tooltip="ACKS-MARKETS.purchase.merchantChaCite">
+</div>
+<p class="hint">{{localize "ACKS-MARKETS.purchase.merchantHint"}}</p>
+<div class="form-group">
+  <label>{{localize "ACKS-MARKETS.terms.bargain"}}</label>
+  <input type="number" name="bargainBy" value="{{terms.bargainBy}}" step="1" data-tooltip="ACKS-MARKETS.terms.bargainTip">
+</div>
+<label class="checkbox"><input type="checkbox" name="keepBargain"> {{localize "ACKS-MARKETS.terms.keep"}}</label>
+{{/if}}

@@ -62,8 +62,8 @@ export class CatalogSourcesApp extends HandlebarsApplicationMixin(ApplicationV2)
   static DEFAULT_OPTIONS = {
     id: "acks-extras-markets-catalog-sources",
     tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-markets-dialog", "acks-extras-scroll"],
-    position: { width: 480, height: "auto" },
+    classes: ["acks-ui", "acks-extras", "acks-extras-markets-dialog", "acks-extras-scroll", "acks-extras-win--prompt"],
+    position: { height: "auto" },
     window: { resizable: true },
     form: { handler: CatalogSourcesApp.#onSubmit, closeOnSubmit: true },
   };

@@ -11,13 +11,7 @@
  * spell, formula and figure below is invented.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const registered = {};
 const noop = function () {};

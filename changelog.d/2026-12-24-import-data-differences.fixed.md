@@ -1,0 +1,1 @@
+- Read Languages carries the same throw as Deciphering when it is imported again, a cacodemon template reads the cost of every special ability from the book, and Inspiring names the right page: a character sheet → Abilities tab, and a monster template's sheet. Import the powers and the Monstrous Manual's templates again to get them.

@@ -10,16 +10,9 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { Coll } from "./foundry-mock.mjs";
 
 globalThis.acksExtras ??= {};
-
-class Coll extends Map {
-  get contents() { return [...this.values()]; }
-  find(fn) { return this.contents.find(fn); }
-  filter(fn) { return this.contents.filter(fn); }
-  some(fn) { return this.contents.some(fn); }
-  [Symbol.iterator]() { return this.values(); }
-}
 
 const actors = new Coll();
 const byUuid = new Map();

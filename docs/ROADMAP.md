@@ -14,8 +14,6 @@ Feature-scoped roadmaps live in `docs/<feature>/ROADMAP.md`.
 
 Unbuilt, found by the sweep:
 
-- **Named items and property layers:** see `docs/equipment/ROADMAP.md`.
-- **pdf.js lifecycle:** `importer/module.mjs` `ingestBook` and `shelvePath` re-ingest an already-open book without destroying the earlier pdf.js document, so a worker leaks; fingerprint with a throwaway open instead.
 - **Unverified against core 14** (core source was not on the sweep's machine): `lib/module.mjs` flip-face menu reads only `li.dataset.entryId`; `lib/conditions.mjs` `giverOf` assumes the shape of `effect.start`; `lib/patches/morale-roll.mjs` catches a synchronous throw only; `magic/cast-expiry.mjs` `calendarSeconds`; `formation/party-actor.mjs` and `lib/data/animal-data.mjs` default `movement.base` to 120 (a printed value unless it mirrors core's field default); `ApplicationV2.RENDER_STATES` (import manager) and `FogManager.reset()` (New Map).
 - **Refactoring backlog** (decoupling, helper dedup, one character-sheet decorator pipeline, header-band, importer splits): take an item when it fixes a defect.
 
@@ -66,12 +64,8 @@ No narrower fix for the languages alone is built: the owner ruled against it.
 - **Findings of the comment sweep, not yet fixed.**
   - *Printed values in shipped code:* the henchmen figures left in
     `scripts/henchmen/data/throws-data.mjs` (see
-    [henchmen/ROADMAP.md](henchmen/ROADMAP.md)); literals in vehicle
-    arithmetic (`seaSpeeds` in `vehicle-speed.mjs`, `repairPlan` and the
-    `SHARE_SOURCES` entries for a personal and a light-siege share in
-    `vessel-damage.mjs`, `#stationView` in `vehicle-sheet.mjs`). The candidates
-    the cut listed for its second and fourth waves are not yet judged
-    structural or printed.
+    [henchmen/ROADMAP.md](henchmen/ROADMAP.md)). The candidates the cut listed for its
+    second and fourth waves are not yet judged structural or printed.
   - *Printed content in tracked, unshipped files:* a masterwork bonus and price in
     the pristine-snapshot ruling of `docs/equipment/DECISIONS.md`; printed
     item strings quoted in `docs/importer/DECISIONS.md`.
@@ -81,20 +75,15 @@ No narrower fix for the languages alone is built: the owner ruled against it.
   write with no manifest involved: `henchmen.rules.arrivalSplit` and
   `vehicles.OFFICER_STATIONS`. The publisher's duplicate-key rule is generalised
   once both are gone.
-- **Provenance tooltips: the retrofit.** `.claude/rules/ui-tooltips.md` asks
-  every figure to name where it came from. Done: the henchmen Service panel.
-  A census of `templates/` on 2026-10-24 counted the lines that render a
-  figure with no tooltip within two lines above it, so each count is an upper
-  bound and figures assembled in scripts are not in it: about 73 lines —
-  `monsters/` 15 (the stat block and the Henchman tab, which also prints bare
-  `HP`, `AC` and `XP` labels outside the lang file), `formation/` 13 (most in
-  the wilderness tab's camp forecast and throws), `character-sheet/` 9,
-  `lib/` 7 (the follower card, the group sheet), `influence/` 6,
-  `location/` 6, `equipment/` 5, `abilities/` 3, `markets/` 2, `factions/` 2,
-  `vehicles/` 1. Beside them, 7 `title=` attributes (the domain realm and
-  ledger tabs 4, the class, race and template sheets) and
-  the tooltips assembled at render in `data-tooltip` rather than
-  `data-tooltip-text`, most of them on the class sheet. A figure whose
+- **Provenance tooltips: what is left.** `.claude/rules/ui-tooltips.md` asks
+  every figure to name where it came from. Open: the number fields a Judge
+  types into (about 234 in `templates/`), which say what they hold and not
+  whether an import filled them; the total of the unconverted henchmen throw
+  window, which waits for that throw's move to the editable window; a distance
+  on the Sightings tab, the weapon switch card's total and an item chart's
+  share mapped, whose parts their scripts do not hand to the template; and the
+  tooltips that scripts assemble into `dataset.tooltip` or a frame's `title`,
+  where a name or an imported word is still read as HTML. A figure whose
   tooltip cannot be written goes on the bug-intake ledger as the rule says,
   not into this list.
 
@@ -115,48 +104,6 @@ No narrower fix for the languages alone is built: the owner ruled against it.
   `cookbook/jj.json`) is a figure the page prints and ships as a literal; the
   importer is to read it from the Judge's copy, and a plan with nothing read
   stays blank.
-
----
-
-## Vehicles
-
-The sub-type is `acks-extras.vehicle`, namespaced so core
-[#154](https://github.com/AutarchLLC/foundryvtt-acks-core/issues/154) (open)
-can ship a bare `vehicle` without a name fight; if it does, this becomes a
-migration.
-
-Not built — the feature-level list is
-[docs/vehicles/ROADMAP.md](vehicles/ROADMAP.md); the headline is **war
-machines** (an engine as an item with stone cost, damage class, and a crew to
-lay and loose it) and the surfaces for hazards, navigation, and the sinking
-clock.
-
-## Magic
-
-Magic's releases are [docs/magic/ROADMAP.md](magic/ROADMAP.md). One primitive
-exists ahead of what will consume it.
-
-**Spellcasting value as a conditional scale.** `lib/vocab.mjs` `VALUE_SCALES`
-carries `arcaneValue` / `divineValue` so a custom-class power can state a cost
-that varies by the class's spellcasting value ("counts as 1 power at Arcane Value
-1–2, 2 at Arcane Value 3–4"). Nothing consumes them yet; the ability model still
-stores a plain numeric `powerValue`. Wiring `powerValue` onto `levelValueField()`
-is the step that activates them (magic's release 3a).
-
----
-
-## The domain-module family
-
-`location` is designed for extension by a future structures/strongholds module:
-other modules store their own data in their own flag namespace on the same
-location actor, and this schema stays minimal.
-
-The "has X" fallback chain in `henchmen/facts.mjs` is the contract — owning-module
-API, then actor flag, then an **inventory marker item** whose name declares the
-fact ("Stronghold: Border Fort", cost = gp value), then null so the caller asks
-the GM. The `domains` feature's record exists; taking over the chain's
-first step from it is that feature's wave 3 ([domains/ROADMAP.md](domains/ROADMAP.md)),
-and nothing else in the chain changes.
 
 ---
 
@@ -200,34 +147,21 @@ reading of the lair's stock and its place on the map waits on that read.
 
 ## Groups
 
-The Roll sizes a group from a creature's encounter line (`docs/lib/GROUPS.md`), a
-creature's encounter recipe makes a group's units, leaders and other parts, and a group token added to a
-combat deploys the group (`GROUPS.md`, "In a fight"). The rows below are what is not
-built between the encounter card and the aftermath.
+What is not built between the encounter card and the aftermath (`docs/lib/GROUPS.md`):
 
 **Stand Up, the rest.** The encounter card's **Stand up…** opens the Group generator on
 the creature, and puts no token on the map: the card's flag already carries the
 distance, so the group could be placed that far from the party. A stocked hex point
 does not stand a group up: its lair would be a place holding the group as an
-occupant (`point.creature`, `placeUuid`); `rollLair` (`lib/lair.mjs`) already makes
-a group for a place.
+occupant (`point.creature`, `placeUuid`).
 
-**The monsters' side of detection and evasion.** `formation/encounter-card.mjs`
-passes `detection()` and `evasionModifiers()` the party's side alone, so a band is
-seen as one head: `monsterHeads`, `monsterTerrain`, `monstersFly`,
-`fasterMonsters` and `slowerMonsters` have no caller. A rolled group gives heads
-(`headEquivalents`) and its creatures' speeds (`extras.speeds`). It reorders the
-card, since the number is rolled before the distance is judged, as the book orders
-the two.
+**The monsters' own ground in detection.** `monsterTerrain` has no caller: both sides are
+read on the party's terrain.
 
 **Scouting and the reveal.** A scouting result does not set the reveal. Nothing in
 the module produces one for a group yet: the Judge's select is the control. The
 first result that can reach it is `detection()`'s `partySees`, when an encounter
 card stands a group up.
-
-**XP for a beaten group.** The XP award dialog (`formation/xp-app.mjs`) opens on a
-total of zero. It would fill the total from each stack's fallen (`deadOf`) and the
-XP of the creature each was.
 
 **Treasure by unit.** Only the organisation Roll hands a lair's hoards to a treasure
 pot. A group sized by a stack's
@@ -246,14 +180,10 @@ that says special, or varies by something other than its side) gives no Roll
 (`lib/encounter-line.mjs`). A wandering band moved by the clock on a journey map is
 not built either.
 
-**What the recipe reader passes over.** `importer/ecology-recipe.mjs` reads a
-fixed set of sentences. Its
-leader ranks and caster words are fixed, so one named otherwise adds no part. It
-counts young only where one of its dependant sentences calls them whelps, and
-writes them as a `dependant`, so no imported part has the `young` role. Other
-creatures come from its guard, escort and captive sentences alone, and only a
-guard clause's "or" makes a branch, with no die band. The rest is a Judge's to add
-in the recipe editor.
+**What no creature's recipe states.** Elves print no share. Tribal warriors'
+prose counts in other units than their encounter line, so a part could never be
+rolled. Two ranks of the cairn dwellers are no role of the sheet. No imported part
+has the `young` role. A Judge adds these in the recipe editor.
 
 **A young body's own figures.** A creature's ecology prose can state a young
 body's figures in a sentence. No importer code reads that sentence (`bindNpc` binds
@@ -312,9 +242,6 @@ OL-1 goes first and alone, the rest follow it, and OL-5 follows OL-4.
   formation and equipment still hold keys whose text states a number. Each key
   is ruled printed (it moves onto the import, `acks-printed-value`) or
   structural (it stays), after a recount against the 2026-11-11 imports.
-- **The IP sweep's printed values stay on their own rows.** A value the sweep
-  found that already has a row in a feature ROADMAP or in the importer's keeps
-  it; none is restated here.
 
 ---
 

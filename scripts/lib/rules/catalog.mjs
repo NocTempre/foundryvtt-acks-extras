@@ -12,6 +12,8 @@ import { adaptCodec } from "../../importer/derived-adapt.mjs";
 import { Collected } from "../../importer/derived-columns.mjs";
 import { booksWithArt } from "../../importer/book-art-binding.mjs";
 import { MONSTER_RAW_KEYS } from "../../importer/encounters-binding.mjs";
+import { PAGES } from "../../judge-screen/blocks.mjs";
+import { ENCOUNTER_COLUMNS, ENCOUNTER_OUTCOMES, RARITIES } from "../../formation/encounter-keys.mjs";
 import { SIZES } from "../../monsters/config.mjs";
 import { CONDITION_SLOTS } from "../conditions.mjs";
 import { WEB_BONUS_SIZES } from "../escape.mjs";
@@ -44,21 +46,36 @@ import chargen from "./catalog/chargen.mjs";
 import cityTravel from "./catalog/cityTravel.mjs";
 import conditions from "./catalog/conditions.mjs";
 import construction from "./catalog/construction.mjs";
+import creations from "./catalog/creations.mjs";
+import creatures from "./catalog/creatures.mjs";
+import itemDesign from "./catalog/itemDesign.mjs";
 import defenses from "./catalog/defenses.mjs";
 import delveEncounters from "./catalog/delveEncounters.mjs";
 import demand from "./catalog/demand.mjs";
+import devotion from "./catalog/devotion.mjs";
 import disguise from "./catalog/disguise.mjs";
+import domain from "./catalog/domain.mjs";
 import encounters from "./catalog/encounters.mjs";
 import equipment from "./catalog/equipment.mjs";
 import experience from "./catalog/experience.mjs";
+import experiments from "./catalog/experiments.mjs";
 import flight from "./catalog/flight.mjs";
 import followers from "./catalog/followers.mjs";
 import foraging from "./catalog/foraging.mjs";
+import forays from "./catalog/forays.mjs";
+import fortunes from "./catalog/fortunes.mjs";
+import npcs from "./catalog/npcs.mjs";
 import formation from "./catalog/formation.mjs";
 import gearAccess from "./catalog/gearAccess.mjs";
 import harvest from "./catalog/harvest.mjs";
+import battles from "./catalog/battles.mjs";
+import sieges from "./catalog/sieges.mjs";
+import campaigns from "./catalog/campaigns.mjs";
+import hijinks from "./catalog/hijinks.mjs";
+import incursions from "./catalog/incursions.mjs";
 import hitPoints from "./catalog/hitPoints.mjs";
 import influence from "./catalog/influence.mjs";
+import judgeScreen from "./catalog/judgeScreen.mjs";
 import light from "./catalog/light.mjs";
 import magicItemTables from "./catalog/magicItemTables.mjs";
 import mercantile from "./catalog/mercantile.mjs";
@@ -66,18 +83,27 @@ import monsters from "./catalog/monsters.mjs";
 import morale from "./catalog/morale.mjs";
 import people from "./catalog/people.mjs";
 import searching from "./catalog/searching.mjs";
+import senate from "./catalog/senate.mjs";
 import senses from "./catalog/senses.mjs";
 import settlement from "./catalog/settlement.mjs";
 import slavery from "./catalog/slavery.mjs";
+import buildings from "./catalog/buildings.mjs";
+import realms from "./catalog/realms.mjs";
+import sites from "./catalog/sites.mjs";
+import towns from "./catalog/towns.mjs";
+import stocking from "./catalog/stocking.mjs";
+import power from "./catalog/power.mjs";
 import survival from "./catalog/survival.mjs";
 import throws from "./catalog/throws.mjs";
 import travel from "./catalog/travel.mjs";
 import treasure from "./catalog/treasure.mjs";
+import vagaries from "./catalog/vagaries.mjs";
 import voyages from "./catalog/voyages.mjs";
 import wages from "./catalog/wages.mjs";
 import weaponLists from "./catalog/weaponLists.mjs";
 import wearSlots from "./catalog/wearSlots.mjs";
 import weather from "./catalog/weather.mjs";
+import wounds from "./catalog/wounds.mjs";
 
 /** @typedef {import("../table-codecs.mjs").TableCodec} TableCodec */
 /** @typedef {import("../table-codecs.mjs").Column} Column */
@@ -100,8 +126,8 @@ import weather from "./catalog/weather.mjs";
 /** @typedef {RowBase & {shape: "records", columns: ColumnSpec[], wrap?: string, nullBlank?: boolean, bare?: string}} RecordsRow */
 /** @typedef {RowBase & {shape: "rows", columns: ColumnSpec[], optional?: string[]}} RowsRow */
 /** @typedef {RowBase & {shape: "gridRows", keyField: string, columns: ColumnSpec[], nullKeys?: string[]}} GridRowsRow */
-/** @typedef {RowBase & {shape: "bands", band: BandRow, columns?: ColumnSpec[], wrap?: string}} BandsRow */
-/** @typedef {RowBase & {shape: "grid", band: BandRow, columns?: ColumnSpec[], ownDie?: boolean}} GridRow */
+/** @typedef {RowBase & {shape: "bands", band: BandRow, columns?: ColumnSpec[], wrap?: string, dice?: boolean}} BandsRow `dice` the table holds what the list is rolled with, which is not one die to its last band */
+/** @typedef {RowBase & {shape: "grid", band: BandRow, columns?: ColumnSpec[], ownDie?: boolean, leads?: string, indexes?: "rarityByTerrain"}} GridRow `leads` names where its rows lead (`LEADS`), `indexes` the indexes beside it (`INDEXES`) */
 /** @typedef {RowBase & {shape: "lines", columns: ColumnSpec[]}} LinesRow */
 /** @typedef {RowBase & {shape: "ladder", columns: ColumnSpec[], optional?: string[]}} LadderRow */
 /** @typedef {RowBase & {shape: "lists"}} ListsRow */
@@ -111,6 +137,31 @@ import weather from "./catalog/weather.mjs";
 /** @typedef {FigureRow | ScalarRow | RecordRow | RecordsRow | RowsRow | GridRowsRow | BandsRow | GridRow | LinesRow | LadderRow | ListsRow | JsonMapRow | JsonListRow} TableRow one table of a catalog file */
 
 /** @typedef {{doc: string, tables: Record<string, TableRow>}} DocCatalog a catalog file's default export */
+
+/**
+ * Where the rows of a grid lead: the encounter tables of one rules document,
+ * joined into the order the encounter procedure reads them in.
+ * @type {Record<string, BandSpec["leads"]>}
+ */
+const LEADS = {
+  monsterLevel: ({ level }) => (Number(level) > 0 ? { tableId: "wandering", sub: String(Number(level)) } : null),
+  outcome: ({ outcome }, column) => {
+    const next = ENCOUNTER_COLUMNS[ENCOUNTER_COLUMNS.indexOf(column) + 1];
+    if (outcome === "columnShift") return next ? { tableId: "territory", sub: next } : null;
+    if (outcome === "civilized" || outcome === "monster") return { tableId: outcome === "monster" ? "rarity" : "civilized", sub: "" };
+    const kind = Object.entries(ENCOUNTER_OUTCOMES).find(([key]) => key === outcome)?.[1];
+    return kind && "terrainKind" in kind ? { tableId: "terrainEncounters", sub: kind.terrainKind } : null;
+  },
+  rarity: ({ rarity }) => (typeof rarity === "string" && rarity ? { tableId: "rarity", sub: byRarity(rarity) } : null),
+};
+
+/** The sub-key of the index that splits one rarity by terrain. */
+const byRarity = (/** @type {string} */ rarity) => `by${rarity.charAt(0).toUpperCase()}${rarity.slice(1)}`;
+
+/** The indexes written beside a grid, by the name its row gives them. */
+const INDEXES = {
+  rarityByTerrain: () => Object.fromEntries(RARITIES.map((rarity) => [byRarity(rarity), Object.values(MONSTER_RAW_KEYS).map((key) => ({ key, leads: { tableId: `monsters.${key}`, sub: rarity } }))])),
+};
 
 /** The slots of a condition's row that are whole numbers, not shares or deltas. */
 const WHOLE_SLOTS = new Set(["failDie", "failEdge"]);
@@ -129,6 +180,7 @@ const VOCAB = {
     openFamilies: () => Object.entries(SELECTION_VOCAB_BY_ABILITY).filter(([, vocab]) => isOpenVocab(vocab)).map(([family]) => family),
     monsterTerrains: () => Object.values(MONSTER_RAW_KEYS),
     bookArtBooks: () => booksWithArt(),
+    judgeScreenPages: () => PAGES.map((page) => `p${page}`),
   },
 };
 
@@ -205,9 +257,9 @@ function bandOf({ text, humanText, textKey, cols, nullOpen }) {
 /**
  * The record a `bare` figure is wrapped as, and read back from.
  * @param {string | undefined} key
- * @returns {{encode?: (value: unknown) => Record<string, unknown>, decode?: (cells: Record<string, unknown>) => unknown}}
+ * @returns {{encode?: (value: unknown) => Record<string, unknown>, decode?: (cells: Record<string, unknown>) => unknown, blank?: null}}
  */
-const bareOf = (key) => (key === undefined ? {} : { encode: (value) => ({ [key]: value }), decode: (cells) => cells[key] });
+const bareOf = (key) => (key === undefined ? {} : { encode: (value) => ({ [key]: value }), decode: (cells) => cells[key], blank: null });
 
 /**
  * Builds the codec of one table from its row.
@@ -220,8 +272,16 @@ const SHAPES = {
   records: (id, row) => recordsCodec(id, { columns: columnsOf(row.columns, row.choices, row.items), wrap: row.wrap ?? null, nullBlank: row.nullBlank ?? false, ...bareOf(row.bare) }),
   rows: (id, row) => nullRowsCodec(id, columnsOf(row.columns, row.choices, row.items), row.optional),
   gridRows: (id, row) => gridRowsCodec(id, row.keyField, columnsOf(row.columns, row.choices, row.items), row.nullKeys),
-  bands: (id, row) => bandListCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices, row.items), wrap: row.wrap ?? null }),
-  grid: (id, row) => gridCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices, row.items), ownDie: row.ownDie ?? false }),
+  bands: (id, row) => bandListCodec(id, { band: bandOf(row.band), columns: columnsOf(row.columns, row.choices, row.items), wrap: row.wrap ?? null, dice: row.dice }),
+  grid: (id, row) => {
+    const leads = row.leads === undefined ? undefined : LEADS[row.leads];
+    return gridCodec(id, {
+      band: { ...bandOf(row.band), ...(leads ? { leads } : {}) },
+      columns: columnsOf(row.columns, row.choices, row.items),
+      ownDie: row.ownDie ?? false,
+      indexes: row.indexes ? INDEXES[row.indexes]() : {},
+    });
+  },
   lines: (id, row) => linesCodec(id, columnsOf(row.columns, row.choices, row.items)),
   ladder: (id, row) => ladderCodec(id, columnsOf(row.columns, row.choices, row.items), row.optional),
   lists: (id) => listsCodec(id),
@@ -241,7 +301,7 @@ function pairedCodec(id, base, row) {
   for (const field of row.pairs ?? []) into.add([field], "pair");
   const held = new Set(base.columns.map((column) => column.key));
   for (const key of into.columns.keys()) if (!held.has(key)) throw new Error(`catalog: ${id} declares a pair but has no column "${key}"`);
-  return adaptCodec(base, { row, adapt: { path: [], merge: null, nest: into.nest, statics: {}, pairs: into.pairs, nameKey: null, keyField: null, headerCell: null } });
+  return adaptCodec(base, { row, adapt: { nest: into.nest, pairs: into.pairs, keyField: null } });
 }
 
 /**
@@ -275,6 +335,11 @@ export class TableCatalog {
     }
   }
 
+  /** Every document id a catalog file was added for. */
+  docIds() {
+    return [...this.#docs.keys()];
+  }
+
   /**
    * The ids of the document's tables the catalog registers, `each` expanded.
    * @param {string} docId
@@ -298,6 +363,6 @@ function idsOf(key, each) {
 /** The catalog of this module's rules documents. */
 export const tableCatalog = new TableCatalog();
 
-for (const file of [acksClassBuilder, acksSelectionVocab, availability, bookArt, capacity, chargen, cityTravel, conditions, construction, defenses, delveEncounters, demand, disguise, encounters, equipment, experience, flight, followers, foraging, formation, gearAccess, harvest, hitPoints, influence, light, magicItemTables, mercantile, monsters, morale, people, searching, senses, settlement, slavery, survival, throws, travel, treasure, voyages, wages, weaponLists, wearSlots, weather]) {
+for (const file of [acksClassBuilder, acksSelectionVocab, availability, battles, sieges, bookArt, buildings, capacity, realms, sites, towns, chargen, cityTravel, conditions, construction, creations, creatures, defenses, delveEncounters, demand, devotion, disguise, domain, encounters, equipment, experience, experiments, flight, followers, foraging, forays, fortunes, formation, gearAccess, harvest, campaigns, hijinks, incursions, hitPoints, influence, itemDesign, judgeScreen, light, magicItemTables, mercantile, monsters, morale, npcs, people, power, searching, senate, senses, settlement, slavery, stocking, survival, throws, travel, treasure, vagaries, voyages, wages, weaponLists, wearSlots, weather, wounds]) {
   tableCatalog.add(file);
 }

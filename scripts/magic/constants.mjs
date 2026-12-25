@@ -1,4 +1,4 @@
-export { MODULE_ID } from "../lib/constants.mjs";
+export { FLAG_SPELL_EFFECT, MODULE_ID } from "../lib/constants.mjs";
 
 /** Lang root for this feature's own keys. */
 export const LANG_PREFIX = "ACKS-MAGIC";
@@ -14,12 +14,23 @@ export const FLAG_SPELL = "spell";
  * (`cast-capacity.mjs` `isBookOnly`). A rest and Reset slots never touch it.
  */
 export const FLAG_BOOK_ONLY = "bookOnly";
+/**
+ * Flag key under flags["acks-extras"] holding how a caster's magic looks (`signature.mjs`):
+ * `{look, order}` on a caster, `{look}` on a spell item whose look is its own.
+ */
+export const FLAG_SIGNATURE = "signature";
+/** Flag key under flags["acks-extras"] on a scene holding the arcane spells cast there, which Sensing Power reads (`signature.mjs`). */
+export const FLAG_TRACES = "spellTraces";
+/** Flag key under flags["acks-extras"] on a Sensing Power item holding the hours back typed in place of its own figure. */
+export const FLAG_SENSED_HOURS = "sensedHours";
+/** The chat-message flag a card with signatures to recognise carries (`signature-live.mjs`). */
+export const SIGNATURE_CARD_FLAG = "signatureCard";
+/** The handler on lib's sockets through which a seat has the GM's client note a cast on its scene. */
+export const TRACE_HANDLER = "magicSpellTrace";
 /** Flag key under flags["acks-extras"] on a spell copy holding the damage dice kept for its rows that state none, by row key (`spell-die.mjs`). */
 export const FLAG_SPELL_DIE = "spellDie";
 /** The chat-message flag a spell damage die offer card carries (`spell-die-prompt.mjs`). */
 export const SPELL_DIE_OFFER_FLAG = "spellDieOffer";
-/** Flag key under flags["acks-extras"] on an Active Effect a cast left behind. */
-export const FLAG_SPELL_EFFECT = "spellEffect";
 /** The capability every spell record's roll-mod part provides, so two spell records never add (`lib/roll-mods.mjs`). */
 export const SPELL_RECORD_CAP = "kw:spellrecord";
 /** The chat-message flag a concentration-ended card carries (`cast-held.mjs`). */
@@ -40,5 +51,7 @@ export const FLAG_MAGIC = "magic";
 export const PROJECT_HANDLER = "magicProject";
 /** Key under flags["acks-extras"].magic on a caster holding the open blood sacrifice's shared record (`sacrifice-record.mjs`). */
 export const FLAG_SACRIFICE = "sacrifice";
+/** Flag key under flags["acks-extras"] on a divine caster holding their congregation and prayers (`devotion.mjs`). */
+export const FLAG_FLOCK = "flock";
 /** The handler on lib's sockets through which a seat has the GM's client mark a blood sacrifice's victims dead, a write a Player's seat lacks, and write the open sacrifice's shared record (a request carrying an `op`). */
 export const SACRIFICE_HANDLER = "magicSacrifice";

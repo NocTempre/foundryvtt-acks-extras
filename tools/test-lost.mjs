@@ -10,9 +10,7 @@ import assert from "node:assert/strict";
 import {
   freshLost, lostOf, hexKey, beginLost, walkBelieving, discoverLost, reanchorLost, endLost, driftSummary,
 } from "../scripts/formation/lost.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const A = { i: 5, j: 7 };
 const B = { i: 6, j: 6 };

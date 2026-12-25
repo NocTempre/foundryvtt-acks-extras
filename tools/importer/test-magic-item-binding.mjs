@@ -9,41 +9,27 @@
  * to the anchor rule (no printed figure in one). `check-magic-item-tables.mjs`
  * reads the real pages.
  */
-import assert from "node:assert";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { MAGIC_ITEM_EXTRACTIONS, list, settingGrid } from "../../scripts/importer/table-extractions-magic-items.mjs";
 import {
-  ARMS_KIND_ID,
-  ARMS_RAW_KEYS,
   LISTS,
   MAGIC_ITEM_DOC_ID,
   PRODUCES,
-  armsBands,
-  armsCaptions,
-  armsLinkOf,
-  assembleArms,
   assembleMagicItemTables,
   assembleNested,
-  assembleSettings,
-  bandOf,
-  bonusNoun,
-  captionKeys,
   applyMagicItemImport,
-  hopOf,
-  leadsCaption,
   linkBands,
   listCitesOf,
   magicItemPlacement,
 } from "../../scripts/importer/magic-item-binding.mjs";
+import { ARMS_KIND_ID, ARMS_RAW_KEYS, armsBands, armsCaptions, assembleArms, assembleSettings, bandOf } from "../../scripts/importer/transforms/arms-grids.mjs";
 import { itemKey, printKey } from "../../scripts/importer/printed-name.mjs";
 import * as services from "../../scripts/lib/services.mjs";
 import { PRIORITY, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
 import { assembleLegend, assembleSpecialPer, assembleTypeUnits } from "../../scripts/importer/treasure-binding.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
-const eq = (label, got, want) => { assert.deepStrictEqual(got, want, label); pass++; };
+import { armsLinkOf, bonusNoun, draftArms, leadsCaption } from "./draft-hoard-spans.mjs";
+import { holds as check, passed as pass, same as eq } from "../suite.mjs";
 
 const run = (str, x, y, w = str.length * 5) => ({ str, x, y, w, h: 9 });
 
@@ -128,7 +114,6 @@ eq("a row naming one caption hops to that list", made.classicType.bands[0].hop, 
 eq("a row naming two captions has no hop", made.classicType.bands[1].hop, null);
 eq("a row naming no caption has no hop", made.classicType.bands[2].hop, null);
 eq("the captions are kept as printed, by list", made.captions["classic.potions"], "Zz Potions");
-eq("hopOf folds case, spacing and punctuation", hopOf("zz-POTIONS", captionKeys(raw)), "classic.potions");
 eq("the lists a page held assemble and the rest are left out", Object.keys(made).sort(), ["captions", "classic", "classicType", "heroic"]);
 
 /* --- per-list cites ---------------------------------------------------------- */
@@ -171,7 +156,7 @@ eq("a single number is a band of one", bandOf("7"), { min: 7, max: 7 });
 eq("a dash is no band cell", bandOf("-"), null);
 
 /* --- the treasure doc's additions -------------------------------------------- */
-eq("a special list's lot unit is what follows its caption's 'per'", assembleSpecialPer({ specialCpRaw: { caption: { label: "Special Treasure per Qq (9zz)" } } }), { cp: "Qq (9zz)" });
+eq("a special list's lot unit is what follows its caption's 'per'", assembleSpecialPer({ specialCpRaw: { caption: { label: "Special Treasure per Qq (9zz)", lotAt: 3 } } }), { cp: "Qq (9zz)" });
 eq("no caption read leaves no unit", assembleSpecialPer({ specialCpRaw: {} }), null);
 eq("the unit under each coin column is kept as printed", assembleTypeUnits({ typeClassicUnitsRaw: { units: { cp: "9zz", sp: "9zz" } } }), { classic: { cp: "9zz", sp: "9zz" } });
 eq("a legend row is its dice, its average and its kind", assembleLegend({ d0: { label: "9d9", avg: "avg. 5", type: "Qq" }, d1: { __missing: true } }), [{ dice: "9d9", avg: "avg. 5", kind: "Qq" }]);
@@ -334,8 +319,11 @@ eq("a minus is a signed figure too, in the page's marks", [bonusNoun("Tine -1"),
   });
   const kindRaw = () => ({ zkKindRaw: seg("d9 Kinds", one("Cleaver", 1, 2), one("Pellet", 3, 4), one("Twang", 5, 6), one("Odd Gear", 7, 8), one("Zork", 9, 9)) });
   const armsOf = (bands) => Object.fromEntries(bands.map((b) => [b.item, b.arms ?? null]));
-  const withTome = magicItemPlacement({ ...listsRaw(), ...gridRaws(), ...kindRaw() }, { books: kindBook }).engine;
-  const bare = magicItemPlacement({ ...listsRaw(), ...gridRaws() }, { books: kindBook }).engine;
+  // Each list's links as its words draft them with every grid read, which is what an extraction states.
+  const lists = Object.fromEntries(Object.entries(listsRaw()).map(([key, table]) => [key, draftArms(table, gridRaws(), { weapons: key === "weaponsRaw" })]));
+  const kindList = { zkKindRaw: draftArms(kindRaw().zkKindRaw, gridRaws(), { kinds: true }) };
+  const withTome = magicItemPlacement({ ...lists, ...gridRaws(), ...kindList }, { books: kindBook }).engine;
+  const bare = magicItemPlacement({ ...lists, ...gridRaws() }, { books: kindBook }).engine;
 
   eq("a row of bonuses whose noun leads one caption links that grid, in either number of the header", armsOf(withTome.classic.swords), {
     "Tine +1": { grid: "armsSword" },
@@ -353,7 +341,7 @@ eq("a minus is a signed figure too, in the page's marks", [bonusNoun("Tine -1"),
   });
   eq("with no kind list the generic weapon row links nothing, and the rows that lead a caption still do", [armsOf(bare.classic.weapons)["Weapon +2"], armsOf(bare.classic.weapons)["Cleaver +1"]], [null, { grid: "armsAxe" }]);
   eq("any other noun names its own arm once all eight captions are read", armsOf(withTome.classic.armors), { "Mesh +1": { grid: "armsArmor" }, "Ward +1": { name: true } });
-  eq("with a caption unread the nouns that lead none link nothing", armsOf(magicItemPlacement({ ...listsRaw(), ...gridRaws(["armsBow"]) }, { books: kindBook }).engine.classic.armors), { "Mesh +1": { grid: "armsArmor" }, "Ward +1": null });
+  eq("with a caption unread the nouns that lead none link nothing", armsOf(magicItemPlacement({ ...lists, ...gridRaws(["armsBow"]) }, { books: kindBook }).engine.classic.armors), { "Mesh +1": { grid: "armsArmor" }, "Ward +1": null });
   eq("the ammunition grid is refused by its key", armsOf(withTome.classic.weapons)["Pellet +1 (2d6)"], null);
 
   eq("the kind list's rows link the grid their words lead, the ammunition kind and an unnamed kind none", armsOf(withTome.weaponKinds.bands), {
@@ -365,19 +353,30 @@ eq("a minus is a signed figure too, in the page's marks", [bonusNoun("Tine -1"),
   });
   check("a row that does not link carries no arms key at all", !("arms" in withTome.classic.swords.find((b) => b.item === "Plain Tine")) && !("arms" in withTome.weaponKinds.bands.find((b) => b.item === "Pellet")));
   eq("the grid captions are kept beside the list captions, by grid id", [withTome.captions.armsSword, withTome.captions["classic.swords"]], ["Tines Kind (roll d9)", "Zz Swords"]);
-  check("no grid read, no arms and no caption of a grid", !JSON.stringify(magicItemPlacement({ ...listsRaw(), ...kindRaw() }, { books: kindBook }).engine).includes("\"arms\"") && !("armsSword" in (magicItemPlacement(listsRaw()).engine.captions ?? {})));
+  check("no grid read, no arms and no caption of a grid", !JSON.stringify(magicItemPlacement({ ...lists, ...kindList }, { books: kindBook }).engine).includes("\"arms\"") && !("armsSword" in (magicItemPlacement(lists).engine.captions ?? {})));
   eq("the engine's kind list id is the one a weapons row names", Object.keys(withTome.weaponKinds), ["bands"]);
 
-  // The link is by rule, over any list of the item tables that does not hop; a hopping list's rows never carry one.
+  // No map states a link on a hopping list's row.
   eq("a row of a hopping list is never linked", magicItemPlacement({ randomTypeRaw: seg("Zz Kinds", one("Tine +1", 1, 5), one("Zz Swords", 6, 10)), swordsRaw: seg("Zz Swords", one("Tine +2")), ...gridRaws() }).engine.classicType.bands.some((b) => "arms" in b), false);
-  eq("armsBands leaves a tail's outer face and a row without text alone and links the inner bands", armsBands([{ min: 1, max: 1, item: "Tine +1" }, { min: 2, max: 2, sub: [{ min: 1, max: 9, item: "Tine +2" }, { min: 10, max: 10 }] }], { captions: armsCaptions(gridRaws()), weapons: false, kind: null }), [
+  eq("armsBands leaves a tail's outer face and a row without text alone and links the inner bands", armsBands([{ min: 1, max: 1, item: "Tine +1", arms: { grid: "armsSword" } }, { min: 2, max: 2, sub: [{ min: 1, max: 9, item: "Tine +2", arms: { grid: "armsSword" } }, { min: 10, max: 10 }] }], { captions: armsCaptions(gridRaws()), kind: null }), [
     { min: 1, max: 1, item: "Tine +1", arms: { grid: "armsSword" } },
     { min: 2, max: 2, sub: [{ min: 1, max: 9, item: "Tine +2", arms: { grid: "armsSword" } }, { min: 10, max: 10 }] },
   ]);
-  eq("a noun that leads two captions is linked to neither", armsLinkOf("Tine", { captions: { armsSword: "Tine Kind", armsAxe: "Tine Kind", armsOther: "Odd" }, weapons: true, kind: ARMS_KIND_ID }), null);
+  eq("a noun that leads two captions is linked to neither", armsLinkOf("Tine", { captions: { armsSword: "Tine Kind", armsAxe: "Tine Kind", armsOther: "Odd" }, weapons: true }), null);
 }
 check("PRODUCES names the arms raw tables as sources of the captions", Object.values(ARMS_RAW_KEYS).every((k) => PRODUCES[MAGIC_ITEM_DOC_ID].captions.includes(k)));
 check("PRODUCES names the Tome's kind list among its raw tables", PRODUCES[MAGIC_ITEM_DOC_ID].weaponKinds?.includes("tomeWeaponKindRaw"));
+
+{
+  const { contentFields, contentProblems } = await import("../../scripts/importer/transforms/item-contents.mjs");
+  const scrolls = { noun: { from: 0, to: 2 }, plural: true, count: 2, ritual: 3, n: 5 };
+  eq("a row's places give what it holds", contentFields("Odd Leaves (2d9 17 zz)", scrolls), { holds: { kind: "scroll", name: "Odd Leave", count: "2d9", ritual: 17 } });
+  eq("a map names its types and how often", contentFields("Odd Chart (11 X)", { noun: { from: 0, to: 2 }, times: 2, types: { from: 3, to: 4 }, n: 4 }).holds, { kind: "map", name: "Odd Chart", types: ["X"], times: 11 });
+  eq("another printing's row does not read", [contentFields("Odd Leaves (2d9 17)", scrolls), contentProblems("Odd Leaves (2d9 17 5)", scrolls).length > 0], [{}, true]);
+  const bands = assembleNested([{ b0: { min: 1, max: 9, item: "Odd Leaf (17 zz)", spans: { noun: { from: 0, to: 2 }, levels: 2, n: 4 } }, b1: { min: 10, max: 10, item: "Qq", spans: { mask: "clueCode" } } }]);
+  eq("the band carries the fields and never the places", bands, [{ min: 1, max: 9, item: "Odd Leaf (17 zz)", holds: { kind: "scroll", name: "Odd Leaf", levels: 17 } }, { min: 10, max: 10, item: "Qq", mask: "clueCode" }]);
+  eq("a scroll links by the name it holds", JSON.stringify(linkBands(bands, { [itemKey("Odd Leaf")]: "zz.leaf" })).match(/"ref":[^}]*/gu), ['"ref":"zz.leaf"', '"ref":null']);
+}
 
 eq("no book's map: no list is unplaced and no subtables table", [place(sharedRaw(), {}).unplaced, "subtables" in place(sharedRaw(), {}).engine], [[], false]);
 check("PRODUCES carries the engine tables the Journal's lists make", Object.keys(PRODUCES[MAGIC_ITEM_DOC_ID]).includes("classicType"));

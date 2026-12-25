@@ -39,7 +39,7 @@
         {{/if}}
         {{#if searchFeeFormula}}
         <span class="market-class-badge acks-tag" data-tooltip="{{localize 'ACKS-HENCHMEN.location.searchFeeHint'}}">
-          {{localize "ACKS-HENCHMEN.location.searchFee"}}: <strong>{{searchFeeFormula}}</strong> gp/{{localize "ACKS-HENCHMEN.location.perWeek"}}
+          {{localize "ACKS-HENCHMEN.location.searchFee"}}: <strong>{{searchFeeFormula}}</strong> {{localize "ACKS-LIB.unit.gp"}}/{{localize "ACKS-HENCHMEN.location.perWeek"}}
         </span>
         {{/if}}
         {{#if marketWeek}}
@@ -99,7 +99,7 @@
       {{/if}}
       {{#if coinRollupGC}}
       <span class="acks-tag" data-tooltip="{{localize 'ACKS-LOCATION.place.coinRollupHint'}}">
-        <i class="fas fa-coins"></i> {{coinRollupGC}} gp
+        <i class="fas fa-coins"></i> {{coinRollupGC}} {{localize "ACKS-LIB.unit.gp"}}
       </span>
       {{/if}}
       {{#if headcount}}
@@ -163,104 +163,30 @@
         </button>
       </div>
       {{/if}}
-      {{#if occupantsActions}}
-      <div class="section-actions">
-        {{#if occupantsActions.place}}
-        <button type="button" class="inline-add" data-action="openOccupants"
-          data-tooltip="ACKS-LOCATION.out.openTip">
-          <i class="fa-solid fa-people-group" aria-hidden="true" inert></i> {{localize "ACKS-LOCATION.out.open"}}
-        </button>
-        {{/if}}
-        {{#if occupantsActions.recall}}
-        <button type="button" class="inline-add" data-action="recallOccupants"
-          data-tooltip="ACKS-LOCATION.out.recallTip">
-          <i class="fa-solid fa-rotate-left" aria-hidden="true" inert></i> {{localize "ACKS-LOCATION.out.recall"}}
-        </button>
-        {{/if}}
-        {{#if occupantsActions.shelved}}<span class="acks-extras-place-hint">{{localize "ACKS-LOCATION.out.shelved"}}</span>{{/if}}
-      </div>
-      {{/if}}
-      {{#if occupants.length}}
-      <table class="acks-table acks-extras-occupant-table">
-        <tbody>
-          {{#each occupants}}
-          <tr data-occupant-uuid="{{this.uuid}}" class="{{#if this.derived}}is-derived{{/if}}{{#if this.missing}} is-missing{{/if}}">
-            <td class="portrait">{{#if this.img}}<img src="{{this.img}}" alt="" />{{/if}}</td>
-            <td>
-              <a data-action="openPlace" data-place-uuid="{{this.uuid}}">{{this.name}}</a>
-              {{#if this.missing}}<i class="fas fa-triangle-exclamation" data-tooltip="{{localize 'ACKS-LOCATION.place.occupantMissing'}}"></i>{{/if}}
-              {{#if this.tagOut}}<span class="acks-extras-occupants-chip">{{this.tagOut}}</span>{{/if}}
-              {{#if this.tagDown}}<span class="acks-extras-occupants-chip">{{this.tagDown}}</span>{{/if}}
-              {{#if this.tagPerson}}<span class="acks-extras-occupants-chip" data-tooltip="{{this.tagPersonTip}}">{{this.tagPerson}}</span>{{/if}}
-            </td>
-            <td>{{this.kindLabel}}</td>
-            <td>{{#if (eq this.kind "group")}}<span data-tooltip="ACKS-LOCATION.occupant.headsTip">×{{this.quantity}}</span>{{else}}{{#if this.quantity}}{{#unless (eq this.quantity 1)}}×{{this.quantity}}{{/unless}}{{/if}}{{/if}}</td>
-            <td class="row-actions">
-              {{#if this.notes}}
-              <i class="fas fa-note-sticky acks-extras-row-note" data-tooltip="{{this.notes}}"></i>
-              {{/if}}
-              {{#if this.derived}}
-              <a data-action="keepOccupant" data-tooltip="{{localize 'ACKS-LOCATION.place.keepHint'}}"><i class="fas fa-thumbtack"></i></a>
-              {{else}}
-                {{#if @root.editable}}
-                {{!-- Only a STORED row can hold a note: a derived scene-token row
-                      is a live observation that leaves when the token does. --}}
-                <a data-action="editOccupantNote" data-tooltip="{{localize 'ACKS-LOCATION.place.noteHint'}}"><i class="fas fa-pen"></i></a>
-                {{/if}}
-                {{#if @root.isGM}}
-                <a data-action="toggleOccupantHidden" data-tooltip="{{localize 'ACKS-LOCATION.place.hideHint'}}">
-                  <i class="fas {{#if this.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i>
-                </a>
-                {{/if}}
-              <a data-action="removeOccupant" data-tooltip="{{localize 'ACKS-LOCATION.place.removeOccupantHint'}}"><i class="fas fa-xmark"></i></a>
-              {{/if}}
-            </td>
-          </tr>
-          {{#each this.stacks}}
-          <tr class="acks-extras-occupant-stack">
-            <td></td>
-            <td colspan="2">{{this.label}}</td>
-            <td colspan="2">{{this.words}}</td>
-          </tr>
-          {{/each}}
-          {{/each}}
-        </tbody>
-      </table>
-      {{else}}
-      <p class="acks-empty">{{localize "ACKS-LOCATION.place.occupantsEmpty"}}</p>
-      {{/if}}
+      {{> "modules/acks-extras/templates/location/occupant-lines.hbs"}}
     </details>
 
-    {{!-- ---- The monster this place is the lair of, and the group it rolled ---- --}}
-    {{#if lair}}
-    <details class="section" open>
-      <summary>{{localize "ACKS-LOCATION.place.lair.title"}}</summary>
+    {{#if pool}}{{> "modules/acks-extras/templates/location/pool.hbs"}}{{/if}}
+
+    {{#if carousing}}{{> "modules/acks-extras/templates/location/carousing.hbs"}}{{/if}}
+
+    {{#if games}}
+    <details class="section" data-games{{#if games.held}} open{{/if}}>
+      <summary>{{localize "ACKS-LOCATION.games.section"}} ({{games.contests}})</summary>
       <div class="section-actions">
-        <button type="button" class="inline-add" data-action="rollLair"
-                {{#unless lair.canRoll}}disabled{{/unless}}
-                aria-label="{{localize 'ACKS-LOCATION.place.lair.rollLabel'}}"
-                {{#if lair.canRoll}}data-tooltip-text="{{localize 'ACKS-LOCATION.place.lair.rollHint'}}"{{else if lair.why}}data-tooltip-text="{{lair.why}}"{{else if lair.monsterCite}}data-tooltip-text="{{lair.monsterCite}}"{{/if}}>
-          <i class="fas fa-dice-d20"></i> {{localize "ACKS-LOCATION.place.lair.roll"}}
-        </button>
-        {{#if lair.shelved}}<span class="acks-extras-place-hint">{{lair.why}}</span>{{/if}}
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="openGames"><i class="fa-solid fa-scroll" inert></i> {{localize "ACKS-LOCATION.games.open"}}</button>
+        {{#if isGM}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="setUpGames"><i class="fa-solid fa-gear" inert></i> {{localize "ACKS-LOCATION.games.setUp"}}</button>{{/if}}
       </div>
-      <ul class="acks-extras-place-list">
-        <li class="acks-extras-place-row" data-place-uuid="{{lair.monster.uuid}}"{{#unless lair.monster}}{{#if lair.monsterCite}} data-tooltip-text="{{lair.monsterCite}}"{{/if}}{{/unless}}>
-          <span class="acks-extras-place-hint">{{localize "ACKS-LOCATION.place.lair.monster"}}</span>
-          {{#if lair.monster}}
-          <a data-action="openPlace" class="acks-extras-place-name" data-tooltip-text="{{lair.monster.tip}}">{{lair.monster.name}}</a>
-          {{/if}}
-        </li>
-        <li class="acks-extras-place-row" data-place-uuid="{{lair.group.uuid}}"{{#unless lair.monster}}{{#unless lair.why}}{{#if lair.monsterCite}} data-tooltip-text="{{lair.monsterCite}}"{{/if}}{{/unless}}{{/unless}}>
-          <span class="acks-extras-place-hint">{{localize "ACKS-LOCATION.place.lair.group"}}</span>
-          {{#if lair.group}}
-          <a data-action="openPlace" class="acks-extras-place-name">{{lair.group.name}}</a>
-          {{#if lair.group.countLabel}}<span class="acks-tag" data-tooltip-text="{{lair.group.tip}}">{{lair.group.countLabel}}</span>{{/if}}
-          {{else}}
-          <span class="acks-extras-place-name">{{lair.why}}</span>
-          {{/if}}
-        </li>
-      </ul>
+    </details>
+    {{/if}}
+
+    {{#if school}}
+    <details class="section" data-school{{#if school.held}} open{{/if}}>
+      <summary>{{localize "ACKS-LOCATION.school.section"}} ({{school.fighters}})</summary>
+      <div class="section-actions">
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="openSchool"><i class="fa-solid fa-hand-fist" inert></i> {{localize "ACKS-LOCATION.school.open"}}</button>
+        {{#if isGM}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="setUpSchool"><i class="fa-solid fa-gear" inert></i> {{localize "ACKS-LOCATION.school.setUp"}}</button>{{/if}}
+      </div>
     </details>
     {{/if}}
 
@@ -274,9 +200,11 @@
     {{/if}}
 
     {{!-- ---- Organisations here ---- --}}
-    {{#if factionsHere}}
+    {{#if (or groundSocket factionsHere.length)}}
     <details class="section" open>
-      <summary>{{localize "ACKS-LOCATION.place.factionsHere.title"}} ({{factionsHere.length}})</summary>
+      <summary>{{localize "ACKS-LOCATION.place.factionsHere.title"}}{{#if factionsHere.length}} ({{factionsHere.length}}){{/if}}</summary>
+      {{#if groundSocket}}{{> "modules/acks-extras/templates/lib/bucket.hbs" groundSocket}}{{/if}}
+      {{#if factionsHere.length}}
       <table class="acks-table acks-extras-occupant-table">
         <tbody>
           {{#each factionsHere}}
@@ -288,6 +216,7 @@
           {{/each}}
         </tbody>
       </table>
+      {{/if}}
     </details>
     {{/if}}
   </section>
@@ -312,7 +241,7 @@
       <prose-mirror class="acks-extras-place-notes content-sized" name="system.notes" value="{{system.notes}}" toggled
                     data-document-uuid="{{actor.uuid}}" style="--min-height: 6rem;">{{{notesHTML}}}</prose-mirror>
       {{else}}
-      <div class="acks-extras-place-notes">{{{notesHTML}}}</div>
+      <div class="acks-extras-place-notes" data-prose>{{{notesHTML}}}</div>
       {{/if}}
     </details>
 
@@ -329,7 +258,7 @@
       <prose-mirror class="acks-extras-place-notes content-sized" name="system.gmNotes" value="{{system.gmNotes}}" toggled
                     data-document-uuid="{{actor.uuid}}" style="--min-height: 6rem;">{{{gmNotesHTML}}}</prose-mirror>
       {{else}}
-      <div class="acks-extras-place-notes">{{{gmNotesHTML}}}</div>
+      <div class="acks-extras-place-notes" data-prose>{{{gmNotesHTML}}}</div>
       {{/if}}
     </details>
     {{/if}}
@@ -382,7 +311,7 @@
             <tr>
               <th>{{localize "ACKS-HENCHMEN.posting.spec"}}</th>
               <th>{{localize "ACKS-HENCHMEN.posting.employer"}}</th>
-              <th>{{localize "ACKS-HENCHMEN.posting.fees"}}</th>
+              <th class="acks-nums">{{localize "ACKS-HENCHMEN.posting.fees"}}</th>
               <th>{{localize "ACKS-HENCHMEN.posting.statusHeader"}}</th>
               <th></th>
             </tr>
@@ -390,16 +319,16 @@
           <tbody>
             {{#each postingRows}}
             <tr data-posting-id="{{id}}" class="{{#unless isActive}}inactive{{/unless}}{{#if advertVeteran}} advert-veteran{{/if}}">
-              <td data-tooltip="{{rollDetail}}">{{specLabel}}{{#if advertVeteran}} <i class="fas fa-bullhorn" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.advertVeteranHint'}}"></i>{{/if}}{{#if isPrivate}} <i class="fas fa-user-lock" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.privateHint'}}"></i>{{/if}}{{#if commissioned}} <i class="fas fa-scroll" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.commissioned'}}"></i>{{/if}}{{#if network}} <i class="fas fa-network-wired" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.networkUsed'}}"></i>{{/if}}{{#if liedLevel}} <i class="fas fa-mask" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.liedLevel'}} {{liedLevel}}"></i>{{/if}}</td>
+              <td data-tooltip="{{rollDetail}}">{{specLabel}}{{#if advertVeteran}} <i class="fas fa-bullhorn" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.advertVeteranHint'}}"></i>{{/if}}{{#if isPrivate}} <i class="fas fa-user-lock" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.privateHint'}}"></i>{{/if}}{{#if commissioned}} <i class="fas fa-scroll" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.commissioned'}}"></i>{{/if}}{{#if network}} <i class="fas fa-link acks-extras-gi--linked-rings" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.networkUsed'}}"></i>{{/if}}{{#if liedLevel}} <i class="fas fa-mask" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.liedLevel'}} {{liedLevel}}"></i>{{/if}}</td>
               <td>{{employerName}}</td>
-              <td>{{feesTotal}} gp</td>
+              <td class="acks-nums" data-tooltip="ACKS-LOCATION.tip.fees">{{feesTotal}} {{localize "ACKS-LIB.unit.gp"}}</td>
               <td>{{statusLabel}}</td>
               <td class="row-actions">
                 {{#if isMine}}
-                <a data-action="togglePlayerDetails" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.toggleDetails'}}"><i class="fas {{#if playersSeeDetails}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></a>
+                <a class="acks-extras-ctl" data-action="togglePlayerDetails" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.toggleDetails'}}"><i class="fas {{#if playersSeeDetails}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></a>
                 {{/if}}
                 {{#if isActive}}{{#if isMine}}
-                <a data-action="closePosting" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.close'}}"><i class="fas fa-xmark"></i></a>
+                <a class="acks-extras-ctl" data-action="closePosting" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.close'}}"><i class="fas fa-xmark"></i></a>
                 {{/if}}{{/if}}
               </td>
             </tr>
@@ -434,19 +363,20 @@
         <tbody>
           {{#each directedRows}}
           <tr data-candidate-id="{{id}}" class="status-{{status}}">
-            <td data-tooltip="{{appearanceTip}}">{{name}} <i class="fas fa-user-lock" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.privateHint'}}"></i>{{#if networkTip}} <i class="fas fa-network-wired" data-tooltip="{{networkTip}}"></i>{{/if}}</td>
+            <td data-tooltip-text="{{appearanceTip}}">{{name}} <i class="fas fa-user-lock" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.privateHint'}}"></i>{{#if networkTip}} <i class="fas fa-link acks-extras-gi--linked-rings" data-tooltip-text="{{networkTip}}"></i>{{/if}}</td>
             <td>{{age}}</td>
             <td>{{cultureLabel}}</td>
             <td>{{identityLine}}</td>
-            <td>{{#if wageGp}}{{wageGp}} gp/{{wageUnit}}{{/if}}</td>
+            <td{{#if wageGp}} data-tooltip="ACKS-LOCATION.tip.wage"{{/if}}>{{#if wageGp}}{{wageGp}} {{localize "ACKS-LIB.unit.gp"}}/{{wageUnit}}{{/if}}</td>
             <td>{{refusalCount}}</td>
             <td>{{statusLabel}}</td>
             <td class="row-actions">
               {{#if isAvailable}}
-              <a data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
+              <a class="acks-extras-ctl" data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
               {{/if}}
               {{#if @root.editable}}
-              <a data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
+              <a class="acks-extras-ctl" data-action="editCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.edit'}}"><i class="fas fa-pen"></i></a>
+              <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
               {{/if}}
             </td>
           </tr>
@@ -477,15 +407,15 @@
             <td>{{statusLabel}}</td>
             <td class="row-actions">
               {{#if notes}}
-              <i class="fas fa-note-sticky acks-extras-row-note" data-tooltip="{{notes}}"></i>
+              <i class="fas fa-note-sticky acks-extras-row-note" data-tooltip-text="{{notes}}"></i>
               {{/if}}
               {{#if isAvailable}}
-              <a data-action="recruitSpecial" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
+              <a class="acks-extras-ctl" data-action="recruitSpecial" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
               {{/if}}
               {{#if @root.editable}}
-              <a data-action="editSpecialNote" data-tooltip="{{localize 'ACKS-LOCATION.place.noteHint'}}"><i class="fas fa-pen"></i></a>
-              <a data-action="setSpecialLimit" data-tooltip="{{localize 'ACKS-HENCHMEN.special.setLimit'}}"><i class="fas fa-hourglass-half"></i></a>
-              <a data-action="removeSpecial" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
+              <a class="acks-extras-ctl" data-action="editSpecialNote" data-tooltip="{{localize 'ACKS-LOCATION.place.noteHint'}}"><i class="fas fa-pen"></i></a>
+              <a class="acks-extras-ctl" data-action="setSpecialLimit" data-tooltip="{{localize 'ACKS-HENCHMEN.special.setLimit'}}"><i class="fas fa-hourglass-half acks-extras-gi--hourglass"></i></a>
+              <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeSpecial" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
               {{/if}}
             </td>
           </tr>
@@ -506,35 +436,36 @@
       <i class="fas fa-magnifying-glass"></i>
       <input type="text" data-candidate-filter placeholder="{{localize 'ACKS-HENCHMEN.candidate.filter'}}" />
     </div>
-    <table class="candidates-table">
+    <table class="acks-table acks-table--compact candidates-table">
       <thead>
         <tr>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.name"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.age"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.culture"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.identity"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.wage"}}</th>
-          <th data-sortable data-tooltip="{{localize 'ACKS-HENCHMEN.special.refusalsHint'}}">{{localize "ACKS-HENCHMEN.special.refusals"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.statusHeader"}}</th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.name"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.age"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.culture"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.identity"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.wage"}}</button></th>
+          <th data-tooltip="{{localize 'ACKS-HENCHMEN.special.refusalsHint'}}"><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.special.refusals"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.statusHeader"}}</button></th>
           <th></th>
         </tr>
       </thead>
       <tbody>
         {{#each henchmenRows}}
         <tr data-candidate-id="{{id}}" class="status-{{status}}{{#if isHighlighted}} search-hit{{/if}}">
-          <td data-tooltip="{{appearanceTip}}">{{#if isHighlighted}}<i class="fas fa-star" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.searchHit'}}"></i> {{/if}}{{name}}{{#if networkTip}} <i class="fas fa-network-wired" data-tooltip="{{networkTip}}"></i>{{/if}}</td>
+          <td data-tooltip-text="{{appearanceTip}}">{{#if isHighlighted}}<i class="fas fa-star" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.searchHit'}}"></i> {{/if}}{{name}}{{#if networkTip}} <i class="fas fa-link acks-extras-gi--linked-rings" data-tooltip-text="{{networkTip}}"></i>{{/if}}</td>
           <td>{{age}}</td>
           <td>{{cultureLabel}}</td>
           <td>{{identityLine}}</td>
-          <td>{{#if wageGp}}{{wageGp}} gp/{{wageUnit}}{{/if}}</td>
+          <td{{#if wageGp}} data-tooltip="ACKS-LOCATION.tip.wage"{{/if}}>{{#if wageGp}}{{wageGp}} {{localize "ACKS-LIB.unit.gp"}}/{{wageUnit}}{{/if}}</td>
           <td>{{refusalCount}}</td>
           <td>{{statusLabel}}</td>
           <td class="row-actions">
             {{#if isAvailable}}
-            <a data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
+            <a class="acks-extras-ctl" data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
             {{/if}}
             {{#if @root.editable}}
-            <a data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
+            <a class="acks-extras-ctl" data-action="editCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.edit'}}"><i class="fas fa-pen"></i></a>
+            <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
             {{/if}}
           </td>
         </tr>
@@ -554,29 +485,30 @@
       </button>
     </div>
     {{#if mercenaryRows.length}}
-    <table class="candidates-table">
+    <table class="acks-table acks-table--compact candidates-table">
       <thead>
         <tr>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.troopType"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.qty"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.wage"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.statusHeader"}}</th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.troopType"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.qty"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.wage"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.statusHeader"}}</button></th>
           <th></th>
         </tr>
       </thead>
       <tbody>
         {{#each mercenaryRows}}
         <tr data-candidate-id="{{id}}" class="status-{{status}}">
-          <td>{{name}}{{#if networkTip}} <i class="fas fa-network-wired" data-tooltip="{{networkTip}}"></i>{{/if}}</td>
+          <td>{{name}}{{#if networkTip}} <i class="fas fa-link acks-extras-gi--linked-rings" data-tooltip-text="{{networkTip}}"></i>{{/if}}</td>
           <td>{{quantity}}</td>
-          <td>{{#if wageGp}}{{wageGp}} gp/{{wageUnit}}{{/if}}</td>
+          <td{{#if wageGp}} data-tooltip="ACKS-LOCATION.tip.wage"{{/if}}>{{#if wageGp}}{{wageGp}} {{localize "ACKS-LIB.unit.gp"}}/{{wageUnit}}{{/if}}</td>
           <td>{{statusLabel}}</td>
           <td class="row-actions">
             {{#if isAvailable}}
-            <a data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
+            <a class="acks-extras-ctl" data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
             {{/if}}
             {{#if @root.editable}}
-            <a data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
+            <a class="acks-extras-ctl" data-action="editCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.edit'}}"><i class="fas fa-pen"></i></a>
+            <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
             {{/if}}
           </td>
         </tr>
@@ -595,35 +527,36 @@
       <i class="fas fa-magnifying-glass"></i>
       <input type="text" data-candidate-filter placeholder="{{localize 'ACKS-HENCHMEN.candidate.filter'}}" />
     </div>
-    <table class="candidates-table">
+    <table class="acks-table acks-table--compact candidates-table">
       <thead>
         <tr>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.name"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.age"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.culture"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.specialty"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.wage"}}</th>
-          <th data-sortable data-tooltip="{{localize 'ACKS-HENCHMEN.special.refusalsHint'}}">{{localize "ACKS-HENCHMEN.special.refusals"}}</th>
-          <th data-sortable>{{localize "ACKS-HENCHMEN.candidate.statusHeader"}}</th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.name"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.age"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.culture"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.specialty"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.wage"}}</button></th>
+          <th data-tooltip="{{localize 'ACKS-HENCHMEN.special.refusalsHint'}}"><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.special.refusals"}}</button></th>
+          <th><button type="button" class="acks-extras-sort" data-action="sortCandidates">{{localize "ACKS-HENCHMEN.candidate.statusHeader"}}</button></th>
           <th></th>
         </tr>
       </thead>
       <tbody>
         {{#each specialistRows}}
         <tr data-candidate-id="{{id}}" class="status-{{status}}">
-          <td data-tooltip="{{appearanceTip}}">{{name}}{{#if isAggregate}} ×{{quantity}}{{/if}}{{#if networkTip}} <i class="fas fa-network-wired" data-tooltip="{{networkTip}}"></i>{{/if}}</td>
+          <td data-tooltip-text="{{appearanceTip}}">{{name}}{{#if isAggregate}} ×{{quantity}}{{/if}}{{#if networkTip}} <i class="fas fa-link acks-extras-gi--linked-rings" data-tooltip-text="{{networkTip}}"></i>{{/if}}</td>
           <td>{{age}}</td>
           <td>{{cultureLabel}}</td>
           <td>{{identityLine}}</td>
-          <td>{{#if wageGp}}{{wageGp}} gp/{{wageUnit}}{{/if}}</td>
+          <td{{#if wageGp}} data-tooltip="ACKS-LOCATION.tip.wage"{{/if}}>{{#if wageGp}}{{wageGp}} {{localize "ACKS-LIB.unit.gp"}}/{{wageUnit}}{{/if}}</td>
           <td>{{refusalCount}}</td>
           <td>{{statusLabel}}</td>
           <td class="row-actions">
             {{#if isAvailable}}
-            <a data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
+            <a class="acks-extras-ctl" data-action="recruit" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.recruit'}}"><i class="fas fa-handshake"></i></a>
             {{/if}}
             {{#if @root.editable}}
-            <a data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
+            <a class="acks-extras-ctl" data-action="editCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.edit'}}"><i class="fas fa-pen"></i></a>
+            <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeCandidate" data-tooltip="{{localize 'ACKS-HENCHMEN.candidate.remove'}}"><i class="fas fa-trash"></i></a>
             {{/if}}
           </td>
         </tr>
@@ -661,6 +594,36 @@
     {{> "modules/acks-extras/templates/scene-search/keying-tab.hbs"}}
   </section>
   {{/if}}
+
+  {{!-- ------------------------- Forays (formation feature) ------------------------- --}}
+  <section class="tab location-tab {{tabs.forays.cssClass}}" data-group="primary" data-tab="forays">
+    {{> "modules/acks-extras/templates/formation/foray-tab.hbs"}}
+  </section>
+
+  {{#if tabs.buildings}}
+  {{!-- ------------------------- Buildings (formation feature) ------------------------- --}}
+  <section class="tab location-tab {{tabs.buildings.cssClass}}" data-group="primary" data-tab="buildings">
+    {{> "modules/acks-extras/templates/formation/town-block.hbs"}}
+    {{> "modules/acks-extras/templates/formation/buildings-tab.hbs"}}
+  </section>
+  {{/if}}
+
+  {{!-- ------------------------- Sieges (formation feature) ------------------------- --}}
+  <section class="tab location-tab {{tabs.sieges.cssClass}}" data-group="primary" data-tab="sieges">
+    {{> "modules/acks-extras/templates/formation/siege-tab.hbs"}}
+  </section>
+
+  {{!-- ------------------------- Battles (formation feature) ------------------------- --}}
+  <section class="tab location-tab {{tabs.battles.cssClass}}" data-group="primary" data-tab="battles">
+    {{> "modules/acks-extras/templates/formation/battle-tab.hbs"}}
+  </section>
+  {{/if}}
+
+  {{#if tabs.works}}
+  {{!-- ------------------------- Construction (domains feature) ------------------------- --}}
+  <section class="tab location-tab {{tabs.works.cssClass}}" data-group="primary" data-tab="works">
+    {{> "modules/acks-extras/templates/domains/site-tab.hbs"}}
+  </section>
   {{/if}}
 
   {{!-- Storage shows to a seat that observes the place (`tabs.storage`); the
@@ -740,9 +703,9 @@
                 <i class="fas fa-bone" data-tooltip="{{localize 'ACKS-LOCATION.storage.spoil'}}"></i>
               {{/if}}
               {{#if group.houseControls}}
-                <button type="button" class="acks-location-btn acks-location-btn--sm{{#if row.retrievable}} acks-location-btn--on{{/if}}"
+                <button type="button" class="acks-location-btn acks-location-btn--sm" aria-pressed="{{#if row.retrievable}}true{{else}}false{{/if}}"
                         data-action="houseRetrievable"
-                        data-tooltip="{{localize 'ACKS-LOCATION.storage.houseRetrievable'}}">
+                        data-tooltip="{{localize 'ACKS-LOCATION.storage.houseRetrievable'}}" aria-label="{{localize 'ACKS-LOCATION.storage.houseRetrievable'}}">
                   <i class="fas {{#if row.retrievable}}fa-lock-open{{else}}fa-lock{{/if}}"></i>
                 </button>
               {{/if}}
@@ -753,7 +716,7 @@
                          data-tooltip="{{localize 'ACKS-LOCATION.storage.quantityPrompt'}}" aria-label="{{localize 'ACKS-LOCATION.storage.quantityPrompt'}}" />
                 {{/if}}
                 <button type="button" class="acks-location-btn acks-location-btn--sm" data-action="retrieveRow"
-                        data-tooltip="{{localize 'ACKS-LOCATION.storage.retrieve'}}">
+                        data-tooltip="{{localize 'ACKS-LOCATION.storage.retrieve'}}" aria-label="{{localize 'ACKS-LOCATION.storage.retrieve'}}">
                   <i class="fas fa-up-long"></i>
                 </button>
               {{/if}}
@@ -827,6 +790,23 @@
           <option value="6" {{#if (eq system.market.marketClassOverride 6)}}selected{{/if}}>VI</option>
         </select>
       </div>
+      {{!-- What moves the class for some months: a row for each, dropped by the clock once its months are over. --}}
+      <div class="form-group" data-tooltip="{{localize 'ACKS-LOCATION.classShift.hint'}}">
+        <div class="block-label acks-label">
+          <span>{{localize "ACKS-LOCATION.classShift.title"}}</span>
+          <button type="button" class="acks-extras-ctl inline-add" data-action="classShift" aria-label="{{localize 'ACKS-LOCATION.classShift.add'}}" data-tooltip=""><i class="fas fa-plus" aria-hidden="true"></i></button>
+        </div>
+        {{#each classShifts}}
+        <div class="demographic-row" data-row-id="{{id}}">
+          <input type="hidden" name="system.market.classShifts.{{index}}.id" value="{{id}}">
+          <input type="number" name="system.market.classShifts.{{index}}.steps" value="{{steps}}" step="1" aria-label="{{localize 'ACKS-LOCATION.classShift.steps'}}" data-tooltip="{{localize 'ACKS-LOCATION.classShift.stepsHint'}}">
+          <input type="number" name="system.market.classShifts.{{index}}.months" value="{{months}}" min="0" step="1" aria-label="{{localize 'ACKS-LOCATION.classShift.months'}}" data-tooltip="{{localize 'ACKS-LOCATION.classShift.months'}}">
+          {{#if until}}<span>{{localize "ACKS-LOCATION.classShift.until" date=until}}</span>{{/if}}
+          <button type="button" class="acks-extras-ctl inline-add" data-action="classShift" aria-label="{{localize 'ACKS-LOCATION.classShift.remove'}}" data-tooltip=""><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        {{#if note}}<p class="hint">{{note}}</p>{{/if}}
+        {{/each}}
+      </div>
       <div class="form-group">
         <label data-tooltip="{{localize 'ACKS-MARKETS.gm.exchangeOverrideHint'}}">{{localize "ACKS-MARKETS.gm.exchangeOverride"}}</label>
         <select name="system.market.exchangeOverride">
@@ -839,20 +819,13 @@
         <label data-tooltip="{{localize 'ACKS-MARKETS.gm.tillTargetHint'}}">{{localize "ACKS-MARKETS.gm.tillTarget"}}</label>
         <input type="number" name="system.market.tillTargetGp" value="{{system.market.tillTargetGp}}" min="0" step="1" />
       </div>
-      <div class="form-group">
-        <label>{{localize "ACKS-HENCHMEN.location.rarityTable"}}</label>
-        <select name="system.market.classRarityTableId">
-          {{#each rarityVariants}}
-          <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-          {{/each}}
-        </select>
-      </div>
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" raritySocket}}
       {{!-- The market's own word on a class's rarity, row by row: the
             Judge's override consulted before the table above. --}}
       <div class="form-group acks-extras-rarity-overrides" data-tooltip="{{localize 'ACKS-HENCHMEN.location.rarityOverridesHint'}}">
         <label class="block-label">
           {{localize "ACKS-HENCHMEN.location.rarityOverrides"}}
-          <a class="inline-add" data-action="addRarityOverride" data-tooltip="{{localize 'ACKS-HENCHMEN.location.rarityAdd'}}"><i class="fas fa-plus"></i></a>
+          <a class="acks-extras-ctl inline-add" data-action="addRarityOverride" data-tooltip="{{localize 'ACKS-HENCHMEN.location.rarityAdd'}}"><i class="fas fa-plus"></i></a>
         </label>
         {{#each rarityOverrides}}
         <div class="demographic-row" data-row-id="{{id}}">
@@ -863,7 +836,7 @@
             <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
             {{/each}}
           </select>
-          <a data-action="removeRarityOverride"><i class="fas fa-xmark"></i></a>
+          <a class="acks-extras-ctl" data-action="removeRarityOverride"><i class="fas fa-xmark"></i></a>
         </div>
         {{/each}}
       </div>
@@ -873,7 +846,7 @@
         <div class="block-label acks-label">
           <span>{{localize "ACKS-HENCHMEN.location.blockedClasses"}}</span>
           {{#if offerableClasses}}
-          <button type="button" class="inline-add" data-action="addBlockedClass" aria-label="{{localize 'ACKS-HENCHMEN.location.blockedClassAdd'}}" data-tooltip=""><i class="fas fa-plus" aria-hidden="true"></i></button>
+          <button type="button" class="acks-extras-ctl inline-add" data-action="addBlockedClass" aria-label="{{localize 'ACKS-HENCHMEN.location.blockedClassAdd'}}" data-tooltip=""><i class="fas fa-plus" aria-hidden="true"></i></button>
           {{/if}}
         </div>
         {{#each blockedClasses}}
@@ -883,7 +856,7 @@
             <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
             {{/each}}
           </select>
-          <button type="button" class="inline-add" data-action="removeBlockedClass" aria-label="{{localize 'ACKS-HENCHMEN.location.blockedClassRemove'}}" data-tooltip=""><i class="fas fa-xmark" aria-hidden="true"></i></button>
+          <button type="button" class="acks-extras-ctl inline-add" data-action="removeBlockedClass" aria-label="{{localize 'ACKS-HENCHMEN.location.blockedClassRemove'}}" data-tooltip=""><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         {{else}}
         <p class="hint">{{#if @root.offerableClasses}}{{localize "ACKS-HENCHMEN.location.blockedClassesEmpty"}}{{/if}}</p>
@@ -904,22 +877,22 @@
     <div class="demographics-block" data-tooltip="{{localize 'ACKS-HENCHMEN.location.mixDropHint'}}">
       <label class="block-label" data-tooltip="{{localize 'ACKS-HENCHMEN.location.demographicsHint'}}">
         {{localize "ACKS-HENCHMEN.location.demographics"}}
-        <a class="inline-add" data-action="addDemographic"><i class="fas fa-plus"></i></a>
+        <a class="acks-extras-ctl inline-add" data-action="addDemographic"><i class="fas fa-plus"></i></a>
         {{#if canExportTable}}
-        <a class="inline-add" data-action="exportDemographics" data-tooltip="{{localize 'ACKS-HENCHMEN.location.mixExport'}}"><i class="fas fa-file-export"></i></a>
+        <a class="acks-extras-ctl inline-add" data-action="exportDemographics" data-tooltip="{{localize 'ACKS-HENCHMEN.location.mixExport'}}"><i class="fas fa-file-export"></i></a>
         {{/if}}
       </label>
       {{#each demographics}}
       <div class="demographic-row" data-row-id="{{id}}">
         <input type="hidden" name="system.market.demographics.{{index}}.id" value="{{id}}" />
-        <select name="system.market.demographics.{{index}}.culture">
+        <select name="system.market.demographics.{{index}}.culture" aria-label="{{localize 'ACKS-HENCHMEN.candidate.culture'}}">
           {{#if unlisted}}<option value="{{culture}}" selected>{{culture}}</option>{{/if}}
           {{#each @root.cultureOptions}}
           <option value="{{id}}" {{#if (eq id ../culture)}}selected{{/if}}>{{label}}</option>
           {{/each}}
         </select>
-        <input type="number" name="system.market.demographics.{{index}}.weight" value="{{weight}}" min="0" step="1" data-tooltip="{{localize 'ACKS-HENCHMEN.location.weight'}}" />
-        <a data-action="removeDemographic"><i class="fas fa-trash"></i></a>
+        <input type="number" name="system.market.demographics.{{index}}.weight" value="{{weight}}" min="0" step="1" data-tooltip="{{localize 'ACKS-HENCHMEN.location.weight'}}" aria-label="{{localize 'ACKS-HENCHMEN.location.weight'}}" />
+        <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeDemographic"><i class="fas fa-trash"></i></a>
       </div>
       {{else}}
       <p class="hint">{{localize "ACKS-HENCHMEN.location.demographicsEmpty"}}</p>
@@ -933,7 +906,7 @@
     <details class="section">
       <summary>{{localize "ACKS-HENCHMEN.location.slander"}} ({{slander.length}})</summary>
       <div class="section-actions">
-        <button type="button" class="inline-add" data-action="addSlander"><i class="fas fa-plus"></i></button>
+        <button type="button" class="acks-extras-ctl inline-add" data-action="addSlander" aria-label="{{localize 'ACKS-HENCHMEN.location.slander'}}"><i class="fas fa-plus"></i></button>
       </div>
       <p class="hint">{{localize "ACKS-HENCHMEN.location.slanderHint"}}</p>
       {{#each slander}}
@@ -947,14 +920,14 @@
         <input type="text" name="system.market.slander.{{index}}.subject.uuid" value="{{subject.uuid}}" placeholder="{{localize 'ACKS-HENCHMEN.location.slanderSubjectUuid'}}" />
         <input type="text" name="system.market.slander.{{index}}.npcName" value="{{npcName}}" placeholder="{{localize 'ACKS-HENCHMEN.location.slanderNpc'}}" />
         <input type="text" name="system.market.slander.{{index}}.note" value="{{note}}" placeholder="{{localize 'ACKS-HENCHMEN.location.slanderNote'}}" />
-        <a data-action="removeSlander"><i class="fas fa-trash"></i></a>
+        <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeSlander"><i class="fas fa-trash"></i></a>
       </div>
       {{/each}}
     </details>
     {{/if}}
 
     <div class="acks-extras-place-admin">
-      <button type="button" class="acks-btn acks-btn--danger acks-btn--sm" data-action="removeMarket" data-tooltip="{{localize 'ACKS-LOCATION.place.removeMarketHint'}}">
+      <button type="button" class="acks-btn acks-btn--secondary acks-extras-harm-btn acks-btn--sm" data-action="removeMarket" data-tooltip="{{localize 'ACKS-LOCATION.place.removeMarketHint'}}">
         <i class="fas fa-store-slash"></i> {{localize "ACKS-LOCATION.place.removeMarket"}}
       </button>
     </div>
@@ -981,10 +954,10 @@
         {{#each marketPools}}
         <tr>
           <td data-tooltip="{{detail}}">{{label}}</td>
-          <td>{{week}}</td>
-          <td>{{total}}</td>
-          <td>{{arrived}}{{#if pending}} <span class="hint">(+{{pending}})</span>{{/if}}</td>
-          <td>{{hired}}</td>
+          <td data-tooltip="ACKS-LOCATION.tip.poolWeek">{{week}}</td>
+          <td data-tooltip="ACKS-LOCATION.tip.poolTotal">{{total}}</td>
+          <td data-tooltip="ACKS-LOCATION.tip.poolArrived">{{arrived}}{{#if pending}} <span class="hint">(+{{pending}})</span>{{/if}}</td>
+          <td data-tooltip="ACKS-LOCATION.tip.poolHired">{{hired}}</td>
         </tr>
         {{/each}}
       </tbody>
@@ -994,18 +967,19 @@
     {{/if}}
 
     <details class="section">
-      <summary>{{localize "ACKS-HENCHMEN.location.ledger"}} ({{ledgerTotal}} gp)</summary>
+      <summary>{{localize "ACKS-HENCHMEN.location.ledger"}} <span data-tooltip="ACKS-LOCATION.tip.ledgerTotal">({{ledgerTotal}} {{localize "ACKS-LIB.unit.gp"}})</span></summary>
       <table class="ledger-table acks-table acks-table--compact">
         <tbody>
           {{#each ledger}}
-          <tr><td>{{gp}} gp</td><td>{{postingId}}</td></tr>
+          <tr><td data-tooltip="ACKS-LOCATION.tip.ledgerFee">{{gp}} {{localize "ACKS-LIB.unit.gp"}}</td><td>{{postingId}}</td></tr>
           {{/each}}
         </tbody>
       </table>
+      {{#if searchLink}}{{> "modules/acks-extras/templates/lib/ledger-link.hbs" searchLink}}{{/if}}
     </details>
 
     <details class="section">
-      <summary>{{localize "ACKS-HENCHMEN.location.marketLog"}} ({{marketLog.length}})</summary>
+      <summary>{{localize "ACKS-HENCHMEN.location.marketLog"}} ({{marketLogTotal}})</summary>
       <p class="hint">{{localize "ACKS-HENCHMEN.location.marketLogHint"}}</p>
       <table class="ledger-table acks-table acks-table--compact">
         <tbody>
@@ -1014,6 +988,7 @@
           {{/each}}
         </tbody>
       </table>
+      {{#if marketLink}}{{> "modules/acks-extras/templates/lib/ledger-link.hbs" marketLink}}{{/if}}
     </details>
   </section>
   {{/if}}

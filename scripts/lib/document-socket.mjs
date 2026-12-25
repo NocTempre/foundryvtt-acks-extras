@@ -1,0 +1,218 @@
+// @ts-check
+/* global document, foundry, fromUuid, fromUuidSync */
+/**
+ * A socket: an inventory bucket that holds one linked document. A drop fills
+ * it, another replaces what it holds, the X empties it, the name opens it and
+ * the list button offers what fits, for a hand that cannot drag.
+ * `socketView` is what `templates/lib/bucket.hbs` draws; `bindSockets` wires a
+ * sheet's or a dialog's root after each render, and `drawSocket` draws and wires
+ * one in a dialog, which has no render of its own to call again.
+ */
+import { BUCKET_LANG_PREFIX, BUCKET_TEMPLATE } from "./bucket.mjs";
+import { RULES_PACK_ID } from "./library.mjs";
+import { notifyGuidance } from "./notify.mjs";
+import { tableDocId, tableStampId } from "./table-codecs.mjs";
+import { escape, makeLoc } from "./util.mjs";
+
+/** @typedef {{uuid: string, name: string, img?: string | null, documentName: string, sheet?: {render: (options: object) => unknown} | null}} Linked */
+/** @typedef {{uuid: string, name: string, img?: string | null, caption?: string, glyph?: string}} Choice one row of a socket's list; a `uuid` with no dot is the caller's own key for a thing no document stands for, drawn with `glyph` */
+/** @typedef {{takes: (doc: Linked) => boolean, refusal: string, write: (uuid: string, doc: Partial<Linked> | null) => unknown, choices?: () => Choice[]}} Socket what it accepts, the line a refused drop is told, its writer, called with "" when emptied, and what its list offers */
+
+const loc = makeLoc(BUCKET_LANG_PREFIX);
+const ACTIONS = Object.freeze({ clear: "socketClear", open: "socketOpen", list: "socketList" });
+/** A list longer than this opens with a filter over it. */
+const FILTER_ABOVE = 10;
+
+/** @param {string} uuid */
+const held = (uuid) => /** @type {Partial<Linked> | null} */ (/** @type {unknown} */ (uuid.includes(".") ? fromUuidSync(uuid) : null));
+
+/**
+ * One socket, as `templates/lib/bucket.hbs` draws it.
+ * @param {object} socket
+ * @param {string} socket.key names it to `bindSockets`
+ * @param {string} socket.legend
+ * @param {string} [socket.icon] a Font Awesome class for the heading
+ * @param {string} [socket.uuid] what it holds, "" while empty
+ * @param {string} [socket.name] read off the document where it is not stated, as the picture is
+ * @param {string} [socket.img]
+ * @param {string} [socket.caption] a line under the name
+ * @param {string} [socket.glyph] the mark of a thing with no picture
+ * @param {string} [socket.hint] the words of the empty socket
+ * @param {boolean} [socket.editable]
+ * @param {boolean} [socket.removable] false where what it holds is the value an emptied socket falls back to
+ * @param {boolean} [socket.listed] draws the list button; the socket's `choices` fill it
+ */
+export function socketView({ key, legend, icon = "", uuid = "", hint = loc("drop"), editable = true, removable = true, listed = false, ...stated }) {
+  const rows = uuid ? [{ ...rowOf(uuid, stated), locked: !editable || !removable }] : [];
+  return { key, legend, icon, head: null, empty: !uuid && !editable, emptyText: loc("empty"), rows, canDrop: editable && !uuid, dropLabel: hint, listAction: ACTIONS.list, listLabel: editable && listed ? loc("list", { name: legend }) : "" };
+}
+
+/**
+ * The row of what a socket holds, as stated or else as its document reads.
+ * @param {string} uuid
+ * @param {{name?: string, img?: string, caption?: string, glyph?: string}} stated
+ */
+function rowOf(uuid, { name = "", img = "", caption = "", glyph = missingGlyph(uuid) }) {
+  const doc = name ? null : held(uuid);
+  const shown = [name, doc?.name, loc("gone")].find(Boolean) ?? "";
+  const art = [img, doc?.img].find(Boolean) ?? "";
+  return {
+    uuid, name: shown, caption, img: art, glyph: art ? "" : glyph, kind: "document",
+    openAction: uuid.includes(".") ? ACTIONS.open : "", removeAction: ACTIONS.clear, removeLabel: loc("remove", { name: shown }),
+  };
+}
+
+/** The picture of a row with none: a broken link, or a plain mark for a thing no document stands for. */
+const missingGlyph = (/** @type {string} */ uuid) => (uuid.includes(".") ? "fa-link-slash" : "fa-tag");
+
+/**
+ * The document a drop carries, or null.
+ * @param {DragEvent} event
+ */
+async function dropped(event) {
+  const { uuid = "" } = /** @type {{uuid?: string}} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
+  return /** @type {Linked | null} */ (/** @type {unknown} */ (uuid ? await fromUuid(/** @type {`Item.${string}`} */ (uuid)) : null));
+}
+
+/**
+ * Take a drop on one socket.
+ * @param {Socket} socket
+ * @param {DragEvent} event
+ */
+async function take({ takes, refusal, write }, event) {
+  const doc = await dropped(event);
+  if (doc && takes(doc)) await write(doc.uuid, doc);
+  else notifyGuidance("warn", refusal);
+}
+
+/**
+ * Offer what fits as a list of radios, and write the one taken.
+ * @param {HTMLElement} box
+ * @param {Socket} socket
+ */
+async function choose(box, { choices, write }) {
+  const offered = choices?.() ?? [];
+  const legend = box.querySelector(".acks-extras-bucket__legend")?.textContent.trim() ?? "";
+  const now = /** @type {HTMLElement | null} */ (box.querySelector(".acks-extras-bucket__row"))?.dataset["uuid"];
+  const rows = offered.map(({ uuid, name, img, caption = "", glyph = missingGlyph(uuid) }) => ({ uuid, name, caption, img, glyph: img ? "" : glyph, kind: "document", pick: true, radioName: "choice", locked: true }));
+  const list = await foundry.applications.handlebars.renderTemplate(BUCKET_TEMPLATE, { key: "choice", pick: true, legend, rows, empty: !rows.length, emptyText: loc("noneFit") });
+  const filter = rows.length > FILTER_ABOVE ? `<input type="search" name="filter" placeholder="${escape(loc("filter"))}" aria-label="${escape(loc("filter"))}">` : "";
+  const taken = await foundry.applications.api.DialogV2.prompt({
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    window: { title: legend, icon: "fa-solid fa-list" },
+    content: `${filter}<div class="acks-extras-bucket__choices">${list}</div>`,
+    ok: { label: loc("take"), callback: (/** @type {Event} */ _event, /** @type {HTMLButtonElement} */ button) => new FormData(button.form ?? undefined).get("choice") ?? "" },
+    render: (/** @type {Event} */ _event, /** @type {{element: HTMLElement}} */ dialog) => {
+      showChoices(dialog.element, now);
+    },
+  });
+  /** @type {HTMLElement | null} */ (box.querySelector(`[data-action="${ACTIONS.list}"]`))?.focus();
+  if (typeof taken === "string" && taken) await write(taken, held(taken));
+}
+
+/**
+ * Stand an open list on what the socket holds, mark the row picked, and wire its filter.
+ * @param {HTMLElement} root
+ * @param {string} [now]
+ */
+function showChoices(root, now) {
+  const radios = /** @type {HTMLInputElement[]} */ ([...root.querySelectorAll('input[name="choice"]')]);
+  const mark = () => {
+    for (const radio of radios) radio.closest("li")?.classList.toggle("is-used", radio.checked);
+  };
+  for (const radio of radios) {
+    radio.checked = radio.value === now;
+    radio.addEventListener("change", mark);
+  }
+  mark();
+  if (!root.querySelector('input[name="filter"]')) return;
+  const callback = (/** @type {Event | null} */ _event, /** @type {string} */ _query, /** @type {RegExp} */ rgx) => {
+    for (const radio of radios) {
+      const row = radio.closest("li");
+      if (row) row.style.display = rgx.test(foundry.applications.ux.SearchFilter.cleanQuery(row.textContent)) ? "" : "none";
+    }
+  };
+  new foundry.applications.ux.SearchFilter({ inputSelector: 'input[name="filter"]', contentSelector: ".acks-extras-bucket__choices", callback }).bind(root);
+}
+
+/** @param {HTMLElement} target the name of what a socket holds */
+async function open(target) {
+  const doc = /** @type {Linked | null} */ (/** @type {unknown} */ (await fromUuid(/** @type {`Item.${string}`} */ (target.dataset["uuid"] ?? ""))));
+  await doc?.sheet?.render({ force: true });
+}
+
+/**
+ * Wire one drawn socket. Its events stop here, so the window's own drop and actions never see them.
+ * @param {HTMLElement} box
+ * @param {Socket} socket
+ */
+function bindSocket(box, socket) {
+  const over = (/** @type {boolean} */ on) => box.querySelector(".acks-extras-bucket__drop")?.classList.toggle("is-over", on);
+  const run = (/** @type {Event} */ event, /** @type {() => unknown} */ act) => {
+    event.preventDefault();
+    event.stopPropagation();
+    Promise.resolve(act()).catch(console.error);
+  };
+  box.addEventListener("dragover", (event) => {
+    run(event, () => over(true));
+  });
+  box.addEventListener("dragleave", () => {
+    over(false);
+  });
+  box.addEventListener("drop", (event) => {
+    over(false);
+    run(event, () => take(socket, event));
+  });
+  box.querySelector(`[data-action="${ACTIONS.clear}"]`)?.addEventListener("click", (event) => {
+    run(event, () => socket.write("", null));
+  });
+  box.querySelector(`[data-action="${ACTIONS.list}"]`)?.addEventListener("click", (event) => {
+    run(event, () => choose(box, socket));
+  });
+}
+
+/**
+ * Wire the sockets drawn in a root, each once. The name opens its document for every seat; the rest needs `editable`.
+ * @param {HTMLElement} root
+ * @param {Record<string, Socket>} sockets by their `key`
+ * @param {{editable?: boolean}} [options]
+ */
+export function bindSockets(root, sockets, { editable = true } = {}) {
+  for (const [key, socket] of Object.entries(sockets)) {
+    const box = /** @type {HTMLElement | null} */ (root.querySelector(`[data-bucket="${key}"]`));
+    if (!box || box.dataset["wired"]) continue;
+    box.dataset["wired"] = "1";
+    const name = /** @type {HTMLElement | null} */ (box.querySelector(`[data-action="${ACTIONS.open}"]`));
+    name?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      open(name).catch(console.error);
+    });
+    if (editable) bindSocket(box, socket);
+  }
+}
+
+/**
+ * Draw one socket into its place in a dialog and wire it; its writer calls this again with the new view.
+ * A press that redraws the socket keeps the keyboard in it.
+ * @param {HTMLElement} place
+ * @param {ReturnType<typeof socketView>} view
+ * @param {Socket} socket
+ */
+export async function drawSocket(place, view, socket) {
+  const focused = place.contains(document.activeElement);
+  const drawn = foundry.utils.parseHTML(await foundry.applications.handlebars.renderTemplate(BUCKET_TEMPLATE, view));
+  place.replaceChildren(/** @type {HTMLElement} */ (drawn));
+  bindSockets(place, { [view.key]: socket });
+  if (focused) place.querySelector("button")?.focus();
+}
+
+/**
+ * The uuid of an imported rules table, or of one part of it, in the world's rules compendium.
+ * @param {string} docId
+ * @param {string} tableId
+ * @param {string | null} [part]
+ */
+export const rulesTableUuid = (docId, tableId, part = null) => `Compendium.${RULES_PACK_ID}.RollTable.${tableDocId(tableStampId(docId, tableId, part))}`;
+
+/** Whether a document is a roll table, the test of a socket that takes one. */
+export const isRollTable = (/** @type {{documentName?: string}} */ doc) => doc.documentName === "RollTable";

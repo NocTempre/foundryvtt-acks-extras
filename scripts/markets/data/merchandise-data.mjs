@@ -41,6 +41,11 @@ export default class MerchandiseData extends foundry.abstract.TypeDataModel {
         initial: () => Array.from({ length: MARKET_CLASS_COUNT }, () => null),
       }),
 
+      /** The market classes, class I first, that offer the good only at an extreme of demand. */
+      scarceIn: new fields.ArrayField(new fields.BooleanField({ initial: false }), {
+        initial: () => Array.from({ length: MARKET_CLASS_COUNT }, () => false),
+      }),
+
       /**
        * The demand modifier this good takes from the settlement's age band and
        * terrain, by column key; halves allowed. A column with no printed

@@ -1,0 +1,15 @@
+{{!-- One table: its printed title, its lines or its diagram, and on a page the magnifier that pops it out. --}}
+<article class="acks-extras-judge-screen__block {{b.look}}" data-block="{{b.id}}" data-place="{{b.place}}">
+  {{#if b.title}}<h3><button type="button" class="acks-extras-judge-screen__title" data-spot="{{b.titleKey}}" data-tooltip-text="{{b.headTip}}">{{b.title}}{{#if b.isChanged}} <span class="acks-extras-frame__chip is-gold">{{localize "ACKS-JUDGESCREEN.changed"}}</span>{{/if}}</button></h3>{{/if}}
+  {{#if (and magnify b.pops)}}<button type="button" class="acks-extras-ctl acks-extras-judge-screen__magnify" data-action="magnify" data-id="{{b.id}}" aria-label="{{localize 'ACKS-JUDGESCREEN.magnify' name=b.label}}" data-tooltip><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></button>{{/if}}
+  {{#if b.note}}<p class="acks-extras-judge-screen__note">{{b.note}}</p>{{/if}}
+  {{#if b.art}}
+  <button type="button" class="acks-extras-judge-screen__diagram" data-spot="{{b.id}}.0.0" data-tooltip-text="{{b.lineTip}}"><img src="{{b.art}}" alt="{{b.label}}"></button>
+  {{else}}
+  <table class="acks-table" aria-label="{{b.label}}">
+    <colgroup>{{#each b.widths as |width|}}<col data-share="{{width}}">{{/each}}</colgroup>
+    {{#if b.head}}<thead data-tooltip-text="{{b.headTip}}">{{#each b.head as |row|}}{{> "modules/acks-extras/templates/judge-screen/row.hbs" row=row}}{{/each}}</thead>{{/if}}
+    <tbody data-tooltip-text="{{b.lineTip}}">{{#each b.body as |row|}}{{> "modules/acks-extras/templates/judge-screen/row.hbs" row=row}}{{/each}}</tbody>
+  </table>
+  {{/if}}
+</article>

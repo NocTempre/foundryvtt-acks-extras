@@ -12,13 +12,7 @@
 import assert from "node:assert/strict";
 import { parseHitDice } from "../../scripts/importer/stats.mjs";
 import { hdFormula } from "../../scripts/lib/actor-read.mjs";
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, test as t } from "../suite.mjs";
 
 t("a whole rating, with or without a bonus, either way it is spaced", () => {
   assert.deepEqual(parseHitDice("3"), { count: 3, bonus: null, asterisks: null });

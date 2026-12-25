@@ -12,9 +12,8 @@
  * and the writes through Foundry are the recipe's.
  */
 import assert from "node:assert/strict";
+import { passed, testAsync as ok } from "./suite.mjs";
 
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
 const MODULE = "acks-extras";
 
 const warned = [];

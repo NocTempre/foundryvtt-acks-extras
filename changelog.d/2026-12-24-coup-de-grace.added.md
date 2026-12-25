@@ -1,0 +1,1 @@
+- Coup de grace (RR p.305): a melee weapon's sheet → Rolls tab → Special maneuvers, or the button in the attack window when your target is Helpless. It rolls nothing and posts a card with a Slay button, which marks the target dead and can be undone.

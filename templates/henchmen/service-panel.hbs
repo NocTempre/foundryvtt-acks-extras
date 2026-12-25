@@ -18,11 +18,10 @@
         <i class="fa-solid fa-triangle-exclamation" inert></i>
         <span class="acks-extras-frame__row-label">{{localize "ACKS-HENCHMEN.service.pendingRow"}}</span>
         {{#if @root.isGM}}
-        <button type="button" class="acks-extras-frame__chip is-warn acks-extras-service__push" data-action="serviceThrow" data-tooltip="{{localize 'ACKS-HENCHMEN.service.throwNowTitle'}}"><i class="fa-solid fa-user-secret" inert></i>{{localize "ACKS-HENCHMEN.service.throwNow"}}</button>
+        <button type="button" class="acks-extras-frame__chip is-warn acks-extras-service__push" data-action="serviceThrow" data-tooltip="{{localize 'ACKS-HENCHMEN.service.throwNowTitle'}}"><i class="fa-solid fa-eye-slash acks-extras-gi--hooded-figure" inert></i>{{localize "ACKS-HENCHMEN.service.throwNow"}}</button>
         {{/if}}
       </div>
       {{/if}}
-      {{#if s.standing.henchman}}
       <div class="acks-extras-frame__row is-roll" data-action="roll" data-roll="loyalty">
         <button type="button" class="acks-extras-frame__pin{{#if s.standing.loyalty.pinned}} is-on{{/if}}" data-action="pinRoll" data-roll="loyalty"
                 data-tooltip="{{localize (ifThen s.standing.loyalty.pinned 'ACKS-LIB.frame.unpin' 'ACKS-LIB.frame.pin')}}" {{disabled (not @root.editable)}}>
@@ -32,6 +31,7 @@
           <span class="acks-extras-frame__row-label">{{localize "ACKS.Loyalty"}}</span>
           <span class="acks-extras-frame__row-line">{{localize "ACKS-HENCHMEN.service.loyaltyLine"}}</span>
         </span>
+        {{#if s.standing.loyalty.scale}}{{> "modules/acks-extras/templates/lib/scale.hbs" s.standing.loyalty.scale}}{{/if}}
         <span class="acks-extras-frame__row-value acks-nums" data-tooltip-text="{{s.standing.loyalty.tip}}">{{#if s.standing.loyalty.value}}{{s.standing.loyalty.value}}{{else}}&nbsp;{{/if}}</span>
         <span class="acks-extras-frame__mini"><i class="fa-solid fa-dice-d20" inert></i></span>
       </div>
@@ -52,9 +52,6 @@
         <span class="acks-extras-frame__mini"><i class="fa-solid fa-dice-d20" inert></i></span>
       </div>
       {{/if}}
-      {{else}}
-      <div class="acks-extras-frame__hint">{{localize "ACKS-HENCHMEN.service.noLoyalty"}}</div>
-      {{/if}}
       <div class="acks-extras-frame__row is-roll" data-action="roll" data-roll="morale">
         <button type="button" class="acks-extras-frame__pin{{#if s.standing.morale.pinned}} is-on{{/if}}" data-action="pinRoll" data-roll="morale"
                 data-tooltip="{{localize (ifThen s.standing.morale.pinned 'ACKS-LIB.frame.unpin' 'ACKS-LIB.frame.pin')}}" {{disabled (not @root.editable)}}>
@@ -64,6 +61,7 @@
           <span class="acks-extras-frame__row-label">{{localize "ACKS.details.morale"}}</span>
           <span class="acks-extras-frame__row-line">{{s.standing.morale.line}}</span>
         </span>
+        {{#if s.standing.morale.scale}}{{> "modules/acks-extras/templates/lib/scale.hbs" s.standing.morale.scale}}{{/if}}
         <span class="acks-extras-frame__row-value acks-nums" data-tooltip-text="{{s.standing.morale.tip}}">{{s.standing.morale.value}}</span>
         <span class="acks-extras-frame__mini"><i class="fa-solid fa-dice-d20" inert></i></span>
       </div>
@@ -106,10 +104,10 @@
         </span>
         <span class="acks-extras-frame__row-value acks-nums{{#if s.terms.signingOwed}} is-neg{{/if}}" data-tooltip-text="{{s.terms.signingTip}}">{{s.terms.signingBonus}}</span>
         {{#if s.terms.signingControls.pay}}
-        <button type="button" class="acks-extras-frame__ctl" data-signing="pay" aria-label="{{localize 'ACKS-HENCHMEN.service.signingPay'}}" data-tooltip="{{localize 'ACKS-HENCHMEN.service.signingPayHint'}}"><i class="fa-solid fa-coins" inert></i></button>
+        <button type="button" class="acks-extras-ctl" data-signing="pay" aria-label="{{localize 'ACKS-HENCHMEN.service.signingPay'}}" data-tooltip="{{localize 'ACKS-HENCHMEN.service.signingPayHint'}}"><i class="fa-solid fa-coins" inert></i></button>
         {{/if}}
         {{#if s.terms.signingControls.forgive}}
-        <button type="button" class="acks-extras-frame__ctl" data-signing="forgive" aria-label="{{localize 'ACKS-HENCHMEN.service.signingForgive'}}" data-tooltip="{{localize 'ACKS-HENCHMEN.service.signingForgiveHint'}}"><i class="fa-solid fa-hand-holding-heart" inert></i></button>
+        <button type="button" class="acks-extras-ctl" data-signing="forgive" aria-label="{{localize 'ACKS-HENCHMEN.service.signingForgive'}}" data-tooltip="{{localize 'ACKS-HENCHMEN.service.signingForgiveHint'}}"><i class="fa-solid fa-hand-holding-heart" inert></i></button>
         {{/if}}
       </div>
       <div class="acks-extras-frame__row">
@@ -141,7 +139,7 @@
           <span class="acks-extras-frame__row-label">{{s.employer.name}}</span>
           {{#if s.employer.line}}<span class="acks-extras-frame__row-line">{{s.employer.line}}</span>{{/if}}
         </span>
-        <button type="button" class="acks-extras-frame__ctl acks-extras-service__push" data-action="serviceEmployer" data-tooltip="{{localize 'ACKS-HENCHMEN.service.open'}}"><i class="fa-solid fa-arrow-up-right-from-square" inert></i></button>
+        <button type="button" class="acks-extras-ctl acks-extras-service__push" data-action="serviceEmployer" data-tooltip="{{localize 'ACKS-HENCHMEN.service.open'}}" aria-label="{{localize 'ACKS-HENCHMEN.service.open'}}"><i class="fa-solid fa-arrow-up-right-from-square" inert></i></button>
       </div>
       <div class="acks-extras-frame__row">
         <span class="acks-extras-frame__row-label">{{localize "ACKS-HENCHMEN.service.calamities"}}</span>
@@ -175,13 +173,13 @@
       </div>
       {{#each s.ledger as |e|}}
       <div class="acks-extras-frame__row{{#if e.compensated}} is-off{{/if}}">
-        <span class="acks-tag{{#if (eq e.tone "neg")}} acks-tag--danger{{/if}}">{{e.trackLabel}} {{e.signed}}</span>
+        <span class="acks-tag{{#if (eq e.tone "neg")}} acks-tag--danger{{/if}}" data-tooltip="ACKS-HENCHMEN.tip.ledgerEntry">{{e.trackLabel}} {{e.signed}}</span>
         <span class="acks-extras-frame__row-text">
           <span class="acks-extras-frame__row-label is-plain">{{e.reasonLabel}}</span>
           <span class="acks-extras-frame__row-line">{{#if e.compensated}}{{e.stateLabel}}{{else}}{{e.note}}{{/if}}</span>
         </span>
         {{#if (or s.canCompensate e.tampering)}}
-        <button type="button" class="acks-extras-frame__ctl acks-extras-service__push{{#if e.compensated}} is-faint{{/if}}" data-action="toggleCompensated" data-track="{{e.track}}" data-index="{{e.index}}" data-compensated="{{e.compensated}}" data-tooltip="{{e.toggleTitle}}" {{disabled e.locked}}><i class="fa-solid {{#if e.compensated}}fa-rotate-left{{else}}fa-hand-holding-heart{{/if}}" inert></i></button>
+        <button type="button" class="acks-extras-ctl acks-extras-service__push{{#if e.compensated}} is-faint{{/if}}" data-action="toggleCompensated" data-track="{{e.track}}" data-index="{{e.index}}" data-compensated="{{e.compensated}}" data-tooltip="{{e.toggleTitle}}" aria-label="{{e.toggleTitle}}" {{disabled e.locked}}><i class="fa-solid {{#if e.compensated}}fa-rotate-left{{else}}fa-hand-holding-heart{{/if}}" inert></i></button>
         {{/if}}
       </div>
       {{else}}
@@ -203,6 +201,7 @@
       {{else}}
       <div class="acks-extras-frame__hint">{{localize "ACKS-HENCHMEN.service.eventsEmpty"}}</div>
       {{/each}}
+      {{#if s.eventsLink}}{{> "modules/acks-extras/templates/lib/ledger-link.hbs" s.eventsLink}}{{/if}}
     </div>
 
     {{#if s.rolled}}
@@ -225,7 +224,7 @@
         </span>
         <span class="acks-extras-frame__row-value acks-nums" data-tooltip-text="{{s.rolled.rolledTip}}">{{s.rolled.classLevel}}</span>
         {{#if s.rolled.pickClass}}
-        <button type="button" class="acks-extras-frame__ctl" data-pick-class aria-label="{{localize 'ACKS-HENCHMEN.service.pickClass'}}" data-tooltip="{{localize 'ACKS-HENCHMEN.service.pickClassHint'}}"><i class="fa-solid fa-graduation-cap" inert></i></button>
+        <button type="button" class="acks-extras-ctl" data-pick-class aria-label="{{localize 'ACKS-HENCHMEN.service.pickClass'}}" data-tooltip="{{localize 'ACKS-HENCHMEN.service.pickClassHint'}}"><i class="fa-solid fa-staff acks-extras-gi--spears" inert></i></button>
         {{/if}}
       </div>
       {{/if}}

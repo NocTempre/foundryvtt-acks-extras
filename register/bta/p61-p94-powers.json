@@ -13,7 +13,18 @@
   ],
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "throw",
+    "roll": "1d20",
+    "rollType": "above",
+    "from": {
+     "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+    },
+    "note": "Its aid to invocations is already in their target values."
+   }
+  ]
  },
  {
   "id": "def.power.gnosticMagic",
@@ -97,7 +108,13 @@
   ],
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "capability",
+    "note": "Each feature is an ability of its own, granted by the class beside this sigil. Infravision here reaches as far as this page states; set it on the token."
+   }
+  ]
  },
  {
   "id": "def.power.sigilOfTheEternalForge",
@@ -113,7 +130,25 @@
   ],
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "modifier",
+    "target": "initiative",
+    "mode": "add",
+    "condition": "situational (BtA p.64)",
+    "note": "With arms or armour of the caster's own forging.",
+    "from": {
+     "on": "level",
+     "pairs": true,
+     "pattern": "\\(\\s*(\\d+)\\s*(?:st|nd|rd|th)\\s*\\)\\s*:\\s*The\\s*earthforger\\s*gains\\s*a\\s*\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative"
+    }
+   },
+   {
+    "type": "capability",
+    "note": "Proficient with axes and hammers of the caster's own forging, later with such shields. The training editor on the character's sheet takes them."
+   }
+  ]
  },
  {
   "id": "def.power.sigilOfTheIronCrucible",
@@ -129,7 +164,17 @@
   ],
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "capability",
+    "note": "The armour features are Armor Training, granted by the class beside this sigil."
+   },
+   {
+    "type": "capability",
+    "note": "Instilled strength is counted by hand."
+   }
+  ]
  },
  {
   "id": "def.power.sigilOfTheOpenGate",
@@ -145,7 +190,44 @@
   ],
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "progressionAs",
+    "as": "crusader",
+    "from": {
+     "into": "atLevel",
+     "pattern": "cleric\\s*of\\s*(one\\s*half)\\s*his\\s*class\\s*level"
+    }
+   },
+   {
+    "type": "spellcastingMod",
+    "target": "casterLevel",
+    "schools": [
+     "death",
+     "necromancy"
+    ],
+    "onMiss": "blank",
+    "from": {
+     "pattern": "calculated\\s*as\\s*if\\s*he\\s*were\\s*(\\w+)\\s*(?:class|caster)\\s*levels?\\s*higher"
+    }
+   },
+   {
+    "type": "spellcastingMod",
+    "target": "save",
+    "saveCategories": [
+     "death"
+    ],
+    "onMiss": "blank",
+    "from": {
+     "pattern": "targets\\s*suffer\\s*a\\s*([-−–]\\s*\\d+)\\s*penalty\\s*on\\s*the\\s*save"
+    }
+   },
+   {
+    "type": "capability",
+    "note": "The longer control of undead and the instilled strength are counted by hand."
+   }
+  ]
  },
  {
   "id": "def.power.greaterGnosis",
@@ -162,7 +244,19 @@
   ],
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "modifier",
+    "target": "research",
+    "mode": "add",
+    "condition": "situational (BtA p.62)",
+    "note": "Only for an item whose effect was learnt through this power.",
+    "from": {
+     "pattern": "suffer\\s*a\\s*([-−–]\\s*\\d+)\\s*penalty\\s*to\\s*their\\s*magic\\s*research"
+    }
+   }
+  ]
  },
  {
   "id": "def.power.masterGnosis",
@@ -284,7 +378,25 @@
   },
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "spellcastingMod",
+    "target": "ceremony",
+    "elements": [
+     "fire"
+    ],
+    "onMiss": "blank",
+    "note": "While the torch is lit.",
+    "from": {
+     "pattern": "elemental\\s*fire\\s*\\+\\s*(\\d+)"
+    }
+   },
+   {
+    "type": "capability",
+    "note": "Lit, it gives a torch's light: set the light on the token."
+   }
+  ]
  },
  {
   "id": "def.power.trinketsOfPower",
@@ -319,8 +431,31 @@
    71
   ],
   "meta": {
-   "category": "classPower"
-  }
+   "category": "classPower",
+   "provides": ["kw:mysticaura"]
+  },
+  "effects": [
+   {
+    "type": "modifier",
+    "target": "reaction",
+    "mode": "add",
+    "from": [
+     {
+      "pattern": "([+-]?\\d+)\\s+bonus\\s+to\\s+reaction\\s+rolls\\s+to\\s+impress"
+     },
+     {
+      "pattern": "a\\s+total\\s+of\\s+(\\d+)\\s+or\\s+more",
+      "into": "kickerAt"
+     }
+    ],
+    "note": "Its stacking with the tone proficiencies is held on their rows."
+   },
+   {
+    "type": "capability",
+    "key": "reads.influence.reaction",
+    "note": "Read by the reaction window."
+   }
+  ]
  },
  {
   "id": "def.power.fieryBlessing",
@@ -336,7 +471,22 @@
   ],
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "modifier",
+    "target": "save",
+    "mode": "add",
+    "condition": "situational (BtA p.71)",
+    "conditionFrom": {
+     "pattern": "(already\\s*(?:been\\s*)?factored\\s*in\\s*to[^.)]*)"
+    },
+    "note": "Listed for a class whose own table leaves it out.",
+    "from": {
+     "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*of\\s*her\\s*saving\\s*throws"
+    }
+   }
+  ]
  },
  {
   "id": "def.power.furnacewifeRenown",
@@ -488,7 +638,21 @@
   ],
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "modifier",
+    "target": "henchmanMorale",
+    "mode": "add",
+    "condition": "while leading",
+    "conditionFrom": {
+     "pattern": "morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)"
+    },
+    "from": {
+     "pattern": "gain\\s*a\\s*\\+\\s*(\\d+)\\s*bonus\\s*to\\s*their\\s*morale\\s*score"
+    }
+   }
+  ]
  },
  {
   "id": "def.power.pugilistRenown",
@@ -536,7 +700,26 @@
   ],
   "meta": {
    "category": "classPower"
-  }
+  },
+  "effects": [
+   {
+    "type": "modifier",
+    "target": "save",
+    "mode": "add",
+    "condition": "situational",
+    "conditionFrom": {
+     "pattern": "(already\\s*(?:been\\s*)?factored\\s*into[^.)]*)"
+    },
+    "note": "Listed for a class whose own table leaves it out.",
+    "from": {
+     "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+    }
+   },
+   {
+    "type": "capability",
+    "note": "The penalty for fighting on is set by hand on the Mortal Wounds roll."
+   }
+  ]
  },
  {
   "id": "def.power.linguistics",
@@ -570,8 +753,30 @@
    83
   ],
   "meta": {
-   "category": "classPower"
-  }
+   "category": "classPower",
+   "provides": [
+    "kw:profession"
+   ]
+  },
+  "effects": [
+   {
+    "type": "throw",
+    "roll": "1d20",
+    "rollType": "above",
+    "from": {
+     "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+    }
+   },
+   {
+    "type": "capability",
+    "from": {
+     "pattern": "equivalent\\s*to\\s*(\\w+)\\s*ranks?",
+     "into": "amount"
+    },
+    "note": "How many ranks of the proficiency it counts as."
+   },
+   { "type": "capability", "key": "reads.markets.ventures", "note": "Read by ventures." }
+  ]
  },
  {
   "id": "def.power.ruleOfLaw",
@@ -678,6 +883,7 @@
   "kind": "kind.power",
   "book": "bta",
   "name": "Fungal Humors",
+  "defenseCells": {"immunities":{"damage":[[127,133]],"effects":[[114,121],[127,133]]}},
   "anchor": {
    "runin": "Fungal Humors ("
   },
@@ -685,8 +891,21 @@
    87
   ],
   "meta": {
-   "category": "classPower"
-  }
+   "category": "classPower",
+   "provides": [
+    "kw:divinehealth"
+   ]
+  },
+  "effects": [
+   {
+    "type": "immunity",
+    "effects": [
+     "disease",
+     "poison"
+    ],
+    "note": "Disease is read by exposure; poison is ruled by hand."
+   }
+  ]
  },
  {
   "id": "def.power.blossomingSpores",

@@ -26,6 +26,7 @@
 import { MODULE_ID, MONSTER_TYPE } from "./constants.mjs";
 import { ANIMAL_TYPE, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { defaultRollContext, makeEncounter, rollEncounter } from "../lib/group-encounter.mjs";
+import { bindSockets, rulesTableUuid, socketView } from "../lib/document-socket.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import * as org from "../lib/org.mjs";
 import { emptyKeys, familyOfRows, subtreeView } from "../lib/org-chart-ui-logic.mjs";
@@ -34,7 +35,7 @@ import { templateCite } from "../lib/template-logic.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
 import { generateHost } from "./generate-host.mjs";
 import { GENERATOR_CONTEXTS, GENERATOR_RULES, GENERATOR_STATES, fillChart, fillKeys, makeGroup, makeLone, openingVariant, unavailableReason, unitSlots, variantsOf } from "./group-generator-run.mjs";
-import { importedOrganisation } from "./organisation.mjs";
+import { ORGANISATION_DOC, ORGANISATION_TABLES, importedOrganisation } from "./organisation.mjs";
 import { orgRollService, rulesCarried } from "./org-roll-service.mjs";
 import { rollOrganisation } from "./organisation-run.mjs";
 import { resolveStandUp, standsUp } from "./stand-up.mjs";
@@ -103,16 +104,27 @@ function placesOf() {
 }
 
 /**
- * The Leaders and Village selects the imported tables offer, each null where its table holds no rows.
- * @param {ReturnType<typeof importedOrganisation>} organisation
- * @param {string} leaderSource
- * @param {string} villageSource
+ * The Leaders and Village tables a Roll may read in place of what the variant's page prints: the role each plays and the source an empty socket stands for.
+ * @type {{key: string, role: "leaders" | "village", own: string}[]}
  */
-function sourceSelects(organisation, leaderSource, villageSource) {
-  return {
-    leaders: organisation.leaders.rows.length ? ["", "table"].map((key) => ({ key, label: say(`generator.leaders.${key || "breed"}`), selected: key === leaderSource })) : null,
-    village: organisation.village.rows.length ? ["page", "table"].map((key) => ({ key, label: say(`generator.village.${key}`), selected: key === villageSource })) : null,
-  };
+const SOURCES = [{ key: "leaderSource", role: "leaders", own: "" }, { key: "villageSource", role: "village", own: "page" }];
+/** The source a filled socket stands for. */
+const FROM_TABLE = "table";
+
+/** The table one of those sockets takes, as its list offers it. */
+const sourceTable = (role) => ({ uuid: rulesTableUuid(ORGANISATION_DOC, ORGANISATION_TABLES[role]), name: say(`generator.${role}.table`), img: "icons/svg/d20-grey.svg" });
+
+/**
+ * The Leaders and Village sockets, one for each table that is imported.
+ * @param {ReturnType<typeof importedOrganisation>} organisation
+ * @param {Record<string, string>} picked the source by socket key
+ * @param {boolean} editable
+ */
+function sourceSockets(organisation, picked, editable) {
+  return SOURCES.filter(({ role }) => organisation[role].rows.length).map(({ key, role }) => socketView({
+    key, legend: say(`generator.${role}Label`), icon: "fa-table-list", hint: say(`generator.${role}.drop`), editable, listed: true,
+    ...(picked[key] === FROM_TABLE ? sourceTable(role) : {}),
+  }));
 }
 
 /**
@@ -150,8 +162,7 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
   static DEFAULT_OPTIONS = {
     tag: "form",
     id: "acks-extras-group-generator-{id}",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-gen"],
-    position: { width: 720, height: 760 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-gen", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--tall"],
     window: { icon: "fa-solid fa-people-group", resizable: true },
     form: { handler: GroupGenerator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
     actions: { ...monsterSets.generate.actions({ generate: GroupGenerator.#onGenerate, slotRoll: GroupGenerator.#onSlotRoll }), recipe: GroupGenerator.#onRecipe },
@@ -179,8 +190,8 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
   #context = defaultRollContext();
   #state = GENERATOR_STATES[0];
   #scope = "all";
-  #leaderSource = "";
-  #villageSource = "page";
+  /** Where the Leaders and Village come from, by socket key. */
+  #sources = Object.fromEntries(SOURCES.map(({ key, own }) => [key, own]));
   #ticked = Object.fromEntries(GENERATOR_RULES.map((k) => [k, true]));
   #choices = { branch: {} };
   #status = "";
@@ -278,6 +289,7 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     if (partId === "footer") return;
     element.addEventListener("change", (event) => this.#onChange(event));
     element.addEventListener("input", (event) => this.#onInput(event));
+    if (partId === "reading") this.#bindSources(element);
     if (partId !== "body") return;
     this.#applyFilter(element);
     this.#drops ??= [["[data-gen-drop]", (event) => this.#onDrop(event)], ["[data-gen-place-drop]", (event) => this.#onPlaceDrop(event)]].map(
@@ -306,8 +318,6 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     else if (name === "place") this.#place = t.value;
     else if (name.startsWith("share-")) this.#units[name.slice("share-".length)] = { ...this.#units[name.slice("share-".length)], shareKind: t.value };
     else if (name.startsWith("troop-")) this.#units[name.slice("troop-".length)] = { ...this.#units[name.slice("troop-".length)], troop: t.value };
-    else if (name === "leaderSource") this.#leaderSource = t.value;
-    else if (name === "villageSource") this.#villageSource = t.value;
     else if (name.startsWith("rules-")) this.#ticked[name.slice("rules-".length)] = t.checked;
     else if (name.startsWith("choice-")) {
       const key = name.slice("choice-".length);
@@ -316,6 +326,21 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     } else return;
     this.#status = "";
     this.render();
+  }
+
+  /** Wire the Leaders and Village sockets: each takes its one table, and emptied goes back to the variant's own. */
+  #bindSources(element) {
+    const sockets = SOURCES.map(({ key, role, own }) => [key, {
+      takes: (doc) => doc.uuid === sourceTable(role).uuid,
+      refusal: say(`generator.${role}.refused`),
+      choices: () => [sourceTable(role)],
+      write: (uuid) => {
+        this.#sources[key] = uuid ? FROM_TABLE : own;
+        this.#status = "";
+        this.render();
+      },
+    }]);
+    bindSockets(element, Object.fromEntries(sockets), { editable: !this.#facts.readOnly });
   }
 
   /** The filter narrows the family list as it is typed, in place: the options that do not match are hidden, and nothing is drawn again. */
@@ -499,10 +524,10 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     context.lone = Boolean(lone);
     context.loneMake = lone ? say("generator.lone", { name: lone.name }) : "";
     context.readOnly = readOnly;
-    Object.assign(context, sourceSelects(organisation, this.#leaderSource, this.#villageSource));
+    context.sockets = sourceSockets(organisation, this.#sources, !readOnly);
     context.rules = GENERATOR_RULES.filter((k) => carried[k]).map((key) => ({ key, label: say(`generator.rules.${key}`), checked: this.#ticked[key] !== false }));
     context.silent = described?.choices ?? [];
-    context.choicesShown = !lone && Boolean(context.leaders || context.village || context.silent.length || context.rules.length);
+    context.choicesShown = !lone && Boolean(context.sockets.length || context.silent.length || context.rules.length);
     context.make = described?.make ?? null;
     context.documents = (described?.documents ?? []).map((d) => say(`generator.doc.${d.key}`)).join("; ");
     context.recipe = Boolean(family && variant?.hasLine);
@@ -536,7 +561,7 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
   #picks() {
     return {
       name: this.#name, folder: this.#folder, variant: this.#variant, context: this.#context, state: this.#state, scope: this.#scope,
-      leaderSource: this.#leaderSource, villageSource: this.#villageSource, choices: this.#choices, ticked: this.#ticked,
+      ...this.#sources, choices: this.#choices, ticked: this.#ticked,
       placeUuid: this.#place, slots: this.#unitPicks,
     };
   }

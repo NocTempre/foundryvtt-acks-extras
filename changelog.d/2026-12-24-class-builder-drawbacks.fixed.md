@@ -1,0 +1,1 @@
+- **A drawback now imports with its cost, and gives a pick back in the class builder.** So does a power whose page states a least cost (a power's sheet → **Mechanics** tab → **Custom Power Value**).

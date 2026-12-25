@@ -7,16 +7,10 @@
  * Usage: node tools/test-cast-abilities.mjs
  */
 import assert from "node:assert/strict";
+import { passed as n, test as t } from "./suite.mjs";
 
 const { spellFacts, matchAbilities, castAbilityLevel, perDieTotal, diceCount, abilityPartTip, appliedSum } = await import("../scripts/magic/cast-abilities.mjs");
 const { casterLevel } = await import("../scripts/magic/cast-level.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const ID = (slug) => `def.ability.${slug}`;
 const spell = (over = {}, flag = {}) => ({

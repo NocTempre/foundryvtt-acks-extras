@@ -57,12 +57,9 @@ edits:
   table.
 - **The Judge's override on every surface.** The repo's rule for automation
   (DECISIONS 2026-11-14, "Where the automation would refuse, a player is
-  blocked and a Judge is warned") is built on a market's payments, its changer,
-  the fee that opens a recruiting post, a hire's signing bonus and a deposit at
-  a place out of reach. What remains is the list of surfaces that still block a
-  Judge, which no census has made: each refusal in `scripts/` that a Judge's
-  seat can reach is read against the rule, and one that blocks is changed to a
-  warning that says what it would have refused.
+  blocked and a Judge is warned") is not yet read against each refusal in
+  `scripts/` that a Judge's seat can reach. One that blocks becomes a warning
+  that says what it would have refused.
 
 ## What the repair tool only reports
 
@@ -101,8 +98,6 @@ An unlinked token is found as a rider, a passenger or a draft animal. Not built:
 
 ## What the hit-point tool does not do
 
-- **Nonlethal damage.** Stop at 0 holds damage at 0, and nothing records which
-  damage was nonlethal or lets it heal on its own schedule.
 - **An undo that outlives the window.** Undo covers the last change while the
   window is open, and restores values without checking whether anything else
   changed them since.
@@ -119,12 +114,11 @@ Not built:
 - **Quality per type within one band.** A band holds one quality flag for all
   its types, so a defense that is mundane-only against one type and absolute
   against another is two bands or the Judge's.
-- **The incorporeal-weapon rule.** Which weapons hurt an incorporeal creature
-  is not read.
 - **Spell records as defense sources.** A defense a spell grants lives on the
   record the cast writes, and `actorDefenses` reads only the stat block and
   owned items.
-- **Magic resistance.** A creature's resistance to magic as such is not read.
+- **Magic resistance on a cast.** The creature's throw is on its Rolls tab, and
+  the Judge compares it with the caster level; a cast does not ask for it.
 - **Core's sheet save.** A save rolled from the system's sheet gets no defense
   part, because the sheet knows nothing of what is resisted; the notice is the
   Judge's cue.
@@ -261,8 +255,8 @@ The catalogue lists every condition of RR 507-515 and the states of a round (RR 
   (`status-effects.mjs`): drop the waived condition's `system.ac.mod` change
   from an effect of that actor, as Foundry prepares it.
 - **The states of a round are set by hand.** Nothing marks a combatant
-  Defending, Retreating or Withdrawing from a declaration, and the system's
-  declared spell (a combatant flag) is not read as Casting.
+  Defending from a declaration, a move marks one Retreating or Withdrawing whether
+  or not it was declared (`run-mark.mjs`), and the system's declared spell (a combatant flag) is not read as Casting.
 - **A forced move is not told from a made one.** A token moved while another
   combatant acts costs its Readied, whoever moved it and why. The arrow keys
   and a move undone are covered by the suite and have not been driven in a
@@ -275,10 +269,8 @@ The catalogue lists every condition of RR 507-515 and the states of a round (RR 
   on, and its first combatant's states end one turn late. A reload of the
   lifting client between a round's opening and its roll forgets that the
   round had not begun.
-- **Running does not bring Disordered.** It is a state beside the catalogue
-  and carries nothing.
 - **Cover is one grade or the other, by hand.** Nothing reads it from the
-  scene, and a proficiency that discounts it is not applied.
+  scene.
 - **A dialog skipped with the skip key gets no side read.** The attack dialog
   reads the side from the tokens on the map and picks Flank / Rear where the
   facing is held (`scripts/lib/attack-side.mjs`); an attack made with the dialog skipped is
@@ -288,9 +280,8 @@ The catalogue lists every condition of RR 507-515 and the states of a round (RR 
 
 ## Active Effects on Foundry v14's model
 
-Nothing here is built. The notes below were checked against the installed
-core's source (14.367) and are the record the work starts from; the claims
-marked *not run* were read, not exercised in a world.
+The notes were checked against core's source (14.367); a claim marked *not run*
+was read, not exercised in a world.
 
 What the module does today, and what v14 offers in its place:
 
@@ -351,13 +342,6 @@ The listener sees only what passes `aa.getRequiredData`. Three things do not:
   in place of an item, but it holds no message id for the dice wait.
 - **A template row** plays on the scene's last region. Read from the source, not
   walked: no system spell places a region for the module to name.
-
-## One owner for the open and secret split
-
-`roll-audience.mjs` `postSecretThrow` is built and owns the split for a secret
-throw. The callers the formation roadmap's "One owner for chat visibility" row
-names (the initiative and surprise `postCards`, influence's hidden-target split)
-are not on it yet, and that row's helper is now this file's to build.
 
 ## A creature that is bought, kept, trained and ridden
 
@@ -494,7 +478,7 @@ Not built: one lib-owned advance per round for every fight. It has to take over 
 
 ## A feedback window and its intake
 
-Nothing is built. The owner, 2026-11-15, quoted whole:
+Built, 2026-12-22: the problem report (`report-data.mjs`), copied by one press that opens the site's report page, and a GitHub form for each kind. The owner, the same day: "No scripts, just takes you to page with debug report in clipboard", and on a report sent with no login, "2 google form, but push people to use 3" (3 was GitHub). The rest is not built. The owner, 2026-11-15, quoted whole:
 
 1. "I'd like a better intake for corrections and bug reports that can auto
    include anonymous console logs if necessary, as well as examples if they
@@ -526,8 +510,7 @@ proceeds on:
   - `console.*` is not wrapped, and handled failures are not routed through
     `Hooks.onError`.
 - **Slices.**
-  - 1a: the window, recorder, scrub, probe, `.txt` container, reader tool,
-    issue forms and site page.
+  - 1a, what is left: the window probe.
   - 1b: corrections from the held-edits dialog.
   - 1d: the remaining `console.error` sites moved to a `logFailure` helper.
   - 2p, then 2: the picture of a broken window, the library chosen by hand
@@ -554,7 +537,6 @@ proceeds on:
 
 - **A disguise made for someone else counts its maker's ranks.** `testObserver` (`disguise-checks.mjs`) reads the wearer's ranks for the see-through step, which are the maker's only while a person disguises themself.
 - **An unlinked token placed from a masked actor.** Its token keeps the masked name and image it was placed with, and taking the mask off the actor does not reach it.
-- **New art under a mask.** The character sheet's portrait change (`changeArt` in `character-sheet/sheet.mjs`) writes `actor.img` while a mask is worn; where the mask carried art, the take-off then puts back the portrait captured before it and the new art is lost.
 - **Core's own Disguise item.** It carries no cookbook id, so it does not provide `kw:disguise`, and the persona and difference parts (`disguiseThrowEntries`) reach only the imported Disguise.
 - **The Disguise section's tab, stated twice.** `actor-disguise-sheet.mjs` maps character to Notes and monster to Description for the Follower Card chip, and the two sheets pass the same tabs to `disguiseChip` as literals.
 

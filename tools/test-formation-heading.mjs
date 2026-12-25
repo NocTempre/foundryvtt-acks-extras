@@ -15,22 +15,12 @@ import {
   formationOffset,
   snapHeading,
 } from "../scripts/formation/formation-model.mjs";
+import { passed, test } from "./suite.mjs";
 
 // The smallest world these functions reach for: an empty actor directory (so a
 // member counts as the one body it is) and a scene directory the last block
 // fills in. Nothing else here touches Foundry.
 globalThis.game = { actors: new Map(), scenes: new Map() };
-
-let passed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    passed++;
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-};
 
 /** A formation of `count` plain members at the given frontage. */
 const party = (count, frontage) => ({

@@ -6,7 +6,6 @@
  * Book codes and page numbers below are INVENTED ("ZZ", "QQ") except where the
  * test reads the shipped extractions themselves, which carry citations by design.
  */
-import assert from "node:assert";
 import { joinCites, extractionCite, assembledDoc } from "../../scripts/importer/produces.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { PRODUCES as FLIGHT } from "../../scripts/importer/flight-binding.mjs";
@@ -22,16 +21,7 @@ import { PRODUCES as VOYAGES } from "../../scripts/importer/voyages-binding.mjs"
 import { PRODUCES as BUILDER } from "../../scripts/importer/builder-binding.mjs";
 import { PRODUCES as EXPERIENCE } from "../../scripts/importer/experience-binding.mjs";
 import { PRODUCES as CONDITIONS } from "../../scripts/importer/conditions-binding.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
+import { holds as check, passed as pass, same as eq } from "../suite.mjs";
 
 /* ------------------------------ joinCites ------------------------------ */
 

@@ -157,7 +157,7 @@ function initiativeCapture(combat, rolledIds, pattern) {
  * @param {Combat.Implementation} combat
  * @returns {unknown[]}
  */
-function storedGroups(combat) {
+export function storedGroups(combat) {
   const groups = combat.flags.acks?.["groups"];
   return Array.isArray(groups) ? groups : [];
 }
@@ -168,7 +168,7 @@ function storedGroups(combat) {
  * @param {string} tokenId
  * @returns {boolean}
  */
-function groupHolds(group, tokenId) {
+export function groupHolds(group, tokenId) {
   const tokens = isRecord(group) ? group["tokens"] : null;
   return Array.isArray(tokens) && tokens.includes(tokenId);
 }

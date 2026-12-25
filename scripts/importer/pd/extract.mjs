@@ -50,6 +50,7 @@ export const PD_FIELDS = Object.freeze({
   speedSwim: ["feet"],
   speedFly: ["feet"],
   size: ["word"],
+  weight: ["weight"],
   morale: ["signed"],
   save: ["words"],
   attack: ["words"],
@@ -66,7 +67,7 @@ export const PD_FIELDS = Object.freeze({
 export const PD_RULE_FIELDS = Object.freeze(["type", "saveClass", "saveShare"]);
 
 /** The kinds, by name. */
-export const PD_KINDS = Object.freeze(["hd", "int", "figure", "feet", "signed", "dice", "count", "word", "words", "block"]);
+export const PD_KINDS = Object.freeze(["hd", "int", "figure", "feet", "signed", "dice", "count", "word", "words", "weight", "block"]);
 
 /** The vulgar fractions a Hit Dice figure may open with. */
 const FRACTIONS = "½¼⅓¾⅛";
@@ -105,6 +106,17 @@ function isFigure(s) {
   while (i < s.length && (isDigit(s[i]) || s[i] === ",")) i++;
   return i > 0 && isDigit(s[0]) && isDigit(s[i - 1]) && i < s.length && [...s.slice(i)].every(isLetter);
 }
+
+/**
+ * A weight: a whole number, then the words of its unit.
+ * @param {string} s
+ * @returns {boolean}
+ */
+const isWeight = (s) => {
+  let i = 0;
+  while (i < s.length && (isDigit(s.charAt(i)) || s.charAt(i) === ",")) i++;
+  return isInt(s.slice(0, i)) && isWord(s.slice(i));
+};
 
 /** A distance in feet: digits and the foot mark, or two distances joined by a slash before it. */
 function isFeet(s) {
@@ -156,6 +168,7 @@ export function shapeOf(kind, text, n) {
     case "count": return n === 1 && isCount(tight);
     case "word": return isWord(tight) && !String(text).includes(" ");
     case "words": return n >= 1 && isLetter(tight[0] ?? "");
+    case "weight": return isWeight(tight);
     case "block": return tight.length > 0;
     default: return false;
   }

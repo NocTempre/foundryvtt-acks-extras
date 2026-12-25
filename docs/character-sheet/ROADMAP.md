@@ -17,8 +17,6 @@ the code, not missing from it; the rulings behind the built half are
   dead click area, a fill rising inside a hexagon reads less precisely, and
   the row carries two cell shapes. A middle path — hexes for the saves only —
   was floated and not ruled on.
-- **Option B (medallion header) and option C (vitals strip)** stay lo-fi
-  boards on page 2 of the canvas. Neither was chosen.
 - **Pick slots on the training list.** The canvas drew dashed drop targets for
   a class's broad pick, its narrow pick and the restricted weapons of a
   caster's list. A pick that is a set of weapons can already be expressed,
@@ -55,8 +53,7 @@ the code, not missing from it; the rulings behind the built half are
   own design before it is built.
 
 - **Set down packs, party-wide.** One control that sets every member's carried
-  containers down at once. Deferred by the owner's choice (4A, per character
-  only); the per-character control is built.
+  containers down at once. Deferred by the owner's choice (4A, per character only).
 
 ## The official sheet (PDF)
 
@@ -91,11 +88,6 @@ the code, not missing from it; the rulings behind the built half are
 - **Split beyond one unit.** The Split control on a stack peels one unit off
   (`item-sheet/stack.mjs` `splitOne`); moving "part of a stack somewhere else"
   in one gesture wants a quantity prompt.
-- **A situational modifier on the surprise and out-of-combat initiative
-  rolls.** Both roll at once with the character's stored modifier and no
-  window, where an ability's throw asks first. Route them through
-  `scripts/lib/roll-dialog.mjs` as ability rolls do, so Shift skips the
-  window and the figure typed there lands as its own term on the card.
 - **A summoning entry's own limits on the summons.** *Summon…* places any
   library creature, any number, anywhere on the viewed scene; a spell that
   names the creature, how many and how far from the caster would supply them

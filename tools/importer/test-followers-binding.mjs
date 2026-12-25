@@ -10,7 +10,6 @@
  * extractions' own column positions, so the geometry under test is the shipped
  * one, with invented spans in place of the shipped ones.
  */
-import assert from "node:assert";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import * as services from "../../scripts/lib/services.mjs";
 import { PRIORITY, getDoc, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
@@ -24,16 +23,7 @@ import {
   bandProblems, companionProblems, grantsProblems, headingProblems, loyaltyProblems, readBand, readCompanionBands,
   readGained, readHeading, readLoyaltyMark, readStronghold, sealProblems, strongholdProblems,
 } from "../../scripts/importer/transforms/follower-cells.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
+import { holds as check, passed as pass, same as eq } from "../suite.mjs";
 
 /* ------------------------------ the Gained cell ------------------------------ */
 

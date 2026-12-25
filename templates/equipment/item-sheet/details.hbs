@@ -43,8 +43,8 @@
         {{#each details.variations}}
         <span class="acks-tag acks-tag--solid{{#if hidden}} is-hidden{{/if}}">
           {{name}}
-          {{#if (and @root.gm @root.editing)}}<button type="button" class="acks-extras-item-sheet__tag-x" data-action="toggleVariationHidden" data-variation="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.variations.concealHint'}}"><i class="fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}" inert></i></button>{{/if}}
-          {{#if @root.editing}}<button type="button" class="acks-extras-item-sheet__tag-x" data-action="removeVariation" data-variation="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.variations.removeHint'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+          {{#if (and @root.gm @root.editing)}}<button type="button" class="acks-extras-ctl" data-action="toggleVariationHidden" data-variation="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.variations.concealHint'}}" aria-label="{{localize 'ACKS-EQUIPMENT.variations.concealHint'}}"><i class="fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}" inert></i></button>{{/if}}
+          {{#if @root.editing}}<button type="button" class="acks-extras-ctl" data-action="removeVariation" data-variation="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.variations.removeHint'}}" aria-label="{{localize 'ACKS-EQUIPMENT.variations.removeHint'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
         </span>
         {{else}}
         <span class="acks-tag acks-tag--ghost">{{localize 'ACKS-EQUIPMENT.itemSheet.variations.none'}}</span>
@@ -66,7 +66,7 @@
             {{/each}}
           </select>
         </label>
-        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="examineCraft" data-tooltip="{{localize 'ACKS-EQUIPMENT.examine.buttonHint'}}" {{disabled (not details.examine.ready)}}><i class="fa-solid fa-magnifying-glass" inert></i>{{localize 'ACKS-EQUIPMENT.examine.button'}}</button>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="examineCraft" data-tooltip="{{localize 'ACKS-EQUIPMENT.examine.buttonHint'}} {{localize 'ACKS-LIB.throwDialog.boardTip'}}" {{disabled (not details.examine.ready)}}><i class="fa-solid fa-magnifying-glass" inert></i>{{localize 'ACKS-EQUIPMENT.examine.button'}}</button>
       </div>
       {{#if (eq details.examine.state "none")}}
       <div class="acks-row"><span class="acks-extras-item-sheet__rule-note">{{localize 'ACKS-EQUIPMENT.examine.none'}}</span></div>
@@ -92,6 +92,18 @@
     </label>
     {{/if}}
     {{#if gm}}
+    {{#if details.poison}}
+    <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.poison.onHint'}}">
+      <input type="checkbox" data-action="togglePoison" {{checked details.poison.on}} {{disabled (not editing)}}>
+      <span>{{localize 'ACKS-EQUIPMENT.poison.title'}}</span>
+    </label>
+    {{/if}}
+    {{#if details.strike.offered}}
+    <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.onHint'}}">
+      <input type="checkbox" data-action="toggleStrike" {{checked details.strike.on}} {{disabled (not editing)}}>
+      <span>{{localize 'ACKS-EQUIPMENT.strike.title'}}</span>
+    </label>
+    {{/if}}
     <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.options.magicHint'}}">
       <input type="checkbox" data-action="toggleMagic" {{checked snap.magic.is}} {{disabled (not editing)}}>
       <span>{{localize 'ACKS-MARKETS.magic.isMagic'}}</span>
@@ -99,6 +111,10 @@
     <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.options.disguisableHint'}}">
       <input type="checkbox" data-action="toggleDisguisable" {{checked details.disguisable}} {{disabled (not editing)}}>
       <span>{{localize 'ACKS-EQUIPMENT.itemSheet.options.disguisable'}}</span>
+    </label>
+    <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.options.luckHint'}}">
+      <input type="checkbox" data-action="toggleLuck" {{checked details.luck}} {{disabled (not editing)}}>
+      <span>{{localize 'ACKS-EQUIPMENT.itemSheet.options.luck'}}</span>
     </label>
     {{/if}}
   </div>
@@ -145,6 +161,14 @@
       <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.eaten'}}</span>
       <input class="acks-input acks-input--line acks-nums" type="number" name="{{usesPath}}" value="{{details.provision.eaten}}" min="0" step="any" {{disabled (not editing)}}>
     </label>
+    <label class="acks-extras-item-sheet__field is-md" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.provision.freshHint'}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.fresh'}}</span>
+      <select class="acks-input acks-input--line" name="{{provisionPath}}.fresh" {{disabled (not editing)}}>
+        {{#each details.provision.fresh}}
+        <option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </label>
     {{/if}}
     {{#if details.provision.showLeft}}
     <label class="acks-extras-item-sheet__field is-sm" data-tooltip-text="{{details.provision.leftTip}}">
@@ -154,6 +178,31 @@
     {{/if}}
   </div>
   <div class="acks-row"><span class="acks-extras-item-sheet__rule-note">{{details.provision.readsAs}}</span></div>
+  {{/if}}
+
+  {{#if details.strike.on}}
+  <div class="acks-extras-item-sheet__rule">
+    <span class="acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.strike.title'}}</span>
+  </div>
+  {{> "modules/acks-extras/templates/equipment/item-sheet/poison.hbs" poison=details.strike path=details.strike.path editing=editing}}
+  {{/if}}
+
+  {{#if details.poison.on}}
+  <div class="acks-extras-item-sheet__rule">
+    <span class="acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.poison.title'}}</span>
+  </div>
+  {{> "modules/acks-extras/templates/equipment/item-sheet/poison.hbs" poison=details.poison path=poisonPath editing=editing}}
+  <div class="acks-row acks-row--wrap">
+    {{#if details.poison.coated}}
+    <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.poison.daysHint'}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.poison.days'}}</span>
+      <input class="acks-input acks-input--line acks-nums" type="number" min="0" step="1" name="{{poisonPath}}.days" value="{{details.poison.days}}" {{disabled (not editing)}}>
+    </label>
+    <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="togglePoison" data-tooltip="{{localize 'ACKS-EQUIPMENT.poison.wipeHint'}}">{{localize 'ACKS-EQUIPMENT.poison.wipe'}}</button>
+    {{else if details.poison.dose}}
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="coatPoison" data-tooltip="{{localize 'ACKS-EQUIPMENT.poison.coat.buttonHint'}}">{{localize 'ACKS-EQUIPMENT.poison.coat.button'}}</button>
+    {{/if}}
+  </div>
   {{/if}}
 
   {{#if details.charges}}

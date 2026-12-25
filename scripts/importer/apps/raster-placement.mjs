@@ -166,8 +166,7 @@ export async function openPlacementDialog({ shelf, source, file, expected, copy,
   };
   const answer = await foundry.applications.api.DialogV2.wait({
     window: { title: loc("dialog.title", { copy }) },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
-    position: { width: 420 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-importer-dialog", "acks-extras-win--prompt"],
     content: contentHtml(view),
     buttons: [
       { action: "save", label: loc("dialog.save"), icon: "fa-solid fa-check", default: true, callback: async () => (usable(values) && (await write(handOf(values, view.on))) ? "save" : false) },

@@ -1,8 +1,8 @@
 /* global game */
 /**
  * The SOLE writer of a market's demand layers (`goods.demand`, the base;
- * `goods.demandOverrides`, the Judge's pins). `goods.demandDerived` is
- * reserved for route equalisation and has no writer. Every read goes
+ * `goods.demandOverrides`, the Judge's pins). The derived layer is
+ * `trade-routes.mjs`', worked out again after each write here. Every read goes
  * through `trueDemand` (rules/demand.mjs).
  *
  * Demand is the GM's: a writer called from a player seat refuses with
@@ -11,6 +11,7 @@
  * `reportResult` reads.
  */
 import { DEMAND_LAYER } from "../rules/demand.mjs";
+import { afterDemandWrite } from "./trade-routes.mjs";
 
 const plain = (row) => row.toObject?.() ?? JSON.parse(JSON.stringify(row));
 
@@ -49,6 +50,7 @@ export async function writeDemand(location, { layer, category, modifier }) {
   // a base it supplied then leaves this one alone. A pin never touches it.
   if (layer === "base") changes["system.market.goods.dmProfile.source"] = null;
   await location.update(changes);
+  await afterDemandWrite();
   return { ok: true };
 }
 
@@ -81,5 +83,6 @@ export async function applyGenerated(location, { profile, results }) {
       time: Math.floor(Number(game.time?.worldTime) || 0),
     },
   });
+  await afterDemandWrite();
   return { ok: true, written: rows.length };
 }

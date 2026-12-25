@@ -29,6 +29,8 @@
  * Contract v8 adds `down` to each member: at or below zero hit points or marked
  * defeated (`isDown`), whatever kind of body the member is. A reader takes it as
  * optional.
+ *
+ * Contract v9 adds `passTime`. A reader takes it as optional.
  */
 import * as services from "../lib/services.mjs";
 import { executeAsGM, registerHandler, requesterOf } from "../lib/sockets.mjs";
@@ -41,6 +43,7 @@ import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { ROLES } from "./constants.mjs";
 import { findDeployedMember } from "./deployment.mjs";
 import { admitSummons, summonerParty } from "./membership.mjs";
+import { passTime } from "./pass-time.mjs";
 import {
   carriedLoad,
   carrierSpeedFor,
@@ -353,5 +356,6 @@ export function registerPartyRoster() {
     admitSummons,
     amendSummons,
     ejectSummons,
+    passTime,
   });
 }

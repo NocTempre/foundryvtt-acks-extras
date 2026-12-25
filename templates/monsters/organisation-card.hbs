@@ -8,15 +8,15 @@
   {{#if steps.length}}
     <ul class="acks-extras-org-card__steps">
       {{#each steps}}
-        <li data-tooltip-text="{{tip}}"><span>{{label}}</span> <span class="acks-extras-org-card__fig">{{figure}} = {{total}}</span>{{#if cite}} <span class="hint">{{cite}}</span>{{/if}}</li>
+        <li data-tooltip-text="{{tip}}"><span>{{label}}</span> <span class="acks-extras-org-card__fig">{{figure}} = {{total}}</span>{{#if cite}} <span data-cited="{{cite}}" class="hint">{{cite}}</span>{{/if}}</li>
       {{/each}}
     </ul>
   {{/if}}
   {{#if units.length}}
-    <table class="acks-extras-org-card__units">
+    <table class="acks-table acks-table--compact acks-extras-org-card__units">
       <tbody>
         {{#each units}}
-          <tr data-tooltip-text="{{tip}}"><td>{{label}}</td><td>{{bodies}}</td><td>{{share}}</td><td>{{troop}}</td></tr>
+          <tr data-tooltip-text="{{tip}}"><td>{{label}}{{#if troop}}<span class="acks-extras-roll-detail">{{troop}}</span>{{/if}}</td><td>{{bodies}}</td><td>{{share}}</td></tr>
         {{/each}}
       </tbody>
     </table>

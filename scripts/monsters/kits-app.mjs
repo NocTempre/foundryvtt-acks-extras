@@ -57,9 +57,10 @@ function suitsLine(kit) {
 export class KitsWindow extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-kits-{id}",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-kits"],
-    position: { width: 540, height: 640 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-kits", "acks-extras-flush", "acks-extras-win--form", "acks-extras-win--tall"],
     window: { icon: "fa-solid fa-bag-shopping", resizable: true },
+    tag: "form",
+    form: { handler: KitsWindow.#onChange, submitOnChange: true, closeOnSubmit: false },
     actions: {
       tool: KitsWindow.#onTool,
       give: KitsWindow.#onGive,
@@ -104,12 +105,6 @@ export class KitsWindow extends WatchMixin(HandlebarsApplicationMixin(Applicatio
     this.#status = "";
   }
 
-  /** @override */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender?.(context, options);
-    this.element.addEventListener("change", (event) => this.#onChange(event));
-  }
-
   /** @override — the group, its officer and the groups nested in it: drawn again when one changes, closed when the group is deleted. */
   _watchList() {
     const id = this.#group.id;
@@ -126,7 +121,7 @@ export class KitsWindow extends WatchMixin(HandlebarsApplicationMixin(Applicatio
   }
 
   /** What a change in the window's own fields sets; the window draws again from it. */
-  #onChange(event) {
+  static async #onChange(event) {
     const t = event.target;
     if (!t?.name) return;
     if (t.name === "scope") {
@@ -140,7 +135,7 @@ export class KitsWindow extends WatchMixin(HandlebarsApplicationMixin(Applicatio
     else if (t.name === "onlySuits") this.#onlySuits = t.checked;
     else if (t.name === "kit") this.#pick = t.value;
     else return;
-    this.render();
+    await /** @type {foundry.applications.api.ApplicationV2} */ (this).render();
   }
 
   /** The stack the scope names (the first with a creature where none is chosen), or null for the group. */
@@ -290,6 +285,7 @@ export class KitsWindow extends WatchMixin(HandlebarsApplicationMixin(Applicatio
     context.foot = {
       note: this.#status || say(this.#tool === "random" ? "kits.foot.random" : "kits.foot.choose"),
       action: this.#tool === "random" ? "draw" : "give",
+      rolls: this.#tool === "random",
       primary: say(this.#tool === "random" ? "kits.foot.draw" : pick === "off" ? "kits.foot.takeOff" : "kits.foot.give"),
       disabled: !context.canWrite || (this.#tool === "random" ? !context.canDraw : !pick),
       cancel: game.i18n.localize("COMMON.Cancel"),

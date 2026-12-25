@@ -14,23 +14,21 @@
  *   rows. A row's `press` rides through as a name, never a button: the card gives
  *   it to the seat that owns the caster (`cast-card.mjs`).
  * - `wordBand` makes the dialog band's context: paces with their glyph, the
- *   situational box and the parts, each tooltip as text.
+ *   situational box, the store menu, the extemporaneous tick and the parts, each tooltip as text.
  * - `wordGnosis` wraps a procedure so its `perform` and `band` answer in words.
  *
  * A figure the world did not import is a dash and its tooltip the page alone;
  * nothing here states a number.
  */
 
+import { PREFIX } from "./gnosis-parts.mjs";
 import { cleanCell } from "./ceremony-tables.mjs";
 import { signed as signedFigure } from "../lib/frame-model.mjs";
 import { iconFor } from "../lib/icons.mjs";
 
-/** The lang root of everything the procedure words. */
-const PREFIX = "ACKS-MAGIC.gnosis";
-
 /** The glyph of each pace: a game-icons file, and the Font Awesome icon that stands in where that module is not active. */
 const PACE_GLYPHS = Object.freeze({
-  hasty: { file: "running-shoe", fa: "fa-person-running" },
+  hasty: { file: "wingfoot", fa: "fa-rabbit-running" },
   regular: { file: "hourglass", fa: "fa-hourglass-half" },
   methodical: { file: "sands-of-time", fa: "fa-hourglass-end" },
 });
@@ -84,7 +82,7 @@ export function fragmentText(frag, loc) {
     out.level = shown(data.level);
   } else if (name === "row.throwDetail") {
     out.pace = loc(`${PREFIX}.pace.${data.pace}`);
-    out.parts = (data.parts ?? []).map((p) => `${loc(`${PREFIX}.part.${p.key}`)} ${signed(p.value)}`).join(", ");
+    out.parts = (/** @type {import("./gnosis-parts.mjs").ThrowPart[]} */ (data.parts ?? [])).map((p) => `${p.label ?? loc(`${PREFIX}.part.${p.key}`)} ${signed(p.value)}`).join(", ");
   } else if (name === "tip.gridIncludes") out.parts = (data.parts ?? []).map((p) => loc(`${PREFIX}.gridPart.${p}`)).join(", ");
   else if (name === "tip.botchBand") out.band = bandText(data.min, data.max);
   else for (const key of Object.keys(out)) out[key] = shown(out[key]);
@@ -160,8 +158,9 @@ export function wordBand(context, loc) {
       glyph: glyph.file ? iconFor(glyph.file, glyph.fa) : { fa: glyph.fa },
     };
   });
-  const parts = (context.parts ?? []).map((p) => ({ key: p.key, name: loc(p.nameKey), value: p.key === "target" ? (p.value === null ? DASH : `${p.value}+`) : p.key === "needs" ? shown(p.value) : signed(p.value), tip: tipText(p.tips, loc) }));
-  return { pace: context.pace, situational: context.situational ?? "", paces, parts };
+  const parts = (/** @type {import("./gnosis-parts.mjs").BandPart[]} */ (context.parts ?? [])).map((p) => ({ key: p.key, name: p.label ?? loc(p.nameKey), value: p.key === "target" ? (p.value === null ? DASH : `${p.value}+`) : p.key === "needs" ? shown(p.value) : signed(p.value), tip: tipText(p.tips, loc) }));
+  const store = (/** @type {{value: string, key: string, name: string, selected: boolean}[]} */ (context.store ?? [])).map(({ value, key, name, selected }) => ({ value, selected, label: loc(`${PREFIX}.band.store.${key}`, { name }) }));
+  return { pace: context.pace, store, situational: context.situational ?? "", extemporaneous: context.extemporaneous ?? "", paces, parts };
 }
 
 /**

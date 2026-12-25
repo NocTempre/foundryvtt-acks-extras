@@ -29,6 +29,9 @@
       </label>
     </div>
     {{#if canEdit}}<p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.hint.rulerDrop"}}</p>{{/if}}
+    {{#if isGM}}
+    <div><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="courtEntourage" data-tooltip="ACKS-DOMAINS.court.pressTip"><i class="fa-solid fa-users" inert></i> {{localize "ACKS-DOMAINS.court.press"}}</button></div>
+    {{/if}}
   </div>
 
   {{#if frame.leftOut.length}}

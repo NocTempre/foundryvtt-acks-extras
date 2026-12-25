@@ -14,9 +14,8 @@
  *
  * The sheet opens LOCKED.
  */
-import { MODULE_ID, ITEM_FLAGS, VARIATION_ITEM_TYPE } from "../constants.mjs";
-import { LANG } from "../constants.mjs";
-import { makeLoc, atTypeScale } from "../../lib/util.mjs";
+import { MODULE_ID, ITEM_FLAGS, LANG, VARIATION_ITEM_TYPE } from "../constants.mjs";
+import { makeLoc, dropBlank } from "../../lib/util.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { buildConstructionPanel } from "./construction.mjs";
@@ -35,15 +34,20 @@ import { isLightShuttered, setLightShutter } from "../../lib/light.mjs";
 import { isMarkedCarried, setMarkedCarried } from "../../lib/patches/worn-effects.mjs";
 import { EFFECT_STARTS, effectStartData } from "./effect-starts.mjs";
 import { wearableSlots } from "../profiles.mjs";
+import { scaleOf } from "../../lib/scale.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { quantityOf } from "../../lib/storage-logic.mjs";
 import { snapshotItem, SHEET_FLAGS, PER_STONE_PATH } from "./snapshot.mjs";
 import { foldProvisionForm } from "./provision-fields.mjs";
+import { foldPoisonForm, foldStrikeForm, togglePoison, toggleStrike } from "./poison-fields.mjs";
+import { coatWith } from "../poison.mjs";
 import { foldChargesForm } from "./charges-fields.mjs";
 import { foldWeatherForm } from "./weather-fields.mjs";
 import { foldDisplayName } from "./display-name.mjs";
 import { buildItemSheetModel, togglePin, KNOW_STEPS, VALUE_MODES } from "./view-model.mjs";
+import { rollHasBoard } from "../../lib/sheet-throws.mjs";
 import { rollById, rollIds } from "./rolls.mjs";
+import { rollAction } from "../../lib/throw-dialog.mjs";
 import { bindScene, unbindScene, updateFromExploration, chartScene } from "./chart.mjs";
 import { splitOne, restack, canSplit, splitFromOf } from "./stack.mjs";
 import { ACCEPT_KINDS } from "./accept-kinds.mjs";
@@ -51,6 +55,7 @@ import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
 import { SecretsMixin, seesSecrets, stripSecrets } from "../../lib/secrets.mjs";
 import { examineItem, examineSnapshot } from "../craft-examine.mjs";
 import { equipmentSets } from "../rules.mjs";
+import { SHAFT_ACTIONS } from "../long-weapon.mjs";
 import { mayWriteCeremony, readItemState, resetItemDamage, setItemImplementLevel } from "../../magic/ceremony-state.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
@@ -65,14 +70,46 @@ const T = `modules/${MODULE_ID}/templates/equipment/item-sheet`;
 export const ITEM_SHEET_TYPES = Object.freeze([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item, ITEM_TYPE.money]);
 /** Every template the body includes as a partial, preloaded at init. */
 export const ITEM_SHEET_TEMPLATES = Object.freeze([
-  "band", "body", "rails", "rolls", "chart", "durability", "effects", "contents", "appearance", "details", "record",
+  "band", "body", "rails", "rolls", "chart", "durability", "effects", "contents", "appearance", "details", "poison", "record",
 ].map((n) => `${T}/${n}.hbs`));
+
+/**
+ * How well a magic item is known, on the shared scale.
+ * @param {{editing?: boolean, appearance?: {steps: {n: number, key: string, on: boolean}[]}|null}} model
+ */
+function knowScale({ editing, appearance }) {
+  const steps = appearance?.steps ?? [];
+  return scaleOf({
+    label: game.i18n.localize("ACKS-EQUIPMENT.itemSheet.know.title"),
+    steps: steps.map(({ n, key }) => ({ value: n, mark: n, label: game.i18n.localize(`ACKS-MARKETS.magic.states.${key}`), tip: game.i18n.localize(`ACKS-EQUIPMENT.itemSheet.know.hint.${key}`) })),
+    on: steps.find((step) => step.on)?.n ?? null,
+    action: "knowStep",
+    locked: !editing,
+  });
+}
 
 /** @typedef {import("../../lib/rules/part-waits.mjs").RulesFields & Record<string, unknown>} PartContext a part's context: the shared fields and the part's own */
 
 const loc = makeLoc(LANG);
 const enrich = (html, item, secrets) =>
   foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: item, secrets });
+
+/** @type {(sheet: unknown, id: string) => void} Put a sheet's next draw on the tab `id`. */
+const openOn = (sheet, id) => {
+  /** @type {{ tabGroups: { primary: string } }} */ (sheet).tabGroups.primary = id;
+};
+
+/** @typedef {{getFlag: (scope: string, key: string) => unknown, setFlag: (scope: string, key: string, value: unknown) => Promise<unknown>, unsetFlag: (scope: string, key: string) => Promise<unknown>}} Markable an item, as a mark on it is read and written */
+
+/**
+ * Set a yes-or-no mark on a sheet's item, or take it off.
+ * @param {{item: Markable}} sheet
+ * @param {"DISGUISABLE" | "LUCK"} mark
+ */
+function toggleMark({ item }, mark) {
+  const key = /** @type {string} */ (SHEET_FLAGS[mark]);
+  return item.getFlag(MODULE_ID, key) ? item.unsetFlag(MODULE_ID, key) : item.setFlag(MODULE_ID, key, true);
+}
 
 /** The item sheet shared by every kind of gear. */
 export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)))) {
@@ -83,15 +120,15 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     // `scrollable: [""]` below would stop working. A sheet whose fields submit
     // on change needs the retention more than it needs the shared rule; the
     // scroller lives in styles/equipment-item-sheet.css instead.
-    classes: ["acks-ui", "acks-extras", "acks-extras-item-sheet"],
-    position: { width: 620, height: "auto" },
+    classes: ["acks-ui", "acks-extras", "acks-extras-item-sheet", "acks-extras-flush", "acks-extras-win--form"],
+    position: { height: "auto" },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
     // Resizable: the design's 620px is the MINIMUM (CSS), not a lock — the
     // window keeps its own controls, the resize grip included.
     window: { resizable: true, contentClasses: ["acks-extras-item-sheet__content"] },
     actions: {
-      ...equipmentSets.gear.actions({ roll: AcksItemSheet.#onRoll, equip: AcksItemSheet.#onEquip, restoreItemLoss: AcksItemSheet.#onRestoreItemLoss }),
+      ...equipmentSets.gear.actions({ roll: rollAction(AcksItemSheet.#onRoll, rollHasBoard), equip: AcksItemSheet.#onEquip, restoreItemLoss: AcksItemSheet.#onRestoreItemLoss }),
       pinRoll: AcksItemSheet.#onPinRoll,
       goTab: AcksItemSheet.#onGoTab,
       split: AcksItemSheet.#onSplit,
@@ -107,6 +144,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
       toggleLock: AcksItemSheet.#onToggleLock,
       removeKey: AcksItemSheet.#onRemoveKey,
       markDestroyed: AcksItemSheet.#onMarkDestroyed,
+      ...SHAFT_ACTIONS,
       ceremonyMakeSet: AcksItemSheet.#onCeremonyMakeSet,
       ceremonyResetDamage: AcksItemSheet.#onCeremonyResetDamage,
       addEffect: AcksItemSheet.#onAddEffect,
@@ -124,9 +162,13 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
       addVariation: AcksItemSheet.#onAddVariation,
       removeVariation: AcksItemSheet.#onRemoveVariation,
       toggleVariationHidden: AcksItemSheet.#onToggleVariationHidden,
-      examineCraft: AcksItemSheet.#onExamineCraft,
+      examineCraft: rollAction(AcksItemSheet.#onExamineCraft),
       toggleHolds: AcksItemSheet.#onToggleHolds,
       toggleDisguisable: AcksItemSheet.#onToggleDisguisable,
+      toggleLuck: AcksItemSheet.#onToggleLuck,
+      togglePoison: AcksItemSheet.#onTogglePoison,
+      toggleStrike: AcksItemSheet.#onToggleStrike,
+      coatPoison: AcksItemSheet.#onCoatPoison,
       toggleAccept: AcksItemSheet.#onToggleAccept,
       knowStep: AcksItemSheet.#onKnowStep,
       toggleMagic: AcksItemSheet.#onToggleMagic,
@@ -145,20 +187,6 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     band: { template: `${T}/band.hbs` },
     body: { template: `${T}/body.hbs`, scrollable: [""] },
   };
-
-  /**
-   * Open at the design width for the seat's type size. The stylesheet scales
-   * this sheet's whole drawing by the type knob, so the frame it is drawn in
-   * has to follow; `DEFAULT_OPTIONS` is evaluated before settings exist, which
-   * is why the scale is applied at construction instead. `min-width` stays put
-   * (styles/equipment-item-sheet.css) and core clamps the result to the
-   * viewport, so a raised setting cannot open wider than the display.
-   */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    return opts;
-  }
 
   tabGroups = { primary: "rolls" };
 
@@ -272,8 +300,10 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
       containerPath: `flags.${MODULE_ID}.${ITEM_FLAGS.CONTAINER}`,
       capacityPath: `flags.${MODULE_ID}.gear.capacity`,
       provisionPath: `flags.${MODULE_ID}.provision`,
+      poisonPath: `flags.${MODULE_ID}.${ITEM_FLAGS.POISON}`,
       usesPath: `flags.${MODULE_ID}.uses`,
       shelterPath: `flags.${MODULE_ID}.shelter`,
+      knowScale: knowScale(model),
       spellbookText: isSpellbook(item) ? formatSpellList(spellbookSpells(item)) : null,
       canSplit: canSplit(item),
       worldItem: !item.parent,
@@ -325,8 +355,11 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     foldDisplayName(/** @type {object} */ (data), /** @type {Item.Stored} */ (this.item));
     // The Provision fields: a blank control clears its key, the last one clears the flag.
     foldProvisionForm(data, this.item.getFlag(MODULE_ID, "provision"));
+    foldPoisonForm(data, this.item.getFlag(MODULE_ID, ITEM_FLAGS.POISON), game.time.worldTime);
+    foldStrikeForm(data, this.item);
     // The Charges fields: whole numbers, and a blank control writes nothing.
     foldChargesForm(data);
+    dropBlank(data, `flags.${MODULE_ID}.${MARKETS_FLAG}.aura`, this.item.getFlag(MODULE_ID, MARKETS_FLAG)?.aura);
     // The Weather select: "As it reads" clears the flag, Yes and No write a boolean.
     foldWeatherForm(data, this.item.getFlag(MODULE_ID, "shelter"));
     // The listed price is the PRISTINE cost: with layers applied it lives in
@@ -593,6 +626,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     const tab = target.dataset.tab;
     if (this.#model?.simple && tab === "details") {
       this.#ui.showDetails = true;
+      openOn(this, "details");
       return this.render();
     }
     if (this.element.querySelector(`.tabs [data-group="primary"][data-tab="${tab}"]`)) this.changeTab(tab, "primary");
@@ -682,7 +716,10 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
   }
 
   static #onShowDetails() {
-    this.#ui.showDetails = !this.#ui.showDetails;
+    const unfolded = !this.#ui.showDetails;
+    this.#ui.showDetails = unfolded;
+    // An answer given in the unfolded panel can earn the item its tab strip, which then opens on the tab holding that panel.
+    openOn(this, unfolded ? "details" : "rolls");
     this.render();
   }
 
@@ -918,10 +955,24 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     await setGearHolds(this.item, !this.#model?.details?.holdsDeclared);
   }
 
+  static async #onTogglePoison() {
+    await togglePoison(this.item);
+  }
+
+  static async #onToggleStrike() {
+    await toggleStrike(this.item);
+  }
+
+  static async #onCoatPoison() {
+    await coatWith(this.item);
+  }
+
   static async #onToggleDisguisable() {
-    const on = Boolean(this.item.getFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE));
-    if (on) await this.item.unsetFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE);
-    else await this.item.setFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE, true);
+    await toggleMark(this, "DISGUISABLE");
+  }
+
+  static async #onToggleLuck() {
+    await toggleMark(this, "LUCK");
   }
 
   static async #onToggleAccept(event, target) {

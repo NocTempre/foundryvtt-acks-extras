@@ -12,9 +12,7 @@ import {
   FORAGING_DOC, FORAGE_KINDS, forageSpec, partyThrows, huntSpec, dogPack,
   forageYield, grazingSpec, foragingReady, standingWaterOf,
 } from "../scripts/formation/foraging.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const SAMPLE = {
   id: FORAGING_DOC,

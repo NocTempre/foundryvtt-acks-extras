@@ -49,9 +49,9 @@ export const acceptsCondition = (drop) => hazardGroupOfDrop(drop) === "condition
  *
  * @param {string} kind one of `HAZARD_THING_KINDS`
  * @param {{uuid: string}} drop
- * @param {{point?: {x: number, y: number}|null}} [options] `point` is where a map drop landed, in scene pixels; a sheet drop has none
+ * @param {{point?: {x: number, y: number}|null, handled?: boolean}} [options] `point` is where a map drop landed, in scene pixels; a sheet drop has none. `handled` keeps walking in from springing a trap
  */
-export function thingOfDrop(kind, drop, { point = null } = {}) {
+export function thingOfDrop(kind, drop, { point = null, handled = false } = {}) {
   if (!HAZARD_THING_KINDS.includes(kind)) throw new RangeError(`thingOfDrop: ${kind} is not a hazard thing kind`);
   return {
     kind,
@@ -59,7 +59,7 @@ export function thingOfDrop(kind, drop, { point = null } = {}) {
     hidden: kind === "trap",
     hint: null,
     point: point && Number.isFinite(point.x) && Number.isFinite(point.y) ? { x: point.x, y: point.y } : null,
-    params: kind === "obstacle" ? { length: null, gap: null, depth: null } : {},
+    params: { ...(kind === "obstacle" && { length: null, gap: null, depth: null }), ...(kind === "trap" && handled && { handled }) },
     layers: {},
     state: {},
   };

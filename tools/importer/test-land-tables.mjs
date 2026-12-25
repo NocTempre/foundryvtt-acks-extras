@@ -15,7 +15,6 @@
  * it leaves, that a comma-separated terrain list survives, and that an
  * unbounded top row stays unbounded.
  */
-import assert from "node:assert";
 import {
   parseCount, countFrom, parseToll, parseShare, parseHours,
   assembleFood, assembleWater, assembleExposure, assembleHeat,
@@ -34,9 +33,7 @@ import {
 } from "../../scripts/importer/city-travel-binding.mjs";
 import { parseFactor, parseHeavyLoadFactor, assembleFlightTables } from "../../scripts/importer/flight-binding.mjs";
 import { terrainKey, terrainKeys, keyTerrainMap } from "../../scripts/importer/terrain-vocab.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 /* --- counts, the reader everything else stands on ------------------------ */
 check("a digit is a count", parseCount("7") === 7);

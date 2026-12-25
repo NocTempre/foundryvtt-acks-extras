@@ -49,11 +49,13 @@
  * made; `attack-bars.mjs` draws them.
  */
 import { MODULE_ID } from "../constants.mjs";
+import { automationOn } from "../automations.mjs";
 import { ATTACK_KINDS } from "../conditions.mjs";
 import { DAMAGE_TYPES, ITEM_TYPE } from "../vocab.mjs";
 import { silverOf } from "../damage-type.mjs";
 import { gateVerdict } from "../typed-modifiers.mjs";
 import { notifyFault, notifyGuidance } from "../notify.mjs";
+import { isNotInHand } from "../tables.mjs";
 
 /** The attack kind a spell's damage is made under. Core has three; this is the fourth, registered by this seam. */
 export const MAGIC_ATTACK_TYPE = "magic";
@@ -133,6 +135,11 @@ export const attackInFlight = (actor) => (actor ? (inFlight.get(actor) ?? null) 
  *   cardBars(ctx, kind, lines)              → the lines of bars the attack's card carries
  *                                              (`ATTACK_BARS_FLAG`), asked as the card is made,
  *                                              for the kind the throw was made with (`cardKindOf`)
+ *   cardFlags(ctx, kind, pairs)             → `[key, data]` pairs stored under the module's
+ *                                              flags on a weapon attack's card as it is made
+ *   hitMarks(ctx, kind, pairs)              → `[key, value]` pairs written over the stamp a
+ *                                              hit's Apply reads (`ATTACK_APPLY_FLAG`), which
+ *                                              `ctx.hit` holds a copy of as it stands before them
  *
  * Each receives the list so far and returns the list to go on with, so a
  * contributor may add rows, drop rows, or reorder. A row is `{label, value}`,
@@ -142,27 +149,46 @@ export const attackInFlight = (actor) => (actor ? (inFlight.get(actor) ?? null) 
  */
 const contributors = [];
 
-/** Register a contributor; the same object is registered once. */
-export function addAttackContributor(contributor) {
+/** @type {Map<unknown, import("../automations.mjs").AutomationKey>} the Automations switch each contributor answers to, where it has one */
+const switches = new Map();
+
+/**
+ * Register a contributor, asked only while the switch `key` names is on; the same object is registered once.
+ * @param {object | null} contributor
+ * @param {import("../automations.mjs").AutomationKey} [key]
+ */
+export function addAttackContributor(contributor, key) {
   if (contributor && typeof contributor === "object" && !contributors.includes(contributor)) contributors.push(contributor);
+  if (key) switches.set(contributor, key);
 }
+
+/** @type {(contributor: unknown) => boolean} whether a contributor's switch is on, or it has none */
+const isOn = (contributor) => {
+  const key = switches.get(contributor);
+  return key === undefined || automationOn(key);
+};
+
+/** How many reads of an attack's parts (`readQuietly`) are running. */
+let partReads = 0;
 
 /**
  * Run one question through every contributor that answers it; an answer is a
  * list, a string or a boolean, and any other leaves what the list held. A
- * contributor that throws is skipped for that question. `carried` names the
+ * contributor that throws is skipped for that question, but a part read passes
+ * on a table not in hand, so the sheet that asked waits for it. `carried` names the
  * question of a spell carrier's attack being answered; only a contributor that
  * listed it in `carriers` is asked.
  */
 function ask(question, args, initial, carried = null) {
   let out = initial;
   for (const c of contributors) {
-    if (typeof c[question] !== "function") continue;
+    if (!isOn(c) || typeof c[question] !== "function") continue;
     if (carried && !(Array.isArray(c.carriers) && c.carriers.includes(carried))) continue;
     try {
       const next = c[question](...args, out);
       if (Array.isArray(next) || typeof next === "string" || typeof next === "boolean") out = next;
     } catch (error) {
+      if (partReads > 0 && isNotInHand(error)) throw error;
       console.error(`${MODULE_ID} | an attack contributor failed on ${question}; its answer is left out`, error);
     }
   }
@@ -172,12 +198,13 @@ function ask(question, args, initial, carried = null) {
 /**
  * Resolves once every contributor that declares `ready` says it can answer; each is
  * handed the attacker and the item the attack is made with, `{actor, item}`.
- * A contributor whose wait throws is reported and no longer holds the attack.
+ * A contributor whose wait throws is reported and no longer holds the attack. A
+ * caller that reads an attack's parts outside a sheet's own table waits awaits it first.
  */
-async function contributorsReady(attack = {}) {
+export async function contributorsReady(attack = {}) {
   await Promise.all(
     contributors.map(async (c) => {
-      if (typeof c.ready !== "function") return;
+      if (!isOn(c) || typeof c.ready !== "function") return;
       try {
         await c.ready(attack);
       } catch (error) {
@@ -195,7 +222,7 @@ async function contributorsReady(attack = {}) {
  */
 function contributorsRefuse(ctx) {
   for (const c of contributors) {
-    if (typeof c.refuses !== "function") continue;
+    if (!isOn(c) || typeof c.refuses !== "function") continue;
     try {
       if (c.refuses(ctx) === true) return true;
     } catch (error) {
@@ -213,7 +240,7 @@ function contributorsRefuse(ctx) {
  */
 async function contributorsPrepare(ctx) {
   for (const c of contributors) {
-    if (typeof c.prepare !== "function") continue;
+    if (!isOn(c) || typeof c.prepare !== "function") continue;
     try {
       if ((await c.prepare(ctx)) === false) return false;
     } catch (error) {
@@ -450,15 +477,15 @@ const TOLD_ALREADY = Object.freeze({ has: () => true, add() {} });
  *
  * @param {Actor.Stored} actor  the attacker
  * @param {Item.Stored} item  the weapon
- * @param {{attackType: string, damageMode?: string|null}} how  the kind of attack the button sends, and the grip it opens on
+ * @param {{attackType: string, damageMode?: string|null, maneuver?: string|null}} how  the kind of attack the button sends, the grip it opens on, and a manoeuvre declared with it
  * @returns {{attack: Array<{label: string, value: string}>, damage: Array<{label: string, value: string}>, ctx: object}|null}
  *   signed, nonzero rows as the throw's breakdown lists them, and the context
  *   they were read in (a no-target one); null when the question cannot be put
  */
-export function previewAttack(actor, item, { attackType, damageMode = null } = {}) {
+export function previewAttack(actor, item, { attackType, damageMode = null, maneuver = null } = {}) {
   const model = actor?.system;
   if (!attackType || typeof model?.getAttackThrowModifiers !== "function" || item?.type !== ITEM_TYPE.weapon) return null;
-  return readQuietly(actor, attackContext(actor, { item, attackType, acksLib: { damageMode } }), "the parts of an attack could not be read; the sheet shows none", (ctx) => {
+  return readQuietly(actor, attackContext(actor, { item, attackType, acksLib: { damageMode, maneuver } }), "the parts of an attack could not be read; the sheet shows none", (ctx) => {
     const attack = [...(model.getAttackThrowModifiers(attackType) ?? []), ...(item.system?.getAttackThrowModifiers?.() ?? [])];
     const damage = [...(model.getDamageModifiers?.(attackType) ?? []), ...(item.system?.getDamageModifiers?.() ?? [])];
     return { attack: modifiedFormula("", attack).modifiers, damage: modifiedFormula("", damage).modifiers, ctx };
@@ -468,7 +495,8 @@ export function previewAttack(actor, item, { attackType, damageMode = null } = {
 /**
  * Ask `read` with the attack's no-target context `ctx` held for the attacker,
  * the conditions' and roll modifiers' notices told already, and put back
- * whatever attack was in flight. Null, logged with `failure`, when `read` throws.
+ * whatever attack was in flight. Null, logged with `failure`, when `read` throws;
+ * a table not in hand is thrown on.
  */
 function readQuietly(actor, ctx, failure, read) {
   ctx.target = null;
@@ -478,12 +506,15 @@ function readQuietly(actor, ctx, failure, read) {
   ctx.rollModsTold = TOLD_ALREADY;
   const prior = inFlight.get(actor) ?? null;
   inFlight.set(actor, ctx);
+  partReads++;
   try {
     return read(ctx);
   } catch (error) {
+    if (isNotInHand(error)) throw error;
     console.error(`${MODULE_ID} | ${failure}`, error);
     return null;
   } finally {
+    partReads--;
     if (prior) inFlight.set(actor, prior);
     else inFlight.delete(actor);
   }
@@ -529,11 +560,11 @@ export function attackTypeOfRow(item, key) {
  *
  * @param {Actor} actor  the attacker
  * @param {string} attackType  the system's kind the press sends: `melee`, `missile` or `thrown`
- * @param {{item?: Item|null, damageMode?: string|null}} [how]  the weapon, and the grip the press opens on
+ * @param {{item?: Item|null, damageMode?: string|null, maneuver?: string|null}} [how]  the weapon, the grip the press opens on, and a manoeuvre
  * @returns {{total: number, parts: Array<{label: string, value: string}>}|null} null when the question cannot be put
  */
-export function attackBonusOf(actor, attackType, { item = null, damageMode = null } = {}) {
-  const parts = item ? (previewAttack(actor, item, { attackType, damageMode })?.attack ?? null) : bareRows(actor, attackType, "the parts of an itemless attack could not be read");
+export function attackBonusOf(actor, attackType, { item = null, damageMode = null, maneuver = null } = {}) {
+  const parts = item ? (previewAttack(actor, item, { attackType, damageMode, maneuver })?.attack ?? null) : bareRows(actor, attackType, "the parts of an itemless attack could not be read");
   if (!parts) return null;
   return { total: parts.reduce((sum, { value }) => sum + (Number(value) || 0), 0), parts };
 }
@@ -694,11 +725,11 @@ export const TARGET_AC_FLAG = "targetAc";
 
 /**
  * The key under `flags[MODULE_ID]` that holds the bars a card tells: a list of
- * `{key: "forbidden"|"shielded", conditions: string[], target?: string, kind?: string,
+ * `{key: "forbidden"|"shielded"|"shot", conditions: string[], target?: string, kind?: string,
  * judge?: boolean}`, the condition ids that ruled the attack out (the attacker's,
  * with the kind the throw was made with and whether a Judge's seat made it) or
- * ruled the kind out against the target (the target's), as they stood when it
- * was rolled.
+ * ruled the kind out against the target (the target's) or ruled a shot at it
+ * out, as they stood when it was rolled.
  */
 export const ATTACK_BARS_FLAG = "attackBars";
 
@@ -723,6 +754,18 @@ export function cardBarsOf(ctx, kind) {
       ...(typeof l.judge === "boolean" ? { judge: l.judge } : {}),
     }));
   return lines.length ? lines : null;
+}
+
+/**
+ * The flags the contributors store on an attack's card, as an update.
+ * @param {unknown} ctx
+ * @param {unknown} kind
+ * @returns {Record<string, unknown>}
+ */
+function cardFlagsOf(ctx, kind) {
+  /** @type {unknown} */
+  const pairs = ask("cardFlags", [ctx, kind], []);
+  return Object.fromEntries(/** @type {[string, unknown][]} */ (pairs).map(([key, value]) => [`flags.${MODULE_ID}.${key}`, value]));
 }
 
 /** The entities Handlebars writes for the characters it escapes, and the characters they stand for. */
@@ -844,6 +887,20 @@ export function attackApplyMatch({ actorUuids = [], content = "", rolls } = {}, 
 }
 
 /**
+ * What the contributors add to the stamp of a hit.
+ * @param {unknown} ctx
+ * @param {unknown} kind
+ * @param {object} hit  the stamp before them
+ * @returns {Record<string, unknown>}
+ */
+function hitMarksOf(ctx, kind, hit) {
+  if (ctx) Object.assign(ctx, { hit: { ...hit } });
+  /** @type {unknown} */
+  const pairs = ask("hitMarks", [ctx, kind], []);
+  return Object.fromEntries(/** @type {[string, unknown][]} */ (pairs));
+}
+
+/**
  * Before a message is stored: the card of a carrier attack in flight loses its
  * Apply and is marked as a cast's; the card of any other attack in flight that
  * still has an Apply loses it, in the same update that stamps what lib's own
@@ -876,6 +933,8 @@ function onPreCreateMessage(message) {
     if (held && !made) console.warn(`${MODULE_ID} | an attack card's kind could not be read off its footer; its bars are told for ${asked ?? "no kind"}`);
     const bars = held ? cardBarsOf(held, made === MAGIC_ATTACK_TYPE ? (carrierOf(held.item)?.delivery ?? null) : (made ?? asked)) : null;
     if (bars) update[`flags.${MODULE_ID}.${ATTACK_BARS_FLAG}`] = bars;
+    if (apply) Object.assign(apply, hitMarksOf(held, made ?? asked, apply));
+    if (held && !info) Object.assign(update, cardFlagsOf(held, made ?? asked));
     if (Object.keys(update).length) message.updateSource(update);
   } catch (error) {
     console.error(`${MODULE_ID} | an attack card could not be marked; it keeps its apply button`, error);
@@ -962,7 +1021,7 @@ export function attackContext(actor, options = {}) {
 export const RETARGET_KEY = "retargetTo";
 
 /** What an attack's context holds that was read from its target; a retarget drops each, so the next question reads the new target. */
-const TARGET_READ = ["conditions", "conditionsTold", "rollMods", "rollModsTold", "directionPick", "directionFigures"];
+const TARGET_READ = ["conditions", "conditionsTold", "rollMods", "rollModsTold", "directionPick", "directionFigures", "sideRead", "meleeShot", "hurts"];
 
 /**
  * Point an attack's context at another target (a TokenDocument, or null): the

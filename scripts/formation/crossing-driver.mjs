@@ -24,15 +24,17 @@
  * Beside the turns, a fall of a member's hit points on a ledge puts their balance
  * save due (`onMemberHurt`), in a fight or out of one.
  */
+import { automated } from "../lib/automations.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { formationSets, refuseCard } from "./rules.mjs";
+import { formationSets, refuseAnswer, refuseCard } from "./rules.mjs";
 import { standsAs } from "./deployment.mjs";
 import { getFormation, getFormations } from "./formation-model.mjs";
 import { DROWNING, ESCAPES, SQUEEZING, STUCK, SWIMMING, notLater, sameTurn, swimTick } from "./crossing-logic.mjs";
 import {
-  SQUEEZE_KIND, SWIM_KIND, balanceFor, crossingMembers, crossingReadsReady, markBalanceDue, readCrossing, rowFor, squeezeTargetTip, swimTargetTip, throwFor, writeMemberPatches,
+  SQUEEZE_KIND, SWIM_KIND, askCrossing, balanceFor, crossingMembers, crossingReadsReady, markBalanceDue, readCrossing, rowFor, squeezeTargetTip, swimTargetTip, throwFor, writeMemberPatches,
 } from "./crossing.mjs";
 import { BALANCE_STEP, PROMPT_ACTION, postPrompt } from "./crossing-prompt.mjs";
+import { asksBoard } from "../lib/throw-dialog.mjs";
 import { requestCrossingThrow } from "./player-requests.mjs";
 import { TURN_BEGAN_HOOK } from "../lib/constants.mjs";
 import { onHpFall } from "../lib/status-effects.mjs";
@@ -126,6 +128,35 @@ const driveTurn = formationSets.party.command(async (combat, combatant, round) =
   return done;
 }, { refuse: emptyDone });
 
+/** The prompts a save answers: the system's own window asks for it, so the button has no board to open. */
+const SAVE_STEPS = new Set([BALANCE_STEP, "wiggle"]);
+
+/**
+ * A player's press sent to the Judge's client; one whose board was closed or saved leaves the card's button to press again.
+ * @param {import("./party-record.mjs").PartyRecord} formation
+ * @param {string} actorId
+ * @param {string|null} step
+ * @param {unknown} event
+ */
+async function relayPrompt(formation, actorId, step, event) {
+  const sent = await requestCrossingThrow(formation, actorId, step, event);
+  return sent.held ? { ok: false } : sent;
+}
+
+/**
+ * A press on a balance save's card, which is a Judge's own.
+ * @param {import("./party-record.mjs").PartyRecord} formation
+ * @param {string} actorId
+ * @param {{crossingId: string, event: Event|null}} press
+ */
+async function pressBalance(formation, actorId, press) {
+  if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  const saved = await balanceFor(formation, actorId, press);
+  const said = `ACKS-FORMATION.crossing.refusal.${saved.refused}`;
+  if (!saved.ok && game.i18n.has(said)) notifyGuidance("warn", game.i18n.localize(said));
+  return saved;
+}
+
 /**
  * A press on a prompt card's Throw: the Judge's seat throws, a player's seat
  * relays the press for a member they own. A card from an earlier crossing is
@@ -136,21 +167,18 @@ const driveTurn = formationSets.party.command(async (combat, combatant, round) =
  *
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
-export const pressPrompt = formationSets.party.command(async ({ formationId, crossingId, actorId, step = null, event = null }) => {
+export const pressPrompt = formationSets.party.command(async (/** @type {{formationId: string, crossingId: string, actorId: string, step?: string|null, event?: Event|null}} */ { formationId, crossingId, actorId, step = null, event = null }) => {
   const formation = getFormation(formationId);
   const crossing = formation ? readCrossing(formation) : null;
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossing.id !== crossingId) return { ok: false, refused: "stale" };
+  if (asksBoard(event) && SAVE_STEPS.has(step ?? "")) return { ok: false };
   // A balance-save card goes to the Judges alone, so its press is a Judge's own.
-  if (step === BALANCE_STEP) {
-    if (!game.user.isGM) return { ok: false, refused: "notGM" };
-    const saved = await balanceFor(formation, actorId, { crossingId, event });
-    const said = `ACKS-FORMATION.crossing.refusal.${saved.refused}`;
-    if (!saved.ok && game.i18n.has(said)) notifyGuidance("warn", game.i18n.localize(said));
-    return saved;
-  }
-  if (!game.user.isGM) return requestCrossingThrow(formation, actorId, step);
-  const result = await throwFor(formation, actorId, { crossingId, step });
+  if (step === BALANCE_STEP) return pressBalance(formation, actorId, { crossingId, event });
+  if (!game.user.isGM) return relayPrompt(formation, actorId, step, event);
+  const edits = await askCrossing(formation, { actorId, step, event });
+  if (!edits) return { ok: false };
+  const result = await throwFor(formation, actorId, { crossingId, step, edits });
   const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
   if (!result.ok && game.i18n.has(key)) notifyGuidance("warn", game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
   return result;
@@ -162,7 +190,7 @@ export function bindPromptCard(html) {
   if (!root) return;
   bindCardButtons(root, {
     [`[data-action="${PROMPT_ACTION}"]`]: (button, event) => pressPrompt({ formationId: button.dataset.formationId, crossingId: button.dataset.crossingId, actorId: button.dataset.actorId, step: button.dataset.step || null, event }),
-  }, { spent: (result) => Boolean(result?.ok), failed: "a crossing prompt's throw failed" });
+  }, { board: true, spent: (result) => Boolean(result?.ok), failed: "a crossing prompt's throw failed" });
 }
 
 /**
@@ -181,11 +209,13 @@ export async function onMemberHurt(actor) {
   for (const formation of Object.values(getFormations())) {
     const crossing = readCrossing(formation);
     if (!crossing || crossingMembers(formation).every((e) => !(e.member.actorId === actor.id))) continue;
-    const out = await markBalanceDue(formation, actor.id, { crossingId: crossing.id });
+    const out = await putBalanceDue(formation, actor.id, { crossingId: crossing.id });
     if (out.ok) marked.push(formation.id);
   }
   return marked;
 }
+
+const putBalanceDue = formationSets.party.command(markBalanceDue, { refuse: refuseAnswer });
 
 let registered = false;
 
@@ -194,8 +224,8 @@ export function registerCrossingDriver() {
   if (registered) return;
   registered = true;
   // Said once for the table, whoever dealt the damage: the primary GM's client alone.
-  onHpFall((actor) => void onMemberHurt(actor).catch((error) => console.error(`${MODULE_ID} | a hurt member's balance save could not be put due`, error)), { where: () => isPrimaryGM() });
-  Hooks.on(TURN_BEGAN_HOOK, (combat, combatantId, began) => onTurnBegan(combat, combatantId, began)
-    .catch((error) => console.error(`${MODULE_ID} | a swimmer's turn could not be driven`, error)));
+  onHpFall(automated("automateCrossingTurns", (actor) => void onMemberHurt(actor).catch((error) => console.error(`${MODULE_ID} | a hurt member's balance save could not be put due`, error))), { where: () => isPrimaryGM() });
+  Hooks.on(TURN_BEGAN_HOOK, automated("automateCrossingTurns", (combat, combatantId, began) => onTurnBegan(combat, combatantId, began)
+    .catch((error) => console.error(`${MODULE_ID} | a swimmer's turn could not be driven`, error))));
   Hooks.on("renderChatMessageHTML", (_message, html) => bindPromptCard(html));
 }

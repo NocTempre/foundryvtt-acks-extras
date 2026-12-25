@@ -19,9 +19,8 @@ import {
   pathLengthAlong,
   shortestPath,
 } from "../scripts/lib/wall-geometry.mjs";
+import { passed, test as ok } from "./suite.mjs";
 
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
 /** Pixels compared to within a thousandth: these are projections, not integers. */
 const close = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-3, `${what}: ${a} is not ${b}`);
 

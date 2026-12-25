@@ -1,0 +1,1 @@
+- **Combat Reflexes gives no bonus while its owner is casting (RR 108), and Kin-Slaying counts halflings (RR 112).** A proficiency already on a character takes this from the update button (**Items** sidebar tab → **Update Abilities**).

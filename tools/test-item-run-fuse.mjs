@@ -10,6 +10,7 @@
  * Usage: node tools/test-item-run-fuse.mjs
  */
 import assert from "node:assert/strict";
+import { passed, testRound } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 class ForcedDeletion {}
@@ -21,14 +22,11 @@ const reach = await import("../scripts/lib/aura-reach-logic.mjs");
 const T = await import("../scripts/lib/tables.mjs");
 const { THROWS_DOC, THROW_TABLE } = await import("../scripts/lib/throws.mjs");
 
-let passed = 0;
-const t = async (name, fn) => {
+const t = testRound(() => {
   T.unregisterTable(THROWS_DOC);
-  await fn();
+}, () => {
   T.unregisterTable(THROWS_DOC);
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
+});
 
 /** Invented natural-die edges, registered the way an import registers them. */
 const importThrows = (cells = { autoFailMax: 5, autoSucceedMin: 17 }) =>

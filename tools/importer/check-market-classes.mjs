@@ -21,7 +21,7 @@
  *     does not read. The count's class cannot be checked here: the bands that
  *     map a count to a class are printed figures this module does not ship.
  *
- * Requires the LOCAL reference PDFs, so it SKIPS (exit 0) where they are
+ * Requires the LOCAL reference PDFs, so it says NOT RUN (exit 0) where they are
  * absent — CI included. Output names entry ids, never a class or a heading.
  *
  * Usage: node tools/importer/check-market-classes.mjs   (also via `npm run validate`)
@@ -32,17 +32,15 @@ import { fileURLToPath } from "node:url";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { parseFamilies, parseMarketClass } from "../../scripts/importer/market-profile-binding.mjs";
-import { FILES, referenceComplete } from "./reference-lib.mjs";
+import { notRun } from "./book-checks.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const COOKBOOK = path.join(HERE, "..", "..", "cookbook");
 
-if (!referenceComplete()) {
-  console.log("market classes: SKIPPED — local reference PDFs not on this machine.");
-  process.exit(0);
-}
+if (booksMissing("market classes")) process.exit(0);
 if (!fs.existsSync(path.join(COOKBOOK, "registers.json"))) {
-  console.log("market classes: SKIPPED — no cookbook/ to read.");
+  notRun("market classes", "no cookbook/ to read");
   process.exit(0);
 }
 

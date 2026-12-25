@@ -41,9 +41,11 @@ import { saveSpec } from "./saves.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
 import { acMath, acWaivedSet, attributableStatuses, conditionNameKey, ownStatuses, subjectOf } from "./conditions.mjs";
 import { hasCapability } from "./capabilities.mjs";
+import { abilityImmunity } from "./ability-immunity.mjs";
 import { actorAlignment, areEnemies, creatureKinds } from "./actor-read.mjs";
 import { activeNumericChanges, appliedEffects, CHANGE } from "./effect-scan.mjs";
 import { isMagical } from "./item-model.mjs";
+import { powerRollEntries } from "./power-place.mjs";
 import { signed } from "./frame-model.mjs";
 import { notifyGuidance } from "./notify.mjs";
 
@@ -67,11 +69,42 @@ function loc(key, data = {}) {
 
 const flagOf = (effect) => effect?.getFlag?.(MODULE_ID, FLAG_ROLL_MODS) ?? effect?.flags?.[MODULE_ID]?.[FLAG_ROLL_MODS] ?? null;
 
+// What a feature adds to an actor's parts from outside its effects, by reader.
+/** @type {Set<(actor: Actor.Implementation) => object[]>} */
+const partSources = new Set();
+
 /**
- * Every roll-mod part the actor's applicable, active effects carry:
+ * Register a reader of parts no effect carries: `source(actor)` answers entries
+ * in `rollModsOf`'s shape, `effect` null. It is asked synchronously at every
+ * read; one that throws is reported and adds nothing.
+ * @param {(actor: Actor.Implementation) => object[]} source
+ */
+export function registerRollModSource(source) {
+  partSources.add(source);
+}
+
+/**
+ * Every registered source's entries for an actor.
+ * @param {Actor.Implementation | null | undefined} actor
+ * @returns {object[]}
+ */
+function sourcedParts(actor) {
+  if (!actor) return [];
+  return [...partSources].flatMap((source) => {
+    try {
+      return source(actor);
+    } catch (error) {
+      console.error(`${MODULE_ID} | a roll modifier source failed; its parts are left out`, error);
+      return [];
+    }
+  });
+}
+
+/**
+ * Every roll-mod part the actor's applicable, active effects carry, then the registered sources':
  * `[{effect, id, label, cite, sourceAlignment, part}]`, one entry per part. A
  * disabled effect, or one the system reports as not active, adds none, and a
- * part whose `on` is not a `ROLL_MODS_ON` value is skipped.
+ * part whose `on` is not a `ROLL_MODS_ON` value is skipped. What the ground adds (`powerRollEntries`) follows them, with a null `effect`.
  */
 export function rollModsOf(actor) {
   const out = [];
@@ -91,7 +124,7 @@ export function rollModsOf(actor) {
       });
     }
   }
-  return out;
+  return out.concat(powerRollEntries(actor), sourcedParts(actor));
 }
 
 /* -------------------------------------------- */
@@ -174,7 +207,7 @@ export function countsOnce(effect, change) {
   const status = key ? statusOfChange(effect, key) : null;
   const actor = effect?.actor;
   if (!status || !actor) return true;
-  const effects = typeof actor.allApplicableEffects === "function" ? actor.allApplicableEffects() : (actor.effects ?? []);
+  const effects = actor.allApplicableEffects();
   for (const other of effects) {
     if (other === effect) return true;
     if (other?.disabled || other?.active === false) continue;
@@ -758,10 +791,12 @@ export function throwResolution(actor, options = {}) {
  * (`{on: "immune", spells, conditions}`): the spell asked about (`spell`,
  * `{id, provides}`, matched against each part's `spells` through `satisfies`)
  * and which of `conditions` (keys) a part lists, each with the label of the
- * record that grants it. A part is tested through `partHolds`; one that cannot
+ * record that grants it, or of the bearer's own ability that does (`abilityImmunity`). A part is tested through `partHolds`; one that cannot
  * be told is in `pending`. Reads only: marking a cast's entry exempt is the
  * cast's.
  *
+ * @param {Parameters<typeof abilityImmunity>[0]} actor
+ * @param {{spell?: {id?: string, provides?: string[]} | null, conditions?: string[], ctx?: object}} [asked]
  * @returns {{spell: {label: string, spell: string, effect: object}|null, conditions: Record<string, {label: string, spell: string, effect: object}>, pending: {label: string}[]}}
  */
 export function recordImmunity(actor, { spell = null, conditions = [], ctx = {} } = {}) {
@@ -781,7 +816,8 @@ export function recordImmunity(actor, { spell = null, conditions = [], ctx = {} 
     const keys = listOf(part.conditions);
     for (const key of conditions) if (keys.includes(key) && !out.conditions[key]) out.conditions[key] = granted;
   }
-  return out;
+  const own = abilityImmunity(actor, conditions);
+  return { ...out, conditions: { ...own.conditions, ...out.conditions }, pending: [...out.pending, ...own.pending] };
 }
 
 /**

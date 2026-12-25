@@ -1,0 +1,1 @@
+- Warnings are orange in every window and chat card, so they no longer look like the gold of a given or hand-changed value, for color-blind eyes too. Empty places, what cannot be pressed, and a row under the pointer each have a look of their own as well.

@@ -9,6 +9,7 @@
  * Usage: node tools/test-companions.mjs
  */
 import assert from "node:assert/strict";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
 
 globalThis.game = { packs: [], actors: [], items: [], journal: [], tables: [], folders: [], i18n: { localize: (k) => k, format: (k) => k } };
 globalThis.foundry = { utils: { deepClone: (o) => JSON.parse(JSON.stringify(o)), escapeHTML: (s) => String(s) } };
@@ -17,13 +18,6 @@ globalThis.Hooks = { on() {}, once() {}, call() {}, callAll() {} };
 const { companionSlots, isAnimal, underOneHitDie, offersPicker, companionCandidates, FLAG_COMPANION } = await import("../scripts/abilities/companions.mjs");
 const { monsterHitDice } = await import("../scripts/lib/actor-read.mjs");
 const { isUnattended, unattendedOperation } = await import("../scripts/lib/constants.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const M = "acks-extras";
 const animal = (flags, hd) => ({ type: "monster", name: "a", flags: { [M]: { extras: { types: ["animal"], ...flags } } }, system: { hp: { hd } } });
@@ -119,12 +113,6 @@ const creature = (id, name, type, types, hd) => {
   const doc = sourceDoc(id, name, type, `zz.${id}`);
   doc.flags[M].extras = { types, ...(hd ? { hd } : {}) };
   return doc;
-};
-
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
 };
 
 await ta("the picker loads the animals alone, by one id query, and groups them by the rule's shape", async () => {

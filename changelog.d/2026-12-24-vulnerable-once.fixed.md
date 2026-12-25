@@ -1,0 +1,2 @@
+- **A bonus against a vulnerable target no longer adds to the ordinary one** (RR App. B). On an attack throw made from a character's or creature's sheet, a beastman hunter's bonus now stands in place of the bonus everyone gets, and the attack window lists the part not taken.
+- **Two abilities that are the same proficiency no longer both add to an attack throw** when each applies only in some situations, on the attack window opened from a sheet.

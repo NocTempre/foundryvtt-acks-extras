@@ -1,0 +1,22 @@
+{{!-- The player a character feeds (RR ch. 6, Experience), as a window part (scripts/classes/legacy.mjs). --}}
+<div class="acks-extras-legacy__body">
+  <fieldset data-legacy-section>
+    <legend>{{localize "ACKS-CLASSES.legacy.player"}}</legend>
+    {{#if player}}
+    <p>{{localize "ACKS-CLASSES.legacy.playerIs" name=player.name}}</p>
+    {{else}}
+    <p class="hint">{{localize "ACKS-CLASSES.legacy.noPlayerHint"}}</p>
+    {{/if}}
+    {{#if canName}}
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.legacy.setPlayer"}}</label>
+      <div class="form-fields">
+        <select name="player">
+          {{#each players}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+        <button type="button" data-action="setPlayer">{{localize "ACKS-CLASSES.legacy.setPlayerButton"}}</button>
+      </div>
+    </div>
+    {{/if}}
+  </fieldset>
+</div>

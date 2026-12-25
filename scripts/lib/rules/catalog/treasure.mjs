@@ -12,7 +12,7 @@ const catalog = {
     typeUnits: { shape: "records", columns: ["cp:string", "sp:string", "ep:string", "gp:string", "pp:string"] },
     gemValue: { shape: "bands", band: { text: "type", textKey: "type", cols: ["value"] }, columns: ["value:string"], wrap: "bands" },
     jewelryValue: { shape: "bands", band: { text: "type", textKey: "type", cols: ["value"] }, columns: ["value:string"], wrap: "bands" },
-    special: { shape: "grid", band: { text: "result", textKey: "result", cols: ["keep"] }, columns: ["keep:boolean"], ownDie: true },
+    special: { shape: "grid", band: { text: "result", textKey: "result", cols: ["keep", "terms"] }, columns: ["keep:boolean", "terms:json"], ownDie: true, later: ["terms"] },
     specialPer: { shape: "scalar", type: "string" },
   },
 };

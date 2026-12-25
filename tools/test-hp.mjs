@@ -14,6 +14,8 @@ import {
   ownHitPointsPatch,
   planHpChange,
   amountAfter,
+  combatantDown,
+  outOfFight,
   recreatedHitPointsPatch,
   roundHalfEven,
   tokenHasStatus,
@@ -34,9 +36,9 @@ let n = 0;
 const tests = [];
 const t = (name, fn) => tests.push([name, fn]);
 
-/** Core's `AcksActor#applyDamage`, transcribed from the system source, as the oracle. */
+/** Core's `AcksActor#applyDamage` handed a whole amount, as `hp.mjs` hands it, as the oracle. */
 function coreApplyDamage(hp, amount, multiplier) {
-  const applied = Math.ceil(parseInt(amount) * multiplier);
+  const applied = roundHalfEven(amount * multiplier);
   return Math.min(Math.max(hp.value - applied, -99), hp.max);
 }
 
@@ -54,9 +56,10 @@ t("damage and healing land where core's applyDamage lands, across values, amount
   }
 });
 
-t("half damage rounds up and half healing rounds toward zero, as core's ceiling does", () => {
+t("half damage and half healing round to the nearest whole, a half to the even one (RR 10)", () => {
   assert.equal(planHpChange({ value: 10, max: 10 }, { amount: 7, multiplier: 0.5 }).after, 6);
-  assert.equal(planHpChange({ value: 1, max: 10 }, { mode: HP_MODE.heal, amount: 7, multiplier: 0.5 }).after, 4);
+  assert.equal(planHpChange({ value: 10, max: 10 }, { amount: 5, multiplier: 0.5 }).after, 8);
+  assert.equal(planHpChange({ value: 1, max: 10 }, { mode: HP_MODE.heal, amount: 7, multiplier: 0.5 }).after, 5);
 });
 
 t("a set is held between core's floor and the maximum, and ignores the multiplier", () => {
@@ -442,10 +445,16 @@ t("amountAfter applies the save's fraction, then the stages, then rounds once, a
   assert.equal(amountAfter(5, { fraction: "n/a" }).applied, 5, "a fraction that is no number is not applied");
 });
 
-t("planHpChange keeps core's round-up: the two rounding rules are different, and the plan is what core writes", () => {
+t("planHpChange halves an amount as a spell's save does", () => {
   const hp = { value: 20, max: 30 };
-  assert.equal(planHpChange(hp, { amount: 5, multiplier: 0.5 }).after, coreApplyDamage(hp, 5, 0.5), "a half rounds up, as core's does");
-  assert.equal(20 - amountAfter(5, { fraction: 0.5 }).applied, 18, "while a spell's amount rounds the half to the even whole");
+  assert.equal(planHpChange(hp, { amount: 5, multiplier: 0.5 }).after, 20 - amountAfter(5, { fraction: 0.5 }).applied);
+});
+
+t("a creature marked surrendered or captured is out of the fight and not down", () => {
+  const fighter = (...statuses) => ({ token: { actorLink: false, actor: { statuses: new Set(statuses), system: { hp: { value: 5, max: 5 } } } } });
+  for (const mark of ["surrendered", "captured"]) assert.deepEqual([outOfFight(fighter(mark)), combatantDown(fighter(mark))], [true, false], mark);
+  assert.equal(outOfFight(fighter("prone")), false);
+  assert.equal(outOfFight(null), false);
 });
 
 for (const [name, fn] of tests) {

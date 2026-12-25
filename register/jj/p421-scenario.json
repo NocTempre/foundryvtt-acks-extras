@@ -128,6 +128,7 @@
   },
   {
     "id": "jj.scenario5-1",
+    "occupantsInText": [{ "ref": "mm.doppelgNger", "count": [110, 113] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 5 1",
@@ -163,8 +164,15 @@
       }
     }
   },
+  { "id": "jj.scenario5-2-r1", "kind": "kind.location", "book": "jj", "name": "Scenario 5 2 1", "pages": [421], "meta": { "space": "jj.scenario5", "parent": "jj.scenario5-2", "group": "Scenario 5", "room": "1" } },
+  { "id": "jj.scenario5-2-r2", "kind": "kind.location", "book": "jj", "name": "Scenario 5 2 2", "pages": [421], "meta": { "space": "jj.scenario5", "parent": "jj.scenario5-2", "group": "Scenario 5", "room": "2" } },
+  { "id": "jj.scenario5-2-r3", "kind": "kind.location", "book": "jj", "name": "Scenario 5 2 3", "pages": [421], "meta": { "space": "jj.scenario5", "parent": "jj.scenario5-2", "group": "Scenario 5", "room": "3" } },
+  { "id": "jj.scenario5-2-r4", "kind": "kind.location", "book": "jj", "name": "Scenario 5 2 4", "pages": [421], "meta": { "space": "jj.scenario5", "parent": "jj.scenario5-2", "group": "Scenario 5", "room": "4" } },
+  { "id": "jj.scenario5-2-r5", "kind": "kind.location", "book": "jj", "name": "Scenario 5 2 5", "pages": [421], "meta": { "space": "jj.scenario5", "parent": "jj.scenario5-2", "group": "Scenario 5", "room": "5" } },
+  { "id": "jj.scenario5-2-r6", "kind": "kind.location", "book": "jj", "name": "Scenario 5 2 6", "pages": [421], "meta": { "space": "jj.scenario5", "parent": "jj.scenario5-2", "group": "Scenario 5", "room": "6" } },
   {
     "id": "jj.scenario5-3",
+    "things": [{ "kind": "floor", "name": [336, 348], "holds": [{ "good": [392, 406], "at": [386, 391] }, { "good": [412, 442], "at": [408, 411], "cost": { "gp": [444, 447] }, "weight": { "at": [452, 454], "unit": [455, 457] } }, { "good": [469, 495], "at": [465, 468], "cost": { "gp": [497, 501] }, "weight": { "at": [506, 507], "unit": [508, 510] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 5 3",
@@ -185,6 +193,8 @@
   },
   {
     "id": "jj.scenario5-4",
+    "occupantsInText": [{ "ref": "mm.doppelgNger", "count": [119, 123] }],
+    "things": [{ "kind": "container", "name": [215, 228], "holds": [{ "good": [252, 266], "cost": { "gp": [292, 295] }, "weight": { "at": [300, 302], "unit": [303, 308] } }] }, { "kind": "container", "name": [311, 323], "holds": [{ "good": [386, 401], "cost": { "gp": [436, 440] }, "gear": true, "item": "def.weapon.spear", "magic": true }, { "good": [450, 467], "at": [446, 449], "cost": { "gp": [489, 492] } }, { "good": [506, 524], "at": [502, 505], "cost": { "gp": [536, 539] } }] }, { "kind": "exit", "name": [708, 719], "hidden": true }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 5 4",
@@ -206,6 +216,7 @@
   },
   {
     "id": "jj.scenario5-5",
+    "things": [{ "kind": "trap", "name": [384, 395], "trap": { "text": [397, 431], "save": "death", "rider": [397, 400] } }, { "kind": "container", "name": [330, 335], "holds": [{ "good": [501, 513], "cost": { "gp": [601, 607] }, "magic": true }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 5 5",
@@ -226,6 +237,7 @@
   },
   {
     "id": "jj.scenario5-6",
+    "occupantsInText": [{ "ref": "mm.doppelgNger", "count": [70, 71] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 5 6",
@@ -244,6 +256,7 @@
   },
   {
     "id": "jj.scenario5-7",
+    "things": [{ "kind": "fixture", "name": [136, 139], "holds": [{ "good": [300, 319], "item": "jj.item47", "magic": true }, { "good": [371, 378], "cost": { "gp": [385, 389] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 5 7",
@@ -283,6 +296,7 @@
   },
   {
     "id": "jj.scenario5-9",
+    "occupantsInText": [{ "ref": "mm.doppelgNger", "count": [80, 83] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 5 9",
@@ -301,6 +315,7 @@
   },
   {
     "id": "jj.scenario5-10",
+    "things": [{ "kind": "container", "name": [166, 184], "holds": [{ "good": [217, 233], "cost": { "gp": [235, 241] }, "weight": { "at": [246, 248], "unit": [249, 254] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 5 10",
@@ -320,6 +335,7 @@
   },
   {
     "id": "jj.scenario5-11",
+    "things": [{ "kind": "exit", "name": [63, 74], "hidden": true }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 5 11",

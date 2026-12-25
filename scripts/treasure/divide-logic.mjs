@@ -67,7 +67,7 @@ const sourceFor = (worth, truth, isGM) => (!isGM && (worth.source === "apparent"
  * magic (`isGM` false, the card not detected).
  * @param {{pot: object, cards: object[]}} view a `PotView`
  * @param {{isGM?: boolean}} [seat]
- * @returns {{lots: {cardId: string, name: string, kind: "coin"|"value"|"item", coin: {denom: string, count: number, cpEach: number}|null, worth: {cp: number|null, source: string|null}, claimedBy: {actorUuid: string|null, actorName: string, placeUuid: string|null, placeName: string}|null}[], faceDown: number}}
+ * @returns {{lots: {cardId: string, name: string, kind: "coin"|"value"|"item", coin: {denom: string, count: number, cpEach: number}|null, worth: {cp: number|null, source: string|null}, weight6: number, claimedBy: {actorUuid: string|null, actorName: string, placeUuid: string|null, placeName: string}|null}[], faceDown: number}}
  */
 export function findLots(view, { isGM = false } = {}) {
   const { cards, faceDown } = divisibleCards(view);
@@ -80,6 +80,7 @@ export function findLots(view, { isGM = false } = {}) {
       kind: kindOf(truth),
       coin: truth.coin ? { denom: truth.coin.name, count: truth.coin.count, cpEach: truth.coin.cv } : null,
       worth: { cp: worth.cp, source: sourceFor(worth, truth, isGM) },
+      weight6: truth.weight6,
       claimedBy: by
         ? { actorUuid: by.actorUuid ?? null, actorName: by.actorName ?? "", placeUuid: by.placeUuid ?? null, placeName: by.placeName ?? "" }
         : null,

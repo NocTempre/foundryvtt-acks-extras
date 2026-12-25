@@ -103,7 +103,7 @@ export function makeSelfReach({ lookups = twinLookups } = {}) {
       }
     }
     if (!kept.length) return { onSelf: undecided ? null : false, selfParts: [] };
-    return { onSelf: true, selfParts: modParts(kept, { level, actorType: actor?.type ?? "character", save: extras.save ?? null }).parts };
+    return { onSelf: true, selfParts: modParts(kept, { level, save: extras.save ?? null }).parts };
   };
 }
 

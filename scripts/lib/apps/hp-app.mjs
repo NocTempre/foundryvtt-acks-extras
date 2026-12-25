@@ -8,10 +8,11 @@
  * before the last change, so that change can be undone while the window is
  * open. One window per client; opening it again re-seeds its rows.
  */
-import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { MODULE_ID, LANG_PREFIX, STATUS_NONLETHAL } from "../constants.mjs";
 import { makeLoc } from "../util.mjs";
 import { openCoreWindow } from "../core-windows.mjs";
 import { openSingleton } from "../open-window.mjs";
+import { writeOnChange } from "../press-safe-change.mjs";
 import { ACTOR_TYPE } from "../vocab.mjs";
 import { HP_MODE, planHpChange } from "../hp-logic.mjs";
 import {
@@ -24,6 +25,8 @@ import {
   restoreHp,
   rollAmounts,
 } from "../hp.mjs";
+import { conditionStacksOf } from "../status-effects.mjs";
+import { temporaryOf } from "../temporary-hp.mjs";
 import { notifyFault, notifyGuidance } from "../notify.mjs";
 
 /** @typedef {import("../hp.mjs").HpTarget} HpTarget */
@@ -113,9 +116,8 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
     id: "acks-extras-hp",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-hp"],
-    position: { width: 640, height: 560 },
-    window: { title: `${LANG_PREFIX}.hp.title`, icon: "fa-solid fa-heart-pulse", resizable: true },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-hp", "acks-extras-flush", "acks-extras-win--form", "acks-extras-win--low"],
+    window: { title: `${LANG_PREFIX}.hp.title`, icon: "fa-solid fa-heart", resizable: true },
     actions: {
       apply: HpApp.#onApply,
       undo: HpApp.#onUndo,
@@ -142,6 +144,12 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #amount = "";
   #perTarget = false;
   #floorAtZero = false;
+
+  /** Whether the change is of nonlethal damage. */
+  #nonlethal = false;
+
+  /** Whether the change is of temporary hit points. */
+  #temporary = false;
   #visible = false;
   /** @type {HpChange | null} The last change, for Undo and for the results list. */
   #last = null;
@@ -196,10 +204,12 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const rows = this.#targets.map((target, index) => {
       const row = this.#rows.get(target.key) ?? { include: false, multiplier: 1, amount: "" };
       const amount = this.#amountFor(row);
+      const carried = target.document ? conditionStacksOf(target.document, STATUS_NONLETHAL) : 0;
+      const spare = temporaryOf(target.document);
       /** @type {ReturnType<typeof planHpChange>} */
       let plan = null;
       if (target.hp && isFlatAmount(amount)) {
-        plan = planHpChange(target.hp, { mode: this.#mode, amount, multiplier: row.multiplier, floorAtZero: this.#floorAtZero });
+        plan = planHpChange(target.hp, { mode: this.#mode, amount, multiplier: row.multiplier, floorAtZero: this.#floorAtZero, nonlethal: this.#nonlethal, recorded: carried, temporary: this.#temporary, spare });
       }
       const unavailable = Boolean(target.reason) || !target.hp;
       return {
@@ -210,6 +220,8 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
         partyName: target.partyName,
         openable: Boolean(target.document),
         hp: hpText(target),
+        carried: carried ? loc("hp.carried", { amount: carried }) : "",
+        spare: spare ? loc("hp.spare", { amount: spare }) : "",
         reason: reasonText(target),
         unavailable,
         include: row.include && !unavailable,
@@ -220,6 +232,8 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
         })),
         amount: row.amount,
         after: plan ? plan.after : "?",
+        carriedAfter: plan && plan.nonlethal !== carried ? loc("hp.carried", { amount: plan.nonlethal }) : "",
+        spareAfter: plan && plan.spare !== spare ? loc("hp.spare", { amount: plan.spare }) : "",
         down: plan !== null && plan.after <= 0,
       };
     });
@@ -246,14 +260,16 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
       perTarget: this.#perTarget,
       floorAtZero: this.#floorAtZero,
       floorDisabled: this.#mode !== HP_MODE.damage,
+      nonlethal: this.#nonlethal,
+      temporary: this.#temporary,
       visible: this.#visible,
       rows,
       results,
       busy: this.#busy,
       ownedOnly: !game.user.isGM,
       pickedLabel: loc("hp.picked", { count: picked, total: rows.length }),
-      cannotApply: this.#busy || !picked || !this.#amount.trim(),
-      cannotUndo: this.#busy || !this.#last?.results.some((r) => r.ok && r.after !== r.before),
+      cannotApply: this.#cannotApply(),
+      cannotUndo: this.#busy || !this.#last?.results.some((r) => r.ok && (r.after !== r.before || (r.nonlethal ?? r.temporary))),
     });
   }
 
@@ -264,8 +280,14 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
-    this.element.addEventListener("change", (event) => {
-      this.#onChange(event);
+    // A figure is taken as it is typed and drawn after the press, so an amount typed and then Apply clicked applies it.
+    for (const type of ["input", "change"]) {
+      this.element.addEventListener(type, (event) => {
+        this.#onChange(event);
+      });
+    }
+    writeOnChange(this.element, () => {
+      void this.render();
     });
   }
 
@@ -278,8 +300,20 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!isField(el)) return;
     const key = el.closest("[data-row]")?.getAttribute("data-row");
     const checked = "checked" in el && el.checked;
-    const applied = key ? this.#applyRowField(key, el, checked) : this.#applyWindowField(el, checked);
-    if (applied) void this.render();
+    if (key) this.#applyRowField(key, el, checked);
+    else this.#applyWindowField(el, checked);
+    const apply = /** @type {HTMLButtonElement | null} */ (this.element.querySelector('[data-action="apply"]'));
+    if (apply) apply.disabled = this.#cannotApply();
+  }
+
+  /** Nothing to apply, or no one to apply it to. */
+  #cannotApply() {
+    return this.#busy || !this.#amount.trim() || !this.#picked().length;
+  }
+
+  /** The targets ticked that can take the change. */
+  #picked() {
+    return this.#targets.filter((t) => this.#rows.get(t.key)?.include && !t.reason && t.hp);
   }
 
   /**
@@ -319,6 +353,12 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
       case "floorAtZero":
         this.#floorAtZero = checked;
         return true;
+      case "nonlethal":
+        this.#nonlethal = checked;
+        return true;
+      case "temporary":
+        this.#temporary = checked;
+        return true;
       case "visible":
         this.#visible = checked;
         return true;
@@ -333,7 +373,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   static async #onApply() {
     if (this.#busy) return;
-    const picked = this.#targets.filter((t) => this.#rows.get(t.key)?.include && !t.reason && t.hp);
+    const picked = this.#picked();
     if (!picked.length || !this.#amount.trim()) return;
     this.#busy = true;
     await this.render({ parts: ["footer"] });
@@ -355,7 +395,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const amount = own ? parseInt(own, 10) : (rolled.amounts[shared.indexOf(target)] ?? 0);
         entries.push({ target, amount, multiplier: row.multiplier });
       }
-      const results = await adjustHp(entries, { mode: this.#mode, floorAtZero: this.#floorAtZero });
+      const results = await adjustHp(entries, { mode: this.#mode, floorAtZero: this.#floorAtZero, nonlethal: this.#nonlethal, temporary: this.#temporary });
       this.#last = { results, mode: this.#mode, visible: this.#visible };
       await postHpReport(results, { mode: this.#mode, formula: rolled.formula, rolls: rolled.rolls, visible: this.#visible, alsoTo: [game.user.id] });
     } catch (error) {
@@ -478,7 +518,7 @@ function addHpTool(controls) {
   const tool = {
     name: "acksHitPoints",
     title: game.i18n.localize(`${LANG_PREFIX}.hp.tool`),
-    icon: "fa-solid fa-heart-pulse",
+    icon: "fa-solid fa-heart",
     button: true,
     visible: game.user.isGM || [...(liveCanvas()?.scene?.tokens ?? [])].some((token) => token.isOwner),
     // One handler only: v13+ calls BOTH `onChange` and `onClick` on a

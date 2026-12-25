@@ -1,0 +1,156 @@
+[
+  {
+    "id": "ax3.npc37",
+    "weapons": [["atk", 0, 8], ["atk", 13, 23], ["atk", 31, 39]],
+    "kind": "kind.npc",
+    "book": "ax3",
+    "name": "NPC 37",
+    "anchor": {
+      "hash": "1wbt9os",
+      "as": "label"
+    },
+    "pages": [
+      177
+    ],
+    "meta": {
+      "group": "Temple District — Special Locations",
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "equipment": [[318, 349], [351, 359], [361, 371], [373, 381], [383, 401], [403, 425], [427, 472], [474, 500], [502, 521], [523, 538], [540, 552], [554, 564], [570, 575]]
+  },
+  {
+    "id": "ax3.npc38",
+    "weapons": [["dmg", 1, 6], ["dmg", 10, 21]],
+    "kind": "kind.npc",
+    "book": "ax3",
+    "name": "NPC 38",
+    "anchor": {
+      "hash": "cca1mj",
+      "as": "label"
+    },
+    "pages": [
+      177
+    ],
+    "meta": {
+      "group": "Temple District — Special Locations",
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "equipment": [[212, 222], [228, 231], [236, 240]]
+  },
+  {
+    "id": "ax3.npc39",
+    "weapons": [["atk", 0, 9], ["atk", 16, 21]],
+    "kind": "kind.npc",
+    "book": "ax3",
+    "name": "NPC 39",
+    "anchor": {
+      "hash": "cdq6js",
+      "as": "label"
+    },
+    "pages": [
+      177
+    ],
+    "meta": {
+      "group": "Temple District — Special Locations",
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "equipment": [[198, 208], [214, 217], [222, 226]]
+  },
+  {
+    "id": "ax3.npc40",
+    "weapons": [["atk", 0, 6]],
+    "kind": "kind.npc",
+    "book": "ax3",
+    "name": "NPC 40",
+    "anchor": {
+      "hash": "16aheh",
+      "as": "label"
+    },
+    "pages": [
+      177
+    ],
+    "meta": {
+      "group": "Temple District — Special Locations",
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "equipment": [[163, 173], [179, 183]]
+  },
+  {
+    "id": "ax3.npc41",
+    "weapons": [["atk", 0, 12]],
+    "kind": "kind.npc",
+    "book": "ax3",
+    "name": "NPC 41",
+    "anchor": {
+      "hash": "1bbrp6l",
+      "as": "label"
+    },
+    "pages": [
+      177
+    ],
+    "meta": {
+      "group": "Temple District — Special Locations",
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "equipment": [[233, 243], [249, 252], [257, 261]]
+  },
+  {
+    "id": "ax3.npc42",
+    "weapons": [["atk", 0, 6]],
+    "kind": "kind.npc",
+    "book": "ax3",
+    "name": "NPC 42",
+    "anchor": {
+      "hash": "16j7vqo",
+      "as": "label"
+    },
+    "pages": [
+      177
+    ],
+    "meta": {
+      "group": "Temple District — Special Locations",
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "equipment": [[374, 384], [390, 393], [398, 402]]
+  },
+  {
+    "id": "ax3.npc63",
+    "weapons": [["atk", 0, 6]],
+    "kind": "kind.npc",
+    "book": "ax3",
+    "name": "NPC 63",
+    "anchor": {
+      "hash": "nrupeb",
+      "as": "label"
+    },
+    "pages": [
+      177
+    ],
+    "meta": {
+      "group": "Temple District — Special Locations",
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    },
+    "equipment": [[282, 292], [298, 301], [306, 310]]
+  }
+]

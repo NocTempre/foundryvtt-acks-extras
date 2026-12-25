@@ -14,6 +14,7 @@ import { MODULE_ID, LANG, HOOKS } from "./constants.mjs";
 import { config, availabilityRules, pricingRules, importRules, commissionRules, gate, stay, arbitrageRules, demandRules, tradeObjects, reportRules } from "./published.mjs";
 import { registerSettings, getSetting } from "./settings.mjs";
 import { registerAssessmentListener } from "./engine/assessment.mjs";
+import { registerContractListener } from "./engine/carriage-contract.mjs";
 import { registerIdentifyReveal } from "./engine/identify-reveal.mjs";
 // Importing the engine registers the GM socket handlers at module scope.
 import { purchase, sell, performPurchase, performSell, performSearchDay, availabilityFor, buildCatalog, salePlan } from "./engine/trade.mjs";
@@ -62,10 +63,14 @@ import { buildMagicPanel } from "./apps/magic-panel.mjs";
 import "./merchandise-module.mjs";
 // Registers the market report Item sub-type, and its sheet.
 import "./report-module.mjs";
+// Registers the steady trade route Item sub-type, and its sheet.
+import "./route-module.mjs";
 // Registers the figure the keeper stores for the city gate's toll (its setting is made at init).
 import "./gate-toll-figures.mjs";
 import { merchandiseCatalog, merchandiseFor, primeMerchandiseCatalog, buildMerchandiseFromTables } from "./engine/merchandise.mjs";
 import { isTrader } from "./apps/trader-tab.mjs";
+import * as services from "../lib/services.mjs";
+import { installClassShifts, shiftButton } from "./engine/class-shifts.mjs";
 import { installMarketCards } from "./engine/receipt.mjs";
 import { installNewMarket } from "./apps/new-market.mjs";
 import { marketKnownTo, knownSource, knownMarketsOf, setMarketKnown } from "./engine/known-market.mjs";
@@ -74,6 +79,8 @@ Hooks.once("init", () => {
   registerSettings();
   installMarketCards();
   installNewMarket();
+  installClassShifts();
+  services.register("market-shift", { button: shiftButton });
 
   // Uuids carry dots, which expandObject would split; the party-config
   // form encodes them as pipes and decodes on submit.
@@ -119,9 +126,13 @@ Hooks.once("init", () => {
       `${T}/sell-dialog.hbs`,
       `${T}/commission-dialog.hbs`,
       `${T}/venture-entry.hbs`,
+      `${T}/facts.hbs`, `${T}/trade-terms.hbs`, `${T}/waiting.hbs`, `${T}/goods.hbs`,
+      `${T}/carriage.hbs`, `${T}/holdings.hbs`, `${T}/trade-routes.hbs`,
       `${T}/party-config.hbs`,
       `${T}/demand-generator.hbs`,
       `${T}/trader-tab.hbs`,
+      `${T}/trader-research.hbs`,
+      `${T}/venture-month.hbs`,
     ]);
   } catch (error) {
     console.warn(`${MODULE_ID} | markets template preload skipped`, error);
@@ -133,7 +144,7 @@ Hooks.once("setup", () => {
   // henchmen entry point for the layering); declaring them here lets the
   // materialize flow generate fillable placeholders for missing ones.
   try {
-    acksExtras.lib?.tables?.expectTables?.("availability", ["equipmentAvailability", "marketRulesProse", "bargainingProse", "spellAvailability", "spellSellingProse", "perpetualSpellFees"]);
+    acksExtras.lib?.tables?.expectTables?.("availability", ["equipmentAvailability", "marketRulesProse", "bargainingProse", "spellAvailability", "spellSellingProse", "perpetualSpellFees", "careProse", "writerProse"]);
     acksExtras.lib?.tables?.expectTables?.("mercantile", [
       "merchandiseTypes",
       "marketCharacteristics",
@@ -141,12 +152,20 @@ Hooks.once("setup", () => {
       "assessmentProse",
       "priceShiftProse",
       "negotiationProse",
-      "tariffProse",
+      "scarceDemandProse",
+      "steadyRouteProse",
+      "routePriceProse",
+      "carriageImpactProse",
+      "carriageContractProse",
+      "carriageTermsProse",
+      "carriageCharterProse",
+      "tariffProse", "cargoHandlingProse", "unwatchedLossProse", "boardingProse", "warehouseProse", "warehouseImpactProse", "priceDriftProse",
+      "rumorProse", "guildhouseProse", "monopolyProse", "monthlyXpThreshold", "ventureProfitProse", "capitalProse", "investmentProse", "liquidationProse",
       "moorageRates",
     ]);
     acksExtras.lib?.tables?.expectTables?.("magicItems", ["transactionsByMarketClass", "priceProse", "identifyProse", "commissionProse"]);
-    acksExtras.lib?.tables?.expectTables?.("construction", ["wageAndConstructionRates"]);
-    acksExtras.lib?.tables?.expectTables?.("demand", ["landRevenueProse", "rangeOfTrade"]);
+    for (const [doc, tables] of Object.entries({ fortunes: ["business", "expedition", "lending"], construction: ["wageAndConstructionRates"] })) acksExtras.lib?.tables?.expectTables?.(doc, tables);
+    acksExtras.lib?.tables?.expectTables?.("demand", ["baseRollProse", "landRevenueProse", "rangeOfTrade", "tradeRouteProse"]);
   } catch (error) {
     console.warn(`${MODULE_ID} | markets expectTables failed`, error);
   }
@@ -249,6 +268,7 @@ Hooks.once("ready", () => {
   registerImportWatcher();
   // The assessment day's roll, made on the influence page, becomes a queued day.
   registerAssessmentListener();
+  registerContractListener();
   // A successful identification marks the item detected and lifts its mask.
   registerIdentifyReveal();
 });

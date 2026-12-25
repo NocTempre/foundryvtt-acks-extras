@@ -24,15 +24,20 @@
 import { num, str, int, bool, html, choice } from "../lib/fields.mjs";
 import { acksCompatStubs } from "../lib/actor-compat.mjs";
 import { COMPLEMENT_MEANS } from "./berths.mjs";
+import { COVER_KINDS, COVER_SIDES } from "./aboard.mjs";
+import { AREA_SHAPES, ENGINE_KIND, ENGINE_TYPES, engineStone } from "./engine.mjs";
+import { DAMAGE_TYPES } from "../lib/vocab.mjs";
 
 /**
  * What kind of thing this is. The distinction is not decoration: a cart is
  * moved by animals over ground that may refuse it, a vessel is moved by crew
- * and wind over water, and almost every derived number branches here.
+ * and wind over water, a piece of artillery stands, is served by a crew and is
+ * carried by either, and almost every derived number branches here.
  */
 export const VEHICLE_KINDS = Object.freeze({
   land: { label: "ACKS-VEHICLES.kind.land" },
   sea: { label: "ACKS-VEHICLES.kind.sea" },
+  engine: { label: "ACKS-VEHICLES.kind.engine" },
 });
 
 /**
@@ -188,6 +193,38 @@ export default class VehicleData extends TypeDataModel {
 
       /** Structural hit points: at 0 the vessel begins sinking (see startSinkingClock). */
       ac: num({ integer: true }),
+      /** What a land vehicle gives those riding in it; a blank figure takes its kind's imported one, blank sides its kind's own. */
+      cover: new SchemaField({
+        kind: choice(COVER_KINDS),
+        ac: num({ integer: true }),
+        blast: num({ integer: true }),
+        sides: choice(COVER_SIDES),
+      }),
+      /** What a piece of artillery is and does (`engine.mjs`); a blank figure takes its type's imported one. */
+      engine: new SchemaField({
+        type: choice(ENGINE_TYPES),
+        weightStone: num({ min: 0 }),
+        ammoStone: num({ min: 0 }),
+        rangeMinFt: num({ min: 0 }),
+        rangeMaxFt: num({ min: 0 }),
+        damage: str(),
+        damageType: choice(DAMAGE_TYPES),
+        areaFt: num({ min: 0 }),
+        areaWideFt: num({ min: 0 }),
+        areaShape: choice(AREA_SHAPES),
+        pitchDamage: str(),
+        // The share of its damage a structure takes, one for the whole of it.
+        wood: num({ min: 0 }),
+        stone: num({ min: 0 }),
+        steps: new ArrayField(new SchemaField({ crew: num({ min: 0, integer: true }), shots: num({ min: 0 }), rounds: num({ min: 0 }) })),
+        // Hands with no sheet, and whether one of them is an artillerist.
+        hands: int(0, { min: 0 }),
+        artillerist: bool(false),
+        // The round it can next shoot in, with the part of one a quick crew has used, and the fight that round is counted in.
+        readyRound: num({ min: 0 }),
+        readyCombat: str(),
+        jammed: bool(false),
+      }),
       shp: new SchemaField({ value: num({ min: 0, integer: true }), max: num({ min: 0, integer: true }) }),
 
       /**
@@ -217,5 +254,10 @@ export default class VehicleData extends TypeDataModel {
        */
       seafaringRank: int(0, { min: 0 }),
     };
+  }
+
+  /** What it weighs where something else carries it, in stone: a piece of artillery's weight, null for any other vehicle. */
+  get bodyStone() {
+    return this.kind === ENGINE_KIND ? engineStone(this) : null;
   }
 }

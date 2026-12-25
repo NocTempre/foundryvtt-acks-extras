@@ -11,155 +11,38 @@
  * seat, and an invented cookbook of classes with no fields. Every name and
  * tongue below is invented.
  */
-import assert from "node:assert";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
-import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { CLASS_TYPE, RACE_TYPE } from "../../scripts/classes/constants.mjs";
 import { initCookbook, loadCookbook, importClasses, syncHeldRaceTongues, forgetImportedIndex } from "../../scripts/importer/importing.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { gameOver, itemClass, itemShelf, MockFolder } from "./world-mock.mjs";
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- the world -------------------------------------------------------------------------- */
 
-class Coll extends Map {
-  * [Symbol.iterator]() {
-    yield* this.values();
-  }
-
-  find(fn) {
-    for (const v of this.values()) if (fn(v)) return v;
-    return undefined;
-  }
-
-  filter(fn) {
-    return [...this.values()].filter(fn);
-  }
-
-  some(fn) {
-    return [...this.values()].some(fn);
-  }
-
-  map(fn) {
-    return [...this.values()].map(fn);
-  }
-}
-
-let serial = 0;
-const id16 = (tag) => `${tag}${String(++serial)}`.padEnd(16, "0").slice(0, 16);
-const getFlag = function (scope, key) {
-  return this.flags?.[scope]?.[key];
-};
-
-class MockPack {
-  constructor(collection, type, label) {
-    this.collection = collection;
-    this.documentName = type;
-    this.metadata = { packageType: "world", label, type };
-    this.docs = new Coll();
-    this.folders = new Coll();
-  }
-
-  get index() {
-    return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
-  }
-
-  async getIndex() {
-    return this.index;
-  }
-
-  async getDocument(id) {
-    return this.docs.get(id) ?? null;
-  }
-
-  async getDocuments({ _id__in: ids } = {}) {
-    return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
-  }
-
-  has(id) {
-    return this.docs.has(id);
-  }
-
-  get(id) {
-    return this.docs.get(id);
-  }
-}
-
-const ITEM_PACK = "world.acks-cookbook--item";
-const shelf = new MockPack(ITEM_PACK, "Item", libraryPackLabel("Item"));
-const packs = new Coll([[ITEM_PACK, shelf]]);
+const { shelf, packs } = itemShelf();
 
 /** Every write a document takes, so "writes nothing" is a count. */
 const updates = [];
-/** A document as the shelf holds it; `update` takes dotted paths as core does. */
-function liveDoc(data, pack) {
-  const _id = data._id ?? id16("it");
-  return {
-    ...structuredClone(data),
-    id: _id,
-    _id,
-    pack: pack ?? null,
-    documentName: "Item",
-    uuid: pack ? `Compendium.${pack}.Item.${_id}` : `Item.${_id}`,
-    getFlag,
-    async update(patch) {
-      updates.push({ id: this.id, keys: Object.keys(patch) });
-      for (const [path, value] of Object.entries(patch)) {
-        const parts = path.split(".");
-        let at = this;
-        for (const p of parts.slice(0, -1)) at = at[p] ??= {};
-        at[parts.at(-1)] = structuredClone(value);
-      }
-      return this;
-    },
-  };
-}
-
-class MockItem {
-  static documentName = "Item";
-  static async create(data, { pack } = {}) {
-    const doc = liveDoc(data, pack);
-    (pack ? packs.get(pack).docs : game.items).set(doc.id, doc);
-    return doc;
-  }
-
-  static async createDocuments(list, opts = {}) {
-    return Promise.all(list.map((d) => MockItem.create(d, opts)));
-  }
-
-  static async deleteDocuments(ids, { pack } = {}) {
-    const target = pack ? packs.get(pack).docs : game.items;
-    return ids.map((id) => {
-      const doc = target.get(id);
-      target.delete(id);
-      return doc;
-    }).filter(Boolean);
-  }
-}
-
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-globalThis.game = {
-  user: { isGM: true },
-  i18n: { localize: (k) => k, format: (k, d) => `${k}|${JSON.stringify(d)}` },
-  settings: { get: () => undefined },
-  items: new Coll(),
-  actors: new Coll(),
-  folders: new Coll(),
-  collections: new Map([["Item", new Coll()]]),
-  packs,
-};
-globalThis.CONFIG = { Item: { dataModels: { [CLASS_TYPE]: {} } } };
-globalThis.Item = MockItem;
-globalThis.Folder = {
-  async create(data, { pack } = {}) {
-    const folder = { ...data, id: id16("fo"), uuid: `Folder.${serial}`, folder: data.folder ? { id: data.folder } : null };
-    (pack ? packs.get(pack).folders : game.folders).set(folder.id, folder);
-    return folder;
+/** What a document does with a write: `update` takes dotted paths as core does. */
+const own = {
+  async update(patch) {
+    updates.push({ id: this.id, keys: Object.keys(patch) });
+    for (const [path, value] of Object.entries(patch)) {
+      const parts = path.split(".");
+      let at = this;
+      for (const p of parts.slice(0, -1)) at = at[p] ??= {};
+      at[parts.at(-1)] = structuredClone(value);
+    }
+    return this;
   },
 };
+
+globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
+globalThis.game = gameOver(packs);
+const MockItem = itemClass(packs, own);
+globalThis.CONFIG = { Item: { dataModels: { [CLASS_TYPE]: {} } } };
+globalThis.Folder = MockFolder;
+globalThis.Item = MockItem;
 
 /* --- the book --------------------------------------------------------------------------- */
 
@@ -201,30 +84,22 @@ ok("the invented cookbook loads", await loadCookbook());
 
 const claim = (id) => ({ [MODULE_ID]: { cookbook: { id } } });
 /** A held imported class that names a race and carries (or lacks) its own parsed tongues. */
-const heldClass = (id, { race, parsed, granted, count }) => {
-  const doc = liveDoc({
-    name: id,
-    type: CLASS_TYPE,
-    system: { languages: { granted, count } },
-    flags: { [MODULE_ID]: { ...claim(id)[MODULE_ID], tongues: { race, parsed } } },
-  }, ITEM_PACK);
-  shelf.docs.set(doc.id, doc);
-  return doc;
-};
-const heldRace = (name, key, granted) => {
-  const doc = liveDoc({ name, type: RACE_TYPE, system: { key, languages: { granted, count: 0 } }, flags: {} }, ITEM_PACK);
-  shelf.docs.set(doc.id, doc);
-  return doc;
-};
+const heldClass = (id, { race, parsed, granted, count }) => MockItem.create({
+  name: id,
+  type: CLASS_TYPE,
+  system: { languages: { granted, count } },
+  flags: { [MODULE_ID]: { ...claim(id)[MODULE_ID], tongues: { race, parsed } } },
+}, { pack: shelf.collection });
+const heldRace = (name, key, granted) => MockItem.create({ name, type: RACE_TYPE, system: { key, languages: { granted, count: 0 } }, flags: {} }, { pack: shelf.collection });
 
 const TONGUES = ["Tongue A", "Tongue B"];
 const JUDGE_OWN = ["Tongue Z"];
-const lender = heldClass("def.class.held", { race: "testfolk", parsed: true, granted: TONGUES, count: 0 });
-const bare = heldClass("def.class.heldbare", { race: "testfolk", parsed: false, granted: [], count: 3 });
-const other = heldClass("def.class.other", { race: "otherfolk", parsed: true, granted: ["Tongue Y"], count: 0 });
+const lender = await heldClass("def.class.held", { race: "testfolk", parsed: true, granted: TONGUES, count: 0 });
+const bare = await heldClass("def.class.heldbare", { race: "testfolk", parsed: false, granted: [], count: 3 });
+const other = await heldClass("def.class.other", { race: "otherfolk", parsed: true, granted: ["Tongue Y"], count: 0 });
 // The races arrive after their classes, as the rules-tables step builds them.
-const testfolk = heldRace("Testfolk", "testfolk", []);
-const otherfolk = heldRace("Otherfolk", "otherfolk", JUDGE_OWN);
+const testfolk = await heldRace("Testfolk", "testfolk", []);
+const otherfolk = await heldRace("Otherfolk", "otherfolk", JUDGE_OWN);
 forgetImportedIndex();
 
 const raceTongues = (race) => (race.system.languages.granted ?? []).join();

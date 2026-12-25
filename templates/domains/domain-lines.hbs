@@ -7,11 +7,11 @@
     <thead>
       <tr>
         <th>{{localize "ACKS-DOMAINS.field.line"}}</th>
-        <th>{{localize "ACKS-DOMAINS.field.peasantPer"}}</th>
-        <th>{{localize "ACKS-DOMAINS.field.urbanPer"}}</th>
-        <th>{{localize "ACKS-DOMAINS.field.peasantGp"}}</th>
-        <th>{{localize "ACKS-DOMAINS.field.urbanGp"}}</th>
-        <th>{{localize "ACKS-DOMAINS.field.amount"}}</th>
+        <th class="acks-nums">{{localize "ACKS-DOMAINS.field.peasantPer"}}</th>
+        <th class="acks-nums">{{localize "ACKS-DOMAINS.field.urbanPer"}}</th>
+        <th class="acks-nums">{{localize "ACKS-DOMAINS.field.peasantGp"}}</th>
+        <th class="acks-nums">{{localize "ACKS-DOMAINS.field.urbanGp"}}</th>
+        <th class="acks-nums">{{localize "ACKS-DOMAINS.field.amount"}}</th>
         <th>{{localize "ACKS-DOMAINS.field.note"}}</th>
       </tr>
     </thead>
@@ -19,16 +19,16 @@
       {{#each lines}}
       <tr class="{{#unless amount.set}}is-unset{{/unless}}">
         <td>{{label}}</td>
-        <td><input type="number" step="any" name="{{path}}.peasantPer" value="{{line.peasantPer}}" {{@root.lock}}
+        <td class="acks-nums"><input type="number" step="any" name="{{path}}.peasantPer" value="{{line.peasantPer}}" {{@root.lock}}
                    aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.peasantPer'}}" /></td>
-        <td><input type="number" step="any" name="{{path}}.urbanPer" value="{{line.urbanPer}}" {{@root.lock}}
+        <td class="acks-nums"><input type="number" step="any" name="{{path}}.urbanPer" value="{{line.urbanPer}}" {{@root.lock}}
                    aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.urbanPer'}}" /></td>
-        <td><input type="number" step="any" name="{{path}}.peasantGp" value="{{line.peasantGp}}" {{@root.lock}}
+        <td class="acks-nums"><input type="number" step="any" name="{{path}}.peasantGp" value="{{line.peasantGp}}" {{@root.lock}}
                    aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.peasantGp'}}" /></td>
-        <td><input type="number" step="any" name="{{path}}.urbanGp" value="{{line.urbanGp}}" {{@root.lock}}
+        <td class="acks-nums"><input type="number" step="any" name="{{path}}.urbanGp" value="{{line.urbanGp}}" {{@root.lock}}
                    aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.urbanGp'}}" /></td>
-        <td>
-          {{totalShown}}
+        <td class="acks-nums">
+          <span data-tooltip="{{#if amount.worked}}ACKS-DOMAINS.tip.lineWorked{{else}}ACKS-DOMAINS.tip.line{{/if}}">{{totalShown}}</span>
           {{#if amount.unknown}}<i class="fa-solid fa-circle-question" data-tooltip="{{localize 'ACKS-DOMAINS.hint.unknownFamilies'}}"></i>{{/if}}
         </td>
         <td><input type="text" name="{{path}}.note" value="{{line.note}}" {{@root.lock}}
@@ -42,12 +42,12 @@
           <input type="text" name="system.{{../othersArray}}.{{index}}.label" value="{{label}}" {{@root.lock}}
                  aria-label="{{localize 'ACKS-DOMAINS.field.line'}}" placeholder="{{localize 'ACKS-DOMAINS.sheet.otherLine'}}" />
         </td>
-        <td>
+        <td class="acks-nums">
           <input type="number" step="any" name="system.{{../othersArray}}.{{index}}.gp" value="{{gp}}" {{@root.lock}}
                  aria-label="{{localize 'ACKS-DOMAINS.field.gp'}}" />
         </td>
         <td class="row-actions">
-          {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="{{../othersArray}}" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+          {{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="{{../othersArray}}" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
         </td>
       </tr>
       {{/each}}

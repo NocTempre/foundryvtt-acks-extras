@@ -5,6 +5,7 @@ import { getFormation, getFrontage, getMemberActor, getPartyToken, missingRoleGe
 import { isMemberDeployed, recallMembers } from "./deployment.mjs";
 import { formationSets, sayUnloaded } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { storedPosition } from "../lib/token-centre.mjs";
 
 /**
  * Saved marching orders — a standing arrangement a Judge can put the party back
@@ -323,9 +324,6 @@ export const formUp = formationSets.party.command(async (formation, template) =>
   const out = formation.members.filter((m) => isMemberDeployed(m));
   let fallen = [];
   if (out.length) {
-    // Loaded late: the turn engine's graph declares classes over core's at
-    // import, and this module also loads where core does not.
-    const { storedPosition } = await import("./turn-engine.mjs");
     const recall = await recallMembers(formation, { members: out });
     fallen = recall.fallen;
     const partyToken = getPartyToken(formation);

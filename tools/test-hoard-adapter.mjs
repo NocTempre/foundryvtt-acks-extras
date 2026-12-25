@@ -3,8 +3,8 @@
  * the world's coin and the typed answer when nothing is imported. The tables
  * are invented; the mapping itself is `test-hoard-map.mjs`.
  */
-import assert from "node:assert/strict";
 import { stateRow } from "./importer/draft-hoard-spans.mjs";
+import { holdsThat as ok, passed as n, sameAs as eq } from "./suite.mjs";
 
 const coins = [
   { name: "Brass", type: "money", system: { coppervalue: 100, quantity: 1, unitweight: 1 } },
@@ -24,10 +24,6 @@ globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 
 const { dealHoard } = await import("../scripts/treasure/hoard.mjs");
 const { PRIORITY, registerTable, resetTables } = await import("../scripts/lib/tables.mjs");
-
-let n = 0;
-const eq = (got, want, label) => { assert.deepEqual(got, want, label); n++; };
-const ok = (cond, label) => { assert.ok(cond, label); n++; };
 
 resetTables();
 const none = await dealHoard({ letter: "Z" });

@@ -1,0 +1,152 @@
+{{!
+  A magic type of one's own, in the order the book builds one. A blank figure
+  shows what the charts work out for it; the spell list takes dropped spells.
+}}
+<div class="acks-extras-classes-root {{#if editable}}acks-extras-classes-editable{{/if}}">
+<header class="acks-extras-classes-header">
+  <img class="profile-img" src="{{item.img}}" data-edit="img" data-action="editImage" alt="{{item.name}}">
+  <div class="acks-extras-classes-headmain">
+    <input name="name" type="text" value="{{item.name}}" placeholder="{{localize "ACKS-CLASSES.magicType.name"}}" aria-label="{{localize "ACKS-CLASSES.magicType.name"}}">
+    <div class="acks-extras-classes-source">
+      <label data-tooltip="{{localize "ACKS-CLASSES.magicType.keyHint"}}">{{localize "ACKS-CLASSES.sheet.key"}}</label>
+      <input name="system.key" type="text" value="{{system.key}}" aria-label="{{localize "ACKS-CLASSES.sheet.key"}}" data-tooltip="{{localize "ACKS-CLASSES.magicType.keyHint"}}">
+      <label>{{localize "ACKS-CLASSES.sheet.cite"}}</label>
+      <input name="system.source.cite" type="text" value="{{system.source.cite}}" placeholder="{{citePlaceholder}}" aria-label="{{localize "ACKS-CLASSES.sheet.cite"}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.citeHint"}}">
+      <label>{{localize "ACKS-CLASSES.sheet.book"}}</label>
+      <input name="system.source.book" type="text" value="{{system.source.book}}" aria-label="{{localize "ACKS-CLASSES.sheet.book"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.bookHint"}}">
+    </div>
+  </div>
+</header>
+
+<div class="acks-extras-classes-body">
+  {{#unless system.key}}<p class="hint">{{localize "ACKS-CLASSES.magicType.keyMissing"}}</p>{{/unless}}
+
+  <fieldset>
+    <legend data-tooltip="{{localize "ACKS-CLASSES.magicType.factorsHint"}}">{{localize "ACKS-CLASSES.magicType.factors"}}</legend>
+    <table class="acks-table acks-table--compact acks-extras-classes-table">
+      <thead><tr>
+        <th>{{localize "ACKS-CLASSES.magicType.spellType"}}</th>
+        <th class="acks-nums">{{localize "ACKS-CLASSES.magicType.factor"}}</th>
+        <th class="acks-nums">{{localize "ACKS-CLASSES.magicType.typeCost"}}</th>
+        <th>{{localize "ACKS-CLASSES.magicType.closed"}}</th>
+      </tr></thead>
+      <tbody>
+        {{#each factors as |row|}}
+          <tr>
+            <td>{{row.label}}</td>
+            <td class="acks-nums"><input type="number" step="any" min="0" name="system.factors.{{row.type}}.factor" value="{{row.set}}" placeholder="{{row.base}}" aria-label="{{localize "ACKS-CLASSES.magicType.factorOf" type=row.label}}"></td>
+            <td class="acks-nums">{{row.cost}}</td>
+            <td><input type="checkbox" name="system.factors.{{row.type}}.closed" {{checked row.closed}} aria-label="{{localize "ACKS-CLASSES.magicType.closedOf" type=row.label}}"></td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{#if total}}<p>{{localize "ACKS-CLASSES.magicType.sum" total=total cost=baseXp}}</p>{{/if}}
+    {{#each warnings}}<p class="acks-extras-classes-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</p>{{/each}}
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-CLASSES.magicType.casting"}}</legend>
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.magicType.progression"}}</label>
+      <select name="system.progression">{{selectOptions options.progression selected=system.progression}}</select>
+      <p class="hint">{{localize "ACKS-CLASSES.magicType.progressionHint"}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.magicType.baseXp"}}</label>
+      <input type="number" step="1" min="0" name="system.baseXp" value="{{system.baseXp}}" placeholder="{{worked}}">
+      <p class="hint">{{localize "ACKS-CLASSES.magicType.baseXpHint"}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.magicType.repertoire"}}</label>
+      <select name="system.repertoire">{{selectOptions options.repertoire selected=system.repertoire blank="—"}}</select>
+      <p class="hint">{{localize "ACKS-CLASSES.magicType.repertoireHint"}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.magicType.kind"}}</label>
+      <select name="system.kind">{{selectOptions options.kind selected=system.kind}}</select>
+    </div>
+    <label class="checkbox">
+      <input type="checkbox" name="system.code" {{checked system.code}}>
+      {{localize "ACKS-CLASSES.magicType.code"}}
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend data-tooltip="{{localize "ACKS-CLASSES.magicType.valuesHint"}}">{{localize "ACKS-CLASSES.magicType.values"}}</legend>
+    <table class="acks-table acks-table--compact acks-extras-classes-table">
+      <thead><tr>
+        <th class="acks-nums">{{localize "ACKS-CLASSES.magicType.value"}}</th>
+        <th class="acks-nums">{{localize "ACKS-CLASSES.magicType.power"}}</th>
+        <th class="acks-nums">{{localize "ACKS-CLASSES.magicType.powers"}}</th>
+        <th class="acks-nums">{{localize "ACKS-CLASSES.race.xpCost"}}</th>
+        {{#if prayerful}}<th class="acks-nums">{{localize "ACKS-CLASSES.magicType.prayed"}}</th>{{/if}}
+        {{#if system.code}}<th>{{localize "ACKS-CLASSES.magicType.codeAt"}}</th>{{/if}}
+      </tr></thead>
+      <tbody>
+        {{#each rungs as |rung|}}
+          <tr>
+            <td class="acks-nums"><input type="hidden" name="system.values.{{rung.index}}.value" value="{{rung.value}}">{{rung.value}}</td>
+            <td class="acks-nums"><input type="number" step="1" min="0" name="system.values.{{rung.index}}.power" value="{{rung.typed.power}}" placeholder="{{rung.workedPower}}" aria-label="{{localize "ACKS-CLASSES.magicType.power"}}">{{#if rung.uncharted}} <i class="fa-solid fa-triangle-exclamation acks-extras-classes-warn" data-tooltip="{{localize "ACKS-CLASSES.magicType.uncharted"}}"></i>{{/if}}</td>
+            <td class="acks-nums"><input type="number" step="1" min="0" name="system.values.{{rung.index}}.powers" value="{{rung.typed.powers}}" aria-label="{{localize "ACKS-CLASSES.magicType.powers"}}"></td>
+            <td class="acks-nums"><input class="acks-extras-classes-num-wide" type="number" step="1" min="0" name="system.values.{{rung.index}}.cost" value="{{rung.typed.cost}}" placeholder="{{rung.workedCost}}" aria-label="{{localize "ACKS-CLASSES.race.xpCost"}}"></td>
+            {{#if @root.prayerful}}<td class="acks-nums">{{rung.spells}}</td>{{/if}}
+            {{#if @root.system.code}}<td data-tooltip-text="{{rung.codeBenefit}}">{{rung.code}}</td>{{/if}}
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "ACKS-CLASSES.magicType.classes"}}</legend>
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.sheet.saveChassis"}}</label>
+      <select name="system.savesAs">{{selectOptions options.savesAs selected=system.savesAs blank="—"}}</select>
+      <p class="hint">{{localize "ACKS-CLASSES.magicType.savesAsHint"}}</p>
+    </div>
+    {{#each lines as |line|}}<p><strong>{{line.label}}</strong> {{line.text}}</p>{{/each}}
+  </fieldset>
+
+  <fieldset>
+    <legend data-tooltip="{{localize "ACKS-CLASSES.magicType.researchHint"}}">{{localize "ACKS-CLASSES.magicType.researchHead"}}</legend>
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th>{{localize "ACKS-CLASSES.magicType.researchHead"}}</th>
+        <th>{{localize "ACKS-CLASSES.magicType.researchLevel"}}</th>
+        <th>{{localize "ACKS-CLASSES.magicType.researchNeeds"}}</th>
+        <th>{{localize "ACKS-CLASSES.magicType.researchOpen"}}</th>
+      </tr></thead>
+      <tbody>
+        {{#each research as |row|}}
+          <tr>
+            <td>{{row.label}}</td>
+            <td>{{row.level}}</td>
+            <td>{{row.needs}}</td>
+            <td><select name="system.research.{{row.kind}}" aria-label="{{row.label}}">{{selectOptions @root.options.research selected=row.set blank=row.blank}}</select></td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </fieldset>
+
+  <fieldset data-accept-drop>
+    <legend>{{localize "ACKS-CLASSES.magicType.spells"}}
+      <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="spells" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
+    <p class="hint">{{localize "ACKS-CLASSES.magicType.spellsHint"}}</p>
+    {{#each spells as |row|}}
+      <div class="acks-extras-classes-grid acks-extras-classes-grid--listspell">
+        {{#if row.name}}<a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{row.ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{row.name}}</a>{{else}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved">{{row.ref}}</span>{{/if}}
+        <input class="acks-extras-classes-ref" name="system.spells.{{row.index}}.ref" type="text" value="{{row.ref}}" aria-label="{{localize "ACKS-CLASSES.sheet.refField"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refField"}}">
+        <input type="number" min="0" step="1" name="system.spells.{{row.index}}.level" value="{{row.level}}" aria-label="{{localize "ACKS-CLASSES.sheet.casting.listedLevel"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.casting.listedLevelHint"}}">
+        <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="spells" data-index="{{row.index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}"><i class="fa-solid fa-trash" inert></i></button>
+      </div>
+    {{/each}}
+  </fieldset>
+
+  <div class="form-group stacked">
+    <label>{{localize "ACKS-CLASSES.sheet.description"}}</label>
+    <prose-mirror name="system.description" value="{{system.description}}" document-uuid="{{item.uuid}}" compact toggled>{{{descriptionHtml}}}</prose-mirror>
+  </div>
+</div>
+</div>

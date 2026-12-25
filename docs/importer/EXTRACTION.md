@@ -8,7 +8,7 @@ The one page an extraction task reads first. The pipeline's *principles*
 *rulings* with their evidence are [DECISIONS.md](DECISIONS.md). This page is
 the map of what runs, and the ledger of how PDFs fight back. Per-book
 physical observations (typography, art, staged paths) are LOCAL-ONLY:
-`C:\Proj\acks-rules\acks-content\BOOK-NOTES.md`.
+`acks-content/BOOK-NOTES.md` on the rules shelf.
 
 ## The map
 
@@ -32,12 +32,12 @@ own book at runtime), `importing/` (behind the `importing.mjs` facade) + `table-
 | Gates | `check-prose-boxes` (a definition's prose must come from its own column), `test-*.mjs` executor suite, `test-cookbook-coherence`, `ip-scan` |
 | Ship | `compile-cookbook` (register → shipped cookbook; per-book body ceilings live here — a book's text-layer typography is declared in `scripts/importer/books.mjs` and applied by `pageItems`) |
 
-**The oracle:** `C:\Proj\acks-reference\WIKI-SNAPSHOT\` validates extracted
-*structure* (column counts, row boundaries) — order and caveats in the synced
-`.claude/rules/rules-lookup.md` and the snapshot's own README. Compare
+**The oracle:** the local readings of each book validate extracted
+*structure* (column counts, row boundaries); where they differ the printed
+page settles it. Compare
 `cookbook/*.json` (compiled ops), never `register/rr/*.json`.
 
-**The chef kitchen (LOCAL-ONLY):** `C:\Proj\acks-rules\acks-content\` —
+**The chef kitchen (LOCAL-ONLY):** `acks-content/` on the rules shelf —
 `PIPELINE.md` (prep/chef/architect tiers), `AUDIT_CHEF.md` (chef doctrine:
 `assists` geometry overrides, locator rules, read `runs` before writing any
 pattern).
@@ -53,8 +53,8 @@ DECISIONS.md. Rows are never deleted; a superseded row says so.
 | --- | --- | --- |
 | A compile deletes thousands of entries and exits 0 | Content cookbooks span every book, so a book-scoped compile writes them holding that book alone | `compile-cookbook.mjs` refuses to write a content cookbook with fewer entries than the file on disk — checked for ALL of them before ANY is written |
 | A name-keyed grid resolves one row, or none | The row walk judged a data row by its first cell being a number, true of every level table and false of a grid keyed on a name | `labelText` on the table extraction; `colsFromHeader` discovers the scale columns rather than authoring them |
-| Headings read doubled ("eencountersncounters") | Faux-bold paints the glyph twice at the same coordinates | `scripts/extract.mjs` double-strike dedup (drop exact str,x,y duplicates) — must behave identically in compiler and runtime |
-| A definition's prose comes from the wrong column | Sparse pages starve the column histogram (detector returns price-list edges instead of true columns) | `assists.columns` per-entry override; gate `tools/check-prose-boxes.mjs`; ruling in DECISIONS.md ("better detectors" rejected — they trade page sets) |
+| Headings read doubled ("eencountersncounters") | Faux-bold paints the glyph twice at the same coordinates | `scripts/importer/extract.mjs` double-strike dedup (drop exact str,x,y duplicates) — must behave identically in compiler and runtime |
+| A definition's prose comes from the wrong column | Sparse pages starve the column histogram (detector returns price-list edges instead of true columns) | `assists.columns` per-entry override; gate `tools/importer/check-prose-boxes.mjs`; ruling in DECISIONS.md ("better detectors" rejected — they trade page sets) |
 | Entry text carries stray margin letters, or loses real superscript ordinals | Margin tab glyphs vs superscript ordinals — both are small runs near an edge | Position rule (tab sits OUTSIDE the trimmed margin, ordinal ON a line; extent from body-height runs) — DECISIONS.md |
 | An entry's tail is cut mid-sentence at a page boundary | Column-turn logic followed column turns but not page turns; subheading heuristics mis-fire on wrapped lines | Alone-on-line + face + body-size test; `assists.flowColumns` for continuation pages — DECISIONS.md |
 | Price grid reads the wrong figure, or "1, 500gp" splits | Long names bleed into the price column; thousands separators split across runs | `scripts/importer/grid-press.mjs` `sideLines` and `gear-prices.mjs` `priceRowsOf` (bled price wins; `NAME_GAP`; separator re-join) |
@@ -66,7 +66,7 @@ DECISIONS.md. Rows are never deleted; a superseded row says so.
 | A class intro ends mid-sentence, or runs past its own section heading | Section headings set in SMALL CAPS reach extraction shattered ("CO", "mbat"), so a per-run name match never fires and the intro falls back to a fixed 300pt window | Earliest of three signals: per-run name, rejoined-line name, display height at the column edge — `compile-cookbook.mjs`; DECISIONS.md |
 | A description materializes to a single hyphen | Statlines and prose sit at different left edges; detection votes the statline edge and the fixed hanging allowance puts the window right of every prose line | `assists.columns` / `assists.flowColumns` per page — the OSE harvester has no equivalent override, so its cases are ledgered in `tools/importer/prose-stops.json` |
 | A description stops mid-sentence and nothing says so | Only the START of a description was gated | `tools/importer/check-prose-stops.mjs`, ratcheting on `prose-stops.json`; runs in `npm run validate`, skips without the PDFs |
-| A page whose type is finely set reports one column while printing two | `detectColumns` counts the runs that START a line in the numerator and EVERY body run in the denominator, so its 8% bar asks for between 17.7% and 54.7% of the page's lines depending on how many runs the page sets per line | A line-based rescue pass beside the untouched histogram, gated on the page's own extents (line-start floor, solo baselines, measure, neither gutter crossed) — `scripts/importer/extract.mjs`; DECISIONS.md |
+| A page whose type is finely set reports one column while printing two | `detectColumns` counts the runs that START a line in the numerator and EVERY body run in the denominator, so its 8% bar asks for between 17.7% and 54.7% of the page's lines depending on how many runs the page sets per line | A line-based rescue pass beside the untouched histogram, gated on the page's own extents (line-start floor, solo baselines, measure, neither gutter crossed) — `tools/importer/page-anchors.mjs`; DECISIONS.md |
 | A run at the left of a line is swallowed by a segment that began to its right | Printed lines were rebuilt from a page-wide `y` then `x` sort, which leaves x out of order inside a baseline tolerance band | `textLines` sorts each line's runs by x before joining them — `scripts/importer/extract.mjs` |
 | The last run-in in a column swallows the sub-heading and block beneath it, then runs overleaf | The body face was elected by weight of everything below the anchor, so a large block in its own face under the entry won the vote; and a sub-heading set between body and display size was excluded from the section stop by a size test | Body face read from the entry's own opening line; the section stop takes any size above body — `compileDefinition` in `compile-cookbook.mjs`; DECISIONS.md |
 | A display-anchored entry ending in the last column carries the next page's opening table | The display branch's page turn ended only at a display heading; a caption and its rows are body-sized | One `pageFlow` for every branch, five ceilings tested by shape — `compile-cookbook.mjs`; DECISIONS.md |

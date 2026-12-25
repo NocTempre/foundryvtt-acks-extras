@@ -1,0 +1,58 @@
+{{!-- The draw pool of a place's Contents tab (scripts/location/apps/pool-tab.mjs `poolView`), for the
+      Judge alone. Its number and tick write by their own listeners, so the sheet's submit-on-change never sees it. --}}
+<details class="section acks-extras-pool"{{#if pool.open}} open{{/if}} data-pool>
+  <summary data-tooltip="ACKS-LOCATION.pool.tip">{{localize "ACKS-LOCATION.pool.heading"}}</summary>
+  {{#with pool.socket}}{{> "modules/acks-extras/templates/lib/bucket.hbs"}}{{/with}}
+  {{#if pool.broken}}<p class="acks-empty">{{pool.broken}}</p>{{/if}}
+  {{#if pool.rows.length}}
+  <table class="acks-table acks-table--compact">
+    <thead>
+      <tr>
+        <th scope="col">{{localize "ACKS-LOCATION.pool.row"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.pool.count"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.pool.left"}}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each pool.rows}}
+      <tr>
+        <td>{{name}}{{#if note}}<p class="hint">{{note}}</p>{{/if}}</td>
+        <td class="acks-nums">{{count}}</td>
+        <td class="acks-nums">{{left}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+  {{#if pool.canReset}}
+  <div class="section-actions">
+    <button type="button" class="acks-extras-harm-btn" data-action="resetPool" data-tooltip="ACKS-LOCATION.pool.resetTip">{{localize "ACKS-LOCATION.pool.reset"}}</button>
+  </div>
+  {{/if}}
+  <div class="form-group">
+    <label for="{{actor.id}}-pool-draws" data-tooltip="ACKS-LOCATION.pool.drawsTip">{{localize "ACKS-LOCATION.pool.draws"}}</label>
+    <div class="form-fields">
+      <input type="number" id="{{actor.id}}-pool-draws" class="acks-input" min="0" step="1" data-pool-draws value="{{pool.draws}}">
+      <button type="button" class="acks-extras-frame__mini" data-action="drawPool"{{#unless pool.canDraw}} disabled{{/unless}} aria-label="{{localize 'ACKS-LOCATION.pool.drawTip'}}" data-tooltip="ACKS-LOCATION.pool.drawTip"><i class="fa-solid fa-dice" inert></i></button>
+    </div>
+  </div>
+  <label class="acks-check" data-tooltip="ACKS-LOCATION.pool.nightTip"><input type="checkbox" data-pool-night{{#if pool.night}} checked{{/if}}> {{localize "ACKS-LOCATION.pool.night"}}</label>
+  {{#if pool.drawn.length}}
+  <table class="acks-table acks-table--compact">
+    <thead>
+      <tr>
+        <th scope="col">{{localize "ACKS-LOCATION.pool.drawn"}}</th>
+        <th scope="col"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each pool.drawn}}
+      <tr>
+        <td>{{name}}{{#unless stands}} <span class="acks-tag">{{localize "ACKS-LOCATION.pool.gone"}}</span>{{/unless}}{{#if note}}<p class="hint">{{note}}</p>{{/if}}</td>
+        <td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="putBackPool" data-taken-id="{{id}}" aria-label="{{localize 'ACKS-LOCATION.pool.putBack'}}" data-tooltip="ACKS-LOCATION.pool.putBack"><i class="fa-solid fa-rotate-left" inert></i></button></td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+</details>

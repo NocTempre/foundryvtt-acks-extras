@@ -1,0 +1,1 @@
+- Who rolls initiative again in a fight that keeps it: nobody, the first and the last to act, everyone once a player character goes down, or whoever is marked Casting (JJ 393). Settings tab → Game Settings → ACKS II — Extras → Optional rule: who rolls again when initiative is kept. It needs the ACKS system's own Initiative persistence setting on Keep.

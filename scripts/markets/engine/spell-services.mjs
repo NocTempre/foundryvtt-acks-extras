@@ -17,10 +17,12 @@ import { monthsToDays, secondsPerDay } from "../../lib/world-time.mjs";
 import { slotsOfSystem } from "../../magic/repertoire.mjs";
 import { marketSets, refuseQuiet } from "../rules.mjs";
 import { castingsLeft, dailySaleCap, daySales, takeCastings } from "../rules/spell-services.mjs";
-import { asMarket, err, logged, marketWriter, personHere } from "./caster-market.mjs";
+import { typedCp } from "./by-hand.mjs";
+import { asMarket, billMonths, err, logged, marketWriter, personHere } from "./caster-market.mjs";
 import { printedError } from "./printed.mjs";
 import { postCard } from "./receipt.mjs";
 import { marketMonthStart } from "./trade.mjs";
+import { alreadyWritten } from "./market-ledger.mjs";
 
 /**
  * @typedef {import("../rules/spell-services.mjs").ServiceRow} ServiceRow
@@ -34,7 +36,7 @@ import { marketMonthStart } from "./trade.mjs";
  * @typedef {import("./caster-market.mjs").Person} Person
  * @typedef {import("./caster-market.mjs").Answer} Answer
  * @typedef {import("./caster-market.mjs").Request} Request
- * @typedef {Request & {buyerUuid: string, service: string, spell?: string, qty?: number, doubled?: boolean, perpetual?: boolean}} HireRequest
+ * @typedef {Request & {buyerUuid: string, service: string, spell?: string, qty?: number, doubled?: boolean, perpetual?: boolean, feeGp?: number | null, monthlyGp?: number | null}} HireRequest
  * @typedef {Request & {actorUuid: string, kind: string}} SellRequest
  * @typedef {Request & {id: string, act: "pay" | "end"}} SustainRequest
  */
@@ -201,8 +203,7 @@ async function writeHire(location, request) {
   const { spell, qty, times, perpetual } = hireTerms(request);
   const { person: buyer, refusal } = await personHere(location, buyerUuid, requestUserId);
   if (!buyer) return refusal;
-  const log = location.system.market?.marketLog ?? [];
-  if (resolutionId && log.some(({ ref }) => ref === resolutionId)) return err("duplicate");
+  if (alreadyWritten(location, resolutionId)) return err("duplicate");
   const row = serviceRows().find((r) => r.service === service);
   if (!row) return printedError("spellAvailability");
   const state = stateOf(location);
@@ -210,7 +211,11 @@ async function writeHire(location, request) {
   const left = state.month === marketMonthStart() ? castingsLeft(state.stock.find((r) => r.service === service), day) : 0;
   // The Judge may call on more casters than the market rolled.
   if (qty > left && !judgeDeclares(requestUserId)) return err("spellsTaken", { remaining: left });
-  const price = hirePrice(row, { times, perpetual });
+  const worked = hirePrice(row, { times: 1, perpetual });
+  // A fee a hand typed is a casting's, so the number hired and another faith's multiple still count.
+  /** @type {(gp: unknown, figured: number) => number} */
+  const fee = (gp, figured) => (typedCp(gp, Math.round(figured * 100), requestUserId) * times) / 100;
+  const price = worked && { totalGp: fee(request.feeGp, worked.totalGp), monthlyGp: perpetual ? fee(request.monthlyGp, worked.monthlyGp) : 0 };
   if (!price) return printedError("perpetualSpellFees");
   const { totalGp, monthlyGp } = price;
   const name = spell || serviceName(row);
@@ -276,7 +281,7 @@ async function resolveSellingDay(location, { actorUuid, kind }) {
     levels.push({ level, feeGp: costGp, cap: dailySaleCap({ from: figures.dailyMaxFrom, marketClass, level }), dice });
   }
   const { sold, totalGp } = daySales(levels, figures.sellsOn);
-  const paid = totalGp ? await adapter.grantGold(/** @type {never} */ (seller), totalGp, /** @type {never} */ ({ from: location, at: location, allowMint: true, within: location })) : 0;
+  const paid = totalGp ? await adapter.grantGold(/** @type {never} */ (seller), totalGp, /** @type {never} */ ({ from: location, at: location, allowMint: true, within: location, gate: false })) : 0;
   const list = sold.map(({ level, count }) => say("soldLevel", { level, count })).join(", ");
   const name = foundry.utils.escapeHTML(seller.name);
   await postCard(location, seller, `<strong>${sold.length ? say("soldLine", { name, list, total: totalGp }) : say("soldNone", { name })}</strong>${totalGp && !paid ? `<br>${say("soldUnpaid")}` : ""}`);
@@ -291,20 +296,9 @@ async function resolveSellingDay(location, { actorUuid, kind }) {
  * @returns {Promise<LogRow[]>}
  */
 async function collectFees(location, spell, t) {
-  /** @type {LogRow[]} */
-  const rows = [];
-  const month = monthSeconds();
-  const buyer = /** @type {Person | null} */ (await actorAt(spell.buyerUuid));
-  const months = Math.floor((t - spell.nextDueTime) / month) + 1;
-  spell.nextDueTime += months * month;
-  const dueGp = (spell.monthlyCp * months) / 100;
-  const paid = buyer && (await adapter.spendGold(/** @type {never} */ (buyer), dueGp, say("monthlyReason", { name: spell.spell }), /** @type {never} */ ({ to: location, at: location, within: location })));
-  if (!paid) {
-    spell.owedCp += spell.monthlyCp * months;
-    if (buyer) await postCard(location, buyer, `<strong>${say("owedLine", { name: foundry.utils.escapeHTML(spell.spell), buyer: foundry.utils.escapeHTML(buyer.name), owed: spell.owedCp / 100 })}</strong>`);
-  }
-  rows.push({ time: t, type: "spellFee", note: `${buyer?.name ?? "?"}: ${spell.spell}, ${dueGp}gp ${paid ? "paid" : "owed"}`, actorUuid: spell.buyerUuid, gp: paid ? -dueGp : 0 });
-  return rows;
+  const { payer: buyer, dueGp, paid } = await billMonths(location, spell, { payerUuid: spell.buyerUuid, reason: say("monthlyReason", { name: spell.spell }), t, month: monthSeconds() });
+  if (buyer && !paid) await postCard(location, buyer, `<strong>${say("owedLine", { name: foundry.utils.escapeHTML(spell.spell), buyer: foundry.utils.escapeHTML(buyer.name), owed: spell.owedCp / 100 })}</strong>`);
+  return [{ time: t, type: "spellFee", note: `${buyer?.name ?? "?"}: ${spell.spell}, ${dueGp}gp ${paid ? "paid" : "owed"}`, actorUuid: spell.buyerUuid, gp: paid ? -dueGp : 0 }];
 }
 
 /**
@@ -349,8 +343,9 @@ async function writeSustain(location, { id, act, requestUserId = null }) {
   const gp = spell.owedCp / 100;
   if (act === "end") state.perpetual = state.perpetual.filter((row) => row !== spell);
   else {
-    if (!buyer) return err("noBuyer");
-    const paid = await adapter.spendGold(/** @type {never} */ (buyer), gp, say("monthlyReason", { name: spell.spell }), /** @type {never} */ ({ to: location, at: location, within: location, judge: judgeDeclares(requestUserId) }));
+    const { person, refusal } = await personHere(location, spell.buyerUuid, requestUserId);
+    if (!person) return refusal;
+    const paid = await adapter.spendGold(/** @type {never} */ (person), gp, say("monthlyReason", { name: spell.spell }), /** @type {never} */ ({ to: location, at: location, within: location, judge: judgeDeclares(requestUserId) }));
     if (!paid) return err("insufficientGold");
     spell.owedCp = 0;
   }

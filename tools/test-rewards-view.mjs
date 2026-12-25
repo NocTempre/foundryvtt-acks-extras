@@ -5,27 +5,9 @@
  * the card a division posts. Every name, count and figure here is this file's
  * own invention, in copper unless a field says gp.
  */
-import assert from "node:assert/strict";
-import {
-  LEAVE,
-  buildTreasureView,
-  cpText,
-  divisionCard,
-  gpToCp,
-  parseFigure,
-  payTransfers,
-  transfersOf,
-} from "../scripts/formation/rewards-view.mjs";
-
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
+import { LEAVE, buildTreasureView, cpText, divisionCard, gpToCp, parseFigure, payTransfers, transfersOf } from "../scripts/formation/rewards-view.mjs";
+import { recoveredFrom, treasureXp } from "../scripts/formation/treasure-xp.mjs";
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 const PARTY = "party-1";
 const person = (id, share = 1, over = {}) => ({ id, name: `Member ${id}`, shareInfo: { share, reason: "full", ...over.info }, reasonText: over.reasonText ?? "a full share" });
@@ -137,6 +119,8 @@ const row = (v, id) => v.members.find((m) => m.id === id);
   ok(typed.lots[0].worthTip.includes("tip.worthTyped"), "a typed worth says what it stands over");
   ok(typed.lots[1].worthTip.includes("tip.worthTypedNone"), "and over nothing");
   eq(typed.lots[2].worthValue, "3", "a coin stack ignores a typed worth");
+  const found = recoveredFrom([pot([...lots.slice(1), { ...item("a", 500), weight6: 12 }])], PARTY, { worths: { b: "2" } });
+  eq([treasureXp(found, { "pot-1": 100 }, { rate: 3, leastSpPerStone: 1 })?.xp, treasureXp(found, {}, { rate: 3, leastSpPerStone: 30 })?.light, treasureXp(found, {}, { rate: null, leastSpPerStone: 1 })], [27, ["Lot a"], null], "experience from treasure: the worth not paid for yet, without what is too heavy for its worth");
   const blank = view({ members: [person("A")], pots: [pot(lots)], draft: { worths: { a: "" } } });
   eq(blank.input.worths, {}, "a cleared worth is the lot's own and sends nothing");
   eq(blank.lots[0].worthValue, "", "and the field stays blank while the user types");

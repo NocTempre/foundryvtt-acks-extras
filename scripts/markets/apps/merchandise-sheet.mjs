@@ -30,8 +30,7 @@ const LIST_FIELDS = Object.freeze(["aliases", "lootKinds", "itemCategories"]);
  */
 export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-merchandise-sheet"],
-    position: { width: 620, height: 720 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-merchandise-sheet", "acks-extras-win--form", "acks-extras-win--tall"],
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },
@@ -66,10 +65,13 @@ export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemShe
       { value: "", label: t("tier.none"), selected: !system.random?.table },
       ...MERCHANDISE_TIERS.map((value) => ({ value, label: t(`tier.${value}`), selected: value === system.random?.table })),
     ];
+    const { scarceIn = [] } = /** @type {{scarceIn?: boolean[]}} */ (system);
     context.dailyStones = Array.from({ length: MARKET_CLASS_COUNT }, (_, index) => ({
       index,
       label: t("field.marketClass", { class: CLASS_NUMERALS[index] }),
       value: system.dailyStones?.[index] ?? null,
+      scarce: scarceIn[index] === true,
+      scarceAria: t("field.scarceIn", { class: CLASS_NUMERALS[index] }),
     }));
 
     // The age columns carry the book's own header text, read at import and

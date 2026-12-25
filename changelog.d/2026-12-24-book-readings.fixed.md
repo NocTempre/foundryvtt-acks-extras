@@ -1,0 +1,3 @@
+- **Wolfsbane says how long the lycanthrope flees** (use the herb from a character sheet's **Inventory** tab), once the Rules tables are imported again (RR 37, 143).
+- **A natural 20 on an Adventuring throw succeeds** for anyone with the proficiency, on a character sheet's **Rolls** tab and in the party's checks (RR 10, 105).
+- **A begrudged journey counts against loyalty rolls only until it is over**: dealing the adventure's experience, from the party sheet's **Rewards**, ends it (RR 167).

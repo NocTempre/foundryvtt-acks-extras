@@ -109,7 +109,7 @@ export async function addSighting(formation, { kind, summary, data = {}, message
 }
 
 /** Merge a change into one entry; null where the entry is gone. */
-async function patchSighting(formation, id, change) {
+export async function patchSighting(formation, id, change) {
   const actor = getPartyActor(formation ?? {});
   if (!actor || sightingsOf(formation).every((e) => !(e.id === id))) return null;
   await actor.update(Object.fromEntries(Object.entries(change).map(([key, value]) => [flagPath(id, key), value])));
@@ -209,6 +209,33 @@ export async function closeSurveySighting(formation, entry) {
 const line = (key, data) => loc(`sighting.line.${key}`, data);
 
 /**
+ * One line of a day's foraging.
+ * @param {import("./forage-run.mjs").ForageLine} l
+ * @returns {string}
+ */
+function forageLine(l) {
+  const kind = game.i18n.localize(l.label ?? "");
+  if (l.k === "fed") return loc("forageRun.fed", { names: l.names });
+  if (l.k === "automatic") return loc("forageRun.automatic", { kind });
+  // A party-wide throw carries `by`: the thrower's name, "" for the party's pooled best.
+  const by = typeof l.by === "string" ? ` ${loc("forageRun.thrownBy", { name: l.by || loc("forageRun.pooled") })}` : "";
+  if (l.k === "nothing") return loc("forageRun.nothing", { kind, throws: l.throws }) + by;
+  if (l.k === "foundStone") return loc("forageRun.foundStone", { kind, amount: l.amount, throws: l.throws }) + by;
+  return loc("forageRun.found", { kind, days: l.amount, throws: l.throws }) + by;
+}
+
+/** @typedef {import("./encounter-lines.mjs").Met} Met */
+
+/** The creatures an encounter met, each with its count, or "". */
+const metLine = (/** @type {unknown} */ met) => (/** @type {Met | null | undefined} */ (met)?.lines ?? []).map(({ name, count }) => line("met", { name, count })).join(", ");
+
+/** Where an encounter's creatures were put, or "" while they are nowhere yet. */
+const settledLine = (/** @type {unknown} */ met) => {
+  const settled = /** @type {Met | null | undefined} */ (met)?.settled;
+  return settled ? line(`met_${settled.how}`, { where: settled.where }) : "";
+};
+
+/**
  * The lines an entry's summary prints, localized for the seat that calls: the
  * feed's rows, and the public cards that carry the same result, read one way.
  * @param {{summary: string, data?: object}} entry
@@ -218,15 +245,7 @@ export function sightingLines(entry) {
   const d = entry.data ?? {};
   switch (entry.summary) {
     case "forage":
-      return (d.lines ?? []).map((l) => {
-        const kind = game.i18n.localize(l.label);
-        if (l.k === "automatic") return loc("forageRun.automatic", { kind });
-        // A party-wide throw carries `by`: the thrower's name, "" for the party's pooled best.
-        const by = typeof l.by === "string" ? ` ${loc("forageRun.thrownBy", { name: l.by || loc("forageRun.pooled") })}` : "";
-        if (l.k === "nothing") return loc("forageRun.nothing", { kind, throws: l.throws }) + by;
-        if (l.k === "foundStone") return loc("forageRun.foundStone", { kind, amount: l.amount, throws: l.throws }) + by;
-        return loc("forageRun.found", { kind, days: l.amount, throws: l.throws }) + by;
-      });
+      return (d.lines ?? []).map((l) => forageLine(l));
     case "rest":
       return (d.rows ?? []).map((r) => line(r.restful ? "restRestful" : "restRestless", { name: r.name }));
     case "toll":
@@ -241,8 +260,9 @@ export function sightingLines(entry) {
       return [[
         d.outcomeLabel ? game.i18n.localize(d.outcomeLabel) : null,
         d.creature,
+        metLine(d.met),
         d.distance != null ? line("distance", { feet: d.distance }) : null,
-      ].filter(Boolean).join(", ")];
+      ].filter(Boolean).join(", "), settledLine(d.met)].filter(Boolean);
     case "encounterSeen":
       return [d.text];
     case "survey":

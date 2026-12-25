@@ -32,3 +32,18 @@ export const EXPENSE_LINES = Object.freeze(["garrison", "liturgy", "upkeep", "ti
 
 /** The four figures and the note every revenue and expense line carries. */
 export const LINE_FIELDS = Object.freeze(["peasantPer", "urbanPer", "peasantGp", "urbanGp"]);
+
+/** How a favor or a duty is paid: not in coin, its gold each month, as much as the tribute each month, or lent until it is repaid. */
+export const BOND_PAYS = Object.freeze(["none", "month", "tribute", "loan"]);
+
+/** The kinds of domain that keep rules of their own; blank is an ordinary one. */
+export const DOMAIN_KINDS = Object.freeze(["clanhold", "transitional", "vault", "fastness"]);
+
+/** The peoples whose domains grow by rules of their own; blank is any other. */
+export const PEOPLES = Object.freeze(["dwarf", "elf"]);
+
+/** What a vassal sends its lord in parts. */
+export const ARRIVALS = Object.freeze(["coin", "troops"]);
+
+/** What a ruler did about the domain's worship this month; blank is nothing. */
+export const MONTH_RELIGIONS = Object.freeze(["", "introduced", "maintained"]);

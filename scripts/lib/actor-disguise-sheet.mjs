@@ -30,7 +30,8 @@
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "./util.mjs";
 import { DISGUISE_KIND, disguiseOf, takeOffDisguise, wearDisguise } from "./actor-disguise.mjs";
-import { makeDisguise, testObserver } from "./disguise-checks.mjs";
+import { askSeeThrough, makeDisguise, testObserver } from "./disguise-checks.mjs";
+import { rollAction } from "./throw-dialog.mjs";
 import { FOLLOWER_CARD_HOOK } from "./follower-card.mjs";
 import { openFullSheet } from "./apps/follower-card-sheet.mjs";
 import { notifyFault, notifyGuidance } from "./notify.mjs";
@@ -291,9 +292,10 @@ function controlledActors() {
 /**
  * Test an observer: a Judge's throw to see through the mask, rolled out of the players' sight.
  * @this {DisguiseSheet}
+ * @param {Event} event the press
  * @returns {Promise<void>}
  */
-async function test() {
+async function test(event) {
   if (!seatUser()?.isGM) return;
   const observer = await observerOf(this);
   if (!observer) {
@@ -301,7 +303,8 @@ async function test() {
     return;
   }
   try {
-    await testObserver(this.actor, observer);
+    const edit = await askSeeThrough(this.actor, observer, event);
+    if (edit) await testObserver(this.actor, observer, edit);
   } catch (error) {
     console.error(`${MODULE_ID} | disguise test failed`, error);
     notifyFault("error", loc("disguise.failed"));
@@ -395,7 +398,7 @@ function sectionTabOf(type) {
 }
 
 /** The handlers the section's and the chip's `data-action`s name, bound with `this` as the sheet. */
-export const DISGUISE_ACTIONS = Object.freeze({ disguiseGo: goToSection, disguisePut: putOn, disguiseTakeOff: takeOff, disguiseMake: make, disguiseTest: test, disguiseArt: pickArt });
+export const DISGUISE_ACTIONS = Object.freeze({ disguiseGo: goToSection, disguisePut: putOn, disguiseTakeOff: takeOff, disguiseMake: rollAction(make), disguiseTest: rollAction(test), disguiseArt: pickArt });
 
 /** The action that only navigates, for a sheet's `VIEW_ACTIONS`. */
 export const DISGUISE_VIEW_ACTIONS = Object.freeze(["disguiseGo"]);

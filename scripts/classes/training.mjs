@@ -33,7 +33,7 @@ import { bridgeContributions } from "../equipment/abilities-bridge.mjs";
 import { pathTrainingChanges, actorPaths } from "./paths.mjs";
 import { syncClassTraining } from "./apply.mjs";
 import { rowsSettled } from "../equipment/weapon-rows.mjs";
-import { TRAINING_KEYS as KEY, trainingChanges, trainingOf, withTraining, classTrainingEffect, trainingIsBlank } from "./training-logic.mjs";
+import { TRAINING_KEYS as KEY, trainingOf, withTraining, classTrainingData, classTrainingEffect, trainingIsBlank } from "./training-logic.mjs";
 
 /** The stamp a hand-made training effect carries instead of a class uuid. */
 export const MANUAL_TRAINING = "manual";
@@ -367,6 +367,8 @@ export function classTraining(actor) {
  * kept), a class with none gets one, and a training blank in every group
  * deletes it. Characters are untouched until the class is applied
  * (`syncClassTraining`).
+ * @param {Item|null} classItem
+ * @param {{weapons?: string[] | string, armour?: string, styles?: string[] | string}} training
  * @returns {Promise<"created"|"updated"|"deleted"|null>} what was written; null when nothing changed
  */
 export async function setClassTraining(classItem, training) {
@@ -384,13 +386,7 @@ export async function setClassTraining(classItem, training) {
     return "updated";
   }
   await classItem.createEmbeddedDocuments("ActiveEffect", [
-    {
-      name: game.i18n.format(`${LANG_PREFIX}.training.classEffect`, { class: classItem.name ?? "" }),
-      img: "icons/svg/upgrade.svg",
-      changes: trainingChanges(training),
-      transfer: false,
-      disabled: false,
-    },
+    classTrainingData(game.i18n.format(`${LANG_PREFIX}.training.classEffect`, { class: classItem.name }), training),
   ]);
   return "created";
 }

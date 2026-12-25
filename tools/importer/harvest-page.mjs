@@ -1,6 +1,6 @@
 /**
  * DEV-ONLY harvest harness: given a book id and page range, emit a STRUCTURAL
- * report per page using the SHIPPING extraction engine (scripts/extract.mjs).
+ * report per page using the SHIPPING extraction engine (scripts/importer/extract.mjs).
  * This is the read-side of the Opus/Sonnet extraction-authoring pipeline: a fleet
  * worker runs this over its assigned pages, then authors extraction pointers +
  * overrides from the report (never re-implementing pdf.js).
@@ -12,12 +12,12 @@
  * presence. It NEVER dumps passages. Extractions authored from it store pointers
  * and overrides only — no prose.
  *
- * Requires the LOCAL-ONLY reference PDFs at C:\Proj\acks-reference — never CI.
+ * Requires the LOCAL-ONLY reference PDFs (`reference-lib.mjs`) — never CI.
  *
  * Usage:
- *   node tools/harvest-page.mjs <book> <pageStart> [pageEnd]
- *   node tools/harvest-page.mjs mm 170 179
- *   node tools/harvest-page.mjs mm 171            # single page
+ *   node tools/importer/harvest-page.mjs <book> <pageStart> [pageEnd]
+ *   node tools/importer/harvest-page.mjs mm 170 179
+ *   node tools/importer/harvest-page.mjs mm 171            # single page
  * Output: JSON array of page reports to stdout (parseable by an agent).
  */
 import fs from "node:fs";
@@ -91,7 +91,7 @@ async function reportPage(doc, page) {
 async function main() {
   const [book, startArg, endArg] = process.argv.slice(2);
   if (!book || !startArg) {
-    console.error("usage: node tools/harvest-page.mjs <book> <pageStart> [pageEnd]");
+    console.error("usage: node tools/importer/harvest-page.mjs <book> <pageStart> [pageEnd]");
     process.exit(2);
   }
   const file = FILES[book];

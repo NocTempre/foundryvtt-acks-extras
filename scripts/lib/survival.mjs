@@ -19,15 +19,15 @@ import { numOrNull } from "./util.mjs";
 /** @typedef {"watered" | "dehydrated"} Hydration */
 /** @typedef {"sheltered" | "hypothermic"} Exposure */
 /** @typedef {{ label: string, rung: number, forbids: string[], drains?: boolean }} Rung */
-/** @typedef {{ nourishment: Nourishment, hydration: Hydration, exposure: Exposure, hoursUnprotected: number, noFoodRun: number, noWaterRun: number, shortFoodRun: number, shortWaterRun: number, conLost: number, handSet: { nourishment: boolean, hydration: boolean } }} SurvivalState a body's record, normalized by `survivalOf` */
+/** @typedef {{ nourishment: Nourishment, hydration: Hydration, exposure: Exposure, hoursUnprotected: number, noFoodRun: number, noWaterRun: number, shortFoodRun: number, shortWaterRun: number, lowWaterRun: number, underfedNoFoodRun: number, underfedShortRun: number, conLost: number, staleDays: number, scurvy: number, handSet: { nourishment: boolean, hydration: boolean } }} SurvivalState a body's record, normalized by `survivalOf` */
 /** @typedef {Record<string, unknown>} Registry one table of the registered `survival` document */
-/** @typedef {"full" | "half" | "none" | "held"} Ration what a body ate or drank in a day, or `HELD` */
+/** @typedef {"full" | "half" | "scant" | "none" | "held"} Ration what a body ate or drank in a day, or `HELD` */
 
 /** The registered document these ladders read. */
 export const SURVIVAL_DOC = "survival";
 
-/** How much of a day's ration a creature actually got. */
-export const RATION_LEVELS = Object.freeze(["full", "half", "none"]);
+/** How much of a day's ration a creature actually got: `scant` is some, under half. */
+export const RATION_LEVELS = Object.freeze(["full", "half", "scant", "none"]);
 
 /**
  * Is this a key of the map?
@@ -131,12 +131,20 @@ export function freshSurvival() {
     /** Consecutive days on short commons, per ladder. */
     shortFoodRun: 0,
     shortWaterRun: 0,
+    /** Consecutive days with less than half the water needed, none included. */
+    lowWaterRun: 0,
+    /** Consecutive days begun underfed: with nothing at all, and on short commons. */
+    underfedNoFoodRun: 0,
+    underfedShortRun: 0,
     /** How the cold is treating this body. */
     exposure: "sheltered",
     /** Hours spent unprotected, which is the clock the cold runs on. */
     hoursUnprotected: 0,
     /** Constitution the ladders have taken, and owe back. */
     conLost: 0,
+    /** Consecutive days at sea without fresh food, and the Strength and Constitution scurvy has taken (`lib/scurvy.mjs`). */
+    staleDays: 0,
+    scurvy: 0,
     /**
      * Which ladders a hand set. Both keys are always written, as booleans:
      * a stored flag merges objects, so a missing key would leave a stale one.
@@ -172,7 +180,12 @@ export function survivalOf(state) {
     noWaterRun: int(s["noWaterRun"]),
     shortFoodRun: int(s["shortFoodRun"]),
     shortWaterRun: int(s["shortWaterRun"]),
+    lowWaterRun: int(s["lowWaterRun"]),
+    underfedNoFoodRun: int(s["underfedNoFoodRun"]),
+    underfedShortRun: int(s["underfedShortRun"]),
     conLost: int(s["conLost"]),
+    staleDays: int(s["staleDays"]),
+    scurvy: int(s["scurvy"]),
     handSet: {
       nourishment: pathOf(s, "handSet", "nourishment") === true,
       hydration: pathOf(s, "handSet", "hydration") === true,
@@ -194,10 +207,10 @@ export function survivalOf(state) {
 export function setRung(state, ladder, rung) {
   const s = survivalOf(state);
   if (ladder === "nourishment" && isKey(NOURISHMENT, rung)) {
-    return { ...s, nourishment: rung, noFoodRun: 0, shortFoodRun: 0, handSet: { ...s.handSet, nourishment: true } };
+    return { ...s, nourishment: rung, noFoodRun: 0, shortFoodRun: 0, underfedNoFoodRun: 0, underfedShortRun: 0, handSet: { ...s.handSet, nourishment: true } };
   }
   if (ladder === "hydration" && isKey(HYDRATION, rung)) {
-    return { ...s, hydration: rung, noWaterRun: 0, shortWaterRun: 0, handSet: { ...s.handSet, hydration: true } };
+    return { ...s, hydration: rung, noWaterRun: 0, shortWaterRun: 0, lowWaterRun: 0, handSet: { ...s.handSet, hydration: true } };
   }
   return null;
 }
@@ -231,12 +244,13 @@ export function draining(state) {
 /**
  * Which hunger rung a body has climbed to, given how long it has gone short.
  * The two clocks (no food, short food) run in parallel and the worse answer
- * wins. A threshold that is not imported never advances the body.
+ * wins. Starving is counted from becoming underfed, on clocks of its own (RR 276).
+ * A threshold that is not imported never advances the body.
  *
- * @param {{ noFoodRun?: number, shortFoodRun?: number }} [runs]
+ * @param {{ noFoodRun?: number, shortFoodRun?: number, underfedNoFoodRun?: number, underfedShortRun?: number }} [runs]
  * @returns {Nourishment}
  */
-export function hungerRung({ noFoodRun = 0, shortFoodRun = 0 } = {}) {
+export function hungerRung({ noFoodRun = 0, shortFoodRun = 0, underfedNoFoodRun = 0, underfedShortRun = 0 } = {}) {
   const t = table("food") ?? {};
   /**
    * @param {string} key
@@ -250,7 +264,7 @@ export function hungerRung({ noFoodRun = 0, shortFoodRun = 0 } = {}) {
    */
   const reached = (run, threshold) => threshold != null && run >= threshold;
 
-  if (reached(noFoodRun, at("starvingNoFood")) || reached(shortFoodRun, at("starvingShort"))) return "starving";
+  if (reached(underfedNoFoodRun, at("starvingNoFood")) || reached(underfedShortRun, at("starvingShort"))) return "starving";
   if (reached(noFoodRun, at("underfedNoFood")) || reached(shortFoodRun, at("underfedShort"))) return "underfed";
   if (reached(shortFoodRun, at("hungryAfter"))) return "hungry";
   return "fed";
@@ -258,10 +272,10 @@ export function hungerRung({ noFoodRun = 0, shortFoodRun = 0 } = {}) {
 
 /**
  * The thirst rung. One step, reached by any of three clocks.
- * @param {{ noWaterRun?: number, shortWaterRun?: number }} [runs]
+ * @param {{ noWaterRun?: number, shortWaterRun?: number, lowWaterRun?: number }} [runs]
  * @returns {Hydration}
  */
-export function thirstRung({ noWaterRun = 0, shortWaterRun = 0 } = {}) {
+export function thirstRung({ noWaterRun = 0, shortWaterRun = 0, lowWaterRun = 0 } = {}) {
   const t = table("water") ?? {};
   /**
    * @param {string} key
@@ -274,7 +288,7 @@ export function thirstRung({ noWaterRun = 0, shortWaterRun = 0 } = {}) {
    * @returns {boolean}
    */
   const reached = (run, threshold) => threshold != null && run >= threshold;
-  if (reached(noWaterRun, at("dehydratedNoWater")) || reached(shortWaterRun, at("dehydratedShort"))) {
+  if (reached(noWaterRun, at("dehydratedNoWater")) || reached(lowWaterRun, at("dehydratedBelowHalf")) || reached(shortWaterRun, at("dehydratedShort"))) {
     return "dehydrated";
   }
   return "watered";
@@ -349,6 +363,9 @@ function stepFood(s, next, food) {
   if (food === HELD) return;
   next.noFoodRun = food === "none" ? s.noFoodRun + 1 : 0;
   next.shortFoodRun = food === "full" ? 0 : s.shortFoodRun + 1;
+  const underfed = NOURISHMENT[s.nourishment].rung >= NOURISHMENT.underfed.rung;
+  next.underfedNoFoodRun = underfed && food === "none" ? s.underfedNoFoodRun + 1 : 0;
+  next.underfedShortRun = underfed && food !== "full" ? s.underfedShortRun + 1 : 0;
   if (food === "full") {
     next.nourishment = s.nourishment === "starving" ? "underfed" : "fed";
     return;
@@ -370,6 +387,7 @@ function stepWater(s, next, water) {
   if (water === HELD) return;
   next.noWaterRun = water === "none" ? s.noWaterRun + 1 : 0;
   next.shortWaterRun = water === "full" ? 0 : s.shortWaterRun + 1;
+  next.lowWaterRun = water === "none" || water === "scant" ? s.lowWaterRun + 1 : 0;
   if (water === "full") {
     next.hydration = "watered";
     return;
@@ -379,22 +397,23 @@ function stepWater(s, next, water) {
 }
 
 /**
- * What the day's rungs cost in Constitution. A held ladder charges nothing: the day it would
- * charge for is not known. Thirst's toll is registered flat or as a die; a die needs the
+ * What the day's rungs cost in Constitution. The day a body becomes starving or dehydrated
+ * costs nothing: the loss is each day after it (RR 276). A held ladder charges nothing: the
+ * day it would charge for is not known. Thirst's toll is registered flat or as a die; a die needs the
  * caller's roll.
  *
- * @param {SurvivalState} next the body after the day
+ * @param {[SurvivalState, SurvivalState]} day the body before the day and after it
  * @param {Ration} food
  * @param {Ration} water
  * @param {unknown} thirstRoll
  * @param {unknown} heat
  * @returns {{ drain: number, unrolled: boolean }}
  */
-function dayDrain(next, food, water, thirstRoll, heat) {
-  const foodDrain = food !== HELD && next.nourishment === "starving" ? numOrNull(table("food")?.["conPerDay"]) : null;
+function dayDrain([s, next], food, water, thirstRoll, heat) {
+  const foodDrain = food !== HELD && s.nourishment === "starving" && next.nourishment === "starving" ? numOrNull(table("food")?.["conPerDay"]) : null;
   /** @type {{ drain: number | null, unrolled: boolean }} */
   let thirst = { drain: null, unrolled: false };
-  if (water !== HELD && next.hydration === "dehydrated") {
+  if (water !== HELD && s.hydration === "dehydrated" && next.hydration === "dehydrated") {
     const mult = Number.isFinite(Number(heat)) && Number(heat) > 0 ? Number(heat) : 1;
     thirst = toll(table("water")?.["conPerDay"], thirstRoll, mult);
   }
@@ -414,8 +433,8 @@ function dayDrain(next, food, water, thirstRoll, heat) {
  *
  * @param {unknown} state
  * @param {object} [opts]
- * @param {"full"|"half"|"none"|"held"} [opts.food]  what this body ate, or `HELD`
- * @param {"full"|"half"|"none"|"held"} [opts.water] what it drank, or `HELD`
+ * @param {Ration} [opts.food]  what this body ate, or `HELD`
+ * @param {Ration} [opts.water] what it drank, or `HELD`
  * @param {unknown} [opts.thirstRoll]  a roll of the registry's thirst die
  * @param {unknown} [opts.heat]  the band's multiplier on a thirst toll (heatBurden)
  * @returns {{ state: SurvivalState, drain: number, recovered: number, worsened: boolean, eased: boolean, unpriced: boolean, unrolled: boolean }}
@@ -439,7 +458,7 @@ export function advanceSurvival(state, {
   stepWater(s, next, water);
 
   // --- the cost, and the debt coming back ---
-  const { drain, unrolled } = dayDrain(next, food, water, thirstRoll, heat);
+  const { drain, unrolled } = dayDrain([s, next], food, water, thirstRoll, heat);
   let recovered = 0;
   if (!drain && s.conLost > 0) {
     const rate = (food === "full" ? numOrNull(table("food")?.["recoverPerDay"]) ?? 0 : 0)

@@ -1,0 +1,1 @@
+- **A trap on a chest or a door no longer goes off when the party walks into the room.** It waits until someone handles it: **Set it off** asks who did, rolls the trap's own figures and posts the card. A tick on the same trap makes it go off on walking in, and a trap dropped on a Region or on the map still does. Actors tab → the location → Things here → the trap.

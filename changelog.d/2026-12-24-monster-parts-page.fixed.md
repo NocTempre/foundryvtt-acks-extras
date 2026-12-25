@@ -1,0 +1,1 @@
+- **The monster training and monster parts tables read their own pages.** 27 of them (MM 361-365 and 375-384) were filled from the first page of their set. Import the Monstrous Manual's tables again (Settings tab → Game Settings → ACKS II — Extras → Manage Imports). Three people of the Lairs with spells also come in with every spell named whole.

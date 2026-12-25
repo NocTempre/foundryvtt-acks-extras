@@ -5,8 +5,8 @@
  * The strike is an unsaved weapon built for each throw, so an answer cannot be
  * saved onto it. What the seat is offered to keep it on depends on what the
  * seat may write (`unarmed-keep.mjs`): a seat that may modify world settings
- * keeps it as the world's die, the Judge's override of the equipment document's
- * `unarmedStrike` table, where the Ruledata Browser shows and clears it; a seat
+ * keeps it as the world's die, the equipment document's `unarmedStrike` table
+ * of the rules compendium; a seat
  * that owns the character keeps it on the character, and the Judge is offered
  * the same die for the world (`unarmed-offer.mjs`); any other seat is given the
  * field and Attack alone, and its die is this throw's.

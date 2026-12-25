@@ -60,6 +60,8 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
         // importer computed) and prototype-token fragments (size, art).
         flags: new ObjectField(),
         token: new ObjectField(),
+        gives: new ArrayField(new ObjectField()), // located figures fitted to the creature when it is made (`applyAbilities`)
+        innate: new ArrayField(str()), // labels of menu rows the option has without spending the budget
       });
 
     return {
@@ -123,6 +125,8 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
           // Actor-level flags merged when the cell applies (a leader's Hit
           // Dice rating and save class on the Full Monster Sheet's extras).
           flags: new ObjectField(),
+          // Prototype-token data: the footprint of a creature the cell shrinks.
+          token: new ObjectField(),
           // Hit points rolled from the resolved rating at generation: a cell
           // whose page gives a rating and no hit points.
           rollHp: new foundry.data.fields.BooleanField({ required: true, initial: false }),
@@ -149,6 +153,7 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
             // Resolved when the row is rolled; nested rolls inside an outcome
             // stay text for the Judge.
             sub: new ObjectField(),
+            gives: new ArrayField(new ObjectField()), // as an option's
           }),
         ),
       }),

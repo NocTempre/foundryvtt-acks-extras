@@ -6,17 +6,11 @@
  * prints) and invented mint ids, so each assertion is against what the item
  * says, never a constant, and the keying is shown to need no table of names.
  */
-import assert from "node:assert";
 import "./debounce-mock.mjs";
+import { holds as check, passed as pass } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 globalThis.game = { settings: { get: () => undefined }, i18n: { has: () => false, localize: (x) => x, format: (k) => k }, modules: { get: () => ({ active: false }) } };
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 
 const rows = await import("../scripts/equipment/weapon-rows.mjs");
 

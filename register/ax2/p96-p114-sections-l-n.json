@@ -547,6 +547,7 @@
   },
   {
     "id": "ax2.locM11",
+    "lines": {"1": {"attacks": [{"name": [39, 44], "throw": [45, 46], "dmg": [69, 72]}, {"name": [39, 44], "throw": [45, 46], "dmg": [73, 76]}, {"name": [55, 59], "throw": [60, 61], "dmg": [80, 83]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location M11",
@@ -579,6 +580,7 @@
   },
   {
     "id": "ax2.locM13",
+    "lines": {"0": {"attacks": [{"name": [43, 48], "throw": [49, 50], "dmg": [73, 78]}, {"name": [43, 48], "throw": [49, 50], "dmg": [79, 84]}, {"name": [59, 63], "throw": [64, 65], "dmg": [88, 94]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location M13",
@@ -596,6 +598,7 @@
   },
   {
     "id": "ax2.locM14",
+    "lines": {"0": {"attacks": [{"name": [35, 40], "throw": [41, 42], "dmg": [65, 68]}, {"name": [35, 40], "throw": [41, 42], "dmg": [69, 72]}, {"name": [51, 55], "throw": [56, 57], "dmg": [76, 79]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location M14",

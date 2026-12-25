@@ -21,8 +21,7 @@
  *   world time has passed the day and every rate the day is worth is read; a passed day with a
  *   rate unread stays posted;
  * - `credited` is the research done so far, `[{day, amount, by}]`, one row per counted
- *   participant and day (`by` is the actor's uuid, `amount` a gold figure above zero), which
- *   only `credit` writes;
+ *   participant and day (`by` is the actor's uuid, `amount` a gold figure above zero), which only `credit` writes;
  * - `dueDays` is the entry, made by hand, for how many days the research takes, read only while
  *   the rates it would be computed from are not imported, and counted against the days
  *   credited, which are days whose gold was read;
@@ -44,19 +43,22 @@ import { bucketView, settlementPlan, counts, coverage, COVERAGE, ENTRY_KIND, OUT
 import { xpPartValue } from "../lib/bucket-value.mjs";
 import { POWER_KIND, POWER_ROW_PREFIX } from "./power-ledger.mjs";
 import { foldName } from "../lib/spell-sources.mjs";
-import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { numOrNull as num } from "../lib/util.mjs";
 import { autoVerdict } from "../lib/throws.mjs";
+import { handThrown, libraryGrowth, sampleBonus } from "./research-throw.mjs";
+import { cleanCreature, cleanMaking, costRaise, creationFacility, creationRow, designedCreature, isCreatureKind, makesCreature, makingView, withWorkedCosts } from "./research-creature.mjs";
+import { aftermathOf, cleanExperiment, experimentLevel, failingBand, insightOf, methodOf, patchedExperiment, timesOf } from "./research-experiment.mjs";
 
 /** The kinds of project: what the facility check reads, not what any of them costs. */
-export const PROJECT_KIND = Object.freeze({ spell: "spell", item: "item", identify: "identify", ritual: "ritual" });
+export const PROJECT_KIND = Object.freeze({ spell: "spell", item: "item", identify: "identify", ritual: "ritual", design: "design", construct: "construct", crossbreed: "crossbreed", necromancy: "necromancy" });
 
 /** Every kind, in the order a picker lists them. */
 export const PROJECT_KINDS = Object.freeze(Object.values(PROJECT_KIND));
 
-/** The two facilities a location holds a value for. */
-export const FACILITY = Object.freeze({ library: "library", workshop: "workshop" });
+/** The facilities a location holds a value for. */
+export const FACILITY = Object.freeze({ library: "library", workshop: "workshop", laboratory: "laboratory", mortuary: "mortuary" });
 
 /** Every facility, in the order the panel draws them. */
 export const FACILITY_KEYS = Object.freeze(Object.values(FACILITY));
@@ -70,7 +72,25 @@ export const KIND_FACILITIES = Object.freeze({
   item: Object.freeze([{ value: FACILITY.workshop, table: "workshop" }]),
   identify: Object.freeze([{ value: FACILITY.library, table: "identify" }]),
   ritual: Object.freeze([{ value: FACILITY.workshop, table: "ritualWorkshop" }]),
+  design: Object.freeze([{ value: FACILITY.library, table: "design" }]),
+  construct: Object.freeze([{ value: FACILITY.workshop, table: "construct" }]),
+  crossbreed: Object.freeze([{ value: FACILITY.laboratory, table: "crossbreed" }]),
+  necromancy: Object.freeze([{ value: FACILITY.mortuary, table: "necromancy" }]),
 });
+
+/** An undead construct is made where the dead are worked, not at a workshop (RR p. 395). */
+const UNDEAD_CONSTRUCT = Object.freeze([{ value: FACILITY.mortuary, table: "construct" }]);
+
+/**
+ * The facilities a project reads; a kind alone reads its kind's.
+ * @param {unknown} project
+ * @returns {ReadonlyArray<{value: string, table: string}>}
+ */
+function facilitiesOf(project) {
+  const { kind, creature = null } = typeof project === "string" ? { kind: project } : /** @type {{kind: string, creature?: {undead: boolean} | null}} */ (project);
+  if (kind === PROJECT_KIND.construct && creature?.undead) return UNDEAD_CONSTRUCT;
+  return /** @type {Record<string, ReadonlyArray<{value: string, table: string}> | undefined>} */ (KIND_FACILITIES)[kind] ?? [];
+}
 
 /** The kinds of document a project's components bucket takes by a drop (lib's bucket entry kinds). */
 export const COMPONENT_KINDS = Object.freeze([ENTRY_KIND.item, ENTRY_KIND.actor, ENTRY_KIND.token]);
@@ -137,13 +157,22 @@ export const COMPONENT_SETTLE = Object.freeze({ [OUTCOME.success]: SETTLE.consum
 export const FORMULAS_KEY = "formulas";
 
 /** The kinds of project whose success records a formula: the ones that make a spell or an item. */
-export const FORMULA_KINDS = Object.freeze([PROJECT_KIND.spell, PROJECT_KIND.item]);
+export const FORMULA_KINDS = Object.freeze([PROJECT_KIND.spell, PROJECT_KIND.item, PROJECT_KIND.design]);
+
+/** The kind of formula a project works from: a construct is made from its design, and a design from none. */
+export const FORMULA_READ = Object.freeze({ spell: PROJECT_KIND.spell, item: PROJECT_KIND.item, construct: PROJECT_KIND.design });
 
 /** Why a Finish is refused, by the reason the state names; `announce` reads `refused.<reason>`. */
-const FINISH_REFUSAL = Object.freeze({ credited: "notComplete", components: "componentsShort", throw: "throwUnread", int: "intUnread", bonus: "bonusUnread", penalty: "penaltyUnread", subject: "subject" });
+const FINISH_REFUSAL = Object.freeze({ credited: "notComplete", components: "componentsShort", throw: "throwUnread", int: "intUnread", bonus: "bonusUnread", penalty: "penaltyUnread", sample: "sampleUnread", subject: "subject" });
 
-/** The kinds whose ladder target is raised by the project's level of effect: every kind a project is. */
+/** The kinds whose ladder target is raised by the project's level of effect; a creature's is raised by its cost (`costRaise`). */
 export const LEVEL_RAISED_KINDS = Object.freeze([PROJECT_KIND.spell, PROJECT_KIND.item, PROJECT_KIND.identify, PROJECT_KIND.ritual]);
+
+/**
+ * Whether a kind may be worked from a sample: an item is copied from one, and a construct's design worked back from one.
+ * @param {unknown} kind
+ */
+const takesSample = (kind) => kind === PROJECT_KIND.item || kind === PROJECT_KIND.design;
 
 /** Why a Finish needs no throw: the researcher's formula completes an item, or the project's spell is marked common. */
 export const NO_THROW = Object.freeze({ formula: "formula", common: "common" });
@@ -231,7 +260,7 @@ export function daysText(days) {
 }
 
 /** The fields an update may change. */
-export const UPDATE_FIELDS = Object.freeze(["subject", "level", "costs", "paid", "throw", "dueDays", "assistants", "bucket", "common"]);
+export const UPDATE_FIELDS = Object.freeze(["subject", "level", "costs", "paid", "throw", "dueDays", "assistants", "bucket", "common", "sample", "creature", "experiment", "itemDesign"]);
 
 /** A finite number of at least zero, else null. */
 const gold = (raw) => {
@@ -315,22 +344,28 @@ const uuids = (raw) => [...new Set((Array.isArray(raw) ? raw : []).map(str).filt
 /**
  * What Finish came to as stored: `{result, die, total, target, day}`, or null where there is none to read. A Finish
  * that made no throw has no die, total or target and names why in `noThrow` (`NO_THROW`); a cast ritual names what it
- * waits on in `pending` (`PENDING`) until the caster answers, and then names the answer in `placed` (`PLACEMENT`).
+ * waits on in `pending` (`PENDING`) until the caster answers, and then names the answer in `placed` (`PLACEMENT`). An experiment's `breakthrough` is its degree.
+ * @param {unknown} stored
  */
-export function cleanOutcome(raw) {
+export function cleanOutcome(stored) {
+  const raw = /** @type {Record<string, unknown> | null | undefined} */ (stored);
   if (!raw || typeof raw !== "object" || !["success", "failure"].includes(raw.result)) return null;
   const noThrow = Object.values(NO_THROW).includes(raw.noThrow) ? raw.noThrow : null;
   const pending = Object.values(PENDING).includes(raw.pending) ? raw.pending : null;
   const placed = Object.values(PLACEMENT).includes(raw.placed) ? raw.placed : null;
-  return { result: raw.result, die: num(raw.die), total: num(raw.total), target: num(raw.target), day: dayOf(raw.day), ...(noThrow ? { noThrow } : {}), ...(pending ? { pending } : {}), ...(placed ? { placed } : {}) };
+  const breakthrough = level(raw.breakthrough);
+  return { result: raw.result, die: num(raw.die), total: num(raw.total), target: num(raw.target), day: dayOf(raw.day), ...(noThrow ? { noThrow } : {}), ...(pending ? { pending } : {}), ...(placed ? { placed } : {}), ...(breakthrough ? { breakthrough } : {}) };
 }
 
 /**
  * One stored project cleaned to its shape, or null for one with no id or a kind
  * this module does not know. The researcher is never one of the assistants. `common`
  * is the mark that a spell is common (no research throw), set by an owner of the researcher; it is false for any other kind.
+ * `sample` is the mark that an item project is worked from a sample of the item (RR ch. 8), set the same way.
+ * @param {unknown} stored
  */
-export function cleanProject(raw) {
+export function cleanProject(stored) {
+  const raw = /** @type {Record<string, unknown> | null | undefined} */ (stored);
   if (!raw || typeof raw !== "object" || typeof raw.id !== "string" || !raw.id || !PROJECT_KINDS.includes(raw.kind)) return null;
   const researcher = str(raw.researcher);
   const target = level(raw.throw?.target);
@@ -349,6 +384,9 @@ export function cleanProject(raw) {
     bucket: cleanBucket(raw.bucket),
     throw: target === null ? null : { target },
     common: raw.kind === PROJECT_KIND.spell && raw.common === true,
+    sample: takesSample(raw.kind) && raw.sample === true,
+    ...cleanMaking(raw),
+    experiment: cleanExperiment(raw.experiment),
     outcome: raw.status === "closed" ? cleanOutcome(raw.outcome) : null,
     status: raw.status === "closed" ? "closed" : "open",
     opened: dayOf(raw.opened),
@@ -356,10 +394,10 @@ export function cleanProject(raw) {
   };
 }
 
-/** The stored flag cleaned: `{facilities: {library, workshop}, projects: [...]}`. An unknown shape reads as empty. */
+/** The stored flag cleaned: `{facilities: {<FACILITY_KEYS>}, projects: [...]}`. An unknown shape reads as empty. */
 export function readRecord(raw) {
   return {
-    facilities: { library: gold(raw?.facilities?.library), workshop: gold(raw?.facilities?.workshop) },
+    facilities: Object.fromEntries(FACILITY_KEYS.map((key) => [key, gold(raw?.facilities?.[key])])),
     projects: (Array.isArray(raw?.projects) ? raw.projects : []).map(cleanProject).filter(Boolean),
   };
 }
@@ -367,43 +405,52 @@ export function readRecord(raw) {
 /** The projects not yet closed. */
 export const openProjects = (projects) => (projects ?? []).filter((p) => p.status === "open");
 
-/** The research a project has had credited, in gold. */
-export const creditedTotal = (project) => (project?.credited ?? []).reduce((n, c) => n + c.amount, 0);
+/**
+ * The research a project has had credited, in gold.
+ * @param {unknown} project
+ */
+export const creditedTotal = (project) => (/** @type {{credited?: {amount: number}[]} | null} */ (project)?.credited ?? []).reduce((n, c) => n + c.amount, 0);
 
-/** The facility values a kind reads, by the value they name. */
-export const usesFacility = (kind, value) => (KIND_FACILITIES[kind] ?? []).some((f) => f.value === value);
+/** Whether a project, or a kind of one, reads a facility value. */
+export const usesFacility = (project, value) => facilitiesOf(project).some((f) => f.value === value);
 
 /**
  * How many open projects share one facility value: every open project whose kind
- * reads it, and the one being created when `adding` names a kind.
+ * reads it, and the one being created when `adding` names it or its kind.
  */
 export function sharersOf(projects, value, { adding = null } = {}) {
-  const held = openProjects(projects).filter((p) => usesFacility(p.kind, value)).length;
+  const held = openProjects(projects).filter((p) => usesFacility(p, value)).length;
   return held + (adding && usesFacility(adding, value) ? 1 : 0);
 }
+
+/** The value a page asks of a facility for a level of effect; an identification's is its own figure. */
+const printedMinimum = (table, { facility, tables, level: effect }) => (table === "identify" ? (tables?.identification?.research ?? null) : facilityMinimum(facility, effect));
 
 /**
  * What one facility says about a project: the value the location holds, how many
  * projects share it, each one's share, the minimum the project's level needs,
- * whether the share meets it (`ok`, `below` or `unknown` where a figure is not
- * read) and the throw bonus the surplus buys. `tables` is `readResearchTables()`.
+ * whether the whole value meets it (`ok`, `below` or `unknown` where a figure is
+ * not read) and the throw bonus the share's surplus buys (RR pp. 391, 393: sharing
+ * divides the value for the bonus alone). `tables` is `readResearchTables()`.
  * @returns {{value: string, table: string, gp: number, sharers: number, share: number, minimum: number|null, verdict: string, bonus: number|null, cite: string|null, byHand: boolean, present: boolean}[]}
  */
 export function facilityVerdicts(project, { facilities, projects, tables, adding = false }) {
-  return (KIND_FACILITIES[project.kind] ?? []).map(({ value, table }) => {
-    const facility = tables?.facilities?.[table] ?? null;
+  const made = isCreatureKind(project.kind);
+  return facilitiesOf(project).map(({ value, table }) => {
+    const facility = made ? creationFacility(creationRow(tables, table)) : (tables?.facilities?.[table] ?? null);
     const gp = facilities?.[value] ?? 0;
-    const sharers = Math.max(1, sharersOf(projects, value, { adding: adding ? project.kind : null }));
+    const sharers = Math.max(1, sharersOf(projects, value, { adding: adding ? project : null }));
     const share = gp / sharers;
-    const minimum = table === "identify" ? (tables?.identification?.research ?? null) : facilityMinimum(facility, project.level);
-    const verdict = minimum === null ? "unknown" : share >= minimum ? "ok" : "below";
+    // A creature's place must be worth what the creature costs.
+    const minimum = made ? project.costs.research : printedMinimum(table, { facility, tables, level: project.level });
+    const verdict = minimum === null ? "unknown" : gp >= minimum ? "ok" : "below";
     const bonus = minimum === null ? null : facilityBonus(facility, { value: gp, required: minimum, sharers });
     return { value, table, gp, sharers, share, minimum, verdict, bonus, cite: facility?.cite ?? null, byHand: facility?.byHand === true, present: facility?.present === true };
   });
 }
 
 /**
- * Whether a project may stand at the facilities it reads: a share below the
+ * Whether a project may stand at the facilities it reads: a value below the
  * imported minimum blocks a Player and warns a Judge, and a figure that is not
  * read does neither.
  * @returns {{ok: true, warn?: string}|{ok: false, reason: string}}
@@ -440,8 +487,8 @@ export function linksFor(entries, uuid) {
 
 /* ------------------------------ days and their credit ----------------------------- */
 
-/** Round a gold sum off the float's tail, so a product of two read figures does not carry one. */
-const tidy = (n) => Math.round(n * 1e6) / 1e6;
+/** Round a gold sum off the float's tail. Never tidy a share or a rate that is then rounded up: `DUST` is what such a sum may be off by. */
+const [tidy, DUST] = [(/** @type {number} */ n) => Math.round(n * 1e9) / 1e9, 1e-6];
 
 /**
  * The share of a day's rate a pace applies: the whole rate when dedicated, the
@@ -472,12 +519,14 @@ export function paceFactor(prose, pace) {
  * @returns {{uuid: string, role: "researcher"|"assistant", level: number|null, rate: number|null, counts: boolean, why: string}[]}
  */
 export function weighParticipants(project, { tables, levelOf = () => null, intBonusOf = () => 0 } = {}) {
-  const named = footnoteNames(tables?.ladder, project.kind);
+  const named = footnoteNames(tables?.ladder, project.kind === PROJECT_KIND.design ? PROJECT_KIND.construct : project.kind);
   const rateOf = (level) => (level === null || level === undefined ? null : (researchRateAt(tables?.ladder, level, { named })?.rate ?? null));
   const researcherLevel = levelOf(project.researcher) ?? null;
   const minimum = assistantMinimum(tables?.assistants, "aid");
   const capacity = assistantCapacity(tables?.assistants, { level: researcherLevel, intBonus: intBonusOf(project.researcher) ?? 0 });
-  const people = [{ uuid: project.researcher, role: "researcher", level: researcherLevel, rate: rateOf(researcherLevel), counts: true, why: "" }];
+  const own = rateOf(researcherLevel);
+  // Haste is the experimenter's alone: an assistant works at their own rate.
+  const people = [{ uuid: project.researcher, role: "researcher", level: researcherLevel, rate: own === null ? null : own * timesOf(project, tables, "haste"), counts: true, why: "" }];
   let taken = 0;
   for (const uuid of project.assistants) {
     const level = levelOf(uuid) ?? null;
@@ -492,8 +541,13 @@ export function weighParticipants(project, { tables, levelOf = () => null, intBo
 }
 
 /**
+ * @typedef {{uuid: string, counts: boolean, rate: number | null, why?: string | null}} Worker A participant as `weighParticipants` reads it.
+ */
+
+/**
  * What one day at a pace credits: each counted person's rate times the pace's share,
  * and their sum. A figure not read leaves that person's amount null and the sum null.
+ * @param {Worker[]} people
  * @returns {{entries: {by: string, amount: number|null}[], total: number|null}}
  */
 export function dayAmounts(people, prose, pace) {
@@ -583,14 +637,14 @@ export function progressOf(project, ctx) {
   let dueBy = null;
   if (computable) {
     const remaining = Math.max(0, dueGp - creditedGp - expected.reduce((n, x) => n + x, 0));
-    dueDays = creditedDays + pending.length + Math.ceil(remaining / daily - 1e-9);
+    dueDays = creditedDays + pending.length + Math.ceil(remaining / daily - DUST);
     dueBy = "ladder";
   } else if (project.dueDays !== null) {
     dueDays = project.dueDays;
     dueBy = "judge";
   }
   let complete = null;
-  if (dueGp !== null && creditedGp >= dueGp) complete = true;
+  if (dueGp !== null && creditedGp >= dueGp - DUST) complete = true;
   else if (dueGp !== null && rateRead) complete = false;
   else if (project.dueDays !== null) complete = creditedDays >= project.dueDays;
   else if (dueGp !== null) complete = false;
@@ -647,8 +701,8 @@ export function componentPolicy(project, { loc = (key) => key, cite = "", partXp
     },
     due: { gp: project.costs.component, cite },
     settle: COMPONENT_SETTLE,
-    // A ritual values a monster part by the XP of the monster it came from (a part of another document stays at its own cost).
-    ...(ritual && partXp ? { value: (doc) => { const part = partXp(doc); return part ? xpPartValue({ xp: part.xp, effects: part.effects, cite }) : null; } } : {}),
+    // A ritual, and a necromancy, value a monster part by the XP of the monster it came from (a part of another document stays at its own cost).
+    ...((ritual || project.kind === PROJECT_KIND.necromancy) && partXp ? { value: (doc) => { const part = partXp(doc); return part ? xpPartValue({ xp: part.xp, effects: part.effects, cite }) : null; } } : {}),
   };
 }
 
@@ -664,7 +718,7 @@ export function substitutedShare(entries, dueGp) {
   const values = rows.map((e) => num(e.value?.gp));
   const due = num(dueGp);
   if (due === null || due <= 0 || values.some((v) => v === null)) return { share: null, substituted: rows.length };
-  return { share: Math.min(1, tidy(values.reduce((n, v) => n + v, 0) / due)), substituted: rows.length };
+  return { share: Math.min(1, values.reduce((n, v) => n + v, 0) / due), substituted: rows.length };
 }
 
 /** A subject as the formula record matches it: its cookbook id, its uuid and its name folded. */
@@ -682,7 +736,7 @@ export function cleanFormulas(raw) {
   const out = [];
   for (const row of Array.isArray(raw) ? raw : []) {
     if (!FORMULA_KINDS.includes(row?.kind)) continue;
-    const entry = { kind: row.kind, key: str(row.key), name: str(row.name), uuid: str(row.uuid), cookbookId: str(row.cookbookId), day: dayOf(row.day), project: str(row.project) };
+    const entry = { kind: row.kind, key: str(row.key), name: str(row.name), uuid: str(row.uuid), cookbookId: str(row.cookbookId), day: dayOf(row.day), project: str(row.project), ...(row.kind === PROJECT_KIND.design ? { creature: cleanCreature(row.creature) } : {}) };
     if (!entry.key && !entry.uuid && !entry.cookbookId) continue;
     if (out.some((e) => e.kind === entry.kind && sameSubject(e, entry))) continue;
     out.push(entry);
@@ -690,13 +744,22 @@ export function cleanFormulas(raw) {
   return out;
 }
 
-/** Whether the researcher's formulas hold the subject, of this kind. */
-export const knowsFormula = (formulas, kind, ref) => cleanFormulas(formulas).some((e) => e.kind === kind && sameSubject(e, ref));
+/** The researcher's formula a project of this kind works from for a subject, null for none. */
+export const formulaFor = (formulas, kind, ref) => cleanFormulas(formulas).find((e) => e.kind === FORMULA_READ[kind] && sameSubject(e, ref)) ?? null;
+
+/** Whether the researcher's formulas hold what a project of this kind works from. */
+export const knowsFormula = (formulas, kind, ref) => formulaFor(formulas, kind, ref) !== null;
 
 /** The formulas with this one added; the list as it was where the subject is already held. */
 export function withFormula(formulas, entry) {
   const held = cleanFormulas(formulas);
   return cleanFormulas([...held, entry]).length === held.length ? held : cleanFormulas([...held, entry]);
+}
+
+/** Why a project worked the ordinary way makes no throw, null where it makes one. */
+function noThrowOf(project, formula) {
+  if (project.kind === PROJECT_KIND.item && formula.used) return NO_THROW.formula;
+  return project.kind === PROJECT_KIND.spell && project.common === true ? NO_THROW.common : null;
 }
 
 /**
@@ -709,31 +772,40 @@ export function withFormula(formulas, entry) {
  * the project's level included), `intUnread` is true while the Intellect bonus is not read, `bonusUnread` while any
  * facility's bonus is not read (its table, its figures or the project's level) and `penaltyUnread` while a substitute
  * is held and the penalty's size is not read. `modifier` counts an unread part as nothing, for display only.
+ * `ground` is what `groundOf(project)` gives (`research-ground.mjs`), `sample` what working from a sample adds, 0 where the project has none and null while its size is not read.
  * `noThrow` names why no throw is made (`NO_THROW`: an item whose formula is applied, or a spell marked
  * common) and is null where one is; the throw's parts are not held then. `components` is the bucket against the
  * component cost: `hold` is true while the cost is owed and the counted rows do not meet it or a counted row's value
  * is not read (a kind with no component cost is never held).
- * @returns {{target: number|null, by: "hand"|"ladder"|null, levelRaise: number, int: number|null, intUnread: boolean, bonus: number, bonusRead: boolean, bonusUnread: boolean, share: number|null, substituted: number, penalty: number|null, penaltyUnread: boolean, modifier: number, formula: {known: boolean, used: boolean}, noThrow: string|null, components: {due: number|null, total: number, short: boolean, unread: boolean, hold: boolean}}}
+ * @returns {{target: number|null, by: "hand"|"ladder"|null, levelRaise: number, costRaise: number, insight: number, method: string, int: number|null, intUnread: boolean, bonus: number, bonusRead: boolean, bonusUnread: boolean, share: number|null, substituted: number, penalty: number|null, penaltyUnread: boolean, sample: number|null, ground: number, modifier: number, formula: {known: boolean, used: boolean}, noThrow: string|null, components: {due: number|null, total: number, short: boolean, unread: boolean, hold: boolean}}}
  */
-export function throwPlan(project, { tables, levelOf = () => null, intBonusOf = () => null, verdicts = [], entries: held = [], known = false }) {
+export function throwPlan(project, { tables, levelOf = () => null, intBonusOf = () => null, verdicts = [], entries: held = [], known = false, groundOf = () => 0 }) {
   const entries = barredEntries(project, held);
   const base = ladderThrow(tables?.ladder, levelOf(project.researcher));
   const hand = project.throw?.target ?? null;
-  const raised = LEVEL_RAISED_KINDS.includes(project.kind);
-  const ladder = base !== null && (!raised || project.level !== null) ? base + (raised ? project.level : 0) : null;
+  const raise = LEVEL_RAISED_KINDS.includes(project.kind) ? project.level : costRaise(project, tables);
+  const ladder = base !== null && raise !== null ? base + raise : null;
+  const method = methodOf(project, tables);
+  const insight = insightOf(project, tables);
+  const raisedBy = hand === null && ladder !== null ? raise : 0;
   const bonuses = verdicts.map((v) => v.bonus);
   const bonus = bonuses.reduce((n, b) => n + (b ?? 0), 0);
   const int = num(intBonusOf(project.researcher));
   const { share, substituted } = substitutedShare(entries, project.costs.component);
   const raw = substituted === 0 ? 0 : share === null || project.level === null ? null : substitutionPenalty(tables?.prose, { level: project.level, share });
   const penalty = Number.isFinite(raw) ? raw : null;
+  const sample = sampleBonus(project, tables);
+  const ground = groundOf(project);
   const formula = { known, used: known && substituted === 0 };
   const due = num(project.costs.component);
   const cover = due !== null && due > 0 ? coverage(entries, due) : null;
   return {
     target: hand ?? ladder,
     by: hand !== null ? "hand" : ladder !== null ? "ladder" : null,
-    levelRaise: hand === null && ladder !== null && raised ? project.level : 0,
+    levelRaise: isCreatureKind(project.kind) ? 0 : raisedBy,
+    costRaise: isCreatureKind(project.kind) ? raisedBy : 0,
+    insight,
+    method: method?.name ?? "",
     int,
     intUnread: int === null,
     bonus,
@@ -743,9 +815,12 @@ export function throwPlan(project, { tables, levelOf = () => null, intBonusOf = 
     substituted,
     penalty,
     penaltyUnread: substituted > 0 && penalty === null,
-    modifier: bonus + (penalty ?? 0) + (int ?? 0),
+    sample,
+    ground,
+    modifier: bonus + (penalty ?? 0) + (int ?? 0) + (sample ?? 0) + insight + ground,
     formula,
-    noThrow: project.kind === PROJECT_KIND.item && formula.used ? NO_THROW.formula : project.kind === PROJECT_KIND.spell && project.common === true ? NO_THROW.common : null,
+    // An experiment always throws: it is the throw that is experimented with.
+    noThrow: method ? null : noThrowOf(project, formula),
     components: cover
       ? { due, total: cover.total, short: cover.status === COVERAGE.short, unread: cover.status === COVERAGE.unknown, hold: cover.status !== COVERAGE.covered }
       : { due, total: 0, short: false, unread: false, hold: false },
@@ -768,14 +843,18 @@ export function throwResult(plan, prose, die, rolled = die, band = null) {
   return { die, total, target: plan.target, auto, success, outcome: success ? OUTCOME.success : OUTCOME.failure };
 }
 
-/** Whether a resolved subject's document type suits the kind: a spell or ritual project takes a spell, the others an item that is not one. */
-export const subjectFits = (kind, type) => (kind === PROJECT_KIND.spell || kind === PROJECT_KIND.ritual ? type === ITEM_TYPE.spell : ![ITEM_TYPE.spell, ITEM_TYPE.ability, ITEM_TYPE.language].includes(type));
+/** Whether a resolved subject's document type suits the kind: a spell or ritual project takes a spell, a creature's a creature, the others an item that is no spell. */
+export function subjectFits(kind, type) {
+  if (isCreatureKind(kind)) return type === ACTOR_TYPE.monster || type === ACTOR_TYPE.character;
+  if (kind === PROJECT_KIND.spell || kind === PROJECT_KIND.ritual) return type === ITEM_TYPE.spell;
+  return type !== ITEM_TYPE.spell && type !== ITEM_TYPE.ability && type !== ITEM_TYPE.language;
+}
 
 /**
  * Whether Finish may be pressed and, where it may not, why: `credited` (the research cost is not credited), `components` (the component cost is not met by the bucket, or a
  * row's value is not read), then, unless the plan makes no throw (`noThrow`): `throw` (no target is read), `int` (the
- * Intellect bonus is not read), `bonus` (a facility's bonus is not read) or `penalty` (a substitute is held and its
- * penalty's size is not read); and last `subject` (an identification with no item to identify, a ritual with no spell, or a subject whose
+ * Intellect bonus is not read), `bonus` (a facility's bonus is not read) `penalty` (a substitute is held and its
+ * penalty's size is not read) or `sample` (the size of a sample's bonus is not read); and last `subject` (an identification with no item to identify, a ritual with no spell, or a subject whose
  * document does not suit the kind). A throw is never rolled with a figure missing, and the throw is made after the
  * component cost is paid. `subjectType` is the resolved subject document's type, or null where it names none.
  * @returns {{ok: boolean, why: string}}
@@ -788,6 +867,7 @@ export function finishState(project, prog, plan, { subjectType = null } = {}) {
     if (plan.intUnread) return { ok: false, why: "int" };
     if (plan.bonusUnread) return { ok: false, why: "bonus" };
     if (plan.penaltyUnread) return { ok: false, why: "penalty" };
+    if (plan.sample === null) return { ok: false, why: "sample" };
   }
   const named = subjectType !== null;
   if (((project.kind === PROJECT_KIND.identify || project.kind === PROJECT_KIND.ritual) && !named) || (named && !subjectFits(project.kind, subjectType))) return { ok: false, why: "subject" };
@@ -802,7 +882,7 @@ export function finishState(project, prog, plan, { subjectType = null } = {}) {
  * of `{facilities}` and/or `{projects}`, `canWrite(location)`, `relay(request)` the
  * GM's answer or undefined, `today()`, `isJudge()`, `owns(uuid)` whether this user
  * owns the actor, `linked(location)` the uuids of the characters linked to it,
- * `tables()` the imported research tables, `newId()`, and, for the rates a day is
+ * `turn(location, task, ...args)` the queue its ops wait in (none where they cannot overlap), `tables()` the imported research tables, `newId()`, and, for the rates a day is
  * worth, `levelOf(uuid)` a participant's class level (null where there is none) and
  * `intBonusOf(uuid)` an Intellect bonus. A Finish adds `outcome` (the world's half, `finish` lists it) and
  * `canFinish(location, id)`, whether this seat may write everything a Finish touches, and `place` (the writers of where a cast ritual's
@@ -811,7 +891,20 @@ export function finishState(project, prog, plan, { subjectType = null } = {}) {
 export function projectOps(deps) {
   const recordOf = (location) => readRecord(deps.read(location));
   /** What the rates and the assistants need, as this client has it. */
-  const ctxOf = () => ({ today: deps.today(), tables: deps.tables(), levelOf: deps.levelOf ?? (() => null), intBonusOf: deps.intBonusOf ?? (() => 0) });
+  const ctxOf = () => {
+    const tables = deps.tables();
+    const levelOf = deps.levelOf ?? (() => null);
+    const giftedOf = deps.giftedOf ?? (() => false);
+    return { today: deps.today(), tables, levelOf, intBonusOf: deps.intBonusOf ?? (() => 0), groundOf: deps.groundOf, giftedOf, experimentLevelOf: (uuid) => experimentLevel(levelOf(uuid), giftedOf(uuid), tables) };
+  };
+
+  /** A construct with a subject whose design its researcher holds, and no Hit Dice of its own yet, given the design's figures. */
+  async function fromDesign(project) {
+    if (project.kind !== PROJECT_KIND.construct || project.creature.hd !== null || !project.subject.name) return project;
+    const { cookbookId } = (await deps.outcome?.subject?.(project)) ?? {};
+    const design = formulaFor(await deps.outcome?.formulas?.(project.researcher), project.kind, subjectRef(project.subject, cookbookId));
+    return design ? { ...project, creature: design.creature } : project;
+  }
 
   /**
    * Finish a project (ruling 223): throw, then stamp the outcome and close the project in one write (so a second
@@ -820,12 +913,14 @@ export function projectOps(deps) {
    * `deps.outcome` is the world's half: `subject(project)` the resolved subject's `{type, cookbookId}` or null,
    * `entries(project)` the bucket's rows as lib entries, `formulas(uuid)` the researcher's recorded formulas, `roll(formula)`
    * the die as `{die, rolled?}` (its first face and its whole total where it explodes), `band(uuid)` the failing band the
-   * researcher's own ability narrows the throw's to, `{naturalMax}` or null (optional; a missing one throws the printed band), `deliver`, `identify`, `addSpell`, `blank` and `recordFormula` the writers, `settle(project, plan)` and
+   * researcher's own ability narrows the throw's to, `{naturalMax}` or null (optional; a missing one throws the printed band), `deliver`, `identify`, `addSpell`, `blank` and `recordFormula` the writers, `creature(project)` the one that makes a creature, `table(formula)` a throw on a table as `{total, roll}`, `settle(project, plan)` and
    * `card(summary)`. A writer that throws is reported in `failed` and stops nothing after it: the bucket is settled and the
    * card posted whatever happened. A Player's request is held to what the sender owns: every component and an identified item.
+   * `rawEdit` is what a hand changed on the board (`askThrow`), read again here; `out.savedChange(uuid)` is the change the researcher keeps.
+   * A spell's success adds the library's printed share of the gold spent to the place's library (RR p. 391), in the write that closes the project.
    * A ritual's success writes no document: its stamp carries `pending: "placement"`, which the project's card shows until the caster says where the effect goes.
    */
-  async function finish(location, record, project, who) {
+  async function finish(location, record, project, who, rawEdit = null) {
     const out = deps.outcome;
     if (!out) return { ok: false, reason: "op" };
     const judge = who.judge === true;
@@ -839,9 +934,10 @@ export function projectOps(deps) {
     const doc = await out.subject(project);
     const entries = barredEntries(project, await out.entries(project));
     const ref = subjectRef(project.subject, doc?.cookbookId);
-    const known = FORMULA_KINDS.includes(project.kind) && knowsFormula(await out.formulas(project.researcher), project.kind, ref);
+    const known = knowsFormula(await out.formulas(project.researcher), project.kind, ref);
     const verdicts = facilityVerdicts(project, { facilities: record.facilities, projects: record.projects, tables: ctx.tables });
-    const plan = throwPlan(project, { tables: ctx.tables, levelOf: ctx.levelOf, intBonusOf: ctx.intBonusOf, verdicts, entries, known });
+    const planned = throwPlan(project, { tables: ctx.tables, levelOf: ctx.levelOf, intBonusOf: ctx.intBonusOf, verdicts, entries, known, groundOf: ctx.groundOf });
+    const plan = handThrown(planned, rawEdit, out.savedChange, project.researcher);
     const state = finishState(project, progressOf(project, ctx), plan, { subjectType: doc?.type ?? null });
     if (!state.ok) return { ok: false, reason: FINISH_REFUSAL[state.why] };
     if (!judge) {
@@ -850,13 +946,20 @@ export function projectOps(deps) {
     }
     // A Finish with no throw rolls no die and succeeds; the card and the stamp carry no die, total or target.
     const rolled = plan.noThrow ? null : await out.roll(THROW_DIE);
-    const band = plan.noThrow ? null : (await out.band?.(project.researcher)) ?? null;
+    const band = plan.noThrow ? null : failingBand(project, { own: await out.band?.(project.researcher), gifted: ctx.giftedOf(project.researcher), tables: ctx.tables });
     const result = plan.noThrow ? { die: null, total: null, target: null, auto: false, success: true, outcome: OUTCOME.success, noThrow: plan.noThrow } : throwResult(plan, ctx.tables?.prose, rolled.die, rolled.rolled, band);
+    const aftermath = await aftermathOf(project, result, {
+      tables: ctx.tables,
+      level: ctx.experimentLevelOf(project.researcher),
+      assistants: weighParticipants(project, ctx).filter((p) => p.role === "assistant" && p.counts).map((p) => p.uuid),
+      roll: (formula) => out.table(formula),
+    });
     // A cast ritual waits for the caster to say where its effect goes.
     const waits = result.success && project.kind === PROJECT_KIND.ritual;
-    const stamp = { result: result.success ? "success" : "failure", die: result.die, total: result.total, target: result.target, day: ctx.today, ...(plan.noThrow ? { noThrow: plan.noThrow } : {}), ...(waits ? { pending: PENDING.placement } : {}) };
-    await deps.write(location, { projects: record.projects.map((p) => (p.id === project.id ? { ...p, status: "closed", closed: ctx.today, outcome: stamp } : p)) });
-    const written = [];
+    const stamp = { result: result.success ? "success" : "failure", die: result.die, total: result.total, target: result.target, day: ctx.today, ...(plan.noThrow ? { noThrow: plan.noThrow } : {}), ...(waits ? { pending: PENDING.placement } : {}), ...(aftermath?.degree ? { breakthrough: aftermath.degree } : {}) };
+    const grown = result.success ? libraryGrowth(project, record.facilities.library, ctx.tables) : null;
+    await deps.write(location, { projects: record.projects.map((p) => (p.id === project.id ? { ...p, status: "closed", closed: ctx.today, outcome: stamp } : p)), ...(grown ? { facilities: { ...record.facilities, library: grown.value } } : {}) });
+    const written = grown ? [{ what: "library", gp: grown.gp }] : [];
     const failed = [];
     const attempt = async (what, fn) => {
       try {
@@ -871,11 +974,12 @@ export function projectOps(deps) {
       if (project.kind === PROJECT_KIND.identify) await attempt("identify", () => out.identify(project));
       else if (project.kind === PROJECT_KIND.spell && doc) await attempt("spell", () => out.addSpell(project));
       else if (project.kind === PROJECT_KIND.item && doc) await attempt("item", () => out.deliver(project));
-      else if (FORMULA_KINDS.includes(project.kind)) {
+      else if (makesCreature(project.kind)) await attempt("creature", () => out.creature(project));
+      else if (project.kind === PROJECT_KIND.spell || project.kind === PROJECT_KIND.item) {
         await attempt("blank", async () => (made = await out.blank(project)));
       }
       if (waits) written.push({ what: "ritual", name: project.subject.name });
-      if (FORMULA_KINDS.includes(project.kind)) await attempt("formula", () => out.recordFormula(project, { ...ref, uuid: ref.uuid || made?.uuid || "", day: ctx.today }));
+      if (FORMULA_KINDS.includes(project.kind)) await attempt("formula", () => out.recordFormula(project, { ...ref, uuid: ref.uuid || made?.uuid || "", day: ctx.today, ...designedCreature(project, aftermath) }));
     }
     const settlement = settlementPlan(entries, result.success ? OUTCOME.success : OUTCOME.failure, COMPONENT_SETTLE);
     let settled = null;
@@ -885,7 +989,7 @@ export function projectOps(deps) {
       failed.push({ what: "settle", error: String(error?.message ?? error) });
     }
     try {
-      await out.card({ project, plan, result, rolled, written, failed, settled, made });
+      await out.card({ project, plan, result, rolled, written, failed, settled, made, aftermath });
     } catch (error) {
       failed.push({ what: "card", error: String(error?.message ?? error) });
     }
@@ -935,8 +1039,9 @@ export function projectOps(deps) {
     return { ok: true, id: project.id, mode: args.mode, spell: { uuid: project.subject.uuid, name: project.subject.name }, written, failed };
   }
 
-  /** Run one op here, on a location this client may write; `who` is the requester's: `{judge, owns(uuid)}`. */
-  async function apply(location, op, args, who) {
+  /** Run one op here, on a location this client may write, once `deps.turn` says the one before it has landed; `who` is the requester's: `{judge, owns(uuid)}`. */
+  const apply = (location, op, args, who) => (deps.turn ? deps.turn(location, work, location, op, args, who) : work(location, op, args, who));
+  async function work(location, op, args, who) {
     if (!location) return { ok: false, reason: "noLocation" };
     const record = recordOf(location);
     const judge = who.judge === true;
@@ -964,7 +1069,8 @@ export function projectOps(deps) {
       if (assistants.some((u) => !linked.has(u))) return { ok: false, reason: "assistant" };
       const today = deps.today();
       const paid = spec.paid?.material === undefined || spec.paid?.material === null || spec.paid?.material === "" ? spec.paid : { ...spec.paid, day: spec.paid.day ?? today };
-      const draft = cleanProject({ ...spec, id: "draft", researcher, assistants, paid, status: "open", opened: today, posted: [], credited: [], bucket: [] });
+      const asked = cleanProject({ ...spec, id: "draft", researcher, assistants, paid, status: "open", opened: today, posted: [], credited: [], bucket: [] });
+      const draft = withWorkedCosts(null, await fromDesign(asked), deps.tables());
       const gate = joinGates(
         facilityGate(facilityVerdicts(draft, { facilities: record.facilities, projects: record.projects, tables: deps.tables(), adding: true }), { judge }),
         assistantGate(weighParticipants(draft, ctxOf()), { judge }),
@@ -997,7 +1103,7 @@ export function projectOps(deps) {
     if (!project || project.status !== "open") return { ok: false, reason: "noProject" };
     if (!mayAct(project)) return { ok: false, reason: "owner" };
 
-    if (op === PROJECT_OP.finish) return finish(location, record, project, who);
+    if (op === PROJECT_OP.finish) return finish(location, record, project, who, args.edit);
 
     if (op === PROJECT_OP.post) {
       const ctx = ctxOf();
@@ -1060,13 +1166,16 @@ export function projectOps(deps) {
       if (keys.some((key) => !UPDATE_FIELDS.includes(key))) return { ok: false, reason: "field" };
       // The common mark is a boolean on a spell project; written on any other kind it would store nothing, so it is refused.
       if (patch.common !== undefined && (typeof patch.common !== "boolean" || project.kind !== PROJECT_KIND.spell)) return { ok: false, reason: "field" };
+      if (patch.sample !== undefined && (typeof patch.sample !== "boolean" || !takesSample(project.kind))) return { ok: false, reason: "field" };
       const linked = new Set(deps.linked(location));
       if (patch.assistants !== undefined && uuids(patch.assistants).some((u) => u !== project.researcher && !linked.has(u))) return { ok: false, reason: "assistant" };
       // A patch of a keyed field changes the keys it names; the rest of that field stays.
       const joined = { ...patch };
-      for (const key of ["subject", "costs", "paid"]) if (patch[key] !== undefined) joined[key] = { ...project[key], ...patch[key] };
+      for (const key of ["subject", "costs", "paid", "creature"]) if (patch[key] !== undefined) joined[key] = { ...project[key], ...patch[key] };
+      if (patch.experiment !== undefined) joined.experiment = patchedExperiment(project.experiment, patch.experiment);
       if (joined.paid?.material !== undefined && joined.paid.material !== null && joined.paid.material !== "" && patch.paid?.day === undefined && project.paid.material === null) joined.paid.day = deps.today();
-      const merged = cleanProject({ ...project, ...joined, id: project.id, kind: project.kind, researcher: project.researcher, posted: project.posted, credited: project.credited, status: "open" });
+      const changed = cleanProject({ ...project, ...joined, id: project.id, kind: project.kind, researcher: project.researcher, posted: project.posted, credited: project.credited, status: "open" });
+      const merged = withWorkedCosts(project, patch.subject === undefined ? changed : await fromDesign(changed), deps.tables());
       const added = merged.assistants.filter((u) => !project.assistants.includes(u));
       const gate = added.length ? assistantGate(weighParticipants(merged, ctxOf()), { judge, names: added }) : { ok: true };
       if (!gate.ok) return gate;
@@ -1104,7 +1213,7 @@ export function projectOps(deps) {
     /** The posted days world time has passed credited, on one project or on every project the requester may act on. */
     credit: (location, id) => run(location, PROJECT_OP.credit, id ? { id } : {}),
     /** A project finished: the throw, the outcome stamped as it closes, the result written, the bucket settled and the card posted (`finish`). */
-    finish: (location, id) => run(location, PROJECT_OP.finish, { id }),
+    finish: (location, id, edit = null) => run(location, PROJECT_OP.finish, { id, edit }),
     /** A cast ritual's effect placed: `{mode, itemUuid}` (`PLACEMENT`; the item is for `charge`); see `place`. */
     place: (location, id, { mode, itemUuid } = {}) => run(location, PROJECT_OP.place, { id, mode, itemUuid }),
     /** A project closed: it stays on the record and counts for no facility. */
@@ -1116,7 +1225,7 @@ export function projectOps(deps) {
 
 /* ------------------------------------ the panel ----------------------------------- */
 
-const GLYPH = Object.freeze({ spell: "fa-wand-sparkles", item: "fa-gem", identify: "fa-magnifying-glass", ritual: "fa-moon" });
+const GLYPH = Object.freeze({ spell: "fa-wand-sparkles", item: "fa-gem", identify: "fa-magnifying-glass", ritual: "fa-moon", design: "fa-compass-drafting", construct: "fa-monument acks-extras-gi--rock-golem", crossbreed: "fa-dragon acks-extras-gi--centaur", necromancy: "fa-crow acks-extras-gi--raven" });
 
 /** The powers the Add power row offers, in the order the board draws them. */
 export const POWER_PILLS = Object.freeze([POWER_KIND.arcane, POWER_KIND.divine]);
@@ -1134,13 +1243,16 @@ const goldText = (n) => (n === null || n === undefined ? "" : gpText(n));
  * the actor, `entries[projectId]` the project's bucket rows resolved to lib
  * entries, `levelOf(uuid)` a participant's class level or null, `intBonusOf(uuid)` an
  * Intellect bonus and `paceOf(id)` the pace this window has chosen for a project's day.
+ * `giftedOf(uuid)` is whether a participant holds the Experimenting ability,
  * `formulasOf(uuid)` is a researcher's recorded formulas, `cookbookOf(uuid)` a subject's cookbook id and
  * `subjectTypeOf(uuid)` the type of the subject's document, null where it resolves to none, `powerOf(uuid, kind)` the power of a kind
  * a researcher holds and `addPowerOf(id)` this window's Add power row for a project, `{open, kind, amount}`.
  * `facilityEditable` is whether the viewer owns the place, which draws the facility values as inputs; `judge` is the
  * viewer's role: a Judge acts on every project, and the severity of a gate reads it (blocks a Player, warns a Judge).
  */
-export function panelModel({ record, tables, linked, today, loc, bucketLoc, judge, facilityEditable = false, owns, entries = {}, levelOf = () => null, intBonusOf = () => 0, paceOf = () => PACE.dedicated, formulasOf = () => [], cookbookOf = () => "", subjectTypeOf = () => null, powerOf = () => 0, addPowerOf = () => ({}) }) {
+export function panelModel({ record, tables, linked, today, loc: localize, bucketLoc, judge, facilityEditable = false, owns, entries = {}, levelOf = () => null, intBonusOf = () => 0, groundOf = () => 0, giftedOf = () => false, paceOf = () => PACE.dedicated, formulasOf = () => [], cookbookOf = () => "", subjectTypeOf = () => null, powerOf = () => 0, addPowerOf = () => ({}) }) {
+  /** @type {import("./research-creature.mjs").Localize} */
+  const loc = localize;
   const open = openProjects(record.projects);
   const nameOf = (uuid) => linked.find((a) => a.uuid === uuid)?.name ?? loc("gone");
   const imgOf = (uuid) => linked.find((a) => a.uuid === uuid)?.img ?? "";
@@ -1159,7 +1271,7 @@ export function panelModel({ record, tables, linked, today, loc, bucketLoc, judg
       inputLabel: loc("facilityInput", { label: loc(`facility.${key}`) }),
       users,
       usersText: users ? loc("usedBy", { n: users }) : "",
-      tip: loc("facilityTip", { label: loc(`facility.${key}`), cite: citeOf(key === FACILITY.library ? "library" : "workshop") }),
+      tip: loc("facilityTip", { label: loc(`facility.${key}`), cite: loc(`facilityCite.${key}`) }),
     };
   });
 
@@ -1180,25 +1292,29 @@ export function panelModel({ record, tables, linked, today, loc, bucketLoc, judg
     const subject = p.subject;
     const held = barredEntries(p, entries[p.id] ?? []);
     const ref = subjectRef(subject, cookbookOf(subject.uuid));
-    const known = FORMULA_KINDS.includes(p.kind) && knowsFormula(formulasOf(p.researcher), p.kind, ref);
+    const known = knowsFormula(formulasOf(p.researcher), p.kind, ref);
     const verdictRows = facilityVerdicts(p, { facilities: record.facilities, projects: record.projects, tables });
-    const plan = throwPlan(p, { tables, levelOf, intBonusOf, verdicts: verdictRows, entries: held, known });
+    const plan = throwPlan(p, { tables, levelOf, intBonusOf, verdicts: verdictRows, entries: held, known, groundOf });
     const throwTarget = plan.target;
     const state = finishState(p, prog, plan, { subjectType: subject.uuid ? subjectTypeOf(subject.uuid) : null });
     const ladderCite = citeOf("ladder");
     const proseCite = citeOf("prose");
     // The pages of the facility passages whose bonus is not read: what a held Finish points at.
     const bonusCite = [...new Set(verdictRows.filter((v) => v.bonus === null).map((v) => (v.byHand ? citeOf(v.table) : (v.cite ?? citeOf(v.table)))))].filter(Boolean).join(", ");
-    const unreadTip = { bonus: loc("throwPartBonusUnread", { cite: bonusCite }), penalty: loc("throwPartPenaltyUnread", { cite: proseCite }), int: loc("throwPartIntUnread") };
+    const unreadTip = { bonus: loc("throwPartBonusUnread", { cite: bonusCite }), penalty: loc("throwPartPenaltyUnread", { cite: proseCite }), int: loc("throwPartIntUnread"), sample: loc("throwPartSampleUnread", { cite: citeOf("sample") }) };
     // The component cost against the bucket: what the rows come to and the page of the cost, or the page alone where a row's value is not read.
     const componentsTip = plan.components.unread ? loc("componentsTipUnread", { cite: citeOf("costs") }) : loc("componentsTipShort", { total: goldText(plan.components.total), due: goldText(plan.components.due), cite: citeOf("costs") });
     // The throw's parts, each named: where the target came from, the level it is raised by, the Intellect bonus, the facility bonus, the substitutes' penalty and the formula.
     const throwParts = [
       plan.by === "hand" ? loc("throwTipHand") : loc("throwTip", { cite: ladderCite }),
       ...(plan.levelRaise ? [loc("throwPartLevel", { n: plan.levelRaise })] : []),
+      ...(plan.costRaise ? [loc("throwPartCost", { n: plan.costRaise, cite: citeOf(p.kind) })] : []),
+      ...(plan.insight ? [loc("throwPartInsight", { n: plan.insight })] : []),
       plan.intUnread ? unreadTip.int : loc("throwPartInt", { n: plan.int >= 0 ? `+${plan.int}` : String(plan.int) }),
       plan.bonusUnread ? unreadTip.bonus : loc("throwPartBonus", { n: plan.bonus }),
       ...(plan.substituted ? [plan.penaltyUnread ? unreadTip.penalty : loc("throwPartPenalty", { n: plan.penalty, cite: proseCite })] : []),
+      ...(p.sample ? [plan.sample === null ? unreadTip.sample : loc("throwPartSample", { n: plan.sample })] : []),
+      ...(plan.ground ? [loc("throwPartGround", { n: plan.ground })] : []),
       ...(known ? [plan.formula.used ? loc("throwPartFormula") : loc("throwPartFormulaOff")] : []),
     ].join(" · ");
     // With no throw the tip says why and lists no throw part.
@@ -1297,11 +1413,16 @@ export function panelModel({ record, tables, linked, today, loc, bucketLoc, judg
       subjectName: subject.name,
       subjectLabel: loc("subjectLabel"),
       level: p.level ?? "",
+      ...makingView(p, { tables, loc, can, known, reads: { levelOf, intBonusOf, giftedOf } }),
       levelLabel: loc("levelLabel"),
       levelTip: loc("levelTip", { cite: citeOf("library") }),
       // The common-spell mark, on a spell project only: a checkbox for a viewer who may act on the project, and for any other a text row shown while the mark is set.
       common: p.kind === PROJECT_KIND.spell && (can || p.common)
         ? { editable: can, checked: p.common === true, label: loc("commonLabel"), tip: loc("commonTip", { cite: citeOf("costs") }), rowLabel: loc("commonRow"), rowText: loc("commonRowText") }
+        : null,
+      // The sample mark, on an item project only, offered and shown as the common mark is.
+      sample: takesSample(p.kind) && (can || p.sample)
+        ? { editable: can, checked: p.sample === true, label: loc("sampleLabel"), tip: loc("sampleTip", { cite: citeOf(p.kind === PROJECT_KIND.design ? "design" : "sample") }), rowLabel: loc("sampleLabel") }
         : null,
       caption: p.level ? loc("caption", { kind: loc(`kind.${p.kind}`), level: p.level }) : loc(`kind.${p.kind}`),
       can,

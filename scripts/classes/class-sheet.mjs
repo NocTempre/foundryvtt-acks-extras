@@ -19,6 +19,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS, CASTING_KINDS, REPERTOIRE_KINDS } from "./constants.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { dropBlank } from "../lib/util.mjs";
 import { pathGroups } from "./paths.mjs";
 import { AWARD_KINDS } from "./class-data.mjs";
 import ClassData from "./class-data.mjs";
@@ -35,16 +36,20 @@ import { levelCap } from "./level-cap.mjs";
 import { dieSpan, templateDie } from "./chargen-values.mjs";
 import { raceItems, raceDocuments, raceForClass, applyBuilder } from "./builder.mjs";
 import { builderFigures, settledFigures } from "./builder-panel.mjs";
+import { skillLevel } from "./builder-powers.mjs";
+import { addPower, askPower, bindSkillLevels, dropPower } from "./power-pick.mjs";
 import { canBuildTemplates, materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented, warmTemplateBundles, warmBundleRows } from "./template-packages.mjs";
 import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
-import { ATTRIBUTES, ITEM_TYPE, RUNG_OUTCOMES, VALUE_ROUNDING } from "../lib/vocab.mjs";
+import { ITEM_TYPE, RUNG_OUTCOMES, VALUE_ROUNDING } from "../lib/vocab.mjs";
+import { KEY_ATTRIBUTES, REQUIREMENT_ATTRIBUTES } from "./attributes.mjs";
 import { listedLevel } from "../magic/spell-logic.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { describedPart } from "../lib/bundles.mjs";
+import { TabGroupsMixin } from "../lib/tab-groups.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -64,6 +69,24 @@ const optionsOf = (enumObj, current, { blankLabel } = {}) => {
   if (blankLabel != null) out.unshift({ value: "", label: blankLabel, selected: !current });
   return out;
 };
+
+/** @typedef {{ref?: string, needs?: string, choice?: {refs?: string[]}|null}} RungRefs  The abilities a rung of the award ladder names. */
+
+/**
+ * The choices of what a rung rests on: every ability the ladder grants, offers or already rests on.
+ * @param {unknown} awards the class's ladder
+ * @param {(ref: string) => unknown} name an ability's name by its reference, nothing where it does not resolve
+ * @returns {(rung: unknown) => object[]} the options for one rung, its own marked
+ */
+function restsOnOptions(awards, name) {
+  const rungs = /** @type {RungRefs[]|undefined} */ (awards) ?? [];
+  /** @type {Record<string, {label: unknown}>} */
+  const labels = {};
+  const refs = new Set(rungs.flatMap((rung) => [rung.ref, rung.needs, ...(rung.choice?.refs ?? [])]));
+  for (const ref of refs) if (ref) labels[ref] = { label: name(ref) ?? ref };
+  const blankLabel = game.i18n.localize(`${LANG_PREFIX}.sheet.awardRow.needsNone`);
+  return (rung) => optionsOf(labels, /** @type {RungRefs} */ (rung).needs, { blankLabel });
+}
 
 /**
  * A select's options over the class's own ladders: a blank row, one per ladder
@@ -129,16 +152,22 @@ const spellRows = (row, sheet) => {
 };
 
 /** The class constructor sheet. */
-export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
+export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsApplicationMixin(ItemSheetV2))) {
+  /** The drop zones' one handler, bound again to the nodes of each render. */
+  #dragDrop = new foundry.applications.ux.DragDrop.implementation({
+    dropSelector: "[data-accept-drop]",
+    callbacks: { drop: this.#onDrop.bind(this) },
+  });
+
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet"],
-    position: { width: 680, height: 720 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet", "acks-extras-win--board", "acks-extras-win--tall"],
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },
     actions: {
       ...rowActions(() => ClassSheet.#ROW_DEFAULTS, (path) => (path === "templates" ? classesSets.chargen.load() : undefined)),
       ...classesSets.builder.actions({ builderDerive: ClassSheet.#onBuilderDerive }),
+      builderPickPower: ClassSheet.#onBuilderPickPower,
       templatesBuild: ClassSheet.#onTemplatesBuild,
       templatesDetach: ClassSheet.#onTemplatesDetach,
       templateOpen: ClassSheet.#onTemplateOpen,
@@ -150,8 +179,8 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
   static PARTS = {
     head: {
       template: `modules/${MODULE_ID}/templates/classes/class-sheet-head.hbs`,
-      templates: [TAB_NAV_PARTIAL],
     },
+    tabs: { template: TAB_NAV_PARTIAL },
     form: {
       template: `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`,
       scrollable: [".acks-extras-classes-body"],
@@ -163,6 +192,14 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       scrollable: [""],
     },
   };
+
+  /** The tabs' groups down the side (lib/tab-groups.mjs). */
+  static TAB_GROUPS = [
+    { id: "overview", icon: "fa-chess-rook", label: "ACKS-LIB.tabGroup.overview", tabs: ["overview", "builder"] },
+    { id: "levels", icon: "fa-stairs", label: "ACKS-LIB.tabGroup.levels", tabs: ["progression", "awards", "paths"] },
+    { id: "magic", icon: "fa-wand-sparkles", label: "ACKS-LIB.tabGroup.magic", tabs: ["casting"] },
+    { id: "choices", icon: "fa-list-check", label: "ACKS-LIB.tabGroup.choices", tabs: ["inventory", "templates"] },
+  ];
 
   /** The one tab group; core prepares `context.tabs` from it and keeps the active id in `tabGroups`. */
   static TABS = {
@@ -185,10 +222,10 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     // table as a picture): the sheet says so and points at the page, rather
     // than leaving blank cells that read as "no experience needed".
     context.xpUnread = !sys.isStub && (sys.levels ?? []).some((r) => r.level > 1 && r.xp == null);
-    // A class from a web post has only what the post prints, so it has no unread titles.
-    context.titlesUnread = !sys.isStub && !this.document.getFlag(MODULE_ID, "cookbook")?.url && (sys.levels ?? []).length > 0 && sys.levels.every((r) => !r.title);
     // `cite` is the page the notices name (the Judge's, else the import's); the field itself stays the Judge's, with the import's page as its placeholder.
     context.cite = sourcePageOf(this.item);
+    // A class made by hand names no page, and one from a web post has only what the post prints: neither has titles left unread.
+    context.titlesUnread = Boolean(context.cite) && !sys.isStub && !this.document.getFlag(MODULE_ID, "cookbook")?.url && (sys.levels ?? []).length > 0 && sys.levels.every((r) => !r.title);
     context.citePlaceholder = String(sourceOf(this.item).cite ?? "");
     // The same class in the other edition, where the library holds it: an
     // import stamps `cookbook.sibling` with its cookbook id, on the ACKS I
@@ -262,15 +299,16 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       byLevel: cleaveKind === "perLevel",
       roundOptions: optionsOf(VALUE_ROUNDING, cleaves.round, { blankLabel: "—" }),
     };
-    context.keyAttributes = Object.entries(ATTRIBUTES).map(([value, def]) => ({
+    context.keyAttributes = Object.entries(KEY_ATTRIBUTES).map(([value, def]) => ({
       value,
       label: def.label ?? value,
       checked: sys.keyAttributes?.has?.(value) ?? false,
     }));
+    context.magicItemsAs = Object.entries(chassis).map(([value, { label }]) => ({ value, label, checked: (/** @type {string[] | undefined} */ (sys.magicItemsAs) ?? []).includes(value) }));
     context.requirements = (sys.requirements ?? []).map((row, index) => ({
       index,
       min: row.min,
-      attrOptions: optionsOf(ATTRIBUTES, row.attr, { blankLabel: "—" }),
+      attrOptions: optionsOf(REQUIREMENT_ATTRIBUTES, row.attr, { blankLabel: "—" }),
     }));
 
     // --- builder (advanced mode) ---
@@ -296,6 +334,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       index,
       ref,
       name: refName(ref, this),
+      atLevel: skillLevel(/** @type {import("./builder-powers.mjs").Builder} */ (b), ref),
     }));
     // --- progression ---
     context.levels = (sys.levels ?? []).map((row, index) => ({ index, ...row }));
@@ -311,8 +350,10 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     // --- languages (RR §I.10): what the class speaks, and how many it may
     // still choose. The race's own list adds to this at grant time. ---
     context.languageRows = (sys.languages?.granted ?? []).map((ref, index) => ({ index, ref }));
+    context.tonguesRace = this.item.getFlag(MODULE_ID, "tongues")?.race ?? "";
 
     // --- awards ---
+    const needsOptions = restsOnOptions(sys.awards, (ref) => refName(ref, this));
     context.awards = (sys.awards ?? []).map((award, index) => ({
       index,
       atLevel: award.atLevel,
@@ -322,6 +363,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       isChoice: award.kind === "choice",
       kindOptions: optionsOf(AWARD_KINDS, award.kind),
       refName: refName(award.ref, this),
+      needsOptions: needsOptions(award),
       choice: award.choice,
       choiceRefs: (award.choice?.refs ?? []).map((ref, ri) => ({ index: ri, ref, name: refName(ref, this) })),
       fromOptions: optionsOf(CHOICE_SOURCES, award.choice?.from),
@@ -462,6 +504,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
   _processFormData(event, form, formData) {
     const data = keepUnrenderedFields(super._processFormData(event, form, formData), this.item._source);
     delete data.training;
+    dropBlank(data, `flags.${MODULE_ID}.tongues.race`, this.item.getFlag(MODULE_ID, "tongues")?.race);
     return data;
   }
 
@@ -479,6 +522,12 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     const data = super._prepareSubmitData(event, form, formData, updateData);
     if (data.system) data.system = ClassData.normalize(data.system);
     return data;
+  }
+
+  /** Ask for a power of the library and put it on the builder with its own cost. */
+  static async #onBuilderPickPower() {
+    await /** @type {foundry.applications.api.ApplicationV2} */ (this).submit();
+    await addPower(this.item, await askPower());
   }
 
   static async #onBuilderDerive() {
@@ -606,11 +655,12 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     "inventory.skills": () => ({}),
     "builder.magic": () => ({ type: "", value: 0 }),
     "builder.powers": () => ({}),
+    "builder.trades": () => ({}),
     "builder.thievery.skills": () => "",
   };
 
   /**
-   * Bind the editors and the drop zones; the inventory ACCEPTS ability items and nothing is offered.
+   * The window's own root lights the drop zone under a drag; it is bound once.
    * @override
    * @param {import("../lib/rules/rules-mixin.mjs").RulesContext} context
    * @param {import("../lib/rules/rules-mixin.mjs").RulesRenderOptions} options
@@ -618,21 +668,11 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
   async _onRender(context, options) {
     await super._onRender(context, options);
     keyboardTabs(this.element);
-    if (!this.isEditable) return;
-    bindDropHighlight(this.element);
-    for (const input of /** @type {HTMLElement} */ (this.element).querySelectorAll("input[data-list-level]")) {
-      input.addEventListener("change", (event) => {
-        event.stopPropagation();
-        this.#writeListedLevel(/** @type {HTMLInputElement} */ (input)).catch(console.error);
-      });
-    }
-    new foundry.applications.ux.DragDrop.implementation({
-      dropSelector: "[data-accept-drop]",
-      callbacks: { drop: this.#onDrop.bind(this) },
-    }).bind(this.element);
+    if (this.isEditable) bindDropHighlight(this.element);
   }
 
   /**
+   * Bind the part's editors and drop zones; the inventory ACCEPTS ability items and nothing is offered.
    * The builder pane is a tab pane, and so is the outline that stands in for it while its tables load, so a tab press shows and hides either.
    * @override
    * @param {string} partId
@@ -641,10 +681,23 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
+    if (this.isEditable) this.#bindEditors(element);
     if (partId !== "builder") return;
     element.dataset["group"] = "primary";
     element.dataset["tab"] = "builder";
     element.classList.toggle("active", this.tabGroups["primary"] === "builder");
+  }
+
+  /** @param {HTMLElement} element one part of the sheet */
+  #bindEditors(element) {
+    for (const input of element.querySelectorAll("input[data-list-level]")) {
+      input.addEventListener("change", (event) => {
+        event.stopPropagation();
+        this.#writeListedLevel(/** @type {HTMLInputElement} */ (input)).catch(console.error);
+      });
+    }
+    bindSkillLevels(element, this.item);
+    this.#dragDrop.bind(element);
   }
 
   /**
@@ -699,9 +752,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       if (current.includes(ref)) return;
       await this.item.update({ [`system.inventory.${list}`]: [...current, ref] });
     } else if (list === "builderPowers") {
-      const current = sys.builder?.powers ?? [];
-      if (current.some((p) => p.ref === ref)) return;
-      await this.item.update({ "system.builder.powers": [...current, { ref, name: dropped.name, cost: null, note: "" }] });
+      await dropPower(this.item, ref, dropped);
     } else if (list === "builderSkills") {
       const current = sys.builder?.thievery?.skills ?? [];
       if (current.includes(ref)) return;

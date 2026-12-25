@@ -40,13 +40,13 @@ import {
   onPartyTokenMoved as onTurnClockTokenMoved,
   postNotesCard,
   snapshotRunningEffects,
-  storedPosition,
 } from "./turn-engine.mjs";
 import { DISTANCE_UNITS, feetPerUnit, sceneMilesPerCell } from "../lib/distance-units.mjs";
 import { clockReading, isNightNow, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
 import { routesOf, stepBetweenHexes } from "../battlemap/hex-routes.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
+import { storedPosition } from "../lib/token-centre.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
 
 /** Each formation's moves, so the next waits its turn. */

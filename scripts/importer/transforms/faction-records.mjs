@@ -15,7 +15,7 @@ import { nodeOfPress } from "./records.mjs";
  * for, by book id. A plain object, so a suite can add its invented books for its
  * run.
  */
-export const BOOKS = { ax3: true, ax5: true };
+export const BOOKS = { ax1: true, ax3: true, ax5: true, oys: true };
 
 /**
  * One entry's node; null where the press read nothing, and where the entry's

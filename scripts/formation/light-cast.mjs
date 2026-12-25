@@ -133,7 +133,7 @@ export async function pressLightCast(app, event, target, read) {
   }
   try {
     // The button shows a busy mark while the window is not yet open, and a second press then is ignored (`lib/busy-mark.mjs`).
-    const used = typeof item.use === "function" ? useWithBusy(item, target, { skipDialog: skipDialogFor(event), ...(offer.tradition ? { tradition: offer.tradition } : {}) }) : null;
+    const used = typeof item.use === "function" ? useWithBusy(item, target, { event, skipDialog: skipDialogFor(event), ...(offer.tradition ? { tradition: offer.tradition } : {}) }) : null;
     used?.catch?.((err) => console.error("acks-extras | light cast: the cast failed", err));
   } catch (error) {
     console.error("acks-extras | light cast: the cast failed", error);

@@ -40,7 +40,7 @@ import { libraryCopyOf } from "./doc-copy.mjs";
 import { centreOfToken, pointGapFeet } from "./distance-units.mjs";
 import * as services from "./services.mjs";
 import { confirmDelete } from "./confirm-delete.mjs";
-import { libraryPacks, byCookbookIdAsync, libraryTwinReady } from "./library.mjs";
+import { libraryPacks, creatureByCookbookId, libraryTwinReady } from "./library.mjs";
 import {
   SUMMON_COPY_FLAG,
   SUMMON_RECORD_FLAG,
@@ -68,6 +68,8 @@ import {
   sourceReadable,
 } from "./summons-logic.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { actorSpell } from "./actor-spells.mjs";
+import { variantKeyOf } from "./template-variants.mjs";
 
 export { summonerOf, registerSummonPolicy };
 
@@ -268,7 +270,7 @@ async function createTokens({ copy, scene, positions, flags, ownership }) {
  * @returns {{flags: object, ownership: object}}
  */
 function summonStamps({ summoner, source, spellId, cast, user }) {
-  const spellName = spellId ? (summoner.items.get(spellId)?.name ?? "") : "";
+  const spellName = spellId ? (actorSpell(summoner, spellId)?.name ?? "") : "";
   return {
     flags: summonFlags(summoner.uuid, { sourceUuid: source.uuid, name: source.name, spellId, spellName, castId: cast.castId, at: game.time.worldTime }),
     ownership: summonOwnership(summoner.ownership, [user.id], (id) => Boolean(game.users.get(id)?.isGM)),
@@ -327,7 +329,7 @@ async function resolveSource(ref, spellId, user) {
     // an id that is no uuid: the library lookup below answers for it
   }
   if (!spellId) return null;
-  return byCookbookIdAsync("Actor", key, { prefer: (doc) => sourceReadable(doc, user) });
+  return creatureByCookbookId(key, { prefer: (doc) => sourceReadable(doc, user) });
 }
 
 /**
@@ -337,7 +339,7 @@ async function resolveSource(ref, spellId, user) {
  * the one `checkPlaceRequest` hands the policy; no spell, or one with no
  * cookbook stamp, has no twin to wait for.
  */
-const spellTwinReady = (summoner, spellId) => libraryTwinReady(spellId ? summoner?.items?.get?.(spellId) : null);
+const spellTwinReady = (summoner, spellId) => libraryTwinReady(actorSpell(summoner, spellId));
 
 /**
  * The centre of the caster's token on the scene, for the range a placement is
@@ -616,7 +618,7 @@ async function variantOp({ summonerUuid, templateUuid, pins = {}, spellId = "", 
   const summoner = summonerUuid ? await fromUuid(summonerUuid).catch(() => null) : null;
   if (!summoner?.testUserPermission?.(user, "OWNER")) return refused("notOwner");
   // As a placement is: through one of the summoner's spells, unless the seat may summon bare.
-  if (spellId ? summoner.items?.get?.(spellId)?.type !== "spell" : !bareSummonAllowed(user)) return refused(spellId ? "badSpell" : "spellRequired");
+  if (spellId ? actorSpell(summoner, spellId)?.type !== "spell" : !bareSummonAllowed(user)) return refused(spellId ? "badSpell" : "spellRequired");
   const template = templateUuid ? await fromUuid(normalizeRef(templateUuid)).catch(() => null) : null;
   if (template?.type !== TEMPLATE_TYPE) return refused("badSource");
   if (!sourceReadable(template, user)) return refused("unreadable");
@@ -631,18 +633,19 @@ async function variantOp({ summonerUuid, templateUuid, pins = {}, spellId = "", 
 }
 
 /**
- * A creature of a family, for a summoning to place: the seat picks the
- * variant (the group sheet's dialog), and the client that may create actors
+ * A creature of a family, for a summoning to place: the one variant `refs` name, else
+ * the one the seat picks (the group sheet's dialog), and the client that may create actors
  * makes it. Null where the dialog closed or the creature was not made, with
  * the reason told to the seat.
  * @param {Actor} summoner  the character summoning
  * @param {Actor} template  an `acks-extras.template` actor
- * @param {{spellId?: string}} [o]  the summoner's spell the summoning is cast from
+ * @param {{spellId?: string, refs?: string[]}} [o]  the summoner's spell the summoning is cast from, and the creatures its rows name
  * @returns {Promise<Actor|null>} the world actor made
  */
-export async function summonVariant(summoner, template, { spellId = "" } = {}) {
+export async function summonVariant(summoner, template, { spellId = "", refs = [] } = {}) {
   const { GroupSheet } = await import("./apps/group-sheet.mjs");
-  const pins = await GroupSheet.askVariantPins(template, { title: loc("variantTitle", { name: template.name }) });
+  const named = new Set(refs.map((ref) => variantKeyOf(template, normalizeRef(ref))).filter(Boolean));
+  const pins = named.size === 1 ? { variant: [...named][0] } : await GroupSheet.askVariantPins(template, { title: loc("variantTitle", { name: template.name }) });
   if (!pins) return null;
   const made = await send({ op: "variant", summonerUuid: summoner.uuid, templateUuid: template.uuid, pins, spellId });
   if (!made?.ok) {

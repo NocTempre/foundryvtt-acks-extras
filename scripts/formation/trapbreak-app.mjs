@@ -2,6 +2,7 @@
 import { FORMATION_DOC, MODULE_ID } from "./constants.mjs";
 import { STATES, lockLevelOf } from "./trap-rules.mjs";
 import {
+  REARM_THROW,
   attemptDisarm,
   attemptRearm,
   disarmGate,
@@ -12,18 +13,21 @@ import {
   trapbreakReach,
 } from "./trap-zone.mjs";
 import { SETTING_FORMATIONS, getFormation, getMemberActor, realMembers } from "./formation-model.mjs";
-import { PARTY_CHECKS, resolveCheck } from "./party-rolls.mjs";
+import { PARTY_CHECKS, checkThrowRow, resolveCheck, savedIdOf } from "./party-rolls.mjs";
+import { askThrow, rollAction, savedChange } from "../lib/throw-dialog.mjs";
+import { bodiesOf, partyOf } from "./party-record.mjs";
 import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
 import { requestPartyAction } from "./player-requests.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { judgeDeclares } from "../lib/sockets.mjs";
 import { dieFloor, throwFigures, throwsCite } from "../lib/throws.mjs";
-import { atTypeScale, makeLoc } from "../lib/util.mjs";
+import { makeLoc } from "../lib/util.mjs";
 import { formationSets } from "./rules.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../lib/rules/render-memo.mjs";
+import { TRAP_ICON } from "../lib/icons.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.traps";
 const loc = makeLoc(LANG_PREFIX);
@@ -109,15 +113,13 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-trapbreak-window"],
+    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-trapbreak-window", "acks-extras-flush", "acks-extras-win--form"],
     tag: "form",
-    window: { title: `${LANG_PREFIX}.breakTitle`, icon: "fa-solid fa-screwdriver-wrench" },
-    // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
-    position: { width: 560 },
+    window: { title: `${LANG_PREFIX}.breakTitle`, icon: `fa-solid ${TRAP_ICON}` },
     form: { handler: formationSets.party.command(TrapbreakApp.#submit), submitOnChange: true, closeOnSubmit: false },
     actions: formationSets.party.actions({
-      attempt: TrapbreakApp.#onAttempt,
-      rearm: TrapbreakApp.#onRearm,
+      attempt: rollAction(TrapbreakApp.#onAttempt),
+      rearm: rollAction(TrapbreakApp.#onRearm),
       markFound: TrapbreakApp.#onMarkFound,
       resetTrap: TrapbreakApp.#onReset,
     }),
@@ -157,19 +159,6 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
       party: this.formation?.name ?? "",
       name: this.actor?.name ?? "",
     });
-  }
-
-  /**
-   * Open at the canvas width for the seat's type size. `DEFAULT_OPTIONS` is
-   * evaluated before settings exist, so the scale is applied here at
-   * construction; core clamps the result to the viewport.
-   *
-   * @override
-   */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    return opts;
   }
 
   /**
@@ -224,14 +213,14 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
    * What the die must show, with the parts that make it: `{needs, tip}`, both
    * null where the character's throw is not read. The floor of the die is the
    * general rule's (`dieFloor`); with nothing imported it is absent, so the
-   * target alone decides. A skilled thrower's automatic-success face lowers it.
+   * target alone decides. A proficient thrower's automatic-success face lowers it.
    */
   #needsOf(check, actor, extra) {
     const page = loc("pageThrow");
     if (!check || !Number.isFinite(check.target)) return { needs: null, tip: page };
     const wanted = check.target - (Number(check.bonus) || 0) - extra;
     const { succeedMin } = throwFigures();
-    const succeeds = check.skilled && succeedMin != null && succeedMin < wanted;
+    const succeeds = check.proficient && succeedMin != null && succeedMin < wanted;
     const floor = dieFloor();
     const needs = Math.max(floor ?? 1, succeeds ? succeedMin : wanted);
     const dicePage = throwsCite() ?? loc("pageDice");
@@ -275,7 +264,8 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
 
     // This window is no sheet a class's landing redraws, so the throw it reads waits for the classes it borrows from.
     await warmBorrowedClasses(actor);
-    const check = actor ? resolveCheck(actor, PARTY_CHECKS[mode === "hasty" ? "trapbreakHasty" : "trapbreakMethodical"]) : null;
+    const cfg = PARTY_CHECKS[CHECK_OF[mode]];
+    const check = withSaved(actor ? resolveCheck(actor, cfg) : null, savedChange(actor, savedIdOf(cfg)));
     const { needs, tip: needsTip } = this.#needsOf(check, actor, extra);
 
     // One gate for the dialog and the throw: a Judge is warned of the soft refusals and may go on.
@@ -332,26 +322,49 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
     };
   }
 
-  /** Declare the attempt. A GM's client rolls it; a player's asks the GM's to, and carries the modifier typed. */
-  static async #onAttempt() {
-    const formation = this.formation;
+  /** Declare the attempt; a right click opens its board first. A GM's client rolls it; a player's asks the GM's to, and carries what this seat changed. */
+  static async #onAttempt(event) {
+    const formation = partyOf(this);
+    /** @type {Actor|null} */
     const actor = this.actor;
     if (!formation || !actor) return;
     const targetUuid = (await this._targetUuid()) ?? "";
     if (!targetUuid) return;
-    if (judgeDeclares()) await attemptDisarm(formation, actor, { mode: this.choice.mode, extra: this.choice.extra, targetUuid, askUserId: game.user.id, judge: true });
-    else await requestPartyAction(formation.id, "trapbreak", { actorId: actor.id, targetUuid, mode: this.choice.mode, extra: this.choice.extra });
+    await warmBorrowedClasses(actor);
+    const { mode } = this.choice;
+    const hasty = mode === "hasty";
+    const typed = Number(this.choice.extra) || 0;
+    const row = checkThrowRow(actor.id, actor, PARTY_CHECKS[CHECK_OF[hasty ? "hasty" : "methodical"]]);
+    const asked = row ? await askThrow({ ...row, title: loc(hasty ? "disarmHastyTitle" : "disarmMethodicalTitle"), modifier: row.modifier + typed, event }) : {};
+    if (!asked) {
+      this.render();
+      return;
+    }
+    // Sent as a difference: a trap's own bonus is the Judge's to know and is added where the die is rolled.
+    const extra = asked.modifier === undefined ? typed : asked.modifier - row.modifier - (savedChange(actor, row.id)?.modifier ?? 0);
+    const edit = asked.target === undefined ? null : { target: asked.target };
+    if (judgeDeclares()) await attemptDisarm(formation, actor, { mode, extra, targetUuid, askUserId: game.user.id, judge: true, edit });
+    else await requestPartyAction(formation.id, "trapbreak", { actorId: actor.id, targetUuid, mode, extra, edit });
     this.render();
   }
 
-  static async #onRearm() {
-    const formation = this.formation;
+  static async #onRearm(event) {
+    const formation = partyOf(this);
+    /** @type {{id: string}|null} */
     const actor = this.actor;
     if (!formation || !actor) return;
     const targetUuid = (await this._targetUuid()) ?? "";
     if (!targetUuid) return;
-    if (game.user.isGM) await attemptRearm(formation, actor, { targetUuid });
-    else await requestPartyAction(formation.id, "trapRearm", { actorId: actor.id, targetUuid });
+    await warmBorrowedClasses(actor);
+    const body = bodiesOf(formation).find((b) => b.actor.id === actor.id);
+    const row = body ? checkThrowRow(actor.id, body.actor, PARTY_CHECKS.trapbreakMethodical) : null;
+    // The board opens on the modifier already typed here; one it does not change is still added.
+    const typed = Number(this.choice.extra) || 0;
+    const asked = row ? await askThrow({ ...row, title: loc("rearmTitle"), id: REARM_THROW, modifier: row.modifier + typed, event }) : {};
+    if (!asked) return;
+    const edit = row && typed && asked.modifier === undefined ? { ...asked, by: typed } : asked;
+    if (game.user.isGM) await attemptRearm(formation, actor, { targetUuid, edit });
+    else await requestPartyAction(formation.id, "trapRearm", { actorId: actor.id, targetUuid, edit });
     this.render();
   }
 
@@ -388,8 +401,28 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
   }
 }
 
-/** One part of a throw as a tooltip: its name, its figure and the page it came from (the throw's own page when it names none). */
-const partTip = (part, fallbackPage) => `${part.label} ${signed(part.value)} (${part.cite ?? fallbackPage})`;
+/** @typedef {import("./party-rolls.mjs").CheckPart & {saved?: boolean}} ShownPart */
+
+/**
+ * One part of a throw as a tooltip: its name, its figure and the page it came from (the throw's own page when it names none).
+ * @param {ShownPart} part
+ * @param {string} fallbackPage
+ */
+const partTip = (part, fallbackPage) => (part.saved ? `${part.label} ${signed(part.value)}` : `${part.label} ${signed(part.value)} (${part.cite ?? fallbackPage})`);
+
+/** Which party check each column throws. */
+const CHECK_OF = Object.freeze({ hasty: "trapbreakHasty", methodical: "trapbreakMethodical" });
+
+/**
+ * A check with the change its thrower keeps for it, the modifier as a part of its own. One with no target has no throw to change.
+ * @param {import("./party-rolls.mjs").Check|null} check
+ * @param {import("../lib/throw-dialog.mjs").SavedChange|null} saved
+ */
+function withSaved(check, saved) {
+  if (check?.target == null || !saved) return check;
+  const kept = saved.modifier ? [{ label: game.i18n.localize("ACKS-LIB.throwDialog.savedTerm"), value: saved.modifier, saved: true }] : [];
+  return { ...check, target: check.target + saved.target, bonus: check.bonus + saved.modifier, parts: [...(check.parts ?? []), ...kept] };
+}
 
 /**
  * How a trap is listed: a trap thing by its place's name, a wall and a zone by

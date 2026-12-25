@@ -82,8 +82,7 @@ so a tag is enough to get that release running, with or without its zip.
 ## Getting started
 
 Enable the module in **Settings tab → Module Management**, and accept when
-Foundry offers to enable lib-wrapper with it. Nothing is mandatory: every
-feature is opt-in through its own settings, and the defaults are RAW. A character
+Foundry offers to enable lib-wrapper with it. The defaults are RAW. A character
 opens on the module's own
 [sheet](https://noctempre.github.io/foundryvtt-acks-extras/guides/character-sheet/),
 and the system's is one **Configure Sheet** away.
@@ -92,14 +91,24 @@ and the system's is one **Configure Sheet** away.
 2. Press **Open the import manager**. You see **On this computer**.
 3. Open the **Import** tab. You see **Import everything**.
 
-The settings are grouped by feature, and the optional-rule *overlays* are all
-off unless the rule is already core. *Manage Imports* needs your own books:
+*Manage Imports* needs your own books:
 connect a PDF under *On this computer*, then *Import everything* brings in
 classes, spells, proficiencies, equipment, monsters, tables and more from it. A
 player who owns a book connects it with the **Your ACKS Books (this seat)** macro
 (**Compendium Packs tab → ACKS II — Extras → Macros → ACKS Extras Macros**), and
 one who owns none reads the result. See
 [Importing from your books](https://noctempre.github.io/foundryvtt-acks-extras/guides/importer/).
+
+### Turn an automation off
+
+What the module works out, rolls or changes by itself has a switch in one
+window, the Judge's, beside the books' optional rules. Off, the module stops
+doing it, and the fields and buttons to do it by hand stay. Each change is
+saved at once.
+
+1. Open the **Settings** sidebar tab. Press **Game Settings**. Open the **ACKS II — Extras** tab.
+2. Press **Turn automations on or off**. Type `cleave` under **Find an automation**.
+3. Untick **Cleave offers**.
 
 ---
 
@@ -374,9 +383,9 @@ specialists) and a storage tab showing what is kept there, grouped by owner.
 Also: a **Storage** tab on the character sheet, a storage manager for the GM
 (**Settings tab → Game Settings → ACKS II — Extras → Storage manager**, or the
 **Open Storage Manager** macro), and coin that is kept somewhere real in place
-of the system's bank column. The Ruledata Browser (**Settings tab → Game
-Settings → ACKS II — Extras → Imported Rules Tables**) is the GM's audit
-surface over imported tables — export, edit, override, revert.
+of the system's bank column. Imported rules tables are viewed, edited, exported and
+put back to the book's values in **Compendium Packs tab → ACKS Extras — Rules
+Tables**.
 
 Guide: [Places and storage](https://noctempre.github.io/foundryvtt-acks-extras/guides/location/).
 

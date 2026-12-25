@@ -25,8 +25,8 @@ live run gates that the module loads and does anything at all.
 
 ## Environment
 
-The machine's test server is defined in
-`C:\Proj\acks-rules\TEST_ENVIRONMENT.md` — server URL, world, users, the API
+The machine's test server is defined in `TEST_ENVIRONMENT.md` on the rules
+shelf (`node tools/local-paths.mjs` prints where that is) — server URL, world, users, the API
 calls that drive it, and this machine's capture/driver gotchas. That file is
 LOCAL-ONLY and machine-specific by design: every developer writes their own,
 and **no port, world id, user name, or password ever goes into a repo, a

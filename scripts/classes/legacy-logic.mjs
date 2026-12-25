@@ -10,12 +10,13 @@
  * once, by the next character that starts. Either way a new character enters
  * play with no more experience than the character before.
  */
+import { roundHalfEven } from "../lib/hp-logic.mjs";
 
 /** Ledger entry kinds. */
 export const LEGACY_KIND = Object.freeze({ reserve: "reserve", funeral: "funeral" });
 
-/** Experience that `gp` spent is worth at `rate` percent, rounded down. */
-export const xpForGp = (gp, rate) => Math.floor(((Number(gp) || 0) * (Number(rate) || 0)) / 100);
+/** Experience that `gp` spent is worth at `rate` percent, to the nearest point (RR p. 10). */
+export const xpForGp = (gp, rate) => roundHalfEven(((Number(gp) || 0) * (Number(rate) || 0)) / 100);
 
 /**
  * The ledger's standing totals.
@@ -48,11 +49,10 @@ export function startingXp(ledger, priorXp) {
 
 /**
  * A will's bequest after the bank's charge.
- * @returns {{fee: number, net: number}} both in gp, the fee rounded up so the
- *   heir never receives a fraction the bank did not charge for.
+ * @returns {{fee: number, net: number}} both in gp, the fee to the nearest whole gp (RR p. 10).
  */
 export function settleEstate(estateGp, feePct) {
   const gross = Math.max(0, Number(estateGp) || 0);
-  const fee = Math.ceil((gross * (Number(feePct) || 0)) / 100);
+  const fee = roundHalfEven((gross * (Number(feePct) || 0)) / 100);
   return { fee, net: gross - fee };
 }

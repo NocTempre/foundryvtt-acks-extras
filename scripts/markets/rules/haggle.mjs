@@ -53,6 +53,18 @@ export function haggleResult(outcome, { direction, priceSteps }) {
  * @param {{priceCp: number, stepCp: number, row: Haggle | null}} deal
  * @returns {number}
  */
-export function haggledCp({ priceCp, stepCp, row }) {
+function haggledCp({ priceCp, stepCp, row }) {
   return row?.state === "agreed" ? Math.max(stepCp, priceCp + row.steps * stepCp) : priceCp;
+}
+
+/**
+ * The price a stone trades at one way: the haggled price, moved `favour` steps
+ * for the trader by a steady trade route (down to buy, up to sell), never
+ * below one step.
+ * @param {{priceCp: number, stepCp: number, row: Haggle | null, direction: string, favour: number}} deal
+ * @returns {number}
+ */
+export function tradedCp({ direction, favour, ...deal }) {
+  const cp = haggledCp(deal);
+  return favour > 0 ? Math.max(deal.stepCp, cp + (direction === "sell" ? favour : -favour) * deal.stepCp) : cp;
 }

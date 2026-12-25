@@ -699,7 +699,18 @@
           "ref": "def.power.sensitivityToRockAndStone",
           "starting": true,
           "note": "Racial trait; save adjustments are already factored into the printed tables."
-        }
+        },
+        {"ref": "def.spell.invocationOfTheMountainsBones", "needs": "def.power.sigilOfTheMountainsBones", "starting": true},
+        {"ref": "def.spell.invocationOfTheEternalForge", "needs": "def.power.sigilOfTheEternalForge", "starting": true},
+        {"ref": "def.spell.invocationOfTheIronCrucible", "needs": "def.power.sigilOfTheIronCrucible", "starting": true},
+        {"ref": "def.spell.invocationOfTheOpenGate", "needs": "def.power.sigilOfTheOpenGate", "starting": true},
+        {"ref": "def.prof.climbing", "needs": "def.power.sigilOfTheMountainsBones", "at": ["body", 8202, 8203]},
+        {"ref": "def.prof.dungeonbashingExpertise", "needs": "def.power.sigilOfTheMountainsBones", "at": ["body", 8344, 8345]},
+        {"ref": "def.power.infravision", "needs": "def.power.sigilOfTheMountainsBones", "at": ["body", 8538, 8539], "note": "The sigil's page states its own range."},
+        {"ref": "def.prof.armorTraining", "needs": "def.power.sigilOfTheIronCrucible", "at": ["body", 10038, 10039]},
+        {"ref": "def.prof.armorTraining", "needs": "def.power.sigilOfTheIronCrucible", "at": ["body", 10199, 10200]},
+        {"choice": {"label": "Invocation", "refs": ["def.spell.invocationOfTheMountainsBones", "def.spell.invocationOfTheEternalForge", "def.spell.invocationOfTheIronCrucible", "def.spell.invocationOfTheOpenGate"]}, "at": ["body", 4458, 4459]},
+        {"choice": {"label": "Invocation", "refs": ["def.spell.invocationOfTheMountainsBones", "def.spell.invocationOfTheEternalForge", "def.spell.invocationOfTheIronCrucible", "def.spell.invocationOfTheOpenGate"]}, "at": ["body", 5763, 5764]}
       ],
       "casting": [
         {
@@ -1554,7 +1565,11 @@
           "ref": "def.power.sensitivityToRockAndStone",
           "starting": true,
           "note": "Racial trait; save adjustments are already factored into the printed tables."
-        }
+        },
+        {"ref": "def.spell.invocation5", "starting": true},
+        {"ref": "def.prof.battleMagic", "at": ["body", 6140, 6141], "note": "Fiery Speed — The class power is the proficiency; the spread says so."},
+        {"ref": "def.power.minorMagicalResearch", "at": ["body", 6882, 6883]},
+        {"ref": "def.prof.unflappableCasting", "at": ["body", 6969, 6970], "note": "Fiery Will — The class power is the proficiency; the spread says so."}
       ],
       "casting": [
         {

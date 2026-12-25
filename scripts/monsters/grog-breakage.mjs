@@ -9,6 +9,7 @@
  * given that the actor answers to that kind itself. The delete and the one
  * whispered line naming what broke are the runtime half.
  */
+import { automationOn } from "../lib/automations.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { ITEM_FLAGS } from "../equipment/constants.mjs";
 import { creatureKinds, racesReady } from "../lib/actor-read.mjs";
@@ -80,7 +81,7 @@ export function installGrogBreakage() {
   installed = true;
   for (const name of ["createActiveEffect", "updateActiveEffect"]) {
     Hooks.on(name, (effect) => {
-      if (!isPrimaryGM() || !carriesDownStatus(effect)) return;
+      if (!isPrimaryGM() || !carriesDownStatus(effect) || !automationOn("automateGrog")) return;
       void breakGrog(effectActor(effect));
     });
   }

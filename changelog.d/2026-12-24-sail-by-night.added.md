@@ -1,0 +1,1 @@
+- **A vessel can be sailed through the night** (Actors sidebar tab → a vessel's sheet → **Travel** tab → **Sailing**). With too few sailors she keeps her speed by day and loses it by night, or sails day and night at one pace; pick either (RR 322). The voyage figure's tooltip shows the share each watch keeps.

@@ -16,7 +16,10 @@
 import { MODULE_ID } from "./constants.mjs";
 import { getMemberActor, realMembers } from "./formation-model.mjs";
 import { withXpBonus } from "../classes/xp-bonus.mjs";
+import { beforeBonus, gainOf } from "./xp-limit.mjs";
 import { earnsExperience, hirelingKind } from "../lib/actor-read.mjs";
+import { markFallenXp } from "../lib/fallen-xp.mjs";
+import { roundHalfEven } from "../lib/hp-logic.mjs";
 import { creditExperience, keepsExperienceOnFlag } from "../lib/experience.mjs";
 import { importedShare, resolveShare, SYSTEM_FULL_SHARE, xpShareOf } from "../henchmen/rules/wages.mjs";
 
@@ -29,6 +32,8 @@ export const DEAL_SOURCE = "deal";
 const NO_BONUS = Object.freeze({ bonus: 0, source: null });
 
 const LANG_PREFIX = "ACKS-FORMATION.xp";
+
+/** @typedef {{actor: import("../lib/fallen-xp.mjs").Mortal & import("../lib/experience.mjs").ExperienceActor, name: string, share: number, reason: string, from?: string, base: number, bonus: number, bonusSource: string | null, worked: number, xp: number, held: boolean, typed: boolean, onRecord: boolean, credited?: unknown}} GainRow one sharer's row of a division */
 
 /** The henchman record, if this actor is a hireling of any kind. */
 const recordOf = (actor) => actor?.getFlag?.(MODULE_ID, "record") ?? null;
@@ -111,14 +116,15 @@ export function shareFor(actor, { kind: shareKind = SHARE_KIND.xp } = {}) {
  * Pure arithmetic over the shares, with no writes, so the dialog can preview it.
  *
  * Each row carries its `base` share of the total and, after the key-attribute
- * adjustment `bonusOf` reports for that actor, the `xp` it actually gains.
+ * adjustment `bonusOf` reports for that actor, the `xp` it actually gains:
+ * held at `limitOf`'s figure, or the one a hand typed (`gainOf`).
  *
  * @param {Actor[]} actors
  * @param {number} total
- * @param {{bonusOf?: (actor: Actor) => {bonus: number, source: string|null}}} [opts]
- * @returns {{rows: object[], shares: number, perShare: number, awarded: number, excluded: object[]}}
+ * @param {{bonusOf?: (actor: Actor) => {bonus: number, source: string|null}, limitOf?: (actor: Actor) => number|null, typedOf?: (actor: Actor) => number|null}} [opts]
+ * @returns {{rows: GainRow[], shares: number, perShare: number, awarded: number, excluded: object[]}}
  */
-export function divideXp(actors = [], total = 0, { bonusOf = () => NO_BONUS } = {}) {
+export function divideXp(actors = [], total = 0, { bonusOf = () => NO_BONUS, limitOf = () => null, typedOf = () => null } = {}) {
   const amount = Math.max(0, Number(total) || 0);
   const scored = actors.filter(Boolean).map((actor) => ({ actor, name: actor.name, ...shareFor(actor) }));
   const taking = scored.filter((r) => r.share > 0);
@@ -129,11 +135,11 @@ export function divideXp(actors = [], total = 0, { bonusOf = () => NO_BONUS } = 
   if (!shares) return { rows: [], shares: 0, perShare: 0, awarded: 0, excluded };
 
   const perShare = amount / shares;
-  // Rounded down per character, as core does.
+  // To the nearest point per character (RR p. 10).
   const rows = taking.map((r) => {
-    const base = Math.floor(r.share * perShare);
+    const base = roundHalfEven(r.share * perShare);
     const { bonus = 0, source = null } = bonusOf(r.actor) ?? NO_BONUS;
-    return { ...r, base, bonus, bonusSource: source, xp: withXpBonus(base, bonus), onRecord: keepsExperienceOnFlag(r.actor) };
+    return { ...r, base, bonus, bonusSource: source, ...gainOf(withXpBonus(base, bonus), r, { limitOf, typedOf }), onRecord: keepsExperienceOnFlag(r.actor) };
   });
   return {
     rows,
@@ -151,15 +157,17 @@ export function divideXp(actors = [], total = 0, { bonusOf = () => NO_BONUS } = 
  * the system keeps no experience for it (those rows are `onRecord`).
  *
  * Core applies only the sheet's own (`details.xp.bonus`) percentage, and applies it itself: a
- * character row whose adjustment came from there hands core the unadjusted
- * base, any other row the adjusted gain. Each row carries what was credited
- * as `credited`, null where nothing was.
+ * character row whose adjustment came from there hands core the figure that
+ * comes to the gain once adjusted, any other row the gain itself. Each row carries what was credited
+ * as `credited`, null where nothing was. What a dead character was given is marked (`markFallenXp`).
+ * @param {{rows?: GainRow[]}} division
  */
 export async function awardXp(division) {
   for (const row of division.rows ?? []) {
     if (!row.xp) continue;
-    const handed = row.bonusSource === "tweaks" && !row.onRecord ? row.base : row.xp;
+    const handed = row.bonusSource === "tweaks" && !row.onRecord ? beforeBonus(row) : row.xp;
     row.credited = await creditExperience(row.actor, handed, { source: DEAL_SOURCE });
+    await markFallenXp(row.actor, row.xp);
   }
   return division;
 }

@@ -12,7 +12,8 @@
  * samples (they verify it). A crop, `{n, page, crop: {x0, y0, x1, y1}, uses}`:
  * a page region in top-origin page points, rendered at import like a scene's
  * crop, for textures only; it has no size, and its ordinal lies outside the
- * census (the books' files number crops from 1001). Each use is `{side, pool, band?, entry?}` for a
+ * census (the books' files number crops from 1001), and a page that is not letter
+ * size states its own limits as `sheet` (`CROP_LIMITS`' keys). Each use is `{side, pool, band?, entry?}` for a
  * back or a face (a face's `entry` is a cookbook id of the book, and the row's
  * `kind`), or `{side: "texture", kind, band?, licence?}`, which has no pool and
  * no entry.
@@ -52,6 +53,14 @@ export const CROP_LIMITS = Object.freeze({ pageW: 612, pageH: 792, stampLine: 77
 
 /** Whether a row is the crop shape: it carries `crop` and neither `box` nor `size`. */
 export const isCropRow = (row) => row?.crop != null;
+
+/**
+ * The limits a row's crop is held to: the page's own where the row states them, else the ones given.
+ * @param {{sheet?: Partial<typeof CROP_LIMITS>}} row
+ * @param {typeof CROP_LIMITS} [limits]
+ * @returns {typeof CROP_LIMITS}
+ */
+export const pageLimits = ({ sheet }, limits = CROP_LIMITS) => ({ ...limits, ...sheet });
 
 /**
  * What is wrong with one crop box against a page and its stamp line, as short
@@ -106,7 +115,7 @@ export function bookArtProblems(rows, { cookbook = null, pools = [], bandCount =
     if (!(Number.isInteger(row.page) && row.page > 0)) out.push(`${at}: page must be a positive integer`);
     const crop = isCropRow(row);
     if (crop && (row.box != null || row.size != null)) out.push(`${at}: a row is a picture (box and size) or a crop, not both`);
-    else if (crop) for (const p of cropProblems(row.crop, limits)) out.push(`${at}: ${p}`);
+    else if (crop) for (const p of cropProblems(row.crop, pageLimits(row, limits))) out.push(`${at}: ${p}`);
     else {
       if (["x", "y", "w", "h"].some((k) => !isNum(row.box?.[k]))) out.push(`${at}: box needs numbers x, y, w and h`);
       if (["w", "h"].some((k) => !(Number.isInteger(row.size?.[k]) && row.size[k] > 0))) out.push(`${at}: size needs positive integers w and h`);

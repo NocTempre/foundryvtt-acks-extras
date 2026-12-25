@@ -23,15 +23,17 @@
  * output out.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { createDoc, ensureItemFolder, importedItemFor } from "../importing.mjs";
-import { BUILDER_DOC_ID, gridToRows, PRODUCES as BUILDER_PRODUCES } from "../builder-binding.mjs";
+import { createDoc, ensureItemFolder, importedItemFor, importedItemsByName } from "../importing.mjs";
+import { assembleBuilderTables, BUILDER_DOC_ID, gridToRows, PRODUCES as BUILDER_PRODUCES } from "../builder-binding.mjs";
 import { assembledDoc } from "../produces.mjs";
+import { arcanePastWhole, budgetParts, limitRaces, powerTrades, raceFields, strongholds } from "./builder-parts.mjs";
 import { titleCaseHeading } from "../printed-name.mjs";
 import { countRepair, unrepaired } from "../refresh.mjs";
 import { bookOfCite } from "../books.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import * as services from "../../lib/services.mjs";
 import { getLayer, PRIORITY } from "../../lib/tables.mjs";
+import { wordOf } from "../../lib/words.mjs";
 import { RACE_TYPE as RACE_ITEM_TYPE } from "../../classes/constants.mjs";
 
 /**
@@ -49,20 +51,20 @@ export const PRODUCES = Object.freeze({
       "ceremonialRounding",
       "ceremonialSlots4",
       "ceremonialSlots2",
+      "arcaneBoost",
     ],
+    budget: [...BUILDER_PRODUCES[BUILDER_DOC_ID].budget, "categoryAccess", "strongholdPower", "halflingLimits"],
+    powerTrades: "powerTradesRaw",
+    strongholds: "strongholdsRaw",
   },
 });
 
 /**
  * The races this transform adds, in the builder's order after the JJ's four:
- * the key the raw tables carry (`<key>Raw`, `<key>Rules`) and the name a
- * ladder whose rung 0 was not read goes by.
+ * the key the raw tables carry (`<key>Raw`, `<key>Rules`). A ladder whose
+ * rung 0 was not read goes by its word under `people` in the lang file.
  */
-export const PEOPLES = Object.freeze([
-  { key: "gnome", fallback: "Gnome" },
-  { key: "halfling", fallback: "Halfling" },
-  { key: "people3", fallback: "People 3" },
-]);
+export const PEOPLES = Object.freeze(["gnome", "halfling", "people3"]);
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -220,7 +222,7 @@ export function ceremonialMagicType(raw, arcane = null) {
  */
 export function extraRaces(raw) {
   const races = {};
-  for (const { key, fallback } of PEOPLES) {
+  for (const key of PEOPLES) {
     const ladder = raw?.[`${key}Raw`];
     if (!ladder) continue;
     const rules = raw[`${key}Rules`] ?? {};
@@ -232,7 +234,7 @@ export function extraRaces(raw) {
     const stem = (values.find((v) => v.value === 0)?.label ?? "").replace(/\s+\d+$/, "");
     races[key] = {
       key,
-      name: titleCaseHeading(stem) || fallback,
+      name: titleCaseHeading(stem) || wordOf(`ACKS-IMPORTER.people.${key}`),
       values,
       minimumAttributes: [],
       stacksWith: "",
@@ -251,26 +253,38 @@ export function extraRaces(raw) {
 }
 
 /**
- * Add the eldritch magic type to the world's assembled builder tables. Runs
- * after `assembleBuilderImport`, which rebuilds `magicTypes` without it. Writes
- * the table store only.
+ * Assemble the raw builder tables this world has read and store the engine's, in one write: `assembleBuilderTables`'s, with the eldritch and
+ * ceremonial types beside its `magicTypes`. Writes the table store only: class pricing reads `budget` before any race or class exists.
  * @returns {Promise<{assembled: string[]}>}
  */
-export async function assembleExtraBuilderImport() {
+export async function assembleBuilderImport() {
   const svc = services.get("ruledata-import");
   const doc = getLayer(BUILDER_DOC_ID, PRIORITY.WORLD);
-  const added = { eldritch: eldritchMagicType(doc?.tables), ceremonial: ceremonialMagicType(doc?.tables, doc?.tables?.magicTypes?.arcane) };
-  const keys = Object.keys(added).filter((k) => added[k]);
-  if (!svc || !doc || !keys.length || !doc.tables?.magicTypes) return { assembled: [] };
-  const magicTypes = { ...doc.tables.magicTypes, ...Object.fromEntries(keys.map((k) => [k, added[k]])) };
-  await svc.importDoc(assembledDoc(doc, { magicTypes }, PRODUCES[BUILDER_DOC_ID]), { priority: PRIORITY.WORLD, source: MODULE_ID });
-  return { assembled: keys.map((k) => `magicTypes.${k}`) };
+  if (!svc || !doc) return { assembled: [] };
+  const made = /** @type {Record<string, unknown> & {budget?: object, magicTypes?: {arcane?: {values?: object[]}}}} */ (assembleBuilderTables(doc.tables));
+  const added = { eldritch: eldritchMagicType(doc.tables), ceremonial: ceremonialMagicType(doc.tables, made.magicTypes?.arcane) };
+  const read = Object.entries(added).filter(([, type]) => type);
+  if (made.magicTypes) {
+    const arcane = made.magicTypes.arcane;
+    const past = arcane ? { arcane: { ...arcane, values: [...(arcane.values ?? []), ...arcanePastWhole(doc.tables)] } } : {};
+    made.magicTypes = { ...made.magicTypes, ...past, ...Object.fromEntries(read) };
+  }
+  const budget = budgetParts(doc.tables);
+  if (Object.keys(budget).length) made.budget = { ...made.budget, ...budget };
+  for (const [key, rows] of Object.entries({ powerTrades: powerTrades(doc.tables), strongholds: strongholds(doc.tables) })) if (rows.length) made[key] = rows;
+  delete made.races;
+  const assembled = Object.keys(made);
+  if (assembled.length) await svc.importDoc(assembledDoc(doc, made, { ...BUILDER_PRODUCES[BUILDER_DOC_ID], ...PRODUCES[BUILDER_DOC_ID] }), { priority: PRIORITY.WORLD, source: MODULE_ID });
+  return { assembled };
 }
 
 /**
  * Write the race Items of the peoples whose ladders the world holds, stamped
  * `def.race.<key>`, as `applyBuilderImport` writes the JJ's. A race held
- * already is written over in place and counted in `repair` (`repairTally`).
+ * already is written over in place and counted in `repair` (`repairTally`). A
+ * people whose rules table was not read gets no post-8th fields, so an item
+ * keeps its own. A JJ race whose page sets limits of its own takes them on the
+ * Item `applyBuilderImport` wrote (`limitRaces`).
  * @param {{repair?: object|null}} [opts]
  * @returns {Promise<{races: string[]}>}
  */
@@ -278,7 +292,8 @@ export async function applyExtraRaces({ repair = null } = {}) {
   const doc = getLayer(BUILDER_DOC_ID, PRIORITY.WORLD);
   const report = { races: [] };
   if (!doc) return report;
-  for (const race of Object.values(extraRaces(doc.tables))) {
+  const byName = await importedItemsByName();
+  for (const [key, race] of Object.entries(extraRaces(doc.tables))) {
     const cookbookId = `def.race.${race.key}`;
     const book = bookOfCite(doc.cites?.[`${race.key}Raw`]) ?? undefined;
     const cookbook = sourceStamp({ id: cookbookId, book }, { require: ["id"] });
@@ -288,9 +303,8 @@ export async function applyExtraRaces({ repair = null } = {}) {
       stacksWith: race.stacksWith,
       stackXpDiscount: null,
       hpPastLastDie: race.hpPastLastDie,
-      postEight: race.postEight,
-      postEightDoubles: race.postEightDoubles,
-      values: race.values.map((rung) => ({ value: rung.value, label: rung.label, xpCost: rung.xpCost, maxLevel: null, powers: [], note: "" })),
+      ...(doc.tables[`${key}Rules`] ? { postEight: race.postEight, postEightDoubles: race.postEightDoubles } : {}),
+      ...raceFields(/** @type {import("./builder-parts.mjs").RawTables} */ (doc.tables), race, byName),
     };
     const existing = await importedItemFor(cookbookId);
     if (existing) {
@@ -307,5 +321,6 @@ export async function applyExtraRaces({ repair = null } = {}) {
     }
     report.races.push(race.key);
   }
+  await limitRaces(doc.tables, importedItemFor);
   return report;
 }

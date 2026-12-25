@@ -1,0 +1,27 @@
+{{!-- "Needs you now" (`apps/waiting.mjs`): what waits on the trader here, soonest first, each row with the press that answers it. --}}
+<div class="acks-extras-frame__rule is-spaced"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.now.header"}}</span><span class="acks-extras-frame__rule-note">{{localize "ACKS-MARKETS.now.count" n=now.length}}</span></div>
+<table class="acks-table acks-table--compact acks-extras-markets-now">
+  <thead><tr><th scope="col">{{localize "ACKS-MARKETS.now.when"}}</th><th scope="col">{{localize "ACKS-MARKETS.now.what"}}</th><th scope="col"><span class="acks-extras-markets-report-sr">{{localize "ACKS-MARKETS.now.act"}}</span></th></tr></thead>
+  <tbody>
+    {{#each now}}
+    <tr>
+      <td>{{when}}</td>
+      <td><strong>{{what}}</strong>{{#if detail}} · {{detail}}{{/if}}{{#if chip}} <span class="acks-extras-frame__chip{{#if chip.tone}} is-{{chip.tone}}{{/if}}">{{chip.label}}</span>{{/if}}</td>
+      <td class="acks-extras-markets-acts">
+        {{#with act}}
+        {{#if haggle}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-good="{{haggle}}" data-action="ventureHaggle" data-answer="accept" data-tooltip="ACKS-MARKETS.ventures.haggle.ask">{{localize "ACKS-MARKETS.ventures.haggle.accept"}}</button><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-good="{{haggle}}" data-action="ventureHaggle" data-answer="decline">{{localize "ACKS-MARKETS.ventures.haggle.decline"}}</button>{{/if}}
+        {{#if view}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-venture-goto="{{view}}">{{label}}</button>{{/if}}
+        {{#if holding}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm{{#if roll}} acks-btn--roll{{/if}}" data-holding="{{holding}}" {{#if roll}}data-holding-roll data-tooltip-text="{{tip}}"{{/if}} data-id="{{id}}">{{label}}</button>{{#if other}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-holding="{{other.holding}}" data-id="{{id}}">{{other.label}}</button>{{/if}}{{/if}}
+        {{#if carriage}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-carriage="{{carriage}}" data-from="{{from}}" data-trip="{{trip}}" data-tooltip="ACKS-MARKETS.carriage.deliverTip">{{label}}</button>{{/if}}
+        {{#if watch}}<select data-venture-watch aria-label="{{localize 'ACKS-MARKETS.now.watcher'}}" data-tooltip="ACKS-MARKETS.now.watchTip"><option value="">{{localize "ACKS-MARKETS.now.pickWatcher"}}</option>{{#each watch}}<option value="{{uuid}}">{{name}}</option>{{/each}}</select>{{/if}}
+        {{#if cancel}}<button type="button" class="acks-extras-ctl acks-extras-markets-queue-cancel" data-ask data-tooltip="ACKS-MARKETS.ventures.cancel" aria-label="{{localize 'ACKS-MARKETS.ventures.cancel'}}"><i class="fas fa-xmark" inert></i></button>
+        <span class="acks-extras-markets-ask" hidden>{{localize "ACKS-MARKETS.ventures.cancelBody"}}
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="ventureCancel" data-action-id="{{cancel}}">{{localize "ACKS-MARKETS.ventures.cancel"}}</button>
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-ask-no>{{localize "ACKS-MARKETS.ventures.desk.no"}}</button>
+        </span>{{/if}}
+        {{/with}}
+      </td>
+    </tr>
+    {{/each}}
+  </tbody>
+</table>

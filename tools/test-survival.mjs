@@ -16,9 +16,7 @@ import {
   hungerRung, thirstRung, advanceSurvival, survivalReady,
   exposureRung, advanceExposureHour, heatBurden, animalNeeds, simplifiedSupply, setRung,
 } from "../scripts/lib/survival.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const SAMPLE = {
   id: SURVIVAL_DOC,
@@ -26,10 +24,10 @@ const SAMPLE = {
   tables: {
     food: {
       hungryAfter: 1, underfedNoFood: 3, underfedShort: 6,
-      starvingNoFood: 7, starvingShort: 12,
+      starvingNoFood: 4, starvingShort: 6,
       conPerDay: 1, recoverPerDay: 1,
     },
-    water: { dehydratedNoWater: 2, dehydratedShort: 4, conPerDay: 2, recoverPerDay: 3 },
+    water: { dehydratedNoWater: 2, dehydratedBelowHalf: 3, dehydratedShort: 4, conPerDay: 2, recoverPerDay: 3 },
     exposure: { hoursUnprotected: { frigid: 1, cold: 4 }, conPerHour: 2 },
     heat: { sweltering: { waterNeed: 1.25, dehydrationDrain: 2, armourStone: 5 } },
   },
@@ -44,7 +42,7 @@ const run = (days, meal) => {
 ok("the ladders are structural, ordered, and carry no durations", () => {
   assert.deepEqual(Object.keys(NOURISHMENT), ["fed", "hungry", "underfed", "starving"]);
   assert.deepEqual(Object.keys(HYDRATION), ["watered", "dehydrated"]);
-  assert.deepEqual(RATION_LEVELS, ["full", "half", "none"]);
+  assert.deepEqual(RATION_LEVELS, ["full", "half", "scant", "none"]);
   let last = -1;
   for (const rung of Object.values(NOURISHMENT)) {
     assert.ok(rung.rung > last, "rungs ascend");
@@ -74,7 +72,13 @@ ok("short commons bite first, and going without climbs faster", () => {
   assert.equal(run(1, { food: "half" }).nourishment, "hungry");
   assert.equal(run(3, { food: "none" }).nourishment, "underfed");
   assert.equal(run(6, { food: "half" }).nourishment, "underfed", "the slow road reaches the same rung");
+  // The starving clocks start once a body is underfed (RR 276): 3 + 4 with nothing, 6 + 6 on short commons.
+  assert.equal(run(6, { food: "none" }).nourishment, "underfed");
   assert.equal(run(7, { food: "none" }).nourishment, "starving");
+  assert.equal(run(11, { food: "half" }).nourishment, "underfed");
+  assert.equal(run(12, { food: "half" }).nourishment, "starving");
+  const turned = [1, 2, 3, 4].reduce((s) => advanceSurvival(s, { food: "none" }).state, run(6, { food: "half" }));
+  assert.equal(turned.nourishment, "starving", "underfed on half rations, then nothing: four days more");
 });
 
 ok("thirst has one rung and arrives fast", () => {
@@ -83,6 +87,8 @@ ok("thirst has one rung and arrives fast", () => {
   assert.equal(run(1, { water: "none" }).hydration, "watered");
   assert.equal(run(2, { water: "none" }).hydration, "dehydrated");
   assert.equal(run(4, { water: "half" }).hydration, "dehydrated");
+  assert.equal(run(2, { water: "scant" }).hydration, "watered", "some water, under half");
+  assert.equal(run(3, { water: "scant" }).hydration, "dehydrated", "has a clock of its own (RR 276)");
   assert.equal(thirstRung({ noWaterRun: 9 }), "dehydrated");
 });
 
@@ -338,11 +344,21 @@ const DICED = {
 };
 const loadDiced = () => registerTable(DICED, { priority: PRIORITY.WORLD, source: "test" });
 const parched = { food: "full", water: "none" };
+/** A body already dehydrated by one dry day: the toll falls on each day after the first (RR 276). */
+const dried = () => advanceSurvival(freshSurvival(), parched).state;
+
+ok("the day a body becomes dehydrated or starving costs nothing; each day after it does (RR 276)", () => {
+  loadDiced();
+  const onset = advanceSurvival(freshSurvival(), { ...parched, thirstRoll: 5 });
+  assert.deepEqual([onset.state.hydration, onset.drain, onset.unrolled], ["dehydrated", 0, false]);
+  assert.equal(advanceSurvival(run(6, { food: "none" }), { food: "none" }).drain, 0, "the day starving begins");
+  unregisterTable(SURVIVAL_DOC, "test");
+});
 
 ok("a die the caller never rolled is reported, not silently free", () => {
   loadDiced();
-  const step = advanceSurvival(freshSurvival(), parched);
-  assert.equal(step.state.hydration, "dehydrated", "the rung is still climbed");
+  const step = advanceSurvival(dried(), parched);
+  assert.equal(step.state.hydration, "dehydrated", "the rung still stands");
   assert.equal(step.drain, 0, "nothing is charged on a roll that never happened");
   assert.equal(step.unrolled, true, "and the gap is named");
   unregisterTable(SURVIVAL_DOC, "test");
@@ -350,7 +366,7 @@ ok("a die the caller never rolled is reported, not silently free", () => {
 
 ok("a supplied roll is what the day costs", () => {
   loadDiced();
-  const step = advanceSurvival(freshSurvival(), { ...parched, thirstRoll: 5 });
+  const step = advanceSurvival(dried(), { ...parched, thirstRoll: 5 });
   assert.equal(step.drain, 5);
   assert.equal(step.unrolled, false);
   assert.equal(step.state.conLost, 5);
@@ -359,8 +375,8 @@ ok("a supplied roll is what the day costs", () => {
 
 ok("the heat multiplies the toll, and a mild day does not", () => {
   loadDiced();
-  const mild = advanceSurvival(freshSurvival(), { ...parched, thirstRoll: 3 });
-  const hot = advanceSurvival(freshSurvival(), { ...parched, thirstRoll: 3, heat: 2 });
+  const mild = advanceSurvival(dried(), { ...parched, thirstRoll: 3 });
+  const hot = advanceSurvival(dried(), { ...parched, thirstRoll: 3, heat: 2 });
   assert.equal(mild.drain, 3);
   assert.equal(hot.drain, 6, "the same throw costs double in the heat");
   unregisterTable(SURVIVAL_DOC, "test");
@@ -369,7 +385,7 @@ ok("the heat multiplies the toll, and a mild day does not", () => {
 ok("a heat multiplier is never allowed to make thirst free", () => {
   loadDiced();
   for (const heat of [0, -2, null, "hot", undefined]) {
-    const step = advanceSurvival(freshSurvival(), { ...parched, thirstRoll: 4, heat });
+    const step = advanceSurvival(dried(), { ...parched, thirstRoll: 4, heat });
     assert.equal(step.drain, 4, `heat=${heat} must fall back to a plain toll`);
   }
   unregisterTable(SURVIVAL_DOC, "test");
@@ -378,10 +394,10 @@ ok("a heat multiplier is never allowed to make thirst free", () => {
 ok("a FLAT toll ignores the roll entirely, and the heat still bites", () => {
   load(); // SAMPLE registers water.conPerDay as a flat 2
   const meal = { food: "full", water: "none", thirstRoll: 99, heat: 2 };
-  // SAMPLE's onset is the second dry day, so the first one costs nothing.
+  // SAMPLE's onset is the second dry day, and the toll starts the day after.
   const dry = advanceSurvival(freshSurvival(), meal);
   assert.equal(dry.drain, 0, "the rung has not been reached yet");
-  const step = advanceSurvival(dry.state, meal);
+  const step = advanceSurvival(advanceSurvival(dry.state, meal).state, meal);
   assert.equal(step.drain, 4, "flat two, doubled — the roll is not consulted");
   assert.equal(step.unrolled, false);
   unregisterTable(SURVIVAL_DOC, "test");
@@ -408,7 +424,7 @@ ok("an unimported subsystem neither charges nor claims a missing roll", () => {
 ok("a held ladder keeps its runs and rung, charges nothing and recovers nothing, and the other ladder still walks", () => {
   unregisterTable(SURVIVAL_DOC);
   load();
-  assert.deepEqual(RATION_LEVELS, ["full", "half", "none"], "the dealt levels do not gain a fourth");
+  assert.ok(!RATION_LEVELS.includes(HELD), "a held day is no dealt level");
   const thin = run(2, { food: "none", water: "none" });
   assert.equal(thin.hydration, "dehydrated");
   const held = advanceSurvival(thin, { food: HELD, water: HELD, thirstRoll: null });

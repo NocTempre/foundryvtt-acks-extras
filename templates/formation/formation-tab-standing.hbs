@@ -1,0 +1,109 @@
+{{!-- The Standing tab: `standing` (`standing-view.mjs`), others down the side
+      and members across. It is worked out only while the tab is showing. A
+      picture opens that sheet; an organisation's arrow opens its reasons. --}}
+{{#*inline "who"}}<button type="button" class="acks-extras-regard__face" data-action="regardOpen" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-INFLUENCE.regard.open' name=name}}"><img src="{{img}}" alt=""></button>{{/inline}}
+{{#*inline "heading"}}<tr><th scope="rowgroup" class="acks-extras-party-grid__group" colspan="{{@root.standing.span}}"><b class="acks-extras-party-grid__group-title">{{title}}</b> <span class="acks-extras-party-grid__group-note">{{note}}</span></th></tr>{{/inline}}
+{{#*inline "none"}}<span aria-label="{{localize 'ACKS-FORMATION.standingTab.nothing'}}" role="img">—</span>{{/inline}}
+<div class="tab acks-extras-party-sheet__panel{{#if tabs.standing.active}} active{{/if}}" data-group="primary" data-tab="standing">
+  {{#if formation}}
+  <header class="acks-extras-party-sheet__head">
+    <div class="acks-extras-party-sheet__head-lead">
+      <i class="{{frame.heads.standing.icon}} acks-extras-party-sheet__head-glyph" inert></i>
+      <div>
+        <h2 class="acks-extras-party-sheet__head-title">{{frame.heads.standing.title}}</h2>
+        <p class="acks-extras-party-sheet__head-sub">{{frame.heads.standing.sub}}</p>
+      </div>
+    </div>
+  </header>
+
+  {{#if standing}}
+  {{#if standing.empty}}<p class="acks-empty">{{localize "ACKS-FORMATION.standingTab.empty"}}</p>{{else}}
+  <div class="acks-extras-party-grid">
+    <table class="acks-extras-party-grid__table acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col" class="acks-extras-party-grid__corner">{{localize "ACKS-FORMATION.standingTab.who"}}</th>
+        <th scope="col"><img class="acks-extras-party-grid__face" src="{{standing.party.img}}" alt="">{{localize "ACKS-FORMATION.standingTab.party"}}</th>
+        {{#each standing.members}}<th scope="col"><img class="acks-extras-party-grid__face" src="{{img}}" alt="">{{name}}</th>{{/each}}
+      </tr></thead>
+      {{#each standing.groups}}
+      <tbody>
+        {{> heading}}
+        {{#each rows}}
+        <tr data-key="{{key}}">
+          <th scope="row" class="acks-extras-party-grid__throw">
+            <div class="acks-extras-party-grid__who">{{> who}}<span class="acks-extras-party-grid__label">{{name}}</span>
+              {{#if add}}<button type="button" class="acks-extras-ctl" data-action="standingWrite" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-FORMATION.standingTab.add' name=name}}" data-tooltip-text="{{localize 'ACKS-FORMATION.standingTab.add' name=name}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
+              {{#if reasons.length}}<button type="button" class="acks-extras-ctl" data-action="regardToggle" aria-expanded="{{#if open}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-INFLUENCE.regard.reasons' name=name}}"><i class="fa-solid fa-chevron-{{#if open}}up{{else}}down{{/if}}" inert></i></button>{{/if}}
+            </div>
+          </th>
+          {{#each cells}}
+          <td class="acks-extras-party-grid__cell">
+            {{#if blank}}{{> none}}{{/if}}
+            {{#if value}}<b class="acks-nums">{{value}}</b>{{/if}}
+            {{#if member}}<small class="acks-extras-party-grid__small">{{localize "ACKS-INFLUENCE.regard.member"}}</small>{{/if}}
+            {{#if wanted}}<small class="acks-extras-party-grid__small"><i class="fa-solid fa-triangle-exclamation" inert></i> {{localize "ACKS-INFLUENCE.regard.wanted"}}</small>{{/if}}
+            {{#if hidden}}<span class="acks-tag acks-extras-regard__hidden">{{localize "ACKS-INFLUENCE.regard.hiddenTotal" value=hidden}}</span>{{/if}}
+          </td>
+          {{/each}}
+        </tr>
+        {{#if open}}<tr><td colspan="{{@root.standing.span}}"><div class="acks-extras-regard__lines">{{> "modules/acks-extras/templates/influence/regard-reasons.hbs"}}</div></td></tr>{{/if}}
+        {{/each}}
+      </tbody>
+      {{/each}}
+      {{#each standing.known}}
+      <tbody>
+        {{> heading}}
+        {{#each rows}}
+        <tr>
+          <th scope="row" class="acks-extras-party-grid__throw" colspan="2">
+            <div class="acks-extras-party-grid__who">{{> who}}<span class="acks-extras-party-grid__label">{{name}}{{#if lesson}}<small class="acks-extras-party-grid__small">{{lesson.text}}</small>{{/if}}</span></div>
+          </th>
+          {{#each cells}}
+          <td class="acks-extras-party-grid__cell">
+            {{#if held}}
+            {{#if held.itemUuid}}
+            <button type="button" class="acks-extras-party-grid__word" data-action="regardOpen" data-uuid="{{held.itemUuid}}" aria-label="{{localize 'ACKS-FORMATION.standingTab.relationship' name=../name member=member}}">{{held.word}}</button>
+            <div>{{> "modules/acks-extras/templates/lib/scale.hbs" held.scale}}</div>
+            {{#if held.near}}<small class="acks-extras-party-grid__small">{{held.near}}</small>{{/if}}
+            {{#if held.cowed}}<small class="acks-extras-party-grid__small">{{localize "ACKS-INFLUENCE.attitude.cowed"}}</small>{{/if}}
+            {{#each held.favors.short}}<small class="acks-extras-party-grid__small"><b>{{this}}</b></small>{{/each}}
+            {{/if}}
+            {{#each held.ties}}<small class="acks-extras-party-grid__small"><b>{{this}}</b></small>{{/each}}
+            {{else}}{{> none}}{{/if}}
+          </td>
+          {{/each}}
+        </tr>
+        {{/each}}
+      </tbody>
+      {{/each}}
+      {{#if standing.companies.length}}
+      <tbody>
+        {{> heading title=(localize "ACKS-FORMATION.standingTab.troops") note=(localize "ACKS-FORMATION.standingTab.troopsNote")}}
+        {{#each standing.companies}}
+        <tr>
+          <th scope="row" class="acks-extras-party-grid__throw" colspan="2">
+            <div class="acks-extras-party-grid__who">{{> who}}<span class="acks-extras-party-grid__label">{{name}}<small class="acks-extras-party-grid__small">{{bodies}}</small>{{#each lessons}}<small class="acks-extras-party-grid__small">{{text}}</small>{{/each}}</span>
+              <div class="acks-extras-party-grid__morale">
+                <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="regardMorale" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-INFLUENCE.regard.morale'}}: {{name}}, {{morale.word}}"><i class="fa-solid fa-dice" inert></i> <span class="acks-nums acks-extras-party-grid__target">{{morale.word}}</span></button>
+                <div>{{> "modules/acks-extras/templates/lib/scale.hbs" morale.scale}}</div>
+                {{#if inspected}}<small class="acks-extras-party-grid__small">{{localize "ACKS-INFLUENCE.regard.inspectedTag"}}</small>{{/if}}
+              </div>
+            </div>
+          </th>
+          {{#each cells}}
+          <td class="acks-extras-party-grid__cell">
+            {{#if loyalty}}<span class="acks-nums">{{localize "ACKS-FORMATION.standingTab.loyalty" value=loyalty.word}}</span>
+            <div>{{> "modules/acks-extras/templates/lib/scale.hbs" loyalty.scale}}</div>{{/if}}
+            {{#each ties}}<small class="acks-extras-party-grid__small"><b>{{this}}</b></small>{{else}}{{> none}}{{/each}}
+          </td>
+          {{/each}}
+        </tr>
+        {{/each}}
+      </tbody>
+      {{/if}}
+    </table>
+  </div>
+  {{/if}}
+  {{/if}}
+  {{/if}}
+</div>

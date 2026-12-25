@@ -24,13 +24,15 @@ import { bandClassFigure } from "./band-class-figure.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../lib/rules/render-memo.mjs";
 import { loadable } from "../lib/rules/rule-set.mjs";
-import { FLAG_RECORD } from "../henchmen/constants.mjs";
-import { askCoreHook, docOf, makeLoc, libStorage, toNum as num, unset } from "../lib/util.mjs";
+import { FLAG_RECORD, SETTING_LIVING } from "../henchmen/constants.mjs";
+import { askCoreHook, countKey, docOf, makeLoc, libStorage, toNum as num, unset } from "../lib/util.mjs";
 import { FLAG_BOOK_ONLY } from "../magic/constants.mjs";
 import { isBookOnly } from "../magic/cast-capacity.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { postInChatMode } from "../lib/roll-audience.mjs";
 import { HEAL_RATE_FLAG, typedRate } from "../lib/heal-rate.mjs";
+import { pressUse } from "../abilities/ally-power.mjs";
+import { senseSignatures } from "../magic/signature-live.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
 import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseChip, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
@@ -39,20 +41,23 @@ import { castSummon } from "../magic/cast-summon.mjs";
 import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
 import { buildFrameModel, xpBar, signed, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
+import { rollHasBoard } from "../lib/sheet-throws.mjs";
 import { characterSheetSets } from "./rules.mjs";
 import { escapeEntries, escapeMenuOf, freeChip, freeMenuAction } from "../equipment/escape.mjs";
 import { buildEquipmentTab, GEAR_TAB_TEMPLATES } from "../equipment/gear-tab.mjs";
 import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, gearWatchList, notePileReach, openPilesOf, pinDroppedPlace } from "../equipment/gear-tab-actions.mjs";
-import { PicksMixin } from "../lib/picks.mjs";
+import { pickChanged, PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
 import { buildStatsTab } from "./tabs/stats.mjs";
 import { buildClassTab } from "./tabs/class.mjs";
 import { buildAbilitiesTab } from "./tabs/abilities.mjs";
 import { buildMagicTab } from "./tabs/magic.mjs";
+import { waitingCount } from "../markets/apps/trader-views.mjs";
 import { buildTraderTab, bindTraderTab, traderTabShown, TRADER_TAB_ACTIONS } from "../markets/apps/trader-tab.mjs";
 import { FOLLOWERS_VIEWS, buildFollowersTab } from "./tabs/followers.mjs";
 import { buildNotesTab } from "./tabs/notes.mjs";
+import { FAVOR_ACTIONS, REGARD_VIEW_ACTIONS, openRows } from "../influence/regard-actions.mjs";
 import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { homelandLanguageNote, readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
 import { ageFields, ageTag, readAge, readOldAgeDue, wireAge } from "./age-form.mjs";
@@ -93,24 +98,31 @@ import { dismissMonster } from "../henchmen/apps/hirelings-grid.mjs";
 import { dismissHireling } from "../henchmen/engine/dismiss.mjs";
 import { openLoyaltyRoll, openObedienceRoll, payWagesFor, setPermanentCompensated } from "../henchmen/engine/events.mjs";
 import { buildServicePanel, wageLineKey } from "../henchmen/service-view.mjs";
+import { CAMPAIGN_ACTIONS } from "../classes/campaign-xp.mjs";
+import { buildEarningsSection, EARNINGS_ACTIONS } from "../henchmen/apps/earnings.mjs";
+import { buildLivingSection, LIVING_ACTIONS, livingClockKey } from "../henchmen/apps/living-expenses.mjs";
 import { henchmenSets } from "../henchmen/rules.mjs";
 import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs";
 import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../lib/org-chart-ui.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";
-import { hirelingRoster, inService } from "../lib/actor-read.mjs";
+import { earnsExperience, hirelingRoster, inService } from "../lib/actor-read.mjs";
 import { spellSourcesReady } from "../lib/spell-sources.mjs";
 import { mountOf, ride } from "../lib/mount.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
-import { bindItemRunRows, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
+import { bindItemRunRows, openItemRunCard, pressHasBoard, pressItemRun } from "../lib/item-run-row-view.mjs";
+import { rollAction } from "../lib/throw-dialog.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { onOpenLedger } from "../lib/ledger.mjs";
+import { TabGroupsMixin } from "../lib/tab-groups.mjs";
+import { FLAG_ERODES } from "../classes/zero-level.mjs";
 
 /** @typedef {{class?: string, title?: string, xp?: {value?: number, next?: number}, age?: number, biography?: string, alignment?: string, fatepoints?: number}} StoredDetails The actor's stored `system.details` the band and the art row read. */
 /** @typedef {{rulesUnloaded?: {set: unknown}[]}} RulesFailed The failed waits a render found. */
 /**
  * What one render's table-reading parts share.
  * @typedef {object} SharedFrame
- * @property {{cls: {name: string, level: number}, cast: {records: unknown[]}, pins: string[], acMode: string, trader: boolean}} snap
+ * @property {{cls: {name: string, level: number}, cast: {records: unknown[]}, pins: string[], acMode: string, trader: boolean, tradeWaiting: number}} snap
  * @property {{tabs: {key: string}[], active: string, rails: {tools: {key: string}[]}}} frame
  * @property {{groups: unknown[]}} rolls
  * @property {unknown} loadout
@@ -139,7 +151,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const T = `modules/${MODULE_ID}/templates/character-sheet`;
 /** Every template the body includes as a partial, preloaded at init; the frame's own are the lib's. */
 export const CHARACTER_SHEET_TEMPLATES = Object.freeze([
-  ...["art", "strip", "nav", "rolls", "abilities", "stats", "class", "magic", "spell-row", "service", "followers", "notes", "effects"].map((n) => `${T}/${n}.hbs`),
+  ...["art", "strip", "nav", "rolls", "abilities", "stats", "class", "magic", "spell-row", "service", "followers", "notes", "regard", "effects"].map((n) => `${T}/${n}.hbs`),
   ...TAB_ORDER.map((key) => `${T}/part-${key}.hbs`),
   ...GEAR_TAB_TEMPLATES,
 ]);
@@ -181,7 +193,7 @@ const trackerTip = (t) =>
 const attr = (o) => Object.entries(o).map(([k, v]) => `data-${k}="${foundry.utils.escapeHTML(String(v))}"`).join(" ");
 
 /** The ACKS character sheet: the window the file header describes, registered as the default for `character`. */
-export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2)))))) {
+export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(WatchMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2))))))) {
   /** The frame's tables, loaded at each render and not awaited. */
   static RULE_SETS = [characterSheetSets.frame];
 
@@ -190,14 +202,15 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     // styles/lib-frame.css, which the shared contract would duplicate. The parts
     // are its siblings and a part's redraw replaces only that part, so the content
     // box keeps its scroll position through every render.
-    classes: ["acks-ui", "acks-extras", FRAME_CLASS, SHEET_CLASS],
-    position: { width: 900, height: "auto" },
+    classes: ["acks-ui", "acks-extras", FRAME_CLASS, SHEET_CLASS, "acks-extras-flush", "acks-extras-win--sheet"],
+    position: { height: "auto" },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true, contentClasses: [`${FRAME_CLASS}__content`, "is-parted"] },
     actions: {
       ...DISGUISE_ACTIONS,
-      ...characterSheetSets.frame.actions({ roll: AcksCharacterSheet.#onRoll, pinRoll: AcksCharacterSheet.#onPinRoll, editTags: AcksCharacterSheet.#onEditTags }),
+      openLedger: onOpenLedger,
+      ...characterSheetSets.frame.actions({ roll: rollAction(AcksCharacterSheet.#onRoll, rollHasBoard), pinRoll: AcksCharacterSheet.#onPinRoll, editTags: AcksCharacterSheet.#onEditTags }),
       ...henchmenSets.pay.actions({
         payWages: AcksCharacterSheet.#onPayWages,
         serviceThrow: AcksCharacterSheet.#onServiceThrow,
@@ -206,8 +219,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         hirelingLoyalty: AcksCharacterSheet.#onHirelingLoyalty,
         hirelingMorale: AcksCharacterSheet.#onHirelingMorale,
       }),
-      reachStripSave: (_event, target) => pressStripSave(target),
-      itemRunPress: (_event, target) => pressItemRun(target),
+      reachStripSave: rollAction((event, target) => pressStripSave(target, event)),
+      itemRunPress: rollAction((event, target) => pressItemRun(target, event), pressHasBoard),
       itemRunCard: (_event, target) => openItemRunCard(target),
       clearUnarmedDie: AcksCharacterSheet.#onClearUnarmedDie,
       resetHealRate: AcksCharacterSheet.#onResetHealRate,
@@ -230,6 +243,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       generateScores: AcksCharacterSheet.#onGenerateScores,
       rollHitDice: AcksCharacterSheet.#onRollHitDice,
       ...GEAR_TAB_ACTIONS,
+      ...LIVING_ACTIONS,
+      ...EARNINGS_ACTIONS,
+      ...CAMPAIGN_ACTIONS,
       itemCreate: AcksCharacterSheet.#onItemCreate,
       proficiencyCreate: AcksCharacterSheet.#onProficiencyCreate,
       toggleTraining: AcksCharacterSheet.#onToggleTraining,
@@ -245,9 +261,12 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       legacy: AcksCharacterSheet.#onLegacy,
       abilityFilter: AcksCharacterSheet.#onAbilityFilter,
       pickLanguage: AcksCharacterSheet.#onPickLanguage,
-      spellCast: AcksCharacterSheet.#onSpellCast,
+      spellCast: rollAction(AcksCharacterSheet.#onSpellCast),
       spellDismiss: AcksCharacterSheet.#onSpellDismiss,
       spellRepertoire: AcksCharacterSheet.#onSpellRepertoire,
+      spellSignature: AcksCharacterSheet.#onSpellSignature,
+      senseSignatures: rollAction(AcksCharacterSheet.#onSenseSignatures),
+      abilityUse: rollAction(AcksCharacterSheet.#onAbilityUse),
       spellReset: AcksCharacterSheet.#onSpellReset,
       rest: AcksCharacterSheet.#onRest,
       poolSlot: AcksCharacterSheet.#onPoolSlot,
@@ -260,6 +279,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       hirelingDelete: AcksCharacterSheet.#onHirelingDelete,
       relationshipOpen: AcksCharacterSheet.#onRelationshipOpen,
       relationshipDelete: AcksCharacterSheet.#onRelationshipDelete,
+      erodesClear: AcksCharacterSheet.#onErodesClear,
       effectCreate: AcksCharacterSheet.#onEffectCreate,
       effectToggle: AcksCharacterSheet.#onEffectToggle,
       effectEdit: AcksCharacterSheet.#onEffectEdit,
@@ -270,6 +290,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       woundLoyalty: AcksCharacterSheet.#onWoundLoyalty,
       fateAdjust: AcksCharacterSheet.#onFateAdjust,
       ...TRADER_TAB_ACTIONS,
+      ...FAVOR_ACTIONS,
+      ...REGARD_VIEW_ACTIONS,
       ...FOLLOWERS_ORG_ACTIONS,
     },
   };
@@ -283,7 +305,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     ...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS, ...GEAR_TAB_VIEW_ACTIONS,
     "roll", "moveMenu", "escapeMenu", "cycleAc", "abilityFilter", "toggleBucket", "trainingView", "formation", "partyMenu", "influence",
     "hirelingShow", "relationshipOpen", "classOpen", "legacy", "effectEdit", "source",
-    "serviceEmployer", "followersView", ...FOLLOWERS_ORG_VIEW_ACTIONS,
+    "serviceEmployer", "followersView", ...FOLLOWERS_ORG_VIEW_ACTIONS, ...Object.keys(REGARD_VIEW_ACTIONS),
   ]);
 
   /** The title band, then the art row, the reach strip, the tab strip and one part for each tab: siblings in the window content. */
@@ -292,9 +314,18 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     art: { template: `${T}/art.hbs` },
     strip: { template: `${T}/strip.hbs` },
     nav: { template: `${T}/nav.hbs` },
-    // no-scroll: a part's classes, not a window's; the window scrolls at its content box.
-    ...Object.fromEntries(TAB_ORDER.map((key) => [key, { template: `${T}/part-${key}.hbs`, classes: ["tab", "acks-tab-panel", "acks-extras-frame__panel"] }])),
+    // no-scroll: a part's classes, not a window's; the pane scrolls at its own root.
+    ...Object.fromEntries(TAB_ORDER.map((key) => [key, { template: `${T}/part-${key}.hbs`, classes: ["tab", "acks-tab-panel", "acks-extras-frame__panel"], scrollable: [""] }])),
   };
+
+  /** The tabs' groups down the side (lib/tab-groups.mjs). */
+  static TAB_GROUPS = [
+    { id: "rolls", icon: "fa-dice-d20", label: "ACKS-LIB.tabGroup.rolls", tabs: ["rolls", "stats", "effects"] },
+    { id: "class", icon: "fa-staff acks-extras-gi--spears", label: "ACKS-LIB.tabGroup.class", tabs: ["class", "abilities", "magic"] },
+    { id: "gear", icon: "fa-backpack acks-extras-gi--knapsack", label: "ACKS-LIB.tabGroup.gear", tabs: ["equipment", "trade"] },
+    { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["service", "followers"] },
+    { id: "notes", icon: "fa-note-sticky", label: "ACKS-LIB.tabGroup.notes", tabs: ["notes"] },
+  ];
 
   tabGroups = { primary: "rolls" };
 
@@ -306,6 +337,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
 
   /** The wage line's figures at the last render (`wageLineKey`). */
   #wageLine = null;
+
+  /** Where the living expenses' month stood at the last render (`livingClockKey`). */
+  #livingKey = null;
 
   /** Which casts the tracker cells stood for at the last render (`castTrackerShape`). */
   #castShape = "";
@@ -339,7 +373,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     // live scene; answering every one would re-render every open sheet on every
     // seat. The tab's own move test is `gearWatchList`'s.
     const watchTokenUpdate = (doc, changes) => PARTY_TOKEN_KEYS.some((k) => k in (changes ?? {})) && watchToken(doc);
-    const watchSetting = (setting) => setting?.key === `${MODULE_ID}.formations`;
+    const watchSetting = (setting) => [`${MODULE_ID}.formations`, `${MODULE_ID}.${SETTING_LIVING}`].includes(setting?.key);
     // The wage line counts days on the world's clock. Nearly every advance of
     // the clock leaves the line reading what it read, so only one that
     // changes its figures re-renders. The cast column's trackers run down on
@@ -350,6 +384,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     // no hook of theirs is watched here.
     const watchClock = () => {
       if (this.#wageLine !== null && wageLineKey(this.actor) !== this.#wageLine) return true;
+      if (livingClockKey(this.actor) !== this.#livingKey) return true;
       const records = castOf(this.actor).records;
       const key = castTrackerKey(records);
       if (key === this.#castKey) return false;
@@ -462,7 +497,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const retainer = inService(actor);
     const pendingCalamity = retainer && Boolean(actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity);
     return {
-      glyph: { img: stored?.img ?? null, icon: "fa-solid fa-graduation-cap", action: "goTab", attrs: attr({ tab: "class" }), title: className },
+      glyph: { img: stored?.img ?? null, icon: "fa-solid fa-staff acks-extras-gi--spears", action: "goTab", attrs: attr({ tab: "class" }), title: className },
       rank: details.title ?? "",
       rankTitle: loc("band.rankTitle"),
       ...bandIdentity(actor, editable),
@@ -470,9 +505,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       chips: [...this.#serviceChips(retainer, pendingCalamity), freeChip(actor), disguiseChip(actor, "notes")].filter(Boolean),
       bar: {
         pct: xp.pct,
-        full: xp.full,
+        full: xp.full && earnsExperience(actor),
         title: loc(retainer ? "band.xpTitleHenchman" : "band.xpTitle"),
-        label: xp.full ? loc("band.levelUp", { xp: xp.value }) : xp.next ? loc("band.xp", { xp: xp.value, next: xp.next }) : loc("band.xpOnly", { xp: xp.value }),
+        label: xp.full && earnsExperience(actor) ? loc("band.levelUp", { xp: xp.value }) : xp.next ? loc("band.xp", { xp: xp.value, next: xp.next }) : loc("band.xpOnly", { xp: xp.value }),
       },
     };
   }
@@ -504,6 +539,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     }
     const snap = /** @type {SharedFrame["snap"]} */ (snapshotFrame(actor, { loadout }));
     snap.trader = traderTabShown(actor);
+    snap.tradeWaiting = snap.trader ? waitingCount(/** @type {never} */ (actor)) : 0;
     const frame = /** @type {SharedFrame["frame"]} */ (
       buildFrameModel(snap, { editable: this.isEditable, folded: this.folded, activeTab: this.tabGroups.primary, acMode: snap.acMode, moveMode: this.#ui.moveMode })
     );
@@ -532,7 +568,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (partId === "notes") {
       // The Notes tab is always present and reads the actor alone, so it draws without the frame's tables.
       Object.assign(ctx, { tabPanel: { active: !folded && this.tabGroups.primary === partId, shown: !folded } });
-      if (!folded) Object.assign(ctx, { disguise: disguiseSection(this), panels: { notes: buildNotesTab(this.actor) } });
+      if (!folded) Object.assign(ctx, { disguise: disguiseSection(this), panels: { notes: buildNotesTab(this.actor, { open: openRows(this) }) } });
       return ctx;
     }
     if (partId === "strip") return Object.assign(ctx, { reachStrip: reachStripFor(this.actor) });
@@ -614,7 +650,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       case "equipment": {
         const panel = buildEquipmentTab(actor, { openPiles: openPilesOf(this), loadout });
         notePileReach(this);
-        return panel;
+        this.#livingKey = livingClockKey(actor);
+        return { ...panel, living: buildLivingSection(actor), earnings: buildEarningsSection(actor) };
       }
       case "stats":
         return buildStatsTab(actor, { openBuckets: this.#ui.openBuckets, editing: this.#ui.trainingEdit, view: this.#trainingView(), loadout });
@@ -623,7 +660,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       case "magic":
         return buildMagicTab(actor);
       case "trade":
-        return buildTraderTab(actor, { compare: this._traderCompare });
+        return buildTraderTab(actor, this);
       case "followers": {
         const reads = serviceReads();
         const nodes = serviceNodes(actor, reads);
@@ -635,7 +672,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       }
       case "notes":
         ctx["disguise"] = disguiseSection(this);
-        return buildNotesTab(actor);
+        return buildNotesTab(actor, { open: openRows(this) });
       default:
         return buildEffectsTab(actor, { openBuckets: this.#ui.openBuckets });
     }
@@ -739,7 +776,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     r.foldTitle = frame.folded ? frameLoc("fold.open") : frameLoc("fold.close");
     for (const t of frame.tabs) {
       t.label = loc(`tab.${t.key}`);
-      t.pTitle = t.p ? loc("tab.pending", { n: t.p }) : "";
+      t.pTitle = t.p ? game.i18n.format(countKey(`${LANG}.tab.${t.key === "trade" ? "waiting" : "pending"}`, Number(t.p)), { n: String(t.p) }) : "";
     }
   }
 
@@ -783,7 +820,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         corner: r.ac.defend ? "fa-solid fa-chess-rook" : null,
         count: r.ac.defend?.count ?? null,
         title: r.ac.title,
-        inside: r.ac.mode === "none" ? { n: r.ac.n, dash: true } : { icon: r.ac.mode === "shield" ? "fa-solid fa-shield-halved" : "fa-solid fa-shirt", n: r.ac.n },
+        inside: r.ac.mode === "none" ? { n: r.ac.n, dash: true } : { icon: r.ac.mode === "shield" ? "fa-solid fa-shield" : "fa-solid fa-shirt", n: r.ac.n },
       },
       // One chevron in the corner for slowed, two for badly slowed; the cell's name says it in words.
       { key: "move", action: "moveMenu", cls: r.move.tone ? `is-${r.move.tone}` : "", title: r.move.title, label: r.move.title, icon: r.move.icon, sub: moveFigure(r.move.key, r.move.value), corner: SLOWED_MARK[r.move.level] ?? null },
@@ -999,10 +1036,15 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     for (const select of this.element.querySelectorAll("select[data-wound-loyalty-kind]")) {
       if (select.dataset.wired) continue;
       select.dataset.wired = "1";
-      select.addEventListener("change", (ev) => {
-        ev.stopImmediatePropagation();
+      const show = () => {
         const figure = select.closest("[data-wound-loyalty]")?.querySelector("[data-wound-loyalty-figure]");
         if (figure) figure.textContent = select.selectedOptions[0]?.dataset.figure ?? "";
+      };
+      // A redraw restores the kind picked and fires no change, so its figure is set here too.
+      if (pickChanged(select)) show();
+      select.addEventListener("change", (ev) => {
+        ev.stopImmediatePropagation();
+        show();
       });
     }
   }
@@ -1225,7 +1267,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       const held = lit || lights.find((l) => l.type === type && l.shielded);
       if (held) {
         items.push({ kind: "lightToggle", lightId: held.id, img: item.img, label: item.name, value: game.i18n.localize("ACKS-EQUIPMENT.light.douse"), on: true });
-        if (type === "lantern") items.push({ kind: "lightShield", lightId: held.id, icon: "fa-solid fa-lightbulb", label: item.name, value: game.i18n.localize("ACKS-EQUIPMENT.light.shutter") });
+        if (type === "lantern") items.push({ kind: "lightShield", lightId: held.id, icon: "fa-solid fa-fire-flame-simple acks-extras-gi--old-lantern", label: item.name, value: game.i18n.localize("ACKS-EQUIPMENT.light.shutter") });
       } else {
         items.push({ kind: "light", lightType: type, img: item.img, label: item.name, value: game.i18n.localize("ACKS-EQUIPMENT.light.light") });
       }
@@ -1577,12 +1619,16 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     await LANGUAGE_ACTIONS.pickLanguage.call({ item, render: () => this.render() });
   }
 
+  /**
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   */
   static #onSpellCast(event, target) {
     const item = this.#itemOf(target);
     if (typeof item?.use !== "function") return;
     // The system's `use` on a spell counts the casting and shows its card. A row under a list's heading names that list, so a spell on two lists spends the slot of the one it was pressed under. The control shows a busy mark while the cast window is not yet open, and a second press then is ignored.
     const tradition = target.closest("[data-item-id]")?.dataset?.tradition;
-    void useWithBusy(item, target, { skipDialog: skipDialogFor(event), ...(tradition ? { tradition } : {}) });
+    void useWithBusy(item, target, { event, skipDialog: skipDialogFor(event), ...(tradition ? { tradition } : {}) });
   }
 
   /** A summoning spell's Dismiss: every creature its casts left standing on the scene the party cell counts on, riding in a party token included. */
@@ -1600,6 +1646,37 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (!item) return;
     const path = `flags.${MODULE_ID}.${FLAG_BOOK_ONLY}`;
     await item.update({ [path]: isBookOnly(item) ? unset() : true });
+  }
+
+  /**
+   * A spell row's pen: shows or hides the field that writes the spell's own signature.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static #onSpellSignature(_event, target) {
+    const field = /** @type {HTMLElement | null | undefined} */ (target.closest("[data-item-id]")?.querySelector("[data-signature-own]"));
+    if (!field) return;
+    field.hidden = !field.hidden;
+    target.setAttribute("aria-expanded", String(!field.hidden));
+    if (!field.hidden) field.querySelector("input")?.focus();
+  }
+
+  /**
+   * Sensing Power's eye: the signatures cast on this character's scene. A right click opens its board.
+   * @param {Event} event
+   */
+  static async #onSenseSignatures(event) {
+    await senseSignatures(/** @type {Actor.Stored} */ (this.actor), event);
+  }
+
+  /**
+   * A limited ability's press: spends one use. A right click opens its board.
+   * @param {Event} event
+   * @param {HTMLElement} target
+   */
+  static async #onAbilityUse(event, target) {
+    const itemId = target.closest("[data-item-id]")?.getAttribute("data-item-id") ?? "";
+    await pressUse(this.actor, itemId, target.dataset["use"] ?? "", event);
   }
 
   static async #onSpellReset() {
@@ -1708,6 +1785,16 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const item = this.#itemOf(target);
     if (!item || !(await confirmDelete({ name: item.name }))) return;
     await item.delete();
+  }
+
+  /**
+   * Take a proficiency's erosion mark off; the proficiency stays.
+   * @this {{actor: {items: {get: (id: string) => {unsetFlag: (scope: string, key: string) => Promise<unknown>} | undefined}}}}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #onErodesClear(_event, target) {
+    await this.actor.items.get(target.closest("[data-item-id]")?.getAttribute("data-item-id") ?? "")?.unsetFlag(MODULE_ID, FLAG_ERODES);
   }
 
   static async #onEffectCreate() {

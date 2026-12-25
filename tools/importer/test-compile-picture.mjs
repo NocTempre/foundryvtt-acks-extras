@@ -7,13 +7,7 @@
 import assert from "node:assert/strict";
 import { OPS } from "../../vendor/pdfjs/pdf.mjs";
 import { compilePictureRow, ocrEntry, ocrInstruction, pictureBlock, PICTURE_KIND } from "./compile-picture.mjs";
-
-let n = 0;
-const t = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, testAsync as t } from "../suite.mjs";
 
 const col = (x0, x1, y0, y1) => ({ x0, x1, y0, y1 });
 const line = (text, x0, y0, x1, y1) => ({ bbox: { x0, y0, x1, y1 }, words: text.split(" ") });

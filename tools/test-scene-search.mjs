@@ -33,6 +33,7 @@ import {
   sceneView,
   seatView,
 } from "../scripts/scene-search/scene-logic.mjs";
+import { partOfOption, partOption, partRefusal, partsOf, withPartEdit } from "../scripts/scene-search/harvest-logic.mjs";
 
 let checks = 0;
 const eq = (a, b, msg) => {
@@ -63,9 +64,7 @@ const THIEF = { id: "a-thief", level: 3, capabilities: [CAPABILITY.SEARCHING], t
 const PLAIN = { id: "a-plain", level: 3, capabilities: [], tools: [] };
 const figures = { hastyTarget: 31, methodicalTarget: 29, searchBonus: 6, skillTargets: { reading: 37 } };
 
-/* -------------------------------------------- */
-/*  The list                                     */
-/* -------------------------------------------- */
+/* ---------------- The list ---------------- */
 
 {
   const raw = freeze([
@@ -163,9 +162,7 @@ const figures = { hastyTarget: 31, methodicalTarget: 29, searchBonus: 6, skillTa
   checks++;
 }
 
-/* -------------------------------------------- */
-/*  Layers and defaults                          */
-/* -------------------------------------------- */
+/* ---------------- Layers and defaults ---------------- */
 
 {
   eq(normalizeLayer({}, defaultLayer("body", "hasty")), defaultLayer("body", "hasty"), "an empty layer reads as its default");
@@ -182,9 +179,7 @@ const figures = { hastyTarget: 31, methodicalTarget: 29, searchBonus: 6, skillTa
   eq(stored[0].layers.hasty, undefined, "a layer nobody authored is not stored");
 }
 
-/* -------------------------------------------- */
-/*  Entries                                      */
-/* -------------------------------------------- */
+/* ---------------- Entries ---------------- */
 
 {
   const entries = sceneEntries({
@@ -204,9 +199,7 @@ const figures = { hastyTarget: 31, methodicalTarget: 29, searchBonus: 6, skillTa
   eq(sceneEntries(), [], "no input, no entries");
 }
 
-/* -------------------------------------------- */
-/*  What a seat sees                             */
-/* -------------------------------------------- */
+/* ---------------- What a seat sees ---------------- */
 
 {
   const mural = thing({ id: "mural", kind: "fixture", layers: { methodical: layer({ check: CHECK.SEARCH, yields: { lots: [], clue: "Found: a loose stone", reveal: ["thing:safe", "wall:w9"] } }) } });
@@ -246,9 +239,7 @@ const figures = { hastyTarget: 31, methodicalTarget: 29, searchBonus: 6, skillTa
   ok(isVisible(byKey(shownBehind, "thing:safe")), "the Judge may show a thing that hides behind a clue");
 }
 
-/* -------------------------------------------- */
-/*  The GUMSHOE mark                             */
-/* -------------------------------------------- */
+/* ---------------- The GUMSHOE mark ---------------- */
 
 {
   const front = thing({ id: "front", kind: "fixture", layers: { methodical: layer({ check: CHECK.SEARCH, yields: { clue: "Found: a seam", reveal: ["thing:back"] } }) } });
@@ -278,9 +269,7 @@ const figures = { hastyTarget: 31, methodicalTarget: 29, searchBonus: 6, skillTa
   ok(!moreRemains(byKey(open, "thing:solo"), open), "a reveal that names a thing already in view is not something more");
 }
 
-/* -------------------------------------------- */
-/*  Who may attempt what                         */
-/* -------------------------------------------- */
+/* ---------------- Who may attempt what ---------------- */
 
 const hastySearch = (extra = {}) => thing({ id: "den", layers: { hasty: layer({ check: CHECK.SEARCH, yields: { lots: ["stash"] }, ...extra }) } });
 const ctxOf = (entries, extra = {}) => ({ entries, figures, ...extra });
@@ -310,6 +299,16 @@ const ctxOf = (entries, extra = {}) => ({ entries, figures, ...extra });
 
   const found = entriesOf([thing({ id: "pile", state: { layers: { hasty: { found: true } } }, layers: { hasty: layer({ yields: { lots: ["bits"] } }) } })]);
   eq(layerOptions(found[0], PLAIN, { entries: found })[0].refusal, REFUSAL.ALREADY_FOUND, "a found layer is not attempted again");
+
+  const chest = (over = {}) => entriesOf([thing({ id: "pile", params: { lock: { locked: true } }, layers: { hasty: layer({ yields: { lots: ["bits"] } }) }, ...over })]);
+  const chestRefusal = (held) => layerOptions(held[0], PLAIN, { entries: held })[0].refusal;
+  eq(chestRefusal(chest()), REFUSAL.LOCKED, "a locked chest is not looked into");
+  eq(chestRefusal(chest({ state: { lock: { open: true } } })), null, "nor kept shut once its lock is open");
+  eq(chestRefusal(chest({ kind: THING_KINDS.FIXTURE })), null, "only a container has a lock");
+
+  const lever = (state = {}, on = true) => entriesOf([thing({ id: "lever", kind: THING_KINDS.FIXTURE, params: { use: { on, reveal: ["thing:niche"] } }, state }), thing({ id: "niche", hidden: true })]);
+  const niche = (state, on) => behindClue(byKey(lever(state, on), "thing:niche"), lever(state, on));
+  eq([niche(), niche({ used: { times: 1 } }), niche({}, false)], [true, false, false], "a thing waits behind a lever until it is used, and never behind one that does nothing");
 }
 
 {
@@ -335,9 +334,7 @@ const ctxOf = (entries, extra = {}) => ({ entries, figures, ...extra });
   eq(layerRefusal(tooled[0], "methodical", { ...kit, tools: ["u-oil", "u-pick", "u-extra"] }, ctxOf(tooled)), null, "holding every tool lifts the refusal");
 }
 
-/* -------------------------------------------- */
-/*  The hasty lock                               */
-/* -------------------------------------------- */
+/* ---------------- The hasty lock ---------------- */
 
 {
   const entries = entriesOf([hastySearch()]);
@@ -375,9 +372,7 @@ const ctxOf = (entries, extra = {}) => ({ entries, figures, ...extra });
   eq([won.layers.hasty.found, won.layers.hasty.by, won.layers.hasty.failed], [true, [THIEF.id, "b"], { [THIEF.id]: 3 }], "a find marks the layer found and keeps the earlier lock");
 }
 
-/* -------------------------------------------- */
-/*  Reach                                        */
-/* -------------------------------------------- */
+/* ---------------- Reach ---------------- */
 
 {
   const at = (point) => entriesOf([thing({ id: "far", point, layers: { methodical: layer({ yields: { lots: ["x"] } }) } })]);
@@ -398,9 +393,7 @@ const ctxOf = (entries, extra = {}) => ({ entries, figures, ...extra });
   eq(layerOptions(entries[0], PLAIN, { entries, ...base }).map((o) => o.refusal), [REFUSAL.OUT_OF_REACH, REFUSAL.OUT_OF_REACH], "reach applies to both checks");
 }
 
-/* -------------------------------------------- */
-/*  What a check answers                         */
-/* -------------------------------------------- */
+/* ---------------- What a check answers ---------------- */
 
 {
   const clueText = "Found: the third tile lifts";
@@ -441,9 +434,7 @@ const ctxOf = (entries, extra = {}) => ({ entries, figures, ...extra });
   eq(outcomeOf(far[0], "hasty", PLAIN, { entries: far, searchReachFeet: 5, feetPerPixel: 1, partyPoint: { x: 0, y: 0 } }), { refusal: REFUSAL.OUT_OF_REACH, layer: "hasty", distanceFeet: 99, reachFeet: 5 }, "a refused check answers its refusal and nothing else");
 }
 
-/* -------------------------------------------- */
-/*  Reset                                        */
-/* -------------------------------------------- */
+/* ---------------- Reset ---------------- */
 
 {
   const authored = [
@@ -457,6 +448,37 @@ const ctxOf = (entries, extra = {}) => ({ entries, figures, ...extra });
   eq(after[0].params, { odd: 1 }, "a reset keeps the registrant's params");
   eq(after[0].state, {}, "a reset leaves the state empty");
   eq(layerRefusal(after[0], "methodical", PLAIN, ctxOf(after)), null, "and the check may be made again");
+}
+
+/* A body's parts (MM 371): what each takes, and who may take it. */
+{
+  const harvest = {
+    parts: { a: { label: "Bones (knuckle)" }, b: { label: "Internal organs", ruinedBy: "Frost" }, c: { label: "Remnants" } },
+    prerequisites: { z: { label: "Wibblers", requires: "Whittling 2 or Knots (sailor)" }, y: { label: "Others", requires: "Juggling" } },
+    harvesting: { freeParts: ["Remnants"], freeTurns: 3, perValue: 40, minTurns: 2 },
+  };
+  const items = [{ id: "p1", name: "Knuckle", value: 130 }, { id: "p2", name: "Heart", value: 10 }, { id: "p3", name: "Fine ash", value: 900 }, { id: "p4", name: "Whatsit", value: null }];
+  const read = (edits = {}, from = harvest) => partsOf({ items, types: ["wibbler"], edits, figures: from });
+  const parts = read();
+  eq(parts.map((p) => p.kind), ["a", "b", "c", ""], "a name finds its kind, and an odd one waits for the Judge");
+  eq(parts.map((p) => p.turns), [4, 2, 3, null], "a part step counts whole, the least holds, a free part has its own time, no worth has none");
+  eq(parts[1].ruinedBy, "Frost", "what spoils a kind is told");
+
+  const member = (ranks, hasTools = true) => ({ ranksOf: (name, narrow) => ranks[narrow ? `${name}/${narrow}` : name] ?? 0, hasTools });
+  eq(partRefusal(parts[2], member({}, false)), null, "anyone takes a free part, without tools");
+  eq(partRefusal(parts[0], member({ Whittling: 1, Juggling: 3 })), REFUSAL.PART_UNTRAINED, "too few ranks, and another creature's proficiency");
+  eq(partRefusal(parts[0], member({ Whittling: 2 }, false)), REFUSAL.PART_TOOLS, "the trained still need tools");
+  eq([{ Whittling: 2 }, { "Knots/sailor": 1 }].map((ranks) => partRefusal(parts[0], member(ranks))), [null, null], "either proficiency will do");
+  const pooled = read({}, { ...harvest, prerequisites: { z: { label: "Wibblers", requires: "Whittling and/or Knots 3 (combined ranks)" } } })[0];
+  eq([{ Whittling: 1, Knots: 2 }, { Knots: 3 }, { Whittling: 1, Knots: 1 }].map((ranks) => partRefusal(pooled, member(ranks))), [null, null, REFUSAL.PART_UNTRAINED], "combined ranks add up, from either proficiency or both");
+  eq(partRefusal(read({}, {})[0], member({ Whittling: 2 })), REFUSAL.NOT_IMPORTED, "no time without the book's figures");
+
+  const edited = read({ p1: { ruined: true }, p2: { anyone: true, turns: 9 }, p3: { done: true } });
+  eq(edited.slice(0, 3).map((part) => partRefusal(part, member({}))), [REFUSAL.PART_RUINED, null, REFUSAL.ALREADY_FOUND], "the Judge's word stands over the figures");
+  eq(edited[1].turns, 9, "a typed time stands");
+  eq(withPartEdit(withPartEdit({}, "p1", "turns", "5"), "p1", "turns", ""), { p1: {} }, "a cleared field goes back to what is worked out");
+  eq(withPartEdit({}, "p1", "colour", "red"), null, "a field a part has not is refused");
+  eq(partOfOption(partOption("body:x", "p1")), { key: "body:x", partId: "p1" }, "an option names its body and part");
 }
 
 console.log(`test-scene-search: OK (${checks} checks — the thing list and its drops, add, remove and reset, the kind registry, layer defaults, entries, seat view, the GUMSHOE mark, assignment and refusals, the hasty lock, reach, outcomes and the hint's kinds)`);

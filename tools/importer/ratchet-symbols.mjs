@@ -10,8 +10,7 @@
  * any other file, of a binding an adapter exports: `READS` names the modules
  * whose exports read, `PURE` the exports that only fold, hash or label, and a
  * new export of a listed module is a read until `PURE` says otherwise. The
- * seat's open-book map, `.sessionDocs`, and `cookbookSessionDoc` are reads too,
- * except a `.sessionDocs.has(…)` presence test, which reads none of the book.
+ * seat's open-book map, `.sessionDocs`, is a read too, except a `.sessionDocs.has(…)` presence test, which reads none of the book.
  * A transform is any other file with no read.
  *
  * A symbol is a top-level declaration (`name`), a class method (`Class#name`,
@@ -49,10 +48,12 @@ const IMPORTER = "scripts/importer/";
  * and `entry-press.mjs`, which
  * reads one cookbook entry from the seat's open book into staging records, and
  * `grid-press.mjs`, which finds a printed grid in the seat's open book by its
- * columns and returns its rows as staging records.
+ * columns and returns its rows as staging records, and `table-press.mjs`,
+ * which reads the rules tables through their extractions into staging records,
+ * and `open-books.mjs`, which opens, holds and releases the seat's books.
  * Anything under `vendor/pdfjs/` is one too.
  */
-export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|pd\/extract|pd\/press|region-press|ability-press|entry-press|grid-press|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
+export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|pd\/extract|pd\/press|region-press|ability-press|entry-press|grid-press|table-press|open-books|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
 
 /** Files whose reads are never counted: the form reader and the tooling. */
 const EXEMPT = /^(scripts\/character-sheet\/pdf\/|tools\/|vendor\/)/;
@@ -98,6 +99,8 @@ export const PURE = new Set([
   "matchFilesToBooks",
   // a loaded cookbook folded into the pages its `ocr` instructions name, with each page's extraction
   "ocrPictureExtractions",
+  // which books an extraction names, and the stored form of its table: neither opens a book
+  "EXTRACTION_BOOKS", "registerExtractionCodecs",
   // constants and state vocabulary of a tap module
   "CLAUSE_FIELDS", "LOCATABLE_FIELDS", "FREQ", "IDLE_MS", "PARSE_STAMP", "TEXT_STATES", "WALL_MODES",
   "WALL_TRACE_VERSION", "KIND", "BOX_PAD", "SCALE",
@@ -107,8 +110,6 @@ export const PURE = new Set([
 
 /** The member name a seat's open-book map is read through. */
 const SESSION_MEMBER = "sessionDocs";
-/** The call that returns one open book from that map. */
-const SESSION_CALL = "cookbookSessionDoc";
 
 /** Whether a repository path is a source adapter. */
 export const isAdapter = (rel) => ADAPTERS.test(rel);
@@ -116,8 +117,8 @@ export const isAdapter = (rel) => ADAPTERS.test(rel);
 /** Whether a repository path is a file the read rule watches: runtime code outside the adapters. */
 export const isWatched = (rel) => rel.startsWith("scripts/") && rel.endsWith(".mjs") && !EXEMPT.test(rel) && !ADAPTERS.test(rel);
 
-/** A cheap text test: whether a file could name a tap module, `.sessionDocs` or the session call. */
-const MAYBE_READS = new RegExp(`(${Object.keys(READS).map((n) => n.replaceAll(".", "\\.")).join("|")})|${SESSION_MEMBER}|${SESSION_CALL}`);
+/** A cheap text test: whether a file could name a tap module or `.sessionDocs`. */
+const MAYBE_READS = new RegExp(`(${Object.keys(READS).map((n) => n.replaceAll(".", "\\.")).join("|")})|${SESSION_MEMBER}`);
 export const mayRead = (source) => MAYBE_READS.test(source);
 
 /**
@@ -284,8 +285,7 @@ function reads(tap, name) {
 /**
  * Every source read a file makes, each at the symbol it sits in: a use of a
  * read binding a tap module exports (static or namespace import, re-export, a
- * literal `import()`), `.sessionDocs` other than a `.has` callee, and
- * `cookbookSessionDoc`.
+ * literal `import()`) and `.sessionDocs` other than a `.has` callee.
  *
  * @param {ReturnType<typeof parseModule>} parsed
  * @param {string} rel repository path of the file
@@ -347,7 +347,6 @@ export function readsOf(parsed, rel, has, symbols, listed = null) {
       }
       if (parent?.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand) return;
       if (bound.has(node.name)) at(node.start, bound.get(node.name));
-      else if (node.name === SESSION_CALL && parent?.type === "CallExpression" && parent.callee === node) at(node.start, SESSION_CALL);
       return;
     }
     if (node.type === "MemberExpression" && node.object.type === "Identifier" && spaces.has(node.object.name)) {
@@ -365,26 +364,150 @@ export function readsOf(parsed, rel, has, symbols, listed = null) {
 /** Whether a pattern or literal carries a word: two letters in a row outside an escape and a character class. */
 export const wordBearing = (text) => /[A-Z]{2,}/i.test(String(text).replaceAll(/\\./g, "").replaceAll(/\[[^\]]*\]/g, ""));
 
+/** The string methods that find, cut or change a text by the literal they are given. */
+const TEXT_CALLS = new Set(["split", "indexOf", "lastIndexOf", "includes", "startsWith", "endsWith", "search", "match", "matchAll", "replace", "replaceAll"]);
+
+/** A name of the module's own, which no page prints: words glued by dots (`def.power.`, `system.hp`) or an extension (`.json`). */
+const DOTTED_NAME = /^(?:[a-z][\w-]*(?:\.[a-z][\w-]*)+\.?|\.[a-z]\w*|def\.)$/iu;
+
+/** What stands in a fixed text for a part only a run knows. */
+const UNKNOWN = "…";
+
+/** A syntax node, by the fields the readers of a fixed text use. */
+/** @typedef {{type: string, start: number, end: number, loc: {start: {line: number}}, name?: string, value?: unknown, regex?: {pattern: string, flags: string}, kind?: string, computed?: boolean, quasi?: Node, quasis?: {value: {cooked?: string|null, raw: string}}[], expressions?: Node[], left?: Node, right?: Node, consequent?: Node, alternate?: Node, elements?: (Node|null)[], properties?: Node[], argument?: Node, arguments?: Node[], callee?: Node, object?: Node, property?: Node, params?: Node[], param?: Node|null, declarations?: Node[], id?: Node, init?: Node|null}} Node */
+
+/** @typedef {(use: Node) => Node|null} Constants what a name holds where it stands, null where only a run knows */
+
+/** @type {(target: Node|null|undefined) => string[]} The names a declaration or a parameter binds. */
+function namesBound(target) {
+  if (!target) return [];
+  if (target.type === "Identifier") return [target.name ?? ""];
+  if (target.type === "ObjectPattern") return (target.properties ?? []).flatMap((p) => namesBound(p.argument ?? /** @type {Node|undefined} */ (p.value)));
+  if (target.type === "ArrayPattern") return (target.elements ?? []).flatMap(namesBound);
+  return namesBound(target.left ?? target.argument);
+}
+
+/** The nodes a name declared inside them is in reach of. */
+const SCOPE = /^(?:Program|BlockStatement|StaticBlock|SwitchStatement|CatchClause|For\w*Statement|\w*Function\w*)$/u;
+
+/** @type {(node: Node) => Node[]} The nodes right under one. */
+const under = (node) => Object.values(node).flat().filter((child) => typeof (/** @type {Node|null|undefined} */ (child)?.type) === "string");
+
 /**
- * The regular expressions and literal splits a file holds that carry a word:
- * a `RegExp` literal, `new RegExp(<literal>)`, and `.split("<literal>")`. A
- * key is the pattern with its flags, `split:` before a literal split's text.
+ * Finds, for a module, the first value of the `const` in reach of a name.
+ * @param {Node} program
+ * @returns {Constants}
+ */
+function constantsOf(program) {
+  /** @type {Map<string, {from: number, to: number, value: Node|null}[]>} */
+  const held = new Map();
+  /** @type {(bound: Node|null|undefined, scope: Node, value?: Node|null) => void} */
+  const hold = (bound, scope, value = null) => {
+    for (const name of namesBound(bound)) held.set(name, [...(held.get(name) ?? []), { from: scope.start, to: scope.end, value }]);
+  };
+  /** @type {(node: Node, scope: Node) => void} */
+  const visit = (node, scope) => {
+    for (const d of node.declarations ?? []) hold(d.id, scope, node.kind === "const" && d.id?.type === "Identifier" ? d.init : null);
+    for (const bound of [...(node.params ?? []), node.param]) hold(bound, node);
+    const inner = SCOPE.test(node.type) ? node : scope;
+    for (const child of under(node)) visit(child, inner);
+  };
+  visit(program, program);
+  return (use) => (held.get(use.name ?? "") ?? []).filter((h) => h.from <= use.start && use.end <= h.to).toSorted((a, z) => z.from - a.from)[0]?.value ?? null;
+}
+
+/** @type {(node: Node|null|undefined) => boolean} Whether an expression is a call of `RegExp`, with `new` or without. */
+const buildsPattern = (node) => (node?.type === "NewExpression" || node?.type === "CallExpression") && node.callee?.name === "RegExp";
+
+/** @typedef {(node: Node|null|undefined) => string} Read */
+
+/** @type {(node: Node, read: Read, raw?: boolean) => string} A template's own text and its parts', as written where `raw`. */
+const templateText = ({ quasis = [], expressions = [] }, read, raw = false) =>
+  quasis.map(({ value }, i) => (raw ? value.raw : value.cooked ?? value.raw) + (i < expressions.length ? read(expressions[i]) : "")).join("");
+
+/** @type {(value: unknown) => string} */
+const literalText = (value) => (typeof value === "string" || typeof value === "number" ? String(value) : UNKNOWN);
+
+/** @type {(node: Node, read: Read) => string} What a call answers, where it joins a list, freezes a value or builds a pattern. */
+function callText(node, read) {
+  if (node.callee?.property?.name === "join") return read(node.callee.object);
+  return buildsPattern(node) || node.callee?.property?.name === "freeze" ? read(node.arguments?.[0]) : UNKNOWN;
+}
+
+/** @type {Record<string, (node: Node, read: Read) => string>} The fixed text of each kind of expression that holds one. */
+const TEXT_OF = {
+  Literal: (node) => node.regex?.pattern ?? literalText(node.value),
+  TemplateLiteral: (node, read) => templateText(node, read),
+  TaggedTemplateExpression: (node, read) => (node.quasi ? templateText(node.quasi, read, true) : UNKNOWN),
+  BinaryExpression: (node, read) => `${read(node.left)}${read(node.right)}`,
+  LogicalExpression: (node, read) => `${read(node.left)}|${read(node.right)}`,
+  ConditionalExpression: (node, read) => `${read(node.consequent)}|${read(node.alternate)}`,
+  ArrayExpression: (node, read) => (node.elements ?? []).map(read).join("|"),
+  SpreadElement: (node, read) => read(node.argument),
+  NewExpression: (node, read) => read(node.arguments?.[0]),
+  MemberExpression: (node, read) => (node.property?.name === "source" ? read(node.object) : UNKNOWN),
+  CallExpression: callText,
+};
+
+/**
+ * The fixed text of an expression, `UNKNOWN` for each part only a run knows: a
+ * literal, a template (`String.raw` too), a sum, a choice, a joined list, a
+ * pattern's `.source`, and a constant of the module that holds one of them.
+ * @param {Node|null|undefined} node
+ * @param {Constants} constants
+ * @param {Node[]} [seen] the constants being read, so one that names itself ends
+ * @returns {string}
+ */
+function fixedText(node, constants, seen = []) {
+  if (node?.type === "Identifier") {
+    const value = constants(node);
+    return value === null || seen.includes(value) ? UNKNOWN : fixedText(value, constants, [...seen, value]);
+  }
+  return node ? TEXT_OF[node.type]?.(node, (part) => fixedText(part, constants, seen)) ?? UNKNOWN : UNKNOWN;
+}
+
+/** @type {(node: Node, constants: Constants) => string|null} The key of a method's read by a word, null where it makes none. */
+function methodRead(node, constants) {
+  const method = node.callee?.type === "MemberExpression" && !node.callee.computed ? node.callee.property?.name ?? "" : "";
+  const given = node.arguments?.[0];
+  if (!given || !TEXT_CALLS.has(method)) return null;
+  // A pattern given to a method is named where it is written.
+  const pattern = given.type === "Identifier" ? constants(given) : given;
+  if (pattern?.regex || buildsPattern(pattern)) return null;
+  const text = fixedText(given, constants);
+  return wordBearing(text) && !DOTTED_NAME.test(text.replaceAll(UNKNOWN, "")) ? `${method}:${text}` : null;
+}
+
+/**
+ * The places a file reads a text by its words: a `RegExp` literal, a `RegExp()`
+ * whose fixed text (`fixedText`) carries a word, and a call of `TEXT_CALLS`
+ * given one. A key is the pattern with its flags, or the method, a colon and
+ * its text. A `DOTTED_NAME` given to a method is no word.
+ *
+ * It cannot tell a page's text from the module's own, so a test of an id or a
+ * path is named too. A comparison (`===`), a set or a map lookup is not seen.
  *
  * @param {ReturnType<typeof parseModule>} parsed
  * @returns {{key: string, offset: number, line: number}[]}
  */
 export function regexesOf(parsed) {
+  /** @type {{key: string, offset: number, line: number}[]} */
   const out = [];
-  const add = (key, node) => out.push({ key, offset: node.start, line: node.loc.start.line });
-  walk(parsed.ast, (node) => {
-    if (node.type === "Literal" && node.regex) {
+  const program = /** @type {Node} */ (parsed.ast);
+  const constants = constantsOf(program);
+  /** @type {(key: string, node: Node) => void} */
+  const add = (key, node) => {
+    out.push({ key, offset: node.start, line: node.loc.start.line });
+  };
+  walk(program, (/** @type {Node} */ node) => {
+    if (node.regex) {
       if (wordBearing(node.regex.pattern)) add(`${node.regex.pattern}/${node.regex.flags}`, node);
-    } else if ((node.type === "NewExpression" || node.type === "CallExpression") && node.callee.type === "Identifier" && node.callee.name === "RegExp") {
-      const text = staticText(node.arguments[0]);
-      if (text !== null && wordBearing(text)) add(`${text}/${staticText(node.arguments[1]) ?? ""}`, node);
-    } else if (node.type === "CallExpression" && node.callee.type === "MemberExpression" && !node.callee.computed && node.callee.property.name === "split") {
-      const text = staticText(node.arguments[0]);
-      if (text !== null && wordBearing(text)) add(`split:${text}`, node);
+    } else if (buildsPattern(node)) {
+      const text = fixedText(node.arguments?.[0], constants);
+      if (wordBearing(text)) add(`${text}/${fixedText(node.arguments?.[1], constants).replaceAll(UNKNOWN, "")}`, node);
+    } else if (node.type === "CallExpression") {
+      const key = methodRead(node, constants);
+      if (key !== null) add(key, node.callee?.property ?? node);
     }
   });
   return out;

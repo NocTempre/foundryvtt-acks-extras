@@ -1,0 +1,1 @@
+- Leaving a melee marks a combatant Withdrawing or Retreating when its token is dragged on the scene in view (combat tracker, on the combatant's own turn; RR 293-294). The Equipment tab's piles in reach, Night Vision, the mapper's light, the sides of an attack and the step taken before a cleave are also read from where a token went, not from where it was drawn on the way.

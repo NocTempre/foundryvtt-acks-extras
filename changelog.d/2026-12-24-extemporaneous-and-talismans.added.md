@@ -1,0 +1,1 @@
+- An invoker with Extemporaneous Invocations has an Extemporaneous tick in the cast window (character sheet → Magic tab → an invocation, right click): it adds the book's figure to the throw, listed with the other parts. Personal Talisman and Fiery Torch now add their bonus to the invocation throws they aid; pick a Personal Talisman's kind on the ability's own sheet.

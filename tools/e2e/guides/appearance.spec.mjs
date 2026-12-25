@@ -4,7 +4,7 @@
  * settings window, changed and saved, then put back as it was.
  */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, live, putSetting, storedSetting, walkGuide } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, putSetting, storedSetting, systemSheet, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -27,5 +27,36 @@ test("Choose how much styling the system's sheets take", { annotation: { type: "
     await storedSetting(judge, "acks-extras", "sheetStyle").toBe("palette");
   } finally {
     await putSetting(judge, "acks-extras", "sheetStyle", was);
+  }
+});
+
+test("Choose what the world opens on", { annotation: { type: "replaces", description: "guide:appearance#choose-what-the-world-opens-on" } }, async ({ judge }) => {
+  await walkGuide(judge, "appearance", "choose-what-the-world-opens-on");
+  await expect(judge.getByLabel(label("ACKS-LIB.settings.uiPreset.name")).locator("option:checked")).toHaveText(label("ACKS-LIB.settings.uiPreset.acksCore"));
+});
+
+test("Find the ACKS compendia", { annotation: { type: "replaces", description: "guide:appearance#where-the-acks-compendia-live" } }, async ({ judge }) => {
+  await walkGuide(judge, "appearance", "where-the-acks-compendia-live");
+  await expect(judge.locator("#compendium")).toBeVisible();
+});
+
+test("The system's sheet on a dark and a light seat", { annotation: { type: "replaces", description: "guide:appearance#a-dark-seat, #a-light-seat" } }, async ({ judge, ledger }) => {
+  const { uuid } = await ledger.create("Actor", { name: "Marcus", type: "character" });
+  await systemSheet(judge, uuid);
+  /** @type {unknown} */
+  const found = await putSetting(judge, "acks-extras", "look", "book");
+  const themed = (/** @type {"dark" | "light"} */ scheme) => ({ colorScheme: { applications: scheme, interface: scheme } });
+  /** @type {unknown} */
+  const was = await putSetting(judge, "core", "uiConfig", themed("dark"));
+  try {
+    await openSheet(judge, uuid);
+    await walkGuide(judge, "appearance", "a-dark-seat");
+    await putSetting(judge, "core", "uiConfig", themed("light"));
+    await openSheet(judge, uuid);
+    await walkGuide(judge, "appearance", "a-light-seat");
+    await storedSetting(judge, "core", "uiConfig").toMatchObject(themed("light"));
+  } finally {
+    await putSetting(judge, "core", "uiConfig", was);
+    await putSetting(judge, "acks-extras", "look", found);
   }
 });

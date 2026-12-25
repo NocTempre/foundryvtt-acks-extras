@@ -1,0 +1,122 @@
+{{!-- The Sieges tab of a place (scripts/formation/siege-tab.mjs `prepareSieges`),
+      drawn for a Judge alone: a card for each siege, with the stronghold, the
+      ring around it, both armies' engines and the mines. A field writes by its
+      own listener (`data-siege-field`), so the sheet's submit-on-change never
+      sees it. --}}
+<div class="acks-extras-foray">
+  <header class="acks-extras-foray__head">
+    <h3>{{localize "ACKS-FORMATION.siege.heading"}}</h3>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="siegeAdd" data-tooltip="ACKS-FORMATION.siege.addTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.siege.add"}}</button>
+  </header>
+  {{#if sieges.blank}}<p class="hint">{{sieges.blank}}</p>{{/if}}
+  {{#unless sieges.rows.length}}<p class="hint">{{localize "ACKS-FORMATION.siege.empty"}}</p>{{/unless}}
+
+  {{#each sieges.rows}}
+  <article class="acks-extras-foray__row" data-siege-id="{{id}}" aria-label="{{title}}">
+    <header>
+      <i class="fa-solid fa-chess-rook" inert></i>
+      <input type="text" class="acks-input" data-siege-field="name" value="{{name}}" placeholder="{{localize 'ACKS-FORMATION.siege.one'}}" aria-label="{{localize 'ACKS-FORMATION.siege.field.name'}}">
+      <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="siegeDelete" data-tooltip="ACKS-FORMATION.siege.delete" aria-label="{{localize 'ACKS-FORMATION.siege.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+    </header>
+
+    <div class="acks-extras-foray__acts">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="siegeDay" data-tooltip="ACKS-FORMATION.siege.dayTip">{{localize "ACKS-FORMATION.siege.day"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="siegeClose" data-tooltip="ACKS-FORMATION.siege.closeOffTip">{{localize "ACKS-FORMATION.siege.closeOff"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="siegeStrike" data-tooltip="ACKS-FORMATION.siege.strikeTip">{{localize "ACKS-FORMATION.siege.strike"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="siegeHijink" data-tooltip="ACKS-FORMATION.siege.agentsTip">{{localize "ACKS-FORMATION.siege.agents"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="siegeLong" data-tooltip="ACKS-FORMATION.siege.howLongTip">{{localize "ACKS-FORMATION.siege.howLong"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="siegeAssault" data-tooltip="ACKS-FORMATION.siege.assaultTip">{{localize "ACKS-FORMATION.siege.assault"}}</button>
+    </div>
+    {{#if state}}<p class="acks-extras-foray__basis">{{state}}</p>{{/if}}
+    {{#if needs}}<p class="acks-extras-foray__basis">{{needs}}</p>{{/if}}
+
+    <h4>{{localize "ACKS-FORMATION.siege.stronghold"}}</h4>
+    <div class="acks-extras-foray__fields acks-extras-siege__fields">
+      <label>{{localize "ACKS-FORMATION.siege.field.material"}}<select class="acks-input" data-siege-field="material">{{#each materials}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.valueTip">{{localize "ACKS-FORMATION.siege.field.value"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="value" value="{{value}}" placeholder="—"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.shpTip">{{localize "ACKS-FORMATION.siege.field.shp"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="shp" value="{{shp}}" placeholder="—"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.capacityTip">{{localize "ACKS-FORMATION.siege.field.capacity"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="capacity" value="{{capacity}}" placeholder="—"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.dealtTip">{{localize "ACKS-FORMATION.siege.field.dealt"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="dealt" value="{{dealt}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.mendedTip">{{localize "ACKS-FORMATION.siege.field.mended"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="mended" value="{{mended}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.openedTip">{{localize "ACKS-FORMATION.siege.field.opened"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="opened" value="{{opened}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.repairTip">{{localize "ACKS-FORMATION.siege.field.repair"}}<input type="number" class="acks-input" min="0" step="any" data-siege-field="repair" value="{{repair}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.siteTip">{{localize "ACKS-FORMATION.siege.field.site"}}<select class="acks-input" data-siege-field="site">{{#each sites}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    </div>
+    <div class="acks-extras-foray__acts">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="siegeSize" data-tooltip="ACKS-FORMATION.siege.sizeUpTip">{{localize "ACKS-FORMATION.siege.sizeUp"}}</button>
+    </div>
+
+    <h4>{{localize "ACKS-FORMATION.siege.ring"}}</h4>
+    <div class="acks-extras-foray__fields acks-extras-siege__fields">
+      <label data-tooltip="ACKS-FORMATION.siege.field.besiegersTip">{{localize "ACKS-FORMATION.siege.field.besiegers"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="besiegers" value="{{besiegers}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.attackerTip">{{localize "ACKS-FORMATION.siege.field.attacker"}}<input type="number" class="acks-input" step="1" data-siege-field="attacker" value="{{attacker}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.defendersTip">{{localize "ACKS-FORMATION.siege.field.defenders"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="defenders" value="{{defenders}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.defenderTip">{{localize "ACKS-FORMATION.siege.field.defender"}}<input type="number" class="acks-input" step="1" data-siege-field="defender" value="{{defender}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.landTip">{{localize "ACKS-FORMATION.siege.field.land"}}<input type="number" class="acks-input" min="0" max="100" step="1" data-siege-field="land" value="{{land}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.shipsTip">{{localize "ACKS-FORMATION.siege.field.ships"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="ships" value="{{ships}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.navyTip">{{localize "ACKS-FORMATION.siege.field.navy"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="navy" value="{{navy}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.feetTip">{{localize "ACKS-FORMATION.siege.field.feet"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="feet" value="{{feet}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.preparedTip">{{localize "ACKS-FORMATION.siege.field.prepared"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="prepared" value="{{prepared}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.storesTip">{{localize "ACKS-FORMATION.siege.field.stores"}}<input type="number" class="acks-input" min="0" step="any" data-siege-field="stores" value="{{stores}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.weeklyTip">{{localize "ACKS-FORMATION.siege.field.weekly"}}<input type="number" class="acks-input" min="0" step="any" data-siege-field="weekly" value="{{weekly}}" placeholder="—"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.ammunitionTip">{{localize "ACKS-FORMATION.siege.field.ammunition"}}<input type="number" class="acks-input" min="0" max="100" step="1" data-siege-field="ammunition" value="{{ammunition}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.spentTip">{{localize "ACKS-FORMATION.siege.field.spent"}}<input type="number" class="acks-input" min="0" step="any" data-siege-field="spent" value="{{spent}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.daysTip">{{localize "ACKS-FORMATION.siege.field.days"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="days" value="{{days}}"></label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.lengthTip">{{localize "ACKS-FORMATION.siege.field.length"}}<input type="number" class="acks-input" min="0" step="1" data-siege-field="length" value="{{length}}" placeholder="—"></label>
+    </div>
+    <div class="acks-extras-foray__marks">
+      <label data-tooltip="ACKS-FORMATION.siege.field.blockadedTip"><input type="checkbox" data-siege-field="blockaded"{{#if blockaded}} checked{{/if}}> {{localize "ACKS-FORMATION.siege.field.blockaded"}}</label>
+      <label data-tooltip="ACKS-FORMATION.siege.field.briefTip"><input type="checkbox" data-siege-field="brief"{{#if brief}} checked{{/if}}> {{localize "ACKS-FORMATION.siege.field.brief"}}</label>
+    </div>
+
+    <h4>{{localize "ACKS-FORMATION.siege.engines"}}</h4>
+    {{#if engines.length}}
+    <table class="acks-table acks-table--compact acks-extras-siege__table">
+      <thead><tr><th scope="col">{{localize "ACKS-FORMATION.siege.field.engine"}}</th><th scope="col">{{localize "ACKS-FORMATION.siege.field.side"}}</th><th scope="col">{{localize "ACKS-FORMATION.siege.field.count"}}</th><th scope="col"></th></tr></thead>
+      <tbody>
+        {{#each engines}}
+        <tr data-engine-id="{{id}}">
+          <td><select class="acks-input" data-siege-field="engine" aria-label="{{localize 'ACKS-FORMATION.siege.field.engine'}}">{{#each kinds}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+          <td><select class="acks-input" data-siege-field="side" aria-label="{{localize 'ACKS-FORMATION.siege.field.side'}}">{{#each sides}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+          <td><input type="number" class="acks-input" min="0" step="1" data-siege-field="count" value="{{count}}" aria-label="{{localize 'ACKS-FORMATION.siege.field.count'}}"></td>
+          <td><span class="acks-extras-ctls">
+            <button type="button" class="acks-extras-ctl{{#if firing}} is-on{{/if}}" data-action="siegeFiring" aria-pressed="{{#if firing}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-FORMATION.siege.field.firing'}}" data-tooltip="ACKS-FORMATION.siege.field.firingTip"><i class="fa-solid fa-bullseye-arrow acks-extras-gi--archery-target" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="siegeDropEngine" aria-label="{{localize 'ACKS-FORMATION.siege.dropEngine'}}" data-tooltip="ACKS-FORMATION.siege.dropEngine"><i class="fa-solid fa-xmark" inert></i></button>
+          </span></td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    <div class="acks-extras-foray__acts">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="siegeAddEngine"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.siege.addEngine"}}</button>
+    </div>
+
+    <h4>{{localize "ACKS-FORMATION.siege.mines"}}</h4>
+    {{#if mines.length}}
+    <table class="acks-table acks-table--compact acks-extras-siege__table">
+      <thead><tr><th scope="col">{{localize "ACKS-FORMATION.siege.mine"}}</th><th scope="col">{{localize "ACKS-FORMATION.siege.field.rate"}}</th><th scope="col">{{localize "ACKS-FORMATION.siege.field.counter"}}</th><th scope="col">{{localize "ACKS-FORMATION.siege.field.done"}}</th><th scope="col">{{localize "ACKS-FORMATION.siege.field.petard"}}</th><th scope="col">{{localize "ACKS-FORMATION.siege.field.left"}}</th><th scope="col"></th></tr></thead>
+      <tbody>
+        {{#each mines}}
+        <tr data-mine-id="{{id}}">
+          <td><input type="text" class="acks-input" data-siege-field="name" value="{{name}}" placeholder="{{localize 'ACKS-FORMATION.siege.mine'}}" aria-label="{{localize 'ACKS-FORMATION.siege.mine'}}"></td>
+          <td><input type="number" class="acks-input" min="0" step="any" data-siege-field="rate" value="{{rate}}" aria-label="{{localize 'ACKS-FORMATION.siege.field.rate'}}" data-tooltip="ACKS-FORMATION.siege.field.rateTip"></td>
+          <td><input type="number" class="acks-input" min="0" step="any" data-siege-field="counter" value="{{counter}}" aria-label="{{localize 'ACKS-FORMATION.siege.field.counter'}}" data-tooltip="ACKS-FORMATION.siege.field.counterTip"></td>
+          <td><input type="number" class="acks-input" min="0" step="any" data-siege-field="done" value="{{done}}" aria-label="{{localize 'ACKS-FORMATION.siege.field.done'}}" data-tooltip="ACKS-FORMATION.siege.field.doneTip"></td>
+          <td><input type="text" class="acks-input" data-siege-field="petard" value="{{petard}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.siege.field.petard'}}" data-tooltip="ACKS-FORMATION.siege.field.petardTip"></td>
+          <td>{{left}}</td>
+          <td><span class="acks-extras-ctls">
+            {{#if dug}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="siegeFire" data-tooltip="ACKS-FORMATION.siege.fireTip">{{localize "ACKS-FORMATION.siege.fire"}}</button>{{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="siegeDropMine" aria-label="{{localize 'ACKS-FORMATION.siege.dropMine'}}" data-tooltip="ACKS-FORMATION.siege.dropMine"><i class="fa-solid fa-xmark" inert></i></button>
+          </span></td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    <div class="acks-extras-foray__acts">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="siegeAddMine"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.siege.addMine"}}</button>
+    </div>
+  </article>
+  {{/each}}
+</div>

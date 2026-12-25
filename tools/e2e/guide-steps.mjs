@@ -2,8 +2,10 @@
 /**
  * The one form an instruction in a guide takes, and the reader of it: a
  * numbered step holds sentences of `FORMS` and nothing else, `**bold**` is what
- * the control shows, `code` is typed, and a picture indented under a step is
- * the window as that step leaves it. `walkGuide` (guide.mjs) does what they say.
+ * the control shows (`A → B` is a tab in a sheet's group), `code` is typed, and a picture indented under a step is
+ * what that step leaves: the card its last sentence says the chat shows, the
+ * map it says is shown, else the window in front. `walkGuide` (guide.mjs) does
+ * what they say, and is the one thing that takes a guide's pictures.
  */
 /** @typedef {{ does: string, what: string, where: string, on: string }} Act `what` the sentence names or types, the field it is `where` one is named, and the row it is `on` */
 /** @typedef {{ n: number, text: string, shots: string[], acts: Act[], unread: string[] }} Step `unread` its sentences in no form */
@@ -18,10 +20,12 @@ const FORMS = {
   enter: /^Type `(?<what>[^`]+)`\.$/u,
   tick: /^Tick \*\*(?<what>[^*]+)\*\*(?: on \*\*(?<on>[^*]+)\*\*)?\.$/u,
   untick: /^Untick \*\*(?<what>[^*]+)\*\*(?: on \*\*(?<on>[^*]+)\*\*)?\.$/u,
-  drag: /^Drag \*\*(?<what>[^*]+)\*\* from the sidebar onto (?:the window|\*\*(?<on>[^*]+)\*\*)\.$/u,
+  drag: /^Drag \*\*(?<what>[^*]+)\*\*(?: from the (?<where>sidebar))? onto (?:the window|\*\*(?<on>[^*]+)\*\*)\.$/u,
   menu: /^Right-click \*\*(?<what>[^*]+)\*\*(?: in the (?<where>sidebar))?\.$/u,
+  point: /^Point at \*\*(?<what>[^*]+)\*\*(?: on \*\*(?<on>[^*]+)\*\*)?\.$/u,
   see: /^You see \*\*(?<what>[^*]+)\*\*\.$/u,
   chat: /^The chat shows \*\*(?<what>[^*]+)\*\*\.$/u,
+  map: /^The map shows \*\*(?<what>[^*]+)\*\*\.$/u,
 };
 
 /** @type {(heading: string) => string} The anchor GitHub and the site give a heading. */
@@ -58,4 +62,21 @@ export function stepsOf(markdown) {
   }
   for (const each of [...out.values()].flat()) readStep(each);
   return out;
+}
+
+/** @type {(markdown: string) => string[]} The pictures a guide shows outside its steps, so that no walk takes them. */
+export function picturesInProse(markdown) {
+  const taken = new Set([...stepsOf(markdown).values()].flat().flatMap((step) => step.shots));
+  return [...markdown.matchAll(/!\[[^\]]*\]\((?<file>[^)]+)\)/gu)].map((m) => m.groups?.["file"] ?? "").filter((file) => !taken.has(file));
+}
+
+const DO = "open|press|click|double-click|right-click|drag|drop|pick|type|tick|untick|choose|select|enter|run|set|switch|go to|give|put|add|check|start|turn|hold|use";
+/** A sentence or clause that opens with an order, and an order for a named control later in one. */
+const ORDER = new RegExp(`^(?:[-*] )?(?:\\*\\*[^*]+[,.]\\*\\* )?(?:then |now |first,? )?(?:${DO})(?= )(?! (?:shows|is|asks|says)\\b)|[,;] (?:then |or |and )?(?:open|press|click|right-click|drag|tick|untick|type) (?:the |a |its )?\\*\\*`, "iu");
+
+/** @type {(markdown: string) => string[]} The sentences outside a guide's numbered steps that tell the reader to do something, so that no walk does them. */
+export function ordersInProse(markdown) {
+  const text = markdown.replaceAll("\r\n", "\n").replaceAll(/```[\s\S]*?```|<!--[\s\S]*?-->/gu, "");
+  const blocks = text.split(/\n\s*\n|\n(?=\s*(?:[-*>]|\d+\.) )/u).map((b) => b.replaceAll(/\s*\n\s*/gu, " ").trim());
+  return blocks.filter((b) => !/^(?:#|\||!\[|\*[^*\s]|\d+\. )/u.test(b)).flatMap((b) => b.split(/(?<=[.:;!?]) (?!\*\*[a-z])/u)).filter((said) => ORDER.test(said));
 }

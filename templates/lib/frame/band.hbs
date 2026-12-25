@@ -10,12 +10,12 @@
       action, so a press on either falls through to the header and drags. --}}
 {{#with band as |b|}}
 <div class="acks-extras-frame__band{{#if b.folded}} is-folded{{/if}}">
-  <button type="button" class="acks-extras-frame__glyph" {{#if b.glyph.action}}data-action="{{b.glyph.action}}"{{/if}} {{{b.glyph.attrs}}} data-tooltip="{{b.glyph.title}}">
+  <button type="button" class="acks-extras-frame__glyph" {{#if b.glyph.action}}data-action="{{b.glyph.action}}"{{/if}} {{{b.glyph.attrs}}} data-tooltip="{{b.glyph.title}}" aria-label="{{b.glyph.title}}">
     {{#if b.glyph.img}}<img src="{{b.glyph.img}}" alt="" inert>{{else}}<i class="{{b.glyph.icon}}" inert></i>{{/if}}
   </button>
   <div class="acks-extras-frame__title">
     {{#if b.rank}}<span class="acks-extras-frame__rank" data-tooltip="{{b.rankTitle}}">{{b.rank}}</span>{{/if}}
-    <input class="acks-input acks-input--line acks-extras-frame__name" type="text" name="name" value="{{b.name}}" {{disabled (not b.editable)}}>
+    <input class="acks-input acks-input--line acks-extras-frame__name" type="text" name="name" value="{{b.name}}" aria-label="{{localize 'Name'}}" {{disabled (not b.editable)}}>
   </div>
   {{#unless b.folded}}
   {{#each b.chips}}

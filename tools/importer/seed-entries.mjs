@@ -6,7 +6,7 @@
  * The failure tail (variants, multi-page monsters, odd anchors) is surfaced by
  * compile/verify afterwards and fixed by judgment, per the pipeline design.
  *
- * Usage: node tools/seed-entries.mjs mm [--write]
+ * Usage: node tools/importer/seed-entries.mjs mm [--write]
  *   without --write: prints the would-be entries summary only.
  * Output file: register/<book>/p<min>-p<max>.json (seeded rows only).
  */
@@ -20,7 +20,7 @@ const REGISTER = path.join(HERE, "..", "..", "register");
 const [book, ...flags] = process.argv.slice(2);
 const write = flags.includes("--write");
 if (!book) {
-  console.error("usage: node tools/seed-entries.mjs <book> [--write]");
+  console.error("usage: node tools/importer/seed-entries.mjs <book> [--write]");
   process.exit(2);
 }
 

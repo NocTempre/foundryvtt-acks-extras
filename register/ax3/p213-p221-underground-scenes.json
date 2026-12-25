@@ -1,413 +1,145 @@
 [
-  {
-    "id": "ax3.special11uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 11u Plan",
-    "pages": [
-      213
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. One more scene of its place (part).",
-      "crop": {
-        "x": 46,
-        "y": 28,
-        "w": 300,
-        "h": 380
-      },
-      "place": "ax3.special11",
-      "part": 2,
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 5.33,
-          "h": 5.33
-        },
-        "centre": [
-          194.56,
-          217.28
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.special13uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 13u Plan",
-    "pages": [
-      213
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The crop starts under the plan's heading and so clips the plan's far tips.",
-      "crop": {
-        "x": 350,
-        "y": 65,
-        "w": 260,
-        "h": 357
-      },
-      "place": "ax3.poi13U",
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 9.72,
-          "h": 9.73
-        },
-        "centre": [
-          478.41,
-          247.17
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.poi14UPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "POI 14U Plan",
-    "pages": [
-      213
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The crop starts under the plan's heading and so clips the plan's far tips.",
-      "crop": {
-        "x": 113,
-        "y": 433,
-        "w": 415,
-        "h": 298
-      },
-      "place": "ax3.poi14U",
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 13.54,
-          "h": 13.54
-        },
-        "centre": [
-          324.3,
-          587.17
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.special20uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 20u Plan",
-    "pages": [
-      214
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. One more scene of its place (part). The bar's ten feet is shorter than a square; a square stands at ten.",
-      "crop": {
-        "x": 330,
-        "y": 545,
-        "w": 218,
-        "h": 221
-      },
-      "place": "ax3.poi20",
-      "part": 2,
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 9.66,
-          "h": 9.66
-        },
-        "centre": [
-          437.49,
-          652.84
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.special25uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 25u Plan",
-    "pages": [
-      216
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. One more scene of its place (part).",
-      "crop": {
-        "x": 38,
-        "y": 70,
-        "w": 519,
-        "h": 287
-      },
-      "place": "ax3.special25",
-      "part": 2,
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 31.7,
-          "h": 31.7
-        },
-        "centre": [
-          308.05,
-          221.55
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.special28uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 28u Plan",
-    "pages": [
-      216
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The crop starts under the plan's heading and so clips the plan's far tips.",
-      "crop": {
-        "x": 35,
-        "y": 395,
-        "w": 545,
-        "h": 384
-      },
-      "place": "ax3.poi28U",
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 14.8,
-          "h": 14.8
-        },
-        "centre": [
-          310.54,
-          585.51
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.special36uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 36u Plan",
-    "pages": [
-      217
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The plan's own heading stands inside the crop: no rectangle clears it without cutting a keyed room.",
-      "crop": {
-        "x": 112,
-        "y": 373,
-        "w": 340,
-        "h": 332
-      },
-      "place": "ax3.poi36U",
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 11.34,
-          "h": 11.34
-        },
-        "centre": [
-          285.4,
-          535.28
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.special45uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 45u Plan",
-    "pages": [
-      218
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The crop starts under the plan's heading and so clips the plan's far tips. The lattice is faint here and fitted weakly.",
-      "crop": {
-        "x": 30,
-        "y": 74,
-        "w": 540,
-        "h": 252
-      },
-      "place": "ax3.poi45U",
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 17.9,
-          "h": 18.1
-        },
-        "centre": [
-          298.79,
-          203.59
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.special50uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 50u Plan",
-    "pages": [
-      219
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans.",
-      "crop": {
-        "x": 55,
-        "y": 495,
-        "w": 392,
-        "h": 246
-      },
-      "place": "ax3.poi50",
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 15.95,
-          "h": 15.95
-        },
-        "centre": [
-          252.82,
-          610.11
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.special68uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 68u Plan",
-    "pages": [
-      220
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The plan's own heading stands inside the crop: no rectangle clears it without cutting a keyed room.",
-      "crop": {
-        "x": 78,
-        "y": 36,
-        "w": 476,
-        "h": 380
-      },
-      "place": "ax3.poi68",
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 13.1,
-          "h": 13.1
-        },
-        "centre": [
-          316.23,
-          220.84
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.special69uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 69u Plan",
-    "pages": [
-      220
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The two axes fit apart.",
-      "crop": {
-        "x": 150,
-        "y": 415,
-        "w": 390,
-        "h": 345
-      },
-      "place": "ax3.poi69U",
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 15.2,
-          "h": 15.8
-        },
-        "centre": [
-          339.6,
-          585.53
-        ],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  },
-  {
-    "id": "ax3.special75uPlan",
-    "kind": "kind.scene",
-    "book": "ax3",
-    "name": "Special Location 75u Plan",
-    "pages": [
-      221
-    ],
-    "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans.",
-      "crop": {
-        "x": 62,
-        "y": 126,
-        "w": 518,
-        "h": 504
-      },
-      "place": "ax3.poi75U",
-      "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": {
-          "w": 13.5,
-          "h": 13.5
-        },
-        "centre": [
-          320.35,
-          382.42
-        ],
-        "distance": 5,
-        "units": "ft",
-        "pixels": 70
-      }
-    }
-  }
+  {"id": "ax3.special11uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 11u Plan", "pages": [213], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans.", "crop": {"x": 46, "y": 28, "w": 300, "h": 380}, "place": "ax3.special11u", "travel": "delve", "grid": {"family": "square", "box": {"w": 5.33, "h": 5.33}, "centre": [194.56, 217.28], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special11u-1", "at": [216.8, 194.2], "outline": [[206.2, 195.2, 203.5, 204.5, 205.2, 220.2, 222.2, 220.5, 222.8, 214.0, 230.5, 212.0, 230.5, 195.5, 224.0, 195.2, 220.5, 199.8, 216.8, 201.0, 213.0, 199.8, 210.0, 195.5]]},
+    {"id": "ax3.special11u-2", "at": [178.5, 180.0], "outline": [[181.8, 174.2, 185.2, 179.8, 188.2, 175.8, 195.5, 175.5, 195.0, 169.5, 183.0, 169.8], [196.0, 195.2, 195.8, 187.2, 187.8, 186.5, 185.8, 181.8, 179.2, 187.0, 180.0, 194.0]]},
+    {"id": "ax3.special11u-3", "at": [203.0, 164.5], "outline": [[205.2, 171.0, 206.2, 184.8, 214.5, 185.0, 218.2, 179.8, 221.0, 179.0, 220.2, 168.5, 209.0, 168.5]]},
+    {"id": "ax3.special11u-4", "at": [160.5, 247.5], "outline": [[156.8, 242.0, 160.5, 240.8, 164.2, 242.0, 167.2, 247.0, 170.8, 246.8, 170.0, 237.5, 154.0, 237.5, 144.5, 240.2, 144.8, 246.8, 153.2, 246.8]]},
+    {"id": "ax3.special11u-5", "at": [169.8, 204.8], "outline": [[170.8, 236.8, 170.8, 231.8, 168.2, 229.8, 169.5, 225.5, 167.5, 223.5, 169.0, 211.8, 163.2, 206.5, 164.2, 201.0, 169.5, 197.8, 168.2, 184.2, 153.5, 186.5, 152.5, 218.8, 154.5, 237.2]]},
+    {"id": "ax3.special11u-6", "at": [136.2, 177.5], "outline": [[143.0, 174.2, 145.0, 160.2, 135.8, 159.8, 134.2, 152.5, 128.0, 151.5, 127.0, 176.0, 129.5, 176.2, 132.5, 172.0, 136.2, 170.8]]},
+    {"id": "ax3.special11u-7", "at": [284.0, 182.2], "outline": [[278.0, 185.2, 277.5, 180.5, 283.0, 175.2, 283.0, 152.2, 259.8, 151.5, 257.5, 177.5, 259.5, 194.2, 259.0, 211.2, 282.2, 212.0, 283.0, 189.0]]},
+    {"id": "ax3.special11u-8-9-r8", "at": [238.8, 281.5], "outline": [[231.5, 249.2, 223.8, 248.0, 223.0, 271.2, 231.2, 271.5]]},
+    {"id": "ax3.special11u-8-9-r9", "at": [243.5, 134.2], "outline": [[257.8, 123.2, 250.0, 131.8, 249.5, 137.2, 245.0, 141.0, 249.8, 148.2, 265.8, 131.0, 265.5, 123.2]]},
+    {"id": "ax3.special11u-10", "at": [89.2, 314.5], "outline": [[111.8, 314.0, 116.0, 311.2, 115.5, 304.2, 106.8, 306.5, 99.2, 294.0, 85.0, 302.5, 87.5, 307.8, 91.8, 308.2, 95.2, 311.5, 95.8, 316.2, 93.8, 319.8, 97.2, 326.0, 111.5, 318.0]]},
+    {"id": "ax3.special11u-11", "at": [59.5, 227.2], "outline": [[82.0, 214.0, 74.8, 213.8, 69.2, 217.2, 64.2, 213.2, 58.0, 214.0, 59.5, 220.2, 66.0, 225.5, 64.0, 232.8, 66.2, 239.2, 81.5, 239.8, 83.0, 231.8, 90.0, 230.5, 90.0, 223.5, 82.8, 221.5]]},
+    {"id": "ax3.special11u-12-13-r12", "at": [202.8, 324.2], "outline": [[186.0, 344.5, 208.0, 345.0, 204.5, 331.2, 199.0, 329.8, 195.5, 323.0, 187.2, 323.2, 188.5, 329.0, 186.0, 332.0]]},
+    {"id": "ax3.special11u-12-13-r13", "at": [303.0, 97.0], "outline": [[307.5, 108.0, 313.2, 104.5, 313.0, 88.2, 292.5, 88.8, 293.8, 105.5]]}
+  ]}},
+  {"id": "ax3.special13uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 13u Plan", "pages": [213], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The crop starts under the plan's heading and clips its far tips.", "crop": {"x": 350, "y": 65, "w": 260, "h": 357}, "place": "ax3.special13u", "travel": "delve", "grid": {"family": "square", "box": {"w": 9.72, "h": 9.73}, "centre": [478.41, 247.17], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special13u-1", "at": [408.8, 267.0], "outline": [[396.2, 255.5, 395.0, 263.8, 406.2, 265.0, 415.5, 268.0, 413.0, 278.0, 427.5, 288.0, 435.0, 285.0, 435.0, 278.0, 422.5, 275.0, 422.0, 262.5, 416.2, 255.5]]},
+    {"id": "ax3.special13u-2-r1", "at": [404.2, 102.5], "outline": [[372.0, 101.0, 374.5, 109.2, 372.5, 113.8, 381.5, 123.0, 384.8, 121.0, 391.5, 123.8, 399.0, 123.8, 399.8, 120.2, 397.2, 117.2, 383.2, 108.5, 387.2, 102.5, 395.8, 107.2, 398.8, 106.8, 394.5, 97.2, 394.8, 81.8, 385.2, 76.8]]},
+    {"id": "ax3.special13u-3-r1", "at": [404.2, 130.0], "outline": [[391.2, 124.5, 388.5, 129.0, 389.8, 141.8, 402.2, 144.0, 408.2, 149.8, 410.0, 158.0, 416.5, 165.2, 422.2, 163.5, 439.5, 175.2, 439.8, 170.2, 421.0, 156.8, 424.2, 145.5, 408.2, 135.2, 404.2, 136.8, 400.5, 135.5, 397.8, 131.8, 400.0, 125.0, 399.6, 121.9, 399.1, 124.0, 391.5, 124.0, 384.4, 121.4]]},
+    {"id": "ax3.special13u-2-r2", "at": [458.8, 174.5], "outline": [[438.8, 183.8, 439.5, 189.0, 453.0, 195.0, 458.5, 189.5, 462.2, 188.5, 462.2, 183.2, 455.0, 180.0, 451.8, 173.5, 439.9, 171.0, 439.6, 175.5, 437.5, 174.5, 442.5, 179.2]]},
+    {"id": "ax3.special13u-2-r3", "at": [452.8, 267.0], "outline": [[430.0, 273.5, 430.0, 276.6, 435.1, 277.9, 435.1, 285.1, 432.7, 286.1, 439.8, 288.8, 443.5, 300.2, 464.8, 294.8, 465.2, 287.5, 460.8, 273.5, 461.5, 270.2, 452.8, 273.8, 447.2, 271.0, 437.5, 271.0]]},
+    {"id": "ax3.special13u-3-r2", "at": [488.2, 277.2], "outline": [[495.0, 268.8, 493.8, 275.0, 485.0, 287.5, 475.0, 306.2, 481.2, 308.8, 486.2, 300.0, 487.5, 292.5, 496.2, 282.5, 500.0, 276.2, 501.2, 268.8, 512.5, 251.2, 528.8, 247.5, 530.0, 243.8, 514.5, 242.5, 510.0, 251.2, 500.0, 256.2, 491.2, 258.8, 491.2, 265.0]]},
+    {"id": "ax3.special13u-2-r4", "at": [461.8, 309.0], "outline": [[426.8, 323.2, 423.2, 323.8, 422.8, 328.0, 432.0, 331.0, 443.2, 323.8, 447.2, 325.5, 447.8, 332.0, 452.5, 332.2, 457.5, 321.0, 462.8, 319.2, 466.5, 321.5, 467.5, 329.5, 472.0, 330.5, 473.8, 329.2, 473.8, 322.2, 471.2, 311.5, 473.8, 307.0, 470.5, 307.8, 464.2, 315.2, 457.0, 314.0, 441.5, 318.2, 432.0, 325.8]]},
+    {"id": "ax3.special13u-4", "at": [562.2, 253.5], "outline": [[547.8, 239.2, 542.8, 241.2, 535.8, 238.2, 531.0, 241.0, 533.0, 255.0, 537.8, 262.8, 557.5, 258.5, 555.8, 251.8, 558.5, 248.0, 558.2, 245.0]]},
+    {"id": "ax3.special13u-5", "at": [469.0, 359.8], "outline": [[447.0, 347.5, 449.5, 365.0, 448.0, 380.5, 464.5, 382.5, 466.2, 355.0, 465.0, 348.8, 453.8, 347.0]]},
+    {"id": "ax3.special13u-6", "at": [408.8, 395.5], "outline": [[415.8, 386.2, 415.2, 397.2, 412.8, 401.5, 426.0, 407.2, 432.5, 395.2, 432.2, 391.0, 429.0, 382.8, 417.8, 382.5]]},
+    {"id": "ax3.special13u-7", "at": [552.8, 144.8], "outline": [[556.0, 159.2, 555.8, 151.5, 549.0, 150.2, 545.5, 143.0, 541.0, 147.5, 533.0, 165.0, 532.8, 172.8, 530.8, 174.8, 532.5, 180.5, 543.8, 181.5, 543.0, 173.2, 548.8, 165.0, 553.8, 163.5]]},
+    {"id": "ax3.special13u-8", "at": [578.5, 181.2], "outline": [[580.0, 168.5, 566.2, 157.8, 562.8, 160.5, 558.2, 160.5, 555.8, 164.2, 556.0, 171.8, 565.5, 182.5, 568.5, 180.5, 571.8, 181.5, 574.8, 175.8, 580.0, 174.2, 575.8, 171.8]]}
+  ]}},
+  {"id": "ax3.poi14UPlan", "kind": "kind.scene", "book": "ax3", "name": "POI 14U Plan", "pages": [213], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The crop starts under the plan's heading and clips its far tips.", "crop": {"x": 113, "y": 433, "w": 415, "h": 298}, "place": "ax3.special14u", "travel": "delve", "grid": {"family": "square", "box": {"w": 13.54, "h": 13.54}, "centre": [324.3, 587.17], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special14u-1", "at": [284.8, 490.5], "outline": [[264.0, 503.5, 270.5, 517.8, 282.8, 513.0, 285.0, 514.8, 287.5, 524.0, 294.2, 523.2, 297.2, 527.8, 303.0, 527.8, 309.5, 524.5, 302.8, 502.8, 294.8, 487.8, 291.2, 490.0, 287.8, 496.5, 280.0, 495.2]]},
+    {"id": "ax3.special14u-2", "at": [305.8, 557.0], "outline": [[306.8, 547.2, 312.2, 555.2, 304.8, 578.5, 312.0, 580.8, 312.0, 574.2, 316.8, 569.0, 317.0, 566.0, 324.5, 564.5, 328.2, 567.8, 330.5, 561.2, 326.2, 560.8, 325.0, 558.2, 327.2, 556.5, 331.8, 558.2, 333.2, 553.8, 325.0, 540.5, 318.0, 544.0, 320.5, 547.2, 318.0, 550.5, 315.0, 546.0, 311.2, 544.8, 307.2, 538.2, 303.8, 538.0]]},
+    {"id": "ax3.special14u-3", "at": [290.2, 573.8], "outline": [[284.0, 580.5, 286.0, 579.5, 284.0, 571.2, 291.2, 561.5, 287.2, 557.0, 287.0, 552.0, 275.0, 557.5]]},
+    {"id": "ax3.special14u-4", "at": [244.0, 606.2], "outline": [[244.0, 599.5, 249.0, 601.5, 250.5, 596.0, 263.0, 593.0, 261.2, 582.2, 237.0, 585.2, 236.2, 602.0]]},
+    {"id": "ax3.special14u-5", "at": [205.2, 505.2], "outline": [[222.0, 512.2, 215.5, 509.5, 205.2, 512.0, 198.8, 508.0, 189.2, 508.5, 186.5, 519.8, 188.2, 525.8, 219.0, 534.0]]},
+    {"id": "ax3.special14u-6-r1", "at": [413.8, 570.2], "outline": [[377.0, 578.8, 380.0, 573.0, 385.0, 572.5, 389.8, 577.8, 404.2, 570.0, 402.8, 565.5, 404.0, 562.5, 401.5, 559.5, 397.2, 559.2, 387.0, 542.8, 375.5, 548.2, 379.5, 559.5, 371.5, 575.8, 372.2, 579.8]]},
+    {"id": "ax3.special14u-6-r2", "at": [251.8, 656.5], "outline": [[242.0, 663.5, 239.0, 659.0, 240.5, 653.8, 255.8, 643.8, 252.8, 636.8, 257.5, 634.0, 246.2, 633.0, 236.2, 637.2, 219.2, 633.2, 219.0, 637.2, 223.8, 639.2, 223.8, 655.0, 229.2, 656.8, 235.2, 666.5]]}
+  ]}},
+  {"id": "ax3.special20uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 20u Plan", "pages": [214], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The bar's ten feet is shorter than a square; a square stands at ten.", "crop": {"x": 330, "y": 545, "w": 218, "h": 221}, "place": "ax3.special20u", "travel": "delve", "grid": {"family": "square", "box": {"w": 9.66, "h": 9.66}, "centre": [437.49, 652.84], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special20u-1", "at": [500.0, 573.8], "outline": [[484.5, 567.5, 473.0, 568.0, 484.8, 578.5, 472.8, 596.0, 475.8, 602.8, 497.5, 584.8, 495.2, 579.5]]},
+    {"id": "ax3.special20u-2", "at": [455.0, 600.0], "outline": [[458.2, 559.5, 463.5, 564.8, 452.5, 589.5, 464.2, 596.0, 473.0, 579.8, 473.0, 577.2, 467.8, 573.2, 470.0, 568.2, 474.8, 567.8, 474.8, 560.5, 472.8, 559.0]]},
+    {"id": "ax3.special20u-3", "at": [440.2, 587.5], "outline": [[439.5, 579.2, 445.5, 579.8, 452.5, 559.0, 438.8, 559.5]]},
+    {"id": "ax3.special20u-4", "at": [416.5, 587.5], "outline": [[424.0, 561.8, 413.2, 565.0, 410.0, 560.2, 404.2, 560.0, 404.0, 566.5, 399.0, 569.5, 403.2, 582.0, 428.0, 574.5]]},
+    {"id": "ax3.special20u-5", "at": [397.8, 605.5], "outline": [[385.0, 604.5, 392.0, 601.2, 400.8, 592.2, 389.0, 577.0, 383.5, 579.2, 378.8, 575.0, 372.0, 575.5, 372.0, 577.8, 377.2, 583.0, 373.8, 588.5]]},
+    {"id": "ax3.special20u-6", "at": [385.5, 623.2], "outline": [[382.2, 613.2, 382.2, 607.8, 368.0, 600.2, 364.2, 605.2, 356.8, 604.0, 356.5, 609.2, 359.5, 611.8, 357.8, 617.2, 374.5, 626.8]]},
+    {"id": "ax3.special20u-7", "at": [376.0, 642.0], "outline": [[366.8, 648.5, 369.8, 634.5, 362.0, 631.2, 358.2, 632.0, 354.0, 642.2, 354.2, 650.5, 360.8, 650.8]]},
+    {"id": "ax3.special20u-8", "at": [352.2, 677.5], "outline": [[375.0, 675.5, 368.2, 658.2, 362.2, 656.0, 356.8, 656.5, 357.5, 661.2, 355.5, 664.5, 362.5, 683.2, 367.5, 682.2, 371.2, 685.2, 376.0, 685.0]]},
+    {"id": "ax3.special20u-9", "at": [383.8, 715.0], "outline": [[412.2, 717.2, 416.2, 717.2, 416.2, 707.8, 413.0, 705.2, 415.0, 699.0, 406.5, 693.2, 415.5, 682.2, 405.0, 682.0, 397.0, 688.5, 386.0, 682.8, 380.5, 686.5, 376.0, 682.0, 376.2, 685.1, 372.0, 685.3, 372.0, 687.0, 376.0, 692.2, 373.8, 697.8, 403.2, 716.0, 408.5, 710.0, 411.8, 710.2, 413.8, 712.5]]},
+    {"id": "ax3.special20u-10", "at": [427.5, 718.5], "outline": [[429.5, 701.0, 425.8, 697.8, 416.5, 707.5, 414.2, 706.0, 416.3, 707.7, 416.3, 717.4, 412.5, 717.4, 411.8, 720.0, 416.2, 721.2]]},
+    {"id": "ax3.special20u-11", "at": [443.0, 661.5], "outline": [[405.0, 681.9, 415.8, 682.1, 412.1, 686.6, 417.0, 682.5, 420.2, 684.2, 437.2, 670.5, 415.5, 634.0, 408.8, 634.2, 403.2, 641.2, 399.5, 641.8, 392.5, 646.8, 396.0, 653.0, 400.8, 652.2, 404.2, 656.5, 401.2, 662.2, 410.8, 674.8]]},
+    {"id": "ax3.special20u-12", "at": [427.5, 612.8], "outline": [[417.2, 634.0, 426.8, 640.8, 435.0, 632.0, 422.8, 617.5, 413.2, 626.5, 413.1, 633.9, 415.6, 633.8, 416.5, 635.4]]},
+    {"id": "ax3.special20u-13", "at": [482.0, 723.0], "outline": [[479.0, 699.2, 467.0, 681.2, 463.0, 684.0, 466.8, 692.5, 462.0, 696.2, 455.2, 696.5, 451.8, 720.5, 452.8, 725.0, 473.5, 726.2, 476.0, 716.0, 468.0, 700.8, 471.2, 699.2, 474.5, 702.5]]}
+  ]}},
+  {"id": "ax3.special25uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 25u Plan", "pages": [216], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans.", "crop": {"x": 38, "y": 70, "w": 519, "h": 287}, "place": "ax3.special25u", "travel": "delve", "grid": {"family": "square", "box": {"w": 31.7, "h": 31.7}, "centre": [308.05, 221.55], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special25u-1", "at": [116.9, 156.4], "outline": [[190.8, 194.2, 185.8, 184.2, 170.0, 173.8, 96.5, 174.2, 67.8, 176.2, 66.2, 224.2, 97.2, 225.8, 124.0, 225.2, 128.0, 223.5, 168.2, 224.2, 187.0, 205.5, 190.8, 204.5]]},
+    {"id": "ax3.special25u-2", "at": [318.0, 223.1], "outline": [[292.8, 208.5, 296.8, 210.0, 341.0, 209.8, 342.0, 161.0, 314.2, 158.8, 292.8, 160.0]]},
+    {"id": "ax3.special25u-3", "at": [426.2, 94.9], "outline": [[443.5, 109.5, 430.0, 112.0, 411.0, 110.2, 361.5, 111.2, 360.2, 209.8, 399.2, 211.8, 405.2, 210.0, 410.2, 212.5, 412.8, 211.0, 441.5, 212.0, 459.8, 209.8, 513.2, 209.8, 515.0, 143.0, 513.5, 111.0, 447.0, 111.2]]},
+    {"id": "ax3.special25u-4", "at": [380.5, 339.1], "outline": [[394.8, 322.8, 396.2, 318.8, 400.5, 316.5, 431.0, 315.8, 436.8, 317.5, 437.8, 322.8, 456.0, 323.5, 457.0, 318.0, 461.2, 316.2, 470.2, 316.5, 471.8, 322.2, 474.0, 322.2, 474.0, 283.8, 470.5, 281.8, 469.8, 267.2, 410.2, 266.8, 407.5, 268.5, 399.8, 267.2, 387.2, 269.5, 375.5, 267.2, 324.5, 267.5, 323.0, 269.2, 322.5, 317.8, 324.5, 321.8]]}
+  ]}},
+  {"id": "ax3.special28uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 28u Plan", "pages": [216], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The crop starts under the plan's heading and clips its far tips.", "crop": {"x": 35, "y": 395, "w": 545, "h": 384}, "place": "ax3.special28u", "travel": "delve", "grid": {"family": "square", "box": {"w": 14.8, "h": 14.8}, "centre": [310.54, 585.51], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special28u-1", "at": [168.0, 657.7], "outline": [[215.0, 693.8, 211.5, 670.5, 205.2, 668.5, 203.8, 658.0, 201.0, 658.5, 202.0, 666.8, 198.8, 669.2, 175.5, 662.0, 171.0, 665.0, 165.8, 665.2, 157.5, 678.5, 163.8, 683.2, 168.5, 679.0, 188.5, 689.5, 203.0, 690.5, 211.2, 694.2]]},
+    {"id": "ax3.special28u-2", "at": [215.4, 654.1], "outline": [[192.2, 649.8, 200.8, 653.2, 200.9, 658.4, 203.9, 657.8, 204.2, 659.9, 208.0, 657.0, 208.0, 651.8, 212.0, 647.0, 212.5, 641.8, 195.5, 638.5]]},
+    {"id": "ax3.special28u-3-r1", "at": [103.1, 693.9], "outline": [[128.0, 693.0, 129.5, 684.2, 104.5, 675.5, 103.0, 683.8]]},
+    {"id": "ax3.special28u-3-r2", "at": [229.3, 693.7], "outline": [[240.5, 704.5, 219.5, 708.8, 219.5, 716.0, 241.0, 710.5]]},
+    {"id": "ax3.special28u-4", "at": [553.6, 503.5], "outline": [[562.0, 503.8, 568.2, 503.2, 567.0, 497.5, 520.0, 480.5, 521.2, 485.0, 556.2, 496.2, 561.5, 499.8]]}
+  ]}},
+  {"id": "ax3.special36uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 36u Plan", "pages": [217], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The plan's own heading stands inside the crop: no rectangle clears it without cutting a keyed room.", "crop": {"x": 112, "y": 373, "w": 340, "h": 332}, "place": "ax3.special36u", "travel": "delve", "grid": {"family": "square", "box": {"w": 11.34, "h": 11.34}, "centre": [285.4, 535.28], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special36u-1", "at": [161.8, 519.2], "outline": [[174.0, 502.2, 173.0, 532.0, 182.2, 533.2, 182.8, 523.8, 186.8, 521.5, 184.8, 503.8]]},
+    {"id": "ax3.special36u-2", "at": [190.2, 485.8], "outline": [[200.2, 479.8, 199.8, 505.8, 201.0, 509.2, 207.0, 510.8, 207.0, 514.0, 216.0, 514.2, 218.0, 510.8, 221.2, 509.8, 226.2, 498.8, 227.0, 479.0, 207.8, 476.0]]},
+    {"id": "ax3.special36u-3", "at": [190.5, 561.2], "outline": [[198.8, 564.5, 217.8, 565.5, 221.0, 562.8, 224.0, 566.2, 234.5, 566.0, 235.2, 552.0, 225.0, 548.8, 224.8, 534.5, 222.8, 531.5, 217.0, 529.8, 215.0, 526.0, 208.0, 526.0, 206.0, 529.0, 200.0, 530.2, 197.5, 553.0]]},
+    {"id": "ax3.special36u-4", "at": [250.5, 612.2], "outline": [[242.0, 692.8, 242.8, 679.2, 239.2, 675.8, 239.2, 670.2, 227.8, 666.8, 229.0, 663.8, 239.8, 662.8, 240.0, 655.0, 229.8, 653.2, 228.5, 649.2, 230.8, 647.5, 239.8, 647.0, 239.8, 641.0, 230.5, 639.8, 229.2, 637.0, 231.5, 635.2, 240.0, 635.0, 241.0, 628.5, 230.8, 627.5, 229.2, 623.8, 231.5, 622.0, 241.0, 621.5, 241.2, 615.0, 230.5, 614.5, 229.2, 610.2, 231.5, 608.5, 240.0, 608.8, 241.0, 601.0, 231.0, 600.2, 222.2, 596.2, 220.8, 604.2, 219.5, 692.2]]},
+    {"id": "ax3.special36u-5", "at": [187.5, 672.8], "outline": [[165.2, 629.0, 167.5, 637.0, 180.2, 635.0, 181.2, 638.0, 174.2, 644.2, 178.0, 649.0, 185.0, 644.5, 189.0, 645.2, 189.5, 648.5, 183.8, 654.5, 188.5, 660.8, 198.8, 654.0, 200.8, 656.2, 199.0, 668.2, 206.0, 669.5, 210.0, 661.8, 219.7, 665.7, 219.9, 653.4, 213.0, 651.5, 216.8, 639.0, 208.2, 635.0, 204.5, 625.8, 194.0, 633.5, 188.8, 630.5, 188.8, 616.5, 196.8, 608.8, 176.0, 608.2, 175.2, 621.8, 178.2, 622.0, 179.5, 624.5]]},
+    {"id": "ax3.special36u-6", "at": [203.0, 599.0], "outline": [[191.5, 598.0, 177.2, 598.0, 176.4, 608.1, 196.5, 608.6]]},
+    {"id": "ax3.special36u-7", "at": [162.0, 590.5], "outline": [[155.8, 618.5, 164.8, 624.5, 169.8, 623.0, 169.0, 601.8, 156.2, 601.5]]},
+    {"id": "ax3.special36u-8", "at": [248.2, 519.2], "outline": [[226.5, 524.2, 230.2, 536.8, 235.5, 544.8, 245.0, 553.2, 255.5, 557.0, 276.0, 555.0, 286.2, 548.8, 292.2, 541.0, 291.0, 499.2, 287.8, 494.8, 278.5, 488.8, 267.0, 486.0, 251.5, 487.0, 242.5, 491.2, 232.8, 500.8, 226.8, 513.8, 224.0, 515.5, 224.0, 522.2]], "holes": [[259.5, 548.0, 252.8, 546.0, 245.5, 541.0, 237.8, 525.8, 237.8, 516.2, 244.0, 504.8, 253.5, 498.0, 264.8, 495.0, 275.8, 496.2, 282.2, 501.2, 289.2, 512.0, 290.5, 521.0, 288.8, 533.5, 281.2, 543.5, 275.0, 546.8]]},
+    {"id": "ax3.special36u-9", "at": [367.8, 519.2], "outline": [[348.5, 503.8, 348.8, 514.2, 346.5, 516.0, 300.2, 515.2, 294.5, 503.8, 293.0, 503.8, 293.2, 537.0, 300.0, 526.5, 345.8, 527.0, 349.0, 528.5, 351.0, 536.5, 357.5, 536.5, 356.5, 503.8]]},
+    {"id": "ax3.special36u-10-r1", "at": [319.8, 470.5], "outline": [[293.2, 493.8, 308.8, 509.5, 324.8, 507.8, 326.2, 487.8, 323.8, 481.0, 298.8, 478.8, 293.2, 490.0]]},
+    {"id": "ax3.special36u-10-r2", "at": [320.0, 577.0], "outline": [[329.8, 565.8, 332.8, 556.0, 329.8, 536.5, 311.0, 535.8, 310.8, 547.2, 309.2, 549.0, 305.2, 547.2, 292.5, 547.8, 292.8, 566.5, 305.0, 567.0, 308.5, 561.0, 312.0, 566.0]]},
+    {"id": "ax3.special36u-11-r1", "at": [359.5, 466.8], "outline": [[333.8, 477.2, 333.2, 486.8, 326.5, 488.5, 327.2, 496.2, 358.8, 497.0, 358.8, 487.5, 354.5, 485.5, 354.0, 478.0, 348.0, 478.0, 346.8, 485.8, 344.2, 487.5, 341.8, 485.5, 340.2, 477.5]]},
+    {"id": "ax3.special36u-11-r2", "at": [377.5, 580.8], "outline": [[378.2, 560.5, 381.5, 562.5, 382.2, 570.8, 387.8, 570.2, 388.2, 563.8, 390.8, 562.0, 393.0, 563.8, 394.5, 572.8, 399.2, 572.5, 401.0, 565.5, 403.2, 563.8, 405.5, 565.5, 406.2, 572.5, 416.0, 571.8, 415.5, 563.2, 418.2, 560.8, 418.2, 542.0, 414.5, 538.5, 410.2, 544.2, 406.8, 540.0, 401.0, 540.5, 402.0, 548.8, 399.8, 550.5, 397.2, 548.8, 396.0, 541.8, 389.2, 542.2, 388.0, 549.2, 385.5, 551.2, 383.2, 549.5, 382.0, 542.2, 376.5, 542.2, 375.8, 548.2, 373.0, 550.0, 370.2, 548.0, 371.0, 540.5, 363.5, 540.2, 360.8, 548.0, 348.8, 548.2, 346.2, 546.2, 345.5, 538.8, 334.5, 539.0, 334.5, 556.5, 341.2, 560.8, 348.0, 557.8, 351.5, 558.2, 354.2, 568.5, 360.8, 567.8, 364.2, 560.8, 366.5, 562.5, 367.8, 569.2, 373.8, 569.5, 374.5, 562.5]]},
+    {"id": "ax3.special36u-12", "at": [428.8, 469.2], "outline": [[396.2, 476.5, 397.2, 482.0, 395.8, 489.0, 393.2, 491.5, 384.0, 487.0, 384.2, 496.0, 400.8, 496.2, 403.0, 490.5, 415.0, 490.2, 416.5, 483.5, 405.2, 481.8, 404.0, 477.2, 406.5, 475.2, 416.2, 475.8, 417.5, 470.8, 407.8, 468.0, 406.2, 463.5, 408.8, 461.2, 420.2, 461.2, 420.5, 454.2, 412.0, 453.2, 410.5, 448.2, 407.5, 447.0, 403.2, 447.5, 401.0, 453.8, 388.8, 453.5, 387.5, 460.5, 396.2, 462.5, 397.5, 465.5, 395.0, 468.0, 387.0, 467.8, 386.5, 474.0]]},
+    {"id": "ax3.special36u-13", "at": [425.0, 508.5], "outline": [[403.0, 500.0, 400.5, 496.5, 383.0, 497.0, 383.2, 500.2, 391.2, 506.5, 384.8, 523.5, 385.8, 525.2, 397.5, 530.0, 402.8, 521.0, 406.0, 520.0, 412.2, 527.2, 413.5, 538.0, 429.2, 537.8, 424.8, 525.0, 414.0, 517.0, 414.2, 503.0]]}
+  ]}},
+  {"id": "ax3.special45uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 45u Plan", "pages": [218], "scene": {"note": "The crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The crop starts under the plan's heading and clips its far tips. The lattice is faint here and fitted weakly.", "crop": {"x": 30, "y": 74, "w": 540, "h": 252}, "place": "ax3.special45u", "travel": "delve", "grid": {"family": "square", "box": {"w": 17.9, "h": 18.1}, "centre": [298.79, 203.59], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special45u-1", "at": [163.7, 136.9], "outline": [[92.8, 105.5, 92.5, 113.8, 102.0, 120.0, 107.0, 127.2, 105.5, 130.5, 100.5, 132.5, 101.0, 142.0, 104.5, 150.8, 118.2, 159.0, 120.5, 158.0, 119.8, 154.5, 124.0, 149.2, 133.5, 155.0, 143.5, 143.0, 140.8, 138.2, 144.8, 134.8, 140.0, 121.0, 135.5, 119.5, 129.2, 113.8, 109.8, 115.5, 97.5, 106.0]]},
+    {"id": "ax3.special45u-2", "at": [548.4, 220.9], "outline": [[490.5, 253.5, 567.5, 242.8, 564.2, 232.8, 490.5, 244.0]]}
+  ]}},
+  {"id": "ax3.special50uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 50u Plan", "pages": [219], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans.", "crop": {"x": 55, "y": 495, "w": 392, "h": 246}, "place": "ax3.special50u", "travel": "delve", "grid": {"family": "square", "box": {"w": 15.95, "h": 15.95}, "centre": [252.82, 610.11], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special50u-1", "at": [176.0, 528.2], "outline": [[193.0, 529.5, 180.5, 543.8, 192.5, 552.0, 201.0, 541.2]]},
+    {"id": "ax3.special50u-2", "at": [204.2, 514.0], "outline": [[199.0, 527.2, 207.0, 540.2, 215.5, 537.0, 214.2, 522.5]]},
+    {"id": "ax3.special50u-3", "at": [229.2, 510.5], "outline": [[236.2, 536.0, 238.0, 522.0, 220.8, 522.0, 221.2, 535.5]]},
+    {"id": "ax3.special50u-4", "at": [261.0, 513.8], "outline": [[253.8, 535.2, 263.5, 538.5, 267.0, 530.2, 253.5, 523.8, 244.2, 523.0, 243.5, 537.5, 249.8, 539.8]]},
+    {"id": "ax3.special50u-5", "at": [290.8, 538.0], "outline": [[277.0, 563.0, 287.2, 555.8, 272.8, 536.8, 268.0, 544.5, 274.2, 551.5, 271.5, 556.8]]},
+    {"id": "ax3.special50u-6", "at": [307.8, 567.2], "outline": [[292.2, 561.2, 281.0, 567.0, 284.8, 578.8, 297.0, 578.8, 295.5, 567.8]]},
+    {"id": "ax3.special50u-7", "at": [309.5, 592.8], "outline": [[291.5, 593.2, 291.5, 589.8, 293.8, 588.0, 297.5, 589.0, 297.5, 586.2, 284.5, 586.5, 284.0, 596.8, 297.2, 599.5, 298.2, 591.2, 293.8, 595.0]]},
+    {"id": "ax3.special50u-8", "at": [304.8, 619.8], "outline": [[296.2, 607.2, 282.2, 606.2, 277.8, 617.0, 290.8, 624.2]]},
+    {"id": "ax3.special50u-9", "at": [250.2, 564.5], "outline": [[260.0, 560.2, 266.2, 560.0, 268.2, 555.2, 262.8, 547.8, 254.8, 543.2, 247.8, 548.0, 227.0, 542.0, 214.5, 542.2, 197.0, 550.8, 200.5, 554.5, 214.0, 548.2, 228.0, 548.0, 239.0, 550.2, 249.5, 555.0, 255.0, 553.8, 259.8, 556.5]]},
+    {"id": "ax3.special50u-10", "at": [268.2, 637.8], "outline": [[254.5, 642.5, 268.2, 620.2, 263.2, 620.2, 250.0, 634.8, 250.2, 644.2]]},
+    {"id": "ax3.special50u-11", "at": [244.8, 623.8], "outline": [[241.8, 639.0, 241.8, 633.5, 233.5, 627.5, 239.5, 609.0, 238.2, 604.0, 232.5, 596.2, 224.5, 591.8, 214.5, 592.8, 204.0, 599.5, 195.5, 596.0, 195.5, 603.8, 199.5, 606.5, 197.8, 612.0, 198.0, 624.0, 202.5, 632.5, 208.5, 637.8, 215.8, 640.0, 223.8, 639.0, 230.2, 634.0]]},
+    {"id": "ax3.special50u-12", "at": [231.8, 670.2], "outline": [[235.0, 659.2, 230.2, 643.5, 218.2, 648.2, 222.5, 651.2, 223.5, 658.2, 221.8, 663.0]]},
+    {"id": "ax3.special50u-13", "at": [194.2, 663.8], "outline": [[199.8, 637.2, 191.2, 650.5, 205.0, 658.0, 212.2, 645.0]]},
+    {"id": "ax3.special50u-14", "at": [165.2, 627.0], "outline": [[193.0, 629.5, 191.2, 616.8, 174.2, 617.8, 178.0, 625.8, 176.8, 632.5]]},
+    {"id": "ax3.special50u-15", "at": [165.8, 583.5], "outline": [[197.4, 605.3, 195.3, 603.9, 195.3, 595.8, 200.0, 597.7, 182.0, 586.5, 176.5, 592.8]]}
+  ]}},
+  {"id": "ax3.special68uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 68u Plan", "pages": [220], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The plan's own heading stands inside the crop: no rectangle clears it without cutting a keyed room.", "crop": {"x": 78, "y": 36, "w": 476, "h": 380}, "place": "ax3.special68u", "travel": "delve", "grid": {"family": "square", "box": {"w": 13.1, "h": 13.1}, "centre": [316.23, 220.84], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special68u-1", "at": [232.0, 336.8], "outline": [[221.8, 325.5, 217.5, 348.5, 231.0, 348.5, 231.0, 326.5]]},
+    {"id": "ax3.special68u-2", "at": [244.2, 310.0], "outline": [[220.0, 284.8, 224.8, 286.5, 226.0, 292.5, 221.5, 325.5, 231.2, 326.4, 239.8, 337.0, 261.5, 336.8, 260.0, 333.2, 259.0, 298.2, 242.2, 295.0, 240.8, 293.2, 240.8, 281.0, 220.2, 281.2]]},
+    {"id": "ax3.special68u-3", "at": [354.0, 217.8], "outline": [[294.0, 235.8, 303.2, 236.2, 306.0, 237.8, 309.5, 246.5, 312.2, 248.2, 319.0, 248.2, 324.2, 251.5, 324.8, 248.0, 327.8, 246.5, 330.0, 248.2, 329.5, 251.2, 334.8, 250.8, 347.0, 238.2, 346.0, 234.5, 348.5, 222.5, 347.2, 216.8, 337.5, 210.0, 306.0, 209.0, 292.0, 224.5, 285.0, 240.0, 285.8, 247.0]]},
+    {"id": "ax3.special68u-4-r1", "at": [224.0, 217.8], "outline": [[229.8, 214.2, 230.8, 219.2, 224.0, 226.0, 223.5, 241.5, 229.5, 241.8, 253.8, 236.2, 252.5, 196.5, 225.5, 198.0, 225.0, 210.8]]},
+    {"id": "ax3.special68u-4-r2", "at": [351.8, 307.2], "outline": [[323.8, 292.8, 318.0, 292.8, 318.2, 304.2, 344.5, 305.2, 348.5, 301.0, 352.0, 300.2, 358.8, 305.2, 364.8, 305.0, 365.5, 279.2, 348.0, 277.0, 333.0, 280.5, 330.8, 287.8]]},
+    {"id": "ax3.special68u-5", "at": [175.0, 301.0], "outline": [[182.8, 300.8, 200.0, 300.8, 201.0, 272.5, 202.8, 270.5, 201.2, 258.2, 152.5, 256.0, 154.2, 290.8, 171.2, 290.2, 174.2, 294.0, 179.2, 295.5]]},
+    {"id": "ax3.special68u-6", "at": [175.0, 189.5], "outline": [[141.0, 226.8, 146.2, 220.0, 166.8, 218.2, 167.0, 205.5, 171.5, 200.8, 171.5, 195.8, 168.8, 193.0, 125.0, 196.0, 128.5, 203.0, 129.0, 219.8, 136.5, 226.5]]},
+    {"id": "ax3.special68u-7", "at": [101.2, 268.5], "outline": [[124.2, 246.5, 119.2, 248.5, 103.0, 249.5, 103.5, 258.8, 107.0, 259.5, 109.2, 263.5, 121.5, 262.5]]},
+    {"id": "ax3.special68u-8", "at": [104.8, 340.5], "outline": [[93.0, 370.2, 104.0, 368.2, 106.2, 362.8, 113.5, 361.0, 115.0, 357.8, 119.0, 356.2, 119.0, 350.5, 93.2, 348.8]]},
+    {"id": "ax3.special68u-9-r1", "at": [478.0, 58.8], "outline": [[478.8, 43.5, 480.5, 52.2, 485.0, 59.2, 480.8, 66.2, 481.0, 85.2, 494.8, 85.8, 494.0, 49.2, 497.8, 46.2, 497.8, 44.0]]},
+    {"id": "ax3.special68u-9-r2", "at": [549.2, 319.5], "outline": [[508.5, 341.0, 548.8, 340.5, 549.5, 336.0, 509.2, 337.0]]},
+    {"id": "ax3.special68u-10", "at": [211.5, 394.5], "outline": [[225.5, 386.0, 210.5, 386.0, 210.5, 392.2, 201.0, 401.0, 201.0, 409.5, 225.5, 409.5]]}
+  ]}},
+  {"id": "ax3.special69uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 69u Plan", "pages": [220], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The two axes fit apart.", "crop": {"x": 150, "y": 415, "w": 390, "h": 345}, "place": "ax3.special69u", "travel": "delve", "grid": {"family": "square", "box": {"w": 15.2, "h": 15.8}, "centre": [339.6, 585.53], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special69u-1", "at": [482.5, 603.2], "outline": [[461.5, 594.2, 462.5, 618.8, 491.5, 615.0, 490.2, 603.0, 486.2, 608.8, 480.5, 609.8, 473.2, 605.5]]},
+    {"id": "ax3.special69u-1-r1", "at": [447.0, 607.0], "outline": [[432.0, 590.5, 461.2, 590.5, 461.2, 623.0, 432.0, 623.0]]},
+    {"id": "ax3.special69u-1-r2", "at": [319.0, 606.0], "outline": [[296.0, 597.0, 342.0, 597.0, 342.0, 615.0, 296.0, 615.0]]},
+    {"id": "ax3.special69u-2", "at": [339.5, 565.8], "outline": [[332.2, 568.2, 320.8, 569.8, 318.8, 578.5, 310.0, 590.0, 310.0, 594.8, 330.2, 595.0, 329.8, 579.5, 337.2, 575.2, 337.8, 572.5]]},
+    {"id": "ax3.special69u-3-r1", "at": [301.8, 549.2], "outline": [[247.0, 541.5, 245.2, 566.5, 252.2, 567.8, 261.0, 565.8, 267.8, 569.2, 281.5, 569.0, 284.0, 558.8, 298.5, 555.8, 295.2, 551.0, 297.2, 543.8, 292.8, 531.8, 258.0, 537.5]]},
+    {"id": "ax3.special69u-3-r2", "at": [305.0, 699.5], "outline": [[309.5, 668.0, 301.0, 673.5, 301.0, 682.5, 304.5, 685.5, 305.2, 692.2, 312.0, 697.0, 337.5, 695.0, 339.2, 653.5, 337.5, 644.5, 310.8, 645.8, 308.0, 649.0]]},
+    {"id": "ax3.special69u-4", "at": [180.8, 555.2], "outline": [[223.2, 590.8, 221.5, 583.8, 224.8, 578.8, 221.2, 548.2, 187.5, 555.0, 181.8, 563.8, 183.5, 589.0]]},
+    {"id": "ax3.special69u-5", "at": [184.5, 644.5], "outline": [[188.0, 650.2, 183.8, 652.2, 184.0, 696.0, 185.5, 701.0, 215.2, 701.2, 219.5, 677.5, 232.8, 673.2, 238.2, 675.2, 242.8, 674.5, 240.0, 636.8, 224.5, 637.0, 214.0, 634.5, 212.5, 620.0, 199.8, 621.5, 198.0, 640.0, 194.5, 644.0, 191.0, 644.8]]},
+    {"id": "ax3.special69u-6", "at": [273.5, 681.2], "outline": [[292.0, 735.2, 292.8, 726.8, 289.5, 723.8, 288.2, 685.5, 281.2, 685.0, 281.0, 706.8, 277.2, 713.8, 281.8, 722.8, 285.5, 725.2, 289.0, 734.8]]}
+  ]}},
+  {"id": "ax3.special75uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 75u Plan", "pages": [221], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans.", "crop": {"x": 62, "y": 126, "w": 518, "h": 504}, "place": "ax3.special75u", "travel": "delve", "grid": {"family": "square", "box": {"w": 13.5, "h": 13.5}, "centre": [320.35, 382.42], "distance": 5, "units": "ft", "pixels": 70}, "places": [
+    {"id": "ax3.special75u-1", "at": [499.5, 383.5], "outline": [[486.2, 391.2, 482.2, 390.5, 474.8, 396.8, 475.0, 403.2, 478.2, 401.5, 489.5, 402.2]]},
+    {"id": "ax3.special75u-2", "at": [478.4, 485.5], "outline": [[484.2, 493.8, 476.8, 496.8, 443.8, 497.0, 443.0, 504.0, 487.0, 505.2, 492.2, 503.5, 492.5, 494.5]]},
+    {"id": "ax3.special75u-3", "at": [524.7, 534.2], "outline": [[489.5, 532.5, 489.5, 538.2, 495.0, 540.2, 497.5, 561.8, 505.5, 560.5, 505.0, 555.2, 511.2, 552.5, 514.0, 554.5, 513.2, 559.8, 526.0, 556.8, 526.5, 550.2, 517.5, 546.0, 515.5, 532.5, 518.2, 526.8, 515.2, 524.8, 499.0, 535.5]]},
+    {"id": "ax3.special75u-4", "at": [450.0, 518.3], "outline": [[454.2, 509.2, 461.0, 519.2, 460.8, 524.8, 463.5, 520.5, 468.2, 522.8, 467.2, 526.5, 462.5, 528.8, 468.5, 540.5, 475.2, 541.8, 480.8, 538.2, 489.4, 538.1, 489.4, 532.3, 491.8, 533.1, 489.0, 530.5, 486.2, 511.5, 484.8, 513.2, 486.8, 523.5, 483.5, 525.2, 481.0, 523.0, 481.2, 508.0, 441.0, 507.0, 444.0, 510.5, 449.0, 508.5]]},
+    {"id": "ax3.special75u-5", "at": [422.0, 334.3], "outline": [[414.5, 339.8, 410.2, 341.2, 408.2, 336.8, 394.8, 337.8, 394.0, 351.8, 402.2, 342.8, 407.0, 341.8, 408.2, 345.8, 400.8, 351.5, 399.5, 355.2, 393.2, 355.2, 391.8, 375.8, 389.0, 378.0, 389.0, 386.5, 395.2, 385.8, 396.5, 389.2, 393.2, 392.0, 389.0, 390.2, 389.2, 416.5, 398.0, 416.8, 400.0, 414.2, 407.8, 413.8, 407.2, 409.2, 409.5, 407.5, 414.2, 409.5, 413.8, 414.2, 445.5, 415.2, 448.8, 407.0, 460.2, 406.8, 460.2, 397.2, 449.5, 394.5, 449.0, 381.2, 452.2, 376.8, 447.8, 374.8, 448.2, 366.5, 451.5, 363.8, 453.8, 365.5, 453.0, 375.0, 456.2, 373.5, 458.2, 355.8, 449.8, 355.8, 442.0, 347.8, 441.0, 349.2, 444.8, 354.8, 442.8, 360.0, 438.2, 362.2, 437.0, 366.5, 427.5, 367.2, 423.0, 360.8, 424.8, 357.8, 423.5, 352.8, 428.0, 347.5, 430.8, 347.0, 432.2, 343.0, 436.8, 341.5, 441.8, 344.5, 442.8, 339.2, 441.0, 337.0, 431.8, 336.5, 428.2, 341.2, 422.5, 343.5]]},
+    {"id": "ax3.special75u-6", "at": [360.3, 404.5], "outline": [[336.0, 387.2, 339.0, 387.8, 341.8, 391.2, 341.2, 396.2, 352.5, 399.8, 360.5, 394.5, 360.2, 390.2, 363.0, 388.2, 361.2, 386.0, 362.8, 382.8, 368.2, 382.8, 369.8, 386.0, 367.8, 388.8, 372.2, 388.5, 374.0, 383.2, 374.0, 368.5, 371.0, 365.8, 353.8, 365.5, 351.2, 368.8, 337.5, 372.8, 335.5, 378.5]]},
+    {"id": "ax3.special75u-7", "at": [422.0, 199.1], "outline": [[416.2, 206.5, 413.0, 197.2, 416.5, 188.0, 415.8, 184.8, 411.0, 183.8, 412.2, 181.2, 416.0, 181.5, 415.5, 176.2, 396.8, 175.5, 390.2, 183.8, 380.5, 184.5, 384.5, 218.0, 416.0, 215.5]]},
+    {"id": "ax3.special75u-8", "at": [360.6, 128.1], "outline": [[366.5, 168.0, 368.5, 165.8, 378.5, 164.2, 378.2, 135.0, 367.2, 134.0, 359.8, 136.8, 353.2, 133.2, 338.8, 133.8, 338.8, 139.8, 343.0, 141.0, 344.8, 146.8, 343.5, 149.2, 339.2, 148.5, 341.0, 166.0]]},
+    {"id": "ax3.special75u-9", "at": [311.6, 219.2], "outline": [[299.8, 215.8, 290.2, 215.8, 284.8, 220.2, 285.8, 237.8, 306.2, 237.8, 309.8, 234.5, 323.5, 234.2, 323.8, 225.5, 309.0, 228.2, 300.2, 223.0]]},
+    {"id": "ax3.special75u-10", "at": [303.7, 400.7], "outline": [[265.5, 408.0, 269.2, 413.2, 272.5, 411.5, 274.8, 413.2, 274.8, 418.0, 269.5, 419.0, 277.5, 421.0, 281.5, 427.2, 297.5, 423.8, 297.5, 416.0, 294.0, 417.8, 285.5, 415.5, 287.0, 410.5, 297.8, 411.5, 294.5, 401.8, 297.2, 392.0, 292.5, 388.5, 287.8, 388.8, 286.5, 393.2, 275.0, 396.0, 278.0, 399.0, 276.8, 405.2, 268.2, 405.0, 267.8, 397.2, 264.8, 397.5]]},
+    {"id": "ax3.special75u-11", "at": [267.7, 371.9], "outline": [[213.0, 351.5, 205.0, 364.5, 207.5, 366.8, 207.8, 362.2, 212.0, 359.5, 212.2, 364.8, 208.2, 367.2, 212.0, 370.5, 216.0, 363.2, 219.8, 365.0, 217.5, 369.8, 214.0, 371.2, 218.2, 376.5, 209.0, 392.8, 217.8, 393.0, 225.5, 385.5, 238.2, 391.0, 250.2, 386.0, 250.8, 381.8, 258.5, 375.0, 258.2, 369.5, 262.2, 364.5, 260.5, 334.2, 253.0, 334.2, 249.8, 344.8, 247.5, 346.5, 221.2, 336.2, 219.0, 337.0, 213.2, 350.8, 219.8, 352.0, 220.5, 356.8, 216.2, 357.0]]},
+    {"id": "ax3.special75u-12", "at": [129.0, 417.2], "outline": [[155.0, 393.0, 153.5, 386.2, 143.2, 387.0, 141.5, 393.5, 136.2, 395.0, 135.0, 410.2, 138.2, 418.2, 143.8, 421.2, 160.5, 422.0, 161.5, 416.5, 163.8, 414.8, 186.0, 414.8, 185.5, 405.0, 164.8, 405.0, 160.8, 394.5]]}
+  ]}}
 ]

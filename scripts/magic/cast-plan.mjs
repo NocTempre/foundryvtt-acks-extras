@@ -26,6 +26,7 @@ export const VERDICT = Object.freeze({
   declared: "declared",
   outOfRange: "outOfRange",
   tooManyTargets: "tooManyTargets",
+  overPool: "overPool",
   tooManyInstances: "tooManyInstances",
   overCap: "overCap",
   invocationUnset: "invocationUnset",
@@ -52,6 +53,7 @@ export const VERDICT = Object.freeze({
  * @param {object[]} from.targets  the seat's targeted tokens
  * @param {Array<{row: object}>} from.rows  the rows the cast keeps
  * @param {Iterable<string>} [from.statuses]  the caster's status ids
+ * @param {string} [from.act]  the act a condition can take away: a cast, or `attack` for an item used in lieu of attacking (TT 55)
  * @param {boolean} from.isGM
  * @param {number} [from.bearers]  how many tokens could bear a weapon buff; the targets by default
  * @param {boolean} [from.held]  the caster holds a concentration this cast would end
@@ -59,13 +61,14 @@ export const VERDICT = Object.freeze({
  * @param {{valid: object|null, lost: object|null, other: object|null, hand: boolean}|null} [from.declaration]  `declarationOf`'s answer
  * @param {{limit: number|null, parts: object[], out: object[]}|null} [from.range]  `rangeVerdicts`' answer; any target out of range is one verdict, carrying the targets, the limit and the range's parts
  * @param {number|null} [from.count]  the target count the import read, a cap; null where it was left blank
+ * @param {{max: number|null, total: number}|null} [from.pool]  the Hit Dice the spell affects in all (`poolOf`, cast-range.mjs) and what the targets hold
  * @param {{counts: Record<string, number|null>, assigned?: Record<string, number>}|null} [from.instances]  by row key, each thrown row's instance count (`cast-instances.mjs`) and how many throws the seat's split assigns; a thrown row with no count here counts as one
  * @param {{value: number|null, cap: number|null, reads?: boolean}|null} [from.invocation]  `invocationLevel`'s answer with `reads`: a level above the tradition's cap and a level a row or figure reads and nothing sets are each a verdict (`invocationFindings`)
  * @param {Array<{key: string, notice: string, warn?: string, tip?: string}>} [from.procedure]  the findings the tradition's procedure adds (`cast-procedure.mjs`); each takes this plan's severity and carries its own text (`warn` is the Judge's wording, `tip` the page)
  * @param {{count: number|null, ceiling: number|null, refused?: {reason: string, notice: string}|null}|null} [from.summon]  a summoning's answer: the count asked and its ceiling at the caster level (`summonCeilingFor`), where a count above a stated ceiling is `summonCount`; `refused` is a refusal lib's request check gave before any click, which lib gives again at the placement to every seat, so it blocks a Judge too and carries lib's own words
  * @returns {Array<{key: string, severity: "block"|"warn", conditions?: string[], out?: object[], limit?: number, parts?: object[], max?: number, over?: number, notice?: string, warn?: string, tip?: string}>}
  */
-export function castVerdicts({ capacity, offList = false, bookOnly = false, targets = [], rows = [], statuses = [], isGM = false, bearers = targets.length, held = false, moment = MOMENT.free, declaration = null, range = null, count = null, instances = null, invocation = null, procedure = [], summon = null } = {}) {
+export function castVerdicts({ capacity, offList = false, bookOnly = false, targets = [], rows = [], statuses = [], isGM = false, bearers = targets.length, held = false, moment = MOMENT.free, declaration = null, range = null, pool = null, count = null, instances = null, invocation = null, procedure = [], summon = null, act = "cast" } = {}) {
   const severity = isGM ? "warn" : "block";
   const out = [];
   const resolving = moment === MOMENT.resolve && Boolean(declaration?.valid);
@@ -90,6 +93,7 @@ export function castVerdicts({ capacity, offList = false, bookOnly = false, targ
     if (range?.out?.length) out.push({ key: VERDICT.outOfRange, severity, out: range.out, limit: range.limit, parts: range.parts });
     const cap = Number(count);
     if (count != null && count !== "" && Number.isFinite(cap) && cap > 0 && targets.length > cap) out.push({ key: VERDICT.tooManyTargets, severity, max: cap, over: targets.length - cap });
+    if (pool?.max != null && pool.total > pool.max) out.push({ key: VERDICT.overPool, severity, max: pool.max, over: pool.total - pool.max });
   }
   for (const finding of invocationFindings(invocation)) out.push({ ...finding, severity });
   // A time longer than a round is cast outside the initiative order: a Player is stopped and a Judge's cast resolves at its confirm.
@@ -100,7 +104,7 @@ export function castVerdicts({ capacity, offList = false, bookOnly = false, targ
   if (summon?.count != null && summon?.ceiling != null && Number.isFinite(asked) && Number.isFinite(ceiling) && ceiling > 0 && asked > ceiling) out.push({ key: VERDICT.summonCount, severity, max: ceiling, over: asked - ceiling });
   if (summon?.refused) out.push({ key: VERDICT.summonRefused, severity: "block", reason: summon.refused.reason, notice: summon.refused.notice });
   if (needsBearer(rows) && bearers !== 1) out.push({ key: VERDICT.oneBearer, severity });
-  const stopped = forbiddenBy(conditionSet(statuses), "cast");
+  const stopped = forbiddenBy(conditionSet(statuses), act);
   if (stopped.length) out.push({ key: VERDICT.forbidden, severity, conditions: stopped });
   if (held) out.push({ key: VERDICT.concentrating, severity: "warn" });
   return out;

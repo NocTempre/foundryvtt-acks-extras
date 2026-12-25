@@ -50,6 +50,8 @@ import { registerGroupCombat, whisperJudges } from "./group-combat.mjs";
 import { isPrimaryGM, makeLoc, replacementToken } from "./util.mjs";
 import { serialLane } from "./lanes.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { settled } from "./token-centre.mjs";
+import { STOCK_HIT_DICE } from "./stock-dice.mjs";
 
 // Re-export the Foundry-free lifecycle logic so consumers reach it all through
 // `acksLib.groups`, while the pure half stays independently Node-importable.
@@ -735,7 +737,7 @@ export async function resolveBaseActor(group, tmpl = {}) {
 
 /** A stack's hit-dice formula: from its own prototype snapshot, else 1d8. */
 function stackHd(stack) {
-  return stack?.template?.snapshot?.system?.hp?.hd || "1d8";
+  return stack?.template?.snapshot?.system?.hp?.hd || STOCK_HIT_DICE;
 }
 
 /**
@@ -902,10 +904,11 @@ function applyBodySize(tokenData, kept) {
  */
 export function deployAnchor(group, scene) {
   const token = scene.tokens.find((t) => t.actorId === group.id);
+  const at = token && settled(token);
   const rect = scene.dimensions?.sceneRect;
   return {
-    x: token?.x ?? Math.floor(rect ? rect.x + rect.width / 2 : (scene.width ?? 0) / 2),
-    y: token?.y ?? Math.floor(rect ? rect.y + rect.height / 2 : (scene.height ?? 0) / 2),
+    x: at?.x ?? Math.floor(rect ? rect.x + rect.width / 2 : (scene.width ?? 0) / 2),
+    y: at?.y ?? Math.floor(rect ? rect.y + rect.height / 2 : (scene.height ?? 0) / 2),
   };
 }
 
@@ -1179,13 +1182,14 @@ export function stackRowControls(group, stack) {
  * @param {Actor} group
  * @param {string} stackKey
  * @param {string} key the control's key
+ * @param {Event} [event] the click, handed to the press
  * @returns {Promise<unknown>} what the press answered, or undefined where nothing ran
  */
-export async function pressStackRowControl(group, stackKey, key) {
+export async function pressStackRowControl(group, stackKey, key, event) {
   const stack = group.system.stackOf(stackKey);
   const control = stack ? stackRowControls(group, stack).find((c) => c.key === key) : null;
   if (!control || !canPressControl(group, control) || control.disabled || typeof control.press !== "function") return undefined;
-  return control.press();
+  return control.press(event);
 }
 
 /**

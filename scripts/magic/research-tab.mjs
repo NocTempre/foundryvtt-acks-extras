@@ -19,8 +19,13 @@
  * stored on a new scroll, or stored as a charge in an item dropped on the prompt.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { researchApi, linkedCharacters, recordOf, liveDeps, levelOf, intBonusOf, loc, announce, projectEntries, formulasOf, cookbookOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-project-live.mjs";
+import { researchApi, linkedCharacters, recordOf, liveDeps, levelOf, intBonusOf, loc, announce, projectEntries, formulasOf, cookbookOf, giftedOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-project-live.mjs";
+import { groundOf } from "./research-ground.mjs";
 import { PROJECT_KINDS, FACILITY_KEYS, PACE, PACES, RANGE_MAX, POWER_PILLS, PLACEMENT, placementState, panelModel, componentPolicy, withPowerRow } from "./research-project.mjs";
+import { isCreatureKind } from "./research-creature.mjs";
+import { askResearch } from "./research-throw.mjs";
+import { withSwap } from "../lib/table-swaps.mjs";
+import { rollAction } from "../lib/throw-dialog.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
 import { BUCKET_ACTIONS, BUCKET_LANG_PREFIX, BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE, entriesFromAnswer, entryFromDrop, nextFit } from "../lib/bucket.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -33,6 +38,12 @@ export const RESEARCH_TEMPLATES = Object.freeze([RESEARCH_TAB_TEMPLATE, BUCKET_T
 const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
 
 const bucketLoc = makeLoc(BUCKET_LANG_PREFIX);
+
+/**
+ * The kind of document a project's subject is dropped as.
+ * @param {unknown} zone
+ */
+const subjectDocument = (zone) => (isCreatureKind(/** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (zone).closest("[data-kind]"))?.dataset["kind"]) ? "Actor" : "Item");
 
 /** A document of a uuid that resolves, else null. */
 const resolveDoc = (uuid) => fromUuid(uuid).catch(() => null);
@@ -81,6 +92,8 @@ export async function prepareResearchTab(sheet, context) {
     entries,
     levelOf,
     intBonusOf,
+    groundOf,
+    giftedOf,
     paceOf: (id) => paceOf(sheet, id),
     formulasOf,
     cookbookOf,
@@ -144,9 +157,8 @@ async function promptDays(project, today, pace) {
     <span class="acks-extras-research__cap" data-range-caption></span>
   </div>`;
   return foundry.applications.api.DialogV2.prompt({
-    classes: DIALOG_CLASSES,
+    classes: [...DIALOG_CLASSES, "acks-extras-scroll", "acks-extras-win--slim"],
     window: { title: loc("promptDaysTitle", { name: project.subject.name || loc(`kind.${project.kind}`) }), icon: "fa-solid fa-calendar-days" },
-    position: { width: 380 },
     content,
     render: (_event, dialog) => {
       const root = elementOf(dialog?.element);
@@ -223,9 +235,8 @@ async function promptPlacement(project) {
   // Whether this user owns the dropped item: an embedded item follows its holder's ownership, and a GM owns every document.
   let ownsPicked = false;
   return foundry.applications.api.DialogV2.prompt({
-    classes: DIALOG_CLASSES,
+    classes: [...DIALOG_CLASSES, "acks-extras-scroll", "acks-extras-win--prompt"],
     window: { title: loc("placeTitle", { name: project.subject.name || loc(`kind.${project.kind}`) }), icon: "fa-solid fa-moon" },
-    position: { width: 420 },
     content,
     render: (_event, dialog) => {
       const root = elementOf(dialog?.element);
@@ -288,10 +299,15 @@ async function onChoosePlacement(_event, target) {
 }
 
 /** Press of Finish: the project throws and writes its result, where the viewer may; the result is told on the card. */
-async function onFinishProject(_event, target) {
+async function onFinishProject(event, target) {
   const id = projectIdOf(target);
-  if (id) announce(await researchApi.finish(this.actor, id));
-  this.render();
+  if (!id) return;
+  await withSwap(async (swap) => {
+    const edit = await askResearch(this, id, { recordOf, plan: researchApi.plan }, event, swap);
+    if (edit === null) return;
+    announce(await researchApi.finish(this.actor, id, edit));
+    this.render();
+  });
 }
 
 /** The fit chip of a component row: the next fit the project's policy offers, written to the stored row. */
@@ -363,13 +379,25 @@ async function onBucketRemove(_event, target) {
   this.render();
 }
 
+/**
+ * Press of Design: the item's effects open in a window of their own.
+ * @this {{actor: foundry.documents.Actor.Implementation}}
+ * @param {Event} _event
+ * @param {HTMLElement} target
+ */
+async function onDesignItem(_event, target) {
+  const { openItemDesign } = await import("./apps/item-design-window.mjs");
+  await openItemDesign(this.actor, String(projectIdOf(target)));
+}
+
 /** The actions the location sheet spreads into its own. */
 export const RESEARCH_TAB_ACTIONS = {
   newResearchProject: onNewProject,
+  designResearchItem: onDesignItem,
   postResearchDays: onPostDays,
   withdrawResearchDay: onWithdrawDay,
   closeResearchProject: onCloseProject,
-  finishResearchProject: onFinishProject,
+  finishResearchProject: rollAction(onFinishProject),
   chooseResearchPlacement: onChoosePlacement,
   removeResearchAssistant: onRemoveAssistant,
   toggleResearchPower: onTogglePower,
@@ -470,9 +498,10 @@ export function bindResearchTab(sheet) {
   for (const zone of root.querySelectorAll("[data-research-subject-drop]")) {
     takesDrops(zone, async (data) => {
       const id = projectIdOf(zone);
-      const doc = data?.type === "Item" && data.uuid ? await resolveDoc(data.uuid) : null;
+      const wanted = subjectDocument(zone);
+      const doc = data?.type === wanted && data.uuid ? await resolveDoc(data.uuid) : null;
       if (!id || !doc) {
-        notifyGuidance("warn", loc("refused.drop.subject"));
+        notifyGuidance("warn", loc(wanted === "Actor" ? "refused.drop.creature" : "refused.drop.subject"));
         return;
       }
       await write(researchApi.update(location, id, { subject: { uuid: doc.uuid, name: doc.name, img: doc.img ?? "" } }));

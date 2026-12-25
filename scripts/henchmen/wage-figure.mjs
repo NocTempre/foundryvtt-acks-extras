@@ -18,7 +18,7 @@ import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 import { peeking } from "../lib/tables.mjs";
 import { henchmanWage, henchmanWageImported } from "./rules/wages.mjs";
-import { keepsLoyalty, termsOf } from "./rules/service.mjs";
+import { isHenchman, termsOf } from "./rules/service.mjs";
 import * as adapter from "./acks-adapter.mjs";
 import { henchmenSets } from "./rules.mjs";
 
@@ -29,7 +29,7 @@ const FLAG_LADDER = "wageLadder";
 export const wageStamp = (actor) => actor?.flags?.[MODULE_ID]?.[FLAG_LADDER] ?? null;
 
 /** Whether `actor` is a hireling the ladder prices: in an employer's service and of a henchman's category. */
-const onLadder = (actor) => adapter.isInService(actor) && keepsLoyalty(adapter.getRetainer(actor).category);
+const onLadder = (actor) => adapter.isInService(actor) && isHenchman(adapter.getRetainer(actor).category);
 
 /** The henchman wage figure; see the file header. */
 class HirelingWageFigure extends StoredFigure {
@@ -110,6 +110,6 @@ export async function settleHirelingWage(actor) {
  */
 export function wageTermsOf(actor, record, retainer, given = {}) {
   const category = retainer.category || "henchman";
-  const ladder = keepsLoyalty(category) && !(retainer.wage > 0) ? peeking(() => henchmanWage(adapter.getWageLevel(actor))) : 0;
+  const ladder = isHenchman(category) && !(retainer.wage > 0) ? peeking(() => henchmanWage(adapter.getWageLevel(actor))) : 0;
   return termsOf(record, { ...given, sheetWage: retainer.wage, ladder, category, ladderStamp: wageStamp(actor) });
 }

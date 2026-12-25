@@ -5,7 +5,6 @@
  * Every sentence and figure here is INVENTED, shaped like prose without being
  * any page's; no value is read off a book.
  */
-import assert from "node:assert";
 import {
   LIGHT_DOC_ID, PRODUCES, REACH_KINDS, assembleLightSources, assembleLightTables,
   namedKinds, parseReach, parseTurns,
@@ -13,18 +12,9 @@ import {
 import { applyAssembled } from "../scripts/importer/apply-assembled.mjs";
 import { LIGHT_DOC, LIGHT_TABLE } from "../scripts/lib/light.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
+import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 const applyLightImport = () => applyAssembled(LIGHT_DOC_ID, assembleLightTables, PRODUCES);
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
 
 /* ------------------------------ parsers ------------------------------ */
 

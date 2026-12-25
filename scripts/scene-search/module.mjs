@@ -10,11 +10,14 @@
  */
 import { acksExtras } from "../namespace.mjs";
 import { requestPartyAction } from "../formation/player-requests.mjs";
-import { PARTY_CHECKS, resolveCheck, rollCheckFor } from "../formation/party-rolls.mjs";
+import { PARTY_CHECKS, checkThrowRow, resolveCheck, rollCheckFor } from "../formation/party-rolls.mjs";
 import { citeOf } from "../abilities/ability-rolls.mjs";
 import { turnPlan } from "./published.mjs";
 import { revealSecretDoor } from "../formation/doors.mjs";
 import { drawFallenTable, markCardOpened, recordOfMessage, takeOffBodies } from "../treasure/search.mjs";
+import { registerHarvestActivity } from "./harvest.mjs";
+import { addLockHolder } from "../formation/door-reach.mjs";
+import { chestsNear, registerUseActivity } from "./handling.mjs";
 import { configureSceneChecks, registerSceneActivities } from "./activities.mjs";
 import {
   askScenePress,
@@ -35,13 +38,16 @@ import { postRollCard, sceneReasonText } from "./words.mjs";
 
 Hooks.once("init", () => {
   configureSceneChecks({
-    checks: { PARTY_CHECKS, resolveCheck, rollCheckFor, citeOf },
+    checks: { PARTY_CHECKS, resolveCheck, rollCheckFor, throwRow: checkThrowRow, citeOf },
     postRoll: postRollCard,
     planBy: (formation, actorId) => turnPlan.readPlan(formation)?.[actorId]?.by ?? null,
     takeOff: takeOffBodies,
     reveal: revealSecretDoor,
   });
   registerSceneActivities();
+  addLockHolder(chestsNear);
+  registerUseActivity();
+  registerHarvestActivity({ takeOff: takeOffBodies });
   registerSceneScreen();
   configureSceneSearchApi({ plan: turnPlan, request: requestPartyAction, announce: announceSceneShown, drawTable: drawFallenTable });
   configureWaysIn({ open: openSceneSearch, openScreen: openSceneScreen, stamp: markCardOpened, record: recordOfMessage });

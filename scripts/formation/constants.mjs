@@ -17,6 +17,9 @@ export { MODULE_ID };
 
 /** Flag on the party TokenDocument / party Actor pointing back at a formation. */
 export const FLAG_FORMATION_ID = "formationId";
+
+/** The hook a turn's wandering table fires once drawn, on the client that drew it, with `{formation, results, distance, base}`. */
+export const ENCOUNTER_DRAWN = "acksExtras.encounterDrawn";
 /** The dedicated party actor sub-type (`party-actor.mjs`). */
 export const PARTY_TYPE = `${MODULE_ID}.party`;
 /** Flag on member actors while the party is winded (marker Active Effect id). */
@@ -131,7 +134,7 @@ export const diceFormula = (value) => {
 
 /**
  * The imported delve throw, `{die, every, target, distance}`, each null where
- * nothing imported it. A Judge's override layer wins over the import per table.
+ * nothing imported it.
  */
 export function importedEncounterCadence() {
   const read = (key) => optTable(DELVE_ENCOUNTER_DOC, key);
@@ -233,6 +236,12 @@ export const TRAP_ZONE_TYPE = `${MODULE_ID}.trapZone`;
 /** The Hazard Item sub-type: one obstacle or condition a place can carry, made by the import into the library's Item compendium. */
 export const HAZARD_ITEM_TYPE = `${MODULE_ID}.hazard`;
 
+/** The flag a door's ACKS state is kept under on its wall, beside Foundry's own door state. */
+export const DOOR_FLAG = "door";
+
+/** The Door Item sub-type: one kind of door, which a door on a map points at. */
+export const DOOR_ITEM_TYPE = `${MODULE_ID}.door`;
+
 /**
  * The implement each role needs before a character can take it up, in the
  * shape `grantGear` reads: one list both refuses the role without the gear
@@ -305,3 +314,9 @@ export const PANEL_FLAG = "partyPanel";
 /* Exploration speed reads `actor.system.movementacks.exploration`, which the
    acks system computes. See docs/formation/DECISIONS.md, "Three printed
    figures leave the module; the rest are inventoried". */
+
+/** The flag, under `flags.acks-extras`, of a place made as a party's base camp. */
+export const PARTY_CAMP_FLAG = "partyCamp";
+
+/** The language keys of the party's base. */
+export const BASE_PREFIX = "ACKS-FORMATION.base";

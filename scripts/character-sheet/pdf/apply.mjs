@@ -34,6 +34,7 @@ import { ensureLanguage } from "../../classes/languages.mjs";
 import { HAND_PLACES, placeItem } from "../../equipment/placement.mjs";
 import { handsLabel, holdHands, settleHands } from "../../equipment/hands-settle.mjs";
 import { wearLocation } from "../../equipment/wear.mjs";
+import { refreshLoadout } from "../../equipment/enforce.mjs";
 import { acReadings } from "../../equipment/loadout.mjs";
 import { containedIn, isContainer, storeIn } from "../../equipment/containers.mjs";
 import { isInUse, isStackable } from "../../lib/storage-logic.mjs";
@@ -48,12 +49,13 @@ import { saveLabel } from "../snapshot.mjs";
 import { filledValues } from "./form.mjs";
 import { diceText, finite, numbers } from "./parse.mjs";
 import { sheetDomain, weaponThrow } from "./export.mjs";
+import { contributorsReady } from "../../lib/patches/attack-throw.mjs";
 import { domainChecks, domainPagePlan, domainUpdate } from "./domain-page.mjs";
 import { DOMAIN_TYPE } from "../../domains/constants.mjs";
 import { normalizeDomain } from "../../domains/domain-logic.mjs";
 import { creatorOwns, familiesOf, ledgerFor, placeFamilies, seenVassalsOf } from "../../domains/domains.mjs";
-import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, buildPlan } from "./plan.mjs";
-import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon, typedGear } from "./match.mjs";
+import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, PLACE_CONTAINER, SAVE_BOOK_KEYS, SCORE_KEYS, buildPlan } from "./plan.mjs";
+import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon, typedGear, weaponKey } from "./match.mjs";
 import { notesBlock, replaceNotesBlock } from "./notes.mjs";
 import { storedScoreFor, writeAgeEffect } from "../age-effect.mjs";
 
@@ -65,8 +67,6 @@ const isClassPath = (path) => CLASS_PATHS.has(path) || path.startsWith("system.s
 
 /** Where each sheet place puts what it lists; `worn` asks the item first. */
 const PLACE_SLOT = Object.freeze({ armor: SLOT.body, mainHand: SLOT.mainHand, offHand: SLOT.offHand, head: SLOT.head, back: SLOT.back, belt: SLOT.belt, worn: SLOT.worn });
-/** The sheet places that are a container, by the word its name carries. */
-const PLACE_CONTAINER = Object.freeze({ backpack: ["backpack", "rucksack", "pack"], sack: ["sack"], pouch: ["pouch", "purse"] });
 /** The item types a gear line can name. */
 const GEAR_TYPES = new Set([ITEM_TYPE.item, ITEM_TYPE.weapon, ITEM_TYPE.armor]);
 
@@ -203,6 +203,16 @@ function unitFor(actor, item, used, there) {
 }
 
 /**
+ * The book a ready-made character comes from, "" for any other: which of two books' things of one name its lines mean.
+ * @param {{getFlag?: unknown}} actor
+ * @returns {string}
+ */
+function bookOfPerson(actor) {
+  const person = /** @type {{getFlag?: (scope: string, key: string) => {book?: string}|undefined}} */ (actor);
+  return person.getFlag?.(MODULE_ID, "cookbook")?.book ?? "";
+}
+
+/**
  * Land every gear line on the actor and put it where the sheet lists it. What
  * the actor already carries answers the lines (`answerGear`), so a second
  * import lands nothing twice. A stack is every row the actor carries under a
@@ -232,7 +242,7 @@ function unitFor(actor, item, used, there) {
  * (`{used, budget, carried}`); an import raises no notification of its own.
  *
  * @param {Actor} actor
- * @param {{name: string, qty: number, place: string}[]} gear the sheet's gear lines
+ * @param {{name: string, qty: number, place: string, wielded?: boolean}[]} gear the sheet's gear lines, `wielded` where its weapons table names one too
  * @param {object} report the import report the checks and notes are appended to
  * @param {object} [deps] stand-ins for the writes (`placeItem`, `storeIn`,
  *   `deliverItems`, `typedGear`, `wearLocation`, `settle`, `holdHands`,
@@ -245,6 +255,7 @@ export async function landGear(actor, gear, report, deps = {}) {
   const build = deps.typedGear ?? typedGear;
   const wearAt = deps.wearLocation ?? wearLocation;
   const settle = deps.settle ?? ((holder) => oneAtATime(holder, async () => null));
+  const book = bookOfPerson(actor);
   const used = new Set();
   const answers = answerGear(gear, actor.items.filter((i) => GEAR_TYPES.has(i.type)));
   const placed = [];
@@ -253,7 +264,7 @@ export async function landGear(actor, gear, report, deps = {}) {
     let { item } = answers[at];
     if (check) report.checks.push(check);
     if (owed > 0) {
-      const { data } = await build(line.name);
+      const { data } = await build(line.name, { wielded: line.wielded, book });
       const { created, updated } = await deliver(actor, goodsForRow(data, owed));
       report.granted.push(owed > 1 ? `${data.name} ×${owed}` : data.name);
       item ??= created[0] ?? updated[0] ?? null;
@@ -318,7 +329,7 @@ async function landWeapons(actor, weapons, report) {
   for (const row of weapons) {
     let item = ownedWeapon(actor, row.name);
     if (!item) {
-      const { data, resolution } = await typedGear(row.name);
+      const { data, resolution } = await typedGear(row.name, { wielded: true, book: bookOfPerson(actor) });
       // A weapon nothing in the library answers for takes its numbers from the sheet.
       if (resolution !== "base" && data.type === ITEM_TYPE.weapon) {
         if (row.damage) foundry.utils.setProperty(data, "system.damage.base.formula", row.damage);
@@ -477,6 +488,24 @@ async function writePlain(actor, plan, report, { bound, size = null }) {
   }
   if (!bound && Object.values(plan.spells.perDay).some((n) => finite(n) && n > 0)) update["system.spells.enabled"] = true;
   if (Object.keys(update).length) await actor.update(update);
+  await writeAgeEffect(actor);
+}
+
+/**
+ * Write the age and its effect ahead of the gear, whose equips bring the loadout effect, so the two stand in one order
+ * however long an equip takes; `writePlain` writes the age effect again on the scores it stores.
+ * @param {Actor} actor
+ * @param {{age?: unknown}} plan
+ * @param {{written: {label: string, value: string}[]}} report
+ * @returns {Promise<void>}
+ */
+async function writeAgeFirst(actor, plan, report) {
+  const age = "system.details.age";
+  if (!finite(plan.age)) return;
+  if (!same(foundry.utils.getProperty(actor._source, age), plan.age)) {
+    await actor.update({ [age]: plan.age });
+    report.written.push({ label: fieldLabel("age"), value: String(plan.age) });
+  }
   await writeAgeEffect(actor);
 }
 
@@ -764,6 +793,8 @@ export async function importSheet({ actor = null, values, createHenchmen = false
     created = true;
   } else if (target.type !== ACTOR_TYPE.character) throw new Error(loc("pdf.error.notCharacter"));
   if (!target.isOwner) throw new Error(loc("pdf.error.notOwner", { name: target.name }));
+  // The check of the weapons' throws reads the attack's parts back.
+  await contributorsReady({ actor: target });
   const report = newReport(target);
   report.created = created;
 
@@ -791,7 +822,9 @@ export async function importSheet({ actor = null, values, createHenchmen = false
     }
   }
   await grantLanguages(target, plan.languages, report);
-  await landGear(target, plan.gear, report);
+  await writeAgeFirst(target, plan, report);
+  const wielded = new Set(plan.weapons.map((row) => weaponKey(row.name)));
+  await landGear(target, plan.gear.map((line) => ({ ...line, wielded: wielded.has(weaponKey(line.name)) })), report);
   await landWeapons(target, plan.weapons, report);
   await landCoin(target, plan.coins, report);
   await landSpells(target, plan.spells, report);
@@ -799,6 +832,8 @@ export async function importSheet({ actor = null, values, createHenchmen = false
   const size = sizeKeyOfText(plan.sizeText);
   if (plan.sizeText && !size) report.unmatched.push({ kind: "size", name: plan.sizeText });
   await writePlain(target, plan, report, { bound, size });
+  // The loadout effect lands after the equip that asked for it, and the checks read the figures it leaves (RR p. 15).
+  await refreshLoadout(target);
   verify(target, plan, report);
   // What the character's own boxes named and the world could not answer; an
   // export writes these back, since the character never received them.

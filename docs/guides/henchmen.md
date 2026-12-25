@@ -4,336 +4,391 @@ Recruitment runs off a **place with a market**. You post a paid search, the
 market rolls what turns up, and you make a hiring throw against the people it
 found.
 
-![](../releases/v1.0.0/henchmen-market.png)
-
-*A market on a location sheet, ready to take a posting.*
-
 ## Post a search
 
 On the sheet of a place with a market ([Add a market](location.md#add-a-market)):
 
-1. Open the **Recruitment** tab. Pick **Marcus (L1)** under **Posting as**. Press **Directed search…**.
+1. Open the **Hire → Recruitment** tab. Pick **Marcus (L1)** under **Posting as**. Press **Directed search…**.
 2. Pick **Marcus (L1)** under **Hiring character**. Pick **Adventuring henchmen (general)** under **Searching for**.
+
+   ![](../releases/v11.4.0/henchmen-network-posting.png)
+
+   *A directed search: who is hiring, and for whom they search.*
+
 3. Press **Post & Roll Availability**. You see **On: 1**.
 
-The search fee comes out of the hiring character's coin. Pressing a tile posts that kind at once for whoever **Posting as** names, and
-pressing it again closes the post. A right-click on one (or Shift+F10) opens the
-same window. **Searching for** offers:
+   ![](../releases/v1.0.0/henchmen-market.png)
 
-- **Adventuring henchmen (general)** — the general post; covers the whole
-  henchman market.
-- **Henchmen by level** — a paid search like the general one, which a player can
-  post for a character they own. Posting it shows a notice that it is this
-  module's own narrower search and not one of the book's listed search types;
-  the level is capped by the employer's (RR 168).
-- **Henchman of a specific class**, optionally at a level — a directed search
-  (JJ 118).
-- **Henchman with a proficiency** and **Recruit: by class proficiency** —
-  also directed; the second adds a class.
-- **Mercenaries** / **Specialist** — by troop or specialist type.
+   *A place's Recruitment tab with one search posted.*
 
-Set the **Hiring character**, and the **presented level** if your character is
-passing themselves off as more important than they are. A henchman hired from
-the posting keeps the presented level on their record, and the loyalty roll
-weighs it against the true level (RR 168).
+The search fee comes out of the hiring character's coin. A search is for
+**Adventuring henchmen (general)**, the whole henchman market; **Henchmen by
+level**, which a player can post for a character they own and which says it is
+this module's own narrower search, not one of the book's listed types (the
+employer's level caps it, RR 168); a **Henchman of a specific class**,
+optionally at a level, or one **with a proficiency** or **by class
+proficiency**, which are directed searches (JJ 118); or **Mercenaries** or a
+**Specialist** by type.
 
-**A mercantile network searches wider.** An employer holding the Mercantile
-Network power is offered **Search with the mercantile network** in the
-window, ticked where the market is one the holder has visited before
-(RR ch. 2, Mercantile Network); the note under it says which. The search fee is the larger market's, and a
-general posting adds whoever a search at the larger class finds beyond the
-town's pool; those candidates are the holder's alone to see and to hire.
+A character can pass themselves off as more important than they are with a
+**presented level**. A henchman hired from that posting keeps it on their
+record, and the loyalty roll weighs it against the true level (RR 168).
 
-![](../releases/v11.4.0/henchmen-network-posting.png)
+An employer holding the Mercantile Network power is offered **Search with the
+mercantile network**, ticked where the holder has visited the market before (RR
+ch. 2, Mercantile Network); the note under it says which. The search fee is the
+larger market's, and a general posting adds whoever a search at the larger
+class finds beyond the town's pool, for the holder alone to see and hire.
 
-**Place an NPC yourself.** Actors sidebar → the place's sheet → **Recruitment**
-tab: drop an NPC actor onto the tab and it is listed there as a special hire.
-It takes a seat that owns both the place and the actor.
+A location's ownership defaults to OWNER, so players post and hire with no GM
+online. A seat that cannot write to the place hands its posting to the
+Judge's seat.
 
-**No GM needs to be online.** A location's ownership defaults to OWNER, so
-players can post, process and hire on their own. A seat that cannot write to the
-place hands its posting to the Judge's seat instead.
+### Close a post from its tile
+
+Each tile posts its kind at once for whoever **Posting as** names, and pressing
+a posted tile closes it. Shift+F10 opens a tile's options. On the same sheet:
+
+1. Press **Any henchman**. You see **Not posted**.
+2. Right-click **Any henchman**. You see **Post & Roll Availability**.
 
 ## Let time pass
 
 Availability belongs to the town, not to you (RR 162): a market rolls a monthly
-pool and candidates arrive across weeks 1, 2 and 3.
+pool and candidates arrive across weeks 1, 2 and 3 of the world clock. A clock
+that moved while no Judge was connected is settled from the location sheet's
+header, and settling twice costs nothing. On the same sheet:
 
-Advance the world clock. A clock that moved while no Judge was connected is
-settled by **Catch up** in the location sheet's header; pressing it twice costs
-nothing.
+1. Press **Catch up**.
 
-**Directed searches behave differently.** A directed result is available
-immediately, for the whole month, private to the recruiter, in the Recruitment
-tab's directed bucket. A **Commissioned search** rolls after a month of fees.
+A directed result is available immediately, for the whole month, private to the
+recruiter, in the Recruitment tab's directed bucket. A **Commissioned search**
+rolls after a month of fees.
 
 ## Hire someone
 
-Location sheet → **Henchmen** tab (or **Mercenaries** or **Specialists**) → the
-handshake on a candidate's row, **Attempt to recruit (Reaction to Hiring
-Offer)**.
+- A candidate's handshake, **Attempt to recruit (Reaction to Hiring Offer)**, is
+  on the location sheet's **Henchmen**, **Mercenaries** and **Specialists**
+  tabs. The throw window shows every modifier that applies, the situational ones
+  as toggles. On success the candidate becomes an actor owned by whoever owns
+  the employer. Until then candidates are plain records.
+- The results of the throw, and what earlier refusals and slander take off it,
+  come from the Revised Rulebook's imported tables (RR 162). Until then the
+  hiring page and the window do not roll.
 
-The throw dialog shows every modifier that applies, with the situational ones as
-toggles so you decide what is really in play. Roll, and on success the candidate
-becomes a real actor, owned by whoever owns the employer.
+- The signing bonus is priced on the wage the hire will be paid: the wage the
+  hireling states, else, for a henchman, the wage table's for their level. A
+  mercenary or specialist with no wage set is offered no bonus.
+- A bulk mercenary or specialist row asks how many heads the offer goes to, and
+  each head rolls its own reaction (RR 162). Heads that answered alike become a
+  row of their own, so a later offer to those who refused carries their penalty.
+  Those who accept join as one hireling of that count, paid the signing bonus
+  per head.
 
-The signing bonus on offer is priced on the wage the hire will be paid: the
-wage the hireling states, else, for a henchman, the wage table's for their
-level. A mercenary or specialist with no wage set is offered no bonus.
+### Place an NPC yourself
 
-![](../releases/v11.3.0/henchmen-offer-no-wage.png)
+An NPC placed by hand is a special hire, which a seat that owns both the place
+and the actor can make. On the same sheet, with an NPC of your own in place of
+Old Bet:
 
-*An offer to a specialist whose sheet sets no wage: the signing bonus offers
-None alone.*
+1. Open the **Hire → Recruitment** tab. Open the **Actors** sidebar tab.
+2. Drag **Old Bet** from the sidebar onto the window. You see **Old Bet**.
 
-**The throw reads its table from your book.** The Reaction to Hiring Offer's
-results, and what each earlier refusal and each slander takes off the roll,
-come from the Revised Rulebook's tables once they are imported (RR 162). Until
-then the hiring page and the dialog do not roll.
+### Make someone an offer
 
-![](../releases/v2026.11.14/henchmen-hiring-table.png)
+With Old Bet a specialist whose sheet sets no wage, and Marcus the one hiring:
 
-**A bulk row is offered head by head.** Hire on a mercenary or specialist row
-asks how many heads the offer goes to, and each head rolls its own reaction
-(RR 162). Heads that answered alike become a row of their own, so the next
-offer to those who refused carries their penalty and leaves the rest
-untouched. The heads who accept join as one hireling of that count, and the
-signing bonus is paid per head.
+1. Press **Attempt to recruit (Reaction to Hiring Offer)** on **Old Bet**. Pick **Marcus** under **Hiring character**. Press **Confirm**. You see **Signing bonus**.
 
-![](../releases/v11.4.0/henchmen-bulk-offer.png)
+   ![](../releases/v11.3.0/henchmen-offer-no-wage.png)
 
-**Hire as Group** assembles troops into one mercenary company, from **Location
-sheet → Mercenaries tab → Hire as Group**; the window is **Hire a Unit as a Group**.
+   *An offer to a specialist whose sheet sets no wage: the signing bonus offers
+   None alone.*
 
-The **Company** select picks the card the troops join: **New company** (which asks
-for a **Name**), one of the employer's companies, or a platoon card inside one.
+### Make an offer to part of a row
 
-Each troop type on offer is a line: its **Kind** (**Regular**, **Veteran**,
-**Elite**, **Elite marine**), a count with − and +, **/ n** to take what the
-market holds, and **+** for another line of that type, sharing its heads. Only
-the Judge's seat takes elite troops and marines. A player's veteran count is held
-to the employer's share (RR 430); a note under the lines says where it stands.
+On the sheet of a place whose market has mercenaries, with a troop of your own
+in place of Reed pikes:
 
-**Officer (optional)** offers the employer in person, the employer's hired
-characters who can lead, and the market's officers. A marshal is not offered.
+1. Open the **Hire → Mercenaries** tab. Press **Attempt to recruit (Reaction to Hiring Offer)** on **Reed pikes**. Pick **Marcus** under **Hiring character**. Press **Confirm**.
+2. Type `12` under **Heads offered (of 24)**.
 
-**Hire the unit** rolls the Reaction to Hiring Offer (RR 162) for every head: the
-first on a hosted page, the rest answering from it. Heads who accept join the
-stack, élan heads on a line of their own; refusals stay on the market. The signing
-bonus tier is paid per head hired. Only the Judge's seat has **No roll**.
+   ![](../releases/v11.4.0/henchmen-bulk-offer.png)
 
-![](../releases/v2026.11.30.1/henchmen-hire-group.png)
+   *Half of a row of two dozen is made the offer.*
 
-Each hired body arrives with its row's gear; the **Kits…** button on the group
-sheet opens the Kits window. With no import the troops arrive bare.
+### Hire a unit as a group
 
-![](../releases/v2026.11.30.1/henchmen-company.png)
+**Hire as Group** on the location sheet's **Mercenaries** tab assembles troops
+into one mercenary company, in the window **Hire a Unit as a Group**.
 
-On a hired stack's row in the company's group sheet (Actors sidebar → the company),
-a line gives the stack's kind and wage per body, or "—" where the table is not
-imported. The Judge's **Kind** button sets the stack's troop type and kind.
+- **Company** picks the card the troops join: **New company**, which takes a
+  **Name**, one of the employer's companies, or a platoon card inside one.
+- Each troop type is a line with its **Kind** (**Regular**, **Veteran**,
+  **Elite** or **Elite marine**), a count, **/ n** for all the market holds, and
+  **+** for another line sharing its heads. Only the Judge's seat takes elite
+  troops and marines. A player's veteran count is held to the employer's share
+  (RR 430), and a note says where it stands.
+- **Officer (optional)** offers the employer, the employer's hired characters
+  who can lead, and the market's officers, never a marshal.
+- **Hire the unit** rolls the Reaction to Hiring Offer (RR 162) for every head.
+  The first answers on a hosted page and the rest from it. Acceptances join the
+  stack, élan heads on a line of their own, each paid the signing bonus;
+  refusals stay on the market. Only the Judge's seat has **No roll**.
 
-A stack of conscripts shows **Train**. The window offers only trainers you own: the
-employer, a hired character with the Manual of Arms proficiency, or a hired marshal.
-**Begin** charges the employer the table's gold; a player's count is held to the
-qualifying number and the trainer's room. **Finish** waits for the batch's time and
-**Stop** refunds nothing. The Judge may go past a problem with a warning.
+On the sheet of a place whose market has mercenaries, as the Judge:
 
-**Inspect**, in the Unit section of the company's group sheet, asks which trainer you
-own inspects the unit; the stacks of types that trainer can train take the Manual of
-Arms morale bonus on their rows until it lapses.
+1. Open the **Hire → Mercenaries** tab. Press **Hire as Group**. Pick **Marcus** under **Hiring character**. Press **Confirm**.
+2. Type `24` under **Count: Reed pikes**.
 
-![](../releases/v2026.11.30.1/henchmen-inspect.png)
+   ![](../releases/v2026.11.30.1/henchmen-hire-group.png)
+
+   *A new company, with every pike the market holds in it.*
+
+3. Tick **No roll**. Press **Hire the unit**. The chat shows **Marcus's Company**.
+
+### Look the company over
+
+Each hired body arrives with its row's gear, and **Kits…** on the group sheet
+opens the Kits window. With no import the troops arrive bare. On the company's
+group sheet (Actors sidebar tab → the company):
+
+1. You see **Reed pikes**.
+
+   ![](../releases/v2026.11.30.1/henchmen-company.png)
+
+   *The company's sheet: one row to a kind of troop.*
+
+What the sheet holds for a hired company:
+
+- A hired stack's row gives its kind and wage per body, or "—" where the table
+  is not imported. The Judge's **Kind** button sets troop type and kind.
+- A stack of conscripts shows **Train**, with only trainers you own: the
+  employer, a hired character with the Manual of Arms proficiency, or a hired
+  marshal. **Begin** charges the employer the table's gold, and a player's count
+  is held to the qualifying number and the trainer's room. **Finish** waits for
+  the batch's time, **Stop** refunds nothing, and the Judge may go past a problem
+  with a warning.
 
 The officer chosen in the window, or dropped on a card's officer line under
-**Organisation chart**, sets the card's **Officer's morale** and **Officer's level**
-from what they command (RR 171). A mercenary officer with no level starts at the rank's
-level; a title the page does not print leaves the morale blank. Clearing the line
-resets the level to whoever then leads.
+**Organisation chart**, sets the card's **Officer's morale** and **Officer's
+level** (RR 171). A mercenary officer with no level starts at the rank's level;
+a title the page does not print leaves the morale blank. Clearing the line
+resets the level to whoever then leads. A company's bodies bill monthly on its
+own wage clock, started when it is made, and are paid with the payday.
 
-A company's bodies bill monthly on the company's own wage clock, which starts when it
-is made. Pay wages pays it with the rest of the payday, into its purse.
+### Inspect a company
 
-Candidates are plain records until this moment — a Class I market can roll
-hundreds of them, and creating hundreds of actors would be unusable.
+**Inspect**, in the Unit section, asks which trainer you own inspects. The stacks
+that trainer can train take the Manual of Arms morale bonus until it lapses. On
+the company's sheet, its employer holding Manual of Arms:
+
+1. Press **Kind** on **Reed pikes**. Pick **Light Infantry** under **Troop type**. Press **Apply**.
+2. Press **Inspect**. You see **Inspector**.
+
+   ![](../releases/v2026.11.30.1/henchmen-inspect.png)
+
+3. Press **Inspect**. You see **Inspected**.
 
 ## Keep a retinue
 
-**Roster** shows every hireling with its loyalty, morale and wage standing,
-filtered by kind, under the henchman limit and the month's wage bill. Drop a
-character on it to take them into service. Open it from an employer's sheet: on
-the module's sheet, the **Roster** chip on the **Followers** tab; on the
-system's sheet, the people icon in the window header.
+The roster shows every hireling with loyalty, morale and wage standing, under
+the henchman limit and the month's wage bill; the pills filter it by kind. A
+character dropped on it is taken into service. It opens from the **Followers**
+tab of the module's character sheet, or the people icon in the system sheet's
+window header. On Marcus's sheet, with characters of your own in place of Marcus
+and Hedda Crane:
 
-![](../releases/v11.9.0/henchmen-roster.png)
+1. Open the **People → Followers** tab. Press **Roster**.
+2. Open the **Actors** sidebar tab. Drag **Hedda Crane** from the sidebar onto **Drop a character here to enrol them without a hire**. You see **Hedda Crane**.
 
-*An employer's roster: who is hired, on what terms. Press a hireling's name
-for its wage clock, record and history. The loyalty and obedience throws stay
-the Judge's; a calamity or a penalty on the record, a transfer and a dismissal
-sit on the row for the hireling's owner, and a transfer offers only your own
-characters.*
+   ![](../releases/v11.9.0/henchmen-roster.png)
 
-A transfer moves the hireling's ownership with it. The new employer's owners can
-work the hireling's row from then on, and the players who owned it through the old
-employer no longer can.
+   *An employer's roster: who is in service and on what terms.*
 
-**The Followers tab has three views.** Once the character has a henchman, a hired
-unit or a monster follower, a **Cards / Org chart / Locations** switch sits under
-the tab's heading. Org chart draws the henchmen and hired units as a tree by who
-serves whom; Locations lists them by the place each stands on. On either view the
-owner can send a follower out to a place and recall it, and a player never sees a
-place whose roster marks the group hidden.
+3. Press **Hedda Crane**. You see **Wage clock**.
 
-**A hireling's own sheet carries a Service tab**: the same record from the
-hireling's side — loyalty and its parts, morale, the terms, the wage clock,
-the employer, the ledger and the events — with the Judge's throws beside it.
-Any ledger entry can be marked compensated there, or in the roster, by the
-hireling's owner, and restored the same way; a tampering entry is lifted or
-restored by a Judge alone.
-A signing bonus the employer could not pay stays owed on the Signing bonus row,
-where the hireling's owner can **Pay** it or **Forgive** it.
-A calamity still owing its loyalty throw marks the tab and the sheet's
-in-service chip until the Judge rolls it.
+The loyalty and obedience throws are the Judge's; a row's other tools are its
+owner's. A transfer offers only your own characters and moves the
+hireling's ownership with it: the new employer's owners work the row from then
+on, and those who owned it through the old one no longer can.
 
-![](../releases/v11.9.0/henchmen-service.png)
+### Record a calamity and dismiss
 
-*A henchman's Service tab: standing, terms and employer, then the ledger and
-events, with the employer's chip in the window header.*
+Falling to 0 hit points, a first day without food and becoming Enervated record
+one by themselves, each with a card for the Judge (RR 166). A hireling of the
+same employer who fell in the last month ticks the casualties row of the
+obedience page (RR 167). A last obedience throw that came out begrudging ticks
+its own row of the loyalty page for a month, and the Judge unticks it where the
+roll has nothing to do with that journey or dungeon (RR 167).
 
-Hover any figure on the Service tab to see where it came from: a score's
-parts, the wage's terms or the wage table it was read from, with the page.
+The card of a hireling who fell holds **Left unrestored**: pressed by the Judge
+once the employer could have paid for a restoration and did not, it records the
+loss on the employer's other hirelings and hired units, once for that fall (RR
+166). Every hireling has a loyalty score, a mercenary and a specialist too; a
+unit's is on its own sheet, and one left blank stays blank.
 
-![](../releases/v11.10.0/henchmen-service-provenance.png)
+On the roster:
 
-*The morale figure hovered: its parts, the employer's morale power among them.
-Obedience reads the same morale score.*
+1. Press **Record calamity (secret loyalty roll follows)** on **Hedda Crane**. Type `Missed rations`. Press **Confirm**. The chat shows **Calamity: Hedda Crane**.
+2. Press **Dismiss from service** on **Hedda Crane**. Press **Yes**. You see **No hirelings yet**.
 
-**A hireling opens on the same sheet as any character.** The compact Follower
-Card is there if you want it: right-click the hireling in the Actors
-directory and choose **Use Follower Card sheet** (**Use full sheet** turns it
-back), or press **Cards for all** on the roster to give the whole retinue the
-card at once (**Full sheets for all** undoes it). With the module's sheets, a
-monster opens on the card whether hired or not, with the full stat block
-behind its **Full sheet** link.
+### Switch the Followers views
 
-**The card is the sheet's shape, smaller.** Its band sits in the window
-header with the portrait, class and level (or Hit Dice), the name, and the
-tools: **Attack** and **Skill** add a line for the table only, **Commit**
-and **Reset** keep or drop the card's own figures, **Full sheet** opens the
-rest. Below, three columns: hit points, the card-only armour class, speed
-and load, morale, loyalty and the six scores; the powers and proficiencies,
-each on one line with its roll, the adventuring throws and the attacks (press
-the row to throw, the pencil to edit it); notes, what is carried with the
-worn toggle and the coin, and a caster's slots. **Star a power** and the
-employer's Followers tab shows it on the follower's compact card beside the
-attacks; unstarred, that card shows the six readings, the attacks, the saves
-and what is worn, and a red dot after the name while a calamity throw is
-owed.
+Once the character has a henchman, a hired unit or a monster follower, the tab
+offers cards, a tree of who serves whom, and a list by the place each stands on.
+On Marcus's sheet:
 
-![](../releases/v11.9.0/lib-follower-card.png)
+1. Open the **People → Followers** tab. Press **Org chart**. You see **Hedda Crane**.
+2. Press **Locations**. You see **With Marcus**.
+3. Press **Cards**.
 
-*A follower's own card: the band and its tools in the header, then vitals and
-scores, powers, throws and attacks, notes and what is carried.*
+   ![](../releases/v11.9.0/lib-followers-tab.png)
 
-![](../releases/v11.9.0/lib-followers-tab.png)
+   *An employer's Followers tab: a card for a henchman, and the month's wages
+   above.*
 
-*An employer's Followers tab: a compact card for a henchman and for a hired
-monster, with its saves-as line, and the month's wages above.*
+On either of the other views the owner can send a follower out to a place and
+recall it. A player never sees a place whose roster marks the group hidden.
 
-**A power is worth what your book says.** The henchman limit, a hire's base
-loyalty, the hirelings' morale bonus and the hiring-offer bonuses read the
-value the importer located on each power's page, or an Active Effect the Judge
-gives the power; the module supplies no figure for a power it knows only by
-name. A power held with no value is named where it would apply: on the roster,
-in the henchman-limit refusal, and on the hiring and obedience pages.
-The Judge's **Update Abilities** button, at the top of the Items sidebar,
-refreshes every ability in the world, the copies on characters included,
-against the current import.
+### Read a hireling's Service tab
 
-![](../releases/v11.9.0/henchmen-powers-values.png)
+The tab is the same record from the hireling's side: loyalty and its parts,
+morale, terms, wage clock, employer, ledger and events, with the Judge's throws
+beside it. On Hedda Crane's sheet:
 
-**The limit starts from your book's figure and the employer's Charisma, or
-not at all.** The base arrives with the Rules tables, imported in Getting
-Started or by **Rules tables** in the **Reimport One Shelf (GM)** macro (*ACKS
-Extras Macros* compendium). Until they are imported no limit is counted. An employer with no Charisma score, such as a monster leading henchmen,
-shows no limit on its roster, and none is enforced on its hires.
+1. Open the **People → Service** tab. You see **Marcus**.
 
-![](../releases/v11.9.0/henchmen-limit-none.png)
+   ![](../releases/v11.9.0/henchmen-service.png)
 
-**A wage is coin that changes hands.** On payday the employer's coin leaves
-their stores in the order their sheet states
-([where coin is paid from](character-sheet.md#where-coin-is-paid-from-and-where-it-lands))
-and lands where each hireling receives coin, so the two have to be where coin
-can pass between them: together, or the hireling on the employer's roster.
-What the employer cannot pay exactly is kept as arrears, and the hireling's
-history records that payday as a part-payment with what is still owed. A
-payment that is refused says why and records no payday.
+   *A henchman's Service tab, with the employer's name on it.*
 
-**Pay wages is one payday wherever you press it** — on the character sheet's
-Followers tab, on the system sheet's Hirelings tab, in the roster, or on the
-Judge's wage card. It pays what the wage clock says is due — a month's wage
-(RR 168) for each whole month gone by since that hireling was last paid — and
-when nothing is due it says so, with the days until something will be. The
-Followers tab states what is due beside the button, and offers the button
-only while something is; until then it states what the payroll costs a month
-and how many days remain before the next wage falls due. Those days pass as
-the world's clock does. A player who presses it for hirelings the
-Judge runs has the payday carried out by the Judge's seat; with no Judge
-connected it is refused and says so, and no coin moves.
+2. Point at **Morale**.
 
-![](../releases/v10.1.0/henchmen-wages.png)
+   ![](../releases/v11.10.0/henchmen-service-provenance.png)
 
-*The Followers tab with a wage due: what is owed stated beside Pay wages, and
-the hireling's card listing the coin they hold.*
+   *The morale figure hovered: its parts, the employer's morale power among them.*
 
-![](../releases/v11.12.0/henchmen-wages-due.png)
+The Judge adds permanents (a rescue, a betrayal). The hireling's owner can mark
+a ledger entry compensated, here or in the roster, which keeps it on record
+without scoring, and restore it; only a Judge lifts or restores a tampering entry. A signing
+bonus the employer could not pay stays owed, and the owner can **Pay** or
+**Forgive** it. A calamity still owing its loyalty throw marks the tab and the
+sheet's in-service chip until the Judge rolls it. Hovering a figure shows where
+it came from, with the page. Obedience reads the same score as morale.
 
-*The card the Judge is whispered once for each month an employer owes, with
-**Monthly wage reminders** on (Settings tab → Game Settings → ACKS II — Extras):
-who is owed and the total, and the buttons that pay
-the wages or mark the month missed.*
+### Give hirelings the Follower Card
 
-![](../releases/v10.2.0/henchmen-next-due.png)
+A hireling opens on the same sheet as any character, and the compact Follower
+Card is there if you want it. With the module's sheets a monster opens on the
+card whether hired or not, its full stat block behind **Full sheet**, and **Use
+full sheet** turns a hireling back. On the roster:
 
-*The same tab with nothing due: what the payroll costs a month and the days
-before the next wage, and no Pay wages button until then.*
+1. Press **Cards for all**.
+2. Press **Full sheets for all**.
+3. Open the **Actors** sidebar tab. Right-click **Hedda Crane** in the sidebar. Press **Use Follower Card sheet**.
 
-**A hireling's coin is theirs to arrange.** On a full sheet it is arranged as
-any character's is. On the Follower Card, each coin row is listed; a row
-holding more than one carries the scissors, which divide a pile off to hand
-over, and **Gather coin** folds matching rows back into one. Once they have
-more than one place to keep coin, the card offers the same **Pay from** and
-**Receive into** choices a character has.
+### Use the card
 
-![](../releases/v10.1.0/lib-follower-card.png)
+On Hedda Crane's card:
 
-*A hireling's card from their player's seat: coin carried loose and coin in a
-satchel, each row with its divide control, wages set to land in the satchel.*
+1. Press **Attack**. You see **New Attack**.
 
-**A hired unit keeps its own purse.** A unit's sheet lists its coin under
-**Purse**, which is where its wage lands. Coin can be dropped onto the sheet
-and dragged off it again like any other purse. A unit carries nothing else, so
-any other item dropped there is refused and stays with whoever held it.
+   ![](../releases/v11.9.0/lib-follower-card.png)
 
-**A beastman band can be a hired unit.** Pick the employer in the group sheet's
-**Unit** section (Actors sidebar tab → the group → **Employer**; see
-[Groups of monsters](monsters.md#groups-of-monsters)). Each body of a generated
+   *A follower's own card: the band and its tools, then vitals, scores and
+   attacks.*
+
+2. Press **Full sheet**.
+
+An added attack or skill is for the table. The card's own figures are kept or
+dropped from its header. A starred power also shows on the employer's compact
+card of that follower; unstarred, that card shows the six readings, the attacks,
+the saves and what is worn, and a red dot after the name while a calamity throw
+is owed.
+
+## What powers and the limit are worth
+
+The henchman limit, a hire's base loyalty, the hirelings' morale bonus and the
+hiring-offer bonuses read the value the importer located on each power's page,
+or an Active Effect the Judge gives the power. A power held with no value is
+named where it would apply: on the roster, in the limit refusal, and on the
+hiring and obedience pages. The Judge's **Update Abilities** refreshes every
+ability in the world, copies on characters included
+([abilities](abilities.md#bring-old-abilities-up-to-the-current-import)).
+
+The limit's base arrives with the Rules tables, imported in Getting Started or
+by **Rules tables** in the **Reimport One Shelf (GM)** macro (*ACKS Extras
+Macros* compendium). Until then no limit is counted. An employer with no
+Charisma score, such as a monster leading henchmen, shows no limit and has none
+enforced. A hire that goes over the limit is let through with a warning by
+default, and a card asks the Judge which of the others leaves (RR 168).
+
+## Wages and coin
+
+On payday the employer's coin leaves their stores in the order their sheet
+states ([where coin is paid from](character-sheet.md#where-coin-is-paid-from-and-where-it-lands))
+and lands where each hireling receives coin, so the two must be where coin can
+pass between them: together, or the hireling on the employer's roster. What
+cannot be paid exactly is kept as arrears, and the hireling's history records a
+part-payment with what is owed. A refused payment says why and records no
+payday.
+
+### Pay wages
+
+A payday pays a month's wage (RR 168) for each whole month gone by since that
+hireling was last paid, on the world's clock. On Marcus's sheet, with a month
+gone by and Hedda Crane's wage set:
+
+1. Open the **Chat Messages** sidebar tab. The chat shows **Wages due**.
+
+   ![](../releases/v11.12.0/henchmen-wages-due.png)
+
+   *The card the Judge is whispered once for each month an employer owes.*
+
+2. Open the **People → Followers** tab. You see **Pay wages**.
+
+   ![](../releases/v10.1.0/henchmen-wages.png)
+
+   *The Followers tab with a wage due: what is owed is stated beside Pay wages.*
+
+3. Press **Pay wages**.
+
+It is one payday from the Followers tab, the system sheet's Hirelings tab, the
+roster or the Judge's wage card. The Followers tab states what is due, and
+offers the button only while something is; otherwise it states what the payroll
+costs a month and how many days remain. A player who presses it for hirelings
+the Judge runs has the payday carried out by the Judge's seat; with no Judge
+connected it is refused and no coin moves.
+
+A hireling's coin is theirs to arrange. A full sheet arranges it as any
+character's. The Follower Card lists each coin row: a row of more than one
+carries scissors that divide a pile off, **Gather coin** folds matching rows
+into one, and with more than one place to keep coin it offers **Pay from** and
+**Receive into**.
+
+### Give a hired unit coin
+
+A hired unit's sheet keeps coin under **Purse**, where its wage lands. It takes
+coin and drags it off like any purse, and refuses any other item. On a group's
+sheet, with coin of your own in place of Tarn silver:
+
+1. Open the **Items** sidebar tab. Drag **Tarn silver** from the sidebar onto the window. You see **Tarn silver**.
+
+   ![](../releases/v10.1.0/lib-group-purse.png)
+
+   *A hired unit's purse, with coin dropped on it.*
+
+A beastman band can be a hired unit, with its employer named on the group sheet
+([Name an employer](monsters.md#name-an-employer)). Each body of a generated
 stack is billed the monthly wage of its troop type in the Beastman Troops table
-(RR p. 441), and a stack generated with a special troop costs that wage plus
-the elite addition (MM p. 55). The Followers tab, the Roster chip and a payday
-count them. Re-import the Revised Rulebook to read the wage column, and the
-Monstrous Manual if it was imported before the elite figures were read; a stack
-whose wage is not read bills nothing. A unit's bill also counts the groups
-inside it that have no employer of their own. A market hire joins the
-employer's mercenary group only, never a beastman band the employer pays.
-
-![](../releases/v10.1.0/lib-group-purse.png)
-
-*A hired unit's sheet: its purse totalled above the coin it holds, with Gather
-coin offered because two rows hold the same coin.*
-
-The Judge adds permanents (a rescue, a betrayal), and can mark an entry
-**Compensated** — it stays on record but stops scoring.
+(RR p. 441), and a special troop costs that wage plus the elite addition (MM p.
+55). The Followers tab, the roster and a payday count them. The wage column
+arrives by re-importing the Revised Rulebook, and the elite figures by
+re-importing a Monstrous Manual read before them; a stack whose wage is not read
+bills nothing. A unit's bill also counts the groups inside it that have no
+employer of their own. A market hire joins the employer's mercenary group only,
+never a beastman band the employer pays.
 
 ## Macros
 
@@ -341,36 +396,29 @@ The **ACKS Extras Macros** compendium (Compendium Packs sidebar tab) carries
 five henchmen macros. The first four act on the selected token's actor, or on
 your own character when nothing is selected.
 
-- **Loyalty Check (Selected)** rolls a loyalty check for the selected hireling,
-  with its employer's modifiers, the way the retinue's own button does.
-- **Obedience Check (Selected)** rolls an obedience check for the selected
-  hireling.
-- **Generate Followers (Selected)** opens the followers dialog for the selected
-  character. Its classes, grants and troop tables are read from your Revised
-  Rulebook with the rules tables, and until they are imported the dialog does
-  not open. Pick the class and, below it, a **Troop table** (a player can pick only
-  another of the class's own tables); a class that gains no troops stands on "No type rolled". The
-  card names the die each troop type was rolled on, and hovering a figure gives
-  its formula and page.
+- **Loyalty Check (Selected)** and **Obedience Check (Selected)** roll those
+  checks for the selected hireling, with its employer's modifiers.
+- **Generate Followers (Selected)** opens the followers window. Its classes,
+  grants and troop tables come from your Revised Rulebook's rules tables, and
+  until they are imported it does not open. The class chosen there has a
+  **Troop table** (a player's holds only that class's own); a class that gains
+  no troops says so in its place. The card names the die each troop
+  type was rolled on, hovering a figure gives its formula, and the pages are
+  links under the rows.
 - **Recruit Monster (Targeted)** recruits the targeted monster for the selected
   character, as a captive or by an offer; it asks which first.
-- **Catch Up Every Market** does what a place's **Catch up** does, at every
-  market (GM only). The same happens on its own as the calendar moves.
+- **Catch Up Every Market** settles every market as **Catch up** does one (GM
+  only). The same happens on its own as the calendar moves.
 
 ## Common problems
 
-**"No market at this place."** Press **Add a market** on the location
-sheet's Settings tab.
-
-**Nobody arrived.** Time has not passed, or the month's pool was rolled and came
-up empty. Check the posting's roll detail.
-
-**A candidate says "reserved".** They accepted with no GM online and nobody
-present could create the actor. It materializes at the next GM connect.
-
-**The level cap refused the posting.** The cap reads the employer's level, or
-the level you *presented* if you set one (RR 168).
-
-**Two actors appeared for one hire.** This should not happen; hiring is
-exactly-once even across duplicate GM sockets. If you see it, it is a bug worth
-reporting.
+- **"No market at this place."** The place has no market yet
+  ([Add a market](location.md#add-a-market)).
+- **Nobody arrived.** Time has not passed, or the month's pool was rolled and
+  came up empty. The posting's roll detail says which.
+- **A candidate says "reserved".** They accepted with no GM online. The actor is
+  created at the next GM connect.
+- **The level cap refused the posting.** The cap reads the employer's level, or
+  the level presented if one was set (RR 168).
+- **Two actors appeared for one hire.** Hiring is exactly-once even across
+  duplicate GM sockets; this is a bug worth reporting.

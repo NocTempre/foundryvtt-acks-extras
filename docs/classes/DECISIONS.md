@@ -405,3 +405,65 @@ This supersedes "A skin's key is its name with the last word singular" (2026-11-
 **Rejected.** Keeping the printed wording as the item's name (B): the owner chose A. A tool for worlds built before this: earlier-version data is not served (2026-11-11).
 
 **Cost.** A world holding the old renamed copies keeps them working as plain items under their printed names, and loses the badge that named their base. The new shape needs the imports removed, an import and Build packages.
+
+## 2026-12-23 — A prayerful caster is handed its class's list, one spell level at a time (T-1282)
+
+RR ch. 5, p. 180: a prayerful caster holds every spell its power grants at each level it can cast, and which spells those are is the Judge's to set. Before this nothing put them on the character.
+
+**Decided.** (The build's reading, not the owner's words.)
+
+- A casting row whose repertoire is `order` hands over its own `spellList` at the spell levels with a slot: at generation, on an apply that grants awards, and on a level-up. The list is the class document's, imported or typed, and is edited there for another power.
+- A level-up hands over only the spell levels that open with it, so a spell the Judge took off stays off. Applying the class again hands over what is missing, as it does for an ability.
+- An empty list grants nothing and says so on the card: a tradition's whole list is not a stand-in for one power's.
+- A class whose first slot comes later than 1st level receives its spells when the slot opens.
+
+**Rejected.** Drawing at random to the slots, as a creature's repertoire is: a prayerful caster knows the whole list. Following a level typed by hand, which grants nothing else either.
+
+## 2026-12-23 — A class may name its lowest score, or any one score (T-1312)
+
+Answers the question left in importer DECISIONS, 2026-12-11 ("`bindClass` takes the ax2, pc and hfh classes' facts by spans"). The owner's rule it is built to: every imported value sits in a field a Judge can fill by hand.
+
+**Decided.** (The session's shape, not the owner's words.) The two lists a class already has take one relative word each, read through `scripts/classes/attributes.mjs`: `lowest` among the key attributes, `any` in a requirement row. Where scores tie for lowest, each is a key attribute.
+
+**Rejected.** A second field beside each list (strongest counter, weak: the six scores stay a closed set; but two controls would then answer one question).
+
+**Cost.** Aging holds a score at its class minimum; an `any` row holds none, since no one score carries it. An alignment requirement still has no field: it stays in the builder notes.
+
+## 2026-12-24 — A class asks its key attributes for the score their table opens at
+
+RR p. 14: a class can be chosen only with each key attribute at a printed least score, beside the class's own requirements. Only the requirements were read, so a class with none was always offered.
+
+**Decided.** (The session's reading, not the owner's words.) The least score is the first band of the imported Key Attribute table, which prints the same figure on the same page; `classMinimums` counts it for the generator, the picker, the apply, and the age adjustments, which stop at a class minimum (RR p. 19). Nothing imported, nothing asked.
+
+**Rejected.** A requirement row written on each class by the importer: a class made by hand would lack it. A field or table of its own: the figure is already held and editable.
+
+**Cost.** A Judge who moves the table's first band moves this too. A `lowest` key attribute asks it of every score.
+
+## 2026-12-24 — A dead character's experience moves to the reserve by a press
+
+RR p. 311 sends what a dead character was dealt to the player's reserve once the time it gives for a restoration has passed; the import reads that time as `reserveWait`. The choices below are the session's, not the owner's.
+
+- **A press, never a timer.** Whether a character comes back is known at the table, so the deal leaves a mark (`fallenXp`, `lib/fallen-xp.mjs`) and the Legacy window fills the figure and shows the hours left. A timer was rejected: it would move the points under a restoration nobody had recorded yet.
+- **The points leave the character.** The dead character's own total is the ceiling on the next one's start, and would count them twice.
+- **A henchman is not marked.** The page speaks of the player's reserve. The figure can still be typed on a henchman's Legacy window.
+- **Cost.** Striking the reserve entry does not give the points back; the experience field on the sheet does.
+
+## 2026-12-24 — The builder grants what it is given, and marks what it wrote
+
+The choices are the session's, not the owner's; the figures are JJ 297 to 307's, imported.
+
+**Decided.** Deriving puts the chosen powers and thief skills on the Awards tab at their levels, each row marked `derived`; the next Derive replaces the marked rows and leaves every other. Costs, trades, limits and strongholds warn and never block. A maximum level is raised by a `maximumLevel` modifier on a power, from the race or by choice, counted once: the first of the two carriers the roadmap weighed. A race with no bought magic of the type it stacks on casts by its racial value alone (JJ 301).
+
+**Rejected.** A list of custom powers beside the ability library: the library already holds each one with its cost. Writing key attributes over ones a hand stated.
+
+**Cost.** A hand edit on a marked row is lost at the next Derive; the row says so. The followers a stronghold brings are text on the class, not a hook to the Followers window.
+
+## 2026-12-24 — A book's optional rule for a new character is a switch, off by default
+
+RR p. 13, RR p. 16, JJ pp. 387-388. The choices are the session's, not the owner's.
+
+- **One switch for each rule**, since a table picks among them. Every figure is imported; without it the row names the book.
+- **The page changes scores by a press, with an undo.** The bonus dice are thrown once for a page and each is placed; a score cleared or thrown again gives its die back.
+- **The hit points before 1st level take Constitution, as the 1st-level roll does, and no floor stands under either.** The page names neither. The roll is held above the 0th-level one by the figure the module already imports for a real climb. A character who really was 0th level keeps the climb it has.
+- **Rejected.** Dragging scores into place (strongest counter: quicker by hand): a menu works from the keyboard and the page has no drag of its own.
+- **Cost.** A die placed on a score at the most it may be is spent for less than its face.

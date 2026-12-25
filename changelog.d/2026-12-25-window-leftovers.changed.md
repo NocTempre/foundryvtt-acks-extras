@@ -1,0 +1,2 @@
+- The party sheet's tabs stand in groups down its side: Expedition, People, Gear and, on a Judge's seat, Judge (Actors sidebar tab, a Party Formation). Numbers in tables line up on the right in the skill audit, the item design, a domain's Ledger tab and the demand generator, and a monster's Defenses & Magic tab is now Defenses.
+- Magic is violet wherever it is marked: spell slots and power stores on the character and monster sheets (Actors sidebar tab), a class's powers, and the days of a research project.

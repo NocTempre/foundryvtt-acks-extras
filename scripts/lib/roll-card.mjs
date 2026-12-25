@@ -11,6 +11,7 @@
  * defeats the chat component's own banner."
  */
 import { LANG_PREFIX } from "./constants.mjs";
+import { errataMark } from "./errata.mjs";
 import { makeLoc, escape as esc } from "./util.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -37,6 +38,7 @@ const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
  * @property {string} action
  * @property {string} label
  * @property {string} [icon]
+ * @property {boolean} [rolls] The press throws dice; a die for an icon says so by itself.
  * @property {Record<string, string|number|boolean>} [data]
  * @property {string} [tooltip]
  * @property {string} [ariaLabel] The button's accessible name where its face does not name it in full.
@@ -62,9 +64,18 @@ const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
  *                                 as text and never read as a lang key.
  * @property {string} [detail]     The modifier stack / source, printed small
  *                                 under the name. Escaped here.
+ * @property {string} [trace]      The die and what was added to it (`traceLine`), printed
+ *                                 small under the name after `detail`. Escaped here.
  * @property {string} [decided]    The line naming the natural die where it, and not the
  *                                 total, gave the verdict (`naturalDecidedLine`), printed
- *                                 small under the name after `detail`. Escaped here.
+ *                                 small under the name after `trace`. Escaped here.
+ * @property {string} [changed]    The line saying which figures a hand changed before the
+ *                                 roll (`editedThrow`), printed small under the name last.
+ *                                 Escaped here.
+ * @property {import("./errata.mjs").Erratum} [errata] The erratum that gave the total: its mark
+ *                                 beside the name, and what the written rule gives small under it.
+ * @property {string} [note]       A long line about the row, printed under it across
+ *                                 every column. Escaped here.
  * @property {string} [aside]      A figure beside the name in a column of its own
  *                                 (a distance), headed by `labels.aside`; the
  *                                 column appears only if some row in the section
@@ -77,11 +88,11 @@ const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
  *                                 it is written as text and never read as a lang
  *                                 key; it takes the place of `tooltip` where both
  *                                 are given.
- * @property {RollCardAction[]} [actions] Buttons for the row, in a trailing column
- *                                 that appears only where some row in the section
- *                                 has one.
- * @property {string} [outcome]    The verdict, already localized; the Result
- *                                 column appears only if some row in the
+ * @property {RollCardAction[]} [actions] Buttons for the row, under its verdict in the
+ *                                 last column, which appears only where some row in
+ *                                 the section has a verdict or a button.
+ * @property {string} [outcome]    The verdict, already localized; the last
+ *                                 column is headed Result where some row in the
  *                                 section has one.
  * @property {string} [outcomeTooltip] Hover text for the verdict, assembled at
  *                                 render and written as text, never read as a
@@ -105,6 +116,7 @@ const EMPHASIS = /** @type {Readonly<Record<string, string | undefined>>} */ (
  * @property {string} [titleTooltip]
  * @property {RollCardRow[]} [rows]
  * @property {RollCardChip[]} [chips]
+ * @property {RollCardLabels} [labels] Overrides a column's heading in this table alone.
  */
 
 /** @typedef {{name?: string, aside?: string, total?: string, target?: string, result?: string, actions?: string}} RollCardLabels */
@@ -123,14 +135,15 @@ const dataName = (key) => `data-${key.replaceAll(/[A-Z]/gu, (c) => `-${c.toLower
  * @param {RollCardAction} button
  * @returns {string}
  */
-function buttonHtml({ action, label, icon, data, tooltip, ariaLabel, disabled }) {
+function buttonHtml({ action, label, icon, rolls, data, tooltip, ariaLabel, disabled }) {
   let attrs = ` data-action="${esc(action)}"`;
   if (ariaLabel) attrs += ` aria-label="${esc(ariaLabel)}"`;
   for (const [key, value] of Object.entries(data ?? {})) attrs += ` ${esc(dataName(key))}="${esc(value)}"`;
   if (tooltip) attrs += ` data-tooltip-text="${esc(tooltip)}"`;
   if (disabled) attrs += " disabled";
   const glyph = icon ? `<i class="${esc(icon)}" inert></i>` : "";
-  return `<button type="button" class="acks-extras-roll-action"${attrs}>${glyph}<span>${esc(label)}</span></button>`;
+  const face = rolls || /\bfa-dice/u.test(icon ?? "") ? " acks-btn--roll" : "";
+  return `<button type="button" class="acks-extras-roll-action${face}"${attrs}>${glyph}<span>${esc(label)}</span></button>`;
 }
 
 /**
@@ -178,7 +191,7 @@ function tableHead(cols, labels) {
   html += `<th class="acks-nums">${head("total", "rollCard.colTotal")}</th>`;
   if (cols.target) html += `<th class="acks-nums">${head("target", "rollCard.colTarget")}</th>`;
   if (cols.result) html += `<th>${head("result", "rollCard.colResult")}</th>`;
-  if (cols.actions) html += `<th>${head("actions", "rollCard.colActions")}</th>`;
+  else if (cols.actions) html += `<th>${head("actions", "rollCard.colActions")}</th>`;
   return `${html}</tr></thead><tbody>`;
 }
 
@@ -193,14 +206,17 @@ function totalTip(row) {
 }
 
 /**
- * The name cell, with the detail and the natural-die line printed small under it.
+ * The name cell, with the detail, the die and the lines on it printed small under it.
  * @param {RollCardRow} row
  * @returns {string}
  */
 function nameCell(row) {
-  let html = `<td${row.nameTooltip ? ` data-tooltip-text="${esc(row.nameTooltip)}"` : ""}>${esc(row.name)}`;
+  let html = `<td${row.nameTooltip ? ` data-tooltip-text="${esc(row.nameTooltip)}"` : ""}>${esc(row.name)}${row.errata ? ` ${errataMark(row.errata)}` : ""}`;
   if (row.detail) html += `<span class="acks-extras-roll-detail">${esc(row.detail)}</span>`;
+  if (row.trace) html += `<span class="acks-extras-roll-detail">${esc(row.trace)}</span>`;
   if (row.decided) html += `<span class="acks-extras-roll-detail">${esc(row.decided)}</span>`;
+  if (row.changed) html += `<span class="acks-extras-roll-detail">${esc(row.changed)}</span>`;
+  if (row.errata) html += `<span class="acks-extras-roll-detail">${esc(row.errata.says)}</span>`;
   return `${html}</td>`;
 }
 
@@ -218,18 +234,21 @@ function targetCell(row) {
 }
 
 /**
- * The verdict cell. A success is the one thing read at a glance, so it takes the bold.
+ * The last cell: the verdict, with the row's buttons under it, since a column of
+ * their own runs off a chat message. A success is the one thing read at a glance, so it takes the bold.
  * @param {RollCardRow} row
  * @returns {string}
  */
 function resultCell(row) {
   const tip = row.outcome && row.outcomeTooltip ? ` data-tooltip-text="${esc(row.outcomeTooltip)}"` : "";
   const bold = row.emphasis === "success" || row.emphasis === "neutral";
-  return `<td${tip}>${bold ? `<strong>${esc(row.outcome)}</strong>` : esc(row.outcome)}</td>`;
+  const verdict = row.outcome && bold ? `<strong>${esc(row.outcome)}</strong>` : esc(row.outcome);
+  const presses = row.actions?.length ? `<div class="acks-extras-roll-presses">${row.actions.map(buttonHtml).join("")}</div>` : "";
+  return `<td${tip}>${verdict}${presses}</td>`;
 }
 
 /**
- * One table row.
+ * One table row, and its note on a line under it.
  * @param {RollCardRow} row
  * @param {RollCardColumns} cols
  * @returns {string}
@@ -239,9 +258,10 @@ function rowHtml(row, cols) {
   if (cols.aside) html += `<td class="acks-nums"${row.aside && row.asideTooltip ? ` data-tooltip-text="${esc(row.asideTooltip)}"` : ""}>${esc(row.aside)}</td>`;
   html += `<td class="acks-nums"${totalTip(row)}>${esc(row.total)}</td>`;
   if (cols.target) html += targetCell(row);
-  if (cols.result) html += resultCell(row);
-  if (cols.actions) html += `<td>${(row.actions ?? []).map(buttonHtml).join("")}</td>`;
-  return `${html}</tr>`;
+  if (cols.result || cols.actions) html += resultCell(row);
+  html += "</tr>";
+  if (row.note) html += `<tr class="acks-extras-roll-under"><td colspan="${2 + [cols.aside, cols.target, cols.result || cols.actions].filter(Boolean).length}">${esc(row.note)}</td></tr>`;
+  return html;
 }
 
 /**
@@ -250,27 +270,42 @@ function rowHtml(row, cols) {
  * @param {RollCardLabels} labels
  * @returns {string}
  */
-function sectionHtml({ title, titleTooltip, rows, chips }, labels) {
+function sectionHtml({ title, titleTooltip, rows, chips, labels: own = {} }, labels) {
   if (!rows?.length) return "";
   const cols = columnsOf(rows);
   const titleTip = titleTooltip ? ` data-tooltip-text="${esc(titleTooltip)}"` : "";
   let html = title ? `<h4 class="acks-extras-roll-section acks-table-title"${titleTip}>${esc(title)}</h4>` : "";
-  html += tableHead(cols, labels);
+  html += tableHead(cols, { ...labels, ...own });
   for (const row of rows) html += rowHtml(row, cols);
   html += `</tbody></table>`;
   if (chips?.length) html += `<ul class="acks-extras-roll-chips">${chips.map(chipHtml).join("")}</ul>`;
   return html;
 }
 
+/** @type {(head: string, body: string) => string} a card's frame: its head, and what follows as HTML */
+const framed = (head, body) => `<div class="acks-extras-roll-card acks-chat"><header class="acks-chat-header">${head}</header><div class="acks-chat-body">${body}</div></div>`;
+
+/** @type {(title: string | undefined) => string} */
+const titleHtml = (title) => `<h3 class="acks-chat-title">${esc(title)}</h3>`;
+
 /**
- * Build the card. Returns "" when every section is empty (and neither `empty`
- * nor `bare` is given), so a caller can post conditionally without counting
- * rows itself.
+ * A notice in the same frame: a line or two saying what was done, with no table.
+ * @param {string} kind which title it has, by the last part of its language key
+ * @param {string} body its paragraphs, as HTML the caller has escaped
+ * @returns {string}
+ */
+export const noticeCard = (kind, body) => framed(titleHtml(game.i18n.localize(`ACKS-LIB.notice.${kind}`)), body);
+
+/**
+ * Build the card. Returns "" when every section is empty (and none of `lines`, `footnote`,
+ * `empty` and `bare` is given), so a caller can post conditionally without
+ * counting rows itself.
  *
  * @param {object}  [card]
  * @param {string}  [card.title]      Banner text, already localized.
  * @param {string}  [card.subtitle]   Right-aligned in the banner — who rolled,
  *                                    or that the card is Judges-only.
+ * @param {string}  [card.flavor]     A description in the players' own words, in italics above the note.
  * @param {string}  [card.note]       One line under the banner: a rule reminder.
  * @param {string}  [card.noteTooltip] Hover text for the note, assembled at render.
  * @param {RollCardSection[]} [card.sections]
@@ -279,9 +314,9 @@ function sectionHtml({ title, titleTooltip, rows, chips }, labels) {
  * @param {string[]} [card.lines]     More small print, one paragraph each, under the footnote: a line a seat sees and another does not is its own entry.
  * @param {string}  [card.empty]      What the card says when no section has a row,
  *                                    already localized. A card with no rows
- *                                    returns "" unless this is given, in which
- *                                    case the banner, this line and the footnote
- *                                    are the whole card.
+ *                                    and no small print returns "" unless this is given,
+ *                                    in which case the banner, this line and the
+ *                                    footnote are the whole card.
  * @param {boolean} [card.bare]       Render the card with no rows and no `empty`
  *                                    line: the banner, note and footnote alone.
  *                                    For a card whose information is its
@@ -293,17 +328,16 @@ function sectionHtml({ title, titleTooltip, rows, chips }, labels) {
  *                                    Column headings in place of the defaults, already localized.
  * @returns {string} HTML, or "" if there is nothing to show.
  */
-export function renderRollCard({ title, subtitle, note, noteTooltip, sections = [], footnote, lines, empty, bare, buttons, labels = {} } = {}) {
+export function renderRollCard({ title, subtitle, flavor, note, noteTooltip, sections = [], footnote, lines, empty, bare, buttons, labels = {} } = {}) {
   const tables = sections.map((section) => sectionHtml(section, labels)).join("");
-  if (!tables && !empty && !bare) return "";
-  let html = `<div class="acks-extras-roll-card acks-chat">`;
-  html += `<header class="acks-chat-header"><h3 class="acks-chat-title">${esc(title)}</h3>`;
-  if (subtitle) html += `<span class="acks-chat-subtitle">${esc(subtitle)}</span>`;
-  html += `</header><div class="acks-chat-body">`;
+  if (![tables, empty, bare, footnote, lines?.length].some(Boolean)) return "";
+  const head = `${titleHtml(title)}${subtitle ? `<span class="acks-chat-subtitle">${esc(subtitle)}</span>` : ""}`;
+  let html = "";
+  if (flavor) html += `<p class="acks-extras-roll-flavor">${esc(flavor)}</p>`;
   if (note) html += `<p class="acks-extras-roll-note"${noteTooltip ? ` data-tooltip-text="${esc(noteTooltip)}"` : ""}>${esc(note)}</p>`;
   html += tables || (empty ? `<p class="acks-extras-roll-note">${esc(empty)}</p>` : "");
   if (footnote) html += `<p class="acks-extras-roll-footnote">${esc(footnote)}</p>`;
   for (const line of lines ?? []) html += `<p class="acks-extras-roll-footnote">${esc(line)}</p>`;
   if (buttons?.length) html += `<footer class="acks-extras-roll-actions">${buttons.map(buttonHtml).join("")}</footer>`;
-  return `${html}</div></div>`;
+  return framed(head, html);
 }

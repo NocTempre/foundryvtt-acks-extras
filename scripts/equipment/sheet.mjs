@@ -311,7 +311,7 @@ function injectLightControls(list, actor) {
       // Douse (and re-light) the held source; shutter a lantern.
       add("fa-fire", "ACKS-EQUIPMENT.light.douse", () => declareLightAction(actor, "lightToggle", { lightId: held.id }));
       if (type === "lantern") {
-        add("fa-lightbulb", "ACKS-EQUIPMENT.light.shutter", () => declareLightAction(actor, "lightShield", { lightId: held.id }));
+        add("fa-fire-flame-simple acks-extras-gi--old-lantern", "ACKS-EQUIPMENT.light.shutter", () => declareLightAction(actor, "lightShield", { lightId: held.id }));
       }
     } else {
       add("fa-fire-flame-curved", "ACKS-EQUIPMENT.light.light", () =>
@@ -330,7 +330,7 @@ function injectGripControls(list, loadout) {
     const entry = loadout.weapons.find((w) => w.item.id === li.dataset.itemId);
     if (!entry?.canTwoHand || li.querySelector(".acks-equipment-grip")) continue;
     const state = entry.gripBlocked ? "blocked" : entry.wieldTwoHanded ? "twoHand" : "oneHand";
-    const label = { blocked: "2H ✗", twoHand: "2H", oneHand: "1H" }[state];
+    const label = { blocked: '2H <i class="fa-solid fa-xmark" inert></i>', twoHand: "2H", oneHand: "1H" }[state];
     const badge = entry.grip === "auto" ? " · auto" : "";
     const a = el("a", `item-control acks-equipment-grip acks-equipment-grip--${state}`);
     a.innerHTML = `<i class="fas fa-hands"></i> ${label}${badge}`;
@@ -506,16 +506,25 @@ function injectTakeOutControls(list, actor) {
   }
 }
 
-/** A small icon control in a container's header. */
-function ctrl(icon, tooltipKey, onClick, extraClass = "") {
-  const a = el("a", `item-control acks-equipment-container__ctrl ${extraClass}`.trim());
+/**
+ * A small icon control in a container's header; `board` runs its press on a right click too.
+ * @param {string} icon
+ * @param {string} tooltipKey
+ * @param {(event: Event) => unknown} onClick
+ * @param {string} [extraClass]
+ * @param {{board?: boolean}} [opts]
+ * @returns {HTMLElement}
+ */
+function ctrl(icon, tooltipKey, onClick, extraClass = "", { board = false } = {}) {
+  const a = /** @type {HTMLElement} */ (el("a", `item-control acks-equipment-container__ctrl ${extraClass}`.trim()));
   a.innerHTML = `<i class="fas ${icon}"></i>`;
-  a.dataset.tooltip = game.i18n.localize(tooltipKey);
-  a.addEventListener("click", (ev) => {
+  a.dataset.tooltip = [game.i18n.localize(tooltipKey), ...(board ? [game.i18n.localize("ACKS-LIB.throwDialog.boardTip")] : [])].join(" · ");
+  const press = (/** @type {Event} */ ev) => {
     ev.preventDefault();
     ev.stopPropagation();
-    Promise.resolve(onClick()).catch((error) => console.error(`${MODULE_ID} | container control failed`, error));
-  });
+    Promise.resolve(onClick(ev)).catch((error) => console.error(`${MODULE_ID} | container control failed`, error));
+  };
+  for (const type of board ? ["click", "contextmenu"] : ["click"]) a.addEventListener(type, press);
   return a;
 }
 
@@ -583,22 +592,20 @@ function containerHeader(actor, c, onRerender) {
       }
       if (canBash(actor)) {
         controls.append(
-          ctrl("fa-hammer", "ACKS-EQUIPMENT.container.bash", async () => {
+          ctrl("fa-hammer", "ACKS-EQUIPMENT.container.bash", async (event) => {
             // Bashing destroys the container (a fragile one takes its contents
             // with it) and cannot be undone, so it is confirmed.
             const warning = c.fragile
               ? game.i18n.format("ACKS-EQUIPMENT.container.bashConfirmFragile", { name: c.item.name })
               : game.i18n.format("ACKS-EQUIPMENT.container.bashConfirm", { name: c.item.name });
-            const ok = await foundry.applications.api.DialogV2.confirm({
+            const confirm = () => foundry.applications.api.DialogV2.confirm({
               classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
               window: { title: game.i18n.localize("ACKS-EQUIPMENT.container.bash") },
               content: `<p>${warning}</p>`,
             });
-            if (ok) {
-              await bashOpen(actor, c.item);
-              onRerender();
-            }
-          }),
+            const { ok } = /** @type {{ok: boolean}} */ (await bashOpen(actor, c.item, { ask: true, event, confirm }));
+            if (ok) onRerender();
+          }, "", { board: true }),
         );
       }
     }
@@ -612,7 +619,7 @@ function containerHeader(actor, c, onRerender) {
           if (n) ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.container.emptied", { n, name: c.item.name }));
           onRerender();
         }),
-        ctrl("fa-times", "ACKS-EQUIPMENT.container.unmake", async () => {
+        ctrl("fa-xmark", "ACKS-EQUIPMENT.container.unmake", async () => {
           if (!(await passLock(actor, c.item, "unmake"))) return;
           await emptyContainer(actor, c.item);
           await c.item.unsetFlag(MODULE_ID, "container");

@@ -22,6 +22,7 @@ import { isCurrency } from "../lib/item-model.mjs";
 import { isLocation } from "../lib/place.mjs";
 import { expectTables } from "../lib/tables.mjs";
 import { vehicleSets } from "./rules.mjs";
+import { ENGINE_DOC } from "./engine.mjs";
 import { TRAVEL_DOC, VOYAGES_DOC } from "./vehicle-speed.mjs";
 
 Hooks.once("init", () => {
@@ -32,8 +33,16 @@ Hooks.once("init", () => {
   // What this feature will READ from the registry, declared so the import UX
   // can name what a world is missing. The values themselves never ship.
   expectTables(TRAVEL_DOC, ["terrainMultipliers", "roads", "draftEquivalents"]);
+  expectTables(ENGINE_DOC, ["artilleryRatings", "artilleryNotes", "artilleryScatter", "artilleryAim", "fireSiphon"]);
   expectTables(VOYAGES_DOC, [
     "windStrength",
+    "windDirection",
+    "windRolls",
+    "pointsOfSail",
+    "gale",
+    "fishing",
+    "scurvy",
+    "seaWeather",
     "tacking",
     "navigation",
     "hazardThrow",
@@ -146,7 +155,6 @@ acksExtras.vehicles = {
     voyageHours: voyage.voyageHours,
     milesPerHour: voyage.milesPerHour,
     voyageDay: voyage.voyageDay,
-    compareToMarch: voyage.compareToMarch,
     berthStone: berths.berthStone,
     crewTradeCredit: berths.crewTradeCredit,
     seatQualification: occupants.seatQualification,
@@ -159,6 +167,7 @@ acksExtras.vehicles = {
     holdFrom: hold.holdFrom,
     holdOf: hold.holdOf,
   }),
+  ...vehicleSets.both.api({ compareToMarch: voyage.compareToMarch }),
   openNavigationDialog: vehicleSets.sea.command(seaThrows.openNavigationDialog),
   openHazardDialog: vehicleSets.sea.command(seaThrows.openHazardDialog),
   startSinkingClock: vehicleSets.sea.command(seaThrows.startSinkingClock),

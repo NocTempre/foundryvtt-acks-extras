@@ -24,6 +24,12 @@ export const MERCHANDISE_TYPE = `${MODULE_ID}.merchandise`;
 /** The Item sub-type a market report is: what one character believes about one market's demand. */
 export const REPORT_TYPE = `${MODULE_ID}.marketReport`;
 
+/** The Item sub-type a steady trade route is: the markets it joins and the goods it carries, held by the venturer who works it. */
+export const ROUTE_TYPE = `${MODULE_ID}.tradeRoute`;
+
+/** Item sub-type of a trading venture: who owns it, who runs it, and its months. */
+export const VENTURE_TYPE = `${MODULE_ID}.venture`;
+
 /** The world setting holding the uuid of the actor that houses every trade Item. */
 export const TRADE_HOUSE_SETTING = "marketsTradeHouse";
 

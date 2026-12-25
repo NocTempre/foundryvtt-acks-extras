@@ -9,7 +9,7 @@
  * chain: a Double, a creature, a share-split between two kinds, a further
  * roll — all under a per-draw roll budget),
  * the column-selection rules (a road or navigable river uses the territory's
- * "+ Road" column; night in settled country shifts one column right; a
+ * "+ Road" column; travel at night in settled country shifts one column right; a
  * Column Shift result shifts right and re-rolls), the resting/known-route
  * downgrade of terrain encounters, the distance procedure (terrain dice
  * capped by visibility; each side's own terrain when they differ, the longer
@@ -31,38 +31,14 @@
 import { uniform } from "../lib/dice-random.mjs";
 import { bracketRow, optTable } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
-import { TERRITORY_KEYS } from "./travel.mjs";
+import { ENCOUNTER_COLUMNS, ENCOUNTER_OUTCOMES, RARITIES } from "./encounter-keys.mjs";
+import { TERRITORY_KEYS } from "./country-keys.mjs";
 import { ENCOUNTER_TERRAINS, MONSTER_TABLE_KEYS, encounterTerrainFor } from "./encounter-terrains.mjs";
 
 /** The registered ruledata document the chain reads. */
 export const ENCOUNTERS_DOC = "encounters";
 
-/**
- * The territory table's five columns, left to right. The MAPPING from a
- * party's territory and road to a column is the rule's own: each column
- * serves a roaded territory and the next-wilder unroaded one.
- */
-export const ENCOUNTER_COLUMNS = Object.freeze([
-  "civilizedRoad",
-  "civilizedOrBorderlandsRoad",
-  "borderlandsOrOutlandsRoad",
-  "outlandsOrUnsettledRoad",
-  "unsettled",
-]);
-
-/** What a territory throw can land on. The terrain kinds share their flag. */
-export const ENCOUNTER_OUTCOMES = Object.freeze({
-  columnShift: { label: "ACKS-FORMATION.travel.enc.outcome.columnShift" },
-  none: { label: "ACKS-FORMATION.travel.enc.outcome.none" },
-  civilized: { label: "ACKS-FORMATION.travel.enc.outcome.civilized" },
-  monster: { label: "ACKS-FORMATION.travel.enc.outcome.monster" },
-  dangerousTerrain: { label: "ACKS-FORMATION.travel.enc.outcome.dangerousTerrain", terrainKind: "dangerous" },
-  valuableTerrain: { label: "ACKS-FORMATION.travel.enc.outcome.valuableTerrain", terrainKind: "valuable" },
-  uniqueTerrain: { label: "ACKS-FORMATION.travel.enc.outcome.uniqueTerrain", terrainKind: "unique" },
-});
-
-/** The four monster rarities, common to every terrain sub-table. */
-export const RARITIES = Object.freeze(["common", "uncommon", "rare", "veryRare"]);
+export { ENCOUNTER_COLUMNS, ENCOUNTER_OUTCOMES, RARITIES };
 
 /**
  * The terrain register and its reads live in `encounter-terrains.mjs`, a
@@ -81,6 +57,9 @@ export const ENCOUNTER_TABLE_IDS = Object.freeze([
   "evasionModifiers",
   "terrainEncounters",
   "terrainSubTables",
+  "terrainFinds",
+  "terrainSight",
+  "diseases",
   "treasureByTerrain",
   "ruinModifier",
   "lesserTerrainShare",
@@ -144,7 +123,8 @@ export const DRAW_BUDGET = 8;
 /** The terrain lookups a result can read: the table each lives in. */
 export const TERRAIN_LOOKUPS = Object.freeze({ treasure: "treasureByTerrain", ruin: "ruinModifier" });
 
-const foldName = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
+/** A result's printed name folded to its letters, as the follow-ups and the finds (`terrain-finds.mjs`) key it. */
+export const foldName = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z]/g, "");
 const FOLLOW_UPS = new Map(Object.entries(TERRAIN_FOLLOW_UPS).map(([k, v]) => [foldName(k), v]));
 
 /* -------------------------------------------------------------------- */
@@ -180,8 +160,9 @@ export function rollDice(expr, rng) {
 /**
  * Which column of the territory table this party rolls on: the territory's
  * own column, its "+ Road" neighbour when following a road or navigable
- * river, and one column right at night in settled country (unsettled
- * already stands at the wall). Shifts clamp at the last column.
+ * river, and one column right when it travels at night in settled country
+ * (unsettled already stands at the wall; JJ p. 42). `night` is a throw for
+ * travel: a night's rest passes false. Shifts clamp at the last column.
  */
 export function encounterColumnFor({ territory = "borderlands", road = false, night = false } = {}) {
   const t = TERRITORY_KEYS.includes(territory) ? territory : "borderlands";
@@ -262,6 +243,17 @@ export function civilizedDraw({ terrain, rng = uniform } = {}) {
 export function terrainEncounterDraw({ kind, terrain = "", territory, rng = uniform, budget = DRAW_BUDGET } = {}) {
   const left = Number.isFinite(Number(budget)) ? Number(budget) : DRAW_BUDGET;
   return drawNode(kind, { terrain, territory, rng, left });
+}
+
+/**
+ * What a row thrown on a kind's list elsewhere leads to, as `terrainEncounterDraw` settles its own.
+ * @param {{kind: string, roll: number | null, name: string}} raw
+ * @param {{terrain: string, territory: string, rng: () => number}} ctx
+ */
+export function terrainResult(raw, ctx) {
+  /** @type {unknown} */
+  const node = resolveRoll({ ok: true, ...raw }, { ...ctx, left: DRAW_BUDGET - 1 });
+  return /** @type {Record<string, unknown>} */ (node);
 }
 
 /** One list roll plus its resolution; `ctx` carries the shared budget. */
@@ -443,6 +435,37 @@ export function headEquivalents({ men = 0, mounted = 0, large = 0, huge = 0, gig
 }
 
 /**
+ * The marching order's rows as `headEquivalents` counts them: a stack by its bodies, a
+ * rider as mounted, a creature by its size category (RR p. 284). With `trackless` false
+ * a row that passes without trace is left out, as it is for evasion (RR p. 116).
+ * @param {readonly {bodies: number, mounted: boolean, size: string | null, trackless: boolean}[]} rows
+ * @param {{trackless?: boolean}} [o]
+ * @returns {Record<string, number>}
+ */
+export function headsByKind(rows, { trackless = true } = {}) {
+  /** @type {Record<string, number>} */
+  const heads = {};
+  for (const row of rows) {
+    if (row.trackless && !trackless) continue;
+    const sized = ["large", "huge", "gigantic", "colossal"].find((size) => size === row.size);
+    const kind = sized ?? (row.mounted ? "mounted" : "men");
+    heads[kind] = (heads[kind] ?? 0) + row.bodies;
+  }
+  return heads;
+}
+
+/**
+ * The percent this encounter terrain takes off how far a body is seen (RR p. 273),
+ * from the imported `terrainSight`; 0 where the table gives it none.
+ * @param {unknown} terrain
+ * @returns {number}
+ */
+export function sightLoss(terrain) {
+  const percents = /** @type {Record<string, number | undefined> | null} */ (optTable(ENCOUNTERS_DOC, "terrainSight"));
+  return Math.min(100, Math.max(0, Number(percents?.[typeof terrain === "string" ? terrain : ""]) || 0));
+}
+
+/**
  * The farthest a side of `heads` men can be SEEN under the given light —
  * the base light figure scaled by the formation-size ladder. Null when the
  * visibility table is not imported (open country then never caps).
@@ -450,9 +473,12 @@ export function headEquivalents({ men = 0, mounted = 0, large = 0, huge = 0, gig
  * `weather` is the sky's `{feet, factor}` (the merged effects' `visibility`):
  * the size scale is applied first, then the factor multiplies the result, then
  * a stated ceiling in `feet` caps it. An absent or empty `weather` leaves the
- * figure as the light and the size made it.
+ * figure as the light and the size made it. The country the side stands in
+ * (`terrain`) shortens it by `sightLoss` before the ceiling.
+ * @param {{light?: string, heads?: number, weather?: {feet?: number|null, factor?: number|null}|null, terrain?: unknown}} [o]
+ * @returns {number|null}
  */
-export function visibilityMax({ light = "daylight", heads = 1, weather = null } = {}) {
+export function visibilityMax({ light = "daylight", heads = 1, weather = null, terrain = null } = {}) {
   const vis = optTable(ENCOUNTERS_DOC, "visibility");
   const base = Number(vis?.[light]);
   if (!Number.isFinite(base)) return null;
@@ -460,6 +486,7 @@ export function visibilityMax({ light = "daylight", heads = 1, weather = null } 
   let feet = Math.round(base * (1 + scale / 100));
   const factor = numOrNull(weather?.factor);
   if (factor != null && factor > 0) feet = Math.round(feet * factor);
+  feet = Math.round(feet * (1 - sightLoss(terrain) / 100));
   const ceiling = numOrNull(weather?.feet);
   if (ceiling != null && ceiling > 0) feet = Math.min(feet, ceiling);
   return feet;
@@ -472,13 +499,15 @@ export function visibilityMax({ light = "daylight", heads = 1, weather = null } 
  * then capped by how far each side can actually be seen. A side whose cap
  * hid it counts as undetected — the detection states the Judge feeds core's
  * Surprise Matrix. Flyers may open at altitude up to the imported fraction
- * of the distance.
+ * of the distance. `partyLit` is a party showing a light of its own after
+ * dark, which nothing caps.
  *
  * `partyRoll` is an `encounterDistance` result already thrown for the party's
  * terrain (a card that printed its distance passes it): used in place of a
  * fresh roll when it is `ok`, so the distance shown and the detection agree.
+ * @param {{partyTerrain?: string, monsterTerrain?: string|null, partyHeads?: number, monsterHeads?: number, light?: string, weather?: {feet?: number|null, factor?: number|null}|null, partyLit?: boolean, partyRoll?: ReturnType<typeof encounterDistance>|null, rng?: () => number}} [o]
  */
-export function detection({ partyTerrain, monsterTerrain = null, partyHeads = 1, monsterHeads = 1, light = "daylight", weather = null, partyRoll: thrown = null, rng = uniform } = {}) {
+export function detection({ partyTerrain, monsterTerrain = null, partyHeads = 1, monsterHeads = 1, light = "daylight", weather = null, partyLit = false, partyRoll: thrown = null, rng = uniform } = {}) {
   const partyRoll = thrown?.ok ? thrown : encounterDistance({ terrain: partyTerrain, rng });
   const monsterRoll = monsterTerrain && monsterTerrain !== partyTerrain
     ? encounterDistance({ terrain: monsterTerrain, rng })
@@ -493,8 +522,8 @@ export function detection({ partyTerrain, monsterTerrain = null, partyHeads = 1,
   }
 
   // Each side is visible out to its OWN cap; a side beyond its cap is unseen.
-  const partyVisibleAt = visibilityMax({ light, heads: partyHeads, weather });
-  const monstersVisibleAt = visibilityMax({ light, heads: monsterHeads, weather });
+  const partyVisibleAt = partyLit ? null : visibilityMax({ light, heads: partyHeads, weather, terrain: partyTerrain });
+  const monstersVisibleAt = visibilityMax({ light, heads: monsterHeads, weather, terrain: monsterTerrain ?? partyTerrain });
   const start = Math.min(feet, Math.max(partyVisibleAt ?? feet, monstersVisibleAt ?? feet));
   const partySees = monstersVisibleAt == null || start <= monstersVisibleAt;
   const monstersSee = partyVisibleAt == null || start <= partyVisibleAt;
@@ -516,6 +545,7 @@ export function detection({ partyTerrain, monsterTerrain = null, partyHeads = 1,
 /**
  * The evasion throw's target for this terrain and party size, from the
  * imported per-terrain size bands.
+ * @param {{terrain?: string, partySize?: number}} [o]
  */
 export function evasionTarget({ terrain, partySize = 1 } = {}) {
   const key = ENCOUNTER_TERRAINS[terrain] ? ENCOUNTER_TERRAINS[terrain].evasion : terrain;
@@ -533,6 +563,7 @@ export function evasionTarget({ terrain, partySize = 1 } = {}) {
  * shape; what each is worth is the imported `evasionModifiers` table. A
  * party that can fly over walkers simply evades — the caller short-circuits
  * on `autoEvade`.
+ * @param {{terrain?: string, monstersFly?: boolean, partyFlies?: boolean, monstersWalk?: boolean, explorerGuide?: boolean, forlornHope?: boolean, fasterMonsters?: boolean, slowerMonsters?: boolean}} [o]
  */
 export function evasionModifiers({ terrain, monstersFly = false, partyFlies = false, monstersWalk = true, explorerGuide = false, forlornHope = false, fasterMonsters = false, slowerMonsters = false } = {}) {
   const mods = optTable(ENCOUNTERS_DOC, "evasionModifiers") ?? {};
@@ -542,7 +573,7 @@ export function evasionModifiers({ terrain, monstersFly = false, partyFlies = fa
     if (Number.isFinite(v) && v !== 0) parts.push({ key, value: sign === "-" ? -Math.abs(v) : Math.abs(v) });
   };
   if (partyFlies && monstersWalk) return { autoEvade: true, parts: [] };
-  if (monstersFly && !ENCOUNTER_TERRAINS[terrain]?.closed) add("aerial", mods.aerial, "-");
+  if (monstersFly && !partyFlies && !ENCOUNTER_TERRAINS[terrain]?.closed) add("aerial", mods.aerial, "-");
   if (explorerGuide) add("explorer", mods.explorer, "+");
   if (forlornHope) add("forlornHope", mods.forlornHope, "+");
   if (fasterMonsters) add("movement", mods.movement, "-");
@@ -550,25 +581,29 @@ export function evasionModifiers({ terrain, monstersFly = false, partyFlies = fa
   return { autoEvade: false, parts };
 }
 
+/** The imported modifier on the navigation throw a flight ends in, 0 while unimported. */
+export const flightModifier = () => Number(optTable(ENCOUNTERS_DOC, "evasionModifiers")?.aftermathNavigation) || 0;
+
 /**
  * The aftermath of a successful evasion: a flight leg rolled on the same
- * distance table, a clock direction, and the navigation throw (at the
- * imported penalty) to learn whether the party is now lost.
+ * distance table, a clock direction, and the modifier of the navigation throw
+ * that says whether the party is now lost.
+ * @param {{terrain?: string, rng?: () => number}} [o]
+ * @returns {{ok: boolean, feet?: number, missing?: string, clock: number, navPenalty: number|null}}
  */
 export function aftermath({ terrain, rng = uniform } = {}) {
   const leg = encounterDistance({ terrain, rng });
-  const nav = Number(optTable(ENCOUNTERS_DOC, "evasionModifiers")?.aftermathNavigation);
   return {
     ok: leg.ok,
     ...(leg.ok ? { feet: leg.feet } : { missing: leg.missing }),
     clock: d12(rng),
-    navPenalty: Number.isFinite(nav) ? nav : null,
+    navPenalty: flightModifier() || null,
   };
 }
 
 /**
  * One whole encounter throw, composed in the rules' order. Pure: the caller
- * supplies territory/road/night/terrain and the flags the rules key on
+ * supplies territory/road/night (travel in the dark)/terrain and the flags the rules key on
  * (resting or retracing a known route downgrades terrain encounters), and
  * receives every step with its rolls — or the name of the first table the
  * registry could not answer, where the book takes over.

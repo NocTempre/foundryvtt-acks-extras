@@ -3,9 +3,9 @@
  * What the two services a market's spellcasters sell share (`spell-services.mjs`,
  * `magic-commission.mjs`): who may ask, and the one writer each ask runs on.
  */
+import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { executeAsGM, registerHandler, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
 import { actorAt } from "../../lib/util.mjs";
-import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
 import { marketSets, refuseAnswer } from "../rules.mjs";
 import { serializeMarketWrite } from "./market-writes.mjs";
 import { awayFromMarket } from "./trade.mjs";
@@ -51,7 +51,25 @@ export async function personHere(location, uuid, requestUserId) {
  * @param {LogRow[]} rows
  * @returns {Record<string, unknown>}
  */
-export const logged = (location, rows) => (rows.length ? { "system.market.marketLog": [...(location.system.market?.marketLog ?? []), ...rows].slice(-MARKET_LOG_CAP) } : {});
+export const logged = (location, rows) => (rows.length ? { "system.market.marketLog": [...(location.system.market?.marketLog ?? []), ...rows] } : {});
+
+/**
+ * Take a monthly charge for each month that has passed its due time; what the payer cannot pay is owed on the row.
+ * The charge falls due wherever the payer is, so it is never gated on reach.
+ * @param {Market} location
+ * @param {{nextDueTime: number, monthlyCp: number, owedCp: number}} row changed in place
+ * @param {{payerUuid: string, reason: string, t: number, month: number}} bill `month` the calendar's, in seconds
+ * @returns {Promise<{payer: Person | null, dueGp: number, paid: boolean}>}
+ */
+export async function billMonths(location, row, { payerUuid, reason, t, month }) {
+  const payer = /** @type {Person | null} */ (await actorAt(payerUuid));
+  const months = Math.floor((t - row.nextDueTime) / month) + 1;
+  row.nextDueTime += months * month;
+  const dueCp = row.monthlyCp * months;
+  const paid = Boolean(payer && (await adapter.spendGold(/** @type {never} */ (payer), dueCp / 100, reason, /** @type {never} */ ({ to: location, at: location, within: location, gate: false }))));
+  if (!paid) row.owedCp += dueCp;
+  return { payer, dueGp: dueCp / 100, paid };
+}
 
 /**
  * A service's writes behind one call, run on the market's one writer inside its

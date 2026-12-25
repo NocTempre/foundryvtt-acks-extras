@@ -15,16 +15,20 @@
  */
 import { MODULE_ID, FORMATION_DOC, formationValue } from "./constants.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { atTypeScale, makeLoc } from "../lib/util.mjs";
+import { makeLoc } from "../lib/util.mjs";
 import { formationSets } from "./rules.mjs";
 import { getFormationForActor, getMemberActor, memberCanWork, realMembers } from "./formation-model.mjs";
-import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorRows, doorLock, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
+import { BASH_THROW, askBash, bashPlan, bashDoor, bashHands, bashThrow, doorTerms, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorLock, doorState, selectedDoor, maxSpikes, standsOpenChance, throwStandsOpen } from "./doors.mjs";
+import { DOOR_IMG, doorTypeReady, helperLimit } from "./door-types.mjs";
+import { bindDoorSocket, doorSocketView } from "./door-socket.mjs";
+import { opensFreely, openFreely } from "./door-evil.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../lib/rules/render-memo.mjs";
 import { keySourceOf, sameKey } from "../equipment/containers.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { iconFor } from "../lib/icons.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { rollAction, savedChange } from "../lib/throw-dialog.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.doors";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -77,8 +81,39 @@ const doorGlyph = () => iconFor("wooden-door")?.src ?? null;
 
 const loc = makeLoc(LANG_PREFIX);
 
+/** A number field as the wall keeps it, nought for a blank. */
+const wholeField = (/** @type {unknown} */ value) => Number(value) || 0;
+
+/** What the battering figure points at: the grid's row, or the type by name. */
+const rowTip = (/** @type {{ordinal?: number, name?: string}} */ row, /** @type {string} */ page) => (row.ordinal ? loc("tip.row", { ordinal: row.ordinal, page }) : row.name);
+
+/** The door a window or one of its handlers stands on. */
+const wallOf = (/** @type {unknown} */ app) => {
+  const { wall } = /** @type {{wall: WallDocument}} */ (app);
+  return wall;
+};
+
+/** The ids ticked in a group of boxes. */
+const tickedIds = (/** @type {unknown} */ boxes) => Object.entries(/** @type {Record<string, boolean>} */ (boxes ?? {})).filter(([, ticked]) => ticked).map(([id]) => id);
+
+/** What the window says of helpers: how many, and what each lends. */
+function helpersHint(/** @type {import("./door-types.mjs").DoorType|null} */ type, /** @type {number} */ limit) {
+  if (!limit) return loc("helpersNone");
+  return loc(type?.helpersAdd ? "helpersAdd" : "helpersPair", { n: limit });
+}
+
 /** The page a registered door figure was read from, else the page the module cites for it. */
 const pageOf = (tableId, fallbackKey) => citeOf(FORMATION_DOC, tableId) ?? loc(fallbackKey);
+
+/**
+ * What a term with no registered figure of its own is worth, in words.
+ * @param {string} key
+ * @param {{type: {name: string, forceMod: number}|null, bashMod: number}} state
+ */
+function termTip(/** @type {string} */ key, { type, bashMod }) {
+  if (key === "door") return [type?.forceMod ? `${type.name} ${type.forceMod}` : "", bashMod ? loc("tip.own", { n: bashMod }) : ""].filter(Boolean).join(" · ");
+  return loc({ help: "tip.help", saved: "tip.saved" }[key] ?? "tip.judge");
+}
 
 /** Which registered figure each term of a bash reads, and the count it multiplies. */
 function termSource(key, { strMod, steps, spikes }) {
@@ -111,17 +146,16 @@ const doorPart = (file, slot) => ({ template: `modules/${MODULE_ID}/templates/fo
 /** The Judge's door window. */
 export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplicationMixin(ApplicationV2))) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-door-window"],
+    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-door-window", "acks-extras-flush", "acks-extras-win--form"],
     tag: "form",
     window: { title: `${LANG_PREFIX}.title`, icon: "fa-solid fa-door-closed" },
-    // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
-    position: { width: 560 },
     form: { handler: formationSets.party.command(DoorApp.#submit), submitOnChange: true, closeOnSubmit: false },
     actions: formationSets.party.actions({
-      bash: DoorApp.#onBash,
+      bash: rollAction(DoorApp.#onBash),
       spike: DoorApp.#onSpike,
       unspike: DoorApp.#onUnspike,
       batter: DoorApp.#onBatter,
+      standsOpen: rollAction(DoorApp.#onStandsOpen),
       removeKey: DoorApp.#onRemoveKey,
       removeTry: DoorApp.#onRemoveTry,
     }),
@@ -156,6 +190,9 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
    */
   #actor = null;
 
+  /** @type {WallDocument} */
+  wall;
+
   /** How long the selection settles before the window draws again: a switch of tokens releases one and controls the next. */
   static WATCH_SETTLE_MS = 60;
 
@@ -163,25 +200,12 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
   constructor(wall, options = {}) {
     super({ ...options, id: options.id ?? doorWindowId(wall) });
     this.wall = wall;
-    this.opts = { crowbar: false, sizeSteps: 0, extra: 0, partnerId: "" };
+    this.opts = { crowbar: false, sizeSteps: 0, extra: 0, helperIds: [] };
   }
 
   /** The actor of the token the Judge had selected at the last draw. */
   get basher() {
     return this.#actor;
-  }
-
-  /**
-   * Open at the canvas width for the seat's type size. `DEFAULT_OPTIONS` is
-   * evaluated before settings exist, so the scale is applied here at
-   * construction; core clamps the result to the viewport.
-   *
-   * @override
-   */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    return opts;
   }
 
   /**
@@ -210,6 +234,7 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    bindDoorSocket(this.element, this.wall, () => this.render());
     for (const zone of this.element.querySelectorAll("[data-drop='keys']")) {
       if (zone.dataset.wired) continue;
       zone.dataset.wired = "1";
@@ -231,9 +256,10 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
     this.render();
   }
 
-  /** The partner the form names, if the basher still has that one among their party's members here; else null. */
-  #partner(basher) {
-    return this.opts.partnerId ? partnerActors(this.wall, basher).find((a) => a.id === this.opts.partnerId) ?? null : null;
+  /** The helpers ticked, of those the basher still has among their party's members here, up to what the door allows. */
+  #helpers(/** @type {Actor|null} */ basher) {
+    const { type, double } = doorState(this.wall);
+    return partnerActors(this.wall, basher).filter((a) => this.opts.helperIds.includes(a.id)).slice(0, helperLimit(type, double));
   }
 
   static async #submit(_event, _form, formData) {
@@ -243,18 +269,18 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
     // A part still loading draws no field, so a record or heave field absent from the form is left as it is.
     const state = doorState(this.wall);
     const traits = {};
-    const recordDrawn = d.kind !== undefined;
-    if (recordDrawn && d.kind !== (state.kind ?? "")) traits.kind = d.kind;
-    if (recordDrawn && Boolean(d.evil) !== state.evil) traits.evil = Boolean(d.evil);
-    if (recordDrawn && Boolean(d.jammed) !== state.jammed) traits.jammed = Boolean(d.jammed);
-    if (d.lockMod !== undefined && (Number(d.lockMod) || 0) !== state.lockMod) traits.lockMod = Number(d.lockMod) || 0;
+    const recordDrawn = d.bashMod !== undefined;
+    for (const [key, drawn, read] of [
+      ["bashMod", recordDrawn, wholeField], ["double", recordDrawn, Boolean], ["evil", recordDrawn, Boolean], ["jammed", recordDrawn, Boolean],
+      ["stuck", d.stuck !== undefined, Boolean], ["wedged", d.wedged !== undefined, Boolean], ["lockMod", d.lockMod !== undefined, wholeField],
+    ]) if (drawn && read(d[key]) !== state[key]) traits[key] = read(d[key]);
     if (Object.keys(traits).length) await setDoorTraits(this.wall, traits);
     if (d.sizeSteps !== undefined) {
       this.opts = {
         crowbar: Boolean(d.crowbar),
         sizeSteps: Number(d.sizeSteps) || 0,
         extra: Number(d.extra) || 0,
-        partnerId: d.partnerId ?? "",
+        helperIds: tickedIds(d.helpers),
       };
     }
     this.render();
@@ -275,6 +301,7 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
     return Object.assign(context, {
       keys,
       lockMod,
+      stuck: doorState(this.wall).stuck,
       tries: Object.entries(pickLock).map(([id, level]) => ({ id, text: loc("failedTry", { name: game.actors.get(id)?.name ?? id, level }) })),
     });
   }
@@ -298,15 +325,19 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
   async #readFigures() {
     const token = this.#token;
     const actor = this.#actor;
+    await doorTypeReady(this.wall);
     const state = doorState(this.wall);
-    const partners = partnerActors(this.wall, actor);
-    const partner = this.#partner(actor);
-    const strMod = bashStrength(actor, partner);
+    const limit = helperLimit(state.type, state.double);
+    const team = this.#helpers(actor);
+    const hands = bashHands(actor, team, state.type);
+    const { strMod } = hands;
     const thrown = await bashThrow(actor);
+    const saved = savedChange(actor, BASH_THROW);
     const plan = bashPlan({
-      crowbar: this.opts.crowbar, sizeSteps: this.opts.sizeSteps, extra: this.opts.extra,
-      target: thrown?.target ?? null, proficient: thrown?.proficient ?? false, strMod, pair: Boolean(partner), spikes: state.spikes,
+      crowbar: this.opts.crowbar, sizeSteps: this.opts.sizeSteps, extra: this.opts.extra, saved: saved?.modifier ?? 0,
+      target: thrown ? thrown.target + (saved?.target ?? 0) : null, proficient: thrown?.proficient ?? false, ...hands, ...doorTerms(this.wall),
     });
+    const free = opensFreely(this.wall, actor);
     const batter = batterPlan(this.wall);
     const cap = maxSpikes();
     const name = actor?.name ?? token?.name ?? loc("noToken");
@@ -323,7 +354,7 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
       const src = termSource(p.key, sources);
       const tip = src
         ? loc("tip.term", { what: loc(`tipWhat.${p.key}`), count: src.count, unit: formationValue(src.table), page: pageOf(src.table, "page.bash") })
-        : loc("tip.judge");
+        : termTip(p.key, state);
       return { label, display: `${sign}${effect}`, tip, bit: src ? `${label} ${sign}${effect} (${pageOf(src.table, "page.bash")})` : `${label} ${sign}${effect}` };
     }) : [];
     const throwPage = loc("page.throw");
@@ -333,39 +364,39 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
       : bashPage;
 
     const gridPage = pageOf("doors", "page.grid");
-    const batterTip = batter.ok ? loc("tip.row", { ordinal: batter.row.ordinal, page: gridPage }) : gridPage;
-    const selectedRow = doorRows().find((row) => row.key === state.kind);
+    const batterTip = batter.ok ? rowTip(batter.row, gridPage) : gridPage;
 
     return {
       state,
+      openChance: standsOpenChance(this.wall),
       actor,
       // Naming the basher matters: the throw below is THEIR Strength, and a
       // Judge with three tokens selected should see which one it used.
       actorName: name,
       // A selected token whose actor cannot throw a Dungeonbashing throw (none, or a creature)
       // is refused on the window; with nothing selected the name says so and nothing more.
-      refusal: plan.noThrow && token ? loc("refuse.noThrow") : null,
+      free,
+      refusal: plan.noThrow && token && !free ? loc("refuse.noThrow") : null,
       plan,
       // What the die must show, which is what a player actually asks for; null
       // (left blank) while the throw is not ready.
       needs: plan.needs,
       needsTip,
-      // A bash is thrown only from a ready plan that is not hopeless.
-      canBash: plan.ready && !plan.hopeless,
+      // A bash is thrown only from a ready plan that is not hopeless; a door that opens for the token needs none.
+      canBash: free || (plan.ready && !plan.hopeless),
       parts: throwPart ? [throwPart, ...termParts] : [],
       batter: batter.ok
         ? { ok: true, line: game.i18n.format(`${LANG_PREFIX}.batterLine`, { count: batter.count, unit: game.i18n.localize(`${LANG_PREFIX}.unit.${batter.unit}`), tool: batter.tool }) }
         : { ok: false, tooSolid: batter.reason === "tooSolid" },
       batterTip,
-      // The unset choice is always first and is the one selected until a row is picked.
-      kinds: [{ value: "", label: loc("kindUnset"), selected: !state.kind },
-        ...doorRows().map((row) => ({ value: row.key, label: row.label, selected: row.key === state.kind }))],
-      kindTip: selectedRow ? loc("tip.row", { ordinal: selectedRow.ordinal, page: gridPage }) : gridPage,
-      partners: partners.map((a) => ({ id: a.id, name: a.name, selected: a.id === partner?.id })),
+      typeSocket: doorSocketView(this.wall),
+      helpers: partnerActors(this.wall, actor).map((a) => ({ id: a.id, name: a.name, picked: team.includes(a), full: team.length >= limit && !team.includes(a) })),
+      helpersHint: helpersHint(state.type, limit),
       opts: this.opts,
       canSpike: cap != null && state.spikes < cap,
       maxSpikes: cap ?? "—",
       spikeTip: cap == null ? loc("page.bash") : loc("spikeHint", { page: pageOf("doorSpikeMax", "page.bash") }),
+      picture: state.type?.img === DOOR_IMG ? "" : state.type?.img ?? "",
       glyph: doorGlyph(),
     };
   }
@@ -380,9 +411,22 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
     this.render();
   }
 
-  static async #onBash() {
+  /** A click bashes at once; a right click opens the throw's board first. */
+  static async #onBash(event) {
     const actor = this.#actor;
-    const r = await bashDoor(this.wall, { actor, partner: this.#partner(actor), crowbar: this.opts.crowbar, sizeSteps: this.opts.sizeSteps, extra: this.opts.extra });
+    if (!actor) return;
+    const wall = wallOf(this);
+    const free = opensFreely(wall, actor);
+    if (free) await openFreely(wall, actor);
+    const { crowbar, sizeSteps, extra } = this.opts;
+    await doorTypeReady(wall);
+    const bash = { actor, helpers: this.#helpers(actor), crowbar, sizeSteps, extra };
+    const edit = free ? null : await askBash({ ...bash, ...doorTerms(wall), title: loc("bashFlavor"), event });
+    if (!edit) {
+      this.render();
+      return;
+    }
+    const r = await bashDoor(wall, { ...bash, edit });
     // A bash missing an imported term is not thrown and the window already shows it blank; no message says so.
     if (!r.ok && r.reason !== "missing") notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.refuse.${r.reason}`));
     this.render();
@@ -396,6 +440,12 @@ export default class DoorApp extends WatchMixin(RulesMixin(HandlebarsApplication
 
   static async #onUnspike() {
     await unspikeDoor(this.wall);
+    this.render();
+  }
+
+  /** Throw whether the door is found standing open; a right click opens the board. */
+  static async #onStandsOpen(event) {
+    await throwStandsOpen(wallOf(this), { event });
     this.render();
   }
 

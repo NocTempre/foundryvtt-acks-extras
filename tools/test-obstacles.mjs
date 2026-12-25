@@ -12,9 +12,8 @@ import {
   obstacleStep, obstacleOutcome, outcomeProvenance, obstacleVulnerable, botchBand,
   PROGRESS_SPEEDS, progressRate,
 } from "../scripts/formation/obstacles.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { passed, test as ok } from "./suite.mjs";
 
 /** The registered `spelunking` table, with invented figures. */
 const SPELUNKING = {
@@ -360,7 +359,7 @@ ok("the outcome's tooltip names the imported page, the override, or is empty", (
   registerTable({ id: FORMATION_DOC, source: "invented", cites: { [OUTCOMES_TABLE]: "XX p. 9" }, tables: { [OUTCOMES_TABLE]: OUTCOMES } },
     { priority: PRIORITY.WORLD, source: "test" });
   assert.match(outcomeProvenance(obstacleOutcome("easyClimb", "fail")), /cadenceFrom\.import.*XX p\. 9/);
-  registerTable({ id: FORMATION_DOC, tables: { [OUTCOMES_TABLE]: OUTCOMES } }, { priority: PRIORITY.OVERRIDE, source: "judge" });
+  judgeEdit({ id: FORMATION_DOC, tables: { [OUTCOMES_TABLE]: OUTCOMES } });
   assert.match(outcomeProvenance(obstacleOutcome("easyClimb", "fail")), /cadenceFrom\.override/);
   assert.equal(outcomeProvenance(null), "");
   resetTables();

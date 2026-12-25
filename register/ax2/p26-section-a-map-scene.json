@@ -1,0 +1,52 @@
+[
+  {
+    "id": "ax2.sectionAMap",
+    "kind": "kind.scene",
+    "book": "ax2",
+    "name": "Section A Map",
+    "pages": [26],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; corrections name doors the paper does not show and follow walls drawn dashed.",
+      "crop": { "x": 0, "y": 126.72, "w": 381.6, "h": 650.4 },
+      "place": "ax2.loc",
+      "part": 5,
+      "travel": "delve",
+      "places": [
+        { "id": "ax2.locA1", "at": [101, 204] },
+        { "id": "ax2.locA2", "at": [77.2, 319.6] },
+        { "id": "ax2.locA3", "at": [107, 501.9] },
+        { "id": "ax2.locA4", "at": [272.7, 558] }
+      ],
+      "grid": { "family": "square", "box": { "w": 27.8148, "h": 27.8065 }, "centre": [227.372, 545.694], "distance": 10, "units": "ft", "pixels": 140 },
+      "doors": [
+        { "type": "ax2.door2", "at": [318, 494] },
+        { "type": "ax2.door1", "at": [79, 556] }
+      ],
+      "walls": {
+        "mode": "hatch",
+        "threshold": 110,
+        "paper": 252,
+        "built": "straight",
+        "floor": "places",
+        "regions": [
+          { "within": [24, 262, 116, 352], "paper": 256, "threshold": 160 }
+        ],
+        "corrections": [
+          { "line": [60, 528, 60, 556], "is": "door" },
+          { "line": [299, 523, 320, 543], "is": "door" },
+          { "line": [286, 750, 301, 739], "is": "invisible" },
+          { "line": [301, 739, 326, 739], "is": "invisible" },
+          { "line": [326, 739, 362, 752], "is": "invisible" },
+          { "paint": [26, 330, 26, 305, 31, 290, 44, 277, 56, 273, 70, 271, 88, 284], "as": "rock", "wide": 0.3 },
+          { "paint": [78, 382, 84, 369, 97, 360], "as": "floor", "wide": 0.7 },
+          { "paint": [99, 203, 102, 220, 99, 248], "as": "floor", "wide": 1.2 },
+          { "paint": [104, 254, 126, 284], "as": "floor", "wide": 1.1 },
+          { "paint": [141, 300, 141, 345], "as": "floor", "wide": 0.7 },
+          { "paint": [156, 532, 177, 532, 190, 527], "as": "floor", "wide": 0.45 },
+          { "paint": [60, 542.1, 25.9, 542.1], "as": "floor", "wide": 1.05 },
+          { "paint": [309.9, 533.3, 333.4, 508.7], "as": "floor", "wide": 1.05 }
+        ]
+      }
+    }
+  }
+]

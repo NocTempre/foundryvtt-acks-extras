@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Handlebars from "handlebars";
+import { passed, testRound } from "./suite.mjs";
 
 const prompts = [];
 let promptAnswer = "melee";
@@ -38,19 +39,10 @@ globalThis.foundry = {
 const { applyClass, readyToApply, electDamageBonus } = await import("../scripts/classes/apply.mjs");
 const { MODULE_ID, CLASS_TYPE, FLAG_CLASSES } = await import("../scripts/classes/constants.mjs");
 
-let passed = 0;
-const test = async (name, fn) => {
+const test = testRound(() => {
   prompts.length = 0;
   promptAnswer = "melee";
-  try {
-    await fn();
-    passed++;
-    console.log(`  ok ${name}`);
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-};
+});
 
 const ladders = (key) => [{ key, values: [{ atLevel: 1, value: 1 }, { atLevel: 3, value: 2 }] }];
 
@@ -207,7 +199,7 @@ await test("the import passes unattended to importSheet and the hand import neve
   assert.match(apply, /bindClass\(hench, cls, h\.level, \{ unattended \}\)/);
   assert.match(apply, /grantAbilities\(target, plan\.abilities, report, \{ unattended \}\)/);
   assert.match(apply, /grantFixedAwards\(target, cls, .*\[\], \{ unattended \}\)/);
-  assert.match(apply, /verifyThrows: false, unattended \}\)/, "a henchman's powers are granted unattended too");
+  assert.match(apply, /verifyThrows: false, unattended \}\)[\s\S]*await refreshLoadout\(target\);\s*verify\(target/, "a henchman's powers are granted unattended too, and the checks read a loadout that has landed");
   assert.match(apply, /createEmbeddedDocuments\("Item", copies, unattendedOperation\(unattended\)\)/);
   const grants = readFileSync(new URL("../scripts/classes/grants.mjs", import.meta.url), "utf8");
   assert.match(grants, /createEmbeddedDocuments\("Item", [^\n]*unattendedOperation\(unattended\)\)/);

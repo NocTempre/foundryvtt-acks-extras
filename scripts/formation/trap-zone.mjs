@@ -2,18 +2,20 @@
 import { MODULE_ID, TRAP_ITEM_TYPE, TRAP_ZONE_TYPE } from "./constants.mjs";
 import { getPartyToken, isDown, isHurried, laidOrder, memberActorById, updateFormation } from "./formation-model.mjs";
 import { segmentDistance, setWallTrap, trapWallsCrossed, wallTrap } from "./trap-walls.mjs";
-import { PARTY_CHECKS, partText, resolveCheck } from "./party-rolls.mjs";
+import { PARTY_CHECKS, citedSource, partText, resolveCheck, savedIdOf } from "./party-rolls.mjs";
 import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
 import { advanceRounds, advanceTurns } from "./turn-engine.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
 import { executeAsUser, registerHandler } from "../lib/sockets.mjs";
+import { traceLine } from "../lib/roll-dialog.mjs";
+import { editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { attackDie, attackHits, autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { centreOffset, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
+import { centreOffset, storedPosition, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { findZone } from "./zones.mjs";
-import { THING_KINDS } from "../lib/place-things-logic.mjs";
+import { THING_KINDS, trapMarks } from "../lib/place-things-logic.mjs";
 import { thingsOf, updateThingOn } from "../lib/place-things.mjs";
 import { behaviorsUnder, regionDistance } from "../lib/regions.mjs";
 import { sceneFeetPerPixel } from "../lib/distance-units.mjs";
@@ -37,6 +39,7 @@ import {
   walkTrapStack,
 } from "./trap-rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { TRAP_ICON } from "../lib/icons.mjs";
 
 /**
  * "Trap Zone" scene-region behavior: draw a Region over the squares a trap
@@ -174,8 +177,8 @@ export function zonePlacement(zone) {
 /**
  * A trap thing of a place as a placement. `region` is the Region it is reached
  * through, which is where its distance is measured. The thing's `state` object
- * holds the state and both lock ledgers, and `known` is the opposite of its
- * `hidden`. `write` closes over the place and the thing's id and nothing else:
+ * holds the state and both lock ledgers; it is `known` when it is not `hidden`
+ * or a scene search has shown it, and `handled` when walking in never springs it. `write` closes over the place and the thing's id and nothing else:
  * `updateThingOn` reads the list again at the write, so two writes from one
  * older snapshot each change only the keys they name.
  *
@@ -187,6 +190,7 @@ export function zonePlacement(zone) {
 export function thingPlacement(place, thing, region) {
   const held = thing.state ?? {};
   const id = thing.id;
+  const { shown, known, handled } = trapMarks(thing);
   return {
     kind: "thing",
     doc: place,
@@ -194,7 +198,8 @@ export function thingPlacement(place, thing, region) {
     uuid: `${place.uuid}::${id}`,
     trapUuid: thing.ref ?? "",
     state: Object.values(STATES).includes(held.state) ? held.state : STATES.armed,
-    known: !thing.hidden,
+    known,
+    handled,
     repeatLock: held.repeatLock ?? {},
     searchLock: held.searchLock ?? {},
     write: (patch) => {
@@ -202,6 +207,7 @@ export function thingPlacement(place, thing, region) {
       for (const key of ["state", "repeatLock", "searchLock"]) if (key in patch) state[key] = patch[key];
       const change = { state };
       if ("known" in patch) change.hidden = !patch.known;
+      if (patch.known === false && shown) state.shown = false;
       return updateThingOn(place, id, change);
     },
   };
@@ -263,8 +269,8 @@ export async function trapFor(placement) {
  * trapped wall crossed along the path, by distance from `from`, then each armed
  * Trap Zone behavior on every region the party stands in (a region carrying
  * two trap behaviors answers twice), in the scene's region order, then each
- * armed trap thing of the places linked to those regions (each place once, in
- * the same order). Traps stack: one placement does not hide another
+ * armed trap thing of the places linked to those regions that walking in springs
+ * (each place once, in the same order; a `handled` one waits for a hand). Traps stack: one placement does not hide another
  * (`trapStack` has the order).
  *
  * @returns {Promise<Array<{placement: Placement, haltAt: object|null, approach: object|null}>>}
@@ -290,7 +296,7 @@ export async function livePlacements(formation, { from = null, to = null } = {})
         .filter(({ behavior }) => behavior.system.state === STATES.armed)
         .map(zonePlacement)
     : [];
-  const things = placesUnder(token).flatMap(({ place, region }) => trapThingsOf(place, region, { armedOnly: true }));
+  const things = placesUnder(token).flatMap(({ place, region }) => trapThingsOf(place, region, { armedOnly: true })).filter((placement) => !placement.handled);
   return trapStack({ walls, zones: [...zones, ...things] });
 }
 
@@ -323,8 +329,8 @@ function partyPath(formation, { from = null, to = null } = {}) {
   if (!(feetPerPixel > 0)) return null;
   const half = centreOffset(token, scene);
   const centre = (p) => tokenCentre(token, scene, p);
-  const a = centre(from ?? { x: token.x, y: token.y });
-  const b = centre(to ?? { x: token.x, y: token.y });
+  const a = centre(from ?? storedPosition(token));
+  const b = centre(to ?? storedPosition(token));
   return {
     scene,
     gs,
@@ -491,7 +497,7 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
   const reach = reachImported ? Math.max(...searchers.map((row) => reachOf(row) ?? 0)) : -1;
   const candidates = allPlacements(path.scene)
     .map((p) => ({ ...p, distanceFeet: placementDistanceFeet(p, path) }))
-    .filter((p) => p.state === STATES.armed && !p.known && p.distanceFeet <= reach);
+    .filter((p) => p.state === STATES.armed && !p.known && !p.handled && p.distanceFeet <= reach);
   for (const own of included) {
     if (own.state === STATES.armed && !own.known && candidates.every((p) => !(p.uuid === own.uuid))) {
       candidates.push({ ...own, distanceFeet: 0 });
@@ -527,10 +533,11 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
       if (searchLedgerLocks(lock, actor.id, level)) continue;
 
       const crudeBonus = crude ? (figures.crude.findRemove ?? 0) : 0;
-      const { roll, natural } = await rollThrow({ parts: [check.bonus + crudeBonus] });
+      const { asked, target, changed } = editedThrow({ modifier: check.bonus + crudeBonus, target: check.target }, null, savedChange(actor, savedIdOf(PARTY_CHECKS.searchHasty)));
+      const { roll, natural } = await rollThrow({ parts: [check.bonus + crudeBonus], asked });
       rolls.push(roll);
       ownRolls.push(roll);
-      const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
+      const success = autoVerdict(natural, { proficient: check.proficient }) ?? roll.total >= target;
       if (success) spotted = true;
       else lock = lockAfterFailure(lock, actor.id, level);
 
@@ -539,9 +546,10 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
       const thrown = {
         name: actor.name,
         total: roll.total,
-        target: check.target,
+        target,
         detail: breakdown.length ? `${check.source}; ${breakdown.join(", ")}` : check.source,
-        decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
+        decided: naturalDecidedLine({ natural, total: roll.total, target, success }),
+        changed,
         outcome: game.i18n.localize(`${LANG_PREFIX}.${success ? "spotted" : "sawNothing"}`),
         emphasis: success ? "success" : "failure",
       };
@@ -769,8 +777,7 @@ async function resolveStacked(formation, { placement, haltAt, approach }, { rows
     return { outcome: "crossed" };
   }
 
-  // Scope is the trap's; how far it reaches is the level's.
-  const caught = victimsOf(probes, sprungAt, { scope: cfg.scope, radiusFeet: cfg.tier.radiusFeet, rankFeet });
+  const caught = caughtBy(trap, probes, sprungAt, { rankFeet });
   await haltParty(formation, haltAt, approach);
   return fireTrap(formation, placement, trap, caught, {
     preface: [
@@ -781,6 +788,60 @@ async function resolveStacked(formation, { placement, haltAt, approach }, { rows
     sprungBy: probes[sprungAt],
   });
 }
+
+/**
+ * Who the trap catches where this probe sprang it: scope is the trap's, how far it reaches is the level's.
+ * @param {{system: {scope: string, tier: {radiusFeet: number}}}} trap
+ * @param {ReturnType<typeof probeSequence>} probes
+ * @param {number} at
+ * @param {{rankFeet: number|null}} depth
+ */
+const caughtBy = ({ system }, probes, at, { rankFeet }) => victimsOf(probes, at, { scope: system.scope, radiusFeet: system.tier.radiusFeet, rankFeet });
+
+/**
+ * Set off one trap thing of a place by hand, on the member who handled it: the
+ * throws, the card and the spent state are those of a trap walked into.
+ * @param {unknown} formation the member's party, or null
+ * @param {Actor} place the location actor holding the thing
+ * @param {string} thingId
+ * @param {string} actorId the member who set it off
+ * @returns {Promise<{outcome: string, victims: object[]}|null>} null where the thing names no trap, or one that is not set
+ */
+export async function springThing(formation, place, thingId, actorId) {
+  const thing = thingsOf(place).find((held) => held.id === thingId && held.kind === THING_KINDS.TRAP);
+  const placement = thing ? thingPlacement(place, thing, null) : null;
+  return placement && trapIsSet(placement.state) ? springOn(formation, placement, actorId) : null;
+}
+
+/**
+ * Set off a trap that lies nowhere, as a fixture does when it is used: nothing is spent, so it goes off each time.
+ * @param {unknown} formation
+ * @param {string} trapUuid the trap Item
+ * @param {string} actorId the member it goes off on
+ * @returns {Promise<{outcome: string, victims: object[]}|null>} null where the uuid names no trap
+ */
+export const springTrapItem = (formation, trapUuid, actorId) => springOn(formation, { trapUuid, state: STATES.armed, write: () => null }, actorId);
+
+/**
+ * Fire a placement's trap on the member who set it off, and those it catches with them.
+ * @param {Parameters<typeof laidOrder>[0]|null} formation
+ * @param {object} placement
+ * @param {string} actorId
+ */
+async function springOn(formation, placement, actorId) {
+  const trap = await trapFor(placement);
+  const actor = memberActorById(formation, actorId);
+  if (!formation || !trap || !actor) return null;
+  const { order, rankFeet } = await laidOrder(formation);
+  const probes = probeSequence(order, { pole: false });
+  const at = probes.findIndex((probe) => probe.actorId === actorId);
+  // A member the column has no seat for is caught alone.
+  const caught = at === -1 ? [{ actorId, kind: "body" }] : caughtBy(trap, probes, at, { rankFeet });
+  return fireTrap(formation, placement, trap, caught, { sprungBy: { name: actor.name, kind: "body" } });
+}
+
+/** Whether a trap in this state can still go off: neither disarmed nor spent. */
+export const trapIsSet = (state) => state === undefined || state === STATES.armed || state === STATES.found;
 
 /** How far short of the line the party pulls up, in pixels. */
 const HALT_CLEARANCE = 4;
@@ -814,7 +875,7 @@ async function haltParty(formation, haltAt, from = null) {
     { x: Math.round(corner.x), y: Math.round(corner.y) },
     { animate: false, [HALT_OPTION]: true },
   );
-  formation.clock.lastPosition = { x: token.x, y: token.y };
+  formation.clock.lastPosition = storedPosition(token);
   await updateFormation(formation);
 }
 
@@ -830,10 +891,9 @@ async function haltParty(formation, haltAt, from = null) {
  * writes it. See docs/formation/DECISIONS.md, "A trap reports its damage; the Judge writes it".
  */
 async function fireTrap(formation, placement, trap, caught, { preface = [], rolls = [], sprungBy = null } = {}) {
-  const cfg = trap.system;
   // What the trap does comes from the row its level selects; how it was built
   // (crudely or well) is the same at every level and stays on the trap.
-  const tier = cfg.tier;
+  const tier = trap.system.tier;
   const plan = firingPlan({
     resolution: tier.resolution,
     saveKey: tier.saveKey,
@@ -841,7 +901,7 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
     damageFormula: tier.damageFormula,
     pitDepthFeet: tier.pitDepthFeet,
     spiked: tier.spiked,
-    crude: cfg.crude,
+    crude: trap.system.crude,
     onSuccess: tier.onSuccess,
   });
 
@@ -877,7 +937,8 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
       // 1d20 + modifiers against the throw value plus the target's AC; a crude
       // trap's penalty is already in `attackModifier`.
       const needed = plan.attackThrow + ac;
-      const { roll, natural } = await rollThrow({ formula: attackDie(), parts: [plan.attackModifier] });
+      // The trap throws, so no hand asks for a modifier: its figure is its own sheet's.
+      const { roll, natural } = await rollThrow({ formula: attackDie(), parts: [plan.attackModifier], asked: null });
       rolls.push(roll);
       const hit = attackHits({ natural, total: roll.total, target: needed });
       beat = !hit; // beating an attack throw means it missed
@@ -925,7 +986,7 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
 
   await whisper(
     renderRollCard({
-      title: loc("firedTitle", { trap: trap.name, level: cfg.level }),
+      title: loc("firedTitle", { trap: trap.name, level: trap.system.level }),
       subtitle: formation.name,
       note: notes.filter(Boolean).join(" "),
       sections: [...preface, ...(rows.length ? [{ title: loc("victimSection"), rows }] : [])],
@@ -1041,12 +1102,13 @@ export function disarmGate(placement, actor, mode, { judge = false } = {}) {
  *   never read off the client running this, which a player's relayed request
  *   reaches): the soft refusals (`SOFT_REFUSALS`) are worked past and the throw
  *   is made. Absent, every refusal stops it.
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdit|null} [opts.edit] a target changed before the throw; a changed modifier comes in `extra`
  * @returns {Promise<{ok: boolean, reason?: string, outcome?: string, asked?: Promise<void>}>}
  *   `outcome` is `disarmed` for a made throw whatever is answered later.
  *   `asked` is present after a made throw and settles once the question has
  *   been answered and any discharge written and noted; it never rejects.
  */
-export async function attemptDisarm(formation, actor, { mode = "methodical", extra = 0, targetUuid = "", spend = true, askUserId = null, judge = false } = {}) {
+export async function attemptDisarm(formation, actor, { mode = "methodical", extra = 0, targetUuid = "", spend = true, askUserId = null, judge = false, edit = null } = {}) {
   await warmBorrowedClasses(actor);
   // The target is named, never guessed: a halted party may stand at more than
   // one trap.
@@ -1070,11 +1132,12 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
   // `resolveCheck` carries the character's bonuses in its target; the die adds
   // what is true of the trap.
   const crudeBonus = crude ? (trapFigures().crude.findRemove ?? 0) : 0;
-  const bonus = check.bonus + crudeBonus + (Number(extra) || 0);
-  const { roll, natural } = await rollThrow({ parts: [bonus] });
+  const typed = Number(extra) || 0;
+  const { asked: change, target: needed, changed } = editedThrow({ modifier: check.bonus + crudeBonus, target: check.target }, { ...edit, by: typed }, savedChange(actor, savedIdOf(PARTY_CHECKS[cfgKey])));
+  const { roll, natural } = await rollThrow({ parts: [check.bonus + crudeBonus], asked: change });
   // The natural die settles an automatic result before the total does; with
   // nothing imported the target alone decides.
-  const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
+  const success = autoVerdict(natural, { proficient: check.proficient }) ?? roll.total >= needed;
   const botched = isBotch(natural, mode);
 
   const breakdown = (check.parts ?? []).map(partText);
@@ -1110,9 +1173,11 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
             {
               name: actor.name,
               total: roll.total,
-              target: check.target,
+              target: needed,
               detail: breakdown.length ? `${check.source}; ${breakdown.join(", ")}` : check.source,
-              decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
+              trace: traceLine(roll),
+              decided: naturalDecidedLine({ natural, total: roll.total, target: needed, success }),
+              changed,
               outcome: loc(`disarmOutcome.${outcome}`),
               emphasis: outcome === STATES.disarmed ? "success" : "failure",
             },
@@ -1203,7 +1268,7 @@ async function askDischarge(actor, askUserId = null) {
 async function askDischargeHere(name = "") {
   const chosen = await foundry.applications.api.DialogV2.wait({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    window: { title: loc("chooseTitle"), icon: "fa-solid fa-screwdriver-wrench" },
+    window: { title: loc("chooseTitle"), icon: `fa-solid ${TRAP_ICON}` },
     content: `<p>${loc("chooseHint", { name: foundry.utils.escapeHTML(String(name)) })}</p>`,
     buttons: [
       { action: "disarm", default: true, icon: "fa-solid fa-lock", label: loc("chooseDisarm"), callback: () => false },
@@ -1214,11 +1279,14 @@ async function askDischargeHere(name = "") {
   return chosen === true;
 }
 
+/** The id a saved change to a re-arm is kept under on the one who throws it. */
+export const REARM_THROW = "rearm";
+
 /**
  * Set a disarmed trap going again. Only a disarmed trap can be re-armed; a
- * discharged one has fired.
+ * discharged one has fired. `edit` is what a hand changed before the roll.
  */
-export async function attemptRearm(formation, actor, { targetUuid = "" } = {}) {
+export async function attemptRearm(formation, actor, { targetUuid = "", edit = null } = {}) {
   await warmBorrowedClasses(actor);
   const target = disarmedPlacementAt(formation, targetUuid);
   if (!target) return { ok: false, reason: "noZone" };
@@ -1236,8 +1304,9 @@ export async function attemptRearm(formation, actor, { targetUuid = "" } = {}) {
     return { ok: false, reason: "rearmNeedsSkill" };
   }
 
-  const { roll, natural } = await rollThrow({ parts: [check.bonus] });
-  const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
+  const { asked, target: needed, changed } = editedThrow({ modifier: check.bonus, target: check.target }, edit, savedChange(actor, REARM_THROW));
+  const { roll, natural } = await rollThrow({ parts: [check.bonus], asked });
+  const success = autoVerdict(natural, { proficient: check.proficient }) ?? roll.total >= needed;
   // Re-armed by the party's own hand, so they still know where it is.
   if (success) await target.write({ state: STATES.armed, repeatLock: {}, known: true });
 
@@ -1251,9 +1320,11 @@ export async function attemptRearm(formation, actor, { targetUuid = "" } = {}) {
             {
               name: actor.name,
               total: roll.total,
-              target: check.target,
-              detail: check.source,
-              decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
+              target: needed,
+              detail: citedSource(check),
+              trace: traceLine(roll),
+              decided: naturalDecidedLine({ natural, total: roll.total, target: needed, success }),
+              changed,
               outcome: loc(success ? "rearmed" : "rearmFailed"),
               emphasis: success ? "success" : "failure",
             },

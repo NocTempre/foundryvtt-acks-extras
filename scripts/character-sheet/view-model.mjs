@@ -11,9 +11,8 @@
  *
  * `snapshot.mjs` reads the actor into the snapshot shape this file consumes;
  * `sheet.mjs` hands the result to the templates. Keeping the decisions here
- * means the XP bar's gold state, the HP fill, the grip glyphs, the light cell's
- * reading, the condition riders and the pin store are all asserted by
- * `tools/test-character-sheet.mjs` rather than discovered in a running world.
+ * keeps the XP bar's gold state, the HP fill, the grip glyphs, the light cell's
+ * reading, the condition riders and the pin store readable without a running world.
  *
  * Shape of the snapshot (see `snapshot.mjs` for the reads behind each field):
  *   xp        {value, next, bonus}
@@ -31,12 +30,12 @@
  *   party     {formation: {name, onScene, membersOnScene}|null, henchmen: [{onScene}],
  *              summons: [{}] on the scene, calamity: number}
  *   cast      {owner, spells: [{id, name, level, summon}], records: [{id, name, img, clock, remaining, total, created, ended}]}
- *   caster, trader (set by the sheet), pending, followers, timers, hasClass, unansweredPaths
+ *   caster, trader (set by the sheet), pending, followers, timers, hasClass, unansweredPaths, tracked
  *   pins      string[]
  */
 import { LIGHT_ICONS, TAB_ORDER, TOOL_CELLS } from "./constants.mjs";
 import { inService } from "../lib/actor-read.mjs";
-import { toNum as num } from "../lib/util.mjs";
+import { countKey, toNum as num } from "../lib/util.mjs";
 import { clampPct, xpBar, hpCell, acCell, moveCell, partyCell, saveCells, resolveTab } from "../lib/frame-model.mjs";
 import { groupByCast, groupBySpell } from "../lib/summons-logic.mjs";
 
@@ -223,22 +222,22 @@ export function castMenuModel({ spells = [], party = {}, owner = false, bare = f
       items.push({ kind: "cast", spellId: spell.id, icon: "fa-solid fa-wand-magic-sparkles", key: "party.cast", data: { name: spell.name }, tipKey: "party.castTip" });
       continue;
     }
-    const row = { kind: "dismiss", spellId: spell.id, entries, icon: "fa-solid fa-ghost", key: "party.dismiss", data: { name: spell.name, n: entries.length }, tipKey: "party.dismissTip", tipData: { n: entries.length } };
+    const row = { kind: "dismiss", spellId: spell.id, entries, icon: "fa-solid fa-ghost", key: "party.dismiss", data: { name: spell.name, n: entries.length }, tipKey: countKey("party.dismissTip", entries.length), tipData: { n: entries.length } };
     items.push(row);
     dismissals.push(row);
   }
   for (const c of groupByCast(loose).casts) {
-    const row = { kind: "dismiss", castId: c.castId, entries: c.entries, icon: "fa-solid fa-ghost", key: "party.dismiss", data: { name: c.spellName || c.name, n: c.entries.length }, tipKey: "party.dismissTip", tipData: { n: c.entries.length } };
+    const row = { kind: "dismiss", castId: c.castId, entries: c.entries, icon: "fa-solid fa-ghost", key: "party.dismiss", data: { name: c.spellName || c.name, n: c.entries.length }, tipKey: countKey("party.dismissTip", c.entries.length), tipData: { n: c.entries.length } };
     items.push(row);
     dismissals.push(row);
   }
   if (dismissals.length > 1) {
     const n = dismissals.reduce((sum, d) => sum + d.entries.length, 0);
-    items.push({ kind: "dismissAll", entries: dismissals.flatMap((d) => d.entries), icon: "fa-solid fa-ghost", key: "party.dismissAll", tipKey: "party.dismissTip", tipData: { n } });
+    items.push({ kind: "dismissAll", entries: dismissals.flatMap((d) => d.entries), icon: "fa-solid fa-ghost", key: "party.dismissAll", tipKey: countKey("party.dismissTip", n), tipData: { n } });
   }
   if (bare) items.push({ kind: "summon", icon: "fa-solid fa-hand-sparkles", key: "party.summonNew" });
   if (bound.length) {
-    items.push({ kind: "release", tokenIds: bound.map((s) => s.tokenId), icon: "fa-solid fa-link-slash", key: "party.release", data: { n: bound.length }, tipKey: "party.releaseTip", tipData: { n: bound.length } });
+    items.push({ kind: "release", tokenIds: bound.map((s) => s.tokenId), icon: "fa-solid fa-link-slash", key: countKey("party.release", bound.length), data: { n: bound.length }, tipKey: countKey("party.releaseTip", bound.length), tipData: { n: bound.length } });
   }
   if (!items.length) items.push({ kind: "none", icon: "fa-solid fa-wand-magic-sparkles", key: "cast.nothing", disabled: true });
   return items;
@@ -313,13 +312,14 @@ export function castRail(cast = {}) {
  * Trade for a trader, Service for a hireling in service;
  * a count sits on Followers and Effects (how many is the reason to open
  * them), and on Service while a calamity's loyalty throw is owed; a gold
- * pending badge on Abilities and Class is a choice waiting;
+ * pending badge on Abilities and Class is a choice waiting, on Trade a market that needs its trader;
  * Class goes gold (`dyn`) while the XP bar is full.
  */
-export function tabList({ caster = false, trader = false, retainer = false, calamity = 0, pending = 0, followers = 0, timers = 0, full = false, hasClass = false, unansweredPaths = 0 }) {
+export function tabList({ caster = false, trader = false, retainer = false, calamity = 0, pending = 0, followers = 0, timers = 0, full = false, hasClass = false, unansweredPaths = 0, tradeWaiting = 0 }) {
   return TAB_ORDER.filter((k) => (k !== "magic" || caster) && (k !== "trade" || trader) && (k !== "service" || retainer)).map((key) => {
     const tab = { key };
     if (key === "abilities" && pending > 0) tab.p = pending;
+    if (key === "trade" && tradeWaiting > 0) tab.p = tradeWaiting;
     if (key === "service" && calamity > 0) tab.n = calamity;
     if (key === "class") {
       if (full && hasClass) tab.dyn = true;
@@ -346,12 +346,13 @@ export function buildFrameModel(snap, viewer = {}) {
   const tabs = tabList({
     caster: Boolean(snap.caster),
     trader: Boolean(snap.trader),
+    tradeWaiting: num(snap.tradeWaiting),
     retainer: Boolean(snap.retainer),
     calamity: num(snap.pendingCalamity),
     pending: num(snap.pending),
     followers: num(snap.followers),
     timers: num(snap.timers),
-    full: xp.full,
+    full: xp.full && snap.tracked !== false,
     hasClass: Boolean(snap.hasClass),
     unansweredPaths: num(snap.unansweredPaths),
   });

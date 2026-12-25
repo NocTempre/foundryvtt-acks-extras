@@ -1,0 +1,18 @@
+{{!-- A settled month: what it went on, what that counts for against the level lived as, and the level it makes the character seem. --}}
+<div class="acks-henchmen-card event-card">
+  <header class="card-header"><h3>{{title}}</h3></header>
+  <div class="card-content">
+    <table class="acks-table">
+      <tbody>
+        {{#each rows}}<tr data-tooltip-text="{{tip}}"><td>{{name}}</td><td class="acks-nums">{{amount}} {{localize "ACKS-LIB.unit.gp"}}</td></tr>{{/each}}
+        <tr data-tooltip="ACKS-HENCHMEN.living.tip.everyday"><td>{{localize "ACKS-HENCHMEN.living.card.everyday"}}</td><td class="acks-nums">{{everyday}} {{localize "ACKS-LIB.unit.gp"}}</td></tr>
+        <tr data-tooltip="ACKS-HENCHMEN.living.tip.counted"><td>{{localize "ACKS-HENCHMEN.living.card.counted"}}</td><td class="acks-nums">{{counted}} {{localize "ACKS-LIB.unit.gp"}}</td></tr>
+      </tbody>
+    </table>
+    <p>{{expected}}{{#if capped}} {{capped}}{{/if}}</p>
+    <p><strong>{{localize "ACKS-HENCHMEN.living.card.seen" level=seen}}</strong> {{localize "ACKS-HENCHMEN.living.card.take" gp=take}}</p>
+    {{#if standard}}<p data-tooltip="ACKS-HENCHMEN.living.tip.standard">{{standard}}</p>{{/if}}
+    {{#if changed}}<p>{{changed}}</p>{{/if}}
+    <p data-cited="{{cite}}" class="hint">{{cite}}</p>
+  </div>
+</div>

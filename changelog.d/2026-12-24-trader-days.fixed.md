@@ -1,0 +1,1 @@
+- **One trader's days in a market now run one after another** (a market's sheet → **Ventures** tab). Entering, assessing and soliciting each take the whole day (RR pp. 372-375), and two days booked together used to end together. Another character's days still run beside them. Withdrawing a day brings that trader's later days forward.

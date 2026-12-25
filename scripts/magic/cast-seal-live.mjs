@@ -30,6 +30,7 @@ import { centreOfToken, pointGapFeet } from "../lib/distance-units.mjs";
 import { actorTokens, isPrimaryGM, primaryGMSettled, unset } from "../lib/util.mjs";
 import { registerHandler, executeAsGM, judgeDeclares } from "../lib/sockets.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { spellOfUuid } from "./item-spell.mjs";
 
 /** The wall's flag path for the stamp. */
 const STAMP_PATH = `flags.${MODULE_ID}.${FLAG_SEALED_BY}`;
@@ -75,7 +76,7 @@ export async function sealHandler(payload = {}) {
   const verdict = checkSealRequest({
     fromJudge,
     owns: fromJudge || (Boolean(user) && caster?.testUserPermission?.(user, "OWNER") === true),
-    hasSealRow: await spellHasSealRow(payload.spellUuid ? fromUuidSync(payload.spellUuid) : null),
+    hasSealRow: await spellHasSealRow(payload.spellUuid ? spellOfUuid(payload.spellUuid) : null),
     wall,
     sceneId: payload.sceneId,
     casterSceneIds: tokens.map((t) => t.sceneId),

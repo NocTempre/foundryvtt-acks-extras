@@ -61,7 +61,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import {
-  KINDS, REACH_STEP, compare, expand, formCounts, judgeRecipe, loadTraces, openRow, parseArgs, pct, perimeter, reachOf, regionShare, sum, weightOf,
+  KINDS, REACH_STEP, compare, expand, formCounts, judgeRecipe, loadTraces, openRow, parseArgs, pct, perimeter, reachOf, regionShare, shortId, sum, weightOf,
 } from "./wall-key-lib.mjs";
 
 /* ------------------------------------------------------------------ drawing */
@@ -128,7 +128,7 @@ function draw(createCanvas, image, extraction, result, zoom, reach, tint = true)
       k.arc(X(p.at[0]), Y(p.at[1]), 7 * zoom, 0, 2 * Math.PI);
       k.stroke();
       k.fillStyle = "#7c1fb8";
-      k.fillText(p.id.replace(/^.*\./, ""), X(p.at[0]) + 9 * zoom, Y(p.at[1]) - 7 * zoom);
+      k.fillText(shortId(String(p.id)), X(p.at[0]) + 9 * zoom, Y(p.at[1]) - 7 * zoom);
     }
     for (const p of reach.probes) {
       if (p.off) continue;
@@ -220,9 +220,10 @@ for (const [mode, thr] of settings) {
     }
     if (r.tIn) out(`trace backed by key, inside the polygon: ${(r.tIn.covered / px).toFixed(1)} of ${(r.tIn.total / px).toFixed(1)} cells ${pct(r.tIn.covered, r.tIn.total)}`);
     out(`doors: key ${r.doors.key}, trace ${r.doors.trace}, matched ${r.doors.matched.length} (kind agrees ${r.doors.kindAgree}); key doors unmatched ${r.doors.unmatchedKey.map((d) => `[${d.mid.map((v) => v.toFixed(1))}]`).join(" ") || "none"}; trace doors unmatched ${r.doors.unmatchedTrace.map((d) => `[${d.mid.map((v) => v.toFixed(1))}]`).join(" ") || "none"}`);
-    const names = (groups) => groups.map((g) => g.map((id) => id.replace(/^.*\./, "")).join("+")).join(" | ");
-    out(`closed reach (crop shut): trace ${names(judged.closed)}`);
-    out(`closed reach of the key:   ${names(ctx.keyClosed)}  (${judged.score.closed} place pairs differ)`);
+    const names = (groups) => groups.map((g) => g.map(shortId).join("+")).join(" | ");
+    out(`reach with every door open: trace ${names(judged.open.groups)}; at the crop border: ${judged.open.border.map((id) => shortId(id)).join(" ") || "none"}`);
+    out(`closed reach (crop shut): trace ${names(judged.shut)}`);
+    out(`closed reach of the key:   ${names(ctx.keyClosed)}  (${judged.keyPairs} place pairs differ from the trace's; information only)`);
     const b = judged.bins;
     out(`on-page key (ink within 0.15 cell): ${judged.coverPct.toFixed(1)}% of ${judged.onPage.toFixed(1)} cells; key off the page ${b.all.blank.toFixed(1)} cells; lacking by ink under it: dark ${b.lacking.dark.toFixed(1)}, mid ${b.lacking.mid.toFixed(1)}, faint ${b.lacking.faint.toFixed(1)}`);
     out(`wall inside one space: ${judged.interior.toFixed(1)} cells (${judged.penalty.toFixed(1)}% of the on-page key)`);

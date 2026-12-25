@@ -77,6 +77,7 @@ const pickWithTables = magicItemSets.roll.command(async ({ tables } = {}) => {
         action: "roll",
         label: loc("roller.roll"),
         icon: "fa-solid fa-dice-d20",
+        class: "acks-btn--roll",
         default: true,
         callback: (_event, button) => {
           const field = (name) => button.form?.elements?.[name]?.value ?? "";

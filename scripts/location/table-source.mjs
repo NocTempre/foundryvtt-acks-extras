@@ -14,8 +14,8 @@
  * index rows whose stamp parses to that key, so a nested table's id is never
  * taken for a member), loads just those documents by id (`loadIds`), decodes
  * them through the table's codec (`lib/table-codecs.mjs`) and offers the result
- * to the registry as a WORLD layer (`table-store.mjs` merges it with what the
- * `importedTables` setting still holds for the document). Nothing loads the pack
+ * to the registry as a WORLD layer (`table-store.mjs` merges it with this
+ * session's page reads of the document). Nothing loads the pack
  * at `ready`, and a read loads only its table's members; a load that names no
  * table loads the document's tables not decoded yet. The registry holds
  * plain JSON, never a Document, so the pack's idle eviction costs it nothing:
@@ -33,15 +33,20 @@
  * Core fires the update and create hooks on a client that never held the
  * document, and the delete hook only where it held it.
  *
+ * A table a Judge put in place of an imported one (`lib/table-swaps.mjs`) is
+ * decoded instead of it, under the imported table's key and members, and the
+ * same hooks re-read it when it changes or goes.
+ *
  * A reader that reads a blank for a column the module needs (the column was
  * removed or retyped, or a value no longer fits) is told to a Judge once per
  * table per session, and only once the world is ready.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { codecDocId, codecIds, codecKeysOf, codecTableId, decodeTable, isPageRead, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
+import { codecDocId, codecIds, codecKeysOf, codecTableId, decodeTable, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
 import { loadIds, RULES_PACK_ID, rulesPack, shelfIndex } from "../lib/library.mjs";
 import { announceTablesWritten } from "../lib/tables.mjs";
 import { notifyFault } from "../lib/notify.mjs";
+import { keysSwappedTo, startTableSwaps, swappedTable } from "../lib/table-swaps.mjs";
 
 /** docId → `{tables, cites, subCites, edited, book, members}`: what this client has decoded; `edited` holds the `decodeTable` mark of each table the Judge changed; `subCites` is `{tableId: {key: cite}}` for each sub-table, and each row of the main table, whose stamp names a page other than the table's; `members` maps a tableId to the document ids its decode read. */
 const decoded = /** @type {Map<string, DecodedDoc>} */ (new Map());
@@ -67,9 +72,6 @@ const mainIdOf = (key) => tableDocId(`table.${key}`);
 
 /** The codec keys of one document id. */
 const keysOf = codecKeysOf;
-
-/** The codec keys of a whole-document load: a page read waits to be named. */
-const wholeKeysOf = (/** @type {string} */ docId) => keysOf(docId).filter((key) => !isPageRead(docId, codecTableId(key)));
 
 /** Drops every decoded layer, as the registry's source for a pack that is gone. */
 function dropAll() {
@@ -111,19 +113,41 @@ function groupMembers(pack, docId = null) {
   return groups;
 }
 
+/** @typedef {{cite?: string, book?: string, sum?: unknown, part?: unknown, added?: boolean}} TableStamp */
+
+/**
+ * A table document of the rules compendium as stored data.
+ * @typedef {{_id: string, name: string, formula: string, description?: string, flags?: Record<string, {cookbook?: TableStamp} | undefined>, results: import("../lib/table-codecs.mjs").ResultData[]}} TableData
+ */
+
+/**
+ * A table document of the rules compendium as its writers and sheets use it.
+ * @typedef {object} PackTable
+ * @property {string} id
+ * @property {string} uuid
+ * @property {string} name
+ * @property {{contents: {documentUuid?: string | null}[]}} results
+ * @property {{mode: string, render: (options: {force: boolean}) => unknown}} sheet
+ * @property {() => TableData} toObject
+ * @property {(changes: object, options?: object) => Promise<unknown>} update
+ * @property {(type: "TableResult", data: object[], options?: object) => Promise<unknown>} createEmbeddedDocuments
+ * @property {(type: "TableResult", data: object[], options?: object) => Promise<unknown>} updateEmbeddedDocuments
+ * @property {(type: "TableResult", ids: (string | undefined)[], options?: object) => Promise<unknown>} deleteEmbeddedDocuments
+ */
+
 /**
  * The loaded documents of one codec table: its main and sub-tables, found by
  * stamp in the pack's index (read once if it has not been) and loaded by id. A
  * table the pack does not hold answers an empty list.
  * @param {object} pack the rules pack
  * @param {string} key `<docId>.<tableId>`
- * @returns {Promise<{subKey: string|null, doc: object, id: string}[]>} `doc` a live Document, `id` its stamp id
+ * @returns {Promise<{subKey: string|null, doc: PackTable, id: string}[]>} `doc` a live Document, `id` its stamp id
  */
 export async function membersOf(pack, key) {
   if (!pack.indexed) await shelfIndex(pack);
   const subs = groupMembers(pack, codecDocId(key)).get(key) ?? new Map();
   const docs = await loadIds(pack, [...subs.values()].map((row) => row._id));
-  const byId = new Map(docs.map((doc) => [doc.id, doc]));
+  const byId = new Map(docs.map((doc) => [doc.id, /** @type {PackTable} */ (/** @type {unknown} */ (doc))]));
   return [...subs].flatMap(([subKey, row]) => (byId.has(row._id) ? [{ subKey, doc: byId.get(row._id), id: stampedTableId(row) }] : []));
 }
 
@@ -199,7 +223,7 @@ async function run(docId, wanted) {
   if (!pack) return;
   if (!pack.indexed) await shelfIndex(pack);
   const groups = groupMembers(pack, docId);
-  const own = new Set(wholeKeysOf(docId));
+  const own = new Set(keysOf(docId));
   const keys = wanted ?? [...groups.keys()].filter((key) => own.has(key) && !isDecoded(docId, codecTableId(key)));
   if (!keys.length) return;
   const ids = keys.flatMap((key) => [...(groups.get(key)?.values() ?? [])].map((row) => row._id));
@@ -221,9 +245,10 @@ async function run(docId, wanted) {
     // A member that did not load leaves the table as it stood: a partial decode would read as a smaller table.
     if (docs.length < subs.size) continue;
     try {
-      const read = decodeTable(key, docs);
+      const used = await Promise.all(docs.map(async ({ subKey, doc }) => ({ subKey, doc: (await swappedTable(subKey === null ? key : `${key}.${subKey}`)) ?? doc })));
+      const main = /** @type {TableData} */ (used.find((d) => d.subKey === null).doc);
+      const read = decodeTable(key, used);
       if (!read) continue;
-      const main = docs.find((d) => d.subKey === null).doc;
       const stamp = main.flags?.[MODULE_ID]?.cookbook ?? {};
       entry.tables[tableId] = read.table;
       setSlot(entry.edited, tableId, read.edited);
@@ -257,13 +282,13 @@ export const tableSource = Object.freeze({
     const pack = livePack();
     if (!pack) return false;
     if (tableId != null) return pack.index.has(mainIdOf(`${docId}.${tableId}`));
-    return wholeKeysOf(docId).some((key) => pack.index.has(mainIdOf(key)));
+    return keysOf(docId).some((key) => pack.index.has(mainIdOf(key)));
   },
   decoded: isDecoded,
   tableIds(docId) {
     const pack = livePack();
     if (!pack) return [];
-    return wholeKeysOf(docId).filter((key) => pack.index.has(mainIdOf(key))).map(codecTableId);
+    return keysOf(docId).filter((key) => pack.index.has(mainIdOf(key))).map(codecTableId);
   },
   ensure(docId, tableIds) {
     const names = tableIds ? [...new Set(tableIds)].map((t) => `${docId}.${t}`) : [`${docId}.*`];
@@ -397,12 +422,35 @@ const later = () => {
 };
 
 /**
+ * Reads again the tables another was put in place of, or taken out of, and announces them where the change was `saved`.
+ * @param {string[]} keys
+ * @param {boolean} saved false for a table put in for one press
+ */
+async function rereadSwapped(keys, saved) {
+  for (const key of new Set(keys.flatMap((held) => parseTableId(held)?.key ?? []))) {
+    const [docId, tableId] = [codecDocId(key), codecTableId(key)];
+    if (isDecoded(docId, tableId)) await run(docId, [key]);
+    if (saved) noteWrite(docId, [tableId], null);
+  }
+}
+
+/**
+ * A table put in place of a rules table changed or was deleted.
+ * @param {string} uuid
+ */
+function notedSwap(uuid) {
+  const keys = keysSwappedTo(uuid);
+  if (keys.length) rereadSwapped(keys, true).catch(console.error);
+}
+
+/**
  * A table or result document of the pack changed. The write is announced for
  * every table, decoded here or not, and its table is re-decoded if this client
  * decoded it. The user is the hook's last argument.
  */
 function noted(doc, ...args) {
-  const table = doc?.documentName === "TableResult" ? doc.parent : doc;
+  const table = /** @type {{uuid: string, pack: string | null, flags?: unknown} | null} */ (doc?.documentName === "TableResult" ? doc.parent : doc);
+  if (table) notedSwap(table.uuid);
   if (table?.pack !== RULES_PACK_ID) return;
   const id = stampedTableId(table);
   const parsed = id ? parseTableId(id) : null;
@@ -417,6 +465,7 @@ function noted(doc, ...args) {
 
 /** Registers the hooks that keep the decoded tables current on every client. Call once at `init`. */
 export function installSourceHooks() {
+  startTableSwaps(rereadSwapped);
   for (const name of ["createRollTable", "updateRollTable", "deleteRollTable", "createTableResult", "updateTableResult", "deleteTableResult"]) {
     Hooks.on(name, noted);
   }

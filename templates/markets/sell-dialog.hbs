@@ -2,30 +2,21 @@
   <div class="acks-extras-markets-itemline">
     <img src="{{item.img}}" width="28" height="28" alt="">
     <strong>{{item.name}}</strong>
-    {{#if item.costGp}}<span>{{item.costGp}}gp</span>{{/if}}
+    {{#if item.costGp}}<span data-tooltip="ACKS-MARKETS.tip.cost">{{item.costGp}}{{localize "ACKS-LIB.unit.gp"}}</span>{{/if}}
   </div>
   <p class="hint">{{availability}}</p>
-  <p class="hint">{{localize "ACKS-MARKETS.sale.previewLabel"}}: {{previewGp}}gp ({{basis}})</p>
+  <p class="hint" data-tooltip="ACKS-MARKETS.tip.sellPreview">{{localize "ACKS-MARKETS.sale.previewLabel"}}: {{previewGp}}{{localize "ACKS-LIB.unit.gp"}} ({{basis}})</p>
 
   {{#if stackable}}
   <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.purchase.qty"}} (≤ {{carried}})</label>
+    <label>{{localize "ACKS-MARKETS.purchase.qty"}} <span data-tooltip="ACKS-MARKETS.tip.carried">(≤ {{carried}})</span></label>
     <input type="number" name="qty" value="1" min="1" max="{{carried}}" step="1">
   </div>
   {{else}}
   <input type="hidden" name="qty" value="1">
   {{/if}}
 
-  {{#if isGM}}
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.purchase.merchantRanks"}}</label>
-    <input type="number" name="merchantRanks" value="0" min="0" max="3" step="1">
-  </div>
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.purchase.merchantCha"}}</label>
-    <input type="number" name="merchantCha" value="" min="-3" max="3" step="1" data-tooltip="ACKS-MARKETS.purchase.merchantChaCite">
-  </div>
-  {{/if}}
+  {{> "modules/acks-extras/templates/markets/trade-terms.hbs"}}
 
   <p class="hint">{{localize "ACKS-MARKETS.sale.destroyHint"}}</p>
 </div>

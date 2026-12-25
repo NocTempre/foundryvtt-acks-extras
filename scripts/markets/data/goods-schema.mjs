@@ -19,6 +19,7 @@ import { num, str, int } from "../../lib/fields.mjs";
 import { DEMAND_WATER, DEMAND_BIOMES, DEMAND_ELEVATIONS } from "../rules/demand.mjs";
 import { NETWORK_MODES } from "../rules/arbitrage.mjs";
 import { HAGGLE_STATES } from "../rules/haggle.mjs";
+import { INVESTMENT_KINDS } from "../rules/investments.mjs";
 import { MAGIC_STOCK_MODES } from "../rules/magic-stock.mjs";
 import { STAY_AT } from "../rules/stay.mjs";
 import { GATE_TOLLS } from "../rules/gate-toll.mjs";
@@ -95,11 +96,13 @@ export function goodsSchema() {
     // Demand modifiers, one row per merchandise-type key; price shifts one
     // step per point. Three layers, read only through `trueDemand`
     // (rules/demand.mjs): `demand` is the BASE (generated, or supplied by a
-    // book), `demandDerived` is reserved for route equalisation and nothing
-    // writes it yet, `demandOverrides` are the Judge's pins.
+    // book), `demandDerived` that base evened out along trade
+    // routes (engine/trade-routes.mjs), `demandOverrides` are the Judge's pins.
     demand: demandRows(f),
     demandOverrides: demandRows(f),
     demandDerived: demandRows(f),
+    // The trade routes entered from this end: the other market, and the way between in miles.
+    tradeRoutes: new f.ArrayField(new f.SchemaField({ id: str(), marketUuid: str(), miles: num({ min: 0 }), water: new f.BooleanField({ initial: false }) })),
     demandDerivedTime: num(),
     demandInputsKey: str(),
     // The generator's inputs and its stored Step A and C results, so a
@@ -188,10 +191,11 @@ export function goodsSchema() {
     actions: new f.ArrayField(
       new f.SchemaField({
         id: str(),
-        kind: new f.StringField({ required: true, initial: "assess", choices: ["enter", "assess", "solicit", "extraSearch"] }),
+        kind: new f.StringField({ required: true, initial: "assess", choices: ["enter", "assess", "solicit", "shippers", "travellers", "rumors", "extraSearch"] }),
         partyId: str(),
         actorUuid: str(),
         category: str(), // solicit: merchandise-type key
+        tripId: str(), // shippers, travellers: the trip they are asked for
         cargoSt: int(0), // enter: declared cargo capacity, the vehicles' included
         // enter: the vehicles the capacity was counted from (vehicles/hold.mjs).
         vehicleUuids: new f.ArrayField(str()),
@@ -204,6 +208,9 @@ export function goodsSchema() {
         natural: new f.NumberField({ required: false, nullable: true, integer: true, initial: null }),
         total: new f.NumberField({ required: false, nullable: true, integer: true, initial: null }),
         bribeGp: num(0),
+        // solicit, shippers, travellers: the class and impact a hand typed over the worked ones.
+        useClass: num({ integer: true }),
+        useImpact: num({ integer: true }),
         // enter: how the party's solicitations use a mercantile network this visit.
         networkMode: new f.StringField({ required: true, initial: "auto", choices: NETWORK_MODES }),
         // enter: what the gate took when the day was posted (engine/gate.mjs) —
@@ -274,6 +281,16 @@ export function goodsSchema() {
         stayDays: int(0),
         stayPaidCp: int(0),
         staySettled: new f.BooleanField({ initial: false }),
+        // Where the visit went on from an earlier month, when this month's days are counted from; null for the entry's own day.
+        stayFromTime: num({ integer: true }),
+        // The day the last load traded this visit is delivered; null with none waiting.
+        loadedDay: num({ integer: true }),
+        // Who watches those loads being handled; "" while nobody is named.
+        watchUuid: str(),
+        // The lots handled with nobody watching, each until the Judge says what it lost (rules/handled-goods.mjs).
+        handled: new f.ArrayField(
+          new f.SchemaField({ id: str(), kind: str(), actorUuid: str(), category: str(), label: str(), stones: int(0), valueCp: int(0), holdUuid: str(), doneDay: int(0) }),
+        ),
       }),
     ),
     // The month's rolled market price per merchandise type (step 4 — one
@@ -284,7 +301,37 @@ export function goodsSchema() {
         monthStartTime: int(),
         priceCp: int(0),
         detail: str(),
+        // The trading days its price has stood since it last turned (engine/price-drift.mjs), and the last day counted.
+        wornTries: int(0),
+        wornDay: num({ integer: true }),
       }),
+    ),
+    // The optional price rules in force here, and the weeks the prices have stood.
+    wearPrices: new f.BooleanField({ initial: false }),
+    resetPrices: new f.BooleanField({ initial: false }),
+    priceWatch: new f.SchemaField({ since: num(), tries: int(0) }),
+    // Coin borrowed here (engine/capital.mjs), its interest in `monthlyCp` and what went unpaid in `owedCp`; and what the market lent in the month `lent` names.
+    loans: new f.ArrayField(
+      new f.SchemaField({
+        id: str(), actorUuid: str(), principalCp: int(0), pledge: str(), borrowedTime: int(), nextDueTime: int(), monthlyCp: int(0), owedCp: int(0),
+      }),
+    ),
+    lent: new f.SchemaField({ month: num(), cp: int(0) }),
+    // Coin put out at a return (engine/investments.mjs): `waiting` the months whose fortune the Judge has not settled, `accruedCp` what waits to be
+    // collected, `factorPct` what the rate is worth for `factorMonths` more, `idleMonths` the months that neither pay nor roll.
+    investments: new f.ArrayField(
+      new f.SchemaField({
+        id: str(), actorUuid: str(), name: str(), kind: str({ choices: ["", ...INVESTMENT_KINDS] }), risk: int(1), worthCp: int(0), ratePct: num({ min: 0 }), madeTime: int(), nextDueTime: int(),
+        waiting: int(0), accruedCp: int(0), factorPct: int(100), factorMonths: int(0), idleMonths: int(0), closesTime: num(), closed: new f.BooleanField({ initial: false }), note: str(),
+      }),
+    ),
+    // A venturer's guildhouse here (engine/guildhouses.mjs): `sharePct` a typed share of the monopoly's revenue, blank for an even one, and `accruedCp` what waits to be collected.
+    guildhouses: new f.ArrayField(
+      new f.SchemaField({ id: str(), actorUuid: str(), worthCp: int(0), monopoly: new f.BooleanField({ initial: false }), sharePct: num({ min: 0, max: 100 }), nextDueTime: int(), accruedCp: int(0) }),
+    ),
+    // Space rented by the month (engine/warehouses.mjs); the loads in it are the place's stored goods.
+    warehouses: new f.ArrayField(
+      new f.SchemaField({ id: str(), actorUuid: str(), stones: int(0), rentedTime: int(), nextDueTime: int(), monthlyCp: int(0), owedCp: int(0) }),
     ),
     // Solicited quantities: what a venture's days of soliciting opened up,
     // spendable until replaced by a fresh solicitation (fractions carry
@@ -297,6 +344,8 @@ export function goodsSchema() {
         category: str(),
         monthStartTime: int(),
         stones: num({ min: 0 }),
+        // The market offers the good only at an extreme of demand, so it trades one way or not at all (rules/arbitrage.mjs scarceWays).
+        scarce: new f.BooleanField({ initial: false }),
       }),
     ),
     // What a character's haggling over a good left standing this month
@@ -335,6 +384,48 @@ export function goodsSchema() {
     // Magic items spellcasters are making to order (engine/magic-commission.mjs). `made` is one that waits for its price.
     enchanting: new f.ArrayField(
       new f.SchemaField({ id: str(), buyerUuid: str(), itemName: str(), sourceUuid: str(), level: int(), target: int(), researchCp: int(0), completionTime: int(), made: new f.BooleanField() }),
+    ),
+    // Trips a carrier announced from here (RR pp. 378-382, engine/carriage.mjs):
+    // the plan its impact is figured from, and what its days of asking turned up.
+    trips: new f.ArrayField(
+      new f.SchemaField({
+        id: str(),
+        partyId: str(),
+        actorUuid: str(),
+        destination: str(),
+        destinationUuid: str(),
+        destClass: num({ integer: true, min: 1, max: 6 }),
+        miles: new f.SchemaField({ road: num({ min: 0, initial: 0 }), river: num({ min: 0, initial: 0 }), sea: num({ min: 0, initial: 0 }) }),
+        departTime: int(),
+        flags: new f.ArrayField(str()),
+        hardHexes: int(0),
+        adjust: int(0),
+        // The cargo space a charterer pays for, and whether for the way back too; 0 on a trip of the carrier's own.
+        charterSt: int(0),
+        charterBack: new f.BooleanField({ initial: false }),
+        status: new f.StringField({ required: true, initial: "open", choices: ["open", "delivered"] }),
+        deliveredTime: int(0),
+        offers: new f.ArrayField(
+          new f.SchemaField({
+            id: str(),
+            kind: new f.StringField({ required: true, initial: "shippers", choices: ["shippers", "travellers", "charter"] }),
+            actorUuid: str(),
+            time: int(),
+            detail: str(),
+            amount: int(0),
+            // What a reluctant answer leaves of it.
+            less: int(0),
+            state: new f.StringField({ required: true, initial: "open", choices: ["open", "asked", "proof", "agreed", "refused", "declined", "taken"] }),
+            cutPct: num({ initial: 0 }),
+            // Less than a warm welcome: shippers send somebody along.
+            agent: new f.BooleanField({ initial: false }),
+            taken: int(0),
+            feeCp: int(0),
+            paidCp: int(0),
+            holdUuid: str(),
+          }),
+        ),
+      }),
     ),
     // The world time of the last due-work sweep that wrote this market; no reader
     // gates on it, so a sweep that resolved nothing leaves it behind.

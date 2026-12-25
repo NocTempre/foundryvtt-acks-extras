@@ -3,14 +3,11 @@ import assert from "node:assert";
 import fs from "node:fs";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { readGrid } from "../../scripts/importer/grid-press.mjs";
-import { FILES, referenceComplete } from "./reference-lib.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
 import { ARMOR_TABLE, bindArmorRow } from "../../scripts/importer/armor-tables.mjs";
 import { ROWS, armorRows } from "../../scripts/importer/transforms/armor-grid-records.mjs";
 
-if (!referenceComplete()) {
-  console.log("test-armor-tables: reference PDFs absent — skipped.");
-  process.exit(0);
-}
+if (booksMissing("test-armor-tables")) process.exit(0);
 
 const { doc } = await openBook(fs.readFileSync(FILES.rr));
 const rows = armorRows((await readGrid(doc, ARMOR_TABLE)).rows);

@@ -117,7 +117,7 @@ export function ringOf(context) {
 /** Record `page`'s console messages and page errors into its context's ring, as window `win`. */
 export function recordConsole(page, win = "main") {
   const ring = ringOf(page.context());
-  page.on("pageerror", (e) => ring.add({ type: "pageerror", text: e.stack?.split("\n").slice(0, 3).join(" | ") || e.message, at: null, win }));
+  page.on("pageerror", (e) => ring.add({ type: "pageerror", text: e.stack?.split("\n").slice(0, 10).join(" | ") || e.message, at: null, win }));
   page.on("console", (m) => {
     const { url, lineNumber } = m.location();
     let at = null;
@@ -223,7 +223,8 @@ export async function openSeat(browser, { name, user, role, fault = process.env.
     if (await form.locator(`option[value="${found.id}"]`).isDisabled()) blocked(`the ${name} seat's user is already in the world`);
     await form.selectOption(found.id);
     await page.locator("button[name=join]").click();
-    await page.waitForURL("**/game", { timeout: 30_000 }).catch(() => blocked(`the world refused the ${name} seat's join`));
+    // Only the move to /game says the join was taken; how long its files load is LOAD_MS's to judge.
+    await page.waitForURL("**/game", { timeout: 30_000, waitUntil: "commit" }).catch(() => blocked(`the world refused the ${name} seat's join`));
     unmark = markSeat({ origin, user: found.name, port: name });
     await page.waitForFunction(() => globalThis.game?.ready && (globalThis.canvas?.ready || !game.scenes.viewed), null, { timeout: LOAD_MS })
       .catch(() => blocked(`the ${name} seat's world did not load`));

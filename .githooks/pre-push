@@ -1,0 +1,4 @@
+#!/bin/sh
+# Reads every commit a push would publish for local machine details and book
+# material (analysis/local-details.mjs). It needs `npm ci --prefix analysis`.
+exec node analysis/local-details.mjs --push

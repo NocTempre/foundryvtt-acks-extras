@@ -514,7 +514,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // evasion grids with their prose figures; `encounters-binding.mjs` assembles
   // the engine-shaped `encounters` document.
   "encounters": {
-    source: { book: "ACKS II Judges Journal + Revised Rulebook", pages: "JJ 42-69; RR 281-285" },
+    source: { book: "ACKS II Judges Journal + Revised Rulebook", pages: "JJ 42-69, 84; RR 281-285" },
     tables: {
       territoryRaw: {
         shape: "gridRows",
@@ -3716,7 +3716,11 @@ const SHARED_TABLE_EXTRACTIONS = {
         locate: "Successful Assessment",
         // The small-caps header splits its words; the bracketed die is the one
         // stable run just before the result column.
-        values: [{ key: "bands", find: "supply & demand adjusted", take: "bandEdges", span: 170 }],
+        values: [
+          { key: "bands", find: "supply & demand adjusted", take: "bandEdges", span: 170 },
+          { key: "goodsDie", find: "reveals the demand modifier for", take: "rollFormula", span: 8 },
+          { key: "expertRanks", find: "the arbitrager must have at least", take: "wordInt", span: 8 },
+        ],
       },
       // The monthly price's class and season shifts (RR 375).
       priceShiftProse: {
@@ -3725,6 +3729,8 @@ const SHARED_TABLE_EXTRACTIONS = {
         printedPage: 375,
         locate: "sowing season",
         values: [
+          { key: "stepDie", findRe: "roll (?=\\d+ ?d ?\\d+ ?[-–−] ?\\d)", take: "rollFormula", span: 8 },
+          { key: "stepLess", findRe: "roll \\d+ ?d ?\\d+ ?[-–−]", take: "int", span: 4 },
           { key: "largeClassEdge", find: "if the market is a class i or class", take: "roman", span: 6 },
           // Third of four "shift … by" sentences in the step list: the class
           // one. Its own opener carries the class numerals being read.
@@ -3748,6 +3754,7 @@ const SHARED_TABLE_EXTRACTIONS = {
           { key: "preciousCha", find: "selling precious merchandise has a", take: "signedInt", span: 8 },
           { key: "preciousWil", find: "cha bonus, a", take: "signedInt", span: 8 },
           { key: "preciousRanks", find: "wil bonus, and", take: "wordInt", span: 8 },
+          { key: "extraRankDie", find: "the judge should secretly roll", take: "rollFormula", span: 8 },
           { key: "extraRanks", find: "arbitrager is facing has", take: "wordInt", span: 8 },
           { key: "rankStep", find: "the arbitrager adds a", take: "signedInt", span: 8 },
           { key: "priceSteps", find: "agrees to adjust the price by", take: "wordInt", span: 8 },
@@ -4063,6 +4070,7 @@ const SHARED_TABLE_EXTRACTIONS = {
           // The level the flat increments start after, read from the first
           // class line's own clause.
           { key: "afterLevel", find: "for each level after", take: "int", span: 12 },
+          { key: "growth", find: "experience required to advance", take: "times", span: 12 },
         ],
       },
       smoothing: {
@@ -4410,6 +4418,11 @@ const SHARED_TABLE_EXTRACTIONS = {
           // The permanent loyalty an insisting employer pays, in the prose
           // under the grid: the count after the clause that names it.
           { key: "insistPenalty", find: "reduce the hireling", take: "int", span: 30 },
+          // What a begrudged journey or dungeon costs each loyalty roll it leads to, in the paragraph after.
+          { key: "begrudgingLoyalty", findRe: "penalty\\s*to\\s*any\\s*loyalty\\s*rolls", before: true, take: "signed", span: 6 },
+          // What a begrudged task costs its proficiency throws, and the turns before the hireling stops.
+          { key: "begrudgingTask", findRe: "penalty\\s*to\\s*proficiency\\s*throws", before: true, take: "signed", span: 6 },
+          { key: "begrudgingTurns", findRe: "ceases\\s*the\\s*activity\\s*after", take: "wordInt", span: 12 },
         ],
       },
     },
@@ -4659,6 +4672,7 @@ const SHARED_TABLE_EXTRACTIONS = {
           { key: "mortal", findRe: "decrease\\s*each\\s*time\\s*the\\s*hireling\\s*suffers\\s*a\\s*permanent\\s*wound\\s*from\\s*being\\s*mortally", before: true, take: "signed", span: 6 },
           { key: "tamperingModerate", findRe: "permanent\\s*decrease\\s*each\\s*time\\s*the\\s*hireling\\s*suffers\\s*a\\s*moderate\\s*side\\s*effect", before: true, take: "signed", span: 6 },
           { key: "tamperingMajor", findRe: "permanent\\s*decrease\\s*each\\s*time\\s*the\\s*hireling\\s*suffers\\s*a\\s*major\\s*side\\s*effect", before: true, take: "signed", span: 6 },
+          { key: "comrade", findRe: "permanent\\s*decrease\\s*each\\s*time\\s*other\\s*hirelings", before: true, take: "signed", span: 6 },
         ],
       },
       // The irrefusable offer (MM 351): the result column, the figure for an
@@ -4776,7 +4790,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // (classification, revenue and expense lines) or ordinals in printed order;
   // every edge, rate and label is read off the page with its row.
   "domain": {
-    source: { book: "ACKS II Revised Rulebook", pages: "RR 338-352" },
+    source: { book: "ACKS II Revised Rulebook + Judges Journal", pages: "RR 338-354; JJ 121" },
     tables: {
       // Minimum Stronghold Value (RR 338): a row per classification and a
       // column per printed hex scale, `hex1` the smallest. The scales' header
@@ -5549,13 +5563,42 @@ const SHARED_TABLE_EXTRACTIONS = {
 // The notes read beside the grids they sit under, so the pages and headings the grids name are named once.
 SHARED_TABLE_EXTRACTIONS.encounters.tables.monsterNotesProse = monsterNotes(SHARED_TABLE_EXTRACTIONS.encounters.tables);
 
+/** @typedef {{key: string, headH?: number, book?: string, printedPage?: number}} Heading */
+/** @typedef {{book?: string|undefined, printedPage?: number|undefined, pageSpan?: number, searchRadius?: number, headH?: number|undefined, locate?: string|undefined, locateKey?: string, locateHeadingKey?: string, locateBare?: boolean}} Locate how one page is searched for */
+/** @typedef {{cultureId: string, anchorKey: string, book?: string, printedPage?: number, heading?: Heading, optional?: boolean, meta?: object}} CultureBlock */
+/** @typedef {[number, number]} Window the x span a column's runs start in */
+/** @typedef {{id: string, anchor: string, locate?: string, printedPage?: number, window: Window, bandWindow?: Window, occWindow?: Window, specialWindow?: Window}} SubTable */
+/** @typedef {{id: string, printedPage?: number, locate?: string, section?: Heading, values?: {runOn?: boolean}[], row?: object, column?: object, yMin?: number, yMax?: number}} ValueBlock */
+/** @typedef {Locate & {book: string, over?: Locate & {book: string, empty?: boolean}, blocks?: CultureBlock[], subTables?: SubTable[], valueBlocks?: ValueBlock[], emit?: {path?: string[]}, shape?: string, optional?: boolean, column?: object, yMin?: number, yMax?: number}} Extraction one table's row of `TABLE_EXTRACTIONS` */
+
 /**
  * The table extractions by ruledata document id: the shared ones, then each book's
  * own table by table in the manifest's order (`books/index.mjs`), every merged
  * table stamped with its book. Raw reads only; the bindings assemble the
  * engine-shaped documents from them.
+ * @type {Record<string, {source?: {pages?: string}, tables: Record<string, Extraction>}>}
  */
 export const TABLE_EXTRACTIONS = mergeBookTableExtractions(SHARED_TABLE_EXTRACTIONS, BOOK_CODE);
 
-// Every table no codec was written for is stored typed, derived from its extraction here, after the codecs written by hand.
-registerDerivedCodecs(TABLE_EXTRACTIONS);
+/**
+ * The books one extraction gives its table: its overlaying book where it has one, else each book it or its blocks read.
+ * @param {Extraction} extraction
+ * @returns {string[]}
+ */
+const booksRead = (extraction) => extraction.over ? [extraction.over.book] : (extraction.blocks ?? [extraction]).map((part) => part.book ?? extraction.book);
+
+/**
+ * Which books each extracted table is read off, by document id then table id; `gathered` is a table made of several blocks.
+ * @type {Readonly<Record<string, Record<string, {books: string[], gathered: boolean}>>>}
+ */
+export const EXTRACTION_BOOKS = Object.freeze(Object.fromEntries(Object.entries(TABLE_EXTRACTIONS).map(([docId, { tables }]) =>
+  [docId, Object.fromEntries(Object.entries(tables).map(([id, extraction]) => [id, { books: booksRead(extraction), gathered: Boolean(extraction.blocks) }]))])));
+
+/**
+ * Registers the codec of every extracted table that is stored and has none.
+ * @param {ReadonlySet<string>} raw `<docId>.<tableId>` of each table that is never stored
+ * @returns {void}
+ */
+export function registerExtractionCodecs(raw) {
+  registerDerivedCodecs(TABLE_EXTRACTIONS, raw);
+}

@@ -12,105 +12,141 @@ worth is yours to say.
 
 1. Open the **Actors** sidebar tab. Press **Create Actor**.
 2. Type `Lamplighters` under **Name**. Pick **Faction** under **Type**.
-3. Press **Create Actor**. Open the **Overview** tab. Pick **Guild** under **Kind**.
+3. Press **Create Actor**. Open the **Profile → Identity** tab. Pick **Guild** under **Kind**.
 
-- **Kind** is a label, with one exception described under *Legal authority*
-  below.
-- **Seat** — the place it is found at. Drag a place onto the sheet; the first
-  one you drop takes the empty seat.
-- **Places** — the other roofs it is behind: a chapter hall, a front, a
-  safehouse. Once there is a seat, every further place you drop lands here.
-  Type what it is beside the name; the eye hides one from players, and ×
-  strikes it off. Dropping a place on the **Seat** row moves the seat instead.
-- **Leader** — drag an actor onto the leader row.
-- **Part of** — the organisation this one belongs to. Drag a faction onto the
-  sheet while Overview or Members is showing, or pick one. A faction cannot be
-  put above one it already answers to.
-- **Quarters it controls** — pick a district and press **Control**. The list
-  offers every Region marked as a district on any scene
-  ([streets and quarters](formation.md#streets-and-quarters)); × releases one.
+- **Kind** is a label, with one exception under *Legal authority* below.
+- **Seat** is the place it is found at: the first place dropped on the sheet takes it.
+  **Leader** is the actor dropped on the leader row.
+- **Places** are the other roofs it is behind: a chapter hall, a front, a
+  safehouse. Once there is a seat, every further place dropped lands here, with
+  what it is typed beside the name; the eye hides one from players, × strikes it
+  off, and a place dropped on the **Seat** row of the Ground tab moves the seat instead.
+- **Part of** is the organisation this one belongs to: a faction dropped while
+  a tab under Profile, or Members, is showing, or picked. A faction cannot be put above one
+  it already answers to.
+- **Quarters it controls** are picked from every Region marked as a district on
+  any scene ([streets and quarters](formation.md#streets-and-quarters)); × releases one.
 
-**Members** is the roster. Drag actors onto the sheet to enrol them; the eye
-hides a member from players, and × strikes one off. The count in the header
-counts a group's whole stack.
+**Profile → At a glance** opens first and says what a Judge needs at the table: whom to
+talk to, what the faction wants, what lies between it and the party, and where it
+is strong. Beside it, **Ground** holds the seat, the places and the quarters, and
+**Identity** the kind, the color and the pictures.
 
-Beneath the roster, **Strength** counts the people nobody names: a column per
-heading (a class, an order, a troop type), a row per level or per kind of row,
-and a revenue where a row has one. The total row and the shield count in the
-header are worked out for you. **Hide from players** hides the whole table. A faction imported from a book whose
-page prints its strength arrives with the table filled and the page noted
-beneath it.
+- **Color** dresses the window in the faction's own shade. Colors that carry a
+  meaning, such as red for harm, stay as they are. Empty, it wears the module's.
+- **Banner picture** stands behind the name, and **Emblem** beside it where there is no banner.
+- Members with a title stand under **Who to talk to**, after the leader.
+- The figure beside the name is the ledger's total toward the party, from the
+  rows players may see. The Judge reads the hidden rows' own total beneath it.
 
-![](../releases/v2026.11.14/factions.png)
+### Write down what it wants
 
+On the faction's sheet:
+
+1. Open the **Profile → At a glance** tab. Press **Add an aim**.
+2. Type `A lamp on every corner` under **Aim**. Type `When the council meets` under **When it comes up**.
+3. Tick **Hidden from players**. Press **Confirm**. You see **A lamp on every corner**.
+
+The arrow moves an aim up the list, the pen opens it again, and the bin deletes
+it. A hidden aim is not shown to players.
+
+### Seat a faction and enrol its people
+
+On the faction's sheet:
+
+1. Open the **Actors** sidebar tab. Open the **Profile → At a glance** tab. Drag **Dockside** from the sidebar onto the window. You see **Dockside**.
+2. Open the **People → Members** tab. Drag **Marcus** from the sidebar onto the window. You see **Marcus**.
+3. Type `Keeper of the lamps` under **What they are here**.
+4. Press **Hide this member from players** on **Marcus**.
+
+The number beside a member is **How many of them belong**, for a line that stands for several alike.
+**Members** on **At a glance** counts a group's whole stack, and × strikes a member off.
+
+### Count the people nobody names
+
+**Strength**, beneath the roster, counts them: a column per heading (a class, an
+order, a troop type), a row per level or kind of row, and a revenue where a row
+has one. The total, shown on **At a glance** as well, is worked out.
+
+1. Open the **People → Members** tab. Press **Column**. Type `Lamp crews` under **Heading**.
+2. Press **Row**. You see **Total**.
+
+   ![](../releases/v2026.11.14/factions.png)
+
+   *The Members tab: a count for the people nobody names, and its total.*
+
+A faction imported from a book whose page prints its strength arrives with the
+table filled and the page noted beneath it.
 **Notes** has a shared page and a private one only the Judge can read.
 
-### Taking rows off the Org chart
+### Draw its chart
 
-The faction sheet's **Org chart** tab lists the faction's units. Press a card's pen, and the form's foot offers two
-ways to take a row off:
+The **Org chart** tab lists the organisation's units, a card each, with the
+bodies each holds counted from its group.
 
-- **Remove from chart** (✕) takes off only that row and deletes nothing. The rows beneath it move up a level.
-- **Delete…** (the trash can) deletes the row, the rows beneath it and their groups. Its warning has one tick,
-  on by default, that also deletes the leaders linked to those rows. Leaders you may not delete are listed as
-  staying. Delete is not offered on a row that holds the sheet's own group.
+1. Open the **People → Org chart** tab. Press **Add a card**. You see **New card**.
+2. Press **Edit this card**. Type `Night watch` under **Label**. Press **Done**. You see **Night watch**.
 
-After every Delete, a strip at the top of the tab offers **Undo** until you reload the page.
+Each card has an officer line. A character or a creature dropped on it becomes
+the row's officer, and the officer it replaces stays in the world, unlinked.
+**+ Officer** makes a copy of the creature the row's group holds, or a blank
+actor, named by the row. Either way clears the morale figure **+ Make the …**
+recorded; the unit's own morale stays on the group's sheet. Only the owner of the
+row's group can do it.
 
-A card's **Out at** line, and **Recall**, leave out a place whose roster marks the
-group hidden when a player reads them; the Judge sees and recalls every place.
+A row whose bodies were rolled from dice has a dice button beside **Bodies** that
+throws them again; its tooltip gives the dice and the total thrown. Bodies already
+on a map stay as they are, and the Judges are told so. A card's **Out at** line, and
+**Recall**, leave out a place whose roster marks the group hidden when a player
+reads them; the Judge sees and recalls every place.
 
-Tick **Don't warn me before a Delete again** and later Deletes act at once, applying the tick as you left it. Turn
-the warning back on at Settings tab → Game Settings → ACKS II — Extras → **Warn before deleting chart rows**.
+### Take a row off the chart
 
-### Rolling a row's bodies again
+On the faction's **Org chart** tab:
 
-In the same form, a row whose bodies were rolled from dice has a dice button
-beside **Bodies** that throws them again. Hover the field to see the dice and
-the total thrown. Bodies already on a map stay as they are; the Judges are told
-so. Only the count is saved, and you need to own the row's group and the faction.
+1. Press **Edit this card** on **Night watch**. Press **Remove from chart**.
 
-### Joining a group under a row
+**Remove from chart** deletes nothing, and the rows beneath move up a level.
+**Delete…** deletes the row, the rows beneath it and their groups, and its tick,
+on by default, the leaders linked to them; leaders you may not delete are listed as
+staying. It is not offered on a row that holds the sheet's own group. After every
+Delete, **Undo** stays at the top of the tab until the page is reloaded.
 
-On a group's sheet (Actors sidebar tab → the group), press **Join a faction…**
-on its **Faction** line, pick the faction, and pick the row to nest under, or
-**At the top**. The group's own rows come with it. A row the Judge has hidden is
-not listed to a player.
+**Don't warn me before a Delete again** makes later Deletes act at once, applying the
+tick as it was left. The warning's own setting brings it back:
+Settings tab → Game Settings → ACKS II — Extras → **Warn before deleting chart rows**.
 
-### Giving a row an officer
+### Join a group to a faction
 
-Drag a character or a creature from the Actors sidebar tab onto the officer line
-of a row's form. The officer it replaces stays in the world, unlinked. Where the
-row cannot offer **+ Make the …**, **＋ Officer** makes a copy of the creature the
-row's group holds, or a blank actor, named by the row. Either way clears the
-morale figure **+ Make the …** recorded; the unit's own morale stays on the
-group's sheet. You need to own the row's group.
+The group's own rows come with it. A row the Judge has hidden is not listed to a
+player. On a group's sheet (Actors sidebar tab → the group):
+
+1. Press **Join a faction…**. Pick **Lamplighters** under **Faction card**. Pick **At the top** under **Under**.
+2. Press **Join**. You see **Lamplighters**.
 
 ## Who deals with whom
 
-1. Open the **Relations** tab. Pick **Night Market** under **Organisation**. Press **Add**.
+1. Open the **Ties → Relations** tab. Pick **Night Market** under **Organisation**. Press **Add**.
 2. Pick **Rival** under **Stance**. Type `The harbour trade` under **What lies between them**.
 
 **Relations** is what this organisation thinks of the others. Dragging a
 faction onto the tab adds its row too. The eye hides a row from players; × drops it.
 
-A stance is a word, not a number. It says nothing about the dice, and nothing
-adds it to a throw; what a feud costs is a ledger row, below.
+A stance is a word, not a number: nothing adds it to a throw. What a feud costs
+is a ledger row, below.
 
 Each side keeps its own row. A guild that believes the syndicate is friendly
 while the syndicate has it down as prey is two rows that disagree, and that is
 the point. **How others regard it** underneath is the other side of the book,
 read here and written on their sheets. **The party and its members** is the
-ledger's running total for every subject it names, so one tab tells you where
-this organisation stands with another organisation, with a character and with
-the party at once.
+ledger's running total for every subject it names.
 
 Only the Judge writes relations and places. Players who can open the sheet read
-them, and never see a row marked hidden.
+them, never a row marked hidden.
 
 ## Keep the ledger
 
-1. Open the **Standing** tab. Press **Record standing**.
+1. Open the **Ties → Standing** tab. Press **Record standing**.
 2. Pick **Everyone** under **About**. Type `2` under **Standing**.
 3. Pick **Favour** under **Source**. Type `Lit the docks` under **Reason**.
 4. Press **Confirm**. You see **Lit the docks**.
@@ -128,6 +164,34 @@ counts for that character alone, and a row about an organisation counts for
 everyone on its roster — which is how a feud between two houses reaches the
 guildsman standing in front of you. Players who can open the sheet can read the
 ledger and cannot write to it.
+
+## Work a hijink
+
+A faction whose **Kind** is **Syndicate** or **Guild** has a **Hijinks** tab.
+Any other shows it once it holds a hijink.
+
+1. Open the **Schemes → Hijinks** tab. Type `500` under **Treasury, gp**.
+2. Pick **Spying** under **Order a hijink**. Press **Order**. You see **Not started**.
+3. Pick **An unnamed ruffian** under **Add to the crew**. Press **Add**. Type `11` under **Throw**.
+4. Press **Give the order**. The chat shows **Hijink ordered**.
+5. Press **Throw**. The chat shows **Spying**.
+
+The order pays the crew's fees from the treasury and rolls how long the work
+takes; the Judge alone sees the days (RR 361-362). The throw is one for each of
+the crew. A success puts its takings in the treasury, and whoever is caught
+moves to **Caught** to wait for trial (RR 362-369).
+
+- A member's throw is worked out from their sheet, and a ruffian's from the
+  level. A number typed under **Throw** stands in its place.
+- A right click on **Give the order**, **Throw**, **Stand trial** or **Collect the
+  month's tribute** opens its figures first.
+- Throwing before the days are up counts against the crew.
+- **Stand trial** rolls the verdict with the lawyer, the bribe and the marks set
+  on the row. **Plead guilty** takes the lighter punishment the first time.
+- **Collect the month's tribute** counts each member given no hijink this month,
+  and the people of the strength table by their level.
+- **Change in management** rolls how each member takes a new boss (RR 369).
+- With no tables imported every figure is typed on the tab.
 
 ## What standing does
 
@@ -151,9 +215,8 @@ It is there so you can see the room before you decide; it adds nothing.
 
 The quarter's organisations are listed on every reaction roll made there. The
 two rows about the target, and the note about what its organisation thinks of
-yours, arrive whenever the roller opens with a target: the one a macro names
-with `acksExtras.influence.open(actor, {targetActor})`, or the token you have
-targeted when you press the **Influence** button in a character sheet's header.
+yours, arrive whenever the roller opens with a target: one a macro names with
+`acksExtras.influence.open(actor, {targetActor})`, or the token you have targeted.
 
 An organisation that holds the target on a membership row you have marked
 hidden is left out of all of it for a player: no standing row, no note about
@@ -164,8 +227,8 @@ them as ever.
 quarter the organisation controls. When the party enters the city inside one,
 or crosses into one, the party sheet's **Hunted here** ticks itself on the City tab
 ([in the city](formation.md#in-the-city)) and names who is hunting; the district's hunted table then answers in place of its
-ordinary one. Untick it and your word stands for as long as the party stays in
-that quarter: the ledger is asked again only when they cross into another or
+ordinary one. Unticked by hand, it stays off for as long as the party stays in that
+quarter: the ledger is asked again only when they cross into another or
 come back to the city.
 
 **Legal authority.** When a watch or a noble house controls the quarter and
@@ -173,20 +236,25 @@ lists the rolling character as a member, the roller says **Legal authority
 here** and names it. The note adds nothing. Whether authority applies to this
 conversation is still the tick on the dialog.
 
-**It can move a market, if you want it to.** **Settings tab → Game Settings →
-ACKS II — Extras → Standing per market step** is 0 by default, which leaves
-hiring untouched. Set it to a number and that much standing, held by the
+**It can move a market, if you want it to.** The world setting is 0 by default,
+which leaves hiring untouched. With a number set, that much standing, held by the
 organisations seated at or holding a market's place (or a place it is inside) or
-controlling its quarter, moves that market one class for that recruiter: larger for goodwill, smaller for ill will. The town's own
-monthly pool is never moved, only what this recruiter finds in it.
+controlling its quarter, moves that market one class for that recruiter: larger
+for goodwill, smaller for ill will. The town's monthly pool never moves.
+
+### Let standing move a market
+
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Type `1` under **Standing per market step**.
+3. Press **Save Changes**.
 
 ## Status
 
-The reaction roller's social status row fills itself with how many ranks the
-speaker stands above the target, when both have a rank. A rank comes from the
-separate `acks-domains` module if it is installed, or from an item on the actor named like
-`Rank: 2 (Harbourmaster)` — the number is the rank and is yours to set, the
-words in brackets are the title. Nobody ranked, nothing filled.
+The roller's social status row ([influence](influence.md#what-the-surroundings-add))
+reads a rank from the separate `acks-domains` module if it is installed, or from
+an item on the actor named like `Rank: 2 (Harbourmaster)`: the number is the
+rank and is yours to set, the words in brackets are the title. Nobody ranked,
+nothing filled.
 
 ## From the adventure books
 
@@ -194,9 +262,13 @@ Books that describe a settlement's organisations bring them in as factions.
 The importer's **getting started** run has an organisations step: each one
 arrives as the kind the importer assigns it, seated at the place the book
 keys it to, with the people the book lists for it enrolled from whatever the
-world already holds. They stay on the book's shelf until you bring one in, and its quarters are
-controlled once its map is in the world, whichever comes first; until then nobody
-hunts ([a settlement's map](importer.md#a-settlements-map)).
+world already holds. They stay on the book's shelf until you bring one in, and its
+quarters are controlled once its map is in the world; until then nobody hunts
+([a settlement's map](importer.md#a-settlements-map)).
+
+What the book says a body wants arrives as its aims, with the page, and the color the
+book gives it as its **Color**. Both are written when a faction is made, so a
+change of yours is kept on the next run.
 
 Where the book prints a body's strength as a table, the step fills the
 faction's Strength table from your own copy of the page, and the step's

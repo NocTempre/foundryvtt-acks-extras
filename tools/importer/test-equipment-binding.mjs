@@ -8,15 +8,12 @@
  * a lantern as a light-bearing item. The root is the real classifier, so no
  * RAW value is baked here; the root supplies them.
  */
-import assert from "node:assert";
 import { bindEquipment, pricedDoc, withCapacity, withDays, withVessel } from "../../scripts/importer/importing.mjs";
 import { useWeaponFixture, FIXTURE_ROWS } from "../weapon-fixture.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
 // The equipment root reads the weapon rows through the seam; these are invented.
 useWeaponFixture();
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
 
 const MODULE_ID = "acks-extras";
 const mk = (name, group) => ({ name, cite: "p.1", meta: group ? { group } : {} });

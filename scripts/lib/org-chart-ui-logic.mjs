@@ -3,7 +3,7 @@
  * "The chart's tab"): what a card shows and offers, which branches a fold hides, which
  * rows the group generator fills, and the family template a card's Roll reads. Pure, over
  * the view `orgChartView` answers and plain facts the sheet passes in, so it imports
- * under Node and is unit-tested offline (tools/test-org-chart-ui.mjs). It names no
+ * under Node (tools/test-org-service.mjs runs it). It names no
  * creature, unit or rank: every word on a card is the row's own.
  */
 import { MODULE_ID } from "./constants.mjs";

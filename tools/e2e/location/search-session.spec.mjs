@@ -1,8 +1,8 @@
 /**
  * A search session on both seats. A Judge keys a place's things from its Things
  * here tab (a clue on one trap, a second trap hidden behind it), then opens the
- * session from the party sheet's Search here, assigns a searcher on the scene
- * screen and presses Round and Spend a turn; what is found is recorded on the
+ * session from the party sheet's Search here, picks who looks on the scene
+ * screen, assigns them and presses Round and Spend a turn; what is found is recorded on the
  * place. A player's seat is sent the screen when the Judge shows the scene,
  * reads it with the hidden thing absent, declares its own character's check
  * and is offered nobody else's, asks for a press and has none of the Judge's
@@ -14,13 +14,23 @@ import { test, expect, live, label, openSheet, opens, tab, shut, sidebarTab, sto
 
 live(import.meta.url);
 
+/** @import { Locator, Page } from "@playwright/test" */
+/** @typedef {{ id: string, uuid: string, name: string }} Doc */
+/** @typedef {{ create: (kind: string, data: object, options?: object) => Promise<Doc> }} Ledger */
+
 const NONE = 0;
 const OBSERVER = 2;
 const THINGS = "flags.acks-extras.things";
+/** @type {(key: string, data?: Record<string, unknown>) => string} */
 const S = (key, data) => label(`ACKS-LOCATION.sceneSearch.screen.${key}`, data);
 const SCREEN = '[id^="acks-extras-scene-search-"]:not([id*="-body"])';
-const entry = (win, key) => win.locator(`[role="group"][data-drop-entry="${key}"]`);
-const pick = (win, key, layer = "hasty") => win.locator(`[data-action="pick"][data-entry="${key}"][data-layer="${layer}"]`);
+/** @type {(win: Locator, key: string) => Locator} An entry still to look into. */
+const entry = (win, key) => win.locator(`article[data-drop-entry="${key}"]`);
+/** @type {(win: Locator, member: Doc) => Locator} */
+const look = (win, member) => win.locator(`[data-action="look"][data-actor-id="${member.id}"]`);
+/** @type {(win: Locator, key: string, layer?: string) => Locator} */
+const lit = (win, key, layer = "hasty") => win.locator(`[data-action="assign"][data-entry="${key}"][data-layer="${layer}"]`);
+/** @type {(id: string, state: object, layer?: string) => unknown} */
 const layerOf = (id, state, layer = "hasty") => expect.objectContaining({ id, state: expect.objectContaining({ layers: expect.objectContaining({ [layer]: expect.objectContaining(state) }) }) });
 
 /**
@@ -29,6 +39,8 @@ const layerOf = (id, state, layer = "hasty") => expect.objectContaining({ id, st
  * things are made as a Judge makes them: two trap Items dragged onto its Things
  * here tab, the first given a clue, the second hidden behind it with a clue of
  * its own. Answers the documents, the invented clues and the things' keys.
+ * @param {Page} judge
+ * @param {Ledger} ledger
  */
 async function ground(judge, ledger) {
   const tag = tagOf();
@@ -93,10 +105,11 @@ async function ground(judge, ledger) {
   return { tag, ids, party, fighter, hand, place, front, back, clues, sheet, held, frontKey: await keyOf(front), backKey: await keyOf(back), frontId: await idOf(front), backId: await idOf(back) };
 }
 
-/** The Judge's assign: the member's button in the picker the rail's Assign opens. */
+/** @type {(win: Locator, key: string, member: Doc, layer?: string) => Promise<void>} Assign: press who is looking, then the check lit for them. */
 async function assign(win, key, member, layer = "hasty") {
-  await pick(win, key, layer).click();
-  await win.locator(`[data-action="assign"][data-actor-id="${member.id}"]`).click();
+  await look(win, member).click();
+  await expect(look(win, member)).toHaveAttribute("aria-current", "true");
+  await lit(win, key, layer).click();
 }
 
 test("a Judge opens the session from the party sheet, assigns a searcher, and the Round and the Turn record what is found", { annotation: [{ type: "replaces", description: "scene-search-session" }, { type: "replaces", description: "scene-search-screen" }, { type: "replaces", description: "scene-search-keying" }, { type: "replaces", description: "treasure-search" }] }, async ({ judge, ledger }) => {
@@ -107,27 +120,28 @@ test("a Judge opens the session from the party sheet, assigns a searcher, and th
   const win = await opens(g.sheet.locator('[data-action="searchHere"]'));
   await expect(win).toHaveAttribute("id", /^acks-extras-scene-search-/u);
   await stored(judge, g.party.uuid, "flags.acks-extras.sceneSearch").toMatchObject({ placeUuid: g.place.uuid, shown: false });
-  // Both things are cards; the Judge sees the hidden one, marked hidden, and the aside that keys them.
+  // The place is given a room to search, once.
+  await expect.poll(async () => (await g.held()).filter((thing) => thing.kind === "floor").length).toBe(1);
+  // Both things are entries; the Judge sees the hidden one, marked hidden, and the aside that keys them.
   await expect(entry(win, g.frontKey)).toBeVisible();
   await expect(entry(win, g.backKey)).toBeVisible();
-  await expect(entry(win, g.backKey).getByText(S("state.hidden"), { exact: true }).first()).toBeVisible();
+  await expect(entry(win, g.backKey).getByText(`${label("ACKS-LOCATION.sceneSearch.kind.trap")}, ${S("state.hidden")}`, { exact: true })).toBeVisible();
   await expect(win.locator('[data-action="show"]')).toBeVisible();
-  await expect(win.getByText(S("press.none"))).toBeVisible();
+  await expect(win.getByRole("button", { name: S("button.round.other", { n: 0 }) })).toBeVisible();
 
-  // Assign: the Judge's picker lists both characters, and the plan holds the one chosen.
-  await pick(win, g.frontKey).click();
-  await expect(win.locator('[data-action="assign"]')).toHaveCount(2);
-  await win.locator(`[data-action="assign"][data-actor-id="${g.hand.id}"]`).click();
+  // Assign: the Judge may look as either character, and the plan holds the one chosen.
+  await expect(win.locator('[data-action="look"]')).toHaveCount(2);
+  await assign(win, g.frontKey, g.hand);
   await stored(judge, g.party.uuid, "flags.acks-extras.turnPlan").toMatchObject({ [g.hand.id]: { key: "sceneHasty", option: g.frontKey } });
-  await expect(win.getByText(S("press.round.one"))).toBeVisible();
+  await expect(win.getByRole("button", { name: S("button.round.one") })).toBeVisible();
 
   // The Round press resolves it: the front trap's hasty check is recorded found, and shows the hidden trap.
-  await win.locator('[data-action="round"]').click();
+  await win.locator('[data-action="sceneRound"]').click();
   await stored(judge, g.place.uuid, THINGS).toContainEqual(layerOf(g.frontId, { done: true, found: true, by: [g.hand.id] }));
   await stored(judge, g.place.uuid, THINGS).toContainEqual(expect.objectContaining({ id: g.backId, state: expect.objectContaining({ shown: true }) }));
   await expect(win.getByText(S("finds.clue", { clue: g.clues.front }), { exact: true })).toBeVisible();
   // Found, the check is no longer offered; the hidden trap's own clue is still unfound.
-  await expect(pick(win, g.frontKey)).toHaveCount(0);
+  await expect(lit(win, g.frontKey)).toHaveCount(0);
   await stored(judge, g.place.uuid, THINGS).not.toContainEqual(layerOf(g.backId, { found: true }));
 
   // The Turn press spends a turn on the party's clock, and resolves the methodical check assigned: its clue is recorded found.
@@ -135,9 +149,17 @@ test("a Judge opens the session from the party sheet, assigns a searcher, and th
   await stored(judge, g.party.uuid, "flags.acks-extras.turnPlan").toMatchObject({ [g.hand.id]: { key: "sceneMethodical", option: g.frontKey } });
   await expect(win.getByText(S("turn.label", { n: 0 }), { exact: true })).toBeVisible();
   await rig(judge, 0);
-  await win.locator('[data-action="spend"]').click();
+  await win.locator('[data-action="sceneTurn"]').click();
   await stored(judge, g.place.uuid, THINGS).toContainEqual(layerOf(g.frontId, { done: true, found: true, by: [g.hand.id] }, "methodical"));
-  await expect(win.getByText(S("finds.clue", { clue: g.clues.turn }), { exact: true })).toBeVisible();
+  await expect(win.getByText(S("turn.label", { n: 1 }), { exact: true })).toBeVisible();
+  // Both its checks found, the front trap is listed as looked through, and Look again opens it.
+  await expect(entry(win, g.frontKey)).toHaveCount(0);
+  await expect(win.locator(`[data-drop-entry="${g.frontKey}"]`)).toContainText(S("finds.clue", { clue: g.clues.turn }));
+  await win.locator(`[data-action="again"][data-key="${g.frontKey}"]`).click();
+  await expect(entry(win, g.frontKey).getByText(S("finds.clue", { clue: g.clues.turn }), { exact: true })).toBeVisible();
+  // The Judge's hand sets a check with no throw and no turn.
+  await win.locator(`[data-action="setState"][data-key="${g.backKey}"][data-layer="hasty"][data-to="found"]`).click();
+  await stored(judge, g.place.uuid, THINGS).toContainEqual(layerOf(g.backId, { done: true, found: true }));
   await expect(win.getByText(S("turn.label", { n: 1 }), { exact: true })).toBeVisible();
   await shut(win);
   await shut(g.sheet);
@@ -170,27 +192,25 @@ test("a player's seat is shown the scene without the hidden thing, declares its 
   await expect(jwin.locator('[data-action="select"]').first()).toBeVisible();
   await expect(entry(jwin, g.backKey)).toBeVisible();
 
-  // Declaring: the picker lists the player's own character only, and the Judge's plan holds it, by the player.
+  // Declaring: the player may look as their own character only, and the Judge's plan holds it, by the player.
   await expect(pwin.locator(`[data-member-drag][data-actor-id="${g.hand.id}"]`)).toHaveCount(0);
   await expect(jwin.locator(`[data-member-drag][data-actor-id="${g.hand.id}"]`)).toHaveCount(1);
-  await pick(pwin, g.frontKey).click();
-  await expect(pwin.locator('[data-action="assign"]')).toHaveCount(1);
-  await expect(pwin.locator(`[data-action="assign"][data-actor-id="${g.hand.id}"]`)).toHaveCount(0);
-  await pwin.locator(`[data-action="assign"][data-actor-id="${g.fighter.id}"]`).click();
+  await expect(pwin.locator('[data-action="look"]')).toHaveCount(1);
+  await assign(pwin, g.frontKey, g.fighter);
   await stored(judge, g.party.uuid, "flags.acks-extras.turnPlan").toMatchObject({ [g.fighter.id]: { key: "sceneHasty", option: g.frontKey, by: g.ids.player } });
 
   // The player's Round asks the Judge: the table is told, and nothing is resolved.
-  await pwin.locator('[data-action="round"]').click();
+  await pwin.locator('[data-action="askRound"]').click();
   await card(judge, label("ACKS-FORMATION.request.askRound"));
   await expect(judge.locator("#chat [data-message-id]").filter({ hasText: label("ACKS-FORMATION.request.askRound") }).filter({ hasText: g.party.name })).toHaveCount(1);
   await stored(judge, g.place.uuid, THINGS).not.toContainEqual(layerOf(g.frontId, { done: true }));
 
   // The Judge's Round resolves it: the find shows on the player's screen, and so does the thing it revealed.
-  await jwin.locator('[data-action="round"]').click();
+  await jwin.locator('[data-action="sceneRound"]').click();
   await stored(judge, g.place.uuid, THINGS).toContainEqual(layerOf(g.frontId, { done: true, found: true, by: [g.fighter.id] }));
   await expect(pwin.getByText(S("finds.clue", { clue: g.clues.front }), { exact: true })).toBeVisible();
   await expect(entry(pwin, g.backKey)).toBeVisible();
-  await expect(pick(pwin, g.frontKey)).toHaveCount(0);
+  await expect(lit(pwin, g.frontKey)).toHaveCount(0);
 
   await shut(pwin);
   await shut(jwin);

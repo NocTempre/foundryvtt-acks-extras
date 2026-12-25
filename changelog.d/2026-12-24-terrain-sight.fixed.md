@@ -1,0 +1,1 @@
+- **Dense country shortens how far each side of an encounter is seen.** The encounter card (a party sheet's **Wilderness** tab throws it) counts forest, swamp, jungle, barrens and desert, and says by how much. The figures come with the Revised Rulebook's tables, so import them again (RR 273).

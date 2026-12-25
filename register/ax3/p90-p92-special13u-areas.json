@@ -1,0 +1,114 @@
+[
+  {
+    "id": "ax3.special13u",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 13u",
+    "anchor": {
+      "hash": "5upw5k"
+    },
+    "pages": [
+      90,
+      91
+    ],
+    "meta": {
+      "parent": "ax3.poi13U"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 91,
+          "x0": 50,
+          "x1": 110,
+          "y0": 467,
+          "y1": 478
+        }
+      ]
+    }
+  },
+  {"id": "ax3.special13u-1", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 1", "anchor": {"hash": "1vwnz4s", "as": "runin"}, "pages": [91], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u"}, "things": [
+      {"kind": "trap", "name": [257, 265], "hidden": true, "trap": {"text": [255, 416], "trigger": [309, 333]}}
+    ]},
+  {
+    "id": "ax3.special13u-2",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 13u 2",
+    "anchor": {
+      "hash": "1k0dxhl",
+      "as": "runin"
+    },
+    "pages": [
+      91
+    ],
+    "meta": {
+      "space": "ax3.special13u",
+      "parent": "ax3.special13u"
+    },
+    "occupantRefs": {"0": "mm.swarmRat"}
+  },
+  {
+    "id": "ax3.special13u-3",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 13u 3",
+    "anchor": {
+      "hash": "cy7pdr",
+      "as": "runin"
+    },
+    "pages": [
+      91
+    ],
+    "meta": {
+      "space": "ax3.special13u",
+      "parent": "ax3.special13u"
+    }
+  },
+  {"id": "ax3.special13u-4", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 4", "anchor": {"hash": "1j290fa", "as": "runin"}, "pages": [91], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u", "roster": ["ax3.npc81"]}, "occupantsInText": [{"ref": "ax3.npc99", "count": [353, 354]}], "things": [
+      {"kind": "container", "name": [261, 273], "holds": [{"coin": "gp", "at": [595, 600]}, {"coin": "sp", "at": [607, 611]}]},
+      {"kind": "floor", "holds": [{"good": [535, 552], "at": [518, 521], "cost": {"gp": [559, 562]}}]}
+    ]},
+  {
+    "id": "ax3.special13u-5",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 13u 5",
+    "anchor": {
+      "hash": "md2mh2",
+      "as": "runin"
+    },
+    "pages": [
+      91
+    ],
+    "meta": {
+      "space": "ax3.special13u",
+      "parent": "ax3.special13u"
+    }
+  },
+  {
+    "id": "ax3.special13u-6",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 13u 6",
+    "anchor": {
+      "hash": "1n7plwh",
+      "as": "runin"
+    },
+    "pages": [
+      91,
+      92
+    ],
+    "meta": {
+      "space": "ax3.special13u",
+      "parent": "ax3.special13u"
+    },
+    "occupantRefs": {"0": "mm.varmintGiantRat"}
+  },
+  {"id": "ax3.special13u-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 7", "anchor": {"hash": "zm8bxp", "as": "runin"}, "pages": [92], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u", "roster": ["ax3.npc82"]}, "occupantsInText": [{"ref": "ax3.npc99", "count": [432, 433]}], "things": [
+      {"kind": "container", "name": [219, 231], "holds": [{"coin": "gp", "at": [242, 246]}]},
+      {"kind": "floor", "holds": [{"good": [256, 275], "cost": {"gp": [277, 280]}}]}
+    ]},
+  {"id": "ax3.special13u-8", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 8", "anchor": {"hash": "c95iyx", "as": "runin"}, "pages": [92], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u", "roster": ["ax3.npc80"]}, "things": [
+      {"kind": "container", "name": [185, 200], "holds": [{"coin": "gp", "at": [282, 286]}]}
+    ]}
+]

@@ -8,10 +8,11 @@
  * press the same entries through the same transform.
  */
 import { cookbookEntry, bookOf } from "../importing/state.mjs";
+import { withListedSpell } from "./listed-spells.mjs";
 import { nodeOfPress } from "./records.mjs";
 
 /** The books whose spell entries this transform stands for, by book id. */
-export const BOOKS = Object.freeze({ rr: true, bta: true, ax2: true, ax5: true, ax6: true, hfh: true });
+export const BOOKS = Object.freeze({ rr: true, bta: true, ax2: true, ax5: true, ax6: true, oys: true, hfh: true });
 
 /**
  * One spell entry's node, as `bindSpell` reads an executed one; null where the
@@ -19,7 +20,7 @@ export const BOOKS = Object.freeze({ rr: true, bta: true, ax2: true, ax5: true, 
  * @param {{records: object[], reason: string|null, misses: number}} press `pressEntry`'s result
  * @param {string} id the entry's cookbook id
  */
-export const nodeOf = (press, id) => nodeOfPress(press, id);
+export const nodeOf = (press, id) => withListedSpell(id, cookbookEntry(id), nodeOfPress(press, id));
 
 /** Whether the entry `id` belongs to a book listed in `BOOKS`. */
 export const serves = (id) => BOOKS[bookOf(cookbookEntry(id))] === true;

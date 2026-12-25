@@ -22,6 +22,22 @@
       {{#if lasting}}<option value="perpetual">{{localize "ACKS-MARKETS.spells.lasting" gp=lasting.totalGp monthly=lasting.monthlyGp}}</option>{{/if}}
     </select>
   </div>
+  {{#if editable}}
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.spells.onceField"}}</label>
+    <input type="number" name="onceGp" value="{{once.totalGp}}" min="0" step="any" data-tooltip-text="{{feeTip}}">
+  </div>
+  {{#if lasting}}
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.spells.upfrontField"}}</label>
+    <input type="number" name="upfrontGp" value="{{lasting.totalGp}}" min="0" step="any" data-tooltip-text="{{lastingTip}}">
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.spells.monthlyField"}}</label>
+    <input type="number" name="monthlyGp" value="{{lasting.monthlyGp}}" min="0" step="any" data-tooltip-text="{{lastingTip}}">
+  </div>
+  {{/if}}
+  {{/if}}
   {{#if faith}}
   <label class="checkbox"><input type="checkbox" name="doubled"> {{faith}}</label>
   {{/if}}

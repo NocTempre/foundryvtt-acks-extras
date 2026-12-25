@@ -1,5 +1,34 @@
 [
   {
+    "id": "def.power.ax2CollegeArtifice",
+    "icon": "icons/skills/trades/smithing-anvil-horseshoe.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "College of Artifice (Elven Wizard)",
+    "anchor": {
+      "display": "Wizard of Artifice"
+    },
+    "pages": [
+      173,
+      174
+    ],
+    "meta": {
+      "category": "classPower"
+    },
+    "assists": {
+      "columns": [
+        54,
+        324
+      ],
+      "flowColumns": {
+        "174": [
+          36,
+          306
+        ]
+      }
+    }
+  },
+  {
     "id": "def.power.ax2CollegeNature",
     "icon": "icons/magic/nature/leaf-glow-maple-green.webp",
     "kind": "kind.power",
@@ -13,7 +42,37 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "vsKinds": [
+          "animal"
+        ],
+        "stacksWith": [
+          "def.prof.beastFriendship"
+        ],
+        "note": "vsKinds holds the scope.",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*to\\s*all\\s*reaction\\s*rolls\\s*when\\s*encountering\\s*animals"
+        }
+      },
+      {
+        "type": "throw",
+        "roll": "1d20",
+        "rollType": "above",
+        "from": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      },
+      {
+        "type": "capability",
+        "key": "reads.henchmen.recruitKinds",
+        "note": "Read by recruiting."
+      }
+    ]
   },
   {
     "id": "def.power.ax2CollegeNecromancy",
@@ -29,7 +88,39 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "progressionAs",
+        "as": "crusader",
+        "from": {
+          "into": "atLevel",
+          "pattern": "chaotic\\s*cleric\\s*of\\s*(one\\s*half)\\s*his\\s*class\\s*level"
+        }
+      },
+      {
+        "type": "spellcastingMod",
+        "target": "casterLevel",
+        "schools": [
+          "necromancy"
+        ],
+        "onMiss": "blank",
+        "from": {
+          "pattern": "calculated\\s*as\\s*if\\s*he\\s*were\\s*(\\w+)\\s*(?:class\\s*|caster\\s*)?levels?\\s*higher"
+        }
+      },
+      {
+        "type": "spellcastingMod",
+        "target": "save",
+        "schools": [
+          "death"
+        ],
+        "onMiss": "blank",
+        "from": {
+          "pattern": "versus\\s*Death,\\s*his\\s*targets\\s*suffer\\s*a\\s*(-\\d+)\\s*penalty"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.ax2CollegeTransmogrification",
@@ -46,6 +137,86 @@
     "meta": {
       "category": "classPower"
     },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(Beast\\s*eyes)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "Beast\\s*eyes[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(Claw-like\\s*nails)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "Claw-like\\s*nails\\s*grant[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(Scaly\\s*skin)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "Scaly\\s*skin\\s*grants[^.]*?(-\\d+)\\s*penalty\\s*on\\s*reaction"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "reaction",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(Tentacles)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "Tentacles\\s*allow[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "ac",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(Scaly\\s*skin)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "Scaly\\s*skin\\s*grants\\s*a\\s*\\+\\s*(\\d+)\\s*AC"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "proficiency\\s*throws\\s*(requiring[^.]*)"
+        },
+        "note": "Applies to the mutation chosen.",
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*on\\s*proficiency\\s*throws"
+        }
+      }
+    ],
     "assists": {
       "descStopY": 670
     }

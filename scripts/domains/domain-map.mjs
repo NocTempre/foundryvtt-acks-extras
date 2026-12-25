@@ -16,9 +16,10 @@
 import { LANG_PREFIX } from "./constants.mjs";
 import { allDomains, isDomain } from "./domains.mjs";
 import {
-  borderTier, domainColors, domainRecord, hexCountOf, realmChain, realmOrder, rowsOf, territoryRows,
+  borderTier, domainColors, domainRecord, hexCountOf, realmChain, realmOrder, territoryRows,
 } from "./domain-logic.mjs";
 import { indexPlaces } from "../lib/place-logic.mjs";
+import { rowsOf } from "../lib/sheet-rows.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import {
   hexLabelFromOffset, isHexScene, layerCellsOf, paintLayerChanged, registerPaintLayer,

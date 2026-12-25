@@ -119,7 +119,7 @@ export function categoryTip(group, label, members, context = tipContext()) {
 
 /** The face and the `aria-pressed` of each coverage a shortcut can show. */
 const SHORTCUT_FACE = Object.freeze({
-  all: { icon: "fa-solid fa-circle-check", pressed: "true" },
+  all: { icon: "fa-solid fa-circle", pressed: "true" },
   some: { icon: "fa-solid fa-circle-half-stroke", pressed: "mixed" },
   none: { icon: "fa-regular fa-circle", pressed: "false" },
 });

@@ -12,19 +12,26 @@
  */
 import { resolveActorSync, handOver } from "./storage.mjs";
 import { ANIMAL_TYPE } from "./constants.mjs";
+import { isMonsterChassis } from "./actor-read.mjs";
+import { abilityRank } from "./capabilities.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { isGoods, isCurrency } from "./item-model.mjs";
-import { attachmentOf, attachedTo, attach, detach } from "./attachment.mjs";
+import { attachmentOf, attachedTo, attach, carrierOf, detach } from "./attachment.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 
 /** @typedef {import("./attachment.mjs").MaybeActor} MaybeActor an actor read for its binding */
 /** @typedef {import("./attachment.mjs").FlagActor & {name: string, isOwner: boolean, system: unknown}} MountActor an actor that rides or is ridden: a binding to write, and the name, owner and data the warnings and the refusal read */
 
-/** Custom hooks other modules key off. Namespaced per the family convention. */
+/**
+ * Custom hooks other modules key off. Namespaced per the family convention.
+ * `CHANGING` is asked with `(rider, mount, "mount" | "dismount")` before a rider
+ * is seated or let down by hand; a listener that answers false stops it.
+ */
 export const MOUNT_HOOKS = Object.freeze({
   MOUNTED: "acksLibMounted",
   DISMOUNTED: "acksLibDismounted",
+  CHANGING: "acksLibSeatChanging",
 });
 
 /**
@@ -54,6 +61,37 @@ export function mountOf(actor) {
  */
 export function riderOf(actor) {
   return attachedTo(actor, "rider")[0] ?? null;
+}
+
+/**
+ * The creature this one sits on, as its rider or as a passenger, or null. A vehicle is no mount.
+ * @param {MaybeActor} actor
+ * @returns {Actor.Implementation | null}
+ */
+export function seatOf(actor) {
+  const mount = mountOf(actor);
+  if (mount || attachmentOf(actor)?.role !== "passenger") return mount;
+  const carrier = carrierOf(actor);
+  return carrier && (carrier.type === ACTOR_TYPE.character || isMonsterChassis(carrier)) ? carrier : null;
+}
+
+/**
+ * Everyone sitting on this creature: its rider, then its passengers.
+ * @param {MaybeActor} mount
+ * @returns {Actor.Implementation[]}
+ */
+export const seatedOn = (mount) => [...attachedTo(mount, "rider"), ...attachedTo(mount, "passenger")].filter((actor) => seatOf(actor) !== null);
+
+/**
+ * Riding and Mounted Combat, read from a rider's real abilities.
+ * @param {MaybeActor} rider
+ * @returns {{riding: boolean, mountedCombat: boolean, either: boolean, both: boolean}}
+ */
+export function riderWaivers(rider) {
+  const holder = /** @type {Parameters<typeof abilityRank>[0]} */ (rider);
+  const riding = abilityRank(holder, "Riding", "kw:riding") > 0;
+  const mountedCombat = abilityRank(holder, "Mounted Combat", "kw:mountedcombat") > 0;
+  return { riding, mountedCombat, either: riding || mountedCombat, both: riding && mountedCombat };
 }
 
 /**
@@ -119,10 +157,27 @@ export async function mountActor(rider, mount) {
  * @returns {Promise<boolean>} whether the binding was made
  */
 export async function ride(rider, mount) {
+  if (!seatMayChange(rider, mount, "mount")) return false;
   const bound = await mountActor(rider, mount);
   if (bound) notifyGuidance("info", game.i18n.format("ACKS-LIB.mount.mounted", { rider: rider.name, mount: mount.name }));
   return bound;
 }
+
+/**
+ * Whether the listeners let a hand change a seat.
+ * @param {MaybeActor} rider
+ * @param {MaybeActor} mount
+ * @param {"mount" | "dismount"} act
+ * @returns {boolean}
+ */
+const seatMayChange = (rider, mount, act) => /** @type {{call: (name: string, ...args: unknown[]) => boolean}} */ (Hooks).call(MOUNT_HOOKS.CHANGING, rider, mount, act);
+
+/**
+ * `dismount` as a sheet gesture makes it: the listeners are asked first.
+ * @param {import("./attachment.mjs").FlagActor | null | undefined} rider
+ * @returns {Promise<boolean>} whether anything changed
+ */
+export const getDown = async (rider) => seatMayChange(rider, mountOf(rider), "dismount") && dismount(rider);
 
 /**
  * Is `a` riding `b`?

@@ -18,6 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
+import { withStated } from "../../scripts/importer/stated-entry.mjs";
 import { slugLabel } from "../../scripts/importer/table-extract.mjs";
 import { monsterProseChannels } from "../../scripts/importer/importing/monster.mjs";
 import { partKind } from "../../scripts/importer/ecology-recipe.mjs";
@@ -40,7 +41,7 @@ const pageCache = new Map();
 const EXPECTED = { size: 3, split: 2, leader: 3, dependant: 2, guard: 1, captive: 1, caster: 2 };
 
 const read = async (id, variant) => {
-  const node = await executeEntry(doc, cb, registers, id, { pageCache, skipOps: ["art"] });
+  const node = withStated(await executeEntry(doc, cb, registers, id, { pageCache, skipOps: ["art"] }), cb);
   if (!node.ok) return null;
   const { extras } = monsterProseChannels(node, id, cb.entries[id].cite, variant == null ? {} : { variant });
   return extras.encounter?.recipe ?? [];
@@ -67,8 +68,12 @@ for (const [i, m] of breeds.entries()) {
     failed = true;
     continue;
   }
+  /** @type {{[kind: string]: number}} */
   const counts = {};
-  for (const p of recipe) counts[partKind(p)] = (counts[partKind(p)] ?? 0) + 1;
+  for (const p of /** @type {{key?: string}[]} */ (recipe)) {
+    const kind = partKind(p);
+    counts[kind] = (counts[kind] ?? 0) + 1;
+  }
   const morale = recipe.filter((p) => p.moraleWhileAlive != null).length;
   const full = recipe.every((p) => p.cite && p.basis === "page");
   const missing = Object.entries(EXPECTED).filter(([k, n]) => (counts[k] ?? 0) < n).map(([k]) => k);

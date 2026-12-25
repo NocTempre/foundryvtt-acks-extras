@@ -7,19 +7,7 @@
  * Run: node tools/test-cast-seal-ready.mjs
  */
 import assert from "node:assert/strict";
-
-let failed = 0;
-let passed = 0;
-async function test(name, fn) {
-  try {
-    await fn();
-    passed++;
-    console.log(`ok   ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`FAIL ${name}\n     ${error?.stack ?? error}`);
-  }
-}
+import { failed, passed, testAsync as test } from "./suite.mjs";
 
 const once = new Map();
 globalThis.Hooks = {

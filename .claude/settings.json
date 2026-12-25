@@ -84,12 +84,6 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/e2e-reporter-guard.mjs\"",
-            "statusMessage": "Checking a Playwright run keeps the e2e reporter"
-          },
-          {
-            "type": "command",
-            "shell": "bash",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/full-gate-guard.mjs\"",
             "statusMessage": "Checking for a hand-run full gate"
           },
@@ -121,12 +115,6 @@
             "shell": "bash",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/background-bound-guard.mjs\"",
             "statusMessage": "Checking background loops and stdin interpreters for a bound"
-          },
-          {
-            "type": "command",
-            "shell": "bash",
-            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/e2e-reporter-guard.mjs\"",
-            "statusMessage": "Checking a Playwright run keeps the e2e reporter"
           },
           {
             "type": "command",
@@ -173,6 +161,18 @@
         ]
       },
       {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node --expose-internals \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/ratchet-row.mjs\"",
+            "statusMessage": "Checking the importer ratchet",
+            "timeout": 20
+          }
+        ]
+      },
+      {
         "matcher": "Edit|Write|MultiEdit|Bash|PowerShell",
         "hooks": [
           {
@@ -209,6 +209,18 @@
             "type": "command",
             "shell": "bash",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/edit-ledger.mjs\"",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node --expose-internals \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/ratchet-row.mjs\"",
+            "statusMessage": "Checking the importer ratchet",
             "timeout": 20
           }
         ]

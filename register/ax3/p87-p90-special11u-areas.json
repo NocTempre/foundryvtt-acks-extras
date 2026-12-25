@@ -1,0 +1,157 @@
+[
+  {
+    "id": "ax3.special11u",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11u",
+    "anchor": {
+      "hash": "4jk6vp",
+      "as": "runin"
+    },
+    "pages": [
+      87
+    ],
+    "meta": {
+      "parent": "ax3.poi11"
+    },
+    "occupantRefs": {"0": null}
+  },
+  {"id": "ax3.special11u-1", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 1", "anchor": {"hash": "ogp5ve", "as": "runin"}, "pages": [87], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u"}, "things": [
+      {"kind": "fixture", "holds": [{"good": [69, 94], "at": [67, 68], "cost": {"gp": [96, 98]}, "weight": {"at": [102, 103], "unit": [104, 106]}}, {"good": [116, 145], "at": [114, 115], "cost": {"gp": [147, 149]}, "weight": {"at": [153, 154], "unit": [155, 157]}}, {"good": [167, 203], "at": [165, 166], "cost": {"gp": [205, 208]}, "weight": {"at": [215, 217], "unit": [218, 220]}}, {"good": [246, 268], "at": [242, 245], "cost": {"gp": [270, 271]}}]}
+    ]},
+  {
+    "id": "ax3.special11u-2",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11u 2",
+    "anchor": {
+      "hash": "cw2ry3",
+      "as": "runin"
+    },
+    "pages": [
+      87
+    ],
+    "meta": {
+      "space": "ax3.special11u",
+      "parent": "ax3.special11u"
+    }
+  },
+  {"id": "ax3.special11u-3", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 3", "anchor": {"hash": "1xcij9c", "as": "runin"}, "pages": [87], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u"}, "things": [
+      {"kind": "container", "name": [480, 493], "holds": [{"good": [551, 586], "cost": {"gp": [588, 593]}}, {"good": [600, 613], "cost": {"gp": [615, 620]}}, {"good": [631, 662], "cost": {"gp": [664, 669]}}]},
+      {"kind": "container", "name": [681, 694], "holds": [{"good": [724, 774], "cost": {"gp": [810, 813]}, "magic": true, "item": "jj.item126"}]},
+      {"kind": "fixture", "holds": [{"good": [844, 905], "cost": {"gp": [946, 949]}, "magic": true}]},
+      {"kind": "container", "name": [396, 414], "holds": [{"coin": "ep", "at": [434, 440]}, {"coin": "gp", "at": [447, 453]}]},
+      {"kind": "trap", "name": [1015, 1020], "hidden": true, "trap": {"text": [1011, 1112], "save": "death", "rider": [1108, 1111]}}
+    ]},
+  {
+    "id": "ax3.special11u-4",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11u 4",
+    "anchor": {
+      "hash": "i54v22",
+      "as": "runin"
+    },
+    "pages": [
+      88
+    ],
+    "meta": {
+      "space": "ax3.special11u",
+      "parent": "ax3.special11u"
+    }
+  },
+  {
+    "id": "ax3.special11u-5",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11u 5",
+    "anchor": {
+      "hash": "17lndhp",
+      "as": "runin"
+    },
+    "pages": [
+      88
+    ],
+    "meta": {
+      "space": "ax3.special11u",
+      "parent": "ax3.special11u"
+    }
+  },
+  {"id": "ax3.special11u-6", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 6", "anchor": {"hash": "owwey8", "as": "runin"}, "pages": [88, 89], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u"}, "assists": {"excludeBoxes": [{"page": 89, "x0": 48, "x1": 304, "y0": 180, "y1": 385}]}, "things": [
+      {"kind": "container", "name": [263, 272], "holds": [{"coin": "gp", "at": [880, 884]}, {"coin": "sp", "at": [888, 892]}, {"good": [899, 908], "at": [896, 898], "cost": {"gp": [910, 913]}}, {"good": [929, 943], "at": [927, 928], "cost": {"gp": [945, 948]}}]},
+      {"kind": "container", "name": [287, 299]},
+      {"kind": "trap", "name": [662, 676], "hidden": true, "trap": {"text": [662, 733], "save": "death", "rider": [719, 732]}}
+    ]},
+  {"id": "ax3.special11u-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 7", "anchor": {"hash": "1q6fd49", "as": "runin"}, "pages": [89], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u"}, "things": [
+      {"kind": "fixture", "name": [349, 365], "holds": [{"good": [3463, 3495], "cost": {"gp": [3497, 3501]}}, {"good": [3510, 3541], "at": [3506, 3509], "cost": {"gp": [3543, 3546]}}, {"good": [3561, 3590], "at": [3556, 3560], "cost": {"gp": [3592, 3594]}}, {"good": [3608, 3630], "at": [3604, 3607], "cost": {"gp": [3632, 3634]}}, {"good": [3646, 3668], "cost": {"gp": [3670, 3673]}}, {"good": [3680, 3702], "cost": {"gp": [3704, 3707]}}, {"good": [3714, 3735], "cost": {"gp": [3737, 3740]}}, {"good": [3753, 3782], "at": [3749, 3752], "cost": {"gp": [3784, 3787]}}]}
+    ],
+    "occupantRefs": {"0": null, "1": null, "2": null, "3": null, "4": null, "5": null, "6": null, "7": null}},
+  {
+    "id": "ax3.special11u-8-9",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11u 8/9",
+    "anchor": {
+      "hash": "diegms",
+      "as": "runin"
+    },
+    "pages": [
+      90
+    ],
+    "meta": {
+      "space": "ax3.special11u",
+      "parent": "ax3.special11u"
+    }
+  },
+  {
+    "id": "ax3.special11u-10",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11u 10",
+    "anchor": {
+      "hash": "h83hg",
+      "as": "runin"
+    },
+    "pages": [
+      90
+    ],
+    "meta": {
+      "space": "ax3.special11u",
+      "parent": "ax3.special11u"
+    }
+  },
+  {
+    "id": "ax3.special11u-11",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11u 11",
+    "anchor": {
+      "hash": "vvgd0",
+      "as": "runin"
+    },
+    "pages": [
+      90
+    ],
+    "meta": {
+      "space": "ax3.special11u",
+      "parent": "ax3.special11u"
+    }
+  },
+  {
+    "id": "ax3.special11u-12-13",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11u 12/13",
+    "anchor": {
+      "hash": "1xwv4pj",
+      "as": "runin"
+    },
+    "pages": [
+      90
+    ],
+    "meta": {
+      "space": "ax3.special11u",
+      "parent": "ax3.special11u"
+    }
+  }
+]

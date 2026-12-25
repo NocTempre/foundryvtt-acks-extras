@@ -1,4 +1,5 @@
 // @ts-check
+/* global game */
 /**
  * A character's healing rate, read from one place in one order (RR ch. 6,
  * Healing). A figure with more than one source answers hand-set first, then
@@ -11,9 +12,10 @@
  * 2. `imported`: the `survival` document's `healing.restDay`, as registered or
  *    as a Judge's override of it.
  * 3. `system`: core's `system.hp.bhr`, which only a character is read for.
- *    Whether the system's base-healing-rate option is on decides only whether
- *    core derived the figure from maximum hit points or kept the one stored,
- *    so the setting never picks the rule here.
+ *
+ * With the system's Base Healing Rate setting on, a character heals in
+ * proportion to its hit points (JJ 401): core works the figure out from its
+ * maximum, and that figure goes before the imported one.
  *
  * Every reader of a healing die (the day of rest, the character sheet's
  * recovery row and its roll, the PDF export) goes through `healRate`.
@@ -72,6 +74,18 @@ export function typedRate(raw) {
 const typedDie = (actor) => typedRate(actor?.getFlag?.(MODULE_ID, HEAL_RATE_FLAG));
 
 /**
+ * Whether the system works a character's rate out from its maximum hit points; false where the setting cannot be read.
+ * @returns {boolean}
+ */
+export function ratesByHitPoints() {
+  try {
+    return /** @type {{get: (scope: string, key: string) => unknown}} */ (game.settings).get("acks", "bhr") === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The healing rate this actor rolls, with where it came from.
  *
  * @param {HealingActor | null | undefined} actor
@@ -81,9 +95,10 @@ const typedDie = (actor) => typedRate(actor?.getFlag?.(MODULE_ID, HEAL_RATE_FLAG
 export function healRate(actor) {
   const typed = typedDie(actor);
   if (typed) return { die: typed, source: "typed" };
+  const system = actor?.type === "character" ? dieOf(actor.system?.hp?.bhr) : null;
+  if (system && ratesByHitPoints()) return { die: system, source: "system" };
   const imported = restDie();
   if (imported) return { die: imported, source: "imported" };
-  const system = actor?.type === "character" ? dieOf(actor.system?.hp?.bhr) : null;
   return system ? { die: system, source: "system" } : null;
 }
 

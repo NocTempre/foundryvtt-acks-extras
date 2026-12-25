@@ -23,20 +23,9 @@ import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { POOL, BAND_COUNT } from "../../scripts/treasure/constants.mjs";
 import { placementAt, cropBox, pictureBlob, extractPageArt } from "../../scripts/importer/extract.mjs";
 import { OPS } from "../../vendor/pdfjs/pdf.mjs";
+import { passed, test as ok, testAsync as okAsync } from "../suite.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-
-let passed = 0;
-const ok = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
-const okAsync = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
 
 const POOLS = ["zp", "zq"];
 const COOKBOOK = { entries: { "zz.e1": { kind: "kind.magicItem" }, "zz.e2": { kind: "kind.magicItem" }, "zz.e3": { kind: "kind.monster" } } };

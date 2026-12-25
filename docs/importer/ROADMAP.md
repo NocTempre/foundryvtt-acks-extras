@@ -80,12 +80,6 @@ What is still unpriced, and why:
   joined to them.
 - A handful of grid rows read a cost of zero where the page shows a dash or a
   qualifier, rather than declining to answer.
-- **An adventure's own price table.** AX1 prints the cost of the three items
-  it introduces in a grid beside their descriptions (AX1 p.69). Only the
-  Revised Rulebook's grids are read by name, and the three descriptions state
-  no cost, so the three import unpriced. A reader for a book's own gear grid,
-  keyed by the item's row, closes it. The ballista's description also states
-  no damage die, so it imports as a weapon without one.
 
 ## Mechanics an imported entry does not yet carry
 
@@ -130,8 +124,8 @@ Coins and trade bars (copper, silver, gold, platinum) and furs are not in the
 equipment grids at all — they are money and freight, priced in their own
 sections. The elven helmet has no row in the books read so far. The weapon and
 armour rows carry no description: the run-in entries (RR pp. 138–141) are not
-read. Nor are the armour grid's special column, the poisons, the war machines,
-the JJ's shield variants or AX1's weapons.
+read. Nor are the armour grid's special column, the war machines, the
+JJ's shield variants or AX1's weapons.
 
 ## A priced livestock row is still a thing, not a creature
 
@@ -175,43 +169,20 @@ Not built:
   chapter, and it is a ROLL TABLE (roll / value / type), not a quality
   variation, so it wants `kind.rolltable` in the treasure wave of "The Judges
   Journal charts not yet read".
-- **Loot tables and class templates granting variations by default**, the
-  legacy item flags onto documents and the carry-state model for the shield
-  forms: `docs/equipment/ROADMAP.md` owns them.
 
 ## A companion's creature, linked to the actor it names
 
-A template names WHICH creature fills an ability's companion slot — "Rat totem
-animal" becomes `Totem Animal (rat)`, the selection on the ability — and that
-is what the page says. The slot itself is filled from the table: the picker in
-`abilities/companions.mjs` asks the moment such an ability lands on a
-character, and the Inventory tab offers the slot after that.
-What is not built is the LINK from the selection:
-a slot whose selection already names the creature is offered the whole library
-rather than opened on the rat.
+A template names the creature that fills an ability's companion slot: "Rat totem
+animal" becomes `Totem Animal (rat)`, the selection on the ability. The picker in
+`abilities/companions.mjs` offers the whole library all the same. Not built: the
+picker opened on the creature the selection names, or the slot filled with it.
 
-The pieces are all present and pointing at each other. `resolveCompanion`
-fills a slot from a cookbook `ref`, and leaves it alone when there is none —
-which is every one of these, because the creature is chosen rather than named
-by the ability. The selection is a NAME, and the monsters are imported as
-actors from the same book. Matching the one against the other would pre-select
-the picker, or fill the slot on import.
-
-Two things to settle before it is built:
-
-- **A name is not a ref.** "black cat" has to find the creature among the
-  imported monsters, and a miss must stay a miss: filling the slot with the
-  wrong animal is worse than leaving it open, because an empty slot reads as a
-  question and a filled one reads as an answer.
-- **Whose pass fills it.** `cookbookFillCompanions` already walks every ability
-  and fills what it can, and is re-runnable — the natural owner. But the
-  selection is written by the CLASS import, which runs before monsters, so the
-  link can only ever be made on a later pass. That is the same shape the
-  companion slot already has, so it is a matter of reading the selection where
-  it reads the ref, not new machinery.
-
-Until then the selection is the record, and it is a complete one: it says which
-creature the template gives, which is all the page ever said.
+- **A name is not a ref.** `resolveCompanion` fills a slot from a cookbook `ref`.
+  The name has to find the creature among the imported monsters, and a miss
+  stays a miss: a wrong animal is worse than an open slot.
+- **Whose pass fills it.** `cookbookFillCompanions` walks every ability and can be
+  run again. The class import writes the selection before the monsters are in,
+  so the link is made on a later pass.
 
 ## What the import does not yet produce from the system's packs
 
@@ -225,11 +196,6 @@ so re-measure (`npm run verify:compendium`) before authoring against them.
 - **The monster legs were never measured.** The import of 287 monsters
   exceeded the audit's budget, so nobody has checked what the 34 monster
   documents the system's pack holds, and the import does not produce, contain.
-- **Monster resistances and immunities** print as items in the system's
-  monster-abilities pack; this module materializes them into `fields.defenses`
-  by scanning the seat's own description prose against a shipped vocabulary
-  ([COOKBOOK.md](COOKBOOK.md), "Defenses are materialized, never baked"), so
-  the audit lists them as absent by design.
 - **`Apostasy` is the one proficiency genuinely absent.** It appears in neither
   the Revised Rulebook nor the Judge's Journal, so it is ACKS I content or
   prints in a book this register has not read. Locate it before deciding
@@ -319,8 +285,7 @@ the actor side compares ids exactly and has nothing equivalent, and there is no
 per-document prune for an actor whose id no longer resolves — only the
 whole-library removal. What is unbuilt is the pair: an actor-side alias so a
 retired id resolves to its replacement, and a dangling-actor sweep beside
-`cookbookPruneAbilities`. The 2026-09-09 decision records what was measured and
-why the first release shipped a written remedy instead.
+`cookbookPruneAbilities`.
 
 ## `cookbookImportIds` does not count what was already present
 
@@ -334,8 +299,7 @@ An AX3 person's import reports its statline tokens that match no definition. Thr
 where a proficiency goes (`ax3.npc31`), a variant spelling of a class power
 (`ax3.npc30`), and a proficiency no book in the build defines, carrying a spell
 list as its specialty (`ax3.npc20`). Each wants a ruling of its own: an alias
-authored on the definition it means, a definition, or a documented skip. The
-other four were extraction and text-layer defects (DECISIONS, 2026-09-23).
+authored on the definition it means, a definition, or a documented skip.
 
 ## An NPC description that carries its own statline
 
@@ -350,27 +314,17 @@ closes it must leave the 2026-09-23 recompile's other entries byte-identical.
 Each chart takes the route the 2026-09-23 ruling gives it (rules data with a
 RollTable projection, a cookbook RollTable, or a setting table). In order:
 
-2. **The rest of the wilderness chain**, into `encounters`: **climate by
-   terrain**, read once something consumes it (the monster sub-tables remain a
-   terrain pick, formation DECISIONS 2026-10-09).
 3. **Dungeon**: wandering monsters by level as cookbook RollTables carrying the
    monster-level flag the delve draw reads, the level matrix as a setting
    table, and the dungeon chapter's stocking and treasure charts.
 4. **Settlement and NPC completions** for the henchmen consumers that already
-   exist. The appearance-by-people tables are not yet read; every title is a
-   people's name, so an extraction locates it by key (`locateHeadingKey`,
-   DECISIONS 2026-11-13).
-5. **The sea chain**, which wants a voyage encounter consumer that no feature
-   owns yet.
-6. **The Judge-only d-tables**: each a small cookbook RollTable.
+   exist.
 7. **Treasure and magic items**: every table read from the Judges Journal,
    with the Treasure Tome layered over it and nothing read from core's
    treasure pack (DECISIONS 2026-11-11, "Treasure is read from the Judges
    Journal"). Gems are this wave (see "Variations" above). Not yet: a gem or
    jewelry RollTable that throws each kind on its own die (one still rolls one
    die, its description carrying the legend).
-8. **The custom-class, custom-spell and magic-type remainders**, gated on the
-   magic work.
 
 Obstacles common to several waves: bands that carry their own dice, two-level
 and operator column headers, and chart titles that are printed names, which a
@@ -459,10 +413,6 @@ The family import reads its leaders, casters and dependants into role cells. Lef
   creature leaves its `.leaders` template standing; nothing removes or flags
   it. A delete hook keyed on `leadersOf`, or a repair check listing a template
   whose creature is gone, would close it.
-- **A sentence the locators cannot read.** A leader phrased outside the
-  shapes `leader-roles.mjs` matches adds no cell, silently. A debug listing
-  of each family's prose sentences that name a role and wrote none would show
-  which.
 - **A throw the ladder arrived after.** Leader cells and grid rows read the
   attack-throw ladder at import, so a creature imported alone before the
   rulebook's tables has no derived throws until it is repaired; generation
@@ -572,23 +522,15 @@ organisation has a row. What has none, by shape:
 - **A counted rank a special-encounters list prints without scores** has no
   NPC row; every block with its scores has one, grouped under the quarter's
   special encounters.
-- **The two champions of the gladiatorial schools**, whose blocks sit in the
-  residents section beside their school's organisation row.
-- **Occupants of the keyed interiors** (the special-location writeups) — the
-  factions ROADMAP's "People named only in the room-by-room writeups". The
-  named persons of the bridge, temple and lake interiors have rows, under
-  special-location groups. The old and festival quarters' interiors (AX3
-  pp. 87–94, 120–124) have none: their persons and their own ranks (a guard,
-  a burglar, a torturer, each with a block), well over eleven blocks across
-  more than three interiors, and the unnamed ranks of the bridge, temple and
-  lake interiors, wait for a slice of their own.
+- **Occupants of the keyed interiors** with a block of their own have rows. Three
+  blocks stay unread, each label split over several runs: `ax3.poi12U`,
+  `ax3.poi16` and `ax3.special11u-4`.
 - **The building tables** (size, type and occupants, occupant tables, style,
   treasure): the printed half of the dynamic-buildings row in
   `docs/formation/ROADMAP.md`.
 - **The doing-business page** beyond tolls, duties and the smuggling service:
   moorage, stabling and labour fees, equipment availability, mercantile
   investment, selling treasure. Printed figures with no register kind yet.
-- **The appendix's new magic items.**
 - **Counts a body's page states in prose** rather than in a strength grid —
   the factions ROADMAP's "A count the page states in a sentence".
 
@@ -596,14 +538,8 @@ organisation has a row. What has none, by shape:
 
 What each book still owes, in the order it is worth doing:
 
-- **AX2 whole.** Its keyed places, chapter notes (pp. 7-24), two characters
-  and plan pins are read. Unread: the timeline (the lower half of p. 8 and pp.
-  9-10, a table whose date labels and event lines sit in separate columns),
-  33 items on p. 8 and 6 on p. 18 that no note's flow reaches; in the class
-  appendix (pp. 164-175), the cult powers, the one college whose block turns
-  from a page's left column to the next page's left column past its right
-  (`ax2` pp. 173-174), each class's weapon and
-  armour training, and the ACKS II conversions.
+- **AX2 whole.** Unread: each class's weapon and armour training in the class
+  appendix (pp. 164-175), the ACKS II conversions, and what its keyed places hold.
 - **AX2's five items that ACKS II holds under another name** are rows nobody
   builds (the 2026-10-17 pair rule), and no register holds an item pair yet.
   The page's hash and the ACKS II row it reads as: `1mzkfo` to `tt.item952`,
@@ -616,18 +552,7 @@ What each book still owes, in the order it is worth doing:
   waits for its first reader, as the spells' does. Fourteen more items on pp.
   132-138, and one on AX6 p. 50, print under the name the Tome prints and make
   no row either.
-- **AX2's five spells that ACKS II holds under another name** are rows nobody
-  builds (the 2026-10-17 pair rule). The table from the page's hash to the
-  ACKS II row waits for its first reader: `1cutnf7` to `def.spell.createChasm`,
-  `w8d20o` to `def.spell.fleshToAsh`, `1ujci23` to `def.spell.infuriateHumanoid`,
-  `1orliwj` to `def.spell.summonShadow`, `1tv0tbl` to `def.spell.allure`. It is
-  linted as the replacement table is, and read where `libraryNameFor` names a
-  spell and where `importSpellsNamed` looks one up (a hash-anchored row is
-  found by no printed name there today). The people of AX2's whole import are
-  the likely reader; until one reads it the table would ship unused. The last
-  pair is the one to reopen if its tradition and level are judged too far from
-  the page's.
-- **Dungeon maps,** what is left of them. AX4's four plates are scenes with pins
+- **Dungeon maps,** what is left of them. AX4's four plates are scenes with regions
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline,
   nor on p. 26's, whose thin walls need an opening (0.02) at which thresholds 110
@@ -647,10 +572,6 @@ What each book still owes, in the order it is worth doing:
   the same black as rock, are read cell by cell and stay ragged, 82 `floor` cells
   opening the band (the schema has no box or line form for floor), which meets
   the crop's right edge walled.
-- **AX2's section plates:** `part` scenes of the sections B, F, K, L, Q, R, S
-  and T first (the text-free ones), walls by a stroke probe under 10%. A
-  DECISIONS entry says first why a plate is not a second scene of the same
-  raster, and the scene draws only the anchored image.
 - **Military forces** the adventures print, as the factions feature's
   strength grids.
 - **The d100 stocking tables** beyond the ruined-building one.
@@ -665,24 +586,6 @@ What each book still owes, in the order it is worth doing:
   location (25 to AX4, 44 and 46 to AX5, 52 to AX6) opens that adventure's
   document. AX1's (27 and 28) wait with the cross-book layer.
 - **Pedantic Demography's other ACKS II posts:** four classes and about nine creatures over ten posts, beside the dinosaurs already read. Which posts, the evidence that each is written for ACKS II, the ones left out and why, and what the build needs are LOCAL-ONLY (`importer/pd-posts.md` on the rules shelf). The classes wait on the class path reading its source, credit and folder per post; two creature posts give a creature no bold heading to find it by; and a later post's creature ids must stay unique across the source.
-
-## AX1's text no row reads
-
-`verify-cookbook ax1` lists the runs of each page that no row claims. Once
-the passages, sidebars, room tables, headings and captions are claimed, what
-is left falls in two classes:
-
-- **A price list** (p.24). It is a grid of offerings and prices, which is
-  content a market or a journal table would carry, and no kind reads it yet.
-- **A person's spells, special abilities and equipment** (p.65). The person
-  printed as prose before the statistics imports as NPC 11, read up to the
-  end of the stat line; the labelled run-in paragraphs after it have no
-  compiler path.
-
-Headings on pages whose rows are prose, items or pregens are claimed as
-skips by a row on another page (`axAssistSkips` honours a skip's own
-`page`), because `compileProse`, `compileAdventureItem` and
-`compilePregen` emit no `_skips`.
 
 ## What AX1 and AX3 still leave
 
@@ -702,13 +605,15 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   solid black, which no mode opens. A wall on any makes `ax3` a source M333
   does not list; tracing one does its whole migration (importer DECISIONS 2026-12-11).
   The city map's streets and gates stay shelved.
-- **The rooms of AX3's underground plans.** Their keyed rooms have no place rows,
-  so the twelve plan scenes carry no pins and no stair links between an
-  above-ground plan and its underground twin.
-- **The tables inside AX3's keys** that the keyed areas leave unread, each a
-  candidate roll table: on p. 85 the two tables of `ax3.special11-1`, on
-  p. 86 the table of `ax3.special11-4`, on p. 118 the table of
-  `ax3.special25-1` and on p. 120 the table of `ax3.special25-2`.
+- **Printed names that shipped before the label check.** `ax2.unsettlingEvents`
+  still anchors by its heading's words and wants a hash, which needs AX2's page
+  to compile. AX3's eight quarters are named in ids, folders and anchors.
+- **What AX3's text still leaves.** The price lists (p. 85, p. 118), the second
+  tavern entertainment table, the pit fights' table of combatants (p. 123) and
+  the construction tables with a newer version in the Judges Journal have no
+  row. Building plans whose numbers mark features (36, 20, floors 1, 2, 4 and 5
+  of 50) have no room outlines, 20's stair up has no link, and `ax3.special75u-12`
+  opens with its subheading's words.
 - **A character's choice awards.** A character from the page holds its
   class's fixed awards and Adventuring; a choice award needs an answer the
   page does not give, and stays open.
@@ -751,12 +656,14 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   (parts, maps, one map key), and none holds the whole site: a pair would
   rename the site's place after a section's heading and give it no text. It
   waits for a row per adventure that is the whole place.
-- **The rest of AX1's ways between maps.** Left:
-  - the fort's blocks and buildings to their plans, which mark no single
-    entrance;
-  - the later book's site that is the first level (`ax3.site27`), on that
-    book's region map, to the first level's plan: a link that crosses books,
-    held with the cross-book layer.
+
+## What a room holds: what is not built
+
+AX1's, AX3's and AX4's rooms, the Judges Journal's scenarios and the lairs state their coin,
+goods, traps and hidden ways out (`things` on a row). AX2, AX5 and AX6 keep them as
+text. Left as text everywhere: dice amounts, what a creature carries, a stock
+that depends on an event, a save's printed bonus, a scroll's spells beyond its
+name, and siege engines.
 
 ## The OSR Catgirl: what is not built
 
@@ -818,7 +725,7 @@ Left:
 - **The plate pointer in a neighbour's notes.** Eight listings' notes carry
   the pointer line of a plate that belongs to the listing beside them.
 - **Ordinary warriors and generic crowds.** Compared with the MM's figures
-  (DECISIONS 2026-11-14, "A made L&E stat line is paired…"), five lines match and
+  (DECISIONS 2026-11-14, "A made L&E stat line is paired…"), the lines that match
   are paired; the other rank-and-file of the beastman and demi-human lairs,
   the sized swarms, the variants of a paired creature and the men of a role
   print a figure the row does not and are made from their stat lines. Left
@@ -841,12 +748,7 @@ Left:
 
 The scenarios' rulings are DECISIONS 2026-11-13 and 2026-11-14. Left:
 
-- **A key printed on several rooms of one plan is pinned once** (pp. 420,
-  421, 422), on the first in reading order; the other rooms carry no pin. A
-  place is one token on a scene.
 - **Walls on the plans.** No plan is traced.
-- **A scenario table's grid.** A table's rows are paragraphs of the
-  scenario's notes, read across; the cells' columns are not kept.
 - **A line-end hyphen inside a compound** (pp. 421, 422) is kept with the
   space of the line break after it.
 - **The extraordinary variant of a damage-type icon**, as on the text layer
@@ -883,7 +785,7 @@ tests by file (`no-restricted-syntax`, each to shrink to nothing); the
 declarations that carry a book's print facts without one are listed here:
 
 - **The Treasure Tome's `over` layering** (`extraction.over`, read by
-  `readPlainTable` and listed by `extractionLocates` in `tables-binding.mjs`): a
+  `readPlainTable` and listed by `extractionLocates` in `table-press.mjs`): a
   table's Tome read laid over its Journal one. It is engine in shape and keyed
   to a book pair by its extractions; a per-book merge has no `over` form, so it
   moves with the Tome's extractions.
@@ -957,12 +859,11 @@ Not built:
 
 The owner deferred this on 2026-11-19: "Defer, the MM imports already partially carry that data, and those need a full audit in general that I will dedicate a full pass to." On 2026-11-28 (T-0487) the owner ruled that the chapter-level figures are imported now and the procedure comes after the audit ("All recommended"). Left:
 
-- **Per-monster components.** The catalogue that follows those pages (a monster's components, their values and associated spell effects) waits for the owner's audit pass, which first decides what the existing monster imports already carry, so the harvest does not import it twice.
+- **Per-monster components.** A body's parts are read from its monster's own items, and their kind is guessed from their name (`scene-search/harvest-logic.mjs`). The catalogue that follows those pages states each component's kind and associated spell effects, and is not imported.
 - **Prerequisites read as rules.** The `prerequisites` rows keep each type's wording as printed. The page prints alternatives, ranks totalled across two proficiencies, a specialty and a body-state qualifier, and none of it is read into fields.
 - **Monster types as printed.** The `parts` and `prerequisites` keys are slugs of the whole printed label, brackets included, and are not folded onto `MONSTER_TYPES`.
 - **Kinds spelled alike.** `harvesting.freeParts` names the kinds any adventurer may take in the sentence's words and `parts` labels them in the grid's; the two do not spell a kind alike, and no alias is built.
 - **The identify target.** It is printed in the Revised Rulebook's proficiency entries (and RR ch. 4, Metamphora, is not read either), not on the MM pages, and is not imported.
-- **The procedure.** Who may harvest what, time, storage gates and identifying are scene-search's S7b and the formation turn plan. `lib/harvest.mjs` is not on the `lib` namespace, since nothing reads it yet.
 
 ## Adventure maps taken out on demand: what is not built
 
@@ -992,7 +893,8 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 - **A row shrinks on falling reads alone.** `touch` refuses only where the symbol changed and its reads did not fall and no source left (`check-ratchet.mjs`, the `readsDown` test), with no transform asked for, so a read moved into another listed reader or into an adapter file with its row following passes the gate. Probed 2026-12-10 (T-1139 HT-7, HS-2).
 - **A deleted symbol is never judged.** `follow` answers null for a symbol with no successor and the touch loop skips it, so deleting a listed parser and pointing its caller at lib's passes. Probed 2026-12-10 (CD-17).
 - **An unaudited row is re-stated on the change's word, and dead code stays while its symbol stands.** A row whose `sources` are null or `{"*": "*"}` (every book the cookbook holds) may be filled or re-stated, unjudged, in a change that leaves its symbol alone, so the reviewer holds the books it names to the code (a row's `reads` label is re-stated on the change's word the same way, and the reviewer holds it to the code); it then leaves as its reads fall, and a source row that counted reads or was never audited, whose code reads nothing on either side, leaves at once (`misread` in the touch loop), an audited row at no reads or a row that also reads records never.
-- **A word pattern in a file that holds no row is not seen.** `check-ratchet.mjs` parses only the files a change adds and the files that hold a row, so a word-bearing pattern added to an existing unlisted file (a transform, `text-spans.mjs`) passes the gate. No suite covers `check-ratchet.mjs`; `tools/validate-extra.mjs` runs it.
+- **A module's own `sessionDocs` reads are not counted.** `ratchet-symbols.mjs` `readsOf` counts `.sessionDocs` as a member only, so `module.mjs`'s direct reads (`openBookBytes`, `ingestBook`, `connectFolderPicks`) hold no row (T-1319). Counting them raises five listed rows, so the map and its open, forget and verify functions move to an adapter file first.
+- **Some reads of a text by its words are not seen.** `check-ratchet.mjs` `parse` misses a comparison (`===`), a set or a map lookup, a word taken from another module's constant, and a pattern added to an adapter that stands. `test-check-ratchet.mjs` covers `parse` and the word rows.
 
 ## JJ's region places: what the places do not yet carry
 
@@ -1015,3 +917,7 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 
 - **`dump-entry.mjs` reads no proficiency id.** It takes the book from the id's prefix, so a `def.prof.*` entry is dumped through `audit-dump.mjs` or `executeEntry` instead.
 - **A ruledata extraction without a section bound.** `table-extractions-disguise.mjs` anchors each cell on a phrase unique on this printing's page; with no `section` bound, a reflowed printing could match another entry's phrase first.
+
+## The Books tab's rows
+
+- **Read is drawn by role.** `shelfRowView` (`book-rows.mjs`) draws the Read control, the refusal and the run from `isGM`, where Foundry's permission to write the saved text should decide. Its row left the ratchet at no reads; `rowActions` and `drawing` still stand there.

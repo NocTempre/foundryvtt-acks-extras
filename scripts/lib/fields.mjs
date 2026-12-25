@@ -17,6 +17,7 @@ import {
   EFFECT_KEYS,
   CONDITION_KEYS,
   MOVEMENT_TYPES,
+  SWAP_STEPS,
   VISION_TYPES,
   SENSE_TYPES,
   NATURAL_WEAPONS,
@@ -56,6 +57,7 @@ import {
 import { LIGHT_LEVELS } from "./light.mjs";
 import { ATTACK_KINDS } from "./conditions.mjs";
 import { OCCUPANT_KIND } from "./place-logic.mjs";
+import { worded } from "./words.mjs";
 
 const F = () => foundry.data.fields;
 
@@ -96,9 +98,9 @@ export const wordList = () => new (F().ArrayField)(new (F().StringField)({ blank
  * faction's membership: a REFERENCE (uuid), denormalised with name and image.
  * See docs/lib/PLACES.md, "Occupancy: two sources, one list, stored wins".
  * `place-logic.mjs`'s `OCCUPANT_KIND` is the `kind` vocabulary; `place.mjs`'s
- * `occupantRow` builds a row from a live actor.
+ * `occupantRow` builds a row from a live actor. `more` adds a holder's own fields.
  */
-export function occupantField() {
+export function occupantField(more = {}) {
   const { SchemaField, StringField, BooleanField, ArrayField } = F();
   return new SchemaField({
     uuid: str(),
@@ -120,10 +122,13 @@ export function occupantField() {
     // none; they are the figures a placement starts from, never read as a rule.
     hp: new ArrayField(int(1, { min: 1 })),
     formula: str(),
+    // These bodies are in their lair here: the row's die reads the in-lair line.
+    lair: new BooleanField({ initial: false }),
     // Display gating only, never a security boundary — the same ruling storage
     // makes about attribution. A row that must genuinely stay secret belongs
     // on a GM-owned document.
     hidden: new BooleanField({ initial: false }),
+    ...more,
   });
 }
 
@@ -291,7 +296,8 @@ export function defensesField() {
       ...figures,
     });
   return new SchemaField({
-    immunities: band(),
+    // `incorporeal`: a natural or non-magical weapon deals it mundane damage, whatever the weapon's own quality (MM p. 18).
+    immunities: band({ incorporeal: bool() }),
     resistances: band(),
     susceptibilities: band({ factor: num(), save: num() }),
   });
@@ -300,7 +306,8 @@ export function defensesField() {
 /* --- Movement / senses / vision (shapes shared w/ monster Speed & Senses) --- */
 /**
  * An array of Speed-table rows: the ACKS split of encounter/combat speed (⅓ of
- * running) and running speed, plus whether a flyer can hover. `num()` is
+ * running) and running speed, whether a flyer can hover, and the miles a day
+ * travelled in the mode. `num()` is
  * nullable, so a blank cell reads as "unspecified", never a real 0.
  */
 export const speedsField = () =>
@@ -310,6 +317,7 @@ export const speedsField = () =>
       combat: num({ integer: true }),
       run: num({ integer: true }),
       hover: bool(false),
+      expedition: num(),
     }),
   );
 /** An array of senses, each a sense type with an optional range and note. */
@@ -324,7 +332,7 @@ export const visionField = () => choiceSet(VISION_TYPES);
  * A figure a row names instead of stating: `{value, doc, table, row, figure}`.
  * The row's own `value` wins where it holds one; otherwise the figure is read
  * LIVE from the registered table at the moment of use (`resolveFigure`,
- * `aura-reach-logic.mjs`), so an override or a revert in the Ruledata Browser
+ * `aura-reach-logic.mjs`), so an edit of the table
  * reaches every row naming it and no figure sits on the item. Blank, it
  * resolves to nothing. `value` is text because a figure may be a number or a
  * dice formula; a reader parses what it needs.
@@ -419,6 +427,11 @@ export function effectField() {
     frequency: choice(SPELL_LIKE_FREQ),
     // The phrase the importer read for a `printed` frequency, as the Judge's copy prints it.
     frequencyText: str(),
+    // How long a `printed` frequency keeps a spent use out, in a time unit; blank is not known (abilities/uses.mjs).
+    wait: num({ integer: true, min: 0 }),
+    waitUnit: choice(TIME_UNITS),
+    // A `capability` row that gives its bonuses to allies leaves out one in melee (abilities/ally-power.mjs).
+    notEngaged: bool(),
     castingTime: str(),
     school: str(),
     casterLevelDelta: num({ integer: true }),
@@ -433,6 +446,9 @@ export function effectField() {
     bySelection: bool(),
     saveCategories: wordList(),
     perDie: bool(),
+    // A `swapWaiver` row: the step it waives, and whether the page was read as waiving it.
+    waives: choice(SWAP_STEPS),
+    waived: bool(),
     // Spell kinds (`domain: "spell"` in EFFECT_TYPES). `roll` carries the dice
     // a damage or heal effect rolls; `damage` its damage types; `amount` a
     // summon's creature count and `value` its Hit Dice; `ref` the creature.
@@ -468,6 +484,14 @@ export function effectField() {
     // `exemptSizeOver` is the size key a target must be strictly above to be
     // exempt (`exemptSizeFrom` is at or above); the importer locates it too.
     exemptSizeOver: str(),
+    // The Hit Dice this row alone reaches: `hdCap` the most a target may have, `hdBelow` the figure
+    // it must stay strictly under (`cast-gates.mjs`; the spell's own pair is `target`'s).
+    hdCap: levelValueField(),
+    hdBelow: levelValueField(),
+    // How long an `own` lasting stands, apart from the spell's duration: so many of a unit, or as many for each caster level.
+    lastsFor: new SchemaField({ value: num({ integer: true, min: 0 }), unit: choice(TIME_UNITS), perLevel: bool() }),
+    // The creature kinds a damage row's amount is multiplied against, and by how much.
+    timesVs: new SchemaField({ times: num({ min: 0 }), kinds: wordList() }),
     // `attackKinds` narrows a row to the kinds of attack made against the
     // bearer, or by the bearer on an attack part (`conditions.mjs`
     // `ATTACK_KINDS`); blank is every kind.
@@ -478,7 +502,7 @@ export function effectField() {
     // `pickKind` marks a row whose creature kind the caster picks at the cast.
     pickKind: bool(),
     // `endsOn` lists what the record this row writes ends on (`ends-on.mjs`
-    // `ENDS_ON_CAUSES`: damage, attack); `untimed` lists the condition keys the
+    // `ENDS_ON_CAUSES`); `untimed` lists the condition keys the
     // row writes with no clock of their own.
     endsOn: wordList(),
     untimed: wordList(),
@@ -496,6 +520,12 @@ export function effectField() {
     invocationFrom: num({ integer: true }),
     invocationTo: num({ integer: true }),
     max: levelValueField(),
+    // What a damage or heal row adds to each roll, and the most it may add (`cast-instances.mjs` `rollBonusOf`).
+    rollBonus: levelValueField(),
+    rollBonusMax: levelValueField(),
+    // How many times over a damage row's dice are rolled for each hit of its attack throw, and the most (`cast-instances.mjs` `thrownRow`).
+    throwDice: levelValueField(),
+    throwDiceMax: levelValueField(),
     unread: new (F().ArrayField)(new (F().StringField)({ blank: false })),
     summonFormat: choice(SUMMON_FORMATS),
     control: choice(CONTROL_KINDS),
@@ -510,7 +540,7 @@ export function effectField() {
     }),
     // resource / economic
     resource: choice(RESOURCE_KINDS),
-    action: choice({ spend: { label: "Spend" }, gain: { label: "Gain" } }),
+    action: choice(worded("ACKS-LIB.enum.resourceAction.", { spend: {}, gain: {} })),
     amount: num(),
     unit: str(),
     period: str(),
@@ -560,8 +590,8 @@ export function effectField() {
     // Gate: the structured form of WHEN a modifier stands, decided against the
     // character's state by the evaluator `lib/typed-modifiers.mjs`
     // `registerGate` holds for `kind` (equipment's `lightlyEquipped`,
-    // `activeStyle`, `specializedStyle` and `armourCeiling`, lib's `status` and
-    // `light`, and the four of `roll-gate-kinds.mjs`). The arguments are read off the
+    // `activeStyle`, `specializedStyle` and `armourCeiling`, lib's `status`,
+    // `noStatus` and `light`, and the four of `roll-gate-kinds.mjs`). The arguments are read off the
     // ability's own page by the import; one it did not read leaves the gate
     // undecided, and the modifier is listed rather than applied. A `light` gate
     // is read at the roll, from the roller's token (`registerGate`'s `at: "roll"`),
@@ -576,13 +606,14 @@ export function effectField() {
       noShield: new (F().BooleanField)({ required: false, nullable: true, initial: null }),
       loadMax: num(), // in stone
       style: str(), // a fighting-style key
-      status: str(), // a status id
+      status: str(), // a status id: held for `status`, not held for `noStatus`
       // The roll gates of `roll-gate-kinds.mjs`, each figure read off the page by the import:
       condition: wordList(), // targetCondition: condition ids of the conditions catalogue, any of
       round: new (F().SchemaField)({ from: num({ integer: true }), to: num({ integer: true }) }), // combatRound: rounds from..to; one bound alone is open-ended, both equal is one round
       ratio: num(), // outnumbering: how many times the other side's count
       side: str(), // outnumbering: "against" reads the opposing side outnumbering the bearer's
       band: wordList(), // rangeBand: melee, short, medium or long, any of
+      ambush: bool(), // ambush: the row counts only on an ambush
       // A status gate on a record's part that belongs to one occasion (the daily
       // save an enervated creature makes) holds only where the roller names
       // that occasion; `partHolds` leaves it pending otherwise.

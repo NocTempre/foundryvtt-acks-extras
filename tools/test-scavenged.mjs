@@ -7,32 +7,25 @@
  *
  * Run: npm test
  */
-import assert from "node:assert";
+import { CountedApplication } from "./app-mock.mjs";
+import { echoWords } from "./foundry-mock.mjs";
+import { holds as check, passed as pass } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 const SETTINGS_STATE = { overlayScavenged: true };
 globalThis.game = {
   settings: { get: (_m, k) => SETTINGS_STATE[k] },
-  i18n: {
-    has: () => false,
-    localize: (x) => x,
-    format: (k, d = {}) => (Object.keys(d).length ? `${k} ${JSON.stringify(d)}` : k),
-  },
+  i18n: echoWords,
   modules: { get: () => ({ active: false }) },
   users: { activeGM: null },
 };
 const warned = [];
 globalThis.ui = { notifications: { warn: (m) => warned.push(m), info: () => {} } };
-class StubApplicationV2 {
-  constructor(options = {}) { this.options = options; }
-  render() { return this; }
-  close() { return this; }
-}
 globalThis.foundry = {
   utils: { deepClone: (x) => JSON.parse(JSON.stringify(x)), randomID: () => "rand0000", mergeObject: (a, b) => ({ ...a, ...b }) },
   data: { operators: { ForcedDeletion: class ForcedDeletion {} } },
   applications: {
-    api: { ApplicationV2: StubApplicationV2, HandlebarsApplicationMixin: (Base) => class extends Base {}, DialogV2: class DialogV2 {} },
+    api: { ApplicationV2: CountedApplication, HandlebarsApplicationMixin: (Base) => class extends Base {}, DialogV2: class DialogV2 {} },
     handlebars: { loadTemplates: () => {} },
     instances: new Map(),
   },
@@ -41,9 +34,7 @@ globalThis.foundry = {
 const scav = await import("../scripts/equipment/overlays/scavenged.mjs");
 const { scavengeItem, scavengedOptions, setScavengedRow, clearScavenged } = await import("../scripts/equipment/actions.mjs");
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+const { judgeEdit, undoJudgeEdit } = await import("./judge-edit-mock.mjs");
 
 /** An item that records its writes, the way the sheet's own writers see one. */
 let writes = 0;
@@ -162,21 +153,21 @@ check("armour class penalties stop at it", scav.accumulateImported("armourEquipm
 check("a penalty inside the floor is untouched", scav.accumulateImported("piercingSlashing", [10]).attack === -2 && scav.accumulateImported("armourEquipment", [15]).ac === -2);
 check("the floor does not touch damage, initiative or encumbrance", scav.accumulateImported("piercingSlashing", [5, 5, 5]).damage === -6 && scav.accumulateImported("piercingSlashing", [15, 15, 15, 15]).initiative === -12 && scav.accumulateImported("armourEquipment", [5, 5, 5]).encumbrance === 6);
 
-registerTable(withCaps(2), { priority: PRIORITY.OVERRIDE });
+judgeEdit(withCaps(2));
 check("a Judge's override wins, and either sign is a floor", scav.scavengedPenaltyFloor() === -2 && scav.accumulateImported("piercingSlashing", seven).attack === -2);
-registerTable(withCaps(""), { priority: PRIORITY.OVERRIDE });
+judgeEdit(withCaps(""));
 check("an override left blank reads as not imported", scav.scavengedPenaltyFloor() === null);
-registerTable(withCaps("many"), { priority: PRIORITY.OVERRIDE });
+judgeEdit(withCaps("many"));
 check("an override that is no number reads as not imported", scav.scavengedPenaltyFloor() === null);
-unregisterTable("equipment", { priority: PRIORITY.OVERRIDE });
+undoJudgeEdit("equipment");
 check("removing the override returns the imported floor", scav.scavengedPenaltyFloor() === -3);
 
 // An override of one grid replaces that grid and is named as the Judge's.
-registerTable({ id: "equipment", tables: { scavengedPiercingSlashing: { 20: row("Only", "-", "100%", 1, 20) } } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: "equipment", tables: { scavengedPiercingSlashing: { 20: row("Only", "-", "100%", 1, 20) } } });
 check("a Judge's grid override is what the control offers", scavengedOptions("piercingSlashing").map((o) => o.label).join() === "Only");
 check("and is named as set by hand, with no page", scav.scavengedSource("piercingSlashing").state === "override" && scav.scavengedSource("piercingSlashing").cite === null);
 check("the other grids keep their page", scav.scavengedSource("armourEquipment").state === "imported");
-unregisterTable("equipment", { priority: PRIORITY.OVERRIDE });
+undoJudgeEdit("equipment");
 check("reverting the override restores the imported rows", scavengedOptions("piercingSlashing").length === 4 && scav.scavengedSource("piercingSlashing").state === "imported");
 
 /* ---------------------------------------------------------------------- */
@@ -185,7 +176,7 @@ check("reverting the override restores the imported rows", scavengedOptions("pie
 
 warned.length = 0;
 const rolled = await scavengeItem(mail, { roll: () => 15 });
-check("an armour roll returns the rolls and the condition", rolled?.rolls.join() === "15" && rolled.tableKey === "armourEquipment" && rolled.cond.ac === -2 && rolled.cond.breaks === true);
+check("an armour roll returns the rolls and the condition", rolled?.rolls.join() === "15" && rolled.tableKey === "armourEquipment" && rolled.cond.ac === -2 && rolled.cond.breaks);
 check("it takes armour class off the item and flags the break for the Judge", mail.system.ac.value === 4 && mail._flags.scavenged?.breaks === true && warned.length === 0);
 check("the resale fraction is stamped", mail._flags.scavenged.valueMultiplier === 0.5 && mail.system.cost === 30);
 await scavengeItem(mail, { roll: () => 10 });

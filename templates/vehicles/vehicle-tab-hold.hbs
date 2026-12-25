@@ -4,7 +4,7 @@
     <legend>{{localize "ACKS-VEHICLES.cargo.legend"}}</legend>
     <div class="acks-extras-vehicle-hold{{#if hold.over}} is-over{{/if}}" data-accept-drop>
       <div class="acks-extras-vehicle-bar" role="img" aria-label="{{#if hold.used includeZero=true}}{{hold.used}}{{/if}} / {{hold.capacity}}"><span{{#if hold.pct includeZero=true}} style="width:{{hold.pct}}%"{{/if}}></span></div>
-      <p>{{#if hold.used includeZero=true}}{{hold.used}}{{/if}} / {{hold.capacity}} {{localize "ACKS-VEHICLES.cargo.stone"}}
+      <p data-tooltip="ACKS-VEHICLES.tip.capacity">{{#if hold.used includeZero=true}}{{hold.used}}{{/if}} / {{hold.capacity}} {{localize "ACKS-VEHICLES.cargo.stone"}}
          {{#if hold.free includeZero=true}}<span class="hint">({{localize "ACKS-VEHICLES.cargo.free" free=hold.free}})</span>{{/if}}</p>
       {{! What the used figure is made of, part by part. }}
       <ul class="acks-extras-vehicle-hold-parts">
@@ -42,8 +42,8 @@
     <ol class="acks-extras-vehicle-riders">
       {{#each cargoRiders}}
         <li><span>{{name}}</span> <span class="hint">{{localize "ACKS-VEHICLES.cargo.asCargo"}}</span>
-          <span class="acks-extras-vehicle-pull">{{stone}} st</span>
-          {{#if @root.editable}}<button type="button" class="acks-extras-vehicle-icon" data-action="disembark" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-VEHICLES.cargo.unload'}}"
+          <span class="acks-extras-vehicle-pull" data-tooltip="ACKS-VEHICLES.tip.stone">{{stone}} {{localize "ACKS-LIB.unit.stone"}}</span>
+          {{#if @root.editable}}<button type="button" class="acks-extras-ctl" data-action="disembark" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-VEHICLES.cargo.unload'}}"
             data-tooltip="{{localize 'ACKS-VEHICLES.cargo.unload'}}"><i class="fa-solid fa-person-walking-arrow-right" inert></i></button>{{/if}}
         </li>
       {{/each}}
@@ -70,9 +70,9 @@
                    data-tooltip="{{localize 'ACKS-VEHICLES.cargo.qty'}}"
                    {{#unless @root.editable}}disabled{{/unless}}>
           {{/if}}
-          <span class="acks-extras-vehicle-pull">{{stone}} st</span>
+          <span class="acks-extras-vehicle-pull" data-tooltip="ACKS-VEHICLES.tip.stone">{{stone}} {{localize "ACKS-LIB.unit.stone"}}</span>
           {{#if @root.editable}}
-            <button type="button" class="acks-extras-vehicle-icon" data-action="unloadCargo" data-item-id="{{id}}" aria-label="{{localize 'ACKS-VEHICLES.cargo.unload'}}"
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="unloadCargo" data-item-id="{{id}}" aria-label="{{localize 'ACKS-VEHICLES.cargo.unload'}}"
                data-tooltip="{{localize 'ACKS-VEHICLES.cargo.unload'}}"><i class="fa-solid fa-trash" inert></i></button>
           {{/if}}
         </li>

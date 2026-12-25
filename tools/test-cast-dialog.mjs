@@ -20,6 +20,9 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
+import { CountedApplication } from "./app-mock.mjs";
+import { sevens } from "./foundry-mock.mjs";
 
 const hooks = new Map();
 let hookId = 0;
@@ -37,33 +40,7 @@ globalThis.foundry = {
   applications: {
     api: {
       HandlebarsApplicationMixin: (Base) => class extends Base {},
-      ApplicationV2: class {
-        static instances = [];
-        constructor(options = {}) {
-          this.options = { ...this.constructor.DEFAULT_OPTIONS, ...options };
-          this.rendered = 0;
-          this.closed = false;
-          this.element = { nodeType: 1, querySelector: () => null, querySelectorAll: () => [] };
-          this.constructor.instances.push(this);
-        }
-
-        async _prepareContext() {
-          return {};
-        }
-
-        async render() {
-          if (!this.rendered) await this._onFirstRender({}, {});
-          this.rendered++;
-          this.last = await this._prepareContext({});
-          this._onRender({}, {});
-        }
-
-        async close() {
-          if (this.closed) return;
-          this.closed = true;
-          this._onClose({});
-        }
-      },
+      ApplicationV2: CountedApplication,
     },
     ux: { DragDrop: { implementation: class { bind() {} } }, TextEditor: { implementation: { getDragEventData: (e) => e.data } } },
   },
@@ -74,17 +51,7 @@ globalThis.game = {
   user: { id: "u1", isGM: false, targets: new Set() },
 };
 globalThis.CONFIG = { ChatMessage: { modes: {} }, statusEffects: [{ id: "afraid", img: "afraid.svg" }] };
-globalThis.Roll = class {
-  constructor(formula) {
-    this.formula = formula;
-  }
-
-  async evaluate() {
-    this.total = 7;
-    this.result = "3 + 4";
-    return this;
-  }
-};
+globalThis.Roll = sevens("3 + 4");
 
 const model = await import("../scripts/magic/apps/cast-dialog-model.mjs");
 const { dialogContext, initialState, answerOf, resolveDrop, resolveActor, addTarget, untarget, effectRow } = model;
@@ -92,17 +59,6 @@ const { CastDialog } = await import("../scripts/magic/apps/cast-dialog.mjs");
 const { castSpellRun } = await import("../scripts/magic/cast-spell.mjs");
 const { kindChoices } = await import("../scripts/magic/cast-mods.mjs");
 
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 const settle = (ms = 80) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /* ------------------------------------------------------------------ */

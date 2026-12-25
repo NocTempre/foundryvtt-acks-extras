@@ -66,8 +66,8 @@ is not left on a ledger row for a later program. The work that finds it moves
 it, in three parts: the importer reads the value from the Judge's own copy;
 the world exposes it where a Judge can edit it (the registry's override
 layer, or the feature's own form); and with nothing imported, the field
-stays blank. No figure stands in its place: its tooltip carries the page
-reference, the clue to where the figure is printed. Without the value the
+stays blank. No figure stands in its place: the page reference stands by it as
+a link, the clue to where the figure is printed. Without the value the
 feature only has to fail without breaking: nothing throws and no wrong figure
 is written. A surface that cannot work at all without an import may say so in
 one line, in the module's words, naming the book to import from, and nothing
@@ -141,8 +141,8 @@ not extended, and a surface that needs a new texture takes it from 1 or 2.
 rules extract, and on a copyright notice inside machine data. That is the
 whole of what a machine can decide.
 
-**Neither the prose rule nor the value rule has a gate, and neither can have
-one.** No regex tells a rule's sentence from an authored one, or a structural
+**Neither the prose rule nor the value rule has a whole gate, and neither can.**
+`npm run analyze` refuses typed dice, the register lint a typed menu. No regex tells a rule's sentence from an authored one, or a structural
 constant from a printed one. A green `ip-scan` is evidence about paths and
 paste artifacts and about nothing else — do not read it as a content verdict,
 and do not let a release procedure read it as one either. Both rules need a
@@ -159,6 +159,12 @@ claimed every name in it was invented, and three people named as examples in
 compiler comments; the register itself was clean. What it cannot do is find a
 name in a book nobody has aliased yet — it knows only what the ring knows, so
 a green scan is a statement about one book, never about the repository.
+
+A label is held before that. The register lint (`labelProblems`) refuses a word
+outside its list of plain words in the id, name, folder or title of a row that
+stands for a place, a person, a body or a table. It reads no anchor and no
+prose, and it asks only that a reviewer look: a word goes on the list when any
+book could use it, and a name takes a neutral label.
 
 The real gate fires **pre-commit** (`ip-quarantine.mjs`, armed by the
 `prepare` script on every clone): a flagged staged file is unstaged and

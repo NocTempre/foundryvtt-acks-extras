@@ -1,0 +1,62 @@
+{{!-- The setup of a place's games (scripts/location/apps/games-setup.mjs): a form that saves as it is typed in. --}}
+<div>
+  <fieldset>
+    <legend>{{localize "ACKS-LOCATION.games.billHead"}}</legend>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.heading"}}</label><div class="form-fields"><input type="text" name="heading" value="{{games.heading}}"></div></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.line"}}</label><div class="form-fields"><input type="text" name="line" value="{{games.line}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.lineHint"}}</p></div>
+    {{#each pictures}}
+    <div class="form-group"><label>{{label}}</label><div class="form-fields"><file-picker name="{{key}}" type="image" value="{{value}}"></file-picker></div></div>
+    {{/each}}
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.leftAt"}}</label><div class="form-fields"><range-picker name="leftAt" min="0" max="100" step="1" value="{{games.leftAt}}"></range-picker></div></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.rightAt"}}</label><div class="form-fields"><range-picker name="rightAt" min="0" max="100" step="1" value="{{games.rightAt}}"></range-picker></div><p class="hint">{{localize "ACKS-LOCATION.games.atHint"}}</p></div>
+  </fieldset>
+  <fieldset>
+    <legend>{{localize "ACKS-LOCATION.games.dayHead"}}</legend>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.count"}}</label><div class="form-fields"><input type="text" name="count" value="{{games.count}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.countHint"}}</p></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.budget"}}</label><div class="form-fields"><input type="number" min="0" step="any" name="budget" value="{{games.budget}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.budgetHint"}}</p></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.volunteers"}}</label><div class="form-fields"><input type="checkbox" name="volunteers"{{#if games.volunteers}} checked{{/if}}></div><p class="hint">{{localize "ACKS-LOCATION.games.volunteersHint"}}</p></div>
+  </fieldset>
+  <fieldset>
+    <legend>{{localize "ACKS-LOCATION.games.houseHead"}}</legend>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.fix"}}</label><div class="form-fields"><input type="number" min="0" max="100" step="1" name="fix" value="{{games.fix}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.houseFixHint"}}</p></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.fee"}}</label><div class="form-fields"><input type="number" min="0" max="100" step="any" name="fee" value="{{games.fee}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.feeHint"}}</p></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.visitRoll"}}</label><div class="form-fields"><input type="text" name="visitRoll" value="{{games.visitRoll}}"></div></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.visitAt"}}</label><div class="form-fields"><input type="number" step="1" name="visitAt" value="{{games.visitAt}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.visitHint"}}</p></div>
+  </fieldset>
+  <fieldset>
+    <legend>{{localize "ACKS-LOCATION.games.workedHead"}}</legend>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.initStep"}}</label><div class="form-fields"><input type="number" min="0" step="any" name="initStep" value="{{games.initStep}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.initStepHint"}}</p></div>
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" shift}}
+    <p class="hint">{{localize "ACKS-LOCATION.games.shiftHint"}}</p>
+  </fieldset>
+  {{#each lists}}
+  <fieldset data-list="{{id}}">
+    <legend>{{name}}</legend>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.listName"}}</label><div class="form-fields"><input type="text" name="lists.{{index}}.name" value="{{name}}"></div></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.share"}}</label><div class="form-fields"><input type="number" min="0" step="1" name="lists.{{index}}.share" value="{{share}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.shareHint"}}</p></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.prize"}}</label><div class="form-fields"><input type="number" min="0" step="any" name="lists.{{index}}.prize" value="{{prize}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.bout.prizeHint"}}</p></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.fighters"}}</label><div class="form-fields"><input type="checkbox" name="lists.{{index}}.fighters"{{#if fighters}} checked{{/if}}></div><p class="hint">{{localize "ACKS-LOCATION.games.fightersHint"}}</p></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.fresh"}}</label><div class="form-fields"><input type="checkbox" name="lists.{{index}}.fresh"{{#if fresh}} checked{{/if}}></div></div>
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" socket}}
+    {{#if results.length}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-LOCATION.games.result"}}</th>
+        <th scope="col">{{localize "ACKS-LOCATION.games.meets"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.games.oddsHead"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.games.bout.value"}}</th>
+        <th scope="col"><span class="acks-sr-only">{{localize "ACKS-LOCATION.games.editRow"}}</span></th>
+      </tr></thead>
+      <tbody>
+        {{#each results}}
+        <tr><td>{{range}}. {{text}}</td><td>{{who}}</td><td class="acks-nums">{{odds}}</td><td class="acks-nums">{{value}}</td>
+          <td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="editRow" data-at="{{at}}" data-tooltip="ACKS-LOCATION.games.editRow" aria-label="{{localize 'ACKS-LOCATION.games.editRow'}}"><i class="fa-solid fa-pen" inert></i></button></td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    <div class="section-actions"><button type="button" class="acks-extras-harm-btn acks-btn--sm" data-action="removeList"><i class="fa-solid fa-trash" inert></i> {{localize "ACKS-LOCATION.games.removeList"}}</button></div>
+  </fieldset>
+  {{/each}}
+  <div class="section-actions"><button type="button" class="inline-add" data-action="addList"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.games.addList"}}</button></div>
+</div>

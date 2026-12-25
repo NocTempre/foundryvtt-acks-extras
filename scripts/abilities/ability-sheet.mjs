@@ -15,8 +15,9 @@ import AbilityExtras, { storedSelections } from "./ability-extras.mjs";
 import { keyOf, rollsOf, scalesFor, measures, throwText, throwOutcome, labelOf, citeOf, autoText } from "./ability-rolls.mjs";
 import { ladderRungs, classByKey, effectiveLevel } from "../classes/registry.mjs";
 import { printedFrequencyText } from "../lib/magic-vocab.mjs";
-import { PROGRESSION_CLASSES, levelFactorLabel, loadOpenVocab, nameWithSelections, capabilityForId, isCapabilityToken } from "../lib/vocab.mjs";
+import { PROGRESSION_CLASSES, levelFactorLabel, loadOpenVocab, nameWithSelections, ABILITY_CATEGORIES, capabilityForId, categoryOfRef, isCapabilityToken, VALUE_SCALES } from "../lib/vocab.mjs";
 import { docOf, elementOf, unset } from "../lib/util.mjs";
+import { isRecord } from "../lib/sheet-rows.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { modifierDisposition, isUnverified } from "../lib/typed-modifiers.mjs";
 import { QUICK_EFFECT_ACTIONS, quickEffectStatus } from "./quick-effects.mjs";
@@ -25,6 +26,7 @@ import { effectRowActions } from "../lib/apps/effect-row-editor.mjs";
 import { itemCarrier } from "../lib/gear-effect-rows.mjs";
 import { LANGUAGE_ACTIONS, slotsOf, onDropLanguage } from "./language-slots.mjs";
 import { filledLanguages } from "../classes/languages.mjs";
+import { foldStrikeForm, strikeView, toggleStrike } from "../equipment/item-sheet/poison-fields.mjs";
 
 /** Each typed-modifier disposition's chip label and tooltip, as lang keys. */
 const DISPOSITION_KEYS = {
@@ -49,6 +51,9 @@ const T = `modules/${MODULE_ID}/templates/abilities`;
 // mechanics part preloads it (a core rename fails at part load, loudly) and
 // tab-mechanics.hbs receives it through context instead.
 const CORE_EFFECTS_PARTIAL = "systems/acks/templates/items/v2/common/item-active-effects.hbs";
+
+// The fields of what an ability forces, drawn as a weapon's sheet draws them.
+const STRIKE_PARTIAL = `modules/${MODULE_ID}/templates/equipment/item-sheet/poison.hbs`;
 
 /** The item flag holding how many languages the ability grants (read by `classes/languages.mjs`). */
 const LANGUAGE_GRANT_FLAG = "languageGrant";
@@ -128,6 +133,17 @@ function settleAlias(raw, stored) {
 }
 
 /**
+ * The words of an ability category, the key itself where the vocabulary has none.
+ * @param {string} category
+ * @returns {string}
+ */
+function categoryLabel(category) {
+  /** @type {Record<string, {label: string}>} */
+  const known = ABILITY_CATEGORIES;
+  return category in known ? known[category].label : category;
+}
+
+/**
  * A definition id ("def.power.longeval") shown as the ability's own name when
  * that ability is in the world. Display only: the data keeps the id, and the id
  * is returned whenever the referenced ability cannot be found. `redraw` is
@@ -136,6 +152,8 @@ function settleAlias(raw, stored) {
 function refName(ref, redraw = null) {
   if (!ref) return ref;
   if (isCapabilityToken(ref)) return capabilityLabel(ref, redraw);
+  const category = categoryOfRef(String(ref));
+  if (category !== null) return categoryLabel(category);
   // lib owns the provenance-flag read (and the importer's scope name with it);
   // it survives on the item whether or not the importer is active.
   const match = (i) => definitionId(i) === ref;
@@ -189,6 +207,44 @@ export function rollScopeChip(e, rolls) {
 }
 
 /**
+ * The natural faces a band names, or that it names none.
+ * @param {number} max
+ * @returns {string}
+ */
+function naturalWords(max) {
+  if (max < 1) return game.i18n.localize("ACKS-ABILITIES.outcome.never");
+  return `natural ${max === 1 ? "1" : `1–${max}`}`;
+}
+
+/**
+ * How many ranks a capability row says it is worth, "" where it states none.
+ * @param {unknown} row
+ */
+function ranksFace(row) {
+  const ranks = isRecord(row) ? Number(row["amount"]) : 0;
+  return ranks > 0 ? game.i18n.format("ACKS-ABILITIES.mech.ranksWorth", { ranks: String(ranks) }) : "";
+}
+
+/** @typedef {{kind?: string, on?: string}} ScaleValue a LevelValue read off a scale */
+
+/**
+ * The name of the scale a value is read off.
+ * @param {unknown} value a `ScaleValue`
+ * @returns {string}
+ */
+function scaleName(value) {
+  const { on = "" } = /** @type {ScaleValue} */ (value);
+  return Object.hasOwn(VALUE_SCALES, on) ? String(VALUE_SCALES[on]?.label) : on;
+}
+
+/**
+ * The scale itself as a value's face, null for any other shape.
+ * @param {unknown} value a `ScaleValue`
+ * @returns {string | null}
+ */
+const wholeScale = (value) => (/** @type {ScaleValue} */ (value).kind === "scale" ? scaleName(value) : null);
+
+/**
  * Human-readable one-liner for an effect row: `{kind, text}`. `redraw` is the
  * window to re-render when a ref's name is read off a shelf's index that lands late.
  */
@@ -202,6 +258,7 @@ export function describeEffect(e, V, redraw = null) {
       // `base === per` is the "N per level" shape (value = N × level): shown
       // as the rate and its rounding, not the raw per-level fraction.
       const rounding = v.round ? ` ${label(V.VALUE_ROUNDING, v.round).toLowerCase()}` : "";
+      if (v.on === "rank") return `${v.base} per copy${rounding}`;
       if (v.base === v.per) return `${v.base}/level${rounding}`;
       return `${v.base} (${v.per >= 0 ? "+" : ""}${v.per}/level)${rounding}`;
     }
@@ -217,14 +274,14 @@ export function describeEffect(e, V, redraw = null) {
     }
     // A conditional ladder reads off a scale rather than level, so name it.
     if (v.kind === "conditional" && v.breakpoints?.length) {
-      const scale = V?.VALUE_SCALES?.[v.on]?.label ?? v.on;
+      const scale = scaleName(v);
       return v.breakpoints.map((b) => `${b.value} @${scale} ${b.atLevel}+`).join(", ");
     }
-    return v.flat ?? null;
+    return wholeScale(v) ?? v.flat ?? null;
   };
   const n = lv(e.value);
   // Not lib's `signed`: an absent figure is "" and a negative keeps the ASCII hyphen of the row's plain-text summary.
-  const signed = (x) => (x == null ? "" : `${x >= 0 ? "+" : ""}${x}`);
+  const signed = (x) => (x == null ? "" : `${x >= 0 || typeof x === "string" ? "+" : ""}${x}`);
   const refs = (a) => (a ?? []).map((ref) => refName(ref, redraw)).join(", ");
   // A row's condition, after its face, for the kinds whose face is not built around it.
   const withCondition = (text) => (e.condition ? `${text} (${e.condition})` : text);
@@ -281,7 +338,7 @@ export function describeEffect(e, V, redraw = null) {
       const when
         = e.trigger === "naturalBand"
           ? Number.isFinite(e.naturalMax)
-            ? `natural ${e.naturalMax === 1 ? "1" : `1–${e.naturalMax}`}`
+            ? naturalWords(Number(e.naturalMax))
             : "natural roll in a band (number not materialized)"
           : e.trigger === "belowFraction"
             ? Number.isFinite(e.belowFraction)
@@ -324,8 +381,11 @@ export function describeEffect(e, V, redraw = null) {
         text: [e.school, e.casterLevelDelta ? `${signed(e.casterLevelDelta)} caster levels` : ""]
           .filter(Boolean).join(", ") || "—",
       };
-    case "resource":
-      return { kind: label(V.EFFECT_TYPES, e.type), text: `${e.action || ""} ${label(V.RESOURCE_KINDS, e.resource)}${e.amount ? ` ×${e.amount}` : ""}`.trim() };
+    case "resource": {
+      const row = /** @type {{action?: string, resource?: string, amount?: number | string, target?: string, roll?: string}} */ (e);
+      const buys = row.roll ? ` · ${label(V.MODIFIER_TARGETS, row.target)} ${row.roll}` : "";
+      return { kind: label(V.EFFECT_TYPES, e.type), text: `${row.action || ""} ${label(V.RESOURCE_KINDS, row.resource)}${row.amount ? ` ×${row.amount}` : ""}${buys}`.trim() };
+    }
     case "economic":
       return { kind: label(V.EFFECT_TYPES, e.type), text: `${e.amount ?? ""}${e.unit || ""}${e.period ? ` per ${e.period}` : ""}`.trim() || "—" };
     case "reroll": {
@@ -342,7 +402,7 @@ export function describeEffect(e, V, redraw = null) {
       return { kind: label(V.EFFECT_TYPES, e.type), text: withCondition(`${e.amount > 1 ? `${e.amount}× ` : ""}${who}${state}`) };
     }
     case "capability":
-      return { kind: label(V.EFFECT_TYPES, e.type), text: withCondition(frequencyFace(e) || e.note || "see description") };
+      return { kind: label(V.EFFECT_TYPES, e.type), text: withCondition(ranksFace(e) || frequencyFace(e) || e.note || "see description") };
     default:
       // An immunity, resistance or susceptibility row may hold both: the note
       // names what it covers and the condition when it holds.
@@ -412,7 +472,7 @@ export function createAbilitySheet(Base) {
   // it is swapped (see _prepareDescriptionContext).
   const parts = { header: P.header, tabs: P.tabs };
   if (P.description) parts.description = P.description;
-  parts.rolls = { template: `${T}/tab-rolls.hbs`, scrollable: [""] };
+  parts.rolls = { template: `${T}/tab-rolls.hbs`, templates: [STRIKE_PARTIAL], scrollable: [""] };
   parts.mechanics = { template: `${T}/tab-mechanics.hbs`, templates: [CORE_EFFECTS_PARTIAL], scrollable: [""] };
 
   const tabList = [];
@@ -425,7 +485,7 @@ export function createAbilitySheet(Base) {
   return class AcksAbilitySheet extends Base {
     static DEFAULT_OPTIONS = {
       classes: ["acks-ui", "acks", "acks2", "item-v2", "acks-extras", "acks-extras-scroll"],
-      actions: { ...ROLL_ACTIONS, ...LANGUAGE_ACTIONS, ...QUICK_EFFECT_ACTIONS, ...EFFECT_ACTIONS },
+      actions: { ...ROLL_ACTIONS, ...LANGUAGE_ACTIONS, ...QUICK_EFFECT_ACTIONS, ...EFFECT_ACTIONS, toggleStrike() { return toggleStrike(this.item); } },
       dragDrop: [{ dropSelector: ".acks-abilities-languages" }],
     };
 
@@ -648,7 +708,7 @@ export function createAbilitySheet(Base) {
             cls: CLS[status.severity] ?? "info",
             icon: status.icon,
             label: status.label,
-            tip: V.conversionTip?.(statusKey, extras.conversionFrom || this.item.name) ?? status.tip,
+            tip: V.conversionTip?.(statusKey, extras.conversionFrom || this.item.name),
             replacedBy: extras.replacedBy ? refName(extras.replacedBy, this) : "",
           }
         : null;
@@ -683,6 +743,9 @@ export function createAbilitySheet(Base) {
      */
     async _preparePartContext(partId, context, options) {
       context = await super._preparePartContext(partId, context, options);
+      if (partId === "rolls") {
+        context.strike = strikeView(this.item);
+      }
       if (partId === "mechanics") {
         context.tab = context.tabs[partId];
         context.coreEffectsPartial = CORE_EFFECTS_PARTIAL;
@@ -731,6 +794,7 @@ export function createAbilitySheet(Base) {
     _prepareSubmitData(event, form, formData, updateData) {
       const submitData = super._prepareSubmitData(event, form, formData, updateData);
       settleLanguageGrant(submitData, this.item.getFlag?.(MODULE_ID, LANGUAGE_GRANT_FLAG));
+      foldStrikeForm(submitData, this.item);
       const path = `flags.${MODULE_ID}.${FLAG_EXTRAS}`;
       const raw = foundry.utils.getProperty(submitData, path);
       if (raw && typeof raw === "object") {

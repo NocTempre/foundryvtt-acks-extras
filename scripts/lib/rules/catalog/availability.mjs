@@ -16,6 +16,8 @@ const catalog = {
     mercenaryAvailability: { shape: "gridRows", keyField: "type", columns: ["type:string", "byMarketClass:json", "eitherOr:boolean", "desert:boolean"] },
     spellAvailability: { shape: "gridRows", keyField: "service", columns: ["service:string", "kind:string", "level:number", "costGp:number", "byMarketClass:json"] },
     spellSellingProse: { shape: "record", columns: ["sellsOn:number", "dailyMaxFrom:number", "saleDie:string", "otherFaithTimes:number"] },
+    careProse: { shape: "record", columns: ["copySp:number", "healer1Gp:number", "healer2Gp:number", "healer3Gp:number", "careDie:string"] },
+    writerProse: { shape: "record", columns: ["translateGp:number", "writer1Gp:number", "writer2Gp:number", "writer3Gp:number", "writer4Gp:number"] },
     perpetualSpellFees: { shape: "gridRows", keyField: "id", columns: ["id:string", "level:number", "upfrontGp:number", "monthlyGp:number"] },
   },
 };

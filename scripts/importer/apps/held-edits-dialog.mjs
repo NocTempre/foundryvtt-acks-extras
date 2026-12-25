@@ -212,8 +212,7 @@ export async function chooseHeldEditsDialog(edits, { pregens = [], copies = [] }
     <div class="acks-extras-held-list">${groups.map(groupHtml).join("")}${pregensHtml(pregens)}${copiesHtml(copies)}</div>`;
   const answered = await foundry.applications.api.DialogV2.wait({
     window: { title: loc("repairMergedChooseTitle"), resizable: true },
-    classes: ["acks-ui", "acks-extras-importer-dialog", "acks-extras-held-dialog"],
-    position: { width: 680, height: 640 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-importer-dialog", "acks-extras-held-dialog", "acks-extras-win--board", "acks-extras-win--tall"],
     content,
     buttons: [
       { action: "apply", default: true, label: loc("repairMergedChooseApply"), callback: (event, button) => formAnswers(button.form, edits) },

@@ -1,14 +1,12 @@
 /** LOCAL-ONLY: gear/clothing price extraction vs the real RR PDF. Skips w/o ref lib. */
-import assert from "node:assert";
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
-import { FILES, referenceComplete } from "./reference-lib.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
 import { priceRowsOf, priceMapOf, priceFor, parseCost, labelCapacity, capacityFor, labelDays, daysFor, PRICE_TABLES } from "../../scripts/importer/gear-prices.mjs";
 import { readGrid, sideLines, recordsOf } from "../../scripts/importer/grid-press.mjs";
 import { rowsOf } from "../../scripts/importer/transforms/price-grid-records.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 const extractPrices = (items, t) => priceRowsOf(rowsOf({ records: recordsOf({ book: "rr", grid: "t", sides: t.sides }, sideLines(items, t)), reason: null }), "t"); // side reader → records → transform → parser
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
 
 // Unit: coin conversion (1gp = 10sp = 100cp), verified against core costs.
 check("parseCost 10gp → 10", parseCost("10gp") === 10);
@@ -118,10 +116,7 @@ check("a name outside a parenthesis states no duration", labelDays("One Week Loa
   check("a row whose price starts inside the cost column is untouched", at("Pennant")?.cost === 5 && rows.length === 4);
 }
 
-if (!referenceComplete()) {
-  console.log(`test-gear-prices: ${pass} unit checks passed; reference PDFs absent — extraction skipped.`);
-  process.exit(0);
-}
+if (booksMissing("test-gear-prices, the extraction past its unit checks")) process.exit(0);
 
 const { doc } = await openBook(fs.readFileSync(FILES.rr));
 const bookRows = async () => (await Promise.all(Object.values(PRICE_TABLES).map(async (r) => { const f = await readGrid(doc, r, pageItems); return priceRowsOf(rowsOf({ records: recordsOf(r, f.rows), reason: f.reason }), r.grid); }))).flat(); // each grid found by its columns, in PRICE_TABLES order

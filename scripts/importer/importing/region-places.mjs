@@ -19,8 +19,11 @@
  * `marketPlaceId`, which `poi-binding.mjs` holds and this file re-exports), which
  * the domain step reaches through `adventure-places.mjs`'s re-export.
  */
+import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
-import { bookTextBlock, keepParagraphs, sumsUpdate } from "../prose.mjs";
+import { bookTextBlock, keepParagraphs, stampedHtml, sumsUpdate } from "../prose.mjs";
+import { textOccupants } from "../transforms/place-occupants.mjs";
+import { isListedRoom, occupantsByEntry, roomOccupants, roomsHoldOccupants } from "../transforms/place-rooms.mjs";
 import { claimIds, groupJoin, nameClaim, placePairs, rowBlockPatch } from "../place-pair.mjs";
 import { unrepaired } from "../refresh.mjs";
 import { coversFigure, decides, heldEdit } from "../held-edits.mjs";
@@ -39,12 +42,17 @@ import { isSceneExtraction, isRegionExtraction } from "../scene-binding.mjs";
 import { isPlaceRole } from "../../location/constants.mjs";
 import { openRegionBook, pressMarketRows, pressRegionRow } from "../region-press.mjs";
 import { marketBuild, placeBuild, placeNode, servesKeyed } from "../transforms/region-places.mjs";
+import { descriptionText } from "../text-spans.mjs";
 import { lineOf, bookOfCookbookId, data, bookLabel, claimedId } from "./state.mjs";
 import { listed } from "./entry-import.mjs";
+import { oweUnread } from "./read.mjs";
+import { pressEntry } from "../entry-press.mjs";
+import { fillThings, owesThings } from "./place-things.mjs";
 import {
   blockTarget, writeRowBlock, isRewriting, claimActorImport, importedActor, ensureFolderPath, createDoc,
 } from "./target.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { notice } from "../notice.mjs";
 
 export { regionSiteClaim, marketPlaceId };
 
@@ -220,6 +228,68 @@ async function pairWritesParent({ place, takesOver, pair }, id) {
 /** The neutral label a market carries until a page names it: the market step's fallback and the one a region site yields to. */
 export const marketPlaceholder = (market) => game.i18n.format(`${LANG_PREFIX}.markets.label`, { n: marketOrdinal(market) });
 
+/** The key of the one room a row is of an entry that describes several, or "" for any other row. */
+const roomOf = (/** @type {unknown} */ entry) => /** @type {{meta?: {room?: string}}} */ (entry).meta?.room ?? "";
+
+/**
+ * One room of an entry that describes several (`meta.room`): the entry's printed name with the room's own key, and for
+ * notes the entry's place embedded, so the text is held once. Any other row's build is returned as it is.
+ * @template {{name: string}|null} T
+ * @param {T} built the row's own press
+ * @param {string} id
+ * @param {string} room
+ * @param {unknown} described the entry's place, or null
+ */
+function roomBuild(built, id, room, described) {
+  if (!built || !room) return built;
+  const place = /** @type {{uuid: string}|null} */ (described);
+  const name = game.i18n.format(`${LANG_PREFIX}.ui.scenePart`, { place: built.name, n: room });
+  return { ...built, name, notes: place ? stampedHtml(`<p>@Embed[${place.uuid} inline]</p>`, id) : "" };
+}
+
+/**
+ * The rows of the creatures a place's prose counts whose stat lines another entry prints (`occupantsInText` with `of`).
+ * @param {string} bookId
+ * @param {import("../transforms/place-rooms.mjs").RoomRow} row
+ * @param {unknown} node the place's own build
+ * @param {Record<string, import("../transforms/place-rooms.mjs").RoomRow>} entries the book's own
+ * @param {{roomRows: (bookId: string, id: string, occupants: object[], node: unknown) => Promise<{uuid: string}[]>}} run
+ */
+async function countedRows(bookId, row, node, entries, run) {
+  const { fields = {} } = /** @type {{fields?: import("../transforms/place-rooms.mjs").EntryFields}} */ (node);
+  const stated = /** @type {import("../transforms/place-occupants.mjs").TextOccupantRow[]|undefined} */ (row.occupantsInText);
+  /** @type {{uuid: string}[]} */
+  const rows = [];
+  for (const { of, index, quantity, formula } of textOccupants(stated, descriptionText(fields.description ?? [])).occupants) {
+    const { node: printing } = /** @type {{node?: {fields?: import("../transforms/place-rooms.mjs").EntryFields}}} */ ((of ? await pressedRow(bookId, of, entries[of]) : null) ?? {});
+    const occupants = roomOccupants(of, { occupants: [{ index }] }, printing?.fields ?? {}).map((occupant) => ({ ...occupant, quantity, formula }));
+    if (printing) rows.push(...(await run.roomRows(bookId, of, occupants, printing)));
+  }
+  return rows;
+}
+
+/**
+ * The roster a keyed row's place is made with. A room holds the occupants its row states (`transforms/place-rooms.mjs`),
+ * the creatures shared between the rooms of one entry, and that entry then keeps none; then come those `meta.roster` names.
+ * @param {string} bookId
+ * @param {string} id
+ * @param {unknown} node the row's own build
+ * @param {{occupantRows: (bookId: string, id: string, node: unknown) => Promise<object[]>, roomRows: (bookId: string, id: string, occupants: object[], node: unknown) => Promise<{uuid: string}[]>, linkRows: (row: import("../transforms/place-rooms.mjs").RoomRow, rows: {uuid: string}[]) => Promise<object[]>}} run
+ */
+async function rosterRows(bookId, id, node, run) {
+  const entries = /** @type {{books: Map<string, {entries: Record<string, import("../transforms/place-rooms.mjs").RoomRow>}>}} */ (/** @type {unknown} */ (data)).books.get(bookId)?.entries ?? {};
+  const row = entries[id] ?? {};
+  // A room whose row counts its creatures in the text reads them there itself, as any place does.
+  if (!isListedRoom(id) || row.occupantsInText) return [...(roomsHoldOccupants(id, entries) ? [] : await run.occupantRows(bookId, id, node)), ...(await countedRows(bookId, row, node, entries, run))];
+  /** @type {{uuid: string}[]} */
+  const rows = [];
+  for (const [printed, occupants] of occupantsByEntry(row)) {
+    const { node: printing } = /** @type {{node?: {fields?: import("../transforms/place-rooms.mjs").EntryFields}}} */ ((await pressedRow(bookId, printed, entries[printed])) ?? {});
+    if (printing) rows.push(...(await run.roomRows(bookId, printed, roomOccupants(id, { occupants }, printing.fields ?? {}), printing)));
+  }
+  return [...rows, ...(await run.linkRows(row, rows))];
+}
+
 /**
  * A row's build from the press: `{name, notes}` and the node the binders read,
  * or null where the press put no record (the book is not open, the page did
@@ -228,7 +298,13 @@ export const marketPlaceholder = (market) => game.i18n.format(`${LANG_PREFIX}.ma
 async function pressedRow(bookId, id, e) {
   const records = await pressRegionRow({ bookId, id });
   const built = placeBuild(records, { id, entry: e });
-  return built ? { ...built, node: placeNode(records, id) } : null;
+  if (!built) {
+    const press = /** @type {{reason?: string|null} | null} */ (await pressEntry(String(id)).catch(() => null));
+    oweUnread(press?.reason, bookId, id);
+    if (press?.reason !== "needs-pdf" && press?.reason !== "book-closed") noteLost(id);
+    return null;
+  }
+  return { ...built, node: placeNode(records, String(id)) };
 }
 
 /**
@@ -305,12 +381,13 @@ export async function writeRegionPlace({ bookId, id, e, region }, tally, run) {
 
   // A repair writes this row's block over in place on the place it
   // shares (`blockTarget`); what a Judge changed there is held (`rowBlockPatch`).
+  // An overview names nothing: its place goes by the book's label (`regionPlaceData`).
   const block = blockTarget(id);
   if (block) {
     const built = await read();
     if (!built) return void tally.refused++;
     const siteName = built.name;
-    await writeRowBlock(block, pairRow(run.pairs, { id, name: siteName, notes: built.notes, cite: e.cite ?? "" }, block));
+    await writeRowBlock(block, pairRow(run.pairs, { id, name: region === "overview" ? "" : siteName, notes: built.notes, cite: e.cite ?? "" }, block));
     await nameBoundMarket(block, regionSiteClaim(bookId, e, id, cb.entries), e, siteName, run.pairs);
     return;
   }
@@ -420,6 +497,13 @@ async function nameBoundMarket(place, claim, entry, name, pairs) {
 }
 
 /**
+ * A keyed place's text, as the Judge's own notes where players open the place to carouse.
+ * @param {{carousing?: object}} entry
+ * @param {string} notes
+ */
+const asNotes = ({ carousing }, notes) => (carousing ? { gmNotes: notes } : { notes });
+
+/**
  * One keyed place, a key space or a keyed area of an adventure, as a place
  * inside the one it sits in (`keyedParentId`: a keyed place, else the book's
  * own), which is asked for first. A place of a book the transform does not list
@@ -428,7 +512,8 @@ async function nameBoundMarket(place, claim, entry, name, pairs) {
  * parent no longer exists, is given it. One whose pair another book's place
  * already stands as joins that place (`joinPaired`). A new one is named by the
  * heading its row presses to, takes the text as its notes, stat lines and all,
- * and its roster is `run.occupantRows`.
+ * its roster is `run.occupantRows` and its things `fillThings`, which a held
+ * place whose row states some and which has no list is pressed for.
  * @param {string} bookId
  * @param {string} id the row's cookbook id
  * @param {object} run the places step's run state (`keyedRun`)
@@ -457,30 +542,34 @@ export async function writeKeyedRegionPlace(bookId, id, run) {
     const was = held.system?.parentUuid;
     if (parent && was && was !== parent.uuid && !(await fromUuid(was).catch(() => null))) patch["system.parentUuid"] = parent.uuid;
     if (Object.keys(patch).length) await held.update(patch);
+    if (owesThings(held, bookId, id)) await fillThings(held, bookId, id, run, await pressedRow(bookId, id, e));
     tally.already++;
     return held;
   }
-  const built = await pressedRow(bookId, id, e);
+  const built = roomBuild(await pressedRow(bookId, id, e), id, roomOf(e), parent);
   if (!built) {
     tally.refused++;
     return null;
   }
-  const { name, notes } = built;
+  const { name, notes } = /** @type {{name: string, notes: string}} */ (built);
   if (block) return writeRowBlock(block, pairRow(run.pairs, { id, name, notes, cite: e.cite ?? "" }, block));
   const paired = await pairedPlace(run.pairs, id);
   if (paired) {
     // Only a bind fills a roster, and only an empty one.
     const fills = !paired.takesOver && !paired.place.system?.roster?.length;
-    const roster = fills ? await run.occupantRows(bookId, id, built.node) : [];
+    const roster = fills ? await rosterRows(bookId, id, built.node, run) : [];
     tally.paired++;
-    return joinPaired(paired, { id, book: bookId, name, notes, parentUuid: parent?.uuid ?? "", region: label, roster });
+    const joined = await joinPaired(paired, { id, book: bookId, name, notes, parentUuid: parent?.uuid ?? "", region: label, roster });
+    await fillThings(joined, bookId, id, run, built);
+    return joined;
   }
-  const roster = await run.occupantRows(bookId, id, built.node);
+  const roster = await rosterRows(bookId, id, built.node, run);
   const place = await claimActorImport(id, async () =>
     createDoc(Actor, poiLocationData({
-      name, entryId: id, notes, book: bookId, bookLabel: label, parentUuid: parent?.uuid ?? "", folderId: await folder(), roster,
+      name, entryId: id, ...asNotes(/** @type {{carousing?: object}} */ (e), notes), book: bookId, bookLabel: label, parentUuid: parent?.uuid ?? "", folderId: await folder(), roster,
       lairOf: e.meta?.of ?? "",
     })));
+  await fillThings(place, bookId, id, run, built);
   if (place && !isRewriting(id)) {
     tally.made++;
     run.created.places.push(place.uuid);
@@ -587,7 +676,7 @@ async function columnPlace(pairs, placeId) {
  * keep the write rule above.
  */
 export async function cookbookImportMarketProfiles({ books: only = null, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmActors"));
   const books = [...data.books.keys()]
     .filter((b) => openRegionBook(b) && (!only || only.includes(b)))
     .map((bookId) => {
@@ -600,7 +689,7 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
     })
     .filter((b) => b.grids.length);
   // Narrowed to books that print no grid, the step has nothing to say.
-  if (!books.length) return only ? { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0 } : notifyGuidance("warn", `${MODULE_ID} | no market grids in any open book.`);
+  if (!books.length) return only ? { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0 } : notifyGuidance("warn", notice("noMarkets"));
   // The goods a market grid names resolve against the catalogue, whose table rows load first.
   await marketSets.catalogue.load();
   // Resolved against a catalogue whose price rows did not load, a grid would write a partial demand: the step writes nothing and says so.

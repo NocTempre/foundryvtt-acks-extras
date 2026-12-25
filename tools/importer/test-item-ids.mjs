@@ -18,7 +18,6 @@
  * seat and the book is one the module offers) is checked as a pure function
  * (`rebuildVerdict`, `ownerOfClaim`).
  */
-import assert from "node:assert";
 import {
   itemIds, createDoc, createDocs, cookbookReimportShelf, cookbookReimportBook, initCookbook, loadCookbook, importedActorFor, REPAIR_RUNS,
   cookbookUpdateClasses,
@@ -29,12 +28,7 @@ import { CLASS_TYPE } from "../../scripts/classes/constants.mjs";
 import { ownerOfClaim, rebuildVerdict } from "../../scripts/importer/rebuild-guard.mjs";
 import { stableDocId } from "../../scripts/importer/adventure-binding.mjs";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const MODULE_ID = "acks-extras";
 const PACK = "world.acks-cookbook--item";

@@ -7,7 +7,7 @@
       <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.load"}}</span>
       <span class="acks-extras-frame__badge">
         <span class="acks-extras-frame__badge-k">{{localize "ACKS-CHARACTER.equipment.hands"}}</span>
-        <span class="acks-extras-frame__badge-v acks-nums">{{eq.hands.used}} / {{eq.hands.budget}}</span>
+        <span class="acks-extras-frame__badge-v acks-nums" data-tooltip="ACKS-CHARACTER.tip.hands">{{eq.hands.used}} / {{eq.hands.budget}}</span>
         <span class="acks-extras-frame__badge-k">{{eq.hands.style}}</span>
         {{#if eq.hands.clause}}<span class="acks-extras-frame__badge-k">{{eq.hands.clause}}</span>{{/if}}
       </span>
@@ -98,7 +98,7 @@
       {{#if eq.unarmed}}
       <div class="acks-extras-frame__row">
         <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-label">{{localize "ACKS-EQUIPMENT.action.unarmed"}}</span><span class="acks-extras-frame__row-line">{{localize "ACKS-CHARACTER.rolls.state.unarmed"}}</span></span>
-        <button type="button" class="acks-extras-frame__mini" data-action="roll" data-roll="unarmed" data-tooltip="{{localize 'ACKS-EQUIPMENT.action.unarmedHint'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
+        <button type="button" class="acks-extras-frame__mini" data-action="roll" data-roll="unarmed" data-tooltip="{{localize 'ACKS-EQUIPMENT.action.unarmedHint'}}" aria-label="{{localize 'ACKS-EQUIPMENT.action.unarmedHint'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
       </div>
       {{/if}}
       {{#each eq.carried as |kind|}}
@@ -122,6 +122,8 @@
       </div>
       {{> "modules/acks-extras/templates/lib/coin-order.hbs" eq.purse}}
       {{/if}}
+      {{#if eq.earnings}}{{> "modules/acks-extras/templates/henchmen/earnings-section.hbs" eq.earnings}}{{/if}}
+      {{#if eq.living}}{{> "modules/acks-extras/templates/henchmen/living-section.hbs" eq.living}}{{/if}}
 
       {{#if eq.companions.length}}
       <div class="acks-extras-frame__rule is-spaced">
@@ -136,12 +138,12 @@
           <span class="acks-extras-frame__row-line">{{slot.via}}</span>
         </span>
         {{#if eq.editable}}
-        <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
+        <span class="acks-extras-ctls"><span class="acks-extras-frame__grp">
           {{#if slot.empty}}
-          <button type="button" class="acks-extras-frame__ctl" data-action="companionChoose" data-tooltip="{{localize 'ACKS-EQUIPMENT.companion.choose'}}"><i class="fa-solid fa-plus" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="companionChoose" data-tooltip="{{localize 'ACKS-EQUIPMENT.companion.choose'}}" aria-label="{{localize 'ACKS-EQUIPMENT.companion.choose'}}"><i class="fa-solid fa-plus" inert></i></button>
           {{else}}
-          <button type="button" class="acks-extras-frame__ctl" data-action="companionOpen" data-tooltip="{{localize 'ACKS-EQUIPMENT.companion.open'}}"><i class="fa-solid fa-paw" inert></i></button>
-          <button type="button" class="acks-extras-frame__ctl" data-action="companionRelease" data-tooltip="{{localize 'ACKS-EQUIPMENT.companion.release'}}"><i class="fa-solid fa-link-slash" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="companionOpen" data-tooltip="{{localize 'ACKS-EQUIPMENT.companion.open'}}" aria-label="{{localize 'ACKS-EQUIPMENT.companion.open'}}"><i class="fa-solid fa-paw" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="companionRelease" data-tooltip="{{localize 'ACKS-EQUIPMENT.companion.release'}}" aria-label="{{localize 'ACKS-EQUIPMENT.companion.release'}}"><i class="fa-solid fa-link-slash" inert></i></button>
           {{/if}}
         </span></span>
         {{/if}}
@@ -162,9 +164,9 @@
           <span class="acks-extras-frame__row-line acks-nums"{{#if eq.mount.lineTip}} data-tooltip-text="{{eq.mount.lineTip}}"{{/if}}>{{eq.mount.line}}</span>
         </span>
         {{#if eq.editable}}
-        <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
-          <button type="button" class="acks-extras-frame__ctl" data-action="mountDismount" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.dismount'}}"><i class="fa-solid fa-person-walking" inert></i></button>
-          <button type="button" class="acks-extras-frame__ctl" data-action="mountOpen" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.openMount'}}"><i class="fa-solid fa-chevron-right" inert></i></button>
+        <span class="acks-extras-ctls"><span class="acks-extras-frame__grp">
+          <button type="button" class="acks-extras-ctl" data-action="mountDismount" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.dismount'}}" aria-label="{{localize 'ACKS-CHARACTER.equipment.dismount'}}"><i class="fa-solid fa-person-walking" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="mountOpen" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.openMount'}}" aria-label="{{localize 'ACKS-CHARACTER.equipment.openMount'}}"><i class="fa-solid fa-chevron-right" inert></i></button>
         </span></span>
         {{/if}}
       </div>
@@ -191,24 +193,24 @@
         <span class="acks-extras-frame__row-text">
           {{#if place.ground}}
           {{#if place.canOpen}}<a class="acks-extras-frame__gear-name" data-action="placeOpen">{{place.ground.label}}</a>{{else}}<span class="acks-extras-frame__gear-name">{{place.ground.label}}</span>{{/if}}
-          <span class="acks-extras-frame__row-line acks-nums"{{#if place.ground.lineTip}} data-tooltip-text="{{place.ground.lineTip}}"{{/if}}>{{#if place.ground.bystander}}{{localize "ACKS-CHARACTER.equipment.groundLine" n=place.count}}{{else}}{{localize "ACKS-CHARACTER.equipment.placeLine" n=place.count gp=place.coinGC}}{{/if}}</span>
+          <span class="acks-extras-frame__row-line acks-nums"{{#if place.ground.lineTip}} data-tooltip-text="{{place.ground.lineTip}}"{{/if}}>{{place.line}}</span>
           {{else}}
-          <a class="acks-extras-frame__gear-name" data-action="placeOpen">{{#if place.isVault}}<i class="fa-solid fa-vault" inert></i> {{/if}}{{place.name}}</a>
-          <span class="acks-extras-frame__row-line acks-nums">{{localize "ACKS-CHARACTER.equipment.placeLine" n=place.count gp=place.coinGC}}{{#unless place.canReach}} · {{place.reachReason}}{{/unless}}</span>
+          <a class="acks-extras-frame__gear-name" data-action="placeOpen">{{#if place.isVault}}<i class="fa-solid fa-treasure-chest acks-extras-gi--locked-chest" inert></i> {{/if}}{{place.name}}</a>
+          <span class="acks-extras-frame__row-line acks-nums" data-tooltip="ACKS-CHARACTER.tip.place">{{place.line}}{{#unless place.canReach}} · {{place.reachReason}}{{/unless}}</span>
           {{/if}}
         </span>
         {{#if place.ground.atRisk}}<span class="acks-tag is-warn" data-tooltip-text="{{place.ground.atRiskTip}}">{{localize "ACKS-CHARACTER.equipment.atRisk"}}</span>{{/if}}
         {{#if place.pinned}}<span class="acks-tag acks-tag--ghost">{{localize "ACKS-CHARACTER.equipment.pinned"}}</span>{{/if}}
-        {{#if place.ground.lines.length}}<button type="button" class="acks-extras-frame__ctl" data-action="placeFold" aria-expanded="{{#if place.ground.open}}true{{else}}false{{/if}}" aria-label="{{place.ground.foldLabel}}" data-tooltip-text="{{place.ground.foldLabel}}"><i class="fa-solid {{#if place.ground.open}}fa-angles-up{{else}}fa-angles-down{{/if}}" inert></i></button>{{/if}}
+        {{#if place.ground.lines.length}}<button type="button" class="acks-extras-ctl" data-action="placeFold" aria-expanded="{{#if place.ground.open}}true{{else}}false{{/if}}" aria-label="{{place.ground.foldLabel}}" data-tooltip-text="{{place.ground.foldLabel}}"><i class="fa-solid {{#if place.ground.open}}fa-angles-up{{else}}fa-angles-down{{/if}}" inert></i></button>{{/if}}
         {{#if eq.editable}}
-        <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
-          {{#if place.canDeposit}}<button type="button" class="acks-extras-frame__ctl" data-action="placeDeposit" data-tooltip="{{localize 'ACKS-LOCATION.storage.deposit'}}"><i class="fa-solid fa-down-long" inert></i></button>{{/if}}
+        <span class="acks-extras-ctls"><span class="acks-extras-frame__grp">
+          {{#if place.canDeposit}}<button type="button" class="acks-extras-ctl" data-action="placeDeposit" data-tooltip="{{localize 'ACKS-LOCATION.storage.deposit'}}" aria-label="{{localize 'ACKS-LOCATION.storage.deposit'}}"><i class="fa-solid fa-down-long" inert></i></button>{{/if}}
           {{#if place.canRetrieve}}
-          {{#if place.ground}}<button type="button" class="acks-extras-frame__ctl" data-action="placeRetrieveAll" data-tooltip-text="{{place.ground.pickUpTip}}" aria-label="{{place.ground.pickUpTip}}"><i class="fa-solid fa-hand-holding" inert></i></button>
-          {{else}}<button type="button" class="acks-extras-frame__ctl" data-action="placeRetrieveAll" data-tooltip="{{localize 'ACKS-LOCATION.storage.retrieveAll'}}"><i class="fa-solid fa-up-long" inert></i></button>{{/if}}
+          {{#if place.ground}}<button type="button" class="acks-extras-ctl" data-action="placeRetrieveAll" data-tooltip-text="{{place.ground.pickUpTip}}" aria-label="{{place.ground.pickUpTip}}"><i class="fa-solid fa-hand-holding" inert></i></button>
+          {{else}}<button type="button" class="acks-extras-ctl" data-action="placeRetrieveAll" data-tooltip="{{localize 'ACKS-LOCATION.storage.retrieveAll'}}" aria-label="{{localize 'ACKS-LOCATION.storage.retrieveAll'}}"><i class="fa-solid fa-up-long" inert></i></button>{{/if}}
           {{/if}}
-          {{#if place.canPin}}<button type="button" class="acks-extras-frame__ctl{{#if place.pinned}} is-on{{/if}}" data-action="placePin" aria-pressed="{{#if place.pinned}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.equipment.pinPlace'}}" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.pinPlace'}}"><i class="fa-solid fa-thumbtack{{#unless place.pinned}}-slash{{/unless}}" inert></i></button>{{/if}}
-          {{#if place.canOpen}}<button type="button" class="acks-extras-frame__ctl" data-action="placeOpen" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.openPlace'}}"><i class="fa-solid fa-chevron-right" inert></i></button>{{/if}}
+          {{#if place.canPin}}<button type="button" class="acks-extras-ctl{{#if place.pinned}} is-on{{/if}}" data-action="placePin" aria-pressed="{{#if place.pinned}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.equipment.pinPlace'}}" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.pinPlace'}}"><i class="fa-solid fa-thumbtack{{#unless place.pinned}}-slash{{/unless}}" inert></i></button>{{/if}}
+          {{#if place.canOpen}}<button type="button" class="acks-extras-ctl" data-action="placeOpen" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.openPlace'}}" aria-label="{{localize 'ACKS-CHARACTER.equipment.openPlace'}}"><i class="fa-solid fa-chevron-right" inert></i></button>{{/if}}
         </span></span>
         {{/if}}
       </div>

@@ -1,0 +1,1 @@
+- **The month's grain price follows the season** (Actors sidebar tab → a place's sheet → **Ventures** tab). Where the world's calendar names its seasons, sowing raises the price of grain and vegetables and harvest lowers it (RR 375).

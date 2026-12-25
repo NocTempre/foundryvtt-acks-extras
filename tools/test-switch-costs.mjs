@@ -13,17 +13,15 @@
  *
  * Run: npm test
  */
-import assert from "node:assert";
 import fs from "node:fs";
+import { echoWords } from "./foundry-mock.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 globalThis.game = {
   settings: { get: () => undefined },
-  i18n: {
-    has: () => false,
-    localize: (x) => x,
-    format: (k, d = {}) => (Object.keys(d).length ? `${k} ${JSON.stringify(d)}` : k),
-  },
+  i18n: echoWords,
   modules: { get: () => ({ active: false }) },
   users: { activeGM: null },
 };
@@ -36,12 +34,6 @@ const { RULEDATA_DOC } = await import("../scripts/equipment/overlays/scavenged.m
 const { gearRulesTableFigure } = await import("../scripts/equipment/gear-rules-figure.mjs");
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 
 /** A character carrying the gear stamp the tables hold now, as the figure keeper stores it. */
 const gearHolder = () => ({ type: "character", flags: { "acks-extras": { gearRules: gearRulesTableFigure() } } });
@@ -77,14 +69,14 @@ clear();
 
 // A Judge's override replaces the table whole, and may carry the step no import fills.
 put(PRIORITY.WORLD, { tables: { [SWITCH_TABLE]: A }, cites: { [SWITCH_TABLE]: "XX p. 7" } });
-put(PRIORITY.OVERRIDE, { tables: { [SWITCH_TABLE]: { sheathe: "free", sheatheDraw: "action" } } });
+judgeEdit({ id: RULEDATA_DOC, tables: { [SWITCH_TABLE]: { sheathe: "free", sheatheDraw: "action" } } });
 check("an override's sheathe step reads like any other", switchCost("sheathe", gearHolder()) === "free" && switchCost("sheatheDraw", gearHolder()) === "action");
 check("an override replaces the table whole: a step it omits answers null, not the import's", switchCost("drop", gearHolder()) === null && switchCost("pickUp", gearHolder()) === null);
 check("the source is the Judge's hand while an override holds the table", JSON.stringify(switchCostSource(gearHolder())) === '{"judge":true}');
 clear();
 
 // Whatever is not an id is no cost.
-put(PRIORITY.OVERRIDE, { tables: { [SWITCH_TABLE]: { sheatheDraw: "none", drop: 1, pickUp: ["action"], readyShield: null, sheathe: "constructor" } } });
+judgeEdit({ id: RULEDATA_DOC, tables: { [SWITCH_TABLE]: { sheatheDraw: "none", drop: 1, pickUp: ["action"], readyShield: null, sheathe: "constructor" } } });
 check("a value that is not an access-cost id answers null", Object.values(costs()).every((v) => v === null));
 clear();
 

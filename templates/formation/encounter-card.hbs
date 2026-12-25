@@ -18,7 +18,7 @@
   {{#if rolls.length}}
   <ol class="acks-extras-encounter-card-rolls">
     {{#each rolls}}
-    <li>{{column}} — <strong>{{roll}}</strong> → {{outcome}}</li>
+    <li>{{column}} — <strong data-tooltip-text="{{@root.tips.territory}}">{{roll}}</strong> → {{outcome}}</li>
     {{/each}}
   </ol>
   {{/if}}
@@ -38,19 +38,29 @@
   {{/if}}
 
   {{#if rarity}}
-  <p>{{localize "ACKS-FORMATION.travel.enc.rarityLine"}}: <strong>{{rarity.roll}}</strong> → {{rarity.label}}</p>
+  <p>{{localize "ACKS-FORMATION.travel.enc.rarityLine"}}: <strong data-tooltip-text="{{tips.rarity}}">{{rarity.roll}}</strong> → {{rarity.label}}</p>
   {{/if}}
 
   {{#if creature}}
   <p class="acks-extras-encounter-card-creature">
-    <strong>{{creature.roll}}</strong> →
+    <strong data-tooltip-text="{{tips.creature}}">{{creature.roll}}</strong> →
     {{#if creature.link}}{{creature.link}}{{else}}<strong>{{creature.name}}</strong>{{/if}}
     {{#if creature.note}}<span class="hint">{{creature.note}}</span>{{/if}}
   </p>
   {{/if}}
 
   {{#if zoneDraw}}
-  <p class="acks-extras-encounter-card-creature">{{localize "ACKS-FORMATION.travel.enc.zoneDrawLine" table=zoneDraw.table}}{{#if zoneDraw.total}} — <strong>{{zoneDraw.total}}</strong>{{/if}}</p>
+  <p class="acks-extras-encounter-card-creature">{{localize "ACKS-FORMATION.travel.enc.zoneDrawLine" table=zoneDraw.table}}{{#if zoneDraw.total}} — <strong data-tooltip="ACKS-FORMATION.travel.enc.tip.zoneDraw">{{zoneDraw.total}}</strong>{{/if}}</p>
+  {{#if zoneDraw.steps.length}}
+  <ol class="acks-extras-encounter-card-rolls">
+    {{#each zoneDraw.steps}}
+    <li>{{name}}: {{detail}} — <strong>{{total}}</strong> → {{outcome}}</li>
+    {{/each}}
+  </ol>
+  {{/if}}
+  {{#if zoneDraw.fault}}
+  <p class="acks-extras-encounter-card-book">{{zoneDraw.fault}}</p>
+  {{/if}}
   <ul class="acks-extras-enc-lines">
     {{#each zoneDraw.rows}}
     <li class="acks-extras-enc-line"><strong>{{#if link}}{{link}}{{else}}{{text}}{{/if}}</strong></li>
@@ -65,8 +75,15 @@
   <ul class="acks-extras-enc-lines">
     {{#each terrainLines}}
     <li class="acks-extras-enc-line acks-extras-enc-depth-{{depth}} acks-extras-enc-{{kind}}">
-      {{text}}{{#if die}} <span class="hint">d{{die}}</span>{{/if}}{{#if roll}} — <strong>{{roll}}</strong>{{/if}}{{#if name}}{{#if roll}} →{{else}}:{{/if}} {{#if link}}{{link}}{{else}}<strong>{{name}}</strong>{{/if}}{{/if}}{{#if note}} <span class="hint">{{note}}</span>{{/if}}
+      {{text}}{{#if die}} <span class="hint">d{{die}}</span>{{/if}}{{#if roll}} — <strong data-tooltip-text="{{@root.tips.terrain}}">{{roll}}</strong>{{/if}}{{#if name}}{{#if roll}} →{{else}}:{{/if}} {{#if link}}{{link}}{{else}}<strong>{{name}}</strong>{{/if}}{{/if}}{{#if note}} <span class="hint">{{note}}</span>{{/if}}
       {{#if trap}}<br><span class="acks-extras-enc-trap">{{localize "ACKS-FORMATION.travel.enc.draw.trap"}}: <strong>{{trap}}</strong></span>{{/if}}
+      {{#if button}}<br>
+      {{#if button.rolls}}
+      <button type="button" class="acks-btn--roll" data-action="acks-extras-terrain-roll" data-find="{{button.key}}" data-drawn="{{button.drawn}}" data-line="{{@index}}" data-tooltip-text="{{button.tip}}"><i class="{{button.icon}}" aria-hidden="true"></i> {{button.label}}</button>
+      {{else}}
+      <button type="button" data-action="acks-extras-terrain-find" data-find="{{button.key}}" data-drawn="{{button.drawn}}" data-line="{{@index}}" data-tooltip-text="{{button.tip}}"><i class="{{button.icon}}" aria-hidden="true"></i> {{button.label}}</button>
+      {{/if}}
+      {{/if}}
     </li>
     {{/each}}
   </ul>
@@ -81,32 +98,42 @@
   {{/if}}
 
   {{#if distance}}
-  <p>{{localize "ACKS-FORMATION.travel.enc.distanceLine"}}: <strong>{{distance.feet}}'</strong>
-    <span class="hint">({{distance.dice}} × {{distance.mult}})</span></p>
+  <p>{{localize "ACKS-FORMATION.travel.enc.distanceLine"}}: <strong data-tooltip-text="{{tips.distance}}">{{distance.feet}}'</strong>
+    <span class="hint">({{distance.dice}} × {{distance.mult}}{{#if sightGround}} × {{sightGround.factor}}, {{sightGround.name}}{{/if}})</span></p>
   {{/if}}
   {{#each when}}
   <p class="acks-extras-encounter-card-when">{{this}}</p>
   {{/each}}
   {{#if visible}}
-  <p class="hint">{{localize "ACKS-FORMATION.travel.enc.visibleLine" feet=visible size=partySize}}</p>
+  <p class="hint" data-tooltip-text="{{tips.sight}}">{{visible}}{{#if sightCut}} {{sightCut}}{{/if}}</p>
   {{/if}}
+  {{#if nightUnset}}<p class="hint">{{localize "ACKS-FORMATION.travel.enc.nightUnset"}}</p>{{/if}}
+  {{#if asleep}}<p>{{localize "ACKS-FORMATION.travel.enc.asleepLine" names=asleep}}</p>{{/if}}
   {{#if sight}}
-  {{#if startCapped}}<p class="hint">{{localize "ACKS-FORMATION.travel.enc.startLine" feet=start}}</p>{{/if}}
+  {{#if startCapped}}<p class="hint" data-tooltip="ACKS-FORMATION.travel.enc.tip.start">{{localize "ACKS-FORMATION.travel.enc.startLine" feet=start}}</p>{{/if}}
   <p>{{#if partySees}}{{localize "ACKS-FORMATION.travel.enc.partySees"}}{{else}}{{localize "ACKS-FORMATION.travel.enc.partyBlind"}}{{/if}}
     {{#if monstersSee}}{{localize "ACKS-FORMATION.travel.enc.monstersSee"}}{{else}}{{localize "ACKS-FORMATION.travel.enc.monstersBlind"}}{{/if}}</p>
   {{/if}}
   {{#if effects.length}}
-  <p>{{#each effects}}<span class="acks-extras-encounter-card-mod">{{label}}{{#if value}} {{value}}{{/if}}</span> {{/each}}</p>
+  <p data-tooltip-text="{{tips.effects}}">{{#each effects}}<span class="acks-extras-encounter-card-mod">{{label}}{{#if value}} {{value}}{{/if}}</span> {{/each}}</p>
   {{/if}}
 
   {{#if evasion}}
-  <p>{{localize "ACKS-FORMATION.travel.enc.evasionLine" target=evasion size=partySize}}
-    {{#each evasionMods}}<span class="acks-extras-encounter-card-mod">{{label}} {{value}}</span>{{/each}}
-  </p>
+  <p data-tooltip-text="{{tips.evasion}}">{{localize "ACKS-FORMATION.travel.enc.evasionLine" target=evasion size=partySize}}</p>
+  {{/if}}
+  {{#if evade}}
+  <p><button type="button" class="acks-btn--roll" data-action="acks-extras-encounter-evade" data-tooltip="ACKS-FORMATION.evasion.evadeTip"><i class="fa-solid fa-person-running" aria-hidden="true"></i> {{localize "ACKS-FORMATION.evasion.evade"}}</button></p>
   {{/if}}
 
+  {{#if met}}
+  {{#each met.lines}}
+  <p class="acks-extras-encounter-card-creature"><strong data-tooltip-text="{{source}}">{{count}}</strong> × {{name}}</p>
+  {{/each}}
+  {{#if met.stands}}<p class="hint">{{met.stands}}</p>{{/if}}
+  <p>{{#each met.buttons}}<button type="button" data-action="{{action}}" data-tooltip-text="{{tooltip}}" {{#if disabled}}disabled{{/if}}><i class="{{icon}}" inert></i> {{label}}</button> {{/each}}</p>
+  {{/if}}
   {{#if standUp}}
-  <p><button type="button" class="acks-extras-encounter-card-standup" data-creature="{{standUp}}" data-context="wilderness" data-tooltip="ACKS-FORMATION.travel.enc.standUpTip"><i class="fa-solid fa-people-group" aria-hidden="true"></i> {{localize "ACKS-FORMATION.travel.enc.standUp"}}</button></p>
+  <p><button type="button" class="acks-extras-encounter-card-standup" data-creature="{{standUp}}" data-variant="{{variant}}" data-context="wilderness" data-tooltip="ACKS-FORMATION.travel.enc.standUpTip"><i class="fa-solid fa-people-group" aria-hidden="true"></i> {{localize "ACKS-FORMATION.travel.enc.standUp"}}</button></p>
   {{/if}}
 
   <p class="hint">{{localize "ACKS-FORMATION.travel.enc.handoff"}}</p>

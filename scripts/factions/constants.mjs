@@ -18,7 +18,33 @@ export const FACTION_TYPE = `${MODULE_ID}.faction`;
  * What sort of organisation a faction is. Only `AUTHORITY_KINDS` branches on
  * it.
  */
-export const FACTION_KINDS = Object.freeze(["guild", "temple", "syndicate", "noble", "watch", "merchant", "other"]);
+export const FACTION_KINDS = Object.freeze(["guild", "temple", "syndicate", "noble", "watch", "merchant", "senate", "other"]);
+
+/**
+ * The inks a faction's colour is imported as, by the word a register row gives:
+ * the module's own shades, never a printed value. Each keeps its distance from
+ * the colours that carry a meaning, and lifted for the canvas, from one another
+ * and from core's wall colours. A Judge picks any colour at all.
+ */
+export const FACTION_INKS = Object.freeze({
+  blue: "#0c2e43",
+  green: "#485a4e",
+  grey: "#505356",
+  purple: "#5b4a6a",
+  rose: "#97396a",
+  scarlet: "#93003e",
+  teal: "#003f40",
+  white: "#e9e3df",
+});
+
+/**
+ * The flag on a place naming which of several factions that hold it is the one
+ * in its socket. Read only while that faction still holds the place.
+ */
+export const GROUND_FLAG = "groundOf";
+
+/** What `GROUND_FLAG` holds on a place that is nobody's ground, whatever it is inside of. */
+export const NOBODY = "nobody";
 
 /**
  * The kinds whose control of a quarter is legal authority there. The reaction
@@ -27,13 +53,20 @@ export const FACTION_KINDS = Object.freeze(["guild", "temple", "syndicate", "nob
  */
 export const AUTHORITY_KINDS = new Set(["watch", "noble"]);
 
+/** The kinds whose sheet always shows the Hijinks tab; any other shows it once it holds a hijink or an arrest. */
+export const HIJINK_KINDS = new Set(["syndicate", "guild"]);
+
 /**
  * Where a standing row came from. `wanted` is the one with a consequence of
  * its own: a faction holding a wanted row for the party marks the settlement
  * board hunted in every quarter that faction controls. `crime` rows are the
- * party's prior record, listed as such; the rest are the Judge's ledger.
+ * party's prior record, listed as such; `deed` rows are what a side did, and a
+ * `turned` row turns the sum of its deeds over; the rest are the Judge's ledger.
  */
-export const STANDING_SOURCES = Object.freeze(["favour", "offence", "crime", "wanted", "manual"]);
+export const STANDING_SOURCES = Object.freeze(["favour", "offence", "crime", "wanted", "deed", "turned", "manual"]);
+
+/** The sources a turning over reads and turns. */
+export const TURNING_SOURCES = Object.freeze(["deed", "turned"]);
 
 /**
  * Who a standing row is about: everyone, one party, one character, or one

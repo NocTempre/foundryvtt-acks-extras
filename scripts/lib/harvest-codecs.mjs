@@ -19,7 +19,7 @@ import { hash36 } from "../importer/printed-name.mjs";
 import { HARVEST_DOC } from "./harvest.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { registerCodec } from "./table-codecs.mjs";
-import { assertUniqueParts, col, dieOf, mainOf, readCols, resultData, stampedIn, tableData, tableName } from "./table-shapes.mjs";
+import { KEYED, assertUniqueParts, col, dieOf, mainOf, readCols, resultData, stampedIn, tableData, tableName, withKey } from "./table-shapes.mjs";
 
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
 
@@ -53,6 +53,8 @@ function labelledRows(tableId, field) {
       }
       return out;
     },
+    grows: () => KEYED,
+    grow: (table, key) => withKey(table, key, {}),
   };
 }
 

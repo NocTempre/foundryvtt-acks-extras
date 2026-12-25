@@ -1,0 +1,23 @@
+{{!-- A month a domain has run: what came in and went out, how each population moved, and the morale roll, each with what fed it. --}}
+<div class="acks-henchmen-card event-card">
+  <header class="card-header"><h3>{{title}}</h3></header>
+  <div class="card-content">
+    <table class="acks-table acks-table--compact">
+      <tbody>
+        {{#each revenue}}<tr data-tooltip-text="{{tip}}"><td>{{name}}</td><td class="acks-nums">{{amount}} {{localize "ACKS-LIB.unit.gp"}}</td></tr>{{/each}}
+        <tr><td><strong>{{localize "ACKS-DOMAINS.field.totalRevenue"}}</strong></td><td class="acks-nums"><strong>{{revenueTotal}} {{localize "ACKS-LIB.unit.gp"}}</strong></td></tr>
+        {{#each expenses}}<tr data-tooltip-text="{{tip}}"><td>{{name}}</td><td class="acks-nums">{{amount}} {{localize "ACKS-LIB.unit.gp"}}</td></tr>{{/each}}
+        <tr><td><strong>{{localize "ACKS-DOMAINS.field.totalExpenses"}}</strong></td><td class="acks-nums"><strong>{{expensesTotal}} {{localize "ACKS-LIB.unit.gp"}}</strong></td></tr>
+        <tr><td><strong>{{localize "ACKS-DOMAINS.field.income"}}</strong></td><td class="acks-nums"><strong>{{income}} {{localize "ACKS-LIB.unit.gp"}}</strong></td></tr>
+        {{#if invested}}<tr><td>{{localize "ACKS-DOMAINS.month.card.invested"}}</td><td class="acks-nums">{{invested}} {{localize "ACKS-LIB.unit.gp"}}</td></tr>{{/if}}
+        <tr><td>{{localize "ACKS-DOMAINS.field.treasury"}}</td><td class="acks-nums">{{treasury}} {{localize "ACKS-LIB.unit.gp"}}</td></tr>
+      </tbody>
+    </table>
+    {{#each grown}}<p><strong>{{name}}: {{moved}}</strong> ({{localize "ACKS-DOMAINS.month.card.now" n=after}}){{#if how}}<br>{{how}}{{/if}}{{#if held}}<br>{{held}}{{/if}}</p>{{/each}}
+    <p><strong>{{morale}}{{#if level}} ({{level}}){{/if}}</strong>{{#if roll}}<br>{{roll}}{{/if}}{{#if parts}}<br>{{parts}}{{/if}}</p>
+    {{#each loans}}<p>{{this}}</p>{{/each}}
+    {{#if left}}<p>{{left}}</p>{{/if}}
+    {{#if changed}}<p>{{changed}}</p>{{/if}}
+    <p data-cited="{{cite}}" class="hint">{{cite}}</p>
+  </div>
+</div>

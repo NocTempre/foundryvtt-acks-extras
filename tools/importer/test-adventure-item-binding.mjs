@@ -5,13 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { adventureItemShape, wornPlaceIn, priceStatedIn, isCraftedIn } from "../../scripts/importer/adventure-item-binding.mjs";
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, test as t } from "../suite.mjs";
 
 /* ---------------- where it is worn ---------------- */
 

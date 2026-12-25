@@ -25,18 +25,35 @@
  *   them, read as `contour` once the rock is closed across that paper. A
  *   contour or hatch block may also state `paper`, the gray at and above which
  *   a pixel is blank page and so rock, and `regions`, boxes that set the
- *   threshold, paper, ink or close within them.
+ *   threshold, paper, ink or close within them. With `paper`, `ink` is the gray
+ *   under which a drawn line is rock where floor lies on both its sides.
  * - `stroke`: dark wall strokes on a light floor, thinned to their centre
  *   lines, with each door drawn as a box across a wall read as a door and
  *   each window, a gap whose jambs splay, read as a wall that senses pass.
  *
  * A plan of storeys (`levels`) is traced storey by storey with one `walls`
  * block, each storey's walls carried into the first storey's crop and tagged
- * with its ordinal (`traceStoreys`).
+ * with its ordinal (`traceStoreys`). A storey on the crop's own corner is read
+ * off the same drawing: its corrections and places name their `storey`.
+ *
+ * Whatever the mode, the walls then go through one pass (`wall-tidy.mjs`) that seals
+ * their meetings and lays construction straight. `built` says how, for the plan and
+ * within a region: `rough` as traced, `straight` as drawn, `square` on the page's
+ * axes, `grid` on the drawn grid.
  *
  * Every size below is a share of the drawn cell, so a trace reads the same
  * plan the same way at any render scale.
  */
+
+import { dashedLines } from "./wall-dashes.mjs";
+import { cropsOf, drawingsOf, drawingsOverlap, floorBy, inCrop, standingOn, storeyCrops, storeyProblems } from "./wall-storeys.mjs";
+import { clearMarks, cutPaper, openDoors, pixel, pointDoors } from "./wall-marks.mjs";
+import { BUILT, tidyWalls } from "./wall-tidy.mjs";
+
+export { storeyCrops } from "./wall-storeys.mjs";
+
+/** @typedef {{c: number[], door: number, terrain?: boolean, invisible?: boolean}} TracedWall */
+/** @typedef {{cols: number, rows: number, pitch: number, ox: number, oy: number, ppx: number, ppy: number, px: number, py: number, x0: number, y0: number, cellX: (i: number) => number, cellY: (j: number) => number}} Lattice the drawn cells, in render pixels */
 
 /** The tracer modes an extraction's `walls.mode` may name. */
 export const WALL_MODES = Object.freeze(["grid", "contour", "stroke", "hatch"]);
@@ -50,7 +67,7 @@ export const TRACE_PITCH = 50;
  * (`extractPageGray`). It rides in `wallTraceInputs`, so a trace saved by
  * another tracer is not read and its map is traced live.
  */
-export const WALL_TRACE_VERSION = 1;
+export const WALL_TRACE_VERSION = 3;
 
 /** A value as JSON with every object's keys in sorted order, so two spellings of one value are one string. */
 function canonical(value) {
@@ -64,12 +81,13 @@ function canonical(value) {
 /**
  * Everything that decides an extraction's trace besides the page's own pixels, as
  * one string: the tracer's version and render pitch, the page and crop that are
- * rendered, the storeys' corners, the lattice and the `walls` block. A trace
+ * rendered, the storeys' corners, the lattice, the `walls` block and, where that block
+ * keeps the floor its places stand on, the places. A trace
  * saved with one string is read back only for an extraction that yields the same
  * string, and an extraction edited in any of these is traced again.
  */
 export function wallTraceInputs(extraction) {
-  return canonical({ tracer: WALL_TRACE_VERSION, pitch: TRACE_PITCH, page: extraction?.page, crop: extraction?.crop, levels: extraction?.levels, grid: extraction?.grid, walls: extraction?.walls });
+  return canonical({ tracer: WALL_TRACE_VERSION, pitch: TRACE_PITCH, page: extraction?.page, crop: extraction?.crop, levels: extraction?.levels, grid: extraction?.grid, walls: extraction?.walls, places: extraction?.walls?.floor === "places" ? extraction.places : undefined });
 }
 
 /**
@@ -182,6 +200,18 @@ const PAINT_MODES = Object.freeze(["contour", "hatch", "stroke"]);
 /** The modes that take a `fill` point: those whose floor is a mask of components a point can name. */
 const FILL_MODES = Object.freeze(["contour", "hatch"]);
 
+/** What a point may say of the door drawn at it, whose place and width are read off the plan. */
+const DOOR_STATES = Object.freeze(["door", "secret"]);
+
+/** What a point may say of what is drawn at it: a door, or a line of dashes that is a wall (`dashedLines`). */
+const POINT_STATES = Object.freeze([...DOOR_STATES, "dashes"]);
+
+/** How far from a line's middle its floor may lie, as a share of the cell. */
+const LINE_FLOOR = 0.5;
+
+/** The width a dashed line is laid at, as a share of the cell. */
+const DASH_WALL = 0.12;
+
 /**
  * What an `along` may restate a stretch of the traced outline as: a wall that blocks movement and
  * passes every sense (`invisible`), such as a drop.
@@ -191,12 +221,27 @@ const ALONG_STATES = Object.freeze(["invisible"]);
 /**
  * What a shift region may set besides its `within` box: the gray `threshold`; the `paper` level at
  * and above which a pixel is blank page, not floor (256 reads none so); the `ink` level below which
- * a pixel is rock however light its neighbours (0 reads none so); and the `close`, a share of the cell.
+ * a pixel is rock however light its neighbours (0 reads none so); the `close`, a share of the cell; and
+ * how the plan is `built` there, the one setting every mode takes.
  */
-const ZONE_KEYS = Object.freeze({ contour: ["threshold", "paper", "ink", "close"], hatch: ["threshold", "paper", "ink", "close"] });
+const MASK_KEYS = Object.freeze(["threshold", "paper", "ink", "close"]);
+const ZONE_KEYS = Object.freeze({ grid: ["built"], stroke: ["built"], contour: [...MASK_KEYS, "built"], hatch: [...MASK_KEYS, "built"] });
+
+/** How each mode's plans are built where a block does not say: walls on cell edges and caves need no laying, building plans stand square. */
+const MODE_BUILT = Object.freeze({ grid: "rough", contour: "rough", hatch: "square", stroke: "square" });
 
 /** The most shift regions a `walls` block may state. */
 const MAX_REGIONS = 8;
+
+/**
+ * What is wrong with a `walls` block's `ink`, which reads drawn lines against its `paper`.
+ * @type {(walls: unknown, keys: unknown) => string[]}
+ */
+function inkProblems(walls, keys) {
+  const { ink, paper } = /** @type {{ink?: unknown, paper?: unknown}} */ (walls);
+  const reads = Array.isArray(keys) && keys.includes("ink") && paper !== undefined && isInt(ink) && Number(ink) >= 1 && Number(ink) <= 255;
+  return ink === undefined || reads ? [] : ["walls.ink must be a whole gray level from 1 to 255, beside walls.paper"];
+}
 
 /** Everything wrong with a `walls` block's `paper` and `regions`. */
 function zoneProblems(walls, extraction) {
@@ -206,6 +251,13 @@ function zoneProblems(walls, extraction) {
   if (walls.paper !== undefined) {
     if (!keys?.includes("paper")) out.push(`walls.paper applies in contour and hatch mode only`);
     else if (!level(walls.paper)) out.push("walls.paper must be a whole gray level from 1 to 255");
+  }
+  out.push(...inkProblems(walls, keys));
+  if (walls.built !== undefined && !BUILT.includes(walls.built)) out.push(`walls.built must be ${BUILT.join(", ")}`);
+  if (walls.floor !== undefined) {
+    if (walls.floor !== "places") out.push('walls.floor must be "places"');
+    else if (!FILL_MODES.includes(walls.mode)) out.push(`walls.floor applies in ${FILL_MODES.join(", ")} mode only`);
+    else if (!extraction?.places?.length) out.push('walls.floor "places" needs the scene\'s places');
   }
   if (walls.regions === undefined) return out;
   if (!keys) return [...out, `walls.regions apply in ${Object.keys(ZONE_KEYS).join(", ")} mode only`];
@@ -221,7 +273,7 @@ function zoneProblems(walls, extraction) {
     if (!set.length) out.push(`${where} sets nothing`);
     for (const k of set) {
       if (!keys.includes(k)) out.push(`${where} has a key "${k}" that ${walls.mode} mode does not take`);
-      else if (k === "threshold" || k === "paper" || k === "ink") { if (!level(z[k]) && !(k === "paper" && z[k] === 256) && !(k === "ink" && z[k] === 0)) out.push(`${where}.${k} must be a whole gray level from 1 to 255, or 256 for paper read as floor`); } else if (!isNum(z[k]) || z[k] < 0 || z[k] > 0.5) out.push(`${where}.${k} must be a share of the cell from 0 to 0.5`);
+      else if (k === "built") { if (!BUILT.includes(z[k])) out.push(`${where}.built must be ${BUILT.join(", ")}`); } else if (k === "threshold" || k === "paper" || k === "ink") { if (!level(z[k]) && !(k === "paper" && z[k] === 256) && !(k === "ink" && z[k] === 0)) out.push(`${where}.${k} must be a whole gray level from 1 to 255, or 256 for paper read as floor`); } else if (!isNum(z[k]) || z[k] < 0 || z[k] > 0.5) out.push(`${where}.${k} must be a share of the cell from 0 to 0.5`);
     }
   });
   return out;
@@ -230,13 +282,14 @@ function zoneProblems(walls, extraction) {
 /**
  * The settings each render pixel is traced with: `at[0]` the block's own, `at[k]` region k's laid
  * over them, and `map` each pixel's index, the last region holding it winning. Null when the block
- * states neither `paper` nor `regions`, so such a block is traced with one setting for the whole crop.
+ * states no `paper` and no region that shifts the mask, so such a block is traced with one setting for the whole crop.
  */
 function readZones(walls, crop, scale, w, h, base) {
-  if (walls.paper === undefined && walls.regions === undefined) return null;
-  const at = [{ ...base, threshold: walls.threshold, paper: walls.paper ?? 256, ink: 0 }];
+  const shifts = (walls.regions ?? []).filter((z) => MASK_KEYS.some((k) => z[k] !== undefined));
+  if (walls.paper === undefined && !shifts.length) return null;
+  const at = [{ ...base, threshold: walls.threshold, paper: walls.paper ?? 256, ink: walls.ink ?? 0 }];
   const map = new Uint8Array(w * h);
-  for (const z of walls.regions ?? []) {
+  for (const z of shifts) {
     const k = at.push({ ...at[0], ...Object.fromEntries(Object.entries(z).filter(([key]) => key !== "within")) }) - 1;
     const x0 = Math.max(0, Math.round((z.within[0] - crop.x) * scale));
     const x1 = Math.min(w, Math.round((z.within[2] - crop.x) * scale));
@@ -245,6 +298,13 @@ function readZones(walls, crop, scale, w, h, base) {
     for (let y = y0; y < y1; y++) map.fill(k, y * w + x0, y * w + x1);
   }
   return { at, map };
+}
+
+/** How the plan is built at a render pixel: the last region that says and holds it, else the block, else its mode. */
+function readBuilt(walls, crop, scale) {
+  const whole = walls.built ?? MODE_BUILT[walls.mode];
+  const parts = (walls.regions ?? []).filter((z) => z.built !== undefined).reverse();
+  return (x, y) => parts.find(({ within: [x0, y0, x1, y1] }) => inCrop([crop.x + x / scale, crop.y + y / scale], { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }))?.built ?? whole;
 }
 
 /** A mask worked once for each distinct value `pick` takes among the zones, each pixel taken from its own zone's. */
@@ -330,14 +390,6 @@ function rectCorners([x0, y0, x1, y1, turn = 0]) {
 const correctionKey = (k) => (k.cell ? `cell:${k.cell.join(",")}` : k.edge ? `edge:${k.edge.join(",")}` : k.box ? `box:${k.box.join(",")}`
   : k.rect ? `rect:${k.rect.join(",")}` : k.along ? `along:${k.along.join(",")}` : k.line ? `line:${k.line.join(",")}` : k.paint ? `paint:${k.paint.join(",")}` : `${k.fill ? "fill" : "at"}:${(k.at ?? []).join(",")}`);
 
-/** The crop of each storey above an extraction's first, bottom up: `crop` moved to each corner `levels` lists. */
-export function storeyCrops(extraction) {
-  return (Array.isArray(extraction?.levels) ? extraction.levels : []).map((l) => ({ ...extraction.crop, x: l?.x, y: l?.y }));
-}
-
-/** Whether a page point lies in a crop, its edge included. */
-const inCrop = ([x, y], c) => x >= c.x && y >= c.y && x <= c.x + c.w && y <= c.y + c.h;
-
 /** What a correction's lattice phrase reads in a sentence: the cells it spans on how many storeys. */
 const latticeText = (lattice, storeys) => `${storeys > 1 ? `${storeys} storeys of ` : ""}${lattice.cols}x${lattice.rows} cells`;
 
@@ -361,7 +413,7 @@ const correctionPoints = (k) => (k.along ? [k.along.slice(0, 2), k.along.slice(2
 export function wallsProblems(walls, extraction) {
   if (!walls || typeof walls !== "object" || Array.isArray(walls)) return ["walls must be an object"];
   const out = [];
-  for (const k of Object.keys(walls)) if (!["mode", "threshold", "opening", "partitions", "corrections", "note", "paper", "regions"].includes(k)) out.push(`walls has an unknown key "${k}"`);
+  for (const k of Object.keys(walls)) if (!["mode", "threshold", "opening", "partitions", "corrections", "note", "paper", "ink", "regions", "built", "floor"].includes(k)) out.push(`walls has an unknown key "${k}"`);
   if (!WALL_MODES.includes(walls.mode)) out.push(`walls.mode must be ${WALL_MODES.join(", ")}`);
   if (!isInt(walls.threshold) || walls.threshold < 1 || walls.threshold > 254) out.push("walls.threshold must be a whole gray level from 1 to 254");
   if (walls.opening !== undefined) {
@@ -387,19 +439,16 @@ export function wallsProblems(walls, extraction) {
   if (!lattice.cols || !lattice.rows) return [...out, "walls: the crop spans no whole cell of the grid"];
   const list = walls.corrections ?? [];
   if (!Array.isArray(list)) return [...out, "walls.corrections must be a list"];
-  const crops = [extraction.crop, ...storeyCrops(extraction)];
+  const crops = cropsOf(extraction);
   const storeyed = crops.length > 1;
-  if (storeyed && crops.every((c) => isNum(c.x) && isNum(c.y))) {
-    const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-    if (crops.some((a, i) => crops.some((b, j) => j > i && overlap(a, b)))) out.push("walls: two storeys' crops overlap, so a correction's page point names no one storey");
-  }
-  const cap = correctionCap(lattice, crops.length);
+  if (storeyed && crops.every((c) => isNum(c.x) && isNum(c.y)) && drawingsOverlap(crops)) out.push("walls: two storeys' crops overlap, so a correction's page point names no one storey");
+  const cap = correctionCap(lattice, drawingsOf(crops));
   const weight = correctionWeight(list);
   if (weight > cap) {
-    out.push(`walls.corrections weigh ${weight} (a box ${BOX_WEIGHT}), over the cap of ${cap} (${CORRECTION_CEILING * 100}% of ${latticeText(lattice, crops.length)}); a plan that needs more is left wall-less`);
+    out.push(`walls.corrections weigh ${weight} (a box ${BOX_WEIGHT}), over the cap of ${cap} (${CORRECTION_CEILING * 100}% of ${latticeText(lattice, drawingsOf(crops))}); a plan that needs more is left wall-less`);
   }
   // A page-point correction lies wholly inside one storey's crop.
-  const placed = (k) => crops.some((c) => correctionPoints(k).every((p) => inCrop(p, c)));
+  const placed = (k) => crops.some((_, n) => standingOn([k], crops, n, correctionPoints).length);
   const cellStates = CELL_STATES[walls.mode] ?? [];
   const seen = new Set();
   list.forEach((k, i) => {
@@ -407,7 +456,9 @@ export function wallsProblems(walls, extraction) {
     if (!k || typeof k !== "object" || Array.isArray(k)) return void out.push(`${where} must be an object`);
     const forms = ["cell", "edge", "at", "box", "rect", "line", "paint", "along"].filter((f) => k[f] !== undefined);
     if (forms.length !== 1) return void out.push(`${where} names exactly one of cell, edge, at, box, rect, line, paint or along`);
-    const allowed = forms[0] === "at" ? ["at", k.fill !== undefined ? "fill" : "drop"] : forms[0] === "paint" ? ["paint", "as"] : [forms[0], "is"];
+    const allowed = forms[0] === "at" ? ["at", ["fill", "is"].find((f) => k[f] !== undefined) ?? "drop"] : forms[0] === "paint" ? ["paint", "as", "wide"] : [forms[0], "is"];
+    if (storeyed) allowed.push("storey");
+    out.push(...storeyProblems(k, extraction, where));
     for (const key of Object.keys(k)) if (!allowed.includes(key)) out.push(`${where} has an unknown key "${key}"`);
     if (storeyed && ["cell", "edge", "box"].includes(forms[0])) {
       return void out.push(`${where}.${forms[0]} names no storey; a plan of storeys is corrected by page points (at, rect, line, paint, along)`);
@@ -443,6 +494,7 @@ export function wallsProblems(walls, extraction) {
     } else if (k.paint !== undefined) {
       if (!Array.isArray(k.paint) || k.paint.length < 4 || k.paint.length % 2 || !k.paint.every(isNum)) return void out.push(`${where}.paint must be [x, y, x, y, ...]`);
       if (!placed(k)) out.push(storeyed ? `${where}.paint lies inside no one storey's crop` : `${where}.paint has a point outside the crop`);
+      if (k.wide !== undefined && !(isNum(k.wide) && k.wide > 0 && k.wide <= PAINT_WIDEST)) out.push(`${where}.wide must be a share of a cell, over 0 and at most ${PAINT_WIDEST}`);
       if (k.as !== "floor" && k.as !== "rock") out.push(`${where}.as must be "floor" or "rock" for a paint`);
       if (!PAINT_MODES.includes(walls.mode)) out.push(`${where}.paint applies in ${PAINT_MODES.join(", ")} mode only`);
     } else if (k.along !== undefined) {
@@ -463,9 +515,12 @@ export function wallsProblems(walls, extraction) {
       if (k.fill !== undefined) {
         if (k.fill !== "floor") out.push(`${where}.fill must be "floor"`);
         if (!FILL_MODES.includes(walls.mode)) out.push(`${where}.fill applies in ${FILL_MODES.join(", ")} mode only`);
+      } else if (k.is !== undefined) {
+        if (!POINT_STATES.includes(k.is)) out.push(`${where}.is must be ${POINT_STATES.join(", ")} for a point`);
+        if (!FILL_MODES.includes(walls.mode)) out.push(`${where}.is applies to a point in ${FILL_MODES.join(", ")} mode only`);
       } else if (!drops.includes(k.drop)) out.push(`${where}.drop must be ${drops.map((v) => `"${v}"`).join(" or ")} in ${walls.mode} mode`);
     }
-    const key = correctionKey(k);
+    const key = `${correctionKey(k)}${k.storey === undefined ? "" : ` on storey ${k.storey}`}`;
     if (seen.has(key)) out.push(`${where} asserts ${key} a second time`);
     seen.add(key);
   });
@@ -481,7 +536,7 @@ export function wallsWarnings(walls, extraction) {
   const lattice = wallLattice(extraction);
   const list = walls?.corrections;
   if (!lattice || !Array.isArray(list)) return [];
-  const storeys = 1 + storeyCrops(extraction).length;
+  const storeys = drawingsOf(cropsOf(extraction));
   const budget = correctionBudget(lattice, storeys);
   const weight = correctionWeight(list);
   if (weight <= budget || weight > correctionCap(lattice, storeys)) return [];
@@ -492,57 +547,100 @@ export function wallsWarnings(walls, extraction) {
  * Raster primitives over a Uint8Array mask of `w * h`.
  * ------------------------------------------------------------------------- */
 
-/** 4-connected components of the pixels of one value: a label per pixel and each component's area and box. */
+/** @typedef {{id: number, area: number, minx: number, miny: number, maxx: number, maxy: number}} Component */
+
+/**
+ * The 4-connected pieces of the mask's `value` pixels: each pixel's piece (-1 for none), and every piece's area and box.
+ * @param {ArrayLike<number>} mask
+ * @param {number} w
+ * @param {number} h
+ * @param {number} value
+ * @returns {{lab: Int32Array, comps: Component[]}}
+ */
 function components(mask, w, h, value) {
-  const N = w * h;
-  const lab = new Int32Array(N).fill(-1);
-  const stack = new Int32Array(N);
+  const lab = new Int32Array(w * h).fill(-1);
+  const stack = new Int32Array(w * h);
+  /** @type {Component[]} */
   const comps = [];
-  for (let i = 0; i < N; i++) {
+  let sp = 0;
+  /** @type {(p: number, id: number) => void} */
+  const push = (p, id) => {
+    if (mask[p] !== value || lab[p] !== -1) return;
+    lab[p] = id;
+    stack[sp++] = p;
+  };
+  for (let i = 0; i < lab.length; i++) {
     if (mask[i] !== value || lab[i] !== -1) continue;
-    const id = comps.length;
-    let sp = 0;
-    stack[sp++] = i;
-    lab[i] = id;
-    let area = 0;
-    let minx = w;
-    let miny = h;
-    let maxx = 0;
-    let maxy = 0;
+    const c = { id: comps.length, area: 0, minx: w, miny: h, maxx: 0, maxy: 0 };
+    push(i, c.id);
     while (sp) {
-      const p = stack[--sp];
-      area++;
+      const p = pixel(stack, --sp);
       const x = p % w;
-      const y = (p / w) | 0;
-      if (x < minx) minx = x;
-      if (x > maxx) maxx = x;
-      if (y < miny) miny = y;
-      if (y > maxy) maxy = y;
-      if (x > 0 && mask[p - 1] === value && lab[p - 1] === -1) { lab[p - 1] = id; stack[sp++] = p - 1; }
-      if (x < w - 1 && mask[p + 1] === value && lab[p + 1] === -1) { lab[p + 1] = id; stack[sp++] = p + 1; }
-      if (y > 0 && mask[p - w] === value && lab[p - w] === -1) { lab[p - w] = id; stack[sp++] = p - w; }
-      if (y < h - 1 && mask[p + w] === value && lab[p + w] === -1) { lab[p + w] = id; stack[sp++] = p + w; }
+      const y = Math.floor(p / w);
+      c.area++;
+      c.minx = Math.min(c.minx, x);
+      c.maxx = Math.max(c.maxx, x);
+      c.miny = Math.min(c.miny, y);
+      c.maxy = Math.max(c.maxy, y);
+      if (x > 0) push(p - 1, c.id);
+      if (x < w - 1) push(p + 1, c.id);
+      if (y > 0) push(p - w, c.id);
+      if (y < h - 1) push(p + w, c.id);
     }
-    comps.push({ id, area, minx, miny, maxx, maxy });
+    comps.push(c);
   }
   return { lab, comps };
 }
 
-/** The width of a painted line, as a share of the drawn cell. */
+/**
+ * The mask grown by `e` pixels each way, or shrunk when `erode`. Past the mask's edge nothing is set.
+ * @param {Uint8Array} src
+ * @param {number} w
+ * @param {number} h
+ * @param {number} e
+ * @param {boolean} erode
+ * @returns {Uint8Array}
+ */
+function morph(src, w, h, e, erode) {
+  const seek = erode ? 0 : 1;
+  /** @type {(from: Uint8Array, at: number, k: number, n: number, step: number) => number} */
+  const read = (from, at, k, n, step) => {
+    for (let d = -e; d <= e; d++) {
+      const set = k + d >= 0 && k + d < n && from[at + d * step] ? 1 : 0;
+      if (set === seek) return seek;
+    }
+    return 1 - seek;
+  };
+  const across = Uint8Array.from(src, (_, i) => read(src, i, i % w, w, 1));
+  return Uint8Array.from(src, (_, i) => read(across, i, Math.floor(i / w), h, w));
+}
+
+/** How near a drawn door a point names it, as a share of the drawn cell. */
+const DOOR_NEAR = 0.5;
+
+/** The width of a painted line whose correction names no `wide`, as a share of the drawn cell, and the widest one may name. */
 const PAINT_WIDTH = 0.02;
+const PAINT_WIDEST = 3;
 
 /**
  * A polyline of render-pixel points stroked into the mask as `value`, one
- * 8-connected pixel line widened to `PAINT_WIDTH` of a cell: a line of that
- * kind cuts 4-connected components apart, which is all a cut asks of it.
+ * 8-connected pixel line widened to its `wide`: at `PAINT_WIDTH` of a cell
+ * it cuts 4-connected components apart, which is all a cut asks of it, and
+ * wider it covers a mark, such as a letter drawn against a wall.
  * A `paint` correction is replayed this way and read by nothing else: as
  * `floor` it clears rock (stroke mode: ink) after the small marks are
  * dropped and before the islands are, so what it cuts loose can be dropped by
  * a point; as `rock` it sets rock (ink) before the outline (the paths) is
  * traced, so the tracer draws that edge itself.
+ * @param {Uint8Array} mask
+ * @param {number} w
+ * @param {number} h
+ * @param {{pts: number[][], wide: number}} paint
+ * @param {number} value
+ * @param {number} pitch
  */
-function paintStroke(mask, w, h, pts, value, pitch) {
-  const r = Math.max(0, Math.floor((Math.max(1, Math.round(PAINT_WIDTH * pitch)) - 1) / 2));
+function paintStroke(mask, w, h, { pts, wide }, value, pitch) {
+  const r = Math.max(0, Math.floor((Math.max(1, Math.round(wide * pitch)) - 1) / 2));
   const dot = (x, y) => {
     for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < h) mask[yy * w + xx] = value;
   };
@@ -552,7 +650,14 @@ function paintStroke(mask, w, h, pts, value, pitch) {
   }
 }
 
-/** Flip the whole component holding pixel `(x, y)`; returns whether one was there. */
+/**
+ * Flip the whole component holding pixel `(x, y)`; returns whether one was there.
+ * @param {Uint8Array} mask
+ * @param {number} w
+ * @param {number} h
+ * @param {number} x
+ * @param {number} y
+ */
 function flipComponentAt(mask, w, h, x, y) {
   x = Math.round(x);
   y = Math.round(y);
@@ -579,6 +684,12 @@ function flipComponentAt(mask, w, h, x, y) {
  * because a plan's rock is drawn as speckle that reads as floor pixel by pixel.
  * With a `zone` (`readZones`), each pixel is cut at its own zone's `threshold`
  * and is rock where its own gray is under the zone's `ink`.
+ * @param {Uint8Array} gray
+ * @param {number} w
+ * @param {number} h
+ * @param {number} threshold
+ * @param {number} pitch
+ * @param {{at: Record<string, number>[], map: Uint8Array} | null} [zone]
  */
 function rockMask(gray, w, h, threshold, pitch, zone = null) {
   const W = w + 1;
@@ -612,18 +723,24 @@ function rockMask(gray, w, h, threshold, pitch, zone = null) {
 
 /**
  * The rock mask cleaned to rooms: a rock blob under `0.3` of a cell (a
- * label's ring, a symbol, rubble) becomes floor, and a floor island under one
+ * label's ring, a symbol, rubble) becomes floor, a wall counted with the
+ * `doorBoxes` it runs up to, and a floor island under one
  * cell (speckle, lettering) becomes rock. Outside the crop is rock, so a room
  * the crop cuts through is still a room. Each `floorCuts` polyline is then
  * painted floor, and then each `drop: "island"` correction flips the
  * component at its point, never the largest component of its value: that is
  * the plan's floor or the rock framing it, and flipping either inverts the plan. Returns how many points dropped an island and how
  * many were refused.
+ * @param {Uint8Array} rock
+ * @param {number} w
+ * @param {number} h
+ * @param {number} pitch
+ * @param {{islands: [number, number][], floorCuts: {pts: number[][], wide: number}[], doorBoxes?: Uint8Array | null}} marks
  */
-function cleanRock(rock, w, h, pitch, islands, floorCuts = []) {
+function cleanRock(rock, w, h, pitch, { islands, floorCuts, doorBoxes }) {
   const sq = pitch * pitch;
   {
-    const { lab, comps } = components(rock, w, h, 1);
+    const { lab, comps } = components(doorBoxes ? rock.map((v, i) => v | pixel(doorBoxes, i)) : rock, w, h, 1);
     const kill = new Uint8Array(comps.length);
     for (const c of comps) if (c.area < 0.3 * sq) kill[c.id] = 1;
     for (let i = 0; i < rock.length; i++) if (rock[i] && kill[lab[i]]) rock[i] = 0;
@@ -634,7 +751,7 @@ function cleanRock(rock, w, h, pitch, islands, floorCuts = []) {
     for (const c of comps) if (c.area < sq) kill[c.id] = 1;
     for (let i = 0; i < rock.length; i++) if (!rock[i] && kill[lab[i]]) rock[i] = 1;
   }
-  for (const pts of floorCuts) paintStroke(rock, w, h, pts, 0, pitch);
+  for (const paint of floorCuts) paintStroke(rock, w, h, paint, 0, pitch);
   let dropped = 0;
   let refused = 0;
   for (const [px, py] of islands) {
@@ -651,7 +768,12 @@ function cleanRock(rock, w, h, pitch, islands, floorCuts = []) {
   return { dropped, refused };
 }
 
-/** Douglas–Peucker over an open polyline of `[x, y]` points. */
+/**
+ * Douglas–Peucker over an open polyline of `[x, y]` points.
+ * @param {number[][]} pts
+ * @param {number} eps
+ * @returns {number[][]}
+ */
 function simplify(pts, eps) {
   if (pts.length < 3) return pts;
   const keep = new Uint8Array(pts.length);
@@ -698,21 +820,18 @@ function renderLattice(lattice, crop, scale) {
 function readCorrections(list, crop, scale) {
   const cells = new Map();
   const edges = new Map();
-  const islands = [];
-  const doorDrops = [];
-  const windowDrops = [];
   const boxes = [];
   const lines = [];
   const floorCuts = [];
   const rockPaints = [];
-  const fills = [];
   const alongs = [];
+  const points = [];
   const px = (x, y) => [(x - crop.x) * scale, (y - crop.y) * scale];
   for (const k of list ?? []) {
     if (k.paint) {
       const pts = [];
       for (let i = 0; i + 1 < k.paint.length; i += 2) pts.push(px(k.paint[i], k.paint[i + 1]));
-      (k.as === "rock" ? rockPaints : floorCuts).push(pts);
+      (k.as === "rock" ? rockPaints : floorCuts).push({ pts, wide: k.wide ?? PAINT_WIDTH });
     } else if (k.along) alongs.push({ a: px(k.along[0], k.along[1]), b: px(k.along[2], k.along[3]), is: k.is });
     else if (k.cell) cells.set(`${k.cell[0]},${k.cell[1]}`, k.is);
     else if (k.edge) edges.set(`${k.edge[0]},${k.edge[1]},${k.edge[2]}`, k.is);
@@ -723,9 +842,19 @@ function readCorrections(list, crop, scale) {
     } else if (k.line) {
       const c = [...px(k.line[0], k.line[1]), ...px(k.line[2], k.line[3])];
       lines.push(k.is === "terrain" ? { c, door: DOOR.none, terrain: true } : k.is === "invisible" ? { c, door: DOOR.none, invisible: true } : { c, door: doorOf(k.is) });
-    } else if (k.at) (k.fill ? fills : k.drop === "door" ? doorDrops : k.drop === "window" ? windowDrops : islands).push(px(k.at[0], k.at[1]));
+    } else if (k.at) points.push(k);
   }
-  return { cells, edges, islands, doorDrops, windowDrops, boxes, lines, floorCuts, rockPaints, fills, alongs };
+  /** @type {function(function(Record<string, unknown>): boolean): number[][]} */
+  const pointsOf = (is) => points.filter((k) => is(k)).map((k) => px(k.at[0], k.at[1]));
+  return {
+    cells, edges, boxes, lines, floorCuts, rockPaints, alongs,
+    fills: pointsOf((k) => k.fill !== undefined),
+    doorDrops: pointsOf((k) => k.drop === "door"),
+    windowDrops: pointsOf((k) => k.drop === "window"),
+    islands: pointsOf((k) => k.drop === "island"),
+    dashes: pointsOf((k) => k.is === "dashes"),
+    doorPoints: points.filter((k) => k.is && k.is !== "dashes").map((k) => ({ at: px(k.at[0], k.at[1]), door: doorOf(k.is) })),
+  };
 }
 
 /** The four sides of each terrain box, on the lattice lines it names. */
@@ -737,7 +866,12 @@ const boxSides = (L, boxes) => boxes.flatMap(([c0, r0, c1, r1]) => {
   return [[x0, y0, x1, y0], [x1, y0, x1, y1], [x0, y1, x1, y1], [x0, y0, x0, y1]].map((c) => ({ c, door: DOOR.none, terrain: true }));
 });
 
-/** How far a point lies from a segment. */
+/**
+ * How far a point lies from a segment.
+ * @param {number} px
+ * @param {number} py
+ * @param {number[]} c
+ */
 function pointToSegment(px, py, [ax, ay, bx, by]) {
   const dx = bx - ax;
   const dy = by - ay;
@@ -746,7 +880,12 @@ function pointToSegment(px, py, [ax, ay, bx, by]) {
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
-/** How far along a ray from `p` in unit direction `u` it meets segment `c`, or null. */
+/**
+ * How far along a ray from `p` in unit direction `u` it meets segment `c`, or null.
+ * @param {number[]} p
+ * @param {number[]} u
+ * @param {number[]} c
+ */
 function rayToSegment(p, u, [x1, y1, x2, y2]) {
   const ex = x2 - x1;
   const ey = y2 - y1;
@@ -763,7 +902,11 @@ function rayToSegment(p, u, [x1, y1, x2, y2]) {
  */
 const PARITY_RAYS = Object.freeze([[1, 0.0137], [-1, 0.0213], [0.0171, 1], [0.0119, -1], [0.7071, 0.7171]].map(([x, y]) => [x / Math.hypot(x, y), y / Math.hypot(x, y)]));
 
-/** Whether `p` lies inside the closed loops `segs` draw: most rays cross them an odd number of times. */
+/**
+ * Whether `p` lies inside the closed loops `segs` draw: most rays cross them an odd number of times.
+ * @param {number[]} p
+ * @param {{c: number[]}[]} segs
+ */
 function insideLoops(p, segs) {
   let odd = 0;
   for (const u of PARITY_RAYS) {
@@ -872,12 +1015,18 @@ function correctSegments(walls, L, corr) {
  * few pixels of the line, so a box that is not a door, or a gap read for a
  * window that is a doorway, is restated by one line. Every line then stands
  * as the segment it asserts.
- * @returns {{walls: object[], replaced: number}} `replaced` counts the traced doors a line replaced
+ * @param {TracedWall[]} walls
+ * @param {Lattice} L
+ * @param {TracedWall[]} lines
+ * @param {{c: number[]}[] | null} [outline]
+ * @returns {{walls: TracedWall[], replaced: number}} `replaced` counts the traced doors a line replaced
  */
 function applyLines(walls, L, lines, outline) {
   const doors = lines.filter((l) => l.door);
+  /** @type {(s: TracedWall) => boolean} */
   const near = (s) => doors.some((l) => pointToSegment((s.c[0] + s.c[2]) / 2, (s.c[1] + s.c[3]) / 2, l.c) <= 0.5 * L.pitch);
   const tol = 0.15 * L.pitch;
+  /** @type {(s: TracedWall) => boolean} */
   const along = (s) => lines.some((l) => pointToSegment(s.c[0], s.c[1], l.c) <= tol && pointToSegment(s.c[2], s.c[3], l.c) <= tol);
   const doorGone = (s) => s.door && (near(s) || along(s));
   const kept = walls.filter((s) => !doorGone(s) && !(s.invisible && along(s)));
@@ -901,6 +1050,10 @@ const RING_CLEAR = 0.3;
  * (`RING_CLEAR`) is no label: a door's box between two walls, hatching or a
  * flight of steps closes a ring of its own round the same point, and masking
  * its ink would read the throat open.
+ * @param {Uint8Array} gray
+ * @param {number} w
+ * @param {number} h
+ * @param {number} pitch
  */
 function labelRings(gray, w, h, pitch) {
   const K = 48;
@@ -1168,10 +1321,17 @@ function partitionInk(gray, w, h, ringMask, L, { vertical, line, from, to }, { t
   return n > 0 ? { cover: hit / n, head: head / end, tail: tail / end } : { cover: 0, head: 0, tail: 0 };
 }
 
-/** grid mode: cells classed by floor share, walls on cell edges, doors in throats. */
+/**
+ * grid mode: cells classed by floor share, walls on cell edges, doors in throats.
+ * @param {Uint8Array} gray
+ * @param {number} w
+ * @param {number} h
+ * @param {number} threshold
+ * @param {Lattice} L
+ */
 function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
   const rock = rockMask(gray, w, h, threshold, L.pitch);
-  const isl = cleanRock(rock, w, h, L.pitch, corr.islands);
+  const isl = cleanRock(rock, w, h, L.pitch, corr);
   const { cols: nx, rows: ny } = L;
   const floorCell = new Uint8Array(nx * ny);
   for (let j = 0; j < ny; j++) {
@@ -1304,6 +1464,7 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
     const sx = L.ppx / L.px;
     const sy = L.ppy / L.py;
     const box = cfg.within ? [L.ox + (cfg.within[0] - L.x0) * sx, L.oy + (cfg.within[1] - L.y0) * sy, L.ox + (cfg.within[2] - L.x0) * sx, L.oy + (cfg.within[3] - L.y0) * sy] : null;
+    /** @type {(vertical: boolean, i: number, j: number) => boolean} */
     const inside = (vertical, i, j) => {
       if (!box) return true;
       const x = vertical ? L.cellX(i) : (L.cellX(i) + L.cellX(i + 1)) / 2;
@@ -1313,6 +1474,7 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
     partitions = 0;
     partitionDoors = 0;
     const doors = [];
+    /** @type {(vertical: boolean, i: number, j: number) => void} */
     const read = (vertical, i, j) => {
       const e = vertical ? { vertical, line: L.cellX(i), from: L.cellY(j), to: L.cellY(j + 1) } : { vertical, line: L.cellY(j), from: L.cellX(i), to: L.cellX(i + 1) };
       const { cover, head, tail } = partitionInk(gray, w, h, ringMask, L, e, par);
@@ -1356,6 +1518,7 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
   // run of terrain into another; each door edge is a segment of its own.
   const walls = [];
   const kindOf = (s) => (s === EDGE.terrain ? { door: DOOR.none, terrain: true } : { door: s === EDGE.secret ? DOOR.secret : s === EDGE.door ? DOOR.door : DOOR.none });
+  /** @type {(count: number, stateAt: (k: number) => number, seg: (a: number, b: number) => number[]) => void} */
   const runLine = (count, stateAt, seg) => {
     let from = null;
     let kind = EDGE.open;
@@ -1464,6 +1627,11 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
  * in (or the nearest floor within a tenth of a cell), and every floor component no point names
  * becomes rock. No point, no change. Returns how many points named a component and how many
  * stood on no floor.
+ * @param {Uint8Array} rock
+ * @param {number} w
+ * @param {number} h
+ * @param {[number, number][]} fills
+ * @param {number} pitch
  */
 function fillFloor(rock, w, h, fills, pitch) {
   if (!fills.length) return {};
@@ -1503,6 +1671,7 @@ function restateAlong(walls, alongs, pitch) {
   let restated = 0;
   let missed = 0;
   for (const { a, b, is } of alongs) {
+    /** @type {(p: number[]) => (TracedWall & {loop: number, k: number}) | null} */
     const near = (p) => {
       let best = -1;
       let d = 0.5 * pitch;
@@ -1511,7 +1680,7 @@ function restateAlong(walls, alongs, pitch) {
     };
     const sa = near(a);
     const sb = near(b);
-    if (!sa || !sb || sa.loop !== sb.loop) { missed++; continue; }
+    if (!sa || sa.loop !== sb?.loop) { missed++; continue; }
     const ring = walls.filter((s) => s.loop === sa.loop).sort((p, q) => p.k - q.k);
     const ia = ring.indexOf(sa);
     const ib = ring.indexOf(sb);
@@ -1532,6 +1701,10 @@ function restateAlong(walls, alongs, pitch) {
  * the left. Each loop walks the cracks between floor and rock pixels, turning
  * left before straight before right, so two rooms touching at a corner stay
  * two loops.
+ * @param {Uint8Array} rock
+ * @param {number} w
+ * @param {number} h
+ * @returns {number[][][]}
  */
 function floorLoops(rock, w, h) {
   const W = w + 1;
@@ -1594,6 +1767,11 @@ function floorLoops(rock, w, h) {
  * cell long, standing on floor, with rock within a quarter cell of both ends
  * and floor beyond both long sides. A door stands in a passage; a light
  * sliver between a rock edge and a grid line has rock on one side.
+ * @param {Uint8Array} gray
+ * @param {Uint8Array} rock
+ * @param {number} w
+ * @param {number} h
+ * @param {number} pitch
  */
 function contourDoors(gray, rock, w, h, pitch) {
   const light = new Uint8Array(w * h);
@@ -1635,6 +1813,11 @@ function contourDoors(gray, rock, w, h, pitch) {
  * The doors a plan that cuts its paper draws: a box of paper, a third of a cell to a cell long, with
  * rock or ink within a quarter cell of both ends and the floor's tint beyond both long sides. Read
  * before the paper is cut; each door's own paper is marked in `keep`.
+ * @param {Uint8Array} gray
+ * @param {Uint8Array} rock
+ * @param {number} w
+ * @param {number} h
+ * @param {number} pitch
  */
 function paperDoors(gray, rock, w, h, pitch, zone, keep) {
   const light = new Uint8Array(w * h);
@@ -1684,27 +1867,15 @@ function paperDoors(gray, rock, w, h, pitch, zone, keep) {
   return doors;
 }
 
-/** Clear the rock within `depth` pixels of segment `c` on either side, between its two ends. */
-function openDoorway(rock, w, h, c, depth) {
-  const [x0, y0, x1, y1] = c;
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const L = Math.hypot(dx, dy) || 1;
-  const pad = Math.ceil(depth) + 1;
-  for (let y = Math.max(0, Math.floor(Math.min(y0, y1) - pad)); y <= Math.min(h - 1, Math.ceil(Math.max(y0, y1) + pad)); y++) {
-    for (let x = Math.max(0, Math.floor(Math.min(x0, x1) - pad)); x <= Math.min(w - 1, Math.ceil(Math.max(x0, x1) + pad)); x++) {
-      const u = ((x - x0) * dx + (y - y0) * dy) / L;
-      const v = ((x - x0) * dy - (y - y0) * dx) / L;
-      if (u >= 0 && u <= L && Math.abs(v) <= depth) rock[y * w + x] = 0;
-    }
-  }
-}
-
 /**
  * Close a rock mask in place by a square of radius `e`: paper narrower than
  * the square between two rocks becomes rock. Outside the crop is rock, as
  * `cleanRock` counts it, so rock running off the crop's edge is not eaten
  * back from that edge.
+ * @param {Uint8Array} rock
+ * @param {number} w
+ * @param {number} h
+ * @param {number} e
  */
 function closeRock(rock, w, h, e) {
   const W = w + 2 * e;
@@ -1715,7 +1886,10 @@ function closeRock(rock, w, h, e) {
   for (let y = 0; y < h; y++) rock.set(shut.subarray((y + e) * W + e, (y + e) * W + e + w), y * w);
 }
 
-/** hatch mode: contour mode over rock cleared of `HATCH_SPECK` marks and closed by `HATCH_CLOSE`. */
+/**
+ * hatch mode: contour mode over rock cleared of `HATCH_SPECK` marks and closed by `HATCH_CLOSE`.
+ * @type {typeof traceContour}
+ */
 const traceHatch = (gray, w, h, threshold, L, corr) => traceContour(gray, w, h, threshold, L, corr, { close: HATCH_CLOSE, speck: HATCH_SPECK });
 
 /**
@@ -1723,10 +1897,17 @@ const traceHatch = (gray, w, h, threshold, L, corr) => traceContour(gray, w, h, 
  * they run along one. A `close` share closes the rock first (`closeRock`),
  * once each rock under a `speck` share of a cell's area is floor, and before
  * islands are judged on it.
+ * @param {Uint8Array} gray
+ * @param {number} w
+ * @param {number} h
+ * @param {number} threshold
+ * @param {Lattice} L
  */
 function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } = {}) {
+  /** @type {import("./wall-marks.mjs").Zone | null} */
   const zone = corr.zone ? { ...corr.zone, at: corr.zone.at.map((z) => ({ close, ...z })) } : null;
-  let rock = rockMask(gray, w, h, threshold, L.pitch, zone);
+  const read = zone ? clearMarks({ gray, w, h, pitch: L.pitch, zone }, (ink) => components(ink, w, h, 1)) : gray;
+  let rock = rockMask(read, w, h, threshold, L.pitch, zone);
   const dropSpecks = (mask, share) => {
     if (!share) return mask;
     const { lab, comps } = components(mask, w, h, 1);
@@ -1739,7 +1920,9 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
     if (share) closeRock(mask, w, h, Math.max(1, Math.round(share * L.pitch)));
     return mask;
   };
+  /** @type {{c: import("./wall-marks.mjs").Segment, door: number}[]} */
   let paperDoorList = [];
+  let doorBoxes = null;
   if (zone) {
     dropSpecks(rock, speck);
     // Blank page is rock: read per pixel, after the specks are dropped, so a patch of paper between
@@ -1747,15 +1930,16 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
     // A door is a light box drawn in a passage: found on the mask before the paper is cut, it
     // keeps its own paper as floor through the cut and the close.
     const keep = new Uint8Array(rock.length);
-    paperDoorList = paperDoors(gray, rock, w, h, L.pitch, zone, keep);
-    for (let i = 0; i < rock.length; i++) if (!keep[i] && gray[i] >= zone.at[zone.map[i]].paper) rock[i] = 1;
+    doorBoxes = keep;
+    paperDoorList = paperDoors(read, rock, w, h, L.pitch, zone, keep);
+    cutPaper(rock, { gray: read, w, h, pitch: L.pitch, zone }, keep, (mask, by) => morph(mask, w, h, by, false));
     rock = perZone(zone, rock, (z) => z.close, shut);
     for (let i = 0; i < rock.length; i++) if (keep[i]) rock[i] = 0;
   } else {
     dropSpecks(rock, speck);
     shut(rock, close);
   }
-  const isl = cleanRock(rock, w, h, L.pitch, corr.islands, corr.floorCuts);
+  const isl = cleanRock(rock, w, h, L.pitch, { ...corr, doorBoxes });
   let cellFixes = 0;
   for (const [key, state] of corr.cells) {
     if (state !== "floor" && state !== "solid") continue;
@@ -1766,11 +1950,19 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
     }
     cellFixes++;
   }
-  for (const pts of corr.rockPaints) paintStroke(rock, w, h, pts, 1, L.pitch);
-  // Where the paper is cut, a door a line asserts stands in a passage: the rock within a quarter
-  // cell of its line is floor, so the box the cut closed opens to the rooms on both sides.
-  if (zone) for (const l of corr.lines) if (l.door && zone.at[zone.map[Math.min(h - 1, Math.max(0, Math.round((l.c[1] + l.c[3]) / 2))) * w + Math.min(w - 1, Math.max(0, Math.round((l.c[0] + l.c[2]) / 2)))]].paper <= 255) openDoorway(rock, w, h, l.c, 0.25 * L.pitch);
+  const dashed = dashedLines(corr.dashes.length ? components(Uint8Array.from(gray, (g) => (g < threshold ? 1 : 0)), w, h, 1) : { lab: new Int32Array(), comps: [] }, { w, h, pitch: L.pitch }, /** @type {[number, number][]} */ (corr.dashes));
+  for (const pts of dashed.lines) paintStroke(rock, w, h, { pts, wide: DASH_WALL }, 1, L.pitch);
+  for (const paint of corr.rockPaints) paintStroke(rock, w, h, paint, 1, L.pitch);
+  if (zone) openDoors({ rock, w, h, pitch: L.pitch }, zone, paperDoorList, corr.lines);
   const filled = fillFloor(rock, w, h, corr.fills, L.pitch);
+  /**
+   * Where places name the floor, a door or line of another storey on the same drawing has none by it.
+   * @type {(l: {c: number[], terrain?: boolean}) => boolean}
+   */
+  const standsBy = (l) => corr.fills.length === 0 || l.terrain === true || floorBy(/** @type {Uint8Array} */ (rock), w, h, l.c, LINE_FLOOR * L.pitch);
+  corr.lines = corr.lines.filter(standsBy);
+  const pointed = pointDoors({ rock, w, h, pitch: L.pitch }, corr.doorPoints, (at) => paperDoorList.find((d) => pointToSegment(...at, d.c) <= DOOR_NEAR * L.pitch));
+  corr.lines.push(...pointed.lines);
   const eps = Math.max(1.5, 0.045 * L.pitch);
   const segs = [];
   let loops = 0;
@@ -1778,6 +1970,7 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
   // border is floor the crop cuts. Simplifying can drop the corner where the
   // outline leaves the border, so a segment runs along it when both its ends
   // lie within the simplifying tolerance of one edge.
+  /** @type {(a: number[], b: number[]) => boolean} */
   const onBorder = ([ax, ay], [bx, by]) => Math.max(ax, bx) <= eps || Math.min(ax, bx) >= w - eps || Math.max(ay, by) <= eps || Math.min(ay, by) >= h - eps;
   for (const loop of floorLoops(rock, w, h)) {
     if (loop.length < 2 * L.pitch) continue;
@@ -1802,15 +1995,19 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
     const g = L.oy + Math.round((y - L.oy) / L.ppy) * L.ppy;
     return Math.abs(g - y) <= tol ? g : y;
   };
+  // Construction laid as drawn keeps its tilt, so nothing of it is carried to a grid line.
+  const snap = (x, y) => (corr.built(x, y) === "straight" ? [x, y] : [snapX(x), snapY(y)]);
   let walls = segs
-    .map(([x0, y0, x1, y1, loop, k]) => ({ c: [snapX(x0), snapY(y0), snapX(x1), snapY(y1)], door: DOOR.none, loop, k }))
+    .map(([x0, y0, x1, y1, loop, k]) => ({ c: [...snap(x0, y0), ...snap(x1, y1)], door: DOOR.none, loop, k }))
     .filter(({ c }) => Math.hypot(c[2] - c[0], c[3] - c[1]) >= 1);
   const restated = restateAlong(walls, corr.alongs, L.pitch);
   walls = walls.map(({ loop, k, ...rest }) => rest);
   // A zone that cuts its paper reads its doors before the cut, and the doors read off the final mask count
   // only outside the cut zones; without a zone the final mask is the only read.
+  /** @type {(x: number, y: number) => boolean} */
   const cut = (x, y) => zone && zone.at[zone.map[Math.min(h - 1, Math.max(0, Math.round(y))) * w + Math.min(w - 1, Math.max(0, Math.round(x)))]].paper <= 255;
-  walls.push(...(zone ? [...paperDoorList, ...contourDoors(gray, rock, w, h, L.pitch).filter((d) => !cut((d.c[0] + d.c[2]) / 2, (d.c[1] + d.c[3]) / 2))] : contourDoors(gray, rock, w, h, L.pitch)));
+  const drawnDoors = zone ? [...paperDoorList, ...contourDoors(gray, rock, w, h, L.pitch).filter((d) => !cut((d.c[0] + d.c[2]) / 2, (d.c[1] + d.c[3]) / 2))] : contourDoors(gray, rock, w, h, L.pitch);
+  walls.push(...drawnDoors.filter(standsBy));
 
   // A dropped door is the drawn door nearest the correction's point, within
   // half a cell; a point with none that near drops nothing.
@@ -1888,7 +2085,7 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
   return {
     walls,
     outline,
-    digest: { cells: L.cols * L.rows, loops, islandsDropped: isl.dropped, islandsRefused: isl.refused, doorsDropped, cellFixes, unplaced, ...filled, ...restated },
+    digest: { cells: L.cols * L.rows, loops, islandsDropped: isl.dropped, islandsRefused: isl.refused, doorsDropped, doorsUnread: pointed.unread, dashesUnread: dashed.missed, cellFixes, unplaced, ...filled, ...restated },
   };
 }
 
@@ -1896,36 +2093,12 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
  * stroke mode
  * ------------------------------------------------------------------------- */
 
-/** A square min (`erode`) or max filter of radius `e`, separable. */
-function morph(src, w, h, e, erode) {
-  const tmp = new Uint8Array(w * h);
-  const dst = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let v = erode ? 1 : 0;
-      for (let d = -e; d <= e; d++) {
-        const X = x + d;
-        const s = X >= 0 && X < w ? src[y * w + X] : 0;
-        if (erode ? !s : s) { v = erode ? 0 : 1; break; }
-      }
-      tmp[y * w + x] = v;
-    }
-  }
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let v = erode ? 1 : 0;
-      for (let d = -e; d <= e; d++) {
-        const Y = y + d;
-        const s = Y >= 0 && Y < h ? tmp[Y * w + x] : 0;
-        if (erode ? !s : s) { v = erode ? 0 : 1; break; }
-      }
-      dst[y * w + x] = v;
-    }
-  }
-  return dst;
-}
-
-/** Zhang–Suen thinning of a mask to a one-pixel skeleton, in place. */
+/**
+ * Zhang–Suen thinning of a mask to a one-pixel skeleton, in place.
+ * @param {Uint8Array} sk
+ * @param {number} w
+ * @param {number} h
+ */
 function thin(sk, w, h) {
   const at = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? sk[y * w + x] : 0);
   const del = [];
@@ -1966,6 +2139,9 @@ function thin(sk, w, h) {
  * How deep each stroke pixel lies in its stroke: the chamfer distance, in
  * pixels, to the nearest pixel off it. At a skeleton pixel it is half the
  * stroke's width there.
+ * @param {Uint8Array} mask
+ * @param {number} w
+ * @param {number} h
  */
 function strokeDepth(mask, w, h) {
   const d = new Float32Array(w * h);
@@ -1994,6 +2170,9 @@ function strokeDepth(mask, w, h) {
  * path runs from node to node (`a`, `b`, node ids) as pixel points, its ends
  * on the nodes' centroids; a ring with no node is a closed path of its own
  * (`a` and `b` -1).
+ * @param {Uint8Array} sk
+ * @param {number} w
+ * @param {number} h
  * @returns {{nodes: {x: number, y: number, px: number[]}[], paths: {a: number, b: number, pts: number[][], closed: boolean}[]}}
  */
 function strokeGraph(sk, w, h) {
@@ -2106,6 +2285,12 @@ const LEAF_AREA = 0.004;
  * never closes. Each box is its centre, its unit axis `u`, its half length
  * `hl` and half width `hw`, whether a bar splits it, and where its bar
  * stands when one does.
+ * @param {Uint8Array} gray
+ * @param {Uint8Array} thick
+ * @param {number} w
+ * @param {number} h
+ * @param {number} cut
+ * @param {Lattice} L
  * @returns {{c: number[], u: number[], hl: number, hw: number, split: boolean, bar?: number[]}[]}
  */
 function drawnBoxes(gray, thick, w, h, cut, L) {
@@ -2306,6 +2491,7 @@ function windowThroats(thick, w, h, pitch, drops) {
         while (jb < 2 * pitch && ink(x + d[0] * (t + jb), y + d[1] * (t + jb))) jb++;
         if (ja < jamb || jb < jamb) continue;
         const n = [-d[1], d[0]];
+        /** @type {(ox: number, oy: number, sgn: number, run: number) => number | undefined} */
         const thickness = (ox, oy, sgn, run) => [0.15, 0.25, 0.35, 0.5]
           .map((f) => band(ox + sgn * d[0] * Math.min(run, pitch) * f, oy + sgn * d[1] * Math.min(run, pitch) * f, n))
           .sort((p, q) => p - q)[1];
@@ -2348,7 +2534,17 @@ function windowThroats(thick, w, h, pitch, drops) {
   return throats.filter((_, k) => !dropped.has(k)).map(({ a, b }) => ({ a, b }));
 }
 
-/** A throat drawn into a mask as ink `r` pixels about its line, each pixel it adds labelled `id`. */
+/**
+ * A throat drawn into a mask as ink `r` pixels about its line, each pixel it adds labelled `id`.
+ * @param {Uint8Array} mask
+ * @param {Int32Array} label
+ * @param {number} w
+ * @param {number} h
+ * @param {number[]} from
+ * @param {number[]} to
+ * @param {number} r
+ * @param {number} id
+ */
 function drawBridge(mask, label, w, h, [ax, ay], [bx, by], r, id) {
   const steps = Math.max(1, Math.ceil(2 * Math.hypot(bx - ax, by - ay)));
   for (let i = 0; i <= steps; i++) {
@@ -2398,6 +2594,11 @@ function windowRuns(pts, closed, label, w) {
  * are pruned, each drawn door box stands as a door in its wall, and where a
  * wall runs through a window's bridge it is a wall that senses pass.
  * `opening` is the opening's radius as a share of the cell.
+ * @param {Uint8Array} gray
+ * @param {number} w
+ * @param {number} h
+ * @param {number} threshold
+ * @param {Lattice} L
  */
 function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING } = {}) {
   const pitch = L.pitch;
@@ -2421,7 +2622,7 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
     for (let i = 0; i < thick.length; i++) if (thick[i] && kill[lab[i]]) thick[i] = 0;
   }
   // A painted cut clears ink, so a mark it frees is dropped by a point below.
-  for (const pts of corr.floorCuts) paintStroke(thick, w, h, pts, 0, pitch);
+  for (const paint of corr.floorCuts) paintStroke(thick, w, h, paint, 0, pitch);
   // A dropped mark is never the largest stroke network, which is the plan
   // itself. Dropping a mark only erases it, so one labelling serves every point.
   let dropped = 0;
@@ -2435,7 +2636,7 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
     if (strokes.lab[y * w + x] === largest.id) refused++;
     else if (flipComponentAt(thick, w, h, x, y)) dropped++;
   }
-  for (const pts of corr.rockPaints) paintStroke(thick, w, h, pts, 1, pitch);
+  for (const paint of corr.rockPaints) paintStroke(thick, w, h, paint, 1, pitch);
   const doorBoxes = drawnBoxes(gray, thick, w, h, threshold, L);
   const depth = strokeDepth(thick, w, h);
   const skel = thin(thick, w, h);
@@ -2487,6 +2688,7 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
 
   const eps = Math.max(2, 0.04 * pitch);
   let walls = [];
+  /** @type {(p: [number, number]) => boolean} */
   const onBridge = ([x, y]) => bridges[Math.round(y) * w + Math.round(x)] > 0;
   for (const p of live) {
     if (!p.alive) continue;
@@ -2653,13 +2855,15 @@ export function traceWalls(image, extraction, scale) {
 export function traceStoreys(images, extraction, scale) {
   const problems = wallsProblems(extraction?.walls, extraction);
   if (problems.length) throw new Error(problems.join("; "));
-  const crops = [extraction.crop, ...storeyCrops(extraction)];
+  const crops = cropsOf(extraction);
+  const stated = /** @type {{places?: {storey?: number, at?: [number, number]}[], walls: {corrections?: {storey?: number}[]}}} */ (extraction);
   if (!Array.isArray(images) || images.length !== crops.length) throw new Error(`walls: a plan of ${crops.length} storeys is traced off one render of each`);
   const walls = [];
   const digest = {};
   crops.forEach((crop, storey) => {
-    const corrections = (extraction.walls.corrections ?? []).filter((k) => correctionPoints(k).every((p) => inCrop(p, crop)));
-    const one = traceCrop(images[storey], { ...extraction, crop, levels: undefined, walls: { ...extraction.walls, corrections } }, scale);
+    const corrections = standingOn(stated.walls.corrections ?? [], crops, storey, correctionPoints);
+    const places = standingOn(stated.places ?? [], crops, storey);
+    const one = traceCrop(images[storey], { ...extraction, crop, places, levels: undefined, walls: { ...extraction.walls, corrections } }, scale);
     const dx = crop.x - extraction.crop.x;
     const dy = crop.y - extraction.crop.y;
     for (const s of one.walls) walls.push({ ...s, c: [s.c[0] - dx, s.c[1] - dy, s.c[2] - dx, s.c[3] - dy], storey });
@@ -2667,6 +2871,12 @@ export function traceStoreys(images, extraction, scale) {
   });
   return { walls, digest: { mode: extraction.walls.mode, ...digest, storeys: crops.length } };
 }
+
+/**
+ * The scene's places that stand on a crop, in render pixels.
+ * @type {(extraction: {places: {at?: [number, number]}[], crop: {x: number, y: number, w: number, h: number}}, scale: number) => [number, number][]}
+ */
+const placesOn = ({ places, crop }, scale) => places.filter((p) => p.at && inCrop(p.at, crop)).map(({ at }) => [(at[0] - crop.x) * scale, (at[1] - crop.y) * scale]);
 
 /** One crop's trace, its extraction already checked. */
 function traceCrop(image, extraction, scale) {
@@ -2677,9 +2887,12 @@ function traceCrop(image, extraction, scale) {
   const L = renderLattice(wallLattice(extraction), extraction.crop, scale);
   const corr = readCorrections(corrections, extraction.crop, scale);
   corr.zone = readZones(extraction.walls, extraction.crop, scale, w, h, {});
+  if (extraction.walls.floor === "places") corr.fills.push(...placesOn(extraction, scale));
+  corr.built = readBuilt(extraction.walls, extraction.crop, scale);
   const run = { grid: traceGrid, contour: traceContour, hatch: traceHatch, stroke: traceStroke }[mode];
   const { walls: traced, outline, digest } = run(gray, w, h, threshold, L, corr, extraction.walls);
   const { walls, replaced } = applyLines(traced, L, corr.lines, outline);
+  tidyWalls(walls, L, corr.built);
   const toPage = (v, origin) => origin + v / scale;
   const out = [];
   for (const { c, door, terrain, invisible } of walls) {

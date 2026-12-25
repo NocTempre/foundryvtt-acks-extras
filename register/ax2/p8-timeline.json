@@ -1,0 +1,58 @@
+[
+  {
+    "id": "ax2.timeline",
+    "kind": "kind.settingTable",
+    "book": "ax2",
+    "name": "Timeline",
+    "pages": [
+      8,
+      9,
+      10
+    ],
+    "assists": {
+      "nameExpect": {
+        "box": {
+          "x0": 92,
+          "x1": 118,
+          "y0": 561,
+          "y1": 568
+        },
+        "text": "YEAR"
+      },
+      "rows": [
+        {
+          "page": 8,
+          "x0": 50,
+          "x1": 600,
+          "y0": 574,
+          "y1": 722
+        },
+        {
+          "page": 9,
+          "x0": 50,
+          "x1": 600,
+          "y0": 110,
+          "y1": 700
+        },
+        {
+          "page": 10,
+          "x0": 50,
+          "x1": 600,
+          "y0": 110,
+          "y1": 700
+        }
+      ],
+      "dated": {
+        "x": 119,
+        "gap": 12.7
+      }
+    },
+    "columns": [
+      "Year",
+      "Events"
+    ],
+    "meta": {
+      "group": "Notes"
+    }
+  }
+]

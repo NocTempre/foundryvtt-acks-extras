@@ -1,0 +1,1 @@
+- **A fallen hireling left unrestored costs the others their loyalty**, hired units too: the Judge presses **Left unrestored** on the fallen hireling's calamity card in the chat, or records it for one hireling (character sheet → **Followers** → **Roster** → the penalty button), once the Rules tables are imported again (RR 166).

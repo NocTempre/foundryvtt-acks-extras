@@ -32,13 +32,13 @@ export const WIND_BANDS = WIND;
  */
 export const TEMPERATURE_BANDS = Object.freeze({
   frigid: { label: "ACKS-FORMATION.travel.weather.temp.frigid", icon: "fa-icicles", freezing: true, condition: "frigid" },
-  cold: { label: "ACKS-FORMATION.travel.weather.temp.cold", icon: "fa-temperature-arrow-down", freezing: true, condition: "cold" },
-  veryChilly: { label: "ACKS-FORMATION.travel.weather.temp.veryChilly", icon: "fa-temperature-low" },
-  chilly: { label: "ACKS-FORMATION.travel.weather.temp.chilly", icon: "fa-temperature-low" },
-  brisk: { label: "ACKS-FORMATION.travel.weather.temp.brisk", icon: "fa-temperature-half" },
-  balmy: { label: "ACKS-FORMATION.travel.weather.temp.balmy", icon: "fa-temperature-half" },
-  warm: { label: "ACKS-FORMATION.travel.weather.temp.warm", icon: "fa-temperature-high" },
-  hot: { label: "ACKS-FORMATION.travel.weather.temp.hot", icon: "fa-temperature-arrow-up" },
+  cold: { label: "ACKS-FORMATION.travel.weather.temp.cold", icon: "fa-mitten acks-extras-gi--fur-boot", freezing: true, condition: "cold" },
+  veryChilly: { label: "ACKS-FORMATION.travel.weather.temp.veryChilly", icon: "fa-mitten acks-extras-gi--fur-boot" },
+  chilly: { label: "ACKS-FORMATION.travel.weather.temp.chilly", icon: "fa-mitten acks-extras-gi--fur-boot" },
+  brisk: { label: "ACKS-FORMATION.travel.weather.temp.brisk", icon: "fa-mountain-sun acks-extras-gi--sunrise" },
+  balmy: { label: "ACKS-FORMATION.travel.weather.temp.balmy", icon: "fa-mountain-sun acks-extras-gi--sunrise" },
+  warm: { label: "ACKS-FORMATION.travel.weather.temp.warm", icon: "fa-sun-haze acks-extras-gi--heat-haze" },
+  hot: { label: "ACKS-FORMATION.travel.weather.temp.hot", icon: "fa-sun-haze acks-extras-gi--heat-haze" },
   sweltering: { label: "ACKS-FORMATION.travel.weather.temp.sweltering", icon: "fa-fire", condition: "sweltering" },
 });
 
@@ -58,8 +58,8 @@ export const PRECIPITATION_KINDS = Object.freeze({
   rainy: { label: "ACKS-FORMATION.travel.weather.precip.rainy", icon: "fa-cloud-showers-heavy", condition: true, wet: true, raining: true },
   misty: { label: "ACKS-FORMATION.travel.weather.precip.misty", icon: "fa-smog", derived: true, fair: true },
   foggy: { label: "ACKS-FORMATION.travel.weather.precip.foggy", icon: "fa-smog", derived: true, condition: true },
-  flurry: { label: "ACKS-FORMATION.travel.weather.precip.flurry", icon: "fa-snowflake", derived: true, condition: true, wet: true },
-  snowy: { label: "ACKS-FORMATION.travel.weather.precip.snowy", icon: "fa-snowflake", derived: true, condition: true, wet: true, snowing: true },
+  flurry: { label: "ACKS-FORMATION.travel.weather.precip.flurry", icon: "fa-cloud-snow acks-extras-gi--snowing", derived: true, condition: true, wet: true },
+  snowy: { label: "ACKS-FORMATION.travel.weather.precip.snowy", icon: "fa-cloud-snow acks-extras-gi--snowing", derived: true, condition: true, wet: true, snowing: true },
 });
 
 /** The four seasons the modifier grid is keyed by. */
@@ -163,18 +163,18 @@ export const CLIMATES = Object.freeze({
  */
 export const CONDITIONS = Object.freeze({
   frigid: { label: "ACKS-FORMATION.travel.weather.cond.frigid", icon: "fa-icicles" },
-  cold: { label: "ACKS-FORMATION.travel.weather.cond.cold", icon: "fa-temperature-arrow-down" },
+  cold: { label: "ACKS-FORMATION.travel.weather.cond.cold", icon: "fa-mitten acks-extras-gi--fur-boot" },
   sweltering: { label: "ACKS-FORMATION.travel.weather.cond.sweltering", icon: "fa-fire" },
   drizzly: { label: "ACKS-FORMATION.travel.weather.cond.drizzly", icon: "fa-cloud-rain" },
-  flurry: { label: "ACKS-FORMATION.travel.weather.cond.flurry", icon: "fa-snowflake" },
+  flurry: { label: "ACKS-FORMATION.travel.weather.cond.flurry", icon: "fa-cloud-snow acks-extras-gi--snowing" },
   foggy: { label: "ACKS-FORMATION.travel.weather.cond.foggy", icon: "fa-smog" },
   rainy: { label: "ACKS-FORMATION.travel.weather.cond.rainy", icon: "fa-cloud-showers-heavy" },
-  snowy: { label: "ACKS-FORMATION.travel.weather.cond.snowy", icon: "fa-snowflake" },
+  snowy: { label: "ACKS-FORMATION.travel.weather.cond.snowy", icon: "fa-cloud-snow acks-extras-gi--snowing" },
   sunbaked: { label: "ACKS-FORMATION.travel.weather.cond.sunbaked", icon: "fa-sun-plant-wilt" },
   windy: { label: "ACKS-FORMATION.travel.weather.cond.windy", icon: "fa-wind" },
   stormy: { label: "ACKS-FORMATION.travel.weather.cond.stormy", icon: "fa-cloud-bolt" },
   muddy: { label: "ACKS-FORMATION.travel.weather.cond.muddy", icon: "fa-water" },
-  snowbound: { label: "ACKS-FORMATION.travel.weather.cond.snowbound", icon: "fa-snowman" },
+  snowbound: { label: "ACKS-FORMATION.travel.weather.cond.snowbound", icon: "fa-cloud-snow acks-extras-gi--snowing" },
 });
 
 /** The footing before any weather has touched it. */
@@ -233,6 +233,34 @@ export function frontShift(natural, prior) {
   return natural + Math.sign(prior - natural) * Math.min(step, Math.abs(prior - natural));
 }
 
+/** The temperature tables' ids, by whether the climate's day modifier is above zero. */
+const TEMPERATURE_TABLES = Object.freeze({ low: "dailyTemperatureLow", high: "dailyTemperatureHigh" });
+
+/**
+ * What a day's three throws are made on under a climate and a season.
+ * @param {string} climate a CLIMATES key
+ * @param {string} season a SEASONS entry
+ * @returns {{mods: Record<string, unknown> | undefined, tables: {t: string, p: string, w: string}}} `mods` undefined where the grid does not answer
+ */
+export function dayThrows(climate, season) {
+  const mods = /** @type {Record<string, unknown> | undefined} */ (optTable(WEATHER_DOC, "climateModifiers")?.[climate]?.[season]);
+  return { mods, tables: { t: Number(mods?.tDay) <= 0 ? TEMPERATURE_TABLES.low : TEMPERATURE_TABLES.high, p: "dailyPrecipitation", w: "dailyWind" } };
+}
+
+/**
+ * The words each daily table's bands are named by; a table naming others says no weather.
+ * @type {Readonly<Record<string, object>>}
+ */
+const DAILY_WORDS = Object.freeze({ [TEMPERATURE_TABLES.low]: TEMPERATURE_BANDS, [TEMPERATURE_TABLES.high]: TEMPERATURE_BANDS, dailyPrecipitation: PRECIPITATION_KINDS, dailyWind: WIND_BANDS });
+
+/**
+ * Whether every band of a decoded daily table names a weather this module knows.
+ * @type {(tableId: string, bands: {key: string}[]) => boolean}
+ */
+export const namesWeather = (tableId, bands) => bands.length > 0 && bands.every(({ key }) => Object.hasOwn(DAILY_WORDS[tableId] ?? {}, key));
+
+/** @typedef {{id: string, natural: number, modifier: number, by: number}} DayThrow One throw as the day read it: the climate's modifier by its id, and a hand's change to it. */
+
 /**
  * A day's weather from the registered tables.
  *
@@ -243,23 +271,21 @@ export function frontShift(natural, prior) {
  * @param {boolean} [o.fronts] apply the drift
  * @param {function} [o.rng] uniform [0,1) source, injectable for tests
  * @param {{t,p,w}} [o.rolls] fixed naturals instead of rolling (tests)
+ * @param {{t?: number, p?: number, w?: number}} [o.by] a hand's change to each throw's modifier
  * @returns {{ok, missing: string[], temperature, temperatureNight,
- *   precipitation, wind, rolls: {t,p,w}}} — `ok: false` names what the
+ *   precipitation, wind, rolls: {t,p,w}, rolled: string, throws: DayThrow[]}} — `ok: false` names what the
  *   registry lacks, and the caller leaves the manual picks standing.
  */
-export function generateDay({ climate = "", season = "spring", prior = null, fronts = false, rng = uniform, rolls = null } = {}) {
+export function generateDay({ climate = "", season = "spring", prior = null, fronts = false, rng = uniform, rolls = null, by = {} } = {}) {
   const missing = [];
   if (!CLIMATES[climate]) missing.push("climate");
-  const mods = optTable(WEATHER_DOC, "climateModifiers")?.[climate]?.[season];
+  const { mods, tables } = dayThrows(climate, season);
   if (!missing.length && !mods) missing.push("climateModifiers");
 
-  const tempTableId = Number(mods?.tDay) <= 0 ? "dailyTemperatureLow" : "dailyTemperatureHigh";
-  const tempTable = optTable(WEATHER_DOC, tempTableId);
-  const precipTable = optTable(WEATHER_DOC, "dailyPrecipitation");
-  const windTable = optTable(WEATHER_DOC, "dailyWind");
-  if (mods && !Array.isArray(tempTable)) missing.push(tempTableId);
-  if (!Array.isArray(precipTable)) missing.push("dailyPrecipitation");
-  if (!Array.isArray(windTable)) missing.push("dailyWind");
+  const [tempTable, precipTable, windTable] = [tables.t, tables.p, tables.w].map((id) => optTable(WEATHER_DOC, id));
+  if (mods && !Array.isArray(tempTable)) missing.push(tables.t);
+  if (!Array.isArray(precipTable)) missing.push(tables.p);
+  if (!Array.isArray(windTable)) missing.push(tables.w);
   if (missing.length) return { ok: false, missing };
 
   let n = rolls ?? { t: roll2d6(rng), p: roll2d6(rng), w: roll2d6(rng) };
@@ -271,13 +297,17 @@ export function generateDay({ climate = "", season = "spring", prior = null, fro
     const key = bracketRow(table, total)?.key;
     return vocab[key] ? key : "";
   };
-  const temperature = band(tempTable, n.t + Number(mods.tDay || 0), TEMPERATURE_BANDS);
-  const temperatureNight = band(tempTable, n.t + Number(mods.tNight || 0), TEMPERATURE_BANDS);
-  const wind = band(windTable, n.w + Number(mods.w || 0), WIND_BANDS);
-  const rolled = band(precipTable, n.p + Number(mods.p || 0), PRECIPITATION_KINDS);
+  const modOf = (/** @type {string} */ id, change = 0) => Number(mods[id] || 0) + change;
+  const thrown = (/** @type {string} */ id, /** @type {number} */ natural, change = 0) => ({ id, natural, modifier: modOf(id), by: change });
+  const temperature = band(tempTable, n.t + modOf("tDay", by.t), TEMPERATURE_BANDS);
+  const temperatureNight = band(tempTable, n.t + modOf("tNight", by.t), TEMPERATURE_BANDS);
+  const wind = band(windTable, n.w + modOf("w", by.w), WIND_BANDS);
+  const rolled = band(precipTable, n.p + modOf("p", by.p), PRECIPITATION_KINDS);
   const precipitation = applyRewrites({ temperature, precipitation: rolled, wind });
 
-  return { ok: true, missing: [], temperature, temperatureNight, precipitation, wind, rolls: n };
+  const dice = /** @type {{t: number, p: number, w: number}} */ (n);
+  const throws = [thrown("tDay", dice.t, by.t), thrown("tNight", dice.t, by.t), thrown("p", dice.p, by.p), thrown("w", dice.w, by.w)];
+  return { ok: true, missing: [], temperature, temperatureNight, precipitation, wind, rolls: n, rolled, throws };
 }
 
 /**

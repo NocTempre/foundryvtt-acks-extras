@@ -15,19 +15,24 @@
  * docs/formation/DECISIONS.md, "An unimported door figure leaves bash or batter
  * blank".
  */
-import { MODULE_ID, formationValue } from "./constants.mjs";
+import { DOOR_FLAG, MODULE_ID, formationValue } from "./constants.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { autoVerdict, explodesTwenties, isAutoSucceed, dieFloor, rollThrow, throwFigures } from "../lib/throws.mjs";
 import { unset } from "../lib/util.mjs";
+import { traceLine } from "../lib/roll-dialog.mjs";
+import { askThrow, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { postInChatMode, postToJudges } from "../lib/roll-audience.mjs";
 import { lockAfterFailure } from "./trap-rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { batterOf, doorTypeOf, doorTypeReady, typeOfRow } from "./door-types.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.doors";
 
-/** The door's ACKS state, stored beside Foundry's own door flags. */
-export const DOOR_FLAG = "door";
+export { DOOR_FLAG };
+
+/** Core's locked door state (`CONST.WALL_DOOR_STATES.LOCKED`), spelled out so the file reads without Foundry. */
+const LOCKED = 2;
 
 /** The highest face of the die a bash rolls (a d20). */
 const DIE_TOP = 20;
@@ -121,17 +126,6 @@ export function bashStrPart(actor) {
   return { kind: "strength", label: game.i18n.localize("ACKS-FORMATION.doors.mod.str"), value, cite: game.i18n.localize("ACKS-FORMATION.doors.page.bash") };
 }
 
-/** The unit words a door's batter time can be counted in. */
-const BATTER_UNITS = Object.freeze(["turn", "round"]);
-
-/** A row's batter as the import states it, `{count, unit, tool}`, or null for anything else. */
-function batterOf(raw) {
-  const count = Number(raw?.count);
-  if (!raw || !Number.isFinite(count) || count <= 0 || !BATTER_UNITS.includes(raw.unit)) return null;
-  const tool = typeof raw.tool === "string" ? raw.tool.trim() : "";
-  return tool ? { count, unit: raw.unit, tool } : null;
-}
-
 /** The key a door row is stored under: its place in the grid and its printed label together, since two rows can share a name. */
 export const doorKey = (row) => `${row.ordinal}:${row.label}`;
 
@@ -181,26 +175,43 @@ export function doorLock(wall) {
 }
 
 /**
- * Read a door's ACKS state. Absent flags read as a plain, unspiked door with no
- * construction picked: `kind` is the key of an imported row, or null, and
- * `chosenKind` is the key as stored, whether or not a row answers to it ("" for
- * none), so a choice with no row to read stays distinct from no choice.
+ * Read a door's ACKS state. Absent flags read as a plain, unspiked door of no
+ * type. `type` is the door type it points at (`door-types.mjs`), else the grid
+ * row its `kind` names, else null; `chosenKind` is what the wall stores for
+ * either, whether or not anything answers to it ("" for none), so a choice that
+ * cannot be read stays distinct from no choice. `stuck` is a door held shut by
+ * something other than a lock, and holds only while the wall is locked.
  */
 export function doorState(wall) {
   const f = wall?.getFlag?.(MODULE_ID, DOOR_FLAG) ?? wall?.flags?.[MODULE_ID]?.[DOOR_FLAG] ?? {};
   const cap = maxSpikes();
   const spikes = Math.max(0, Number(f.spikes) || 0);
+  const row = f.type ? null : doorRow(f.kind);
   return {
     spikes: cap == null ? spikes : Math.min(cap, spikes),
     wedged: Boolean(f.wedged),
     evil: Boolean(f.evil),
-    kind: doorRow(f.kind) ? f.kind : null,
-    chosenKind: typeof f.kind === "string" ? f.kind : "",
+    kind: row ? f.kind : null,
+    chosenKind: [f.type, f.kind].find((held) => typeof held === "string" && held) ?? "",
+    type: f.type ? doorTypeOf(f.type) : row && typeOfRow(row),
+    double: Boolean(f.double),
+    stuck: Boolean(f.stuck) && Number(wall?.ds) === LOCKED,
+    bashMod: Number(f.bashMod) || 0,
     jammed: Boolean(f.jammed), // a pick broken off in the lock
     batteredTurns: Math.max(0, Number(f.batteredTurns) || 0),
     ...doorLock(wall),
   };
 }
+
+/**
+ * The chance in a hundred that this door is found open: its type's, for a door that is shut and not held.
+ * @param {WallDocument} wall
+ * @returns {number|null}
+ */
+export const standsOpenChance = (wall) => {
+  const chance = Number(wall.ds) === 0 ? Number(doorState(wall).type?.openChance ?? 0) : 0;
+  return chance > 0 ? chance : null;
+};
 
 /** Is this wall a door at all? (Foundry: 1 = door, 2 = secret door.) */
 export const isDoor = (wall) => Number(wall?.door) > 0;
@@ -219,19 +230,22 @@ export const isDoor = (wall) => Number(wall?.door) > 0;
  *
  * @param {object} o
  * @param {number|null} o.target  the basher's Dungeonbashing target; null where there is none
- * @param {boolean} [o.proficient] the basher holds the skill that throw names
+ * @param {boolean} [o.proficient] the basher is proficient in that throw
  * @param {number} o.strMod      Strength adjustment of the basher (the STRONGER, if a pair)
  * @param {boolean} o.pair       two adventurers heaving together
  * @param {boolean} o.crowbar    someone has a crowbar in hand
  * @param {number} o.sizeSteps   size categories away from man-sized (positive larger, negative smaller)
  * @param {number} o.spikes      spikes currently holding the door
  * @param {number} o.extra       the Judge's own modifier for an unusual door
+ * @param {number} [o.door]      what the door itself adds: its type's modifier and its own
+ * @param {number} [o.help]      the helpers' own Strength bonuses, at a door where each adds theirs
+ * @param {number} [o.saved]     the basher's saved change, where the plan is shown; a throw adds it itself
  * @returns {{target: number|null, modifier: number, parts: object[], missing: string[], noThrow: boolean,
  *   ready: boolean, needs: number|null, hopeless: boolean|null}} `needs` is the lowest
  *   natural result that succeeds, `hopeless` is true where neither the best
  *   natural result nor an automatic success can
  */
-export function bashPlan({ target = null, proficient = false, strMod = 0, pair = false, crowbar = false, sizeSteps = 0, spikes = 0, extra = 0 } = {}) {
+export function bashPlan({ target = null, proficient = false, strMod = 0, pair = false, crowbar = false, sizeSteps = 0, spikes = 0, extra = 0, door = 0, help = 0, saved = 0 } = {}) {
   const parts = [];
   const missing = [];
   const term = (key, count, tableKey, sign) => {
@@ -251,7 +265,10 @@ export function bashPlan({ target = null, proficient = false, strMod = 0, pair =
   term("size", Math.max(0, steps), "bashSizeBonus", 1);
   term("size", Math.max(0, -steps), "bashSizePenalty", -1);
   term("spikes", Math.max(0, (Number(spikes) || 0) - 1), "bashSpikePenalty", -1);
+  if (help) parts.push({ value: help, key: "help" });
+  if (door) parts.push({ value: door, key: "door" });
   if (Number(extra)) parts.push({ value: Number(extra), key: "judge" });
+  if (saved) parts.push({ value: saved, key: "saved" });
   // The band and the rebound are read for every bash: the die is always rolled.
   if (bashBotchBand() == null) missing.push("bashBotchBand");
   if (bashReboundDamage() == null) missing.push("bashReboundDamage");
@@ -275,7 +292,7 @@ export function bashPlan({ target = null, proficient = false, strMod = 0, pair =
  * The basher's Dungeonbashing throw, `{target, proficient}`, or null where the
  * actor has none (no actor, or a creature whose sheet carries no Adventuring
  * figure and holds no such skill). `proficient` is the party check's own report
- * of whether a skill supplied the figure. Loaded here, not at the top: the party
+ * of whether the basher is proficient. Loaded here, not at the top: the party
  * check pulls in the Foundry-bound half of the module, and this file's pure
  * arithmetic is imported without it.
  *
@@ -289,7 +306,7 @@ export async function bashThrow(actor) {
   await warmBorrowedClasses(actor);
   // The bash itemizes Strength itself, as the stronger of a pair (`bashPlan`).
   const check = resolveCheck(actor, PARTY_CHECKS.dungeonbashing, { strength: false });
-  return check && Number.isFinite(check.target) ? { target: check.target, proficient: Boolean(check.skilled) } : null;
+  return check && Number.isFinite(check.target) ? { target: check.target, proficient: check.proficient } : null;
 }
 
 /**
@@ -306,27 +323,51 @@ export function bashStrength(actor, partner = null) {
   return mods.length ? Math.max(...mods) : 0;
 }
 
+/**
+ * What the hands on a door bring to its throw. By the general rule a second pair
+ * lends the stronger Strength and the pair's bonus (RR p. 267); at a door whose
+ * type says so, the basher throws on their own Strength and each helper adds
+ * their unmodified bonus, a penalty never counting.
+ * @param {Actor|null} actor the basher
+ * @param {Actor[]} team the helpers
+ * @param {{helpersAdd?: boolean}|null} [type]
+ * @returns {{strMod: number, pair: boolean, help: number}}
+ */
+export function bashHands(actor, team, type = null) {
+  if (!type?.helpersAdd) return { strMod: Math.max(...[actor, ...team].map((who) => bashStrength(actor, who))), pair: team.length > 0, help: 0 };
+  return { strMod: bashStrength(actor), pair: false, help: team.reduce((sum, who) => sum + Math.max(0, bashStrength(who)), 0) };
+}
+
 /** Write door state, merging over what is stored: only the keys passed are written. */
 async function setDoorState(wall, patch) {
   return wall.setFlag(MODULE_ID, DOOR_FLAG, patch);
 }
 
 /**
- * The Judge's record of what the door is: its construction, and whether it is
- * evil or jammed. Only the keys passed are written; a `kind` that is not the key
- * of an imported row (or the empty string, which clears it) is ignored rather
- * than stored. Returns the state as stored afterwards.
+ * The Judge's record of what the door is: its type, and whether it is evil,
+ * jammed, wedged, of two leaves or stuck. Only the keys passed are written; a
+ * `kind` that is not the key of an imported row (or the empty string, which
+ * clears it) is ignored rather than stored, and a `type` replaces the `kind` a
+ * door had. A stuck door is shut fast (core's locked state), and one no longer
+ * stuck is only shut. Returns the state as stored afterwards.
  *
  * @param {WallDocument} wall
- * @param {{kind?: string, evil?: boolean, jammed?: boolean, lockMod?: number}} traits `lockMod` is the Judge's modifier on a Lockpicking throw here.
+ * @param {{type?: string, kind?: string, evil?: boolean, jammed?: boolean, wedged?: boolean, double?: boolean, stuck?: boolean, lockMod?: number, bashMod?: number}} traits
+ *   `type` is a door item's uuid, "" for none; `lockMod` and `bashMod` are this door's own modifiers on a Lockpicking and a Dungeonbashing throw
  */
-export async function setDoorTraits(wall, { kind, evil, jammed, lockMod } = {}) {
+export async function setDoorTraits(wall, { type, kind, evil, jammed, wedged, double, stuck, lockMod, bashMod } = {}) {
   if (!isDoor(wall)) return { ok: false, reason: "notADoor" };
   const patch = {};
   if (kind !== undefined && (kind === "" || doorRow(kind))) patch.kind = kind;
+  if (type !== undefined) Object.assign(patch, { type, kind: "" });
+  if (double !== undefined) patch.double = double;
+  if (stuck !== undefined) patch.stuck = stuck;
+  if (bashMod !== undefined) patch.bashMod = bashMod;
   if (evil !== undefined) patch.evil = Boolean(evil);
   if (jammed !== undefined) patch.jammed = Boolean(jammed);
+  if (wedged !== undefined) patch.wedged = wedged;
   if (lockMod !== undefined) patch.lockMod = Number(lockMod) || 0;
+  if (stuck !== undefined && stuck !== doorState(wall).stuck) await wall.update({ ds: stuck ? LOCKED : 0 });
   if (Object.keys(patch).length) await setDoorState(wall, patch);
   return { ok: true, state: doorState(wall) };
 }
@@ -376,6 +417,27 @@ export async function unspikeDoor(wall) {
   return { ok: true, spikes: state.spikes - 1 };
 }
 
+/** The id a saved change to a bash is kept under on the basher. */
+export const BASH_THROW = "bash";
+
+/**
+ * What a bash's modifier is made of, each part by name.
+ * @param {{parts?: Array<{key: string, value: number}>}} plan
+ * @returns {string}
+ */
+const bashSource = (plan) => (plan.parts ?? []).map((p) => `${game.i18n.localize(`${LANG_PREFIX}.mod.${p.key}`)} ${p.value}`).join(", ");
+
+/**
+ * The basher's throw and the plan of a bash, from who helps and what is bashed.
+ * @param {Actor|null} actor
+ * @param {{partner?: Actor|null, helpers?: Actor[], type?: import("./door-types.mjs").DoorType|null, door?: number, crowbar?: boolean, sizeSteps?: number, spikes?: number, extra?: number}} against
+ */
+async function plannedBash(actor, { partner = null, helpers = [], type = null, ...terms }) {
+  const thrown = await bashThrow(actor);
+  const hands = bashHands(actor, [partner, ...helpers].filter((who) => who !== null), type);
+  return { thrown, plan: bashPlan({ target: thrown?.target ?? null, proficient: thrown?.proficient ?? false, ...hands, ...terms }) };
+}
+
 /**
  * One Dungeonbashing attempt against anything: the basher's own throw, the plan
  * (`bashPlan`) with Strength, pair, crowbar, size, spikes and the Judge's term,
@@ -393,28 +455,43 @@ export async function unspikeDoor(wall) {
  * Refused, before any die is rolled, with `{ok: false, reason: "noThrow"}` where
  * the actor has no Dungeonbashing throw, and `{ok: false, reason: "missing",
  * missing}` where a term it applies is not imported; `missing` names the
- * figures. A pair throws at the basher's own target with the stronger Strength
- * adjustment of the two and the pair term (RR p. 267).
+ * figures. Whoever helps throws nothing: what they lend the basher is `bashHands`.
  *
  * @param {object} [o]
  * @param {Actor|null} [o.actor] the basher
  * @param {Actor|null} [o.partner] a second basher heaving too
+ * @param {Actor[]} [o.helpers] any others
+ * @param {import("./door-types.mjs").DoorType|null} [o.type] the type of door, which says what helpers lend
+ * @param {number} [o.door] what the door itself adds
  * @param {boolean} [o.crowbar]
  * @param {number} [o.sizeSteps] size categories away from man-sized
  * @param {number} [o.spikes] spikes holding what is bashed
  * @param {number} [o.extra] the Judge's own modifier
- * @returns {Promise<{ok: false, reason: "noThrow"|"missing", missing: string[]}|{ok: true, success: boolean, botch: boolean, natural: number|null, total: number, plan: object, damage: number, roll: object}>}
- *   `damage` is the rebound a botch costs the basher, 0 otherwise
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdit|null} [o.edit] what a hand changed before the throw (`askBash`)
+ * @returns {Promise<{ok: false, reason: "noThrow"|"missing", missing: string[]}|{ok: true, success: boolean, botch: boolean, natural: number|null, total: number, plan: object, damage: number, roll: object, changed: string}>}
+ *   `damage` is the rebound a botch costs the basher, 0 otherwise; `plan` holds the target thrown against
  */
-export async function bashAttempt({ actor = null, partner = null, crowbar = false, sizeSteps = 0, spikes = 0, extra = 0 } = {}) {
-  const thrown = await bashThrow(actor);
-  const plan = bashPlan({ target: thrown?.target ?? null, proficient: thrown?.proficient ?? false, strMod: bashStrength(actor, partner), pair: Boolean(partner), crowbar, sizeSteps, spikes, extra });
+export async function bashAttempt({ actor = null, edit = null, ...against } = {}) {
+  const { thrown, plan } = await plannedBash(actor, against);
   if (!plan.ready) return { ok: false, reason: plan.noThrow ? "noThrow" : "missing", missing: plan.missing };
 
-  const { roll, natural, total } = await rollThrow({ parts: [plan.modifier] });
-  const success = autoVerdict(natural, { proficient: thrown.proficient }) ?? total >= plan.target;
+  const { asked, target, changed } = editedThrow(plan, edit, savedChange(actor, BASH_THROW));
+  const { roll, natural, total } = await rollThrow({ parts: [plan.modifier], asked });
+  const success = autoVerdict(natural, { proficient: thrown.proficient }) ?? total >= target;
   const botch = !success && natural >= 1 && natural <= bashBotchBand();
-  return { ok: true, success, botch, natural, total, plan, damage: botch ? bashReboundDamage() : 0, roll };
+  return { ok: true, success, botch, natural, total, plan: { ...plan, target }, damage: botch ? bashReboundDamage() : 0, roll, changed };
+}
+
+/**
+ * The override board of a bash, on the seat that pressed; a saved change
+ * is kept on the basher. A bash that cannot be thrown asks nothing, and the throw says why.
+ * @param {{actor: Actor, title: string, event?: Event|null, partner?: Actor|null, helpers?: Actor[], type?: import("./door-types.mjs").DoorType|null, door?: number, crowbar?: boolean, sizeSteps?: number, spikes?: number, extra?: number}} o
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdit|null>} `bashAttempt`'s `edit`; null when the board was closed or saved
+ */
+export async function askBash({ actor, title, event = null, ...against }) {
+  const { plan } = await plannedBash(actor, against);
+  if (!plan.ready) return {};
+  return askThrow({ title, name: actor.name, source: bashSource(plan), modifier: plan.modifier, target: plan.target, holder: actor, id: BASH_THROW, event });
 }
 
 /**
@@ -426,13 +503,14 @@ export async function bashAttempt({ actor = null, partner = null, crowbar = fals
  *
  * @param {object} o
  * @param {Actor|null} o.actor
- * @param {{success: boolean, botch: boolean, total: number, plan: {target: number}, damage: number, roll: object}} o.attempt a rolled `bashAttempt`
+ * @param {{success: boolean, botch: boolean, total: number, plan: {target: number, parts?: Array<{key: string, value: number}>}, damage: number, roll: object, changed?: string}} o.attempt a rolled `bashAttempt`
  * @param {string} [o.opened] the localized success word; the door's by default
  * @param {string} [o.flavor] the localized chat flavour; the door's by default
  */
 export async function bashCard({ actor = null, attempt, opened = null, flavor = null }) {
-  const { success, botch, total, plan, damage, roll } = attempt;
+  const { success, botch, total, plan, damage, roll, changed } = attempt;
   const name = actor?.name ?? game.i18n.localize(`${LANG_PREFIX}.someone`);
+  const fed = [bashSource(plan), traceLine(roll), changed].filter(Boolean).map((line) => `<p class="hint">${foundry.utils.escapeHTML(line)}</p>`).join("");
   const damageLine = damage
     ? `<p><strong>${game.i18n.format(`${LANG_PREFIX}.damageTo`, { name: foundry.utils.escapeHTML(name), damage })}</strong>`
     + ` <em>${game.i18n.localize(`${LANG_PREFIX}.damageIsReported`)}</em></p>`
@@ -445,29 +523,40 @@ export async function bashCard({ actor = null, attempt, opened = null, flavor = 
       total,
       target: plan.target,
       outcome: success ? opened ?? game.i18n.localize(`${LANG_PREFIX}.opened`) : game.i18n.localize(`${LANG_PREFIX}.${botch ? "botched" : "held"}`),
-    })}</p>${damageLine}`,
+    })}</p>${fed}${damageLine}`,
     rolls: [roll],
   });
 }
 
 /**
- * Heave at the door: a `bashAttempt` against it, with the door's spikes in the
- * plan. The door opens at once on a success, and its spikes tear out with it;
+ * What a door brings to a throw against it, as `bashAttempt` and `askBash` take it.
+ * @param {WallDocument} wall
+ */
+export function doorTerms(wall) {
+  const { spikes, type, bashMod } = doorState(wall);
+  return { spikes, type, door: (type?.forceMod ?? 0) + bashMod };
+}
+
+/**
+ * Heave at the door: a `bashAttempt` against it, with the door's spikes, its
+ * type's modifier and its own in the plan. The door opens at once on a success, and its spikes tear out with it;
  * a failure whose natural result falls in the botch band hurts the basher, and
  * the card says so. Refusals are `bashAttempt`'s, and a wall that is not a door
  * answers `notADoor`. With `post` false the result is the caller's to report: no
  * card is made and the dice come back as `roll`.
+ * @param {WallDocument} wall
  */
-export async function bashDoor(wall, { actor = null, partner = null, crowbar = false, sizeSteps = 0, extra = 0, post = true } = {}) {
+export async function bashDoor(wall, { actor = null, partner = null, helpers = [], crowbar = false, sizeSteps = 0, extra = 0, post = true, edit = null } = {}) {
   if (!isDoor(wall)) return { ok: false, reason: "notADoor" };
-  const attempt = await bashAttempt({ actor, partner, crowbar, sizeSteps, spikes: doorState(wall).spikes, extra });
+  await doorTypeReady(wall);
+  const attempt = await bashAttempt({ actor, partner, helpers, crowbar, sizeSteps, ...doorTerms(wall), extra, edit });
   if (!attempt.ok) return attempt;
 
   if (attempt.success) {
     // Forced open: Foundry's own door state opens, and the spikes tore out
     // with it. A door held shut by nothing is no longer locked either.
     await wall.update({ ds: 1 });
-    await setDoorState(wall, { spikes: 0, wedged: false });
+    await setDoorState(wall, { spikes: 0, wedged: false, stuck: false });
   }
   if (post) await bashCard({ actor, attempt });
   return attempt;
@@ -475,16 +564,16 @@ export async function bashDoor(wall, { actor = null, partner = null, crowbar = f
 
 /**
  * Battering a door down asks no throw at all — only time, and only for a
- * construction whose imported row names a time and a tool. Returns the time as
- * the grid counts it (`count` of `unit`, with `tool`) and in `rounds`, so the
- * turn engine can spend it. A door with no row picked answers `noRow` and shows
- * nothing; a row whose notes give no time answers `tooSolid`. Whether the party
+ * door whose type names a time and a tool. Returns the time as the type
+ * counts it (`count` of `unit`, with `tool`) and in `rounds`, so the
+ * turn engine can spend it. A door of no type answers `noRow` and shows
+ * nothing; a type that gives no time answers `tooSolid`. Whether the party
  * holds the tool is the Judge's call.
  *
  * @returns {{ok: true, count: number, unit: string, tool: string, rounds: number, row: object}|{ok: false, reason: "noRow"|"tooSolid", row?: object}}
  */
 export function batterPlan(wall) {
-  const row = doorRow(doorState(wall).kind);
+  const row = doorState(wall).type;
   if (!row) return { ok: false, reason: "noRow" };
   if (!row.batter) return { ok: false, reason: "tooSolid", row };
   const { count, unit, tool } = row.batter;
@@ -508,10 +597,12 @@ export function batterPlan(wall) {
  */
 export async function batterDoor(wall, actor = null, { spend = true } = {}) {
   if (!isDoor(wall)) return { ok: false, reason: "notADoor" };
+  await doorTypeReady(wall);
   const plan = batterPlan(wall);
   if (!plan.ok) return { ok: false, reason: plan.reason };
   const { count, unit, tool, rounds } = plan;
   await wall.update({ ds: 1 });
+  await setDoorState(wall, { stuck: false });
   if (!spend) return { ok: true, count, unit, tool, rounds, spent: 0, formation: null };
   // Loaded here, not at the top: the turn engine pulls in the Foundry-bound
   // half of the module, and this file's pure arithmetic is imported without it.
@@ -545,6 +636,34 @@ export async function revealSecretDoor(wall) {
   }
   await wall.update({ door: types?.DOOR ?? 1 });
   return { ok: true, revealed: true };
+}
+
+/** The formula of a chance in a hundred. */
+const PERCENTILE = "1d100";
+
+/**
+ * Throw whether a door is found standing open, against the chance its type
+ * gives; a success opens it. The card is the Judges' alone, since it tells
+ * what stands behind a door nobody has reached. A right click opens the board.
+ * @param {WallDocument} wall
+ * @param {{event?: Event|null}} [options]
+ * @returns {Promise<{ok: false, reason: string}|{ok: true, open: boolean, total: number}>}
+ */
+export async function throwStandsOpen(wall, { event = null } = {}) {
+  await doorTypeReady(wall);
+  const { type } = doorState(wall);
+  const chance = standsOpenChance(wall);
+  if (!type || !chance) return { ok: false, reason: "noChance" };
+  const title = game.i18n.localize(`${LANG_PREFIX}.standsOpen`);
+  const edit = await askThrow({ title, name: type.name, source: PERCENTILE, target: chance, event });
+  if (!edit) return { ok: false, reason: "closed" };
+  const { asked, target, changed } = editedThrow({ target: chance }, edit, null);
+  const { roll, total } = await rollThrow({ formula: PERCENTILE, asked });
+  const open = total <= target;
+  if (open) await wall.update({ ds: 1 });
+  const line = game.i18n.format(`${LANG_PREFIX}.${open ? "foundOpen" : "foundShut"}`, { name: type.name, total, target });
+  await postToJudges({ flavor: title, content: [line, traceLine(roll), changed].filter(Boolean).map((text) => `<p>${foundry.utils.escapeHTML(text)}</p>`).join(""), rolls: [roll] });
+  return { ok: true, open, total };
 }
 
 /** A one-line note in chat, for the things that are not rolls. */

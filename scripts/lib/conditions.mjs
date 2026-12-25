@@ -28,7 +28,7 @@
  * `status-effects.mjs`. A condition's name is read from `globalThis` at the
  * call (`conditionNameKey`, `conditionLabel`), as the figures it reads are.
  */
-import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, STATUS_LATCHED, STATUS_NONLETHAL, STATUS_RUNNING, STATUS_SWALLOWED, STATUS_TEMPORARY } from "./constants.mjs";
 import { itemCite } from "./library.mjs";
 import { ensure, optTable } from "./tables.mjs";
 import { figureValuesOf } from "./condition-figure-keys.mjs";
@@ -67,9 +67,10 @@ export const SAVE_KINDS = Object.freeze(["death", "implements", "paralysis", "bl
 
 /**
  * What can take a state away before it ends: the creature takes damage, fails
- * a saving throw, or is moved when it is not its turn to move.
+ * a saving throw, is moved when it is not its turn to move, or is attacked,
+ * whether or not the attack hits.
  */
-export const LOSSES = Object.freeze(["damage", "save", "moved"]);
+export const LOSSES = Object.freeze(["damage", "save", "moved", "attacked"]);
 
 const MELEE = Object.freeze(["melee"]);
 const THROWN = Object.freeze(["thrown"]);
@@ -139,7 +140,6 @@ const row = (on, slot, extra = {}) => Object.freeze({ on, slot, ...extra });
 /**
  * One catalogue row, by the fields documented on `CONDITIONS`.
  * @typedef {object} Condition
- * @property {string} [label]
  * @property {string} [img]
  * @property {boolean} [state]
  * @property {readonly string[]} [implies]
@@ -149,6 +149,7 @@ const row = (on, slot, extra = {}) => Object.freeze({ on, slot, ...extra });
  * @property {"turn"|"combat"} [ends]
  * @property {boolean} [given]
  * @property {readonly string[]} [lost]
+ * @property {readonly string[]} [spent]
  * @property {readonly string[]} [shields]
  * @property {readonly string[]} [autoHit]
  * @property {boolean} [noMorale]
@@ -159,15 +160,13 @@ const row = (on, slot, extra = {}) => Object.freeze({ on, slot, ...extra });
 /**
  * The conditions, keyed by status id. An id the system ships in
  * `CONFIG.ACKS.conditions` or `combatStates` takes the system's name and icon,
- * so its row carries neither `label` nor `img` (`conditionNameKey`,
+ * so its row carries no `img` (`conditionNameKey`,
  * `conditionLabel`); `surprised`, `slumbering`, `readied` and `delayed` are the
  * system's own ids for the same four, so the system's tracker and this
  * catalogue mark one thing. A row for an id the system does not ship carries
- * its own `label` and `img`, and a lang name of the module's own
+ * its own `img`, and a lang name of the module's own
  * (`conditionNameKey`).
  *
- *  - `label`    the English name of a row the system does not ship: what a
- *               printed word is matched against, and the name before lang loads.
  *  - `img`      the icon of a row the system does not ship.
  *  - `state`    the palette files it under States rather than Conditions:
  *               a posture, a cover or a mark the weather leaves, not an
@@ -181,6 +180,8 @@ const row = (on, slot, extra = {}) => Object.freeze({ on, slot, ...extra });
  *  - `given`    another combatant can give the creature the state: it then
  *               ends at the giver's next initiative, not the creature's.
  *  - `lost`     members of `LOSSES` that take the state away early.
+ *  - `spent`    the creature's own deeds, `attack` and `moved`, after which
+ *               the state ends with its turn.
  *  - `shields`  attack kinds that cannot be made against the creature.
  *  - `autoHit`  attack kinds that need no throw against it, from an attacker
  *               its size or larger.
@@ -218,9 +219,10 @@ export const CONDITIONS = Object.freeze({
     ],
   },
   "burning": {},
+  "captured": { img: "icons/svg/padlock.svg", state: true, noMorale: true, forbids: ["attack", "cast"] },
   // A spell declared before initiative (RR 291, 293). Declaring one ends what
   // a Defend action gave (RR 294), which is the `unless` on those rows.
-  "casting": { label: "Casting", img: "icons/svg/book.svg", state: true, ends: "turn", lost: HURT_OR_FAILED },
+  "casting": { img: "icons/svg/book.svg", state: true, ends: "turn", lost: HURT_OR_FAILED },
   "charging": { implies: ["disordered"], ends: "turn" },
   "choking": { forbids: ["act", "speak"] },
   "clambering": {
@@ -232,7 +234,6 @@ export const CONDITIONS = Object.freeze({
   // A readied attack made against a charge (RR 295). It leaves its maker
   // Disordered, whose Armor Class figure is the system's effect.
   "countercharging": {
-    label: "Countercharging",
     img: "icons/svg/jump.svg",
     state: true,
     implies: ["disordered"],
@@ -241,7 +242,6 @@ export const CONDITIONS = Object.freeze({
   },
   // Cover comes in two grades (RR 297, 303); the chest-high grade supersedes the waist-high.
   "cover-waist-high": {
-    label: "Cover, waist-high",
     img: "icons/svg/wall-direction.svg",
     state: true,
     mods: [
@@ -250,7 +250,6 @@ export const CONDITIONS = Object.freeze({
     ],
   },
   "cover-chest-high": {
-    label: "Cover, chest-high",
     img: "icons/svg/castle.svg",
     state: true,
     mods: [row("attack", "against", { side: "against", scope: MISSILE_THROWN }), row("save", "blast", { saves: BLAST })],
@@ -263,7 +262,6 @@ export const CONDITIONS = Object.freeze({
   // ally it stands beside. The melee figure is the action's own; the other
   // three wait on a shield, read at the roll (`shieldOf`).
   "defending": {
-    label: "Defending",
     img: "icons/svg/tower.svg",
     state: true,
     ends: "turn",
@@ -282,7 +280,7 @@ export const CONDITIONS = Object.freeze({
   // `diseased` and `frostbitten` are marks the weather leaves (RR 277-279), not
   // Appendix B entries: they carry no figures and forbid nothing, and name a
   // body the Judge resolves from the book.
-  "diseased": { label: "Diseased", img: "icons/svg/pill.svg", state: true },
+  "diseased": { img: "icons/svg/pill.svg", state: true },
   "disfavored": { castFail: CAST_FAIL_DIVINE },
   "disordered": { ends: "turn" },
   "dominated": {},
@@ -312,19 +310,21 @@ export const CONDITIONS = Object.freeze({
   // puts no row of its own on the throw.
   "flanked": {},
   "forgetful": { castFail: CAST_FAIL_ARCANE },
-  "frightened": { forbids: ["attack", "cast", "speak"] },
-  "frostbitten": { label: "Frostbitten", img: "icons/svg/frozen.svg", state: true },
+  // The deeper fear stands in place of the lesser (MM p. 18).
+  "frightened": { shuts: ["faltering"], forbids: ["attack", "cast", "speak"] },
+  "frostbitten": { img: "icons/svg/frozen.svg", state: true },
   "grabbed": { implies: ["vulnerable"], forbids: ["attack", "cast", "move"] },
   "helpless": { implies: ["vulnerable"], forbids: ["act"], autoHit: MELEE },
   "hidden": {
     shields: ["missile", "thrown"],
     mods: [row("attack", "against", { side: "against", scope: MELEE })],
+    spent: ["attack", "moved"],
   },
   "hungry": {
     mods: [row("throw", "all")],
   },
   "hypothermic": { forbids: ["forceMarch", "naturalHealing"] },
-  "immune": { label: "Immune", img: "icons/svg/shield.svg" },
+  "immune": { img: "icons/svg/shield.svg" },
   "incapacitated": {
     forbids: ["attack", "cast", "run", "forceMarch"],
     mods: [row("speedFactor", "speedFactor")],
@@ -333,9 +333,16 @@ export const CONDITIONS = Object.freeze({
   "inspired": {
     mods: [row("morale", "all"), row("save", "all", { when: "fear" })],
   },
+  // Fastened onto, or swallowed whole (MM p. 21): the record's origin names the creature that did it, which `strike-turns.mjs` reads.
+  [STATUS_LATCHED]: { img: "icons/svg/blood.svg", state: true },
+  [STATUS_SWALLOWED]: { img: "icons/svg/stoned.svg", state: true },
   "mad": {},
   "mesmerized": { implies: ["mute"], forbids: ["act"] },
   "mute": { forbids: ["speak", "cast"] },
+  // Nonlethal damage carried (RR 301): the stacks are how much, written with the hit points (`hp.mjs`).
+  [STATUS_NONLETHAL]: { img: "icons/svg/daze.svg", state: true },
+  // Temporary hit points: the stacks are how many are left (`temporary-hp.mjs`).
+  [STATUS_TEMPORARY]: { img: "icons/svg/regen.svg", state: true },
   "paralyzed": { implies: ["helpless", "mute"] },
   "petrified": { implies: ["helpless"] },
   "prone": { implies: ["vulnerable"], forbids: ["run", "charge"] },
@@ -344,15 +351,17 @@ export const CONDITIONS = Object.freeze({
   },
   // An action held for a trigger (RR 295): it lasts until the creature's own
   // initiative comes round again.
-  "readied": { ends: "turn", lost: LOSSES },
-  "resistant": { label: "Resistant", img: "icons/svg/mage-shield.svg" },
+  "readied": { ends: "turn", lost: ["damage", "save", "moved"] },
+  "resistant": { img: "icons/svg/mage-shield.svg" },
   "restrained": {
     implies: ["vulnerable"],
     forbids: ["move"],
     mods: [row("attack", "perCause", { per: "extraCause" })],
   },
   // The two defensive movements, declared before initiative (RR 291, 293-294).
-  "retreating": { label: "Retreating", img: "icons/svg/door-exit.svg", state: true, implies: ["disordered"], ends: "turn" },
+  "retreating": { img: "icons/svg/door-exit.svg", state: true, implies: ["disordered"], ends: "turn" },
+  // A run (RR 293): the senses and the darkness read its id. `run-mark.mjs` sets it from a move in a fight.
+  [STATUS_RUNNING]: { img: "icons/svg/wingfoot.svg", state: true, implies: ["disordered"], ends: "turn" },
   "shaken": {
     mods: [row("morale", "all"), row("save", "all", { when: "fear" })],
   },
@@ -361,9 +370,10 @@ export const CONDITIONS = Object.freeze({
   },
   "slumbering": {
     implies: ["helpless", "blinded", "deafened", "mute"],
-    lost: ["damage", "moved"],
+    lost: ["attacked", "damage", "moved"],
   },
-  "sneaking": {},
+  // A coup de grace makes no attack throw, so it spends nothing here (RR 284).
+  "sneaking": { spent: ["attack"] },
   "starving": {
     implies: ["hungry"],
     forbids: ["forceMarch", "naturalHealing"],
@@ -371,11 +381,12 @@ export const CONDITIONS = Object.freeze({
   "stuck": { implies: ["vulnerable"], forbids: ["attack", "cast", "move"] },
   // A subjacent target's modifier is the attack dialog's own checkbox, as the
   // flank's bonus is its direction choice.
-  "subjacent": { label: "Subjacent", img: "icons/svg/mountain.svg" },
+  "subjacent": { img: "icons/svg/mountain.svg" },
   "surprised": {
     implies: ["vulnerable"],
     forbids: ["act"],
   },
+  "surrendered": { img: "icons/svg/downgrade.svg", state: true, noMorale: true, forbids: ["attack", "cast"] },
   "unconscious": {
     implies: ["helpless", "blinded", "deafened", "mute"],
   },
@@ -394,7 +405,7 @@ export const CONDITIONS = Object.freeze({
     mods: [row("attack", "perCause", { per: "extraCause" })],
   },
   "winded": { forbids: ["run", "charge"] },
-  "withdrawing": { label: "Withdrawing", img: "icons/svg/door-open-outline.svg", state: true, ends: "turn" },
+  "withdrawing": { img: "icons/svg/door-open-outline.svg", state: true, ends: "turn" },
   "wrestled": { implies: ["vulnerable"], forbids: ["attack", "cast", "move"] },
 });
 
@@ -402,22 +413,12 @@ export const CONDITIONS = Object.freeze({
 export const CONDITION_IDS = Object.freeze(Object.keys(CONDITIONS));
 
 /**
- * The names a catalogue condition answers to: its id, which folds to the printed
- * name of every id the system ships, and each `/`-separated part of the label
- * of a row the module keeps. Never the system's localized name: a printed word
- * is matched against English and the matcher runs with no lang loaded.
- */
-const CONDITION_NAMES = Object.freeze(Object.fromEntries(CONDITION_IDS.map((id) => [
-  id,
-  [id, ...(CONDITIONS[id]?.label ?? "").split("/")].map((name) => name.trim()).filter(Boolean).map((name) => ({ name })),
-])));
-
-/**
  * The id of the conditions-catalogue entry a printed word names, or null. A
- * word that is an id answers it; then an exact fold of an id or a label part,
- * the first entry in catalogue order; then the inflection fold of
- * `matchProficiency`, which answers only when exactly one entry qualifies (an
- * entry contributes several names and counts once). A word no entry answers, or
+ * word that is an id answers it; then an exact fold of an id, the
+ * first in catalogue order; then the inflection fold of `matchProficiency`,
+ * which answers only when exactly one entry qualifies. An id folds to the
+ * printed name, and the localized name is never read: a printed word is matched
+ * with no lang loaded. A word no entry answers, or
  * that two answer inflected, gets null: the caller writes nothing on a guess.
  *
  * @param {string | number | null | undefined} word
@@ -428,9 +429,9 @@ export function matchCondition(word) {
   if (Object.hasOwn(CONDITIONS, raw)) return raw;
   const target = foldName(raw);
   if (!target) return null;
-  const exact = CONDITION_IDS.find((id) => CONDITION_NAMES[id]?.some((c) => foldName(c.name) === target));
+  const exact = CONDITION_IDS.find((id) => foldName(id) === target);
   if (exact) return exact;
-  const hits = CONDITION_IDS.filter((id) => matchProficiency(raw, CONDITION_NAMES[id]));
+  const hits = CONDITION_IDS.filter((id) => matchProficiency(raw, [{ name: id }]));
   return hits.length === 1 ? (hits[0] ?? null) : null;
 }
 
@@ -506,8 +507,7 @@ export const conditionNameKey = (id) => systemEntryOf(id)?.name || `${LANG_PREFI
 
 /**
  * A condition's name as a reader shows it: the localized name where lang
- * resolves the key, else the catalogue's English `label` (a row the system does
- * not ship), else the id. Read at the call, so a name asked before lang or the
+ * resolves the key, else the id. Read at the call, so a name asked before lang or the
  * system has loaded is not frozen.
  *
  * @param {string} id
@@ -517,7 +517,7 @@ export function conditionLabel(id) {
   const key = conditionNameKey(id);
   const word = i18nNow()?.localize?.(key);
   if (typeof word === "string" && word && word !== key) return word;
-  return CONDITIONS[id]?.label ?? id;
+  return id;
 }
 
 /**
@@ -735,8 +735,9 @@ export const STACKS_FLAG = "conditionStacks";
  * The `modifier` target of an ability row that waives the Armor Class figures
  * of the conditions its `conditions` list names: `{type: "modifier", target:
  * "acWaiver", conditions: [...]}`, with no value. `subjectOf` reads it off the
- * actor's abilities; a row under a gate or a free-text condition is not read,
- * so a waiver is never applied on a guess.
+ * actor's abilities; a row under a gate counts only while the gate stands
+ * (`gateStands`), and one under a free-text condition is not read, so a waiver
+ * is never applied on a guess.
  */
 export const AC_WAIVER_TARGET = "acWaiver";
 
@@ -755,7 +756,7 @@ function waiverRows(actor) {
   for (const item of actor?.items ?? []) {
     if (item?.type !== "ability") continue;
     const name = (item.name ?? "").trim();
-    for (const spec of waiverSpecs(item)) {
+    for (const spec of waiverSpecs(item, actor)) {
       for (const id of Array.from(spec.conditions ?? [])) {
         if (!CONDITIONS[id]) continue;
         const sources = out.get(id) ?? [];
@@ -773,11 +774,12 @@ function waiverRows(actor) {
 /** @typedef {{type?: unknown, target?: unknown, gate?: {kind?: unknown} | null, condition?: unknown, conditions?: Iterable<string> | null}} WaiverSpec */
 
 /**
- * The Armor Class waiver rows an ability's extras hold: modifier rows on the waiver target, under no gate and no free-text condition.
+ * The Armor Class waiver rows an ability's extras hold: modifier rows on the waiver target, under no free-text condition and no gate that does not stand.
  * @param {ItemLike} item
+ * @param {ActorLike | null | undefined} actor its holder, whom a gate is asked of
  * @returns {WaiverSpec[]}
  */
-function waiverSpecs(item) {
+function waiverSpecs(item, actor) {
   /** @type {unknown} */
   const extras = item.getFlag?.(MODULE_ID, "extras") ?? item.flags?.[MODULE_ID]?.["extras"];
   const effects = /** @type {{effects?: unknown} | null | undefined} */ (extras)?.effects;
@@ -785,8 +787,22 @@ function waiverSpecs(item) {
   const rows = Array.isArray(effects) ? effects : [];
   return rows.flatMap((entry) => {
     const spec = /** @type {WaiverSpec | null | undefined} */ (entry);
-    return spec?.type === "modifier" && spec.target === AC_WAIVER_TARGET && !spec.gate?.kind && !spec.condition ? [spec] : [];
+    return spec?.type === "modifier" && spec.target === AC_WAIVER_TARGET && !spec.condition && gateStands(actor, spec.gate) ? [spec] : [];
   });
+}
+
+/**
+ * Whether a waiver's gate stands now: no gate always does, and any other is the equipment module's to say from what the actor wears and carries. Undecided, or with that module absent, it does not.
+ * @param {ActorLike | null | undefined} actor
+ * @param {{kind?: unknown} | null | undefined} gate
+ * @returns {boolean}
+ */
+function gateStands(actor, gate) {
+  if (!gate?.kind) return true;
+  /** @type {unknown} */
+  const api = globalThis.acksExtras;
+  const equipment = /** @type {{equipment?: {gateHolds?: (actor: unknown, gate: unknown) => boolean}} | undefined} */ (api)?.equipment;
+  return equipment?.gateHolds?.(actor, gate) === true;
 }
 
 /**
@@ -1387,9 +1403,19 @@ export function endingAtTurn(statuses, { self, acting, givers = {} }) {
  * Which of a creature's states `cause` takes away.
  *
  * @param {Iterable<string> | null | undefined} statuses  the ids actually on the creature
- * @param {"damage"|"save"|"moved"} cause  one of `LOSSES`
+ * @param {"damage"|"save"|"moved"|"attacked"} cause  one of `LOSSES`
  * @returns {string[]}
  */
 export function lostTo(statuses, cause) {
   return [...(statuses ?? [])].filter((s) => CONDITIONS[s]?.lost?.includes(cause));
+}
+
+/**
+ * Which of a creature's states its own `deed` ends with its turn.
+ * @param {Iterable<string> | null | undefined} statuses  the ids actually on the creature
+ * @param {"attack"|"moved"} deed
+ * @returns {string[]}
+ */
+export function spentBy(statuses, deed) {
+  return [...(statuses ?? [])].filter((s) => CONDITIONS[s]?.spent?.includes(deed));
 }

@@ -11,8 +11,8 @@
  * row takes is the procedure: which reach the carrier raises, which pulse it
  * hears, which filter it applies and which rolls its modifier rides on. Every
  * figure is a live registry reference `{doc, table, row, figure}` into the
- * table the row came from, resolved at the moment of use, so an override or a
- * revert in the Ruledata Browser reaches every item and no figure sits on one.
+ * table the row came from, resolved at the moment of use, so an edit of the
+ * table reaches every item and no figure sits on one.
  * The condition word a row prints is folded onto a catalogue key at generation
  * (`fold`) and a printed qualifier onto kind keys with lib's `matchKinds`; a row
  * whose word or qualifier does not resolve writes no reach and is reported

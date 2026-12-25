@@ -9,6 +9,7 @@ import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { clampLevel } from "./level-cap.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { consumedRows } from "../lib/typed-modifiers.mjs";
 
 /** The registered ruledata document these derivations read. */
 export const HITPOINTS_DOC = "hitPoints";
@@ -18,6 +19,22 @@ export const HITPOINTS_DOC = "hitPoints";
  * the module rolled, in level order (`hpRollStep`).
  */
 export const HP_ROLLS_KEY = "hpRolls";
+
+/** World setting: how a 1st-level character's hit points are made (RR 16, Optional Rules for Hit Points; JJ 388). */
+export const FIRST_LEVEL_SETTING = "firstLevelHitPoints";
+
+/** Its choices: the printed roll with its floor, the whole die unrolled, a roll with no floor, and a roll held above a 0th-level one. */
+export const FIRST_LEVEL_RULES = Object.freeze(["standard", "full", "plain", "zeroth"]);
+
+/**
+ * The campaign's choice; the printed roll where nothing is set.
+ * @returns {string}
+ */
+function firstLevelRule() {
+  const settings = typeof game === "undefined" ? undefined : /** @type {{get?: (scope: string, key: string) => unknown}|undefined} */ (game.settings);
+  const key = String(settings?.get?.(MODULE_ID, FIRST_LEVEL_SETTING));
+  return FIRST_LEVEL_RULES.includes(key) ? key : "standard";
+}
 
 /** Declare what is read, so import UX can name the gap. */
 export function registerHitPointExpectations() {
@@ -84,10 +101,14 @@ export function normalizeHd(cell) {
     .replaceAll(/\s+/g, "");
 }
 
+/** @typedef {{dice: number, sides: number, flat: number}} Dice */
+
 /**
  * "5d7+3" → {dice: 5, sides: 7, flat: 3}: one cell of dice and a signed flat,
  * in any spelling Foundry rolls the same way ("2D6", "d8", "1d8-1"). Null for
  * anything else, a formula of two dice terms included.
+ * @param {string|null|undefined} formula
+ * @returns {Dice|null}
  */
 export function parseHd(formula) {
   const m = /^(\d*)d(\d+)(?:([+-])(\d+))?$/i.exec(String(formula ?? "").replaceAll(/\s+/g, ""));
@@ -107,17 +128,84 @@ export function parseHd(formula) {
  * faces (Foundry evaluated the formula some other way) falls back to a bulk
  * adjustment that holds the same floors on the total: the first die's minimum,
  * and no die below one point once Constitution applies.
+ * @param {Dice} hd
+ * @param {number} conMod
+ * @param {{dieMinimum?: number}} [options]
  * @returns {Promise<{roll: Roll, total: number, perDie: boolean, faces: number[]|null}>}
  *   `faces` are the dice as they fell, null where the roll reported none
  */
 export async function rollHitDice(hd, conMod, { dieMinimum = 1 } = {}) {
   const roll = await new Roll(`${hd.dice}d${hd.sides}`).evaluate();
-  const faces = (roll.dice?.[0]?.results ?? []).filter((r) => r.active !== false).map((r) => r.result);
+  const faces = (roll.dice[0]?.results ?? []).filter((r) => r.active !== false).map((r) => r.result);
   const perDie = faces.length === hd.dice;
   const total = perDie
-    ? hitPointsFromFaces(faces, conMod, { dieMinimum, flat: hd.flat ?? 0 })
-    : Math.max(hd.dice, Math.max(roll.total, dieMinimum + Math.max(0, hd.dice - 1)) + hd.dice * conMod) + (hd.flat ?? 0);
+    ? hitPointsFromFaces(faces, conMod, { dieMinimum, flat: hd.flat })
+    : Math.max(hd.dice, Math.max(roll.total, dieMinimum + Math.max(0, hd.dice - 1)) + hd.dice * conMod) + hd.flat;
   return { roll, total, perDie, faces: perDie ? faces : null };
+}
+
+/**
+ * The die a 0th-level character rolls for hit points, or null where the world holds none.
+ * @returns {Dice|null}
+ */
+function importedZeroLevelDie() {
+  if (!hasDoc(HITPOINTS_DOC)) return null;
+  const { tables } = /** @type {{tables?: {zeroLevel?: {die?: string}}}} */ (getDoc(HITPOINTS_DOC));
+  return parseHd(tables?.zeroLevel?.die);
+}
+
+/**
+ * 1st level's hit points under the campaign's rule, as `hpRollStep` takes them. A 0th-level roll
+ * with no die imported falls back to the printed roll.
+ * @param {Dice} hd
+ * @param {number} conMod
+ * @param {{dieMinimum?: number|null, rule?: string}} [options]
+ * @returns {Promise<{formula: string, faces: number[]|null, total: number, max: number, floor?: number|null, prior?: number, rule?: string, before?: HpStep["before"]}>}
+ */
+async function firstLevelPoints(hd, conMod, { dieMinimum = importedDieMinimum(), rule = firstLevelRule() } = {}) {
+  const zeroDie = rule === "zeroth" ? importedZeroLevelDie() : null;
+  if (rule === "full") {
+    const faces = Array.from({ length: hd.dice }, () => hd.sides);
+    const total = hitPointsFromFaces(faces, conMod, { flat: hd.flat });
+    return { formula: `${hd.dice}d${hd.sides}`, faces, total, max: Math.max(1, total), rule };
+  }
+  const floored = rule !== "plain" && !zeroDie;
+  const { roll, total, faces } = await rollHitDice(hd, conMod, floored ? { dieMinimum: dieMinimum ?? 1 } : {});
+  const step = { formula: roll.formula, faces, total, max: Math.max(1, total) };
+  if (floored) return { ...step, floor: dieMinimum };
+  if (!zeroDie) return { ...step, rule };
+  const before = await rollHitDice(zeroDie, conMod);
+  const max = maximumAfter(step.max, before.total, importedZeroLevelCarry());
+  return { ...step, max, rule, before: { formula: before.roll.formula, faces: before.faces, total: before.total }, ...(max > total ? { prior: before.total } : {}) };
+}
+
+/**
+ * What an actor's abilities add to its 1st level's hit die (Elven Bloodline, RR p. 110).
+ * @param {object} actor
+ * @returns {number}
+ */
+const firstDieBonus = (actor) => /** @type {{value: number|null}[]} */ (consumedRows(actor, "firstHitDie")).reduce((sum, { value }) => sum + (value ?? 0), 0);
+
+/**
+ * Bring a 1st-level character's hit points to the bonus its abilities now add
+ * to that level's die, one gained or lost after the die was rolled. A record
+ * past 1st level stands: a later roll of every die has replaced the first.
+ * @param {Actor.Implementation} actor
+ * @returns {Promise<void>}
+ */
+export async function settleFirstDie(actor) {
+  const flag = /** @type {{hpRolls?: (HpStep & {extra?: number})[]}|undefined} */ (/** @type {unknown} */ (actor.getFlag(MODULE_ID, FLAG_CLASSES)));
+  const [step, ...later] = flag?.hpRolls ?? [];
+  if (step?.level !== 1 || step.kind !== "roll" || later.length > 0) return;
+  const extra = firstDieBonus(actor);
+  const by = extra - (step.extra ?? 0);
+  if (!by) return;
+  const { hp } = /** @type {{hp: {value: number}}} */ (/** @type {unknown} */ (actor.system));
+  await actor.update({
+    "system.hp.max": Math.max(1, storedMaxHp(actor) + by),
+    "system.hp.value": Math.max(1, hp.value + by),
+    [`flags.${MODULE_ID}.${FLAG_CLASSES}.${HP_ROLLS_KEY}`]: [{ ...step, extra, flat: (step.flat ?? 0) + by, total: step.total + by, max: Math.max(1, step.max + by) }],
+  });
 }
 
 /**
@@ -187,11 +275,12 @@ export function hdAt(classItem, level) {
  * @param {number|null} [options.dieMinimum] the printed 1st-level floor;
  *   defaults to whatever the world has imported, and null (no floor, recorded
  *   as null) where it has none
+ * @param {string} [options.rule] how 1st level's are made; the campaign's setting unless given
  * @returns {Promise<{max: number, steps: object[]}|null>} `steps` are the
  *   record's (`hpRollStep`), one per level; null, with nothing rolled, where
  *   the class prints no hit-dice cell
  */
-export async function rebuildHitPoints(actor, classItem, level, { dieMinimum = importedDieMinimum() } = {}) {
+export async function rebuildHitPoints(actor, classItem, level, { dieMinimum = importedDieMinimum(), rule = firstLevelRule() } = {}) {
   const conMod = Number(actor.system?.scores?.con?.mod) || 0;
   const target = clampLevel(classItem.system, level);
   const cells = Array.from({ length: target }, (_, i) => hdAt(classItem, i + 1));
@@ -200,11 +289,20 @@ export async function rebuildHitPoints(actor, classItem, level, { dieMinimum = i
   let max = 0;
   for (let n = 1; n <= target; n++) {
     const hd = cells[n - 1];
-    const { roll, total, faces } = await rollHitDice(hd, conMod, n === 1 ? { dieMinimum: dieMinimum ?? 1 } : {});
+    if (n === 1) {
+      const extra = firstDieBonus(actor);
+      const flat = hd.flat + extra;
+      const first = await firstLevelPoints({ ...hd, flat }, conMod, { dieMinimum, rule });
+      ({ max } = first);
+      const step = hpRollStep({ level: n, con: conMod, flat, ...first });
+      steps.push(extra ? { ...step, extra } : step);
+      continue;
+    }
+    const { roll, total, faces } = await rollHitDice(hd, conMod);
     const previous = max;
-    max = n === 1 ? Math.max(1, total) : maximumAfter(total, max);
-    const prior = n > 1 && max > total ? previous : undefined;
-    steps.push(hpRollStep({ level: n, formula: roll.formula, faces, con: conMod, flat: hd.flat, floor: n === 1 ? dieMinimum : undefined, total, max, prior }));
+    max = maximumAfter(total, max);
+    const prior = max > total ? previous : undefined;
+    steps.push(hpRollStep({ level: n, formula: roll.formula, faces, con: conMod, flat: hd.flat, total, max, prior }));
   }
   return { max, steps };
 }
@@ -221,20 +319,24 @@ export async function rebuildHitPoints(actor, classItem, level, { dieMinimum = i
  * left, and `prior` the maximum a step was held above where one was. `whole`
  * marks one roll of the character's own hit dice formula standing for every
  * level up to its own (a character with no class), so the levels below it
- * carry no step of their own.
- * @param {{level: number, kind?: string, whole?: boolean,
+ * carry no step of their own. `rule` is present only on a 1st level made another
+ * way than the printed roll (`FIRST_LEVEL_RULES`), and `before` is the 0th-level
+ * roll it was held above.
+ * @typedef {{level: number, kind?: string, whole?: boolean,
  *   formula?: string|null, faces?: number[]|null, con?: number, flat?: number,
- *   floor?: number|null, total: number, max: number, prior?: number}} parts
- * @returns {object}
+ *   floor?: number|null, total: number, max: number, prior?: number, rule?: string,
+ *   before?: {formula: string, faces: number[]|null, total: number}}} HpStep
+ * @param {HpStep} parts
+ * @returns {HpStep}
  */
-export function hpRollStep({ level, kind = "roll", whole = false, formula = null, faces = null, con = 0, flat = 0, floor, total, max, prior }) {
+export function hpRollStep({ level, kind = "roll", whole = false, formula = null, faces = null, con = 0, flat = 0, floor, total, max, prior, rule, before }) {
   const step = {
     level: Number(level) || 0,
     kind,
     formula,
     faces: Array.isArray(faces) ? [...faces] : null,
     con: Number(con) || 0,
-    flat: Number(flat) || 0,
+    flat: flat || 0,
     total: Number(total) || 0,
     max: Number(max) || 0,
     at: Date.now(),
@@ -242,6 +344,8 @@ export function hpRollStep({ level, kind = "roll", whole = false, formula = null
   if (floor !== undefined) step.floor = Number.isInteger(floor) ? floor : null;
   if (prior !== undefined) step.prior = Number(prior) || 0;
   if (whole) step.whole = true;
+  if (rule) step.rule = rule;
+  if (before) step.before = before;
   return step;
 }
 
@@ -298,7 +402,11 @@ export function hitPointAudit(actor) {
 const AUDIT_PREFIX = `${LANG_PREFIX}.hpAudit`;
 const fmt = makeLoc(AUDIT_PREFIX);
 
-/** One step as the tooltip states it: its dice, faces, parts and figures. */
+/**
+ * One step as the tooltip states it: its dice, faces, parts and figures.
+ * @param {HpStep} s
+ * @returns {string}
+ */
 function stepText(s) {
   const data = { level: s.level, total: s.total, max: s.max };
   if (s.kind === "none") return fmt("stepNone", { ...data, prior: s.prior ?? s.max });
@@ -306,6 +414,7 @@ function stepText(s) {
   const parts = [fmt("conPerDie", { con: signed(s.con) })];
   if (s.flat) parts.push(fmt("flat", { flat: signed(s.flat) }));
   if (s.floor != null) parts.push(fmt("floor", { floor: s.floor }));
+  if (s.rule) parts.push(fmt(`rule.${s.rule}`, { formula: s.before?.formula ?? "", faces: s.before?.faces?.join(", ") ?? "", total: s.before?.total ?? "" }));
   const text = fmt(s.whole ? "stepWhole" : "stepRoll", { ...data, formula: s.formula ?? "", faces, parts: parts.join(", ") });
   return s.prior !== undefined ? `${text} ${fmt("prior", { prior: s.prior })}` : text;
 }

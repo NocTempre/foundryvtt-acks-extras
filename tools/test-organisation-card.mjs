@@ -10,9 +10,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { cardView, withHoards } from "../scripts/monsters/organisation-card.mjs";
+import { queue as t, runQueued } from "./suite.mjs";
 
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
 const text = (key, data = {}) => `${key}${Object.keys(data).length ? ` ${JSON.stringify(data)}` : ""}`;
 const node = (over = {}) => ({ key: "r1", word: "band", label: "", camp: false, troop: "", trait: "", officers: [], stacks: [], children: [], ...over });
 const tree = (over = {}) => ({
@@ -71,15 +70,4 @@ t("a pot already holding the creature has its hoards raised, else a row is added
   assert.equal(rows[0].hoards, 1, "the pot's own list is not edited");
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-organisation-card: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-organisation-card");

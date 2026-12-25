@@ -23,11 +23,11 @@
       {{~else if reach.blank}} <span class="acks-extras-gear-rows__blank" role="img"{{#if reach.tip}} data-tooltip-text="{{reach.tip}}"{{/if}} aria-label="{{reach.aria}}"><i class="fa-solid fa-book" inert></i></span>
       {{~else}} <span class="acks-nums acks-extras-gear-rows__fig"{{#if reach.tip}} data-tooltip-text="{{reach.tip}}"{{/if}}>{{reach.radius}}′</span>{{/if}}
       {{~/if}}
-      {{~#if save}}{{#if reach}} · {{/if}}{{@root.saveWord}}{{#if cite}} <span class="acks-extras-gear-rows__cite">{{cite}}</span>{{/if}}{{/if}}
+      {{~#if save}}{{#if reach}} · {{/if}}{{@root.saveWord}}{{#if cite}} <span data-cited="{{cite}}" class="acks-extras-gear-rows__cite">{{cite}}</span>{{/if}}{{/if}}
     </span>
     {{#if @root.editable}}
-    <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-gear-rows="edit" data-index="{{index}}" aria-label="{{edit}}" data-tooltip=""><i class="fa-solid fa-pen-to-square" inert></i></button>
-    <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-gear-rows="delete" data-index="{{index}}" aria-label="{{del}}" data-tooltip=""><i class="fa-solid fa-trash" inert></i></button>
+    <button type="button" class="acks-extras-ctl" data-gear-rows="edit" data-index="{{index}}" aria-label="{{edit}}" data-tooltip=""><i class="fa-solid fa-pen" inert></i></button>
+    <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-gear-rows="delete" data-index="{{index}}" aria-label="{{del}}" data-tooltip=""><i class="fa-solid fa-trash" inert></i></button>
     {{/if}}
   </div>
   {{else}}

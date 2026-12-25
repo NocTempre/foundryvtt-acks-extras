@@ -275,7 +275,7 @@ function refuse(reason) {
 const sizeOf = (actor) => ({ w: actor?.prototypeToken?.width ?? 1, h: actor?.prototypeToken?.height ?? 1 });
 
 /** The world actor of a person row, imported from its library document through core's own import where it has none. */
-async function importPerson(place, actor) {
+export async function importPerson(place, actor) {
   if (!actor.pack) return actor;
   const held = worldPersonOf(actor);
   if (held) return held;

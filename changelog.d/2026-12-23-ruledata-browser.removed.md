@@ -1,0 +1,1 @@
+The Ruledata Browser (Settings tab → Game Settings → ACKS II — Extras → Imported Rules Tables). Every rules table is viewed, edited, exported and replaced in Compendium Packs tab → ACKS Extras — Rules Tables.

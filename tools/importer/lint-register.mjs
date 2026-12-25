@@ -5,9 +5,10 @@
  * length-capped and shapes are validated. Module-owned (NOT
  * tools/validate.mjs); wired into `npm run validate` via package.json.
  *
- * No PDFs required — runs in CI. Usage: node tools/lint-register.mjs
+ * No PDFs required — runs in CI. Usage: node tools/importer/lint-register.mjs
  */
 import fs from "node:fs";
+import { mapDoorsProblems } from "../../scripts/importer/door-dots.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REGISTRY, RASTERS } from "../../scripts/importer/books.mjs";
@@ -17,18 +18,21 @@ import {
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { regionRoute } from "../../scripts/importer/transforms/region-scene.mjs";
 import { STAT_SLOTS } from "../../scripts/importer/text-spans.mjs";
+import { staleProblems } from "./cookbook-inputs.mjs";
+import { isRoomRow } from "./reference-lib.mjs";
 import { mapPlaceProblems } from "./register-rules.mjs";
+import { powersProblems } from "./item-powers.mjs";
 import { TERRAIN_KEY_KIND } from "../../scripts/importer/transforms/terrain-keys.mjs";
 import { ROUTE_KEY_KIND } from "../../scripts/importer/transforms/hex-lines.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { ABILITY_CATEGORIES, ROLL_SECRECY, TRAVEL_MODES, WEAR_SLOTS, capabilityForId, isWearSlot } from "../../scripts/lib/vocab.mjs";
-import { scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
+import { assignmentProblems, labelProblems, scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
 import { spellExtractionProblems, spellcastingModProblems } from "./spell-extraction-rules.mjs";
 import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/importer/condition-labels.mjs";
 import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/magic-items.mjs";
-import { FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
+import { FACTION_INKS, FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
-  KEY_NUMBER, ORDINAL_KINDS, bareKey, domainProblems, erratumProblems, errataIdsOf, isolationProblems, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionInputProblems, regionMapProblems, regionShares, profListSpanProblems, replacementProblems, rowMetaProblems,
+  KEY_NUMBER, ORDINAL_KINDS, bareKey, domainProblems, erratumProblems, errataIdsOf, isolationProblems, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionInputProblems, regionMapProblems, regionShares, profListSpanProblems, replacementProblems, rowMetaProblems, settingRowsProblems,
   routeKeyProblems, sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems, terrainKeyProblems,
 } from "./register-rules.mjs";
 
@@ -36,12 +40,23 @@ import {
 /** @typedef {{[key: string]: unknown, size?: PictureSize, box?: unknown, read?: ({box?: unknown, psm?: number, note?: unknown}|null)[], corrections?: (Correction|null)[], note?: unknown}} Picture a picture extraction, as authored */
 /** @typedef {{box?: number, find?: string, flags?: string, to?: string, hits?: number, pile?: string, glyph?: string, note?: string}} Correction a picture extraction's correction, as authored */
 /** @typedef {{op?: string, pattern?: string, text?: string, number?: string, hash?: string, box?: unknown, page?: number, parts?: ({box?: unknown, page?: number}|null)[], paras?: ({empty?: unknown, detail?: unknown, section?: unknown, page?: number}|null)[]|null, cols?: ({key?: string, pattern?: string}|null)[]|null, props?: Record<string, {pattern?: string}|null>, then?: Instr, unread?: unknown}} Instr a field instruction, as authored */
-/** @typedef {{[key: string]: unknown, kind?: string, seat?: string, nameFrom?: unknown, leader?: unknown, members?: unknown, holdings?: unknown, controls?: unknown, services?: unknown, relations?: unknown}} Organisation an organisation block, as authored */
+/** @typedef {{[key: string]: unknown, kind?: string, seat?: string, ink?: unknown, nameFrom?: unknown, leader?: unknown, members?: unknown, aims?: {[key: string]: unknown, text?: object, when?: object, hidden?: unknown}[], senators?: {id?: unknown, name?: object, party?: object}[], holdings?: unknown, unheld?: unknown, controls?: unknown, services?: unknown, relations?: unknown}} Organisation an organisation block, as authored */
 /** @typedef {{name?: unknown, anchor?: {hash?: unknown}, organisation?: Organisation}} OrgRow an organisation row, as authored */
 /** @typedef {{name?: unknown, anchor?: {hash?: unknown}, assists?: StrengthAssists, strength?: {[key: string]: unknown, columns?: unknown, revenue?: unknown}}} StrengthRow a strength grid row, as authored */
 /** @typedef {{assists?: {grids?: unknown, grid?: unknown, details?: {[key: string]: unknown, by?: unknown, regions?: ({page?: number, x0?: unknown, x1?: unknown, y0?: unknown, y1?: unknown}|null)[]}|null}}} RollRow a roll table row, as authored */
 /** @typedef {{anchorBox?: {[key: string]: unknown}, grids?: {strength?: {box?: unknown, label?: unknown, headerBand?: unknown, cols?: ({key?: string}|null)[]}}}} StrengthAssists a strength grid's assists, as authored */
 /** @typedef {{[key: string]: unknown, keepEmpty?: unknown, bands?: unknown, y0?: unknown, y1?: unknown}} RollGrid a roll table's grid band, as authored */
+
+/** What is wrong with a map row's walls and with its doors. */
+const tracedProblems = (/** @type {unknown} */ scene) => {
+  const map = /** @type {{walls: unknown}} */ (scene);
+  return [...wallsProblems(map.walls, map), ...mapDoorsProblems(map)];
+};
+
+/** The door types map rows name that are neither a row of the door grid (`door.<n>`) nor a `kind.door` row. */
+const lostDoorTypes = (/** @type {unknown} */ rows) => [.../** @type {Map<string, {kind: string, scene?: {doors?: {type?: string}[]}}>} */ (rows)]
+  .flatMap(([id, { scene }]) => (scene?.doors ?? []).map(({ type }) => ({ id, type })))
+  .filter(({ type }) => type && !/^door\.\d+$/u.test(type) && /** @type {Map<string, {kind: string}>} */ (rows).get(type)?.kind !== "kind.door");
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REGISTER = path.join(HERE, "..", "..", "register");
@@ -89,7 +104,7 @@ const GRID_KEYS = new Set(["family", "even", "box", "centre", "distance", "units
 const ZONE_KEYS = new Set(["scene", "table", "place", "outline", "cadence", ...ZONE_FIGURES.map((f) => f.at), "note"]);
 // The strings a `walls` block may hold: the tracer's own vocabulary, its shape
 // held by `wallsProblems`, never a printed word.
-const WALL_WORDS = new Set(["scene.walls.mode", "scene.walls.corrections.is", "scene.walls.corrections.edge", "scene.walls.corrections.drop", "scene.walls.corrections.as", "scene.walls.corrections.fill"]);
+const WALL_WORDS = new Set(["scene.walls.mode", "scene.walls.corrections.is", "scene.walls.corrections.edge", "scene.walls.corrections.drop", "scene.walls.corrections.as", "scene.walls.corrections.fill", "scene.walls.built", "scene.walls.floor", "scene.walls.regions.built"]);
 // A light's kind is this module's vocabulary, its shape held by `lightsProblems`.
 const LIGHT_WORDS = new Set(["scene.lights.light", "scene.lights.tone"]);
 // A route item's kind and reads are this module's vocabulary (`routesProblems` holds the values); its `serves` names a raster key of the same row and its `ref` a page reference.
@@ -124,19 +139,22 @@ const isBox = (b) => Boolean(b) && typeof b === "object" && ["x0", "x1", "y0", "
 /**
  * What each slot of a creature's `statCells` may carry: `record` the keys of a
  * slot stated as one record (`1` a span, `"list"` a list of spans), `items` the
- * keys of each entry of a slot stated as a list of entries.
+ * keys of each entry of a slot stated as a list of entries (`"age"` an age
+ * category in place of a span).
  */
 const STAT_CELL_SHAPES = Object.freeze({
-  treasureType: { record: { marker: 1 } },
+  treasureType: { record: { marker: 1 }, items: { type: 1, times: 1, over: 1, per: 1, note: 1 } },
   vision: { record: { kinds: "list", lightless: 1 } },
   supplyCost: { record: { marker: 1, gp: 1 } },
   trainingPeriod: { record: { marker: 1, months: 1 } },
-  trainingModifier: { record: { marker: 1, modifier: 1 } },
-  battleRating: { items: ["figure", "as"] },
-  reproduction: { record: { marker: 1, count: 1, young: 1, every: 1, unit: 1 } },
-  untrainedValue: { items: ["gp", "age"] },
-  trainedValue: { record: { marker: 1 }, items: ["gp", "role", "note"] },
+  trainingModifier: { record: { marker: 1, modifier: 1, mind: 1 } },
+  battleRating: { items: { figure: 1, to: 1, as: 1, and: 1 } },
+  reproduction: { record: { marker: 1, count: 1, times: 1, young: 1, every: 1, unit: 1 } },
+  untrainedValue: { items: { gp: 1, age: 1, for: "age" } },
+  trainedValue: { record: { marker: 1 }, items: { gp: 1, role: 1, note: 1, more: 1 } },
   spellcasting: { record: { class: 1, level: 1 } },
+  alignment: { record: { word: 1 } },
+  hitPoints: { record: { count: 1 } },
 });
 
 /** Whether `p` is a `[from, to]` pair of whole numbers, the first below the second. */
@@ -168,12 +186,13 @@ function statCellsShapeProblems(e, id) {
       for (const [k, x] of Object.entries(rec)) {
         const want = allowed[k];
         if (!want) out.push(`${id}: statCells.${slot} ${where} has a key the slot does not take`);
-        else if (want === "list" ? !Array.isArray(x) || !x.every(isSpanPair) : !isSpanPair(x)) out.push(`${id}: statCells.${slot}.${k} is ${want === "list" ? "a list of" : "a"} [from, to] pair${want === "list" ? "s" : ""} of whole numbers`);
+        else if (want === "age" && !["adult", "juvenile", "baby"].includes(x)) out.push(`${id}: statCells.${slot}.${k} is an age category`);
+        else if (want !== "age" && (want === "list" ? !Array.isArray(x) || !x.every(isSpanPair) : !isSpanPair(x))) out.push(`${id}: statCells.${slot}.${k} is ${want === "list" ? "a list of" : "a"} [from, to] pair${want === "list" ? "s" : ""} of whole numbers`);
       }
     };
     if (Array.isArray(v)) {
       if (!shape.items || !v.length) out.push(`${id}: statCells.${slot} is not a list of entries`);
-      else v.forEach((item, i) => keys(item, Object.fromEntries(shape.items.map((k) => [k, 1])), `entry ${i}`));
+      else v.forEach((item, i) => keys(item, shape.items, `entry ${i}`));
     } else if (!shape.record) out.push(`${id}: statCells.${slot} is a list of entries`);
     else keys(v, shape.record, "slot");
   }
@@ -195,7 +214,7 @@ const STATED_FIGURE_SHAPES = Object.freeze({ cost: "coin", weight: "unit", damag
  */
 function statedFiguresShapeProblems(e, id) {
   if (e.statedFigures === undefined) return [];
-  if (e.kind !== "kind.equipment") return [`${id}: statedFigures belongs on an equipment row only`];
+  if (e.kind !== "kind.equipment" && e.kind !== "kind.adventureItem") return [`${id}: statedFigures belongs on an equipment or an adventure item row only`];
   const v = e.statedFigures;
   if (!v || typeof v !== "object" || Array.isArray(v) || !Object.keys(v).length) return [`${id}: statedFigures is a non-empty record of figures`];
   const out = [];
@@ -571,7 +590,7 @@ function capStrings(obj, label, keyPath = "") {
  * vocabulary. Any other word in the block would be a printed name shipping
  * inside the row that exists to avoid it.
  */
-const ORG_KEYS = new Set(["kind", "nameFrom", "seat", "holdings", "leader", "members", "controls", "relations", "services", "note"]);
+const ORG_KEYS = new Set(["kind", "ink", "nameFrom", "seat", "holdings", "unheld", "leader", "members", "controls", "relations", "aims", "senators", "services", "note"]);
 /** The services a body may offer, in this module's own vocabulary. */
 const ORG_SERVICES = ["smuggling"];
 /** The functions a place may be tagged with (`meta.role`), a location row only. */
@@ -583,6 +602,12 @@ const allRows = new Map(); // id -> row, for the rules that hold between rows
 const linkRows = []; // scene links, checked against every row once all are read
 const pictureRows = []; // picture extractions, one a page
 const ocrRows = []; // rows that read through a picture, checked against the picture rows
+/** Whether `cut` is a letter range of a name or a paragraph, held to the key of its words (`stateCuts`, compile-cookbook.mjs). */
+const isCut = (/** @type {{in?: unknown, para?: unknown, at?: unknown, key?: unknown}} */ cut, /** @type {(v: unknown) => boolean} */ idOk) => Boolean(cut) && typeof cut === "object"
+  && Object.keys(cut).every((k) => ["in", "para", "over", "at", "key"].includes(k))
+  && (cut.in === undefined || idOk(cut.in)) && (cut.para === undefined || Number.isInteger(cut.para)) && (cut.over === undefined || (cut.over === true && cut.para !== undefined))
+  && Array.isArray(cut.at) && cut.at.length === 2 && cut.at.every(Number.isInteger) && cut.at[0] < cut.at[1]
+  && typeof cut.key === "string" && /^[0-9a-z]{4,8}$/u.test(cut.key);
 /** @type {(e: OrgRow, id: string, bookId: string) => void} An organisation row: its numbered label and id, its hash anchor and its block. */
 function checkOrganisation(e, id, bookId) {
   orgRows.push({ id, o: e.organisation ?? {} });
@@ -597,28 +622,42 @@ function checkOrganisation(e, id, bookId) {
   }
   for (const k of Object.keys(o)) if (!ORG_KEYS.has(k)) err(`${id}: organisation has an unknown key "${k}"`);
   if (!FACTION_KINDS.includes(o.kind)) err(`${id}: organisation.kind ${JSON.stringify(o.kind)} is not a faction kind (${FACTION_KINDS.join("|")})`);
+  if (o.ink !== undefined && !(typeof o.ink === "string" && Object.hasOwn(FACTION_INKS, o.ink))) err(`${id}: organisation.ink ${JSON.stringify(o.ink)} is not an ink (${Object.keys(FACTION_INKS).join("|")})`);
   if (o.nameFrom !== undefined && (o.nameFrom !== "seat" || typeof o.seat !== "string")) err(`${id}: organisation.nameFrom is "seat", beside a seat to take the name from`);
   const idOk = (v) => typeof v === "string" && COMPOSITE_ID.test(v) && v.startsWith(`${bookId}.`);
   orgTiesProblems(o, id, idOk);
+  orgAimProblems(o, id, idOk);
   orgRelationProblems(o, id, idOk);
+}
+
+/** @type {(o: Organisation, id: string, idOk: (v: unknown) => boolean) => void} What an organisation block says the body wants. */
+function orgAimProblems(o, id, idOk) {
+  const aimOk = (/** @type {{text?: object, when?: object, hidden?: unknown}} */ a) => isCut(a.text, idOk) && (a.when === undefined || isCut(a.when, idOk)) && [true, undefined].includes(/** @type {true | undefined} */ (a.hidden))
+    && Object.keys(a).every((k) => ["text", "when", "hidden"].includes(k));
+  if (o.aims !== undefined && !(Array.isArray(o.aims) && o.aims.every(aimOk))) {
+    err(`${id}: organisation.aims is a list, each {text, when?, hidden?} with the text and when cut from the page`);
+  }
 }
 
 /** @type {(o: Organisation, id: string, idOk: (v: unknown) => boolean) => void} The ids an organisation block names: its seat, services, leader, members, holdings and controls. */
 function orgTiesProblems(o, id, idOk) {
   // A person's place in a body may be concealed, so leader and members take an
-  // id or `{id, hidden}` — nothing else, or a typo'd key reads as a public tie.
-  const personOk = (v) => idOk(v) || (Boolean(v) && typeof v === "object" && idOk(v.id)
-    && typeof v.hidden === "boolean"
-    && Object.keys(v).every((k) => k === "id" || k === "hidden"));
+  // id or `{id, hidden, title, count}` — nothing else, or a typo'd key reads as a public tie.
+  const personOk = (/** @type {{id?: unknown, hidden?: unknown, title?: {at?: unknown}, count?: unknown} | string} */ v) => idOk(v) || (Boolean(v) && typeof v === "object" && idOk(v.id)
+    && ["boolean", "undefined"].includes(typeof v.hidden) && (v.title === undefined || isCut(v.title, idOk)) && (v.count === undefined || v.count === true)
+    && Object.keys(v).every((k) => ["id", "hidden", "title", "count"].includes(k)));
+  if (o.senators !== undefined && !(Array.isArray(o.senators) && o.kind === "senate" && o.senators.every((s) => (s.id === undefined || idOk(s.id)) && isCut(s.name, idOk) && isCut(s.party, idOk)))) {
+    err(`${id}: organisation.senators is a senate's list, each {id?, name, party} with the name and party cut from the page`);
+  }
   for (const k of ["seat"]) if (o[k] !== undefined && !idOk(o[k])) err(`${id}: organisation.${k} must be an entry id of this book`);
   if (o.services !== undefined && (!Array.isArray(o.services) || o.services.some((s) => !ORG_SERVICES.includes(s)))) {
     err(`${id}: organisation.services must be an array drawn from ${ORG_SERVICES.join("|")}`);
   }
   if (o.leader !== undefined && !personOk(o.leader)) err(`${id}: organisation.leader must be an entry id of this book, or {id, hidden}`);
   if (o.members !== undefined && (!Array.isArray(o.members) || !o.members.every(personOk))) {
-    err(`${id}: organisation.members must be an array of entry ids of this book, each an id or {id, hidden}`);
+    err(`${id}: organisation.members must be an array of entry ids of this book, each an id or {id, hidden, title, count}`);
   }
-  for (const k of ["holdings", "controls"]) {
+  for (const k of ["holdings", "unheld", "controls"]) {
     if (o[k] === undefined) continue;
     if (!Array.isArray(o[k]) || !o[k].every(idOk)) err(`${id}: organisation.${k} must be an array of entry ids of this book`);
   }
@@ -628,11 +667,12 @@ function orgTiesProblems(o, id, idOk) {
 function orgRelationProblems(o, id, idOk) {
   if (o.relations === undefined) return;
   if (!Array.isArray(o.relations)) err(`${id}: organisation.relations must be an array`);
-  for (const r of Array.isArray(o.relations) ? o.relations : []) {
-    const extra = Object.keys(r ?? {}).filter((k) => !["to", "stance", "hidden"].includes(k));
-    if (extra.length) err(`${id}: a relation carries only to|stance|hidden — found ${extra.join(", ")}`);
-    if (!idOk(r?.to) || r.to === id) err(`${id}: a relation names ANOTHER organisation of this book by id`);
+  for (const r of /** @type {({to?: string, stance?: unknown, hidden?: unknown, source?: object} | null)[]} */ (Array.isArray(o.relations) ? o.relations : [])) {
+    const extra = Object.keys(r ?? {}).filter((k) => !["to", "stance", "hidden", "source"].includes(k));
+    if (extra.length) err(`${id}: a relation carries only to|stance|hidden|source — found ${extra.join(", ")}`);
+    if (!idOk(r?.to) || r?.to === id) err(`${id}: a relation names ANOTHER organisation of this book by id`);
     if (!RELATION_STANCES.includes(r?.stance)) err(`${id}: relation stance ${JSON.stringify(r?.stance)} is not one of ${RELATION_STANCES.join("|")}`);
+    if (r?.source !== undefined && !isCut(r.source, idOk)) err(`${id}: a relation's source is a cut of the sentence that states it`);
     if (r?.hidden !== undefined && typeof r.hidden !== "boolean") err(`${id}: relation hidden must be a boolean`);
   }
 }
@@ -822,7 +862,13 @@ function recordSurface(key, id, what) {
   }
   held.push({ id, what });
 }
-const kindIds = new Set();
+/**
+ * The kinds whose rows say where their item is worn.
+ * @type {Set<unknown>}
+ */
+const SLOTTED = new Set(["kind.adventureItem", "kind.magicItem"]);
+/** @type {Map<unknown, unknown>} */
+const kindIds = new Map(); // kind id -> its row
 const kindRoles = new Map(); // kind id -> role (composite | definition | note | table)
 const kindBinds = new Map(); // kind id -> what its entries become (ability)
 
@@ -833,7 +879,7 @@ if (fs.existsSync(kindsDir)) {
     const k = readJson(path.join(kindsDir, f), `_kinds/${f}`);
     if (!k) continue;
     if (!KIND_ID.test(k.id ?? "")) err(`_kinds/${f}: bad kind id "${k.id}"`);
-    kindIds.add(k.id);
+    kindIds.set(k.id, k);
     kindRoles.set(k.id, k.role);
     if (k.binds !== undefined) {
       if (!BINDS.has(k.binds)) err(`_kinds/${f}: unknown binds "${k.binds}"`);
@@ -893,9 +939,9 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       for (const problem of statCellsShapeProblems(e, id)) err(problem);
       for (const problem of statedFiguresShapeProblems(e, id)) err(problem);
       // `meta.slot` is the place an item row says it is worn, read off an
-      // adventure item row only: a wear-slot key, or `none` for a thing nobody wears.
+      // item row only: a wear-slot key, or `none` for a thing nobody wears.
       if (e.meta?.slot !== undefined) {
-        if (e.kind !== "kind.adventureItem") err(`${id}: meta.slot belongs on an adventure item row only`);
+        if (!SLOTTED.has(e.kind)) err(`${id}: meta.slot belongs on an item row only`);
         else if (e.meta.slot !== "none" && !isWearSlot(e.meta.slot)) err(`${id}: meta.slot ${JSON.stringify(e.meta.slot)} is not a wear slot (none|${Object.keys(WEAR_SLOTS).join("|")})`);
       }
       // An ability-bound kind hands `meta.category` to a CONSTRAINED choice
@@ -944,7 +990,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         // never a value, for the same reason a constant's clause must be.
         const a = e.assists ?? {};
         if (!a.nameExpect?.box || typeof a.nameExpect.text !== "string") err(`${id}: settingTable needs assists.nameExpect {box, text}`);
-        if (!a.rows || ["x0", "x1", "y0", "y1"].some((k) => typeof a.rows[k] !== "number")) err(`${id}: settingTable needs assists.rows {x0, x1, y0, y1}`);
+        for (const problem of settingRowsProblems(a)) err(`${id}: ${problem}`);
         if (/(?:^|[^A-Z0-9])\d+(?![A-Z])/i.test(a.nameExpect?.text ?? "")) {
           err(`${id}: expect text carries a standalone number — anchor on a header word without the value`);
         }
@@ -974,7 +1020,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         if (e.scene?.walls !== undefined) {
           const c = e.scene.crop;
           const cropOk = c && ["x", "y", "w", "h"].every((k) => typeof c[k] === "number");
-          if (cropOk) for (const problem of wallsProblems(e.scene.walls, e.scene)) err(`${id}: scene.${problem}`);
+          if (cropOk) for (const problem of tracedProblems(e.scene)) err(`${id}: scene.${problem}`);
           if (cropOk) for (const advice of wallsWarnings(e.scene.walls, e.scene)) console.error(`WARN ${id}: scene.${advice}`);
         }
         if (e.scene?.lights !== undefined) {
@@ -1035,7 +1081,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         if (e.anchor?.y !== undefined && !(Number.isFinite(e.anchor.y) && e.anchor.as === "label" && e.kind === "kind.npc")) {
           err(`${id}: anchor.y is a number and belongs only to an npc's hash anchor read as a label`);
         }
-        if (anchorKeys.length !== 1 || !["display", "runin", "label", "subheading", "number", "hash"].includes(anchorKeys[0])) {
+        if (!isRoomRow(e) && (anchorKeys.length !== 1 || !["display", "runin", "label", "subheading", "number", "hash"].includes(anchorKeys[0]))) {
           err(`${id}: anchor must have exactly one of display|runin|label|subheading|number|hash`);
         }
         if (e.anchor?.as !== undefined) {
@@ -1111,7 +1157,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       // Whether the file exists can only be checked against an install, and
       // CI has none — but a typo'd path renders as a broken image on every
       // seat, so the cheap half of the check is worth having.
-      // `tools/propose-icons.mjs --search` lists real paths from an install.
+      // `tools/importer/propose-icons.mjs --search` lists real paths from an install.
       if (e.icon !== undefined && (typeof e.icon !== "string" || !/^(icons|systems\/acks\/assets\/icons)\/[\w./-]+\.(webp|svg|png|jpg)$/.test(e.icon))) {
         err(`${id}: icon must be a core or acks-system path like "icons/svg/eye.svg" (got ${JSON.stringify(e.icon)})`);
       }
@@ -1153,7 +1199,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
 }
 
 /* --- scenarios and roster links: rules that hold between rows --- */
-for (const problem of [...scenarioProblems(allRows), ...rosterProblems(allRows)]) err(problem);
+for (const problem of [...scenarioProblems(allRows), ...rosterProblems(allRows), ...assignmentProblems(allRows), ...labelProblems(allRows)]) err(problem);
 
 /* --- organisations: every id a block names is a real row of the right sort --- */
 for (const { id, o } of orgRows) {
@@ -1242,6 +1288,7 @@ for (const problem of lairOfProblems(allRows)) err(problem);
 for (const problem of pairProblems(allRows)) err(problem);
 for (const problem of partyProblems(allRows)) err(problem);
 for (const problem of magicItemKeyProblems(allRows)) err(problem);
+for (const problem of powersProblems(allRows, kindIds)) err(problem);
 for (const problem of magicItemPairProblems(allRows, coreTypeOf)) err(problem);
 for (const problem of marketColumnProblems(allRows)) err(problem);
 for (const problem of erratumProblems(allRows, errataIdsOf(fs.existsSync(ERRATA) ? fs.readFileSync(ERRATA, "utf8") : ""))) err(problem);
@@ -1288,7 +1335,7 @@ if (fs.existsSync(refsDir)) {
     if (!SHAPES.has(r.shape)) err(`${label}: bad shape "${r.shape}"`);
     if (r.shape === "table") {
       if (!r.table || typeof r.table !== "object") err(`${label}: table shape requires "table"`);
-      if (r.registry === "creatureReplacement") for (const problem of replacementProblems(r.table, allRows)) err(`${label}: ${problem}`);
+      if (String(r.registry).endsWith("Replacement")) for (const problem of replacementProblems(r.table, allRows, r.registry)) err(`${label}: ${problem}`);
     } else {
       for (const [token, row] of Object.entries(r.tokens ?? {})) {
         if (token.length > MAX_STR) err(`${label}: token "${token.slice(0, 20)}…" too long`);
@@ -1387,6 +1434,8 @@ if (fs.existsSync(COOKBOOK)) {
       for (const problem of pictureProblems(p, true)) err(`${label}: pictures.${page} ${problem}`);
     }
     for (const [id, e] of Object.entries(cb.entries ?? {})) {
+      // Needs no book, so a cookbook edited apart from its register fails on every machine.
+      for (const problem of staleProblems(id, allRows.get(id), e)) err(`${label}: ${problem}`);
       for (const problem of statCellsShapeProblems(e, id)) err(`${label}: ${problem}`);
       for (const problem of statedFiguresShapeProblems(e, id)) err(`${label}: ${problem}`);
       for (const problem of specConditionProblems([...(e.fields?.effects?.specs ?? []), ...(e.fields?.rolls?.specs ?? [])])) err(`${label}: ${id} ${problem}`);
@@ -1411,7 +1460,8 @@ if (fs.existsSync(COOKBOOK)) {
   const classes = readJson(path.join(COOKBOOK, "classes.json"), "cookbook/classes.json");
   for (const [id, e] of Object.entries(classes?.entries ?? {})) {
     for (const a of e.awards ?? []) {
-      if (a.ref && a.ref.startsWith("def.") && !defIds.has(a.ref)) err(`${id}: award ref "${a.ref}" resolves to no cookbook entry`);
+      const unresolved = [a.ref, a.needs].filter((ref) => String(ref ?? "").startsWith("def.") && !defIds.has(ref));
+      if (unresolved.length) err(`${id}: award ref "${unresolved.join(", ")}" resolves to no cookbook entry`);
       // An award's note shows on the class sheet's award row.
       const note = noteProblem(a.note);
       if (note) err(`${id}: award ${note}`);
@@ -1428,6 +1478,8 @@ if (fs.existsSync(COOKBOOK)) {
     }
   }
 }
+
+for (const { id, type } of lostDoorTypes(allRows)) err(`${id}: scene.doors names "${type}", which is no kind of door`);
 
 if (errors.length) {
   console.error(`register lint: ${errors.length} problem(s):`);

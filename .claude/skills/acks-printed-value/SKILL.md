@@ -1,6 +1,6 @@
 ---
 name: acks-printed-value
-description: Move a printed value out of acks-extras source and onto the importer — a figure off the page (a modifier, rate, price, band edge, ladder rung, day length) that code reads as a literal, a constant or a frozen table. Use when a session finds one, when a ROADMAP "printed values in code" row is picked up, when a comment claims a table is "not book data" and that needs checking, or when a feature needs a number only the book prints. Not for importing names, prose or whole entries (docs/importer/PIPELINE.md), and not for looking a rule up (rules-lookup.md, shelf-extract).
+description: Move a printed value out of acks-extras source and onto the importer — a figure off the page (a modifier, rate, price, band edge, ladder rung, day length) that code reads as a literal, a constant or a frozen table. Use when a session finds one, when a ROADMAP "printed values in code" row is picked up, when a comment claims a table is "not book data" and that needs checking, or when a feature needs a number only the book prints. Not for importing names, prose or whole entries (docs/importer/PIPELINE.md), and not for looking a rule up (shelf-extract).
 ---
 
 The rule is `.claude/rules/ip-doctrine.md`, "A printed value found in source is
@@ -25,7 +25,7 @@ it reaches that repo, where no route exists yet, is the owner's call.
   constant's name and by the role the figure plays. Copies in append-only
   history (`DECISIONS.md`, `CHANGELOG.md`) are the owner's call.
 - **Confirm the figure against the page**, cheapest source first
-  (`rules-lookup.md`; `shelf-extract` where the shelf has to be read). What
+  (`shelf-extract` where the shelf has to be read). What
   you learn stays local: the number never enters a commit, a test, a comment,
   a commit message or a report. Quote agreement as counts ("5 of 5").
 
@@ -61,8 +61,8 @@ the `take` kinds.
    anchors, geometry and label patterns, never the figure. A window that does
    not read costs its own figure and nothing beside it; a register `values`
    spec is all-or-nothing.
-2. **A Judge can edit it.** A registry table has this already: the Ruledata
-   Browser's override layer (`scripts/location/ruledata-browser.mjs`). A value
+2. **A Judge can edit it.** A registry table has this already: its
+   own sheet in the rules compendium (`scripts/location/apps/rule-table-sheet.mjs`). A value
    outside the registry needs the feature's own form.
 3. **Nothing imported, nothing shown.** The field stays blank: no figure, and
    no toast, warning or refusal built to say the value is missing; the one
@@ -71,7 +71,7 @@ the `take` kinds.
    in for a missing price. Without the value the feature only has to fail
    without breaking: nothing throws and no wrong figure is written.
 4. **Its tooltip says where it came from** (`ui-tooltips.md`), in one of three
-   states: the page `citeOf` names, the Judge's override, or, with nothing
+   states: the page `citeOf` names, set by the Judge, or, with nothing
    imported, the page reference alone.
 5. **Every copy is gone**: each literal, its sample row, each label and
    comment that restated it. The page reference stays (doctrine, "What a
@@ -84,15 +84,14 @@ the `take` kinds.
      task").
    - `tools/importer/test-extraction-pages.mjs` checks every extraction's folio on its own. It skips
      without the books and never asserts a value.
-   - Where the WIKI-SNAPSHOT covers the book, the read is checked against it
-     and the result quoted as counts.
+   - The read is checked against the local readings of the book; the page settles a difference, and
+     the result is quoted as counts.
    - The suites above and `validate-producers.mjs` stay green; the full gate
      is the land's.
 7. **Live** (`live-testing.md`), on a GM seat with the book connected: the
    import reads the figure and the consumer acts on it; with the table absent
    the field is blank, its tooltip names the page, and nothing throws; an
-   override set in the Ruledata Browser
-   wins and reverts.
+   edit on the table's sheet wins, and Restore the book's values undoes it.
 8. **Docs**: a comment or guide sentence the change makes false is corrected,
    and the ROADMAP row is deleted in the same commit. A `DECISIONS.md` entry only
    where something was ruled. The commit message carries counts and page references, no values.

@@ -15,17 +15,16 @@ import {
   derivePlan,
   damageBonusKey,
   deriveTradition,
-  effectiveMagicValue,
   pointsSpent,
-  powerSummary,
   racialMaxLevel,
-  racialStacking,
   roundToStep,
   savesChassis,
   scaleSlots,
   valueRow,
   xpSchedule,
 } from "../scripts/classes/builder-logic.mjs";
+import { builderType, classBands, FACTOR_TYPES, priceType, RESEARCH_KINDS, researchOpen, TYPE_VALUES, typeLadder, typeWarnings } from "../scripts/classes/magic-type-cost.mjs";
+import { effectiveMagicValue, powerSummary, racialStacking } from "../scripts/classes/builder-powers.mjs";
 import { classUpdateData, damageBonusLadder, grantFixedAwards, rebindsHeldClass, syncClassTraining } from "../scripts/classes/apply.mjs";
 import { clampLevel, atLevelCap, levelCap } from "../scripts/classes/level-cap.mjs";
 import { classForActor, findByRef, chassisBands, ladderRungs, laddersOf } from "../scripts/classes/registry.mjs";
@@ -50,14 +49,17 @@ import {
   hitPointAudit,
   hitPointAuditText,
   parseHd,
+  FIRST_LEVEL_RULES,
   HITPOINTS_DOC,
 } from "../scripts/classes/hitpoints.mjs";
+import { adjusted, freeScore, newAdjusting } from "../scripts/classes/score-adjust.mjs";
 import { registerTable, unregisterTable, PRIORITY } from "../scripts/lib/tables.mjs";
 import { choiceOptions } from "../scripts/lib/choice-spec.mjs";
 import { libraryPackLabel } from "../scripts/lib/library.mjs";
 import { isOffer, offerKey } from "../scripts/classes/pending-choices.mjs";
 import { TRAINING_KEYS, normalizeTraining, trainingChanges, trainingOf, withTraining, classTrainingEffect, trainingIsBlank, planTrainingSync } from "../scripts/classes/training-logic.mjs";
 import { readFileSync } from "node:fs";
+import { LITERACY, languageGrant, languagesFromAbilities, wordPrefixMatch } from "../scripts/classes/languages.mjs";
 
 let passed = 0;
 const test = (name, fn) => {
@@ -81,7 +83,7 @@ const TABLES = {
     savesPrecedence: ["arcane", "divine", "fighting", "thievery"],
     smoothing: { level: 7, nearest: 5000 },
     postEight: { crusaderThief: 100_000, fighter: 120_000, mage: 150_000 },
-    xpFlatAfter: 6,
+    xpFlatAfter: 6, xpGrowth: 2,
     hpPastLastDie: { crusaderMage: 3, fighterThief: 5, afterLevel: 6 },
     // Invented figures: a cap per total of build points, and the one a human
     // class takes; none is a figure the book prints.
@@ -185,7 +187,7 @@ test("contract names are stable", () => {
 });
 
 test("xpSchedule doubles to the imported level, rounds the smoothing level's threshold, then climbs flat", () => {
-  const xp = xpSchedule(1750, 12, { smoothing: { level: 7, nearest: 5000 }, flatIncrement: 120_000, flatAfter: 6 });
+  const xp = xpSchedule(1750, 12, { smoothing: { level: 7, nearest: 5000 }, flatIncrement: 120_000, flatAfter: 6, growth: 2 });
   // 1750 3500 7000 14000 28000 (L6) → L7 148000 rounded to 150000 → flat steps
   assert.deepEqual(xp.slice(0, 7), [0, 1750, 3500, 7000, 14_000, 28_000, 150_000]);
   assert.equal(xp[7], 270_000);
@@ -222,7 +224,80 @@ test("powerSummary balances trade-off yields against chosen costs", () => {
     { tradeoffs: ["armour.heavyMedium", "weapons.broadNarrow"], powers: [{ ref: "a", cost: 1 }, { ref: "b" }] },
     TABLES,
   );
-  assert.deepEqual(s, { gained: 3, spent: 2, left: 1 });
+  assert.deepEqual([s.gained, s.spent, s.left, s.shortLevel], [3, 2, 1, null]);
+  // A drawback gives a pick back.
+  assert.equal(powerSummary({ powers: [{ ref: "a", cost: -1 }, { ref: "b", cost: 1 }] }, TABLES).left, 0);
+});
+
+/** An invented trade: one pick for one at a later level and one later still. */
+const TRADES = [{ key: "late", spend: { count: 1, atLevel: 1 }, gain: [{ count: 1, atLevel: 4 }, { count: 1, atLevel: 9 }] }];
+
+test("a trade moves picks to later levels, and a power taken before its pick opens is named", () => {
+  const tables = { ...TABLES, powerTrades: TRADES };
+  const at = (...levels) => powerSummary({ tradeoffs: ["armour.heavyMedium"], trades: [{ key: "late" }], powers: levels.map((atLevel) => ({ ref: "a", atLevel })) }, tables);
+  assert.deepEqual([at(4, 9).left, at(4, 9).shortLevel], [0, null]);
+  assert.equal(at(1).shortLevel, 1);
+  assert.equal(at(4, 5).shortLevel, 5);
+});
+
+test("a thief-skill trade opens later skills, and one no skill took is a power pick", () => {
+  const tables = { ...TABLES, powerTrades: TRADES };
+  const build = (/** @type {object[]} */ skills, /** @type {object[]} */ unlocks = []) => powerSummary({ thievery: { value: 1, skills, unlocks }, trades: [{ key: "late", skills: true }], powers: [] }, tables);
+  // Three of the four picks stay at 1st; the two later ones are free for powers.
+  assert.deepEqual([build(["a", "b", "c"]).skillsExpected, build(["a", "b", "c"]).left], [3, 2]);
+  const late = build(["a", "b", "c", "d"], [{ ref: "d", atLevel: 4 }]);
+  assert.deepEqual([late.skillsExpected, late.left, late.skillShortLevel], [4, 1, null]);
+  assert.equal(build(["a", "b", "c", "d"]).skillShortLevel, 1);
+});
+
+test("Derive grants the chosen powers and skills at their levels, and leaves a hand's awards alone", () => {
+  const builder = { hdValue: 1, race: NO_RACE, powers: [{ ref: "p", name: "P", atLevel: 5 }, { ref: "q", name: "Q" }], thievery: { value: 1, skills: ["s"], unlocks: [{ ref: "s", atLevel: 3 }] } };
+  const skillLadders = new Map([["s", { key: "s", label: "S", values: [{ atLevel: 1, value: 9 }, { atLevel: 2, value: 8 }, { atLevel: 4, value: 7 }] }]]);
+  const derive = (awards, b = builder) => derivePlan({ builder: b, tables: TABLES, race: null, skillLadders, held: { awards, hasKeys: true } }).update;
+  const hand = [{ atLevel: 1, kind: "fixed", ref: "q" }, { atLevel: 2, kind: "choice", ref: "" }];
+  const first = derive(hand);
+  assert.equal(first.awards.map((a) => `${a.atLevel}${a.ref}${a.derived ? "*" : ""}`).join(" "), "1q 2 3s* 5p*");
+  assert.deepEqual(first.ladders.find((l) => l.key === "s").values, [{ atLevel: 3, value: 8 }, { atLevel: 4, value: 7 }]);
+  // Again with the picks gone: only what Derive wrote goes with them.
+  assert.deepEqual(derive(first.awards, { hdValue: 1, race: NO_RACE }).awards, hand);
+  assert.equal(derive(hand, { hdValue: 1, race: NO_RACE }).awards, undefined);
+});
+
+test("a power that raises the maximum level raises the cap once, from the race or by choice", () => {
+  const raise = { id: "r", name: "Raise", flags: { "acks-extras": { extras: { effects: [{ type: "modifier", target: "maximumLevel", mode: "add", value: 2 }] } } } };
+  const cap = (builder, race = null) => derivePlan({ builder: { hdValue: 1, race: NO_RACE, ...builder }, tables: TABLES, race, powerDocs: new Map([["r", raise]]) }).update.maximumLevel;
+  assert.equal(cap({}), 16);
+  assert.equal(cap({ powers: [{ ref: "r" }] }), 18);
+  const race = { values: [{ value: 0, xpCost: 0, powers: ["r"] }] };
+  assert.equal(cap({ fighting: { value: 3 }, race: { value: 0 }, powers: [{ ref: "r" }] }, race), 17);
+});
+
+test("a race moves the hit die, limits a category, and casts by its value alone", () => {
+  const race = { ...ELF, key: "elf", hitDieSteps: -1, categoryLimits: [{ category: "fighting", max: 1 }] };
+  const plan = derivePlan({ builder: { hdValue: 1, fighting: { value: 2, sub: "" }, race: { value: 1 } }, tables: TABLES, race, chassisAttack: CHASSIS_ATTACK });
+  assert.equal(plan.update.hitDie, "1d4");
+  assert.ok(plan.issues.some((i) => i.key === "categoryOver" && i.category === "fighting"));
+  assert.deepEqual(plan.update.casting.map((t) => t.key), ["arcane"]);
+});
+
+test("the category values open strongholds, magic items and key attributes", () => {
+  const strongholds = [
+    { key: "keep", label: "Keep", minimum: 7, followers: "some", needs: [{ of: "fighting", from: 1 }] },
+    { key: "hall", label: "Hall", minimum: 9, followers: "kin", needs: [{ of: "elf", from: 0 }] },
+  ];
+  const tables = { ...TABLES, strongholds, budget: { ...TABLES.budget, itemsFrom: 2, keysFrom: 2, strongholdPower: { stronghold: "keep", atLevel: 6 } } };
+  const derive = (builder, race = null, hasKeys = false) =>
+    derivePlan({ builder: { hdValue: 1, race: NO_RACE, ...builder }, tables, race, chassisAttack: CHASSIS_ATTACK, chassisKeys: new Map([["fighter", ["str"]], ["thief", ["dex"]]]), held: { awards: [], hasKeys } });
+  const plan = derive({ fighting: { value: 2 }, thievery: { value: 2, skills: [] }, stronghold: "keep" });
+  assert.deepEqual(plan.update.stronghold, { name: "Keep", minimum: 7, followers: "some" });
+  assert.deepEqual([plan.summary.powers.gained, plan.update.magicItemsAs, plan.update.keyAttributes], [1, ["fighter", "thief"], ["str", "dex"]]);
+  assert.equal(derive({ fighting: { value: 2 } }, null, true).update.keyAttributes, undefined, "stated key attributes stand");
+  assert.ok(derive({ stronghold: "hall" }).issues.some((i) => i.key === "strongholdClosed"));
+  // A race's own stronghold brings the pick too, unless the class casts.
+  const kin = { key: "elf", values: [{ value: 0, xpCost: 0, powers: [] }] };
+  const hall = { fighting: { value: 1 }, race: { value: 0 }, stronghold: "hall" };
+  assert.equal(derive(hall, kin).summary.powers.gained, 1);
+  assert.equal(derive({ ...hall, magic: [{ type: "arcane", value: 2 }] }, kin).summary.powers.gained, 0);
 });
 
 test("racial stacking raises the stacked category's effective value", () => {
@@ -230,6 +305,53 @@ test("racial stacking raises the stacked category's effective value", () => {
   assert.equal(stacking.stackValue, 3);
   assert.equal(effectiveMagicValue({ type: "arcane", value: 1 }, stacking), 4);
   assert.equal(effectiveMagicValue({ type: "divine", value: 1 }, stacking), 1);
+});
+
+/* A magic type of one's own. Every figure is invented. */
+const TYPE_ROW = { factor: null, closed: false };
+/** @returns {import("../scripts/classes/magic-type-cost.mjs").TypeSystem} */
+const ownType = (over = {}) => ({
+  key: "own", kind: "vancian", progression: "standard", repertoire: "order", savesAs: "crusader", code: false, baseXp: null, spells: [{ ref: "s", level: 2 }, { ref: "t", level: null }],
+  factors: { ...Object.fromEntries(FACTOR_TYPES.map((type) => [type, TYPE_ROW])), ...over.factors },
+  values: TYPE_VALUES.map((value) => ({ value, power: null, cost: null, powers: value === 1 ? 1 : 0 })),
+  research: Object.fromEntries(RESEARCH_KINDS.map((kind) => [kind, ""])),
+  ...Object.fromEntries(Object.entries(over).filter(([key]) => key !== "factors")),
+});
+const TYPE_CHARTS = {
+  factors: FACTOR_TYPES.map(() => ({ base: 3, cost: 70 })),
+  rules: {
+    factor: { min: 2, max: 4, totalMin: 25, totalMax: 40 }, baseXp: { constant: 700, step: 10, floor: 600 }, closed: { total: 2, cost: 7, low: 1, low1: 1 }, improved: { percent: 7, step: 10 },
+    prayer: { spells: 1500 }, power: { cost: 30 }, bands: { high: 800, middle: 750 }, research: { brew: 2.5, items: 3 }, saves: { low: 30, high: 35 }, items: { low: 0.5, high: 1.5 }, after: { high: 35, middle: 32, highXp: 7, middleXp: 8, lowXp: 9 },
+  },
+  category: TYPE_VALUES.map((value) => ({ value, lowPower: value * 25, lowCost: value / 4, highPower: 11 })),
+  strengths: [{ power: 25, part: 1, of: 2 }],
+  grid: (progression, power, late) => (power === 100 && !late ? [{ atLevel: 1, s1: 1, casterLevel: 1 }] : []),
+};
+
+test("a magic type of one's own is priced from its factors, warned of its bounds and spent like a printed one", () => {
+  assert.deepEqual([priceType(ownType(), TYPE_CHARTS).total, priceType(ownType(), TYPE_CHARTS).worked], [33, 700]);
+  const eased = { factors: { blast: { factor: 2, closed: false } } };
+  assert.equal(priceType(ownType(eased), TYPE_CHARTS).worked, 770);
+  // The share of a faster progression is taken before the rounding, and rounds up.
+  assert.equal(priceType(ownType({ ...eased, progression: "improved" }), TYPE_CHARTS).worked, 830);
+  assert.equal(priceType(ownType({ baseXp: 5 }), TYPE_CHARTS).baseXp, 5);
+  // A closed type lets one factor under the least, and no factor over the chart's own.
+  const shut = { factors: { wall: { factor: null, closed: true }, blast: { factor: 1, closed: false }, death: { factor: 1, closed: false }, healing: { factor: 3.5, closed: false } } };
+  assert.deepEqual(typeWarnings(ownType(shut), TYPE_CHARTS).map(({ key, type }) => `${key} ${type}`), ["factorHigh healing", "factorLow death"]);
+  const ladder = typeLadder(ownType(), TYPE_CHARTS);
+  assert.deepEqual(ladder.map(({ power, cost, spells }) => [power, cost, spells]), [[25, 205, 2], [50, 350, null], [75, 525, null], [100, 700, 3]]);
+  assert.equal(typeLadder(ownType({ baseXp: 900 }), TYPE_CHARTS)[0].power, 11);
+  /** @param {ReturnType<typeof ownType>} system */
+  const open = (system) => Object.fromEntries(researchOpen(system, TYPE_CHARTS).map((row) => [row.kind, row.open]));
+  assert.deepEqual([open(ownType()).potions, open(ownType()).items, open(ownType()).unlife, open(ownType()).spells, open(ownType({ repertoire: "studious" })).spells], [false, true, null, false, true]);
+  assert.equal(open(ownType({ research: { potions: "open" } })).potions, true);
+  assert.deepEqual(classBands(ownType(), TYPE_CHARTS), { saves: "middle", items: "middle", keys: "", afterXp: 8 });
+
+  const tables = { ...TABLES, magicTypes: { ...TABLES.magicTypes, own: builderType(ownType(), "Own", TYPE_CHARTS) } };
+  const plan = derivePlan({ builder: { hdValue: 0, race: NO_RACE, magic: [{ type: "own", value: 4 }] }, tables, race: null });
+  assert.equal(plan.summary.baseXp, 700);
+  assert.deepEqual([plan.update.saveChassis, plan.update.casting[0].slots.length, plan.update.casting[0].spellList, plan.update.casting[0].spellLevels], ["crusader", 1, ["s", "t"], [{ ref: "s", level: 2 }]]);
+  assert.equal(plan.update.levels[7].xp - plan.update.levels[6].xp, 8);
 });
 
 test("baseXpCost sums categories, race rung, trade-offs, and the elf discount", () => {
@@ -554,7 +676,7 @@ test("a blank inventory row is never offered as a choice", () => {
 test("derivePlan skips what a partial table set cannot answer", () => {
   const plan = derivePlan({
     builder: { hdValue: 0, fighting: { value: 2 }, magic: [] },
-    tables: { budget: { humanMaxLevel: TABLES.budget.humanMaxLevel, xpFlatAfter: TABLES.budget.xpFlatAfter }, hd: TABLES.hd, fighting: TABLES.fighting },
+    tables: { budget: { humanMaxLevel: TABLES.budget.humanMaxLevel, xpFlatAfter: TABLES.budget.xpFlatAfter, xpGrowth: TABLES.budget.xpGrowth }, hd: TABLES.hd, fighting: TABLES.fighting },
     race: null,
   });
   assert.equal(plan.update.hitDie, "1d4");
@@ -941,6 +1063,53 @@ await atest("with no book imported, a Constitution penalty cannot take the first
   assert.equal(await atLevelOne(-3, [8]), 5);
 });
 
+// Every figure here is invented; the printed die and carry are the importer's.
+await atest("a campaign's other ways to make 1st level's hit points", async () => {
+  const first = async (rule, conMod, faces) => {
+    globalThis.Roll = scriptDie(faces);
+    return rebuildHitPoints({ system: { scores: { con: { mod: conMod } } } }, diceClass(), 1, { rule });
+  };
+  const full = await first("full", 1, []);
+  assert.deepEqual([full.max - 1, full.steps[0].rule], [full.steps[0].faces[0], "full"], "the die's own maximum, nothing rolled");
+  registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 }, zeroLevel: { die: "1d7", carry: 2 } } }, { priority: PRIORITY.WORLD });
+  try {
+    assert.equal((await first("standard", 0, [1])).max, 3);
+    assert.equal((await first("plain", 0, [1])).max, 1, "no floor");
+    const held = await first("zeroth", 0, [2, 6]);
+    assert.deepEqual([held.max, held.steps[0].total, held.steps[0].prior, held.steps[0].before.faces], [8, 2, 6, [6]], "held above the 0th-level roll by the carry");
+    assert.equal((await first("zeroth", 0, [5, 1])).max, 5, "a better 1st-level roll stands");
+  } finally {
+    unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD });
+  }
+  assert.equal((await first("zeroth", 0, [2])).steps[0].rule, undefined, "no die imported: the printed roll");
+});
+
+test("scores are changed only within the imported figures, and each change can be taken back", () => {
+  registerTable({ id: "chargen", tables: { scoreChanges: { bonusPool: "2d5", cap: 14, give: 3, gain: 2, floor: 6 } } }, { priority: PRIORITY.WORLD });
+  try {
+    const scores = { str: 13, int: 9, wis: 8, dex: 10, con: 10, cha: 10 };
+    const held = { ...newAdjusting(), faces: [4, 1], placed: [] };
+    const one = adjusted("die:0:str", held, scores, []);
+    assert.equal(one.str, 14, "held at the cap");
+    assert.equal(adjusted("die:0:int", held, one, []), null, "a die is placed once");
+    Object.assign(held, { a: "str", b: "int" });
+    const two = adjusted("swap", held, one, []);
+    assert.deepEqual([two.str, two.int, held.placed[0]], [9, 14, "int"], "the die goes with its score");
+    Object.assign(held, { from: "wis", to: "str" });
+    assert.equal(adjusted("trade", held, two, ["str"]), null, "not below the floor");
+    held.from = "dex";
+    const three = adjusted("trade", held, two, ["str"]);
+    assert.deepEqual([three.dex, three.str], [7, 11]);
+    assert.deepEqual([adjusted("undo", held, three, []), adjusted("undo", held, two, []), adjusted("undo", held, one, [])], [two, one, scores]);
+    assert.equal(adjusted("undo", held, scores, []), null);
+    held.placed = ["str"];
+    freeScore(held, "str");
+    assert.deepEqual(held.placed, [null], "a score cleared gives its die back");
+  } finally {
+    unregisterTable("chargen", { priority: PRIORITY.WORLD });
+  }
+});
+
 // The floor is an invented fixture, deliberately NOT the printed one: what the
 // book says is the book's business, and a test asserting it would put the
 // number back in the repo. 3 proves the arithmetic; the importer's own suite
@@ -1145,8 +1314,8 @@ await atest("the class picker never wipes what a character already owns", () => 
 });
 
 await atest("a tradition's list narrows the spell offer and its grid caps it by level", () => {
-  // See docs/classes/DECISIONS.md, "A tradition's list narrows the picker,
-  // and a level caps it". Every title here is invented.
+  // See docs/classes/DECISIONS.md, "A tradition's list narrows the picker, a
+  // level caps it". Every title here is invented.
   const row = (atLevel, s1, s2, s3) => ({ atLevel, s1, s2, s3, s4: 0, s5: 0, s6: 0 });
   const spell = (name, uuid, lvl, source, cid = null) => ({
     uuid,
@@ -2741,7 +2910,7 @@ await atest("several same-level rungs of one ref grant that many copies, a re-ap
     assert.equal(partial.items.length, 3, "a holding short of the count is topped up to it");
 
     const single = seat([]);
-    await grantFixedAwards(single, { system: { awards: ranked.system.awards.slice(0, 1) } }, 1);
+    await grantFixedAwards(single, /** @type {never} */ ({ system: { awards: ranked.system.awards.slice(0, 1) } }), 1);
     assert.equal(single.items.length, 1, "one rung stays one copy");
   } finally {
     globalThis.fromUuidSync = prior;
@@ -3122,6 +3291,7 @@ test("every audit string the record's text asks for is in the language file", ()
   const asked = new Set([...src.matchAll(/fmt\(\s*"(\w+)"/g)].map((m) => m[1]));
   for (const m of src.matchAll(/"(step\w+)"/g)) asked.add(m[1]);
   for (const m of src.matchAll(/\?\s*"(\w+)"\s*:\s*"(\w+)"/g)) asked.add(m[1]).add(m[2]);
+  for (const rule of FIRST_LEVEL_RULES.slice(1)) asked.add(`rule.${rule}`);
   // The audit's state names ride the same ternary shape and are not strings.
   for (const state of ["differs", "recorded"]) if (!src.includes(`fmt("${state}"`)) asked.delete(state);
   assert.equal(asked.size, Object.keys(lang).filter((k) => k.startsWith(`${LANG_PREFIX}.hpAudit.`)).length, "every string asked for, and none left over");
@@ -3293,8 +3463,7 @@ await atest("a legacy ledger write re-renders the open sheets of that player's c
     assert.deepEqual(renders, ["alice's"], "removing the ledger redraws too");
     renders.length = 0;
     rerenderLegacySheets(alice, { flags: { "acks-extras": { chargenJudgeUnlock: true } } });
-    rerenderLegacySheets(alice, { color: "#fff" });
-    rerenderLegacySheets(alice, undefined);
+    for (const other of [{ color: "#fff" }, undefined]) rerenderLegacySheets(alice, other);
     assert.deepEqual(renders, [], "a change to anything else redraws nothing");
     const wired = readFileSync(new URL("../scripts/classes/module.mjs", import.meta.url), "utf8");
     assert.match(wired, /Hooks\.on\("updateUser", legacy\.rerenderLegacySheets\)/, "the hook is registered");
@@ -3344,7 +3513,7 @@ await atest("a legacy ledger is written by the seat Foundry lets write that User
     globalThis.game = {
       user: alice,
       users: { get: (id) => people.find((u) => u.id === id) ?? null, find: (fn) => people.find(fn), filter: (fn) => people.filter(fn) },
-      i18n: { format: (key) => key },
+      i18n: { format: (key) => key, localize: String },
       time: { worldTime: 0 },
     };
     // `ownedBy` is the user whose character this is; `isOwner` is what the SEAT reading it holds.
@@ -3658,6 +3827,18 @@ test("raceOfCharacterClass answers the race a class is bound to, human for a lib
   } finally {
     globalThis.game.items = items;
   }
+});
+
+test("the tongues a character is owed: class, race, a bonus of Intellect, and abilities", () => {
+  const from = { classLanguages: { granted: ["Quillish", null], count: 1 }, raceLanguages: { granted: ["Quillish", "Umber"], count: 2 } };
+  const grant = languageGrant({ ...from, intMod: 2, fromAbilities: 4 });
+  assert.deepEqual([grant.granted, grant.openSlots, grant.literacy], [["Quillish", "Umber"], 9, LITERACY.LITERATE]);
+  const dull = languageGrant({ ...from, intMod: -2 });
+  assert.deepEqual([dull.openSlots, dull.literacy], [3, LITERACY.ILLITERATE], "a penalty costs reading and no tongue");
+  assert.equal(languageGrant({ intMod: 0 }).literacy, LITERACY.LITERATE);
+  const ability = (/** @type {number} */ count) => ({ flags: { "acks-extras": { languageGrant: count } } });
+  assert.equal(languagesFromAbilities(/** @type {never} */ ({ items: [ability(2), ability(2), ability(-1), {}] })), 4, "each rank buys its own");
+  assert.deepEqual([wordPrefixMatch("Umber", ["Umber Low", "Umberic"]), wordPrefixMatch("Umber", ["Umber Low", "Umber High"])], ["Umber Low", null], "two that fit are not guessed between");
 });
 
 console.log(`test-classes: ${passed} assertion groups passed.`);

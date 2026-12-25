@@ -38,8 +38,7 @@ const faces = (value) => {
 };
 
 /**
- * The imported trap figures, each null where nothing is imported (the
- * Judge's override layer wins per key). The document's keys: `searchReachFeet`
+ * The imported trap figures, each null where nothing is imported. The document's keys: `searchReachFeet`
  * and `poleSearchReachFeet` (how far the automatic hasty search reaches, bare
  * and with a pole), `poleLeadFeet` (how far a pole probes ahead of its
  * bearer), `trapTriggerDie` and `trapTriggerOn` (the secret die and the band

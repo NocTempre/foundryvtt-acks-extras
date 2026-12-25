@@ -1,0 +1,1 @@
+- The window that asks who is making a hiring offer names its list **Hiring character**, so a screen reader says what is being chosen (Actors sidebar tab → a place with a market → its **Henchmen**, **Mercenaries** or **Specialists** tab → **Attempt to recruit** or **Hire as Group**).

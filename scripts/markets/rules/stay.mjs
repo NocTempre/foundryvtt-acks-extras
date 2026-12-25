@@ -5,6 +5,7 @@
  * table's other rate. Pure module: the rates are the imported table's
  * (`printed.stayRates`) and are passed in.
  */
+import { roundHalfEven } from "../../lib/hp-logic.mjs";
 
 /** Where a party's ships and animals wait: berthed and stabled within, or anchored and pastured outside. */
 export const STAY_AT = Object.freeze(["berth", "anchor"]);
@@ -30,7 +31,7 @@ export const defaultStabledAs = (carriage) => (!carriage || carriage === "pulled
  * ship and per stabled land vehicle, and one per kind of animal counted.
  * A ship's rate priced per a number of shp is taken pro rata on its size. A
  * wagon's or cart's team is in its fee and is not counted again. Each line
- * rounds up to a whole copper.
+ * goes to the nearest whole copper (RR p. 10).
  *
  * Refuses `noRate` with the table row a unit needs where the rates lack it,
  * and `noShp` with the ship's name where its rate is by size and it has none.
@@ -57,7 +58,7 @@ export function stayPerDay({ rates, at = "berth", ships = [], vehicles = [], ani
     if (!rate) return { error: "noRate", row: u.row };
     if (rate.perShp && !(u.shp > 0)) return { error: "noShp", name: u.name };
     const each = rate.perShp ? (rate.cp * u.shp) / rate.perShp : rate.cp;
-    lines.push({ unit: u.unit, name: u.name, count: u.count, cp: Math.ceil(each * u.count) });
+    lines.push({ unit: u.unit, name: u.name, count: u.count, cp: roundHalfEven(each * u.count) });
   }
   return { at: where, cpPerDay: lines.reduce((n, l) => n + l.cp, 0), lines };
 }
@@ -81,3 +82,10 @@ export function stayOwed({ cpPerDay, arrivalDay, departureDay }) {
   const days = stayDays(arrivalDay, departureDay);
   return { days, cp: Math.max(0, Math.round(Number(cpPerDay) || 0)) * days };
 }
+
+/**
+ * When a visit's unsettled stay began: its entry, or the month it went on into.
+ * @param {{stayFromTime?: number | null, enteredTime: number}} row
+ * @returns {number}
+ */
+export const stayStart = ({ stayFromTime, enteredTime }) => stayFromTime ?? enteredTime;

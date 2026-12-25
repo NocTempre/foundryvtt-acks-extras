@@ -3,9 +3,6 @@
   {{#unless ready}}
   <p class="acks-extras-importer-manager-warn">{{localize "ACKS-IMPORTER.manager.notReady"}}</p>
   {{/unless}}
-  {{#if busy}}
-  <p class="acks-extras-importer-manager-busy" aria-live="polite"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> {{busyText}}</p>
-  {{/if}}
 
   <section class="tab {{tabs.books.cssClass}}" data-group="primary" data-tab="books">
     {{!-- The panel is built and wired by the importer (booksPanel): its markup is escaped where it is written. --}}
@@ -129,11 +126,13 @@
     </div>
     <ol class="acks-extras-importer-manager-steps">
       {{#each steps as |s|}}
-      <li>
+      <li data-step-row="{{s.key}}">
         <div class="acks-extras-importer-manager-step">
           <span>{{s.label}}</span>
+          <strong class="acks-tag" data-step-state hidden></strong>
           <button type="button" data-action="runStep" data-step="{{s.key}}" {{disabled @root.busy}} aria-label="{{localize 'ACKS-IMPORTER.manager.runStepOne' step=s.label}}">{{localize "ACKS-IMPORTER.manager.runStep"}}</button>
         </div>
+        <p class="notes acks-extras-importer-manager-step-message" data-step-message hidden></p>
       </li>
       {{/each}}
     </ol>
@@ -190,7 +189,7 @@
             {{#each a.maps.rows as |m|}}
             <li class="acks-extras-importer-manager-map">
               <span class="acks-extras-importer-manager-map-name" {{#if m.regionTip}}data-tooltip-text="{{m.regionTip}}"{{/if}}>{{m.name}}</span>
-              <span class="notes" data-tooltip="ACKS-IMPORTER.manager.mapCiteTip">{{m.cite}}</span>
+              <span data-cited="{{m.cite}}" class="notes" data-tooltip="ACKS-IMPORTER.manager.mapCiteTip">{{m.cite}}</span>
               {{#if m.inWorld}}
               <span class="notes" data-tooltip-text="{{m.worldTip}}">{{localize "ACKS-IMPORTER.manager.mapInWorld"}}</span>
               <button type="button" data-action="adventureOpenMap" data-scene="{{m.worldId}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.manager.mapOpen"}}</button>

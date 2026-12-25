@@ -5,16 +5,8 @@ drawn from one palette: the burgundy spot colour and warm black the books are
 printed in, on parchment or on tooled leather depending on your seat.
 
 If that is not what you want, **ACKS look → System style** turns all of it off
-for your seat. Start there; the rest of this page describes the settings that
-shape the book look, and they only apply while you are using it.
-
-![](../releases/v4.0.0/character-sheet-dark.png)
-
-*The system's own character sheet on a dark seat, in the ACKS palette.*
-
-![](../releases/v4.0.0/character-sheet.png)
-
-*The same sheet on a light seat: ruled page, boxed write-in fields.*
+for your seat. The rest of this page describes the settings that shape the
+book look, and they only apply while you are using it.
 
 ## Turn the ACKS look off
 
@@ -29,9 +21,6 @@ Per player; it changes nothing for anyone else at the table.
 | **World default** (default) | Draws what the Judge chose for the table under *Default look and sheets (world)*, [below](#choose-what-the-world-opens-on) |
 | **Book style** | The ACKS palette and lettering, everywhere this module draws |
 | **System style** | No ACKS palette and no ACKS lettering anywhere — every surface uses the colours and faces your client already uses |
-
-Book style and System style are your own choice and win over the world's on
-your seat.
 
 System style covers this module's own windows and roll cards too, not just the
 system's.
@@ -55,6 +44,27 @@ player:
   windows, and, under Book style, the system's sheets — along with the rest of
   Foundry. Foundry's **Interface Scale** applies on top of it.
 
+### A dark seat
+
+With Foundry's application theme on Dark and the system's own sheet of Marcus, a
+character of yours, open:
+
+1. You see **Marcus**.
+
+   ![](../releases/v4.0.0/character-sheet-dark.png)
+
+   *The system's own character sheet on a dark seat, in the ACKS palette.*
+
+### A light seat
+
+The same sheet with the theme on Light:
+
+1. You see **Marcus**.
+
+   ![](../releases/v4.0.0/character-sheet.png)
+
+   *The same sheet on a light seat: ruled page, boxed write-in fields.*
+
 ## Choose how much styling the system's sheets take
 
 1. Open the **Settings** sidebar tab. Press **Game Settings**.
@@ -74,10 +84,11 @@ system sheets' theme: **ACKS look → System style** is the opt-out for both.
 
 ## Choose what the world opens on
 
-**Settings tab → Game Settings → ACKS II — Extras → Default look and sheets
-(world).** One setting for the whole table, asked once at the world's first
-launch (a window offers the three choices to the Judge's seat) and changeable
-any time after.
+One setting for the whole table, asked once at the world's first launch (a
+window offers the three choices to the Judge's seat) and changeable any time after:
+
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Pick **ACKS system sheets** under **Default look and sheets (world)**. You see **Save Changes**.
 
 | Choice | What it does |
 | --- | --- |
@@ -105,9 +116,11 @@ folder inside it, rather than loose at the root. The system's own packs stay in
 the system's own folders, and the packs the importer builds from your books are
 shelved in a *From your books* folder inside the module's.
 
-![](../releases/v2026.11.29/lib-compendium-folder.png)
+1. Open the **Compendium Packs** sidebar tab. Press **ACKS II — Extras**. You see **From your books**.
 
-*The Compendium Packs tab with the ACKS II — Extras folder open: a Macros folder holding ACKS Extras Macros, and the From your books folder, rather than the packs loose at the root.*
+   ![](../releases/v2026.11.29/lib-compendium-folder.png)
+
+   *The Compendium Packs tab with the ACKS II — Extras folder open.*
 
 A folder is matched by name, so a module declaring one of the same name lands
 in it rather than making its own. If you have rearranged the sidebar and want
@@ -130,9 +143,9 @@ an effect on the map.
   weapon no row matches plays that module's *Sword* row in melee, *Bow* for a
   missile and *Dagger* when thrown. A creature's melee attack plays *Unarmed
   Strike*.
-- **To give a weapon its own animation,** press the **Automated Animations**
-  button in the menu on the item sheet's header, or add a row for its name to
-  that module's **Automatic Recognition** menu.
+- **A weapon can have an animation of its own**, set by the **Automated
+  Animations** button in the menu on the item sheet's header, or by a row for its
+  name in that module's **Automatic Recognition** menu.
 - **A spell needs a row of its own.** It plays only if its name matches one.
 - **A whispered or blind attack keeps its result.** It plays, on every seat, the
   way a hit does, whether it hit or not.
@@ -146,8 +159,8 @@ An attack rolled with no weapon behind it has no name to match and plays nothing
 
 ## Colour is never the only signal
 
-No distinction in this module is carried by hue alone. A lit lamp and an unlit
-one differ by the weight of the glyph, not its colour; a magical light and a
-mundane one are different marks. That is partly the books' own discipline — they
-are printed in one spot colour and a black — and partly so the interface still
-reads on a colourblind seat, in greyscale, or printed.
+No distinction in this module is carried by hue alone: a lit lamp and an unlit
+one differ by the weight of the glyph, a magical light and a mundane one by
+their marks. That is partly the books' own discipline, one spot colour and a
+black, and partly so the interface reads on a colourblind seat, in greyscale,
+or printed.

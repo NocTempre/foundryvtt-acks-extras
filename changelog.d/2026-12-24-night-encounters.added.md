@@ -1,0 +1,1 @@
+- **Night encounters are seen by the night's own light.** On the party sheet, **Wilderness** tab, under **Sky**, **Night light** sets a full moon, a half moon or starlight, and the encounter card works out who saw whom by it. A party with a light lit, or resting by a fire, is seen at any distance, and the card names who is asleep (RR 273, 281, 284).

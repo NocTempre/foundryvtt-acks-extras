@@ -22,9 +22,6 @@
 /* ---- The follower's own window --------------------------------------------
    The frame's root floor is a sheet's; a card needs less. The band in the
    header is the frame's; the body scrolls with the window (acks-extras-scroll). */
-.acks-lib-follower-card-sheet.acks-extras-frame {
-  min-width: 480px;
-}
 
 /* Five labelled chips beside the name: the band wraps rather than squeezing
    the name field to its floor, and the title keeps a basis the chips flow
@@ -37,11 +34,6 @@
 
 .acks-lib-follower-card-sheet .acks-extras-frame__title {
   flex: 1 1 calc(220px * var(--acks-extras-k));
-}
-
-.acks-lib-follower-card-sheet .window-content {
-  font-size: var(--acks-fs-body);
-  padding: var(--acks-sp-4) var(--acks-sp-5) var(--acks-sp-5);
 }
 
 /* ---- Editable face ------------------------------------------------------- */
@@ -58,18 +50,18 @@
   cursor: default;
 }
 
-/* The six scores: a label, the stored value and its modifier, in two rows of
-   three so the rail stays narrow. */
+/* The six scores: a label, the stored value and its modifier, as many to a
+   row as the rail holds. */
 .acks-lib-follower-card__scores {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(92px * var(--acks-extras-k)), 1fr));
   gap: var(--acks-sp-3);
   padding-block-start: var(--acks-sp-4);
 }
 
 .acks-lib-follower-card__score {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
   gap: var(--acks-sp-2);
   cursor: default;
@@ -77,7 +69,7 @@
 
 .acks-lib-follower-card__score-k {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(9px * var(--acks-extras-k));
+  font-size: var(--acks-fs-fine);
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
   color: var(--acks-spot);
@@ -90,9 +82,9 @@
 
 .acks-lib-follower-card__score-mod {
   min-width: calc(22px * var(--acks-extras-k));
-  text-align: end;
+  text-align: start;
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
 }
 
@@ -116,6 +108,11 @@
   color: var(--acks-ink-soft);
 }
 
+/* The book prints its damage symbols in ink. */
+.acks-lib-follower-card__icon.acks-dmg {
+  color: var(--acks-ink);
+}
+
 /* An attack row: the die, the glyph, the name giving way, the throw, the
    pips, the damage and the pencil. The editor opens under it. */
 .acks-lib-follower-card__attack-name {
@@ -127,13 +124,13 @@
 
 .acks-lib-follower-card__size {
   display: inline-flex;
-  gap: 1px;
+  gap: var(--acks-sp-1);
   flex: none;
 }
 
 .acks-lib-follower-card__size i {
-  font-size: 0.32em;
-  opacity: 0.75;
+  font-size: var(--acks-extras-fs-dot);
+  opacity: var(--acks-extras-off-mark);
 }
 
 .acks-lib-follower-card__attack-editor {
@@ -156,7 +153,7 @@
   align-items: center;
   gap: var(--acks-sp-2);
   font-family: var(--acks-font-ui);
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   color: var(--acks-ink-soft);
 }
 
@@ -226,7 +223,7 @@
   background: none;
   color: var(--acks-ink);
   font-family: var(--acks-font-ui);
-  font-size: calc(13px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   text-align: start;
   white-space: nowrap;
@@ -241,7 +238,7 @@
 
 .acks-lib-follower-card__rank {
   font-family: var(--acks-font-ui);
-  font-size: calc(10.5px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   color: var(--acks-ink-soft);
 }
 
@@ -257,12 +254,13 @@
   flex-direction: column;
   align-items: center;
   gap: 0;
+  height: auto;
   padding: var(--acks-sp-1) 0 var(--acks-sp-2);
   border: var(--acks-rule-hair) solid var(--acks-tint-2);
   background: transparent;
   color: var(--acks-ink);
   font-family: var(--acks-font-ui);
-  font-size: calc(12.5px * var(--acks-extras-k));
+  font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   line-height: 1.2;
 }
@@ -273,7 +271,7 @@
 }
 
 .acks-lib-follower-card__fact.is-roll:hover {
-  background: var(--acks-tint);
+  box-shadow: var(--acks-extras-point-line);
 }
 
 .acks-lib-follower-card__fact.is-overridden b {
@@ -282,7 +280,7 @@
 
 .acks-lib-follower-card__k {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(8px * var(--acks-extras-k));
+  font-size: var(--acks-fs-micro);
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
   color: var(--acks-ink-soft);
@@ -305,7 +303,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
 }
 
 .acks-lib-follower-card__build {
@@ -324,16 +322,16 @@
 :is(.acks-lib-follower-card, .acks-lib-build) .fc-build-group {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--acks-sp-1);
 }
 
 :is(.acks-lib-follower-card, .acks-lib-build) .fc-build-label {
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(8px * var(--acks-extras-k));
+  font-size: var(--acks-fs-micro);
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
   color: var(--acks-spot);
-  margin-right: 1px;
+  margin-right: var(--acks-sp-1);
 }
 
 :is(.acks-lib-follower-card, .acks-lib-build) .fc-pill {
@@ -342,10 +340,10 @@
   justify-content: center;
   min-width: 1.5em;
   height: 1.5em;
-  padding: 0 3px;
+  padding: 0 var(--acks-sp-1);
   border: var(--acks-border-soft);
   border-radius: var(--acks-radius);
-  font-size: 0.78em;
+  font-size: var(--acks-extras-fs-row);
   line-height: 1;
 
   /* Untrained: present but clearly inert — the slot still shows. */
@@ -361,16 +359,16 @@
 }
 
 :is(.acks-lib-follower-card, .acks-lib-build) .fc-pill.on {
-  color: var(--acks-on-burgundy);
-  background: var(--acks-burgundy);
-  border-color: var(--acks-burgundy-ink);
+  color: var(--acks-extras-on-ink);
+  background: var(--acks-extras-on-fill);
+  border-color: var(--acks-extras-on-fill);
 }
 
 /* Specialization / focus reads gold against the burgundy. */
 :is(.acks-lib-follower-card, .acks-lib-build) .fc-pill.gold {
-  color: var(--acks-gold-ink);
-  background: var(--acks-gold);
-  border-color: var(--acks-gold-deep);
+  color: var(--acks-extras-given-solid-ink);
+  background: var(--acks-extras-given-solid);
+  border-color: var(--acks-extras-given-line);
 }
 
 /* UNSET — no class profile has been configured, so this is UNKNOWN, not "no".
@@ -378,7 +376,7 @@
    and from a granted one (burgundy). Routed through the palette rather than a
    literal, so the pair stays soft in both themes. */
 :is(.acks-lib-follower-card, .acks-lib-build) .fc-pill.unset {
-  color: var(--acks-ink-faint);
+  color: var(--acks-extras-empty-ink);
   background: var(--acks-tint-2);
   border-color: var(--acks-rule-color-soft);
 }

@@ -1,0 +1,210 @@
+[
+  {
+    "id": "ax3.special75u",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u",
+    "anchor": {
+      "hash": "1c8hcji"
+    },
+    "pages": [
+      184,
+      185
+    ],
+    "meta": {
+      "parent": "ax3.poi75U"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 185,
+          "x0": 50,
+          "x1": 104,
+          "y0": 554,
+          "y1": 565
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.special75u-1",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u 1",
+    "anchor": {
+      "hash": "1vkffq6",
+      "as": "runin"
+    },
+    "pages": [
+      185
+    ],
+    "meta": {
+      "space": "ax3.special75u",
+      "parent": "ax3.special75u"
+    }
+  },
+  {
+    "id": "ax3.special75u-2",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u 2",
+    "anchor": {
+      "hash": "16qtx6k",
+      "as": "runin"
+    },
+    "pages": [
+      185
+    ],
+    "meta": {
+      "space": "ax3.special75u",
+      "parent": "ax3.special75u"
+    },
+    "occupantRefs": {"0": null}
+  },
+  {
+    "id": "ax3.special75u-3",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u 3",
+    "anchor": {
+      "hash": "up3n6e",
+      "as": "runin"
+    },
+    "pages": [
+      186
+    ],
+    "meta": {
+      "space": "ax3.special75u",
+      "parent": "ax3.special75u"
+    },
+    "occupantRefs": {"0": null}
+  },
+  {
+    "id": "ax3.special75u-4",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u 4",
+    "anchor": {
+      "hash": "1wujwvs",
+      "as": "runin"
+    },
+    "pages": [
+      186
+    ],
+    "meta": {
+      "space": "ax3.special75u",
+      "parent": "ax3.special75u"
+    }
+  },
+  {
+    "id": "ax3.special75u-5",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u 5",
+    "anchor": {
+      "hash": "1hqfueh",
+      "as": "runin"
+    },
+    "pages": [
+      186
+    ],
+    "meta": {
+      "space": "ax3.special75u",
+      "parent": "ax3.special75u"
+    }
+  },
+  {
+    "id": "ax3.special75u-6",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u 6",
+    "anchor": {
+      "hash": "ldf6l2",
+      "as": "runin"
+    },
+    "pages": [
+      186
+    ],
+    "meta": {
+      "space": "ax3.special75u",
+      "parent": "ax3.special75u"
+    }
+  },
+  {
+    "id": "ax3.special75u-7",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u 7",
+    "anchor": {
+      "hash": "o1qcly",
+      "as": "runin"
+    },
+    "pages": [
+      186
+    ],
+    "meta": {
+      "space": "ax3.special75u",
+      "parent": "ax3.special75u"
+    }
+  },
+  {
+    "id": "ax3.special75u-8",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u 8",
+    "anchor": {
+      "hash": "1p0g689",
+      "as": "runin"
+    },
+    "pages": [
+      186
+    ],
+    "meta": {
+      "space": "ax3.special75u",
+      "parent": "ax3.special75u"
+    }
+  },
+  {
+    "id": "ax3.special75u-9",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u 9",
+    "anchor": {
+      "hash": "1gp53ja",
+      "as": "runin"
+    },
+    "pages": [
+      186,
+      187
+    ],
+    "meta": {
+      "space": "ax3.special75u",
+      "parent": "ax3.special75u"
+    }
+  },
+  {"id": "ax3.special75u-10", "kind": "kind.location", "book": "ax3", "name": "Special Location 75u 10", "anchor": {"hash": "1ueaqh9", "as": "runin"}, "pages": [187], "meta": {"space": "ax3.special75u", "parent": "ax3.special75u"}, "things": [
+      {"kind": "container", "name": [300, 322], "holds": [{"coin": "gp", "at": [495, 500]}, {"coin": "sp", "at": [507, 512]}]},
+      {"kind": "floor", "holds": [{"good": [328, 344], "at": [324, 327], "cost": {"gp": [346, 348]}, "weight": {"at": [352, 353], "unit": [354, 356]}}]}
+    ]},
+  {"id": "ax3.special75u-11", "kind": "kind.location", "book": "ax3", "name": "Special Location 75u 11", "anchor": {"hash": "13baup8", "as": "runin"}, "pages": [187], "meta": {"space": "ax3.special75u", "parent": "ax3.special75u"}, "things": [
+      {"kind": "container", "name": [104, 110], "holds": [{"coin": "sp", "at": [197, 202]}]}
+    ]},
+  {
+    "id": "ax3.special75u-12",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 75u 12",
+    "anchor": {
+      "hash": "26mix9",
+      "as": "runin"
+    },
+    "pages": [
+      187
+    ],
+    "meta": {
+      "space": "ax3.special75u",
+      "parent": "ax3.special75u"
+    },
+    "occupantRefs": {"0": null, "1": null, "2": null, "3": null, "4": null, "5": null}
+  }
+]

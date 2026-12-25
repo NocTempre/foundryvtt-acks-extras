@@ -13,7 +13,8 @@
  * A band COVERS a type dealt when it lists the type, or lists none and sets a
  * quality flag the damage meets. The damage is extraordinary when it is marked
  * so, or when a silver weapon meets a defense's `silverFlaw`; mundane when it
- * is marked so; and UNSTATED (null) otherwise, which is never read as mundane:
+ * is marked so, or when a weapon that is not magical meets an `incorporeal`
+ * defense and no silver flaw (MM p. 18); and UNSTATED (null) otherwise, which is never read as mundane:
  * a band whose coverage waits on the quality is the Judge's unless the outcome
  * is the same whether it covers or not. A band that sets no flag covers both
  * qualities and, listing no type, covers nothing. Damage with no type (or one that varies by weapon) is
@@ -28,13 +29,15 @@
  * `defenseSaveParts` are that classification as the stage `amountAfter` takes
  * and as the parts `saveSpec` adds.
  */
-import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
+import { FLAG_ROLL_MODS, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
+import { appliedEffects } from "./effect-scan.mjs";
 import { itemCite } from "./library.mjs";
 import { getMonsterExtras } from "./senses.mjs";
 import { storedFigure } from "./rules/instance-figure.mjs";
 import { citeOf, expectTables, optTable } from "./tables.mjs";
 import { consumedRows } from "./typed-modifiers.mjs";
-import { locOr, numOrNull } from "./util.mjs";
+import { numOrNull } from "./util.mjs";
+import { wordOf } from "./words.mjs";
 
 /** The registered document resistance's printed figures arrive in. */
 export const DEFENSES_DOC = "defenses";
@@ -118,17 +121,23 @@ export function defenseFigures(actor) {
 /*  Sources                                      */
 /* -------------------------------------------- */
 
-/** A damage type as the bands key it: core's `variesByWeapon` is the module's `varies`. */
+/** @type {(t: string) => string} A damage type as the bands key it: core's `variesByWeapon` is the module's `varies`. */
 const typeKey = (t) => (t === "variesByWeapon" ? "varies" : t);
+
+/** @typedef {{damage: Set<string>, mundane: boolean, extraordinary: boolean, silverFlaw: boolean, incorporeal: boolean, note: string, factor: number|null, save: number|null}} Band one stored band as the coverage reads it */
+
+/** @type {(raw: unknown, key: string) => boolean} Whether a stored record sets a flag. */
+const flagged = (raw, key) => /** @type {Record<string, unknown> | null | undefined} */ (raw)?.[key] === true;
 
 /** One stored band as the coverage reads it. Sets arrive as arrays; `effects` and `conditions` are not read here. */
 function bandOf(raw) {
   const listed = typeof raw?.damage === "string" ? [] : Array.from(raw?.damage ?? []);
   return {
     damage: new Set(listed.filter((t) => typeof t === "string" && t).map(typeKey)),
-    mundane: raw?.mundane === true,
-    extraordinary: raw?.extraordinary === true,
-    silverFlaw: raw?.silverFlaw === true,
+    mundane: flagged(raw, "mundane"),
+    extraordinary: flagged(raw, "extraordinary"),
+    silverFlaw: flagged(raw, "silverFlaw"),
+    incorporeal: flagged(raw, "incorporeal"),
     note: typeof raw?.note === "string" ? raw.note.trim() : "",
     factor: positive(raw?.factor),
     save: numOrNull(raw?.save),
@@ -152,10 +161,44 @@ function sourceOf(name, raw) {
   return Object.values(bands).some(reachesDamage) ? { name: String(name ?? ""), bands } : null;
 }
 
+/** The `on` of a record's part that is a defense and no roll: `{on, band, damage}`, `band` a `DEFENSE_BAND` value. */
+export const DEFENSE_PART = "defense";
+
+/**
+ * An active effect as its roll-mods flag is read here.
+ * @typedef {{disabled?: boolean, active?: boolean, flags?: Record<string, Record<string, {label?: string, parts?: Array<{on: string, band?: string, damage?: string[]}>} | undefined> | undefined>}} RecordEffect
+ */
+
+/**
+ * The defenses an actor's spell records carry (`DEFENSE_PART` parts of the roll-mods
+ * flag), one source per record, named as the record is. An inactive effect adds none.
+ * @param {unknown} actor
+ * @returns {Array<{name: string, bands: Record<string, ReturnType<typeof bandOf>>}>}
+ */
+function recordDefenses(actor) {
+  const out = [];
+  for (const effect of appliedEffects(/** @type {import("./effect-scan.mjs").ScanActor} */ (actor))) {
+    const held = /** @type {RecordEffect} */ (effect);
+    if (held.disabled || held.active === false) continue;
+    const flag = held.flags?.[MODULE_ID]?.[FLAG_ROLL_MODS];
+    /** @type {Record<string, {damage: string[]}>} */
+    const raw = {};
+    for (const part of flag?.parts ?? []) {
+      if (part.on !== DEFENSE_PART) continue;
+      const { band = "", damage = [] } = part;
+      raw[band] = { damage: [...(raw[band]?.damage ?? []), ...damage] };
+    }
+    const source = sourceOf(flag?.label, raw);
+    if (source) out.push(source);
+  }
+  return out;
+}
+
 /**
  * Every defense an actor holds, each source named: the actor's own
- * `flags["acks-extras"].extras.defenses` (a monster's stat block) and the
- * bands of each owned item (an ability carries `defensesField()`). A source
+ * `flags["acks-extras"].extras.defenses` (a monster's stat block), the
+ * bands of each owned item (an ability carries `defensesField()`), and the
+ * spell records on it (`recordDefenses`). A source
  * with no band that reaches damage is left out. Reads flags only, so a token's
  * synthetic actor answers for itself.
  *
@@ -170,6 +213,7 @@ export function actorDefenses(actor) {
     const source = sourceOf(item?.name, extras?.defenses);
     if (source) out.push(source);
   }
+  out.push(...recordDefenses(actor));
   return out;
 }
 
@@ -191,12 +235,12 @@ export const actorDefenseRead = (actor) => ({ sources: actorDefenses(actor), fig
  * where it is not known (a row whose mark the import could not read); it is
  * never read as mundane.
  *
- * @param {{types?: Iterable<string>, extraordinary?: boolean|null, silver?: boolean}} [damage]
+ * @param {{types?: Iterable<string>, extraordinary?: boolean|null, silver?: boolean, mundaneWeapon?: boolean}} [damage]  `mundaneWeapon`: a natural or non-magical weapon dealt it
  */
 export function damageOf(damage = {}) {
   const types = [...new Set(Array.from(damage?.types ?? []).filter((t) => typeof t === "string" && t).map(typeKey).filter((t) => t !== "varies"))];
   const q = damage?.extraordinary;
-  return { types, extraordinary: q === true ? true : q === false ? false : null, silver: damage?.silver === true };
+  return { types, extraordinary: q === true ? true : q === false ? false : null, silver: damage?.silver === true, ...(flagged(damage, "mundaneWeapon") ? { mundaneWeapon: true } : {}) };
 }
 
 /**
@@ -204,30 +248,37 @@ export function damageOf(damage = {}) {
  * null where it depends on a quality the damage does not state: a band that
  * sets exactly one quality flag, and would cover the type if it matched. A
  * silver weapon meeting `silverFlaw` is extraordinary, stated or not.
+ * @param {Band} band
+ * @param {string} kind
+ * @param {ReturnType<typeof damageOf>} damage
+ * @param {string | null} type
+ * @returns {boolean | null}
  */
 function covers(band, kind, damage, type) {
-  const flagged = band.mundane || band.extraordinary;
+  const byQuality = band.mundane || band.extraordinary;
   if (band.damage.size) {
     if (type === null || !band.damage.has(type)) return false;
-  } else if (!flagged) {
+  } else if (!byQuality) {
     return false;
   }
-  if (!flagged || (band.mundane && band.extraordinary)) return true;
+  if (!byQuality || (band.mundane && band.extraordinary)) return true;
   const silvered = kind !== DEFENSE_BAND.susceptible && band.silverFlaw && damage.silver;
-  if (damage.extraordinary === true || silvered) return band.extraordinary;
+  if (silvered) return band.extraordinary;
+  if (band.incorporeal && damage.mundaneWeapon) return band.mundane;
+  if (damage.extraordinary === true) return band.extraordinary;
   if (damage.extraordinary === false) return band.mundane;
   return null;
 }
 
 /** The word of a band or the Judge's case, from the lang file. */
-const word = (key, fallback) => locOr(`${LANG_PREFIX}.defense.${key}`, fallback);
+const word = (key) => wordOf(`${LANG_PREFIX}.defense.${key}`);
 
 /** The wording of each outcome's label. */
 const OUTCOME_LABEL = {
-  immune: () => word("band.immunities", "Immune"),
-  resist: () => word("band.resistances", "Resistant"),
-  susceptible: () => word("band.susceptibilities", "Susceptible"),
-  judge: () => word("band.judge", "Judge's call"),
+  immune: () => word("band.immunities"),
+  resist: () => word("band.resistances"),
+  susceptible: () => word("band.susceptibilities"),
+  judge: () => word("band.judge"),
 };
 
 /**
@@ -238,7 +289,7 @@ const OUTCOME_LABEL = {
  * immune whatever else covers it, one covered by a resistance is resistant, and
  * a type covered by a susceptibility beside any other band is mixed.
  *
- * @param {Array<{name: string, bands: object}>} sources  `actorDefenses`
+ * @param {Array<{name: string, bands: Record<string, Band>}>} sources  `actorDefenses`
  * @param {{types?: Iterable<string>, extraordinary?: boolean, silver?: boolean}} damage
  * @returns {{outcome: string, why: string|null, types: string[], applying: Array<{source: string, kind: string, band: object}>, factor: number|null, save: number|null}}
  *   `applying` is each band that covers a type dealt, `factor` and `save` the susceptibility's own figures when they are one agreed value
@@ -410,7 +461,7 @@ export function reductionStage(reductions, damage = {}) {
   const cites = [...new Set(holding.map((r) => r.cite).filter(Boolean))];
   const stage = {
     key: "perDie",
-    label: word("band.perDie", "Reduced per die"),
+    label: word("band.perDie"),
     band: "reduction",
     minus: per * dice,
     per,

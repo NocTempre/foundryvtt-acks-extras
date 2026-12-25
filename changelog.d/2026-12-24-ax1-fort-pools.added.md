@@ -1,0 +1,1 @@
+- **The soldiers of AX1's two barracks import as a pool their rooms draw from.** Each room draws its own the first time the party walks in at night, with what is in each one's trunk, and the pool shrinks by them. Actors sidebar tab → **Fort 9** or **Fort 14** → **Contents** → **Draw pool**; a right click on a room's die picks by hand.

@@ -49,55 +49,83 @@ export function canSailRoundTheClock({ underSail = false, openSea = false, navig
 }
 
 /**
+ * What her broken hull takes from the day, and whether it governs.
+ * @param {{worst: string | null, crew: number, hull: number}} factors
+ * @returns {{key: string, factor: number}[]}
+ */
+function hullReasons({ worst, crew, hull }) {
+  return [
+    ...(hull < 1 ? [{ key: "hullDamage", factor: hull }] : []),
+    ...(worst === "hull" && hull < crew ? [{ key: "hullGoverns", factor: hull }] : []),
+  ];
+}
+
+/** @typedef {{nightMiles: number | null, nightMilesPerHour: number | null, nightFactor: number | null}} NightWatch */
+
+/** @type {Readonly<NightWatch>} The night of a vessel that anchors for it. */
+const NO_NIGHT = Object.freeze({ nightMiles: null, nightMilesPerHour: null, nightFactor: null });
+
+/**
+ * A night's sailing: her pace by night, and what it makes over the hours past the ordinary day's.
+ * @param {number} nightFactor the share of her speed she keeps by night
+ * @param {number | null} base her fully manned voyage speed
+ * @param {number | null} hours the ordinary day's hours
+ * @returns {NightWatch}
+ */
+function nightWatch(nightFactor, base, hours) {
+  if (base === null || hours === null) return { ...NO_NIGHT, nightFactor };
+  const reach = roundVoyage(base * nightFactor);
+  return { nightMiles: (reach * (ROUND_THE_CLOCK_HOURS - hours)) / hours, nightMilesPerHour: milesPerHour(reach), nightFactor };
+}
+
+/**
  * A vessel's day, as it actually stands: her printed speed, less what the
  * wind, her belly, her missing hands and her broken hull take from it.
  *
  * Crew and hull do not stack — `speedFactor` has already taken the worse of
- * the two — so this applies it once, to a speed the wind has already scaled.
+ * the two — so this applies it once, to her fully manned speed, which the wind
+ * has already scaled.
  *
  * @param {object} vehicle the vehicle's `system` data
  * @param {object} [o]
  * @param {string} [o.wind] a key of WIND
  * @param {boolean} [o.underSail] sailing rather than rowing
  * @param {boolean} [o.roundTheClock] sailing through the night as well
- * @param {object[]} [o.roles] the EFFECTIVE crew rows (typed plus named), fed
- *   to BOTH derivations so the divide-back-out below stays honest
- * @returns {{milesPerDay, milesPerHour, hours, combatFeet, factor, worst, doubled, reasons}}
+ * @param {boolean} [o.evenPace] a short crew sailing round the clock at one
+ *   pace, in place of full speed by day and less by night (RR p. 322)
+ * @param {object[]} [o.roles] the EFFECTIVE crew rows (typed plus named)
+ * @returns {{milesPerDay, milesPerHour, nightMiles, nightMilesPerHour, nightFactor, hours, combatFeet, factor, worst, doubled, reasons}}
+ *   `milesPerHour` is the day's; the `night` figures are null unless she sails
+ *   round the clock, and `nightMiles` is the part of `milesPerDay` made after dark.
  *   A figure is null where a figure it stands on is not imported (`seaSpeeds`);
  *   `hours` and `milesPerHour` are null while the day's hours are not, and
  *   a round-the-clock day then has no distance, since it is scaled by the
  *   day's length over the ordinary day's.
  */
-export function voyageDay(vehicle, { wind = "moderate", underSail = true, roundTheClock = false, roles = null } = {}) {
+export function voyageDay(vehicle, { wind = "moderate", underSail = true, roundTheClock = false, evenPace = false, roles = null } = {}) {
   const speeds = seaSpeeds(vehicle, { wind, roles });
-  const { factor, worst, crew, hull } = speedFactor(vehicle, { roles });
+  const { factor, worst, crew, hull } = speedFactor(vehicle, { roles, underSail, watch: roundTheClock && evenPace ? "even" : "day" });
 
-  // seaSpeeds already applied the CREW shortfall. Re-applying it here would
-  // square it, so the hull is divided back out against the crew figure and
-  // only the worse of the two is left standing.
-  const applied = crew > 0 ? factor / crew : factor;
-  const base = underSail ? speeds.voyageSail : speeds.voyageOar;
+  // `speeds` already takes the crew's shortfall, so the factor is put to what
+  // she makes with no shortfall: a vessel with no crew rows at all.
+  const manned = seaSpeeds(vehicle, { wind, roles: [] });
+  /** @type {number | null} */
+  const base = underSail ? manned.voyageSail : manned.voyageOar;
   const hours = voyageHours();
-  const reach = base == null ? null : roundVoyage(base * applied);
-  // Sailing round the clock covers the listed distance again for each further
-  // ordinary day it spans.
-  const stretch = roundTheClock ? (hours == null ? null : ROUND_THE_CLOCK_HOURS / hours) : 1;
-  const combatBase = underSail ? speeds.sail : speeds.oarCruise;
-
-  const reasons = [...speeds.reasons];
-  if (hull < 1) reasons.push({ key: "hullDamage", factor: hull });
-  if (worst === "hull" && hull < crew) reasons.push({ key: "hullGoverns", factor: hull });
+  const reach = base == null ? null : roundVoyage(base * factor);
+  const night = roundTheClock ? nightWatch(speedFactor(vehicle, { roles, underSail, watch: evenPace ? "even" : "night" }).factor, base, hours) : NO_NIGHT;
+  const combatBase = underSail ? manned.sail : manned.oarCruise;
 
   return {
-    milesPerDay: reach == null || stretch == null ? null : reach * stretch,
-    // The HOUR does not change when the day lengthens: she sails longer, not faster.
+    milesPerDay: !roundTheClock ? reach : reach == null || night.nightMiles == null ? null : reach + night.nightMiles,
     milesPerHour: reach == null ? null : milesPerHour(reach),
+    ...night,
     hours: roundTheClock ? ROUND_THE_CLOCK_HOURS : hours,
-    combatFeet: combatBase == null ? null : roundCombat(combatBase * applied),
+    combatFeet: combatBase == null ? null : roundCombat(combatBase * speedFactor(vehicle, { roles, underSail }).factor),
     factor,
     worst,
     doubled: roundTheClock,
-    reasons,
+    reasons: [...speeds.reasons, ...hullReasons({ worst, crew, hull })],
   };
 }
 

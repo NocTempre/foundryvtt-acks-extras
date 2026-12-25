@@ -8,14 +8,8 @@
  * nothing more, a Yes runs the caller's `before` once and then each part that
  * asked and no other. No Foundry.
  */
-import assert from "node:assert";
 import { EVERYTHING_MODES, reimportEverything } from "../../scripts/importer/everything.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 /** A part that asks with `lines` (or never asks, with null) and records its writes. */
 function part(label, lines, writes) {

@@ -2,10 +2,11 @@
  * Importing runtime: bulk ability import, update and prune dialogs.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { blockSums, editedInBlocks } from "../prose.mjs";
-import { handWrittenProse } from "../refresh.mjs";
+import { countLeft, handWrittenProse } from "../refresh.mjs";
 import { decides, heldEdit } from "../held-edits.mjs";
 import { BOOKS } from "../books.mjs";
 import { progressBar } from "../progress.mjs";
@@ -15,7 +16,7 @@ import { passedOver, runPageCache } from "./read.mjs";
 import { listed } from "./entry-import.mjs";
 import { wireEntryPicker } from "./entry-picker.mjs";
 import { pressAbility } from "../ability-press.mjs";
-import { serves, abilityDocument, languageGrantPatch, ABILITY_EXTRAS_OPTIONAL } from "../transforms/ability-effects.mjs";
+import { serves, abilityDocument, holdsWork, keepAddedRows, languageGrantPatch, libraryRows, statedOver, ABILITY_EXTRAS_OPTIONAL } from "../transforms/ability-effects.mjs";
 import {
   packLabel, WRITE_CHUNK, createDocs, importedIndex, importedDocs, deleteImported, importedItem, prepareItemShelves,
 } from "./target.mjs";
@@ -24,6 +25,8 @@ import { laddersForEntry } from "./classes.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { importAbility, abilityData, resolveCompanions } from "./actor-import.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { storedOver } from "../../lib/stored-form.mjs";
+import { importNotice, notice, runNotice, said, tallied } from "../notice.mjs";
 
 /* -------------------------------------------- */
 /*  Bulk import / update                        */
@@ -36,12 +39,12 @@ import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
  * open is passed over, and the closing notice says how many.
  */
 export async function cookbookImportAbilitiesDialog() {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
   const rows = [];
   for (const [id, e] of abilityEntries()) {
     rows.push({ id, name: e.name, cite: e.cite, book: e.book, category: e.meta?.category ?? "proficiency", alias: Boolean(e.aliasOf), deprecated: Boolean(e.meta?.deprecated) });
   }
-  if (!rows.length) return notifyFault("warn", `${MODULE_ID} | no abilities in the shipped cookbook.`);
+  if (!rows.length) return notifyFault("warn", notice("noAbilities"));
   rows.sort((a, b) => a.name.localeCompare(b.name));
 
   // The present marks read the shelf the import writes to.
@@ -84,8 +87,7 @@ export async function cookbookImportAbilitiesDialog() {
 
   return foundry.applications.api.DialogV2.prompt({
     window: { title: game.i18n.localize(`${LANG_PREFIX}.ui.abilTitle`), resizable: true },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
-    position: { width: 620, height: 700 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-importer-dialog", "acks-extras-win--form", "acks-extras-win--tall"],
     content,
     render: (event, dialog) => {
       const root = dialog.element ?? dialog;
@@ -95,7 +97,7 @@ export async function cookbookImportAbilitiesDialog() {
       label: game.i18n.localize(`${LANG_PREFIX}.ui.abilGo`),
       callback: async (event, button) => {
         const picked = [...button.form.querySelectorAll('input[name="sel"]:checked')].map((el) => el.value);
-        if (!picked.length) return notifyGuidance("warn", `${MODULE_ID} | nothing selected.`);
+        if (!picked.length) return notifyGuidance("warn", notice("nothingSelected"));
         const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressAbilities`), picked.length);
         let done = 0;
         const passed = passedOver();
@@ -120,9 +122,9 @@ export async function cookbookImportAbilitiesDialog() {
 
 /** GM: import every shipped ability as a shared, deduped item. */
 export async function cookbookImportAbilities({ only = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmOnly"));
   const ids = cookbookAbilityIds().filter((id) => !only || only.has(id));
-  if (!ids.length) return notifyFault("warn", `${MODULE_ID} | no abilities in the shipped cookbook.`);
+  if (!ids.length) return notifyFault("warn", notice("noAbilities"));
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressAbilities`), ids.length);
   let made = 0;
   let reused = 0;
@@ -148,6 +150,7 @@ export async function cookbookImportAbilities({ only = null } = {}) {
         continue;
       }
       const { data, reason } = await abilityData(id, { pageCache }).catch((error) => {
+        noteLost(id);
         console.error(`${MODULE_ID} | build ${id}`, error);
         return { data: null, reason: null };
       });
@@ -162,7 +165,7 @@ export async function cookbookImportAbilities({ only = null } = {}) {
   } finally {
     bar.finish();
   }
-  ui.notifications.info(`${MODULE_ID} | abilities: ${made} imported, ${reused} already present${passed.clause}.`);
+  ui.notifications.info(importNotice("abilities", made, reused, passed.lines));
   return { made, reused, closed: passed.closed, unmatched: passed.unmatched };
 }
 
@@ -190,7 +193,7 @@ function asideName(index, present, name) {
 }
 
 /**
- * Ask what happens to each name-adopted ability whose description Update would
+ * Ask what happens to each name-adopted ability whose own content Update would
  * replace, and resolve to a row index -> "rename" | "overwrite" map.
  *
  * One dialog for the whole run, with apply-to-all on both choices. Dismissal
@@ -228,8 +231,7 @@ async function askAboutAdoptedProse(rows) {
 
   const picked = await foundry.applications.api.DialogV2.wait({
     window: { title: game.i18n.localize(`${LANG_PREFIX}.ui.collideTitle`), resizable: true },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
-    position: { width: 640, height: 700 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-importer-dialog", "acks-extras-win--form", "acks-extras-win--tall"],
     content,
     render: (event, dialog) => {
       const root = dialog.element ?? dialog;
@@ -282,7 +284,8 @@ async function placeGeneratedBeside(holder, id, built) {
  * tuned are left alone.
  *
  * An item this module FLAGGED is rewritten outright. An item matched only by
- * NAME has its description settled by one dialog after the walk. Idempotent.
+ * NAME that holds a description, effects or throws is settled by one dialog
+ * after the walk. What a person added to an actor's copy stays. Idempotent.
  * A page is extracted once per run, however many definitions print on it.
  * See docs/importer/DECISIONS.md, "Importing again refreshes what it did not create"
  * and "A bulk import reads each page once".
@@ -292,9 +295,9 @@ async function placeGeneratedBeside(holder, id, built) {
  * @param {object|null} [opts.repair] a `repairTally` to count into
  */
 export async function cookbookUpdateAbilities({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmOnly"));
   const index = abilityNameIndex();
-  if (!index.size) return notifyFault("warn", `${MODULE_ID} | no abilities in the shipped cookbook.`);
+  if (!index.size) return notifyFault("warn", notice("noAbilities"));
 
   // Which definitions the world already holds: the signal that resolves a name collision.
   const present = new Set((await importedIndex()).keys());
@@ -344,6 +347,8 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
   };
   // Counted first: this walks every ability in the world, actors included, so the bar has a total.
   const all = await allAbilities();
+  // Read before this run writes the library: what an actor's copy was made with.
+  const known = libraryRows(all);
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressUpdate`), all.length);
   try {
     for (const { doc, extras, on } of all) {
@@ -376,16 +381,19 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
       // See docs/importer/DECISIONS.md, "Importing again refreshes what it did not create".
       if (!records) {
         unread++;
+        if (repair) countLeft(repair, doc, "nothing read");
         continue;
       }
       if (!ladderCache.has(id)) ladderCache.set(id, await laddersForEntry(found.entry));
-      const built = abilityDocument(found.entry, records, id, {
+      const read = abilityDocument(found.entry, records, id, {
         // A copy that recorded its conversion status keeps it.
         ...(extras.conversionStatus ? { conversionStatus: extras.conversionStatus } : {}),
         ...(extras.conversionFrom ? { conversionFrom: extras.conversionFrom } : {}),
         ...(ladderCache.get(id) ? { ladders: ladderCache.get(id) } : {}),
       });
-      built.flags[MODULE_ID].extras.effects = await resolveCompanions(built.flags[MODULE_ID].extras.effects);
+      read.flags[MODULE_ID].extras.effects = await resolveCompanions(read.flags[MODULE_ID].extras.effects);
+      if (flagged && on) keepAddedRows(read, extras, known.get(String(id)));
+      const built = storedOver(read, statedOver(extras));
       // Authorship of the ITEM and of its description differ: an annotated description is the Judge's.
       const prose = doc.system?.description;
       // A forced repair writes the description of a document this module made;
@@ -407,7 +415,7 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
         if (on) onActors++;
         continue;
       }
-      if (!flagged && annotated) {
+      if (!flagged && (annotated || holdsWork(doc, extras))) {
         collisions.push({
           doc,
           on,
@@ -466,18 +474,19 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
   if (repair) {
     repair.replaced += updated;
     repair.keptProse += preserved;
-    repair.refused += unread;
   }
   const stale = (await danglingAbilities()).length;
   ui.notifications.info(
-    `${MODULE_ID} | abilities updated: ${updated} (${onActors} on actors, ${adopted} matched by name`
-    + `${guessed ? `, ${guessed} of them ambiguous — see console` : ""}), ${skipped} not in the cookbook${
-      renamed ? `; ${renamed} of your own renamed aside, ${created} reference(s) created beside them` : ""
-    }${overwritten ? `; ${overwritten} replaced on request` : ""
-    }${preserved ? `; ${preserved} kept the description you wrote` : ""
-    }${unread ? `; ${unread} left untouched — this world holds no text of their book and its PDF is not on this seat` : ""
-    }${kept ? `; ${kept} left untouched` : ""
-    }${stale ? `; ${stale} left over from a withdrawn definition — run Prune` : ""}.`,
+    runNotice(said("abilitiesUpdated", { n: updated, actors: onActors, adopted }), [
+      tallied("abilitiesGuessed", guessed),
+      tallied("abilitiesSkipped", skipped),
+      tallied("abilitiesRenamed", renamed, { created }),
+      tallied("abilitiesReplaced", overwritten),
+      tallied("abilitiesPreserved", preserved),
+      tallied("unreadLeft", unread),
+      tallied("abilitiesKept", kept),
+      tallied("abilitiesStale", stale),
+    ]),
   );
   return { updated, adopted, onActors, guessed, skipped, renamed, created, overwritten, kept, preserved, unread, stale };
 }
@@ -501,7 +510,7 @@ export async function danglingAbilities() {
  * GM: remove those items, after listing exactly what will go in a confirm dialog.
  */
 export async function cookbookPruneAbilities() {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmOnly"));
   const stale = await danglingAbilities();
   if (!stale.length) return ui.notifications.info(`${MODULE_ID} | ${game.i18n.localize(`${LANG_PREFIX}.ui.pruneNone`)}`);
   const rows = stale

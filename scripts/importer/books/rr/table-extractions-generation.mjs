@@ -95,12 +95,16 @@ export const generationExtractions = {
       // same figure for NPCs in JJ ch. 9, Advancement to 1st Level). The anchor
       // is the clause naming that carry. The ordinal's raised "th" is read out of
       // line, so the anchor starts after it and the figure is the signed number
-      // straight after the clause's last words.
+      // straight after the clause's last words. The die is the 0th-level roll the
+      // same option opens with.
       zeroLevel: {
         shape: "proseValues",
         printedPage: 16,
         locate: "From Ordinary to Extraordinary",
-        values: [{ key: "carry", findRe: "level hit points\\s?\\+\\s?(\\d+)", group: 1, take: "int" }],
+        values: [
+          { key: "carry", findRe: "level hit points\\s?\\+\\s?(\\d+)", group: 1, take: "int" },
+          { key: "die", findRe: "roll (\\d+d\\d+) hit points to determine", group: 1, take: "dice" },
+        ],
       },
     },
   },

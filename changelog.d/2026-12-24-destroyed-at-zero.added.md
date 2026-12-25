@@ -1,0 +1,1 @@
+- Undead, constructs and incarnations are marked destroyed at 0 hit points, and plants and oozes slain, with the skull Foundry puts on a defeated token (RR p.301). A healing spell's Apply no longer heals one. Raising its hit points by hand (token controls → Adjust hit points) takes the mark off again.

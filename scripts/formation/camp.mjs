@@ -19,7 +19,7 @@ import { announce } from "./announce.mjs";
 import { arrangeAtDawn } from "./conveyance.mjs";
 import { campActors, campEffects, sleepBody, wakeBody, CAMP_SLEEP_FLAG, CAMP_STATUS } from "./camp-sleep.mjs";
 import { gatherRecalled, isMemberDeployed, deployMembers, deployedTokens, recallMembers } from "./deployment.mjs";
-import { getFormation, getMemberActor, getPartyToken, isDown, patchDeployments, realMembers } from "./formation-model.mjs";
+import { getFormation, getMemberActor, getPartyToken, isDown, patchDeployments, realMembers, restsAwake } from "./formation-model.mjs";
 import { SETTLEMENT_LOCATIONS } from "./settlement.mjs";
 import { travelOf } from "./travel.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -95,16 +95,21 @@ export async function makeCamp(formationId, { user = game.user } = {}) {
 
   const names = [];
   const unmarked = [];
+  const awake = [];
   for (const member of campers) {
     const bodies = campActors(member, deployedTokens(member, scene));
     if (!bodies.length) unmarked.push(getMemberActor(member)?.name ?? "");
     let slept = false;
     for (const actor of bodies) slept = (await sleepBody(actor, formationId)) || slept;
     if (slept) names.push(getMemberActor(member)?.name ?? "");
+    else if (bodies.some(restsAwake)) awake.push(getMemberActor(member)?.name ?? "");
   }
   const party = formation.name;
   const said = names.length ? loc("campNight.card.made", { party, names: names.join(", ") }) : loc("campNight.card.madeNone", { party });
-  await announce(formation, unmarked.length ? `${said} ${loc("campNight.card.unmarked", { names: unmarked.join(", ") })}` : said);
+  const lines = [said];
+  if (awake.length) lines.push(loc("campNight.card.awake", { names: awake.join(", ") }));
+  if (unmarked.length) lines.push(loc("campNight.card.unmarked", { names: unmarked.join(", ") }));
+  await announce(formation, lines.join(" "));
   return { names };
 }
 
@@ -164,7 +169,7 @@ export async function sleepCamper(formationId, actorId) {
   const scene = getPartyToken(formation ?? {})?.parent ?? game.scenes.get(formation?.sceneId);
   if (!member) return false;
   let slept = false;
-  for (const actor of campActors(member, deployedTokens(member, scene))) slept = (await sleepBody(actor, formationId)) || slept;
+  for (const actor of campActors(member, deployedTokens(member, scene))) slept = (await sleepBody(actor, formationId, { byHand: true })) || slept;
   return slept;
 }
 

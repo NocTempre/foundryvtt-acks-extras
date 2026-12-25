@@ -32,12 +32,16 @@ import { SCENE_LINK_FLAG, SCENE_PART_FLAG } from "../location/constants.mjs";
 import { isKeyedPlace, isMapPlace, isPoiEntry, isRegionSite, keySpacesOf, poiGroupOf } from "./poi-binding.mjs";
 import { hash36 } from "./printed-name.mjs";
 import { gridTypeFor } from "../battlemap/constants.mjs";
+import { DOOR_FLAG } from "../formation/constants.mjs";
 import { DISTANCE_UNITS } from "../lib/distance-units.mjs";
 import { wallsProblems } from "./wall-trace.mjs";
+import { tightWalls } from "./wall-tight.mjs";
+import { storeyProblems } from "./wall-storeys.mjs";
 import { polygonArea } from "../formation/zone-layers.mjs";
+import { regionColors } from "./region-colors.mjs";
 import { LIGHT_KIND_KEYS, lightLook, lightTones } from "../lib/light-kinds.mjs";
 
-export { storeyCrops } from "./wall-trace.mjs";
+export { storeyCrops } from "./wall-storeys.mjs";
 
 /** The register kind a scene extraction is filed under. */
 export const SCENE_KIND = "kind.scene";
@@ -428,7 +432,7 @@ export const storeyLevelId = (n) => `storey${String(n).padStart(10, "0")}`;
 /**
  * Everything wrong with an extraction's `levels`, as sentences. Each corner lies a
  * whole number of cells from the crop's, so the one grid lies on every
- * storey's drawing.
+ * storey's drawing; none at all is a storey read off the first one's drawing.
  */
 function levelsProblems(extraction) {
   if (!Array.isArray(extraction.levels) || !extraction.levels.length) return ["levels must list at least one storey above the first"];
@@ -439,7 +443,6 @@ function levelsProblems(extraction) {
     if (!isNum(l?.x) || !isNum(l?.y)) return void out.push(`levels[${i}] needs numeric x and y`);
     const dx = (l.x - extraction.crop.x) / w;
     const dy = (l.y - extraction.crop.y) / h;
-    if (!dx && !dy) return void out.push(`levels[${i}] is the first storey's crop`);
     if (Math.abs(dx - Math.round(dx)) > STOREY_SLACK || Math.abs(dy - Math.round(dy)) > STOREY_SLACK) {
       out.push(`levels[${i}] is not a whole number of cells from the crop, so the grid would not lie on its drawing`);
     }
@@ -837,6 +840,37 @@ export function inputProblems(scene) {
 }
 
 /**
+ * What is wrong with one ring of page points, as sentences: three points or
+ * more, every one inside the crop.
+ * @param {unknown} ring
+ * @param {string} where
+ * @param {(x: number, y: number) => boolean} inCrop
+ * @returns {string[]}
+ */
+function ringProblems(ring, where, inCrop) {
+  if (!Array.isArray(ring) || ring.length < 6 || ring.length % 2 || !ring.every(isNum)) return [`${where} needs at least three numeric points`];
+  for (let k = 0; k < ring.length; k += 2) {
+    if (!inCrop(ring[k], ring[k + 1])) return [`${where} leaves the crop at (${ring[k]}, ${ring[k + 1]})`];
+  }
+  return [];
+}
+
+/**
+ * What is wrong with a place row's rooms (`outline`, a list of rings, and the
+ * `holes` cut from them), as sentences; a row may state none.
+ * @param {{outline?: unknown, holes?: unknown}} spot
+ * @param {string} where
+ * @param {(x: number, y: number) => boolean} inCrop
+ * @returns {string[]}
+ */
+function roomProblems({ outline, holes }, where, inCrop) {
+  if (outline === undefined) return holes === undefined ? [] : [`${where}.holes needs an outline to cut`];
+  const rings = (/** @type {unknown} */ list, /** @type {string} */ key) =>
+    Array.isArray(list) && list.length ? list.flatMap((r, i) => ringProblems(r, `${where}.${key}[${i}]`, inCrop)) : [`${where}.${key} must be a list of rings`];
+  return [...rings(outline, "outline"), ...(holes === undefined ? [] : rings(holes, "holes"))];
+}
+
+/**
  * Everything wrong with an extraction, as sentences; empty when it holds together.
  *
  * Asked by the compiler, the lint and the verifier over `extractionContext` of a
@@ -896,16 +930,7 @@ export function extractionProblems(extraction, entries = {}) {
     else seenQuarters.add(quarter);
     if (d?.special !== undefined && entries[d.special]?.kind !== "kind.rolltable") out.push(`${where}.special "${d.special}" is not a roll table of this book`);
     if (d?.color !== undefined && !/^#[0-9a-f]{6}$/i.test(d.color)) out.push(`${where}.color must be a #rrggbb colour`);
-    const ring = d?.outline;
-    if (!Array.isArray(ring) || ring.length < 6 || ring.length % 2 || !ring.every(num)) out.push(`${where}.outline needs at least three numeric points`);
-    else {
-      for (let k = 0; k < ring.length; k += 2) {
-        if (!inCrop(ring[k], ring[k + 1])) {
-          out.push(`${where}.outline leaves the crop at (${ring[k]}, ${ring[k + 1]})`);
-          break;
-        }
-      }
-    }
+    out.push(...ringProblems(d?.outline, `${where}.outline`, inCrop));
   });
 
   const spaces = keySpacesOf(entries);
@@ -932,7 +957,9 @@ export function extractionProblems(extraction, entries = {}) {
     seenPlaces.add(p.id);
     if (area && place !== undefined && !above(p.id).includes(place)) return void out.push(`${where} "${p.id}" is not inside ${place}`);
     if (!Array.isArray(p.at) || p.at.length !== 2 || !p.at.every(num)) return void out.push(`${where}.at must be [x, y]`);
+    out.push(...storeyProblems(p, extraction, where));
     if (!inCrop(p.at[0], p.at[1])) return void out.push(`${where} "${p.id}" stands outside the crop`);
+    out.push(...roomProblems(p, where, inCrop));
     if (!districts.length) return;
     const own = quarterOf(p.id);
     const under = districts.filter((d) => Array.isArray(d?.outline) && pointInRing(p.at[0], p.at[1], d.outline)).map((d) => quarterOf(d.place));
@@ -940,6 +967,7 @@ export function extractionProblems(extraction, entries = {}) {
       out.push(`${where} "${p.id}" belongs to ${own} and stands in ${under.length ? under.join(" and ") : "no quarter"}`);
     }
   });
+  if (!out.length) out.push(...regionColors(extraction).clashes);
   return out;
 }
 
@@ -1032,6 +1060,11 @@ export function sceneData({
       elevation: { bottom: (i + 1) * storey, top: (i + 2) * storey },
     })),
   ];
+  // A map opens on the storey most of its places stand on, the lowest of equals.
+  const held = levels.map((_, i) => tokens.filter((t) => (t.storey ?? 0) === i).length);
+  const opens = levels[held.indexOf(Math.max(...held))] ?? levels[0];
+  /** @type {(n: unknown) => {level: string, elevation?: number}} */
+  const standing = (n) => (Number(n) > 0 ? { level: String(levels[Number(n)]?._id), elevation: Number(n) * storey } : { level: level.id });
   const indoors = walls.length
     ? [indoorRegionData({
         name: indoorName,
@@ -1048,7 +1081,7 @@ export function sceneData({
     height: frame.height,
     padding: 0,
     levels,
-    initialLevel: level.id,
+    initialLevel: opens._id,
     ...(grid
       ? {
           grid: {
@@ -1071,7 +1104,7 @@ export function sceneData({
         }),
     ...(walls.length ? structuredClone(WALLED_SIGHT) : { tokenVision: false, fog: { mode: FOG_DISABLED } }),
     regions: [...regions, ...indoors],
-    tokens: tokens.map((token) => ({ ...token, level: level.id })),
+    tokens: tokens.map(({ storey: n = 0, ...token }) => ({ ...token, ...standing(n) })),
     walls: routes.length ? [...walls, ...routes] : walls,
     flags: {
       [MODULE_ID]: {
@@ -1136,6 +1169,30 @@ export function districtRegionData(district, frame, {
 }
 
 /**
+ * Region data for one keyed place's rooms: its outlines carried into the
+ * frame as one Region, its `holes` cut out, linked to the place and carrying no
+ * behaviour of its own. Drawn only while the Regions layer is active, so no
+ * player reads the plan off it.
+ * @param {{id: string, outline: number[][], holes?: number[][], storey?: number}} spot one row of the extraction's `places`
+ * @param {{toScene: (x: number, y: number) => number[]}} frame `sceneFrame(extraction)`
+ * @param {{name: string, locationUuid: string, levels?: string[], color?: string|null}} p `levels`: the scene levels it stands on, none for all; `color`: its colour from `regionColors`, none for core's own
+ * @returns {object} the Region's source
+ */
+export function placeRegionData(spot, frame, { name, locationUuid, levels = [], color = null }) {
+  const shape = (/** @type {number[]} */ ring, /** @type {boolean} */ hole) => ({ type: "polygon", points: ringToScene(ring, frame), hole });
+  return {
+    name,
+    ...(color && { color }),
+    visibility: REGION_VISIBILITY_LAYER,
+    locked: true,
+    shapes: [...spot.outline.map((r) => shape(r, false)), ...(spot.holes ?? []).map((r) => shape(r, true))],
+    ...(levels.length ? { levels: [...levels] } : {}),
+    behaviors: [],
+    flags: { [MODULE_ID]: { cookbook: { place: spot.id }, [SCENE_LINK_FLAG]: locationUuid } },
+  };
+}
+
+/**
  * Region data for an indoor map's roof: the rectangle `rect` over the whole
  * canvas, drawn only while the Regions layer is active and locked, on the
  * levels named (none: every level of a one-level scene), carrying core's
@@ -1174,6 +1231,12 @@ const TERRAIN_SENSES = Object.freeze({ light: 10, sight: 10, sound: 10, move: 20
 const INVISIBLE_SENSES = Object.freeze({ light: 0, sight: 0, sound: 0, move: 20 });
 
 /**
+ * What a typed door's wall carries: its record, and core's state where it is not simply shut.
+ * @param {{ds: number, state: object}} held
+ */
+const heldDoor = ({ ds, state }) => ({ ...(ds && { ds }), flags: { [MODULE_ID]: { [DOOR_FLAG]: state } } });
+
+/**
  * Wall data for traced walls: each segment's page points carried through the
  * frame and rounded to whole pixels, as core's wall coordinates must be. A
  * segment the rounding collapses to a point is dropped. A plain wall takes
@@ -1187,24 +1250,25 @@ const INVISIBLE_SENSES = Object.freeze({ light: 0, sight: 0, sound: 0, move: 20 
  * `levelIds` holds at that ordinal. Core puts a wall whose `levels` is empty
  * on every level, so a map of one storey states none.
  *
- * @param {{c: number[], door: number, storey?: number, terrain?: boolean, invisible?: boolean}[]} walls
- *   `traceWalls` or `traceStoreys` output, in page points
- * @param {object} frame the frame the map's picture is placed by
+ * @param {{c: number[], door: number, storey?: number, terrain?: boolean, invisible?: boolean, held?: {ds: number, state: object}}[]} walls
+ *   `traceWalls` or `traceStoreys` output, in page points, its doors typed or not (`door-dots.mjs`)
+ * @param {{gridPixels: number, toScene: (x: number, y: number) => [number, number]}} frame the frame the map's picture is placed by
  * @param {string[]|null} [levelIds] the scene's level id of each storey, the first first
  * @returns {{c: number[], door: number, levels?: string[]}[]}
  */
 export function wallSources(walls, frame, levelIds = null) {
+  /** @type {import("./wall-tight.mjs").WallRow[]} */
   const out = [];
-  for (const { c, door, storey, terrain, invisible } of walls ?? []) {
+  for (const { c, door, storey, terrain, invisible, held } of walls ?? []) {
     const [x0, y0] = frame.toScene(c[0], c[1]);
     const [x1, y1] = frame.toScene(c[2], c[3]);
     const seg = [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)];
     if (seg[0] === seg[2] && seg[1] === seg[3]) continue;
-    const row = terrain ? { c: seg, door: 0, ...TERRAIN_SENSES } : invisible ? { c: seg, door: 0, ...INVISIBLE_SENSES } : { c: seg, door: Number(door) || 0 };
+    const row = terrain ? { c: seg, door: 0, ...TERRAIN_SENSES } : invisible ? { c: seg, door: 0, ...INVISIBLE_SENSES } : { c: seg, door: Number(door) || 0, ...(held && heldDoor(held)) };
     const level = levelIds && Number.isInteger(storey) ? levelIds[storey] : undefined;
     out.push(level ? { ...row, levels: [level] } : row);
   }
-  return out;
+  return tightWalls(out, frame.gridPixels);
 }
 
 /**
@@ -1520,7 +1584,8 @@ export function linkQuestion(system, n) {
  * other ends' region uuids, placed at random in the arrival box; it asks first
  * when `choice` is set, through a lang key core localizes as it shows the
  * dialog. A `level` end carries core's `changeLevel`, which offers every other
- * level the region stands on and keeps the token's spot.
+ * level the region stands on and keeps the token's spot. A `secret` end's
+ * behaviour is made switched off, for the Judge to switch on once it is found.
  *
  * @param {object} p
  * @param {string} p.name
@@ -1529,11 +1594,12 @@ export function linkQuestion(system, n) {
  * @param {"teleport"|"level"} p.mode
  * @param {string[]} [p.destinations]
  * @param {boolean} [p.choice]
+ * @param {boolean} [p.secret]
  * @param {string} p.end its `linkEndKey`
  * @param {string[]} p.links the link rows it serves
  * @param {string} p.book the book of the first of them
  */
-export function linkRegionData({ name, rect, levels = [], mode, destinations = [], choice = false, end, links, book }) {
+export function linkRegionData({ name, rect, levels = [], mode, destinations = [], choice = false, secret = false, end, links, book }) {
   const behavior = mode === "level"
     ? { type: "changeLevel", name, system: { movementActions: [] } }
     : {
@@ -1554,7 +1620,7 @@ export function linkRegionData({ name, rect, levels = [], mode, destinations = [
     locked: true,
     shapes: [{ type: "rectangle", x: rect.x, y: rect.y, width: rect.width, height: rect.height, rotation: 0, hole: false }],
     ...(levels.length ? { levels: [...levels] } : {}),
-    behaviors: [behavior],
+    behaviors: [secret ? { ...behavior, disabled: true } : behavior],
     flags: { [MODULE_ID]: { cookbook: { link: end, links: [...links], book } } },
   };
 }

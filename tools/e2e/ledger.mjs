@@ -73,9 +73,14 @@ export function pageSweep(entries) {
  * without items as a blank new actor — it replaces `system` with `{isNew:
  * true}` and seeds a character's coins — so every figure a fixture set would
  * be dropped without a word. A payload that states no `system` keeps that path.
+ *
+ * A Scene goes with `active: false` unless the payload states it: in a world
+ * with no active scene Foundry activates a new one that leaves it out, and
+ * every seat then draws it.
  */
 function createPayload(kind, data) {
-  return kind === "Actor" && data?.system != null && data.items == null ? { ...data, items: [] } : data;
+  const blankActor = kind === "Actor" && data?.system != null && data.items == null;
+  return { ...(kind === "Scene" ? { active: false } : {}), ...data, ...(blankActor ? { items: [] } : {}) };
 }
 
 /**
@@ -299,7 +304,7 @@ export function fixtureLedger(evaluate, { own = null } = {}) {
      * create payload (JSON; `type` selects a sub-type); `parent` is the uuid of
      * the document an embedded one is created inside. Resolves to `{uuid, id,
      * name}`. An Actor that states `system` and no `items` is sent with
-     * `items: []` (`createPayload`). A create that resolves to nothing throws,
+     * `items: []`, and a Scene with `active: false` (`createPayload`). A create that resolves to nothing throws,
      * naming the likeliest cause — a sub-type the server has not loaded, which
      * needs a world relaunch — rather than handing back a fixture that does not
      * exist.

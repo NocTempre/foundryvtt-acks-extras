@@ -8,13 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { EXACT_LOT_LIMIT, GRAB_NOTE, planGrab } from "../scripts/treasure/grab-logic.mjs";
-
-const checks = [];
-const t = (name, fn) => {
-  fn();
-  checks.push(name);
-  console.log(`ok   ${name}`);
-};
+import { passed, test as t } from "./suite.mjs";
 
 /** A member with room `room` beyond a load of `load`. */
 const member = (id, room, load = 0, extra = {}) => ({ id, capacity6: room + load, load6: load, hasDocument: true, ...extra });
@@ -239,4 +233,4 @@ t("capacity is never exceeded, nothing is placed twice, and coin is conserved", 
   }
 });
 
-console.log(`\n${checks.length} checks passed`);
+console.log(`\n${passed} checks passed`);

@@ -8,7 +8,7 @@
             data-action="selectPlace">
           <img src="{{p.img}}" alt="{{p.name}}" />
           <span class="acks-location-manager-place-name">
-            {{#if p.isVault}}<i class="fas fa-vault"></i> {{/if}}{{p.name}}
+            {{#if p.isVault}}<i class="fas fa-treasure-chest acks-extras-gi--locked-chest"></i> {{/if}}{{p.name}}
           </span>
           <span class="acks-location-manager-place-count">{{p.count}}</span>
         </li>
@@ -20,7 +20,7 @@
     </button>
     {{#if canCreate}}
       <button type="button" class="acks-location-btn acks-location-btn--sm" data-action="createVault">
-        <i class="fas fa-vault"></i> {{localize "ACKS-LOCATION.manager.createVault"}}
+        <i class="fas fa-treasure-chest acks-extras-gi--locked-chest"></i> {{localize "ACKS-LOCATION.manager.createVault"}}
       </button>
     {{/if}}
   </aside>
@@ -29,7 +29,7 @@
     {{#if place}}
       <header class="acks-location-manager-head">
         <h2>
-          {{#if place.isVault}}<i class="fas fa-vault"></i> {{/if}}{{place.name}}
+          {{#if place.isVault}}<i class="fas fa-treasure-chest acks-extras-gi--locked-chest"></i> {{/if}}{{place.name}}
         </h2>
         <button type="button" class="acks-location-btn acks-location-btn--sm" data-action="openPlace">
           <i class="fas fa-up-right-from-square"></i> {{localize "ACKS-LOCATION.manager.openSheet"}}
@@ -52,7 +52,7 @@
                 {{#if group.dangling}}<i class="fas fa-triangle-exclamation"></i> {{/if}}{{group.name}}
               </span>
               {{#if group.coinGC}}
-                <span class="acks-location-coin">{{group.coinGC}} {{localize "ACKS-LOCATION.storage.gp"}}</span>
+                <span class="acks-location-coin" data-tooltip="ACKS-LOCATION.tip.coin">{{group.coinGC}} {{localize "ACKS-LOCATION.storage.gp"}}</span>
               {{/if}}
               <button type="button" class="acks-location-btn acks-location-btn--sm" data-action="toggleAll">
                 {{localize "ACKS-LOCATION.manager.selectAll"}}
@@ -61,7 +61,7 @@
             <ul class="acks-location-rows">
               {{#each group.rows as |row|}}
                 <li class="acks-location-row" data-item-id="{{row.id}}">
-                  <input type="checkbox" data-item-id="{{row.id}}" {{#if row.checked}}checked{{/if}} />
+                  <input type="checkbox" data-item-id="{{row.id}}" aria-label="{{row.name}}" {{#if row.checked}}checked{{/if}} />
                   <img class="acks-location-row-img" src="{{row.img}}" alt="{{row.name}}" />
                   <span class="acks-location-row-name">{{row.name}}</span>
                   {{#if row.stack}}
@@ -69,7 +69,7 @@
                   {{/if}}
                   {{#if row.stackable}}
                     <input class="acks-location-row-take" type="number" min="1" max="{{row.quantity}}"
-                           data-quantity-for="{{row.id}}" value="{{row.take}}" placeholder="{{row.quantity}}"
+                           name="take-{{row.id}}" data-quantity-for="{{row.id}}" value="{{row.take}}" placeholder="{{row.quantity}}"
                            data-tooltip="{{localize 'ACKS-LOCATION.storage.quantityPrompt'}}" aria-label="{{localize 'ACKS-LOCATION.storage.quantityPrompt'}}" />
                   {{/if}}
                 </li>

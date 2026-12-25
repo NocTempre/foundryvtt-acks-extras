@@ -49,7 +49,7 @@
 
     </div>
     <aside class="acks-extras-recipe-side">
-      <h3 class="acks-extras-recipe-h">{{localize "ACKS-MONSTERS.recipe.pane.title"}} {{#if paneCite}}<small>{{paneCite}}</small>{{/if}}</h3>
+      <h3 class="acks-extras-recipe-h">{{localize "ACKS-MONSTERS.recipe.pane.title"}} {{#if paneCite}}<small data-cited="{{paneCite}}">{{paneCite}}</small>{{/if}}</h3>
       <div class="acks-extras-recipe-box">
         {{#each pane.paragraphs as |para|}}
         <p class="acks-extras-recipe-prose">
@@ -58,7 +58,7 @@
         {{/each}}
       </div>
       {{#if pane.hasUnread}}
-      <div class="acks-extras-recipe-well" data-tooltip-text="{{localize 'ACKS-MONSTERS.recipe.pane.unreadTip'}}{{#if paneCite}} {{paneCite}}{{/if}}">
+      <div data-cited="{{paneCite}}" class="acks-extras-recipe-well" data-tooltip-text="{{localize 'ACKS-MONSTERS.recipe.pane.unreadTip'}}{{#if paneCite}} {{paneCite}}{{/if}}">
         {{localize "ACKS-MONSTERS.recipe.pane.unreadCount"}} <strong>{{pane.unread}}</strong>.{{#if canWrite}} {{localize "ACKS-MONSTERS.recipe.pane.unreadPress"}}{{/if}}
       </div>
       {{/if}}

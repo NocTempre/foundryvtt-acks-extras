@@ -9,8 +9,10 @@ import { LANG, MODULE_ID } from "../constants.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
 import { carrierChain } from "../../lib/attachment.mjs";
 import { gpLabel } from "../../lib/figure-text.mjs";
+import { mayEditThrows } from "../../lib/throw-dialog.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { dayOfWorldTime } from "../../lib/world-time.mjs";
+import { isEngine } from "../../vehicles/engine.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
 import { holdOf } from "../../vehicles/hold.mjs";
 import { characteristicsFor, enteringMembers, entryQuote, goodKey, saleCandidates, stabledAsOf } from "../engine/gate.mjs";
@@ -21,6 +23,7 @@ import { partyMembers, partyOf } from "../engine/parties.mjs";
 import { impactLimits } from "../engine/printed.mjs";
 import { marketMonthStart } from "../engine/trade.mjs";
 import { entryConflict, marketImpact, parseStones, vehiclesEntered, ventureKey, VENTURE_MODES } from "../rules/arbitrage.mjs";
+import { typedOver } from "./figures-form.mjs";
 import { STABLED_AS, STAY_ANIMALS, STAY_AT } from "../rules/stay.mjs";
 
 const loc = makeLoc(LANG);
@@ -39,11 +42,12 @@ const TEMPLATE = `modules/${MODULE_ID}/templates/markets/venture-entry.hbs`;
 /**
  * @typedef {{uuid: string, name: string, type: string, isOwner: boolean, system: {kind?: string}}} Holder
  * @typedef {{uuid: string, system: {marketClass: number | null, market: {urbanFamilies: number, goods: {ventures: object[], actions: object[]}}}}} Place
- * @typedef {{mode: string, vehicles: Set<string>, otherSt: number, forSale: Set<string>, smuggled: Set<string>, sneak: boolean, networkMode: string, stayAt: "berth" | "anchor", stabled: Record<string, string>, animals: Record<string, number>}} Draft
+ * @typedef {{mode: string, vehicles: Set<string>, otherSt: number, forSale: Set<string>, smuggled: Set<string>, sneak: boolean, networkMode: string, stayAt: "berth" | "anchor", stabled: Record<string, string>, animals: Record<string, number>, tollGp: number | null, tariffGp: number | null}} Draft
  * @typedef {{vehicles: Holder[], otherSt: number, forSale: string[], smuggled: string[], sneak: boolean, separately: boolean, stayAt: "berth" | "anchor", stabled: Record<string, string>, animals: Record<string, number>}} Declaration
  * @typedef {{kind?: string, label: string, stones: number, holderUuid?: string, key?: string}} Load
  * @typedef {{error?: string, capacitySt: number, sneaked: boolean, tollCp: number | null, toll: {range: Span} | null, duty: {range: Span | null} | null, range: Span | null, tariff: {totalCp: number} | null, stay: {cpPerDay: number, privilege: object | null}, extra: Array<{cp: number}>}} Quote
  * @typedef {{minCp: number, maxCp: number}} Span
+ * @typedef {{key: "tollGp" | "tariffGp", label: string, cp: number | null, span: Span | null, typed: boolean}} Charge
  * @typedef {{label: string, value: string, tip: string}} Tile
  * @typedef {(location: Place, trader: Holder, declaration: Declaration) => string} QuoteHtml
  * @typedef {{element: HTMLElement, actor: Place, _ventureDrafts?: Map<string, Draft>}} EntrySheet
@@ -80,7 +84,7 @@ function partyAt(location, trader) {
     locked: Boolean(ventureKey({ ventures, actions }, who).entrantUuid),
     shareOf: Number(entryConflict({ ventures, actions }, { ...who, mode: "separately", characters: members.length }).entrants) || members.length,
     through: enteredOf({ ventures, actions }, monthStart),
-    owned: /** @type {Holder[]} */ (actors).filter((a) => a.type === VEHICLE_TYPE && a.isOwner).sort((a, b) => a.name.localeCompare(b.name)),
+    owned: /** @type {Holder[]} */ (actors).filter((a) => a.type === VEHICLE_TYPE && !isEngine(a) && a.isOwner).sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
 
@@ -122,6 +126,8 @@ function draftOf(sheet, trader, party) {
     stayAt: "berth",
     stabled: {},
     animals: {},
+    tollGp: null,
+    tariffGp: null,
   };
   sheet._ventureDrafts.set(trader.uuid, draft);
   return draft;
@@ -189,20 +195,37 @@ function impactOf(location, cargoSt, entrants) {
 }
 
 /**
+ * What the gate charges: the quote's figures, a throw's as its span, or what a hand typed over them.
+ * @param {Quote} quote
+ * @param {Draft} draft
+ * @returns {Charge[]}
+ */
+function chargesOf(quote, draft) {
+  /** @type {(key: "tollGp" | "tariffGp", label: string, cp: number | null | undefined, span: Span | null | undefined) => Charge} */
+  const charge = (key, label, cp, span) => {
+    const typed = draft[key];
+    return typed === null ? { key, label, cp: cp ?? null, span: span ?? null, typed: false } : { key, label, cp: Math.round(typed * 100), span: null, typed: true };
+  };
+  return [
+    charge("tollGp", loc("ventures.entry.toll"), quote.tollCp, quote.toll?.range),
+    charge("tariffGp", loc("ventures.entry.tariff"), quote.tariff?.totalCp, quote.toll ? quote.duty?.range : quote.range),
+  ];
+}
+
+/**
  * The quote's figures, each with where it comes from.
  * @param {Quote} quote
+ * @param {Charge[]} charges
  * @param {{impact: number, effectiveClass: number} | null} impact
  * @returns {Tile[]}
  */
-function tilesOf(quote, impact) {
+function tilesOf(quote, charges, impact) {
   const { stay } = quote;
-  const duty = quote.toll ? quote.duty?.range : quote.range;
   return [
     { label: loc("ventures.desk.cargo"), value: loc("ventures.desk.stone", { n: quote.capacitySt }), tip: loc("ventures.entry.capacityTip") },
     { label: loc("ventures.desk.impact"), value: String(impact?.impact ?? "—"), tip: loc("ventures.entry.impactTip") },
     { label: loc("ventures.desk.effectiveClass"), value: impact ? loc("trade.classLabel", { n: impact.effectiveClass }) : "—", tip: loc("ventures.entry.impactTip") },
-    { label: loc("ventures.entry.toll"), value: chargeLabel(quote.tollCp, quote.toll?.range), tip: loc("ventures.entry.gateTip") },
-    { label: loc("ventures.entry.tariff"), value: chargeLabel(quote.tariff?.totalCp, duty), tip: loc("ventures.entry.gateTip") },
+    ...charges.map(({ label, cp, span, typed }) => ({ label, value: chargeLabel(cp, span), tip: loc(typed ? "ventures.entry.typedTip" : "ventures.entry.gateTip") })),
     { label: loc("ventures.desk.stay"), value: loc("ventures.entry.perDay", { gp: gpLabel((stay.privilege ? 0 : stay.cpPerDay) / 100) }), tip: loc("ventures.entry.stayTip") },
   ];
 }
@@ -210,14 +233,14 @@ function tilesOf(quote, impact) {
 /**
  * What the Enter button says: what is paid now, or that the gate throws for it.
  * @param {Quote | null} quote
+ * @param {Charge[]} charges
  * @returns {string}
  */
-function payLabel(quote) {
+function payLabel(quote, charges) {
   if (!quote) return loc("ventures.enter");
   const extra = quote.extra.reduce((n, c) => n + c.cp, 0);
-  const thrown = quote.toll !== null || quote.range !== null;
-  if (thrown) return loc("ventures.entry.payThrown");
-  const due = (quote.tollCp ?? 0) + (quote.tariff?.totalCp ?? 0) + extra;
+  if (charges.some(({ span }) => span !== null)) return loc("ventures.entry.payThrown");
+  const due = charges.reduce((n, { cp }) => n + (cp ?? 0), extra);
   if (due > 0) return loc("ventures.entry.pay", { gp: gpLabel(due / 100) });
   return loc(quote.sneaked ? "ventures.entry.sneakIn" : "ventures.enter");
 }
@@ -325,6 +348,7 @@ export function entryContext(sheet, trader, quoteHtml) {
   const answer = entryQuote(asActor(location), asActor(trader), { ...declaration, vehicles: declaration.vehicles.map(asActor) });
   const answered = /** @type {Quote} */ (answer);
   const quote = answered.error ? null : answered;
+  const charges = quote ? chargesOf(quote, draft) : [];
   const impact = quote && impactOf(location, quote.capacitySt, separately ? party.shareOf : 0);
   return {
     modes: party.locked || party.members.length > 1 ? VENTURE_MODES.map((value) => ({ value, label: loc(`ventures.mode.${value}`), selected: value === draft.mode })) : null,
@@ -340,10 +364,11 @@ export function entryContext(sheet, trader, quoteHtml) {
     network: networkOf(location, separately ? [trader] : party.members, draft),
     stay: stayFields(draft, declaration.vehicles),
     ...bringing(location, trader, draft, declaration.vehicles),
-    tiles: quote ? tilesOf(quote, impact) : [],
+    tiles: quote ? tilesOf(quote, charges, impact) : [],
+    charges: mayEditThrows(game.user) ? charges.map(({ key, label, cp, span }) => ({ key, label, value: cp === null || span ? "" : cp / 100, rolled: chargeLabel(cp, span) })) : [],
     quoteHtml: quoteHtml(location, trader, declaration),
     refused: !quote,
-    payLabel: payLabel(quote),
+    payLabel: payLabel(quote, charges),
   };
 }
 
@@ -357,7 +382,7 @@ export function entryPayload(sheet, trader) {
   const party = partyAt(sheet.actor, trader);
   const draft = draftOf(sheet, trader, party);
   const { vehicles, otherSt, forSale, smuggled, sneak, stayAt, stabled, animals } = declarationOf(draft, party);
-  return { vehicleUuids: vehicles.map((v) => v.uuid), cargoSt: otherSt, forSale, smuggled, sneak, mode: draft.mode, networkMode: draft.networkMode, stayAt, stabled, animals };
+  return { vehicleUuids: vehicles.map((v) => v.uuid), cargoSt: otherSt, forSale, smuggled, sneak, mode: draft.mode, networkMode: draft.networkMode, stayAt, stabled, animals, tollGp: draft.tollGp, tariffGp: draft.tariffGp };
 }
 
 /**
@@ -390,6 +415,8 @@ function take(draft, control, vehiclesFor) {
     stayAt: () => (draft.stayAt = value === "anchor" ? "anchor" : "berth"),
     stabled: () => (draft.stabled[key] = value),
     animal: () => (draft.animals[key] = whole),
+    tollGp: () => (draft.tollGp = typedOver(value)),
+    tariffGp: () => (draft.tariffGp = typedOver(value)),
   };
   takers[dataset["entry"] ?? ""]?.();
 }
@@ -421,7 +448,7 @@ export function bindEntry(sheet, trader, quoteHtml) {
     if (typed) {
       for (const live of host.querySelectorAll("[data-entry-live]")) {
         const next = drawn.querySelector(`[data-entry-live="${live.getAttribute("data-entry-live")}"]`);
-        if (next) live.replaceWith(next);
+        if (next && !live.contains(control)) live.replaceWith(next);
       }
       return;
     }

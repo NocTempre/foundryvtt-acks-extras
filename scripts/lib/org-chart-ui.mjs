@@ -811,7 +811,7 @@ async function makeOfficerActor(host, row, group) {
 }
 
 /**
- * "＋ Officer": one actor made for a row that cannot offer Make, then set as the row's group officer
+ * "+ Officer": one actor made for a row that cannot offer Make, then set as the row's group officer
  * through `org.editRow`, the writer Make and Clear use. Every test is made before the actor is: the
  * seat must create actors and own the host and the row's group. Where the link is refused after
  * the actor was made, the notice names the actor, which stays in the world.
@@ -1165,7 +1165,7 @@ async function askDelete(model) {
         action: "delete",
         label: game.i18n.localize("COMMON.Delete"),
         icon: "fa-solid fa-trash",
-        class: "acks-extras-org-card__delete",
+        class: "acks-extras-harm-btn",
         callback: (_event, button) => ({ linked: Boolean(button.form.elements.namedItem("linked")?.checked), dontWarn: Boolean(button.form.elements.namedItem("dontWarn")?.checked) }),
       },
       { action: "cancel", label: game.i18n.localize("COMMON.Cancel"), default: true, callback: () => false },

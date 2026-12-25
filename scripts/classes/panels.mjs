@@ -13,6 +13,7 @@ import { templateContents } from "./template-packages.mjs";
 import { refName, classCredit } from "./registry.mjs";
 import { bundledAmmoCount } from "../equipment/config.mjs";
 import { rungSelectHtml } from "./picks.mjs";
+import { requirementsLine } from "./attributes.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -58,7 +59,7 @@ export function classPanelHtml({ offered = [], selectedUuid = "", unmet = [], co
           .map((c) => `<option value="${esc(c.uuid)}"${c.uuid === selectedUuid ? " selected" : ""}>${esc(c.name)}</option>`)
           .join("")}</select>
       </div>
-      ${unmet.length ? `<p class="hint">${esc(loc("apply.unmet", { parts: unmet.map((r) => `${r.attr.toUpperCase()} ${r.min}`).join(", ") }))}</p>` : ""}
+      ${unmet.length ? `<p class="hint">${esc(loc("apply.unmet", { parts: requirementsLine(unmet) }))}</p>` : ""}
       ${!offered.length ? `<p class="hint">${esc(loc("chargen.noneQualify"))}</p>` : ""}
       ${hint ? `<p class="hint">${esc(hint)}</p>` : ""}
       ${

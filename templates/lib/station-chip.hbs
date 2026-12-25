@@ -10,7 +10,7 @@
   {{#if sub}}<span class="acks-extras-station-chip-sub">{{sub}}</span>{{/if}}
   {{#if (eq qual false)}}
     <span class="acks-extras-station-chip-qual" role="img" aria-label="{{localize 'ACKS-LIB.stationChip.unqualified'}}"
-          data-tooltip="{{localize 'ACKS-LIB.stationChip.unqualified'}}"><i class="fa-solid fa-user-graduate" inert></i></span>
+          data-tooltip="{{localize 'ACKS-LIB.stationChip.unqualified'}}"><i class="fa-solid fa-ban" inert></i></span>
   {{/if}}
   {{#if editable}}
     <button type="button" class="acks-extras-station-chip-detach" data-action="stationChipDetach" data-uuid="{{uuid}}"

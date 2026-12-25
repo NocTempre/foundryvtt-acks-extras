@@ -11,9 +11,7 @@
  * wrapper. That the system's real methods behave so is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const test = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as test } from "./suite.mjs";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const warnings = [];

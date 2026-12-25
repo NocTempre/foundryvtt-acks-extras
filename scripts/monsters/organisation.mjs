@@ -7,14 +7,15 @@
  * registry document and nothing else. No row, breed or figure is stated here:
  * every row key is minted from the printed label at import, every column key
  * is a Variant key of the beastman family template, and a cell is what the
- * page prints. Pure and Foundry-free; a Judge's override of a table (the
- * Ruledata Browser) is what a read returns, and a table not imported answers
- * empty with no citation.
+ * page prints. Pure and Foundry-free; a Judge's edit of a table
+ * is what a read returns, and a table not imported answers empty with no
+ * citation.
  */
 import { citeOf, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 import { mergePatch } from "../lib/template-logic.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
-import { leaderCell, roleKeyOf, splitWeaponModifier, STANDARD_ROLE } from "../importer/leader-roles.mjs";
+import { leaderCell, splitWeaponModifier, STANDARD_ROLE } from "../importer/leader-roles.mjs";
+import { roleNamed } from "../importer/placed-values.mjs";
 import { MODULE_ID, FLAG_EXTRAS, MONSTER_TYPE } from "./constants.mjs";
 import { clampScore, moraleBounds } from "../lib/score-bounds.mjs";
 import { damageModOf, UNARMOURED } from "./kits.mjs";
@@ -688,7 +689,7 @@ export function applyGeneratedLeaderGrade(resolved, { variantOption, org = impor
   const extras = resolved?.flags?.[MODULE_ID]?.[FLAG_EXTRAS];
   const mark = extras?.organisation?.grade;
   if (!mark || !variantOption) return null;
-  const row = org.leaders.rows.find((r) => roleKeyOf(r.label) === mark.role);
+  const row = org.leaders.rows.find((r) => roleNamed(r.label) === mark.role);
   const cell = row?.cells?.[mark.variant];
   if (!cell) return null;
   const modifier = cell.dmg ?? 0;

@@ -1,0 +1,22 @@
+// @ts-check
+/** AX1 played through by its own eight pregenerated characters (AX1 pp. 70-72): every map, way, place, fight, trap, find and reward, then the experience (`adventure.mjs`). */
+import { bookGaps, expect, live, playAdventure, test as base } from "../fixtures.mjs";
+
+/** @typedef {{ judge: import("@playwright/test").Page, ledger: Parameters<typeof playAdventure>[0]["ledger"] }} Seats */
+const test = /** @type {import("@playwright/test").TestType<Seats, object>} */ (/** @type {unknown} */ (base));
+
+live(import.meta.url);
+
+const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
+const HOURS = 3_600_000;
+const ADVENTURE = { book: "ax1", party: ["ax1.pc1", "ax1.pc2", "ax1.pc3", "ax1.pc4", "ax1.pc5", "ax1.pc6", "ax1.pc7", "ax1.pc8"], peaceful: ["ax1.fort"] };
+
+test("AX1 holds what the book prints @corpus @world-wide", NEW, async ({ judge, ledger }) => {
+  test.setTimeout(HOURS);
+  expect(await bookGaps({ judge, ledger }, ADVENTURE), "where the world and the book differ").toEqual([]);
+});
+
+test("AX1 plays through, every map, way, place, fight, trap and find @corpus @world-wide", NEW, async ({ judge, ledger }) => {
+  test.setTimeout(12 * HOURS);
+  expect(await playAdventure({ judge, ledger }, ADVENTURE), "what went wrong, place by place").toEqual([]);
+});

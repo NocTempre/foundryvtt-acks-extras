@@ -12,7 +12,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
-import { getMemberActor, isStackMember, memberStash } from "./formation-model.mjs";
+import { getMemberActor, isStackMember, memberStash, restsAwake } from "./formation-model.mjs";
 
 /** Flag key under `flags["acks-extras"]` on a camp's sleep; its value is the party's id. */
 export const CAMP_SLEEP_FLAG = "campSleep";
@@ -30,13 +30,15 @@ export function campEffects(actor, formationId = null) {
 
 /**
  * Put one body to sleep for the camp: the status effect Foundry builds for the
- * status, plus the mark. A body already slumbering is left as it is.
+ * status, plus the mark. A body already slumbering is left as it is, and so is
+ * one that rests awake, unless the Judge puts it to sleep `byHand`.
  * @param {Actor} actor a world actor, or the actor of an unlinked token
  * @param {string} formationId
+ * @param {{byHand?: boolean}} [options]
  * @returns {Promise<boolean>} whether an effect was written
  */
-export async function sleepBody(actor, formationId) {
-  if (!actor?.effects || actor.statuses?.has?.(CAMP_STATUS)) return false;
+export async function sleepBody(actor, formationId, { byHand = false } = {}) {
+  if (!actor?.effects || actor.statuses?.has?.(CAMP_STATUS) || (!byHand && restsAwake(actor))) return false;
   const data = await statusEffectData(CAMP_STATUS);
   data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], [CAMP_SLEEP_FLAG]: formationId } };
   await actor.createEmbeddedDocuments("ActiveEffect", [data]);

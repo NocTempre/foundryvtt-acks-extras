@@ -184,15 +184,15 @@ export function doorOf(doc, { optionKey = "", axisKey = "variant", hostTemplate 
 }
 
 /**
- * The extras a target's document carries: the actor's own, or the variant option's.
- * The stored prose and encounter lines the reading pane re-reads are in it.
+ * The module's flags a target's document carries: the actor's own, or the variant option's.
+ * The stored prose the reading pane marks and the cookbook stamp are in it.
  * @param {object} doc
  * @param {object} target `recipeTarget`'s answer
- * @returns {object}
+ * @returns {{extras?: {description?: {combat?: string, ecology?: string}}, cookbook?: {id?: string}}}
  */
-export function extrasAt(doc, target) {
+export function flagsAt(doc, target) {
   const node = target.kind === "actor" ? doc : axesOf(doc).find((a) => a?.key === target.axisKey)?.options?.find((o) => o?.key === target.optionKey);
-  return node?.flags?.[MODULE_ID]?.extras ?? {};
+  return node?.flags?.[MODULE_ID] ?? {};
 }
 
 /* -------------------------------------------- */
@@ -352,7 +352,7 @@ function editView(part, row, ctx) {
       isLinked: Boolean(linked.linked),
       open,
       query: ctx.linkQuery ?? "",
-      entries: entries.map((e) => ({ uuid: e.uuid, name: e.name, aria: loc(K("link.aria"), { name: e.name }) })),
+      entries: entries.map((/** @type {{uuid: string, name: string, variant?: string}} */ { uuid, name, variant = "" }) => ({ uuid, variant, name, aria: loc(K("link.aria"), { name }) })),
       searched: Boolean(query),
       none: open && !entries.length,
       openAria: loc(K("link.open"), { name: linked.linked?.name ?? "" }),

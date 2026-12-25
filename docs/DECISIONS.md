@@ -19,7 +19,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - undated — [12. Single-branch development — RESOLVED (isolation off, guard on)](DECISIONS-through-v11.14.5.md#12-single-branch-development--resolved-isolation-off-guard-on) — superseded in part by "2026-11-12 — Topic and parked branches return, opened and landed by one tool" (acks-module-template docs/DECISIONS.md)
 - undated — [13. The Patreon link — header icon and one footer line](DECISIONS-through-v11.14.5.md#13-the-patreon-link--header-icon-and-one-footer-line)
 - undated — [14. The site's stale sections, and the two guards that end them](DECISIONS-through-v11.14.5.md#14-the-sites-stale-sections-and-the-two-guards-that-end-them)
-- undated — [15. Domains at War: Battles is out of scope — interop, not resolution](DECISIONS-through-v11.14.5.md#15-domains-at-war-battles-is-out-of-scope--interop-not-resolution)
+- undated — [15. Domains at War: Battles is out of scope — interop, not resolution](DECISIONS-through-v11.14.5.md#15-domains-at-war-battles-is-out-of-scope--interop-not-resolution) — superseded in part by "2026-12-24 — The Revised Rulebook's own battles are fought on a place's sheet" ([formation](formation/DECISIONS.md)): Domains at War: Battles stays out
 - undated — [16. The importer joins — RESOLVED (2026-09-01)](DECISIONS-through-v11.14.5.md#16-the-importer-joins--resolved-2026-09-01) — superseded in part by "2026-11-13 — Only what the module and the current system write is served"
 - undated — [17. A free variable fails validate (2026-09-17)](DECISIONS-through-v11.14.5.md#17-a-free-variable-fails-validate-2026-09-17) — superseded in part by "2026-12-16 — ESLint holds the whole tree's names, and two home-made checks go"
 - undated — [18. A guide links another by its file, and the site re-points the link (2026-10-01)](DECISIONS-through-v11.14.5.md#18-a-guide-links-another-by-its-file-and-the-site-re-points-the-link-2026-10-01)
@@ -1335,6 +1335,23 @@ The owner, asked whether the walks may run on push with the runner machine's nam
 
 **Cost.** A surface no kept spec reaches is checked by the gate and its suites until a report or the owner's ask finds it. Both hooks read words: an `owner-asked:` line can be written without the owner, and no hook can tell whether an option narrows a ruling. The section makes the call visible; taking one stays a breach a reader has to catch.
 
+## 2026-12-22 — Every value the module fills in can be edited, the final result included — SUPERSEDED IN PART 2026-12-23
+
+**Problem.** Many throws and prices are computed and used at the press, and the
+figure is first seen on the card, where nobody can change it. The owner declared
+"a design architecture that will need audited across the whole module": "Imports
+should store values in an editable object transparently, which may require UI
+work. Automation should prefill the correct values, but the user should always
+have the option to edit the inputs and the final result, such as the roll
+modifier."
+
+**Ruled.** The rule is in `.claude/rules/judge-surfaces.md`, "Filled in, never
+fixed". It covers new work now; what breaks it today is fixed in an order the
+owner picks.
+
+**Cost.** A press that rolled at once gains a window, unless the system's
+skip-dialog key is held.
+
 ## 2026-12-19 — A guide's steps are walked as written, in one form, and the walk takes its pictures
 
 **Problem.** Nothing said when a guide stopped matching the module. The places
@@ -1361,7 +1378,7 @@ instead of requiring tokens".
 **Cost.** A step's example names are the walk's fixtures, so a guide and its
 spec change together where one is renamed. Prose outside the steps is unchecked.
 
-## 2026-12-19 — A flaky check stays, and a guide's correction is its walk's catch
+## 2026-12-19 — A flaky check stays, and a guide's correction is its walk's catch — SUPERSEDED IN PART 2026-12-22
 
 **Problem.** `results.mjs worth` marked a spec for deletion after two flakes, and
 the commit tool then refused every edit of it. The run record held no guide, so a
@@ -1380,3 +1397,108 @@ is deleted". The marks for repairs, edits and a spec nobody runs stand.
 point is strictness.
 
 **Cost.** A flaking spec keeps costing runs until somebody finds why.
+
+## 2026-12-22 — No check is marked for deletion, and the runner's results are runs
+
+**Problem.** `results.mjs worth` still marked 27 specs for deletion, nearly all as
+"no run since the second-last release", and the commit tool refused every edit of
+them. New since 2026-12-19: the mark was false. The runner (`live-walks.yml`) had
+run them on 2026-12-19 and 18 passed, but it works in its own checkout and its runs
+never reached the record. Eight of the 27 were already gone, deleted on the mark in
+ffece77e7. The owner, asked about the marks: "Why not run?", and on whose rule it
+was: "I didn't make a rule about flaky tests, you did and got corrected".
+
+**Ruled.** Nothing marks a spec for deletion and the commit tool refuses no edit of
+one. `worth` reads the runner's finished runs into the record and lists what a spec
+needs: a run, a fix, or its flake's cause. The eight deleted specs come back.
+**Supersedes in part** 2026-12-19, "A flaky check stays, and a guide's correction is
+its walk's catch": the sentence keeping the marks for repairs, edits and a spec
+nobody runs. "One that only costs is deleted" (2026-12-01) was a session's sentence.
+
+**Rejected.** Dropping only the "no run" mark: repairs and edits measure upkeep, and
+a check that needed repair is one to mend.
+
+**Cost.** A spec that never catches anything keeps its run time until the owner says
+otherwise.
+
+## 2026-12-23 — Playwright lines leave the checks ceiling, and the ceiling comes down
+
+The owner, asked to raise the ceiling for the guide walks' harness: "Playwright
+test lines don't count against the limit", and then "This should drop the lines
+tremendously, and then the limit".
+
+**Ruled.** The `checks` count in `upkeep-budget.json` leaves out all of
+`tools/e2e`, the harness beside the specs included. The ceiling falls from 93,241
+to 91,239, the count that is left. The specs were outside it since 2026-12-01.
+
+## 2026-12-23 — A click rolls and shows its working; a right click opens the override board
+
+**Problem.** The 2026-12-22 ruling was built as a window before every converted
+throw, so each press cost two clicks whether or not a figure was wrong. New since
+then, the owner's word on the click itself: "Normal click runs the automation with
+a traceable result card (shows the values that fed into it and the result) right
+click brings up the full override board, with and option to roll once and an
+option to save changes".
+
+**Ruled.** That is how a converted throw's control behaves. **Supersedes in part**
+2026-12-22, "Every value the module fills in can be edited, the final result
+included": its Cost, the window on a press. The rest is the session's:
+
+- "Save changes" stores and does not roll. It keeps the difference from the
+  worked-out figures on the character, item, party or vessel, so weather, level
+  and conditions still count, and a relayed or automatic throw uses it too.
+- The card names a saved change apart from one made by hand.
+- A save's saved change is one per save, wherever the module throws it.
+- A player whose throw is the Judge's secret is offered "Roll once" alone.
+
+**Rejected.** Saving the typed figure itself: it would freeze a target that a
+level or a hex should move.
+
+**Cost.** The skip-dialog key no longer matters to these throws, and a throw not
+yet converted keeps its own window until its code is touched.
+
+## 2026-12-23 — One look, one meaning, changed from one place
+
+The owner asked for a "design language in colors shapes button presses etc that
+communicate the same ideas consistently", approved the board for every window
+and chat card, and added: "Move all of it, but do it smartly so it can be
+modified later from one style control board".
+
+**Ruled.** The first rule of `styles/lib-parts.css` holds each meaning's colour
+and shape and every other sheet reads it. The meanings are in
+`.claude/rules/design-language.md`. On is burgundy everywhere; gold is only what
+is given or changed by a hand.
+
+**The session's.** The Font Awesome glyphs and which means what: the design
+system had no icon set and asked for one to be decided and written down. One
+button face in two sizes and one table head: windows had set their own.
+
+**Rejected.** A class for each feature's icon button: seven stood for one idea.
+
+**Cost.** A look change reaches every surface at once, so it is seen on the
+board (`tools/board.mjs`) before it lands.
+
+## 2026-12-24 — A guide's picture sits under a step, so a walk takes it
+
+**Problem.** Of the guides' 245 pictures, 17 sat under a step, where the walk
+takes them again. The rest were files from releases as old as v4.8.0, and
+nothing said when one stopped showing the module.
+
+**Ruled**, on the owner's "they can capture the updated screenshots for "free"
+when run":
+
+- A picture of a guide is indented under a numbered step. `walkGuide` takes it
+  as the step leaves it: the chat card after `The chat shows`, the map after
+  `The map shows`, else the window in front. No spec takes a picture itself.
+- `npm run validate` refuses a picture outside a step, and one the gallery or
+  the site shows that no step takes. The ones not moved yet are counted by
+  `UNTAKEN` (`tools/validate-extra.mjs`), which only comes down.
+- A walk's documents are made by hand and invented, so a picture shows no
+  book's text or figures.
+
+**Cost.** A picture shows a plainer character than a hand-composed one did, and
+a feature no step reaches has no picture.
+
+## 2026-12-25 — ESLint refuses an automation with no switch
+
+The owner's rule and what a switch is stand in [the library's record](lib/DECISIONS.md#2026-12-25--every-automation-has-a-switch-in-one-form). `own/automations` (`analysis/automations.mjs`) reads every script and found 256 listeners and attack contributors older than itself, in 100 files. They are recorded in `analysis/eslint-tree-suppressions.json`, whose counts can only fall.

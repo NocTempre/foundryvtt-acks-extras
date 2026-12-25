@@ -9,13 +9,14 @@
 import { hasCapability, holdsAbility } from "./capabilities.mjs";
 import { DETECTION_MODES, STATUS_RUNNING, VISION_MODES } from "./perception.mjs";
 import { conditionSet } from "./conditions.mjs";
+import { FLAG_SPELL_EFFECT, MODULE_ID } from "./constants.mjs";
 import { engagementFeet } from "./distance-units.mjs";
 import { citeOf, expectTables, getDoc, hasDoc, inHand } from "./tables.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 
 /** @typedef {import("./capabilities.mjs").AbilityItem} AbilityItem */
 
-/** @typedef {{name: string, disabled?: boolean, isSuppressed?: boolean}} SenseEffect  An active effect, as the name matcher reads it. */
+/** @typedef {{name: string, disabled?: boolean, isSuppressed?: boolean, flags?: Record<string, Record<string, unknown> | undefined>}} SenseEffect  An active effect, as the name matcher reads it. */
 
 /**
  * An actor, or a stand-in carrying only what the senses read of one.
@@ -24,7 +25,7 @@ import { isRecord } from "./sheet-rows.mjs";
  *   effects?: Iterable<SenseEffect>;
  *   statuses?: Set<string> | string[];
  *   getFlag?(scope: string, key: string): unknown;
- *   allApplicableEffects?(): Iterable<SenseEffect>
+ *   allApplicableEffects(): Iterable<SenseEffect>
  * }} SenseHolder
  */
 
@@ -190,6 +191,16 @@ function hasSenseData(extras) {
 }
 
 /**
+ * Is this the record a cast keeps on its caster? It carries the spell's name and gives the caster nothing of its own.
+ * @param {SenseEffect} effect
+ * @returns {boolean}
+ */
+function isCastersRecord(effect) {
+  const mark = effect.flags?.[MODULE_ID]?.[FLAG_SPELL_EFFECT];
+  return isRecord(mark) && mark["role"] === "caster";
+}
+
+/**
  * Does an ability item (never gear) or an applying effect (enabled, not expired, not held back by wear) on this actor match `pattern` by name?
  * @param {SenseHolder} actor
  * @param {RegExp} pattern
@@ -197,9 +208,9 @@ function hasSenseData(extras) {
  */
 function matchesByName(actor, pattern) {
   if (holdsAbility(actor, null, pattern)) return true;
-  const effects = typeof actor?.allApplicableEffects === "function" ? actor.allApplicableEffects() : actor?.effects;
+  const effects = actor?.allApplicableEffects();
   for (const effect of effects ?? []) {
-    if (effect.disabled || effect.isSuppressed === true) continue;
+    if (effect.disabled || effect.isSuppressed === true || isCastersRecord(effect)) continue;
     if (pattern.test(effect.name)) return true;
   }
   return false;

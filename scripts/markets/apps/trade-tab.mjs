@@ -28,6 +28,7 @@ import { acksExtras } from "../../namespace.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { marketSets } from "../rules.mjs";
+import { asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { askOne } from "../../lib/ask.mjs";
 import { signed } from "../../lib/frame-model.mjs";
@@ -52,7 +53,7 @@ import {
 import { performItemSearch, performSearchCancel } from "../engine/imports.mjs";
 import { performVentureAction, performVentureCancel, performVentureLeave, performVentureTrade, ventureFor, ventureVehicles } from "../engine/ventures.mjs";
 import { entryQuote, gateTollOf, gateTollSwitchOpenTo } from "../engine/gate.mjs";
-import { performHaggle } from "../engine/haggling.mjs";
+import { askHaggling, performHaggle } from "../engine/haggling.mjs";
 import { onlyHeldMagic } from "../engine/magic-stock.mjs";
 import { marketKnownTo, knownMarketsOf, setMarketKnown } from "../engine/known-market.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
@@ -63,6 +64,7 @@ import { cityGateTolls } from "../engine/gate-toll-figure.mjs";
 import { refusalText, availabilityText } from "../engine/refusal.mjs";
 import { assessmentBribeBasisHd } from "../engine/assessment.mjs";
 import { assessmentPageBands } from "../rules/arbitrage.mjs";
+import { ledgerLink } from "../../lib/ledger.mjs";
 import { historyRows } from "../rules/ledger.mjs";
 import { historyContext } from "./trader-tab.mjs";
 import { partyOf, partiesConfig, partyMembers, DEFAULT_PARTY_ID } from "../engine/parties.mjs";
@@ -71,6 +73,8 @@ import { beliefsFor, heldByParty, isAwaiting, dmLabel } from "../rules/reports.m
 import { outcomeLabel, beliefTipText } from "./report-sheet.mjs";
 import { prepareShop, bindShop } from "./shop-browser.mjs";
 import { openShopItem } from "./shop-item.mjs";
+import { hireJob, hiresJobs } from "./job-desk.mjs";
+import { askDay, askStay, askTrade } from "./figures-form.mjs";
 import { bindSpellDesk, spellDesk } from "./spell-desk.mjs";
 import { openPurchaseDialog } from "./purchase-dialog.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
@@ -79,6 +83,7 @@ import { ENCHANTING_ACTIONS, enchantingRows, openMagicCommission, pickMagicCommi
 import { entryPayload } from "./venture-entry.mjs";
 import { bindVentures, prepareVentures } from "./ventures-desk.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { MARKET_LEDGER, marketLedger } from "../../location/data/market-log.mjs";
 
 const loc = makeLoc(LANG);
 const locationLoc = makeLoc(LOCATION_LANG);
@@ -198,7 +203,7 @@ function reportResult(sheet, result, successMessage) {
  */
 export async function prepareTradeTab(sheet, context) {
   const location = sheet.actor;
-  await Promise.all([ensureMarketClass(location), marketSets.venture.load()]);
+  await Promise.all([ensureMarketClass(location), marketSets.venture.load(), marketSets.rangeOfTrade.load()]);
   const goods = location.system.market.goods;
   const isGM = game.user.isGM;
   sheet._tradeCatalog ??= onlyHeldMagic(location, await buildCatalog(location));
@@ -253,10 +258,12 @@ export async function prepareTradeTab(sheet, context) {
   });
   prepareShop(sheet, context);
   context.spellDesk = spellDesk(sheet, trader, isGM);
+  context.hiresJobs = hiresJobs();
   context.picksMagic = goods.magicStock.mode !== "";
   context.enchantingRows = enchantingRows(location, isGM);
   context.masterworkContact = Boolean(goods.masterworkContact);
   context.playersSeeDemand = Boolean(goods.playersSeeDemand);
+  context.priceSwitches = ["wearPrices", "resetPrices"].map((rule) => ({ rule, on: Boolean(goods[rule]), label: loc(`drift.rule.${rule}`), tip: loc(`drift.tip.${rule}`) }));
   // The gate-toll switch: the procedure in force by name, and the page it is read from.
   // Drawn to the seat that may press it (`gateTollSwitchOpenTo`).
   const cityToll = gateTollOf(location) === "city";
@@ -382,8 +389,9 @@ export async function prepareTradeTab(sheet, context) {
         id: a.id,
         kind: String(a.kind),
         kindLabel: game.i18n.localize(`${LANG}.ventures.kind.${a.kind}`),
-        category: a.category ? goodLabel(a.category) : "",
+        category: a.category ? goodLabel(a.category) : tripName(goods, a.tripId),
         categoryKey: String(a.category ?? ""),
+        tripId: a.tripId,
         entrantKey: `${a.partyId}|${a.entrantUuid ?? ""}`,
         etaDays: daysUntil(a.resolveTime, t),
         traderName: trader?.name ?? "",
@@ -394,13 +402,14 @@ export async function prepareTradeTab(sheet, context) {
 
   // This market's ledger, for the viewer's own traders (the Judge: every trader's rows).
   const historyWho = isGM
-    ? (goods.actions ?? []).map((a) => a.actorUuid).concat((location.system.market.marketLog ?? []).map((r) => r.actorUuid))
+    ? (goods.actions ?? []).map((a) => a.actorUuid).concat(marketLedger(location).map((r) => r.actorUuid))
     : game.actors.filter((a) => a.isOwner).map((a) => a.uuid);
   context.history = historyContext(
-    historyRows([{ marketUuid: location.uuid, marketName: location.name, rows: location.system.market.marketLog ?? [] }], {
+    historyRows([{ marketUuid: location.uuid, marketName: location.name, rows: marketLedger(location) }], {
       actorUuids: [...new Set(historyWho.filter(Boolean))],
     }),
   );
+  context.ledgerLink = ledgerLink(MARKET_LEDGER, location.uuid);
   // The Judge reads every trader's rows, so each names its trader.
   if (isGM) for (const row of context.history.rows) row.traderName = actorOfUuid(row.actorUuid)?.name ?? "";
   // The catalogue lists a Judge's own goods too. A good that needs a power is offered to a trader
@@ -414,9 +423,12 @@ export async function prepareTradeTab(sheet, context) {
 /** A merchandise category's display name: the catalogue's label (a Judge's own good included), else the key. */
 const goodLabel = (category) => merchandiseFor(category)?.label ?? category;
 
+/** Where the trip a queued day was posted for goes. */
+const tripName = (goods, tripId) => (goods.trips ?? []).find(({ id }) => id === tripId)?.destination ?? "";
+
 /**
  * The demand chips: one per category any layer holds, showing its true
- * demand. For the GM a pinned category is marked, and shows the base it hides.
+ * demand. For the GM a pinned category is marked, and one a pin or a trade route moved shows the base it hides.
  * @param {object} goods
  * @param {boolean} isGM
  * @returns {Array<{label: string, modifier: string, pinned: boolean, baseNote: string}>}
@@ -425,14 +437,15 @@ function demandChips(goods, isGM) {
   const categories = new Set();
   for (const field of Object.values(DEMAND_LAYER)) for (const row of goods[field] ?? []) if (row.category) categories.add(row.category);
   return [...categories].map((category) => {
-    const pinned = isGM && demandSource(goods, category) === "override";
+    const source = isGM ? demandSource(goods, category) : null;
+    const pinned = source === "override";
     const base = (goods.demand ?? []).find((d) => d.category === category);
     return {
       label: goodLabel(category),
       modifier: signed(demandFor(goods, category)),
       category: String(category),
       pinned,
-      baseNote: pinned && base ? loc("trade.demandBase", { base: signed(Number(base.modifier) || 0) }) : "",
+      baseNote: ["override", "derived"].includes(source) && base ? loc("trade.demandBase", { base: signed(Number(base.modifier) || 0) }) : "",
     };
   });
 }
@@ -629,16 +642,20 @@ export function gateQuoteHtml(location, trader, declaration) {
 
 /* --------------------------------- handlers ------------------------------- */
 
-/** What a good's row under Arbitrage states: the good, the way, the stones, the hold and the Judge's adjustment. */
+/**
+ * What the picked good's panel states: the good, the way pressed, the stones, the hold and the worked prices.
+ * @param {HTMLElement} target
+ * @returns {{category: string, direction: string, stones: number, hold: string, worked: DOMStringMap}}
+ */
 function offerOf(target) {
-  const row = target.closest("[data-good]");
-  const value = (name) => row?.querySelector(`[data-offer="${name}"]`)?.value;
-  return { category: row?.dataset.good ?? "", direction: value("direction") ?? "buy", stones: Number(value("stones")) || 1, hold: value("hold") ?? "", modifier: Number(value("modifier")) || 0 };
+  const row = /** @type {HTMLElement | null} */ (target.closest("[data-good]"));
+  const value = (/** @type {string} */ part) => /** @type {HTMLInputElement | null} */ (row?.querySelector(part))?.value ?? "";
+  return { category: row?.dataset["good"] ?? "", direction: value('[data-offer-way][aria-pressed="true"]') || "buy", stones: Number(value('[data-offer="stones"]')) || 1, hold: value('[data-offer="hold"]'), worked: row?.dataset ?? {} };
 }
 
-/** Write a demand modifier the Judge set by hand to the layer in force: the pin where the good is pinned, else the base. */
+/** Write a demand modifier the Judge set by hand to the base, or as a pin where a pin or a trade route hides the base. */
 async function layDemand(sheet, category, modifier) {
-  const layer = demandSource(sheet.actor.system.market.goods, category) === "override" ? "override" : "base";
+  const layer = ["override", "derived"].includes(demandSource(sheet.actor.system.market.goods, category)) ? "override" : "base";
   reportResult(sheet, await writeDemand(sheet.actor, { layer, category, modifier }));
 }
 
@@ -674,6 +691,10 @@ function catalogRow(sheet, rowKey) {
  */
 export const TRADE_TAB_ACTIONS = {
   ...ENCHANTING_ACTIONS,
+  marketsHireJob() {
+    void hireJob(this, actingTrader(this));
+  },
+
   marketsPickMagic() {
     void pickMagicCommission(this, actingTrader(this));
   },
@@ -781,14 +802,20 @@ export const TRADE_TAB_ACTIONS = {
     if (await postVenture(this, "enter", entryPayload(this, trader))) this._ventureDrafts?.delete(trader.uuid);
   },
 
+  /** Post a day of gathering rumors (engine/rumors.mjs). */
+  async ventureRumors() {
+    await postVenture(this, "rumors");
+  },
+
   /**
    * Assess supply and demand: a dedicated day, its roll made now on the
    * influence page against this market (Charisma, a tone proficiency, a
    * bribe, reaction effects) and posted with the day by the roll-complete
    * listener (`engine/assessment.mjs`). Without the influence feature the day
-   * is posted bare and the sweep rolls Charisma alone.
+   * is posted bare and the sweep rolls Charisma alone. A click rolls the page as
+   * it is filled in, a right click opens it.
    */
-  async ventureAssess() {
+  ventureAssess: rollAction(async function onAssess(event) {
     const trader = requireTrader(this);
     if (!trader) return;
     const location = this.actor;
@@ -799,12 +826,12 @@ export const TRADE_TAB_ACTIONS = {
       return;
     }
     const api = globalThis.acksExtras?.influence;
-    if ((api?.apiVersion ?? 0) < 9) {
+    if ((api?.apiVersion ?? 0) < 12) {
       notifyGuidance("warn", loc("ventures.assessNoInfluence"));
       await postVenture(this, "assess");
       return;
     }
-    api.open(trader, {
+    const page = {
       mode: "marketAssessment",
       targetActor: location,
       ctx: {
@@ -814,8 +841,9 @@ export const TRADE_TAB_ACTIONS = {
         bribeBasisHd: assessmentBribeBasisHd(location),
       },
       context: { module: MODULE_ID, kind: "marketAssessment", locationUuid: location.uuid, actorUuid: trader.uuid },
-    });
-  },
+    };
+    await (asksBoard(event) ? api.open(trader, page) : api.roll(trader, page));
+  }),
 
   /** Withdraw a queued day, once the row has asked. Nothing paid for it comes back. */
   async ventureCancel(_event, target) {
@@ -823,39 +851,47 @@ export const TRADE_TAB_ACTIONS = {
     if (actionId) reportResult(this, await performVentureCancel(this.actor, { actionId }), loc("ventures.cancelled"));
   },
 
-  /** Leave the market as the acting trader's party, once the panel has asked. The toll stays spent; waiting days are withdrawn. */
-  async ventureLeave() {
+  /** Leave the market as the acting trader's party, once the panel has asked. The toll stays spent; waiting days are withdrawn. A right click opens what the stay costs. */
+  ventureLeave: rollAction(/** @this {import("./ventures-desk.mjs").DeskSheet} */ async function onLeave(event) {
     const trader = requireTrader(this);
     if (!trader) return;
-    const result = await performVentureLeave(this.actor, { actorUuid: trader.uuid });
+    const asked = asksBoard(event) ? await askStay(this.actor, trader) : {};
+    if (!asked) return;
+    const result = await performVentureLeave(this.actor, { actorUuid: trader.uuid, ...asked });
     reportResult(this, result, result?.stay ? loc("ventures.leftStay", { gp: result.stay.gp, days: result.stay.days }) : loc("ventures.left"));
-  },
+  }),
 
-  /** Solicit buyers/sellers in the card's merchandise: a dedicated day. */
-  async ventureSolicit(_event, target) {
-    const category = target?.dataset?.category;
-    if (!category) return;
-    await postVenture(this, "solicit", { category });
-  },
+  /** Solicit buyers and sellers of a good: a dedicated day. A right click opens the class and impact it is asked at. */
+  ventureSolicit: rollAction(/** @this {import("./ventures-desk.mjs").DeskSheet} */ async function onSolicit(event, target) {
+    const { category } = target.dataset;
+    const trader = requireTrader(this);
+    if (!category || !trader) return;
+    const use = asksBoard(event) ? await askDay(this.actor, trader, { category }) : {};
+    if (use) await postVenture(this, "solicit", { category, ...use });
+  }),
 
-  /** Trade what the good's row states out of what a solicitation opened. */
-  async ventureTrade(_event, target) {
+  /** Trade what the picked good's panel states out of what a solicitation opened. A right click opens the price a stone. */
+  ventureTrade: rollAction(/** @this {import("./ventures-desk.mjs").DeskSheet} */ async function onTrade(event, target) {
     const trader = requireTrader(this);
     if (!trader) return;
-    const { category, stones, direction, hold } = offerOf(target);
+    const { category, stones, direction, hold, worked } = offerOf(target);
+    const edited = asksBoard(event) ? await askTrade(Number(worked[direction === "sell" ? "sellCp" : "buyCp"])) : {};
+    if (!edited) return;
     const result = await performVentureTrade(this.actor, {
-      actorUuid: trader.uuid, category, direction, stones, holdUuid: hold, resolutionId: foundry.utils.randomID(),
+      actorUuid: trader.uuid, category, direction, stones, holdUuid: hold, resolutionId: foundry.utils.randomID(), ...edited,
     });
     reportResult(this, result, result?.ok ? loc("ventures.traded", { stones: result.stones, total: result.totalGp }) : "");
-  },
+  }),
 
   /** Haggle over the row's good, answer the merchant's concession, or (the Judge) clear what stands. */
-  async ventureHaggle(_event, target) {
+  ventureHaggle: rollAction(/** @this {import("./ventures-desk.mjs").DeskSheet} */ async function onHaggle(event, target) {
     const trader = requireTrader(this);
     if (!trader) return;
-    const { category, direction, modifier } = offerOf(target);
-    reportResult(this, await performHaggle(this.actor, { actorUuid: trader.uuid, category, direction, modifier, answer: target.dataset.answer ?? "" }));
-  },
+    const { category, direction } = offerOf(target);
+    const answer = target.dataset.answer ?? "";
+    const asked = await askHaggling(this.actor, trader, { category, modifier: 0 }, event);
+    if (asked) reportResult(this, await performHaggle(this.actor, { actorUuid: trader.uuid, category, direction, answer, ...asked }));
+  }, (target) => !target.dataset.answer),
 
   /** GM: move a good's demand modifier by one price step. */
   async stepDemand(_event, { dataset: { category, delta } }) {
@@ -896,6 +932,13 @@ export const TRADE_TAB_ACTIONS = {
     if (!game.user.isGM) return;
     const current = Boolean(this.actor.system.market.goods.playersSeeDemand);
     await this.actor.update({ "system.market.goods.playersSeeDemand": !current });
+    this.render();
+  },
+
+  /** GM: turn one of the market's optional price rules on or off (engine/price-drift.mjs). */
+  async togglePriceRule(_event, { dataset: { rule } }) {
+    if (!game.user.isGM || !["wearPrices", "resetPrices"].includes(rule)) return;
+    await this.actor.update({ [`system.market.goods.${rule}`]: !this.actor.system.market.goods[rule], ...(rule === "resetPrices" ? { "system.market.goods.priceWatch": { since: null, tries: 0 } } : {}) });
     this.render();
   },
 

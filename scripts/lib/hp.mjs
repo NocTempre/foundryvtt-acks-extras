@@ -3,6 +3,9 @@
 /**
  * The group hit-point tool's Foundry half: which rows a selection becomes
  * (`resolveTargets`), the writes (`adjustHp`, `restoreHp`) and the report.
+ * What a creature carries of nonlethal damage is written with them, as the
+ * stacks of its `STATUS_NONLETHAL` condition, and so are its temporary hit
+ * points (`temporary-hp.mjs`); a stashed member carries neither.
  * Also the hook that keeps a re-created token's own hit points
  * (`installRecreatedHitPoints`).
  *
@@ -14,15 +17,17 @@
  * that member's stashed token for it, through the Judge's client for any seat
  * that is not one. A seat writes only the rows it owns (`resolveForSeat`).
  */
-import { LANG_PREFIX } from "./constants.mjs";
+import { LANG_PREFIX, STATUS_NONLETHAL } from "./constants.mjs";
 import { makeLoc } from "./util.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import * as services from "./services.mjs";
 import { renderRollCard } from "./roll-card.mjs";
 import { postToJudges, showDice } from "./roll-audience.mjs";
-import { HP_MODE, HP_REASON, hpEligibility, keepsOwnHitPoints, planHpChange, recreatedHitPointsPatch } from "./hp-logic.mjs";
+import { heldToBed } from "./bed-rest.mjs";
+import { HP_MODE, HP_REASON, hpEligibility, keepsOwnHitPoints, planHpChange, recreatedHitPointsPatch, roundHalfEven } from "./hp-logic.mjs";
 import { deployedTree, isGroupActor } from "./group-logic.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { setTemporary, temporaryOf, temporaryRows, writeTemporary } from "./temporary-hp.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -34,6 +39,7 @@ export const HP_WHY = Object.freeze({
   failed: "failed",
   noJudge: "noJudge",
   notOwner: "notOwner",
+  stashed: "stashed",
 });
 
 /** @typedef {import("./roll-audience.mjs").CardRoll} CardRoll */
@@ -319,7 +325,16 @@ export async function rollAmounts(amount, count, { perTarget = false } = {}) {
 
 /**
  * What one write came to: the values before and after, or why none landed.
- * @typedef {{ok: true, before: number, after: number, max: number|null}|{ok: false, why: string, error?: string}} HpOutcome
+ * @typedef {{ok: true, before: number, after: number, max: number|null, nonlethal?: NonlethalChange, temporary?: TemporaryChange}|{ok: false, why: string, error?: string}} HpOutcome
+ */
+
+/** @typedef {{before: number, after: number}} NonlethalChange  the nonlethal damage a creature carried before a write and after it */
+
+/** @typedef {{before: number, after: number, rows: import("./temporary-hp.mjs").TemporaryRow[]}} TemporaryChange  the temporary hit points carried before a write and after it; `rows` are the shares from before */
+
+/**
+ * `held` sets the nonlethal damage carried and `shares` the temporary hit points, whatever the change comes to.
+ * @typedef {{mode: string, amount: number, multiplier: number, floorAtZero: boolean, nonlethal: boolean, temporary?: boolean, held?: number | undefined, shares?: import("./temporary-hp.mjs").TemporaryRow[] | undefined}} HpWrite
  */
 
 /**
@@ -332,6 +347,8 @@ export async function rollAmounts(amount, count, { perTarget = false } = {}) {
  * @property {number} [before]  hit points before; set when `ok`
  * @property {number} [after]   hit points after; set when `ok`
  * @property {number|null} [max]  the maximum read after the write; set when `ok`
+ * @property {NonlethalChange} [nonlethal]  set when `ok` and the write changed it
+ * @property {TemporaryChange} [temporary]  set when `ok` and the write changed it
  * @property {boolean} [crossedDown]  set when `ok`: the value fell to 0 or below
  * @property {boolean} [crossedUp]    set when `ok`: the value rose above 0
  * @property {string} [why]  a key of `HP_WHY`; set when not `ok`
@@ -351,7 +368,8 @@ function stashedOutcome(done) {
 
 /**
  * Write a planned change to an actor: core's `applyDamage` where it stores what
- * the plan says, else the planned value as an update.
+ * the plan says, else the planned value as an update. Core is handed the whole
+ * amount, since it rounds a fraction up and the plan rounds it by RR p. 10.
  * @param {Actor.Implementation} actor
  * @param {{mode: string, amount: number, multiplier: number, floorAtZero: boolean}} change
  * @param {HpFigures} hp  the hit points the plan was made from
@@ -362,7 +380,8 @@ async function writePlanned(actor, { mode, amount, multiplier }, hp, after) {
   const core = mode === HP_MODE.set ? null : planHpChange(hp, { mode, amount, multiplier });
   const damageable = /** @type {Actor.Implementation & {applyDamage?: (amount: number, multiplier: number) => Promise<unknown>}} */ (actor);
   if (core?.after === after && typeof damageable.applyDamage === "function") {
-    await damageable.applyDamage(mode === HP_MODE.heal ? -amount : amount, multiplier);
+    const whole = roundHalfEven(amount * multiplier);
+    await damageable.applyDamage(mode === HP_MODE.heal ? -whole : whole, 1);
   } else {
     // @ts-expect-error -- fvtt-types types an update as nested data and has no dotted-path key; core expands it
     await actor.update({ "system.hp.value": after });
@@ -370,44 +389,77 @@ async function writePlanned(actor, { mode, amount, multiplier }, hp, after) {
 }
 
 /**
+ * Write what a change leaves of an actor's temporary hit points: the shares an Undo hands back, else the plan's figure.
+ * @param {Actor.Implementation} actor
+ * @param {HpWrite} change
+ * @param {{spare: number, left: number}} figures  carried now, and after the change
+ * @returns {Promise<{temporary?: TemporaryChange}>}  what the write changed
+ */
+async function writeSpare(actor, { shares }, { spare, left }) {
+  if (!shares && left === spare) return {};
+  const rows = temporaryRows(actor);
+  await (shares ? writeTemporary(actor, shares) : setTemporary(actor, left));
+  const after = temporaryOf(actor);
+  return after === spare ? {} : { temporary: { before: spare, after, rows } };
+}
+
+/**
  * Write one target. Damage and healing go through core's `applyDamage`
  * unless the floor at 0 changes what core would store; then, and for a set,
  * the planned value is written as an update. Planned from the value read now.
  * @param {HpTarget} target
- * @param {{mode: string, amount: number, multiplier: number, floorAtZero: boolean}} change
+ * @param {HpWrite} asked
  * @returns {Promise<HpOutcome>}
  */
-async function writeOne(target, change) {
+async function writeOne(target, asked) {
   const fresh = refreshTarget(target);
+  const change = heldToBed(fresh.document, asked, fresh.hp?.value);
   if (fresh.stash && !fresh.document) {
     // The roster's write checks the sender's ownership on the Judge's client and builds the new value there.
-    return stashedOutcome(await roster()?.changeStashedHp?.(fresh.stash.party, fresh.stash.actorId, change));
+    const { mode, amount, multiplier } = change;
+    if (change.temporary || (change.nonlethal && mode === HP_MODE.set)) return { ok: false, why: HP_WHY.stashed };
+    const floorAtZero = change.floorAtZero || change.nonlethal;
+    return stashedOutcome(await roster()?.changeStashedHp?.(fresh.stash.party, fresh.stash.actorId, { mode, amount, multiplier, floorAtZero }));
   }
   const actor = fresh.document;
   if (!actor) return { ok: false, why: HP_WHY.gone };
-  const plan = planHpChange(fresh.hp, change);
+  const conditions = await import("./status-effects.mjs");
+  const recorded = conditions.conditionStacksOf(actor, STATUS_NONLETHAL);
+  const spare = temporaryOf(actor);
+  const plan = planHpChange(fresh.hp, { ...change, recorded, spare });
   if (!plan || !fresh.hp) return { ok: false, why: HP_WHY.noHp };
+  const temporary = await writeSpare(actor, change, { spare, left: plan.spare });
   if (plan.delta !== 0) await writePlanned(actor, change, fresh.hp, plan.after);
-  const after = hpOf(actor);
-  return { ok: true, before: plan.before, after: after?.value ?? plan.after, max: after?.max ?? plan.max };
+  else await conditions.markHurt(actor, plan.before, plan.soaked);
+  const held = change.held ?? plan.nonlethal;
+  if (held !== recorded) await conditions.setConditionStacks(actor, STATUS_NONLETHAL, held);
+  const { value = plan.after, max = plan.max } = hpOf(actor) ?? {};
+  return {
+    ok: true,
+    before: plan.before,
+    after: value,
+    max,
+    ...(held === recorded ? {} : { nonlethal: { before: recorded, after: held } }),
+    ...temporary,
+  };
 }
 
 /**
  * Apply one change to each entry, one write per target. A target that fails
  * is reported and the rest still land.
  *
- * @param {Array<{target: HpTarget, amount: number, multiplier?: number}>} entries
- * @param {{mode?: string, floorAtZero?: boolean}} [opts]
+ * @param {Array<{target: HpTarget, amount: number, multiplier?: number, held?: number | undefined, shares?: HpWrite["shares"]}>} entries  `held` and `shares` as in `HpWrite`
+ * @param {{mode?: string, floorAtZero?: boolean, nonlethal?: boolean, temporary?: boolean}} [opts]  `nonlethal` and `temporary` as in `planHpChange`
  * @returns {Promise<HpResult[]>} per entry, in order
  */
-export async function adjustHp(entries, { mode = HP_MODE.damage, floorAtZero = false } = {}) {
+export async function adjustHp(entries, { mode = HP_MODE.damage, floorAtZero = false, nonlethal = false, temporary = false } = {}) {
   /** @type {HpResult[]} */
   const results = [];
-  for (const { target, amount, multiplier = 1 } of entries) {
+  for (const { target, amount, multiplier = 1, held, shares } of entries) {
     /** @type {HpOutcome} */
     let outcome;
     try {
-      outcome = await writeOne(target, { mode, amount, multiplier, floorAtZero });
+      outcome = await writeOne(target, { mode, amount, multiplier, floorAtZero, nonlethal, temporary, held, shares });
     } catch (error) {
       console.error(`acks-extras | hit points for ${target.name} were not written`, error);
       outcome = { ok: false, why: HP_WHY.failed, error: error instanceof Error ? error.message : String(error) };
@@ -425,17 +477,17 @@ export async function adjustHp(entries, { mode = HP_MODE.damage, floorAtZero = f
 
 /**
  * Put back what `results` changed: each written target returns to its value
- * from before, as a set.
- * @param {Array<Pick<HpResult, "target"|"ok"|"before"|"after">>} results  only these four are read
+ * from before, as a set, and carries the nonlethal damage and the temporary hit points it carried.
+ * @param {Array<Pick<HpResult, "target"|"ok"|"before"|"after"|"nonlethal"|"temporary">>} results  only these are read
  * @returns {Promise<HpResult[]>} results in `adjustHp`'s shape
  */
 export async function restoreHp(results) {
-  const entries = results.filter((r) => r.ok && r.after !== r.before);
+  const entries = results.filter((r) => r.ok && (r.after !== r.before || (r.nonlethal ?? r.temporary)));
   /** @type {HpResult[]} */
   const restored = [];
   for (const r of entries) {
     if (r.before === undefined) continue;
-    const [back] = await adjustHp([{ target: r.target, amount: r.before }], { mode: HP_MODE.set });
+    const [back] = await adjustHp([{ target: r.target, amount: r.before, held: r.nonlethal?.before, shares: r.temporary?.rows }], { mode: HP_MODE.set });
     if (back) restored.push(back);
   }
   return restored;
@@ -464,7 +516,9 @@ export function multiplierLabel(multiplier) {
 function detailOf(result, mode) {
   if (!result.ok) return [loc(`hp.why.${result.why}`), result.error].filter(Boolean).join(" ");
   const mult = mode === HP_MODE.set ? "" : multiplierLabel(result.multiplier);
-  return loc(`hp.card.${mode}`, { amount: result.amount, mult }).trim();
+  const said = loc(`hp.card.${mode}`, { amount: result.amount, mult }).trim();
+  const { nonlethal, temporary } = result;
+  return [said, nonlethal && loc("hp.card.nonlethal", nonlethal), temporary && loc("hp.card.temporary", { before: temporary.before, after: temporary.after })].filter(Boolean).join(" · ");
 }
 
 /**
@@ -515,12 +569,12 @@ export async function postHpReport(results, { mode, formula = null, rolls = [], 
  * rows the seat does not own.
  * @param {HpSelection} from
  * @param {{mode?: string, amount?: number|string, multiplier?: number, perTarget?: boolean,
- *   floorAtZero?: boolean, report?: boolean, visible?: boolean}} [opts]  without an `amount`, the write throws the bad-formula error
+ *   floorAtZero?: boolean, nonlethal?: boolean, temporary?: boolean, report?: boolean, visible?: boolean}} [opts]  without an `amount`, the write throws the bad-formula error
  * @returns {Promise<HpResult[]|null>} `adjustHp`'s results, or null when `from` names rows and the seat owns none
  */
 export async function adjustTargets(
   from,
-  { mode = HP_MODE.damage, amount, multiplier = 1, perTarget = false, floorAtZero = false, report = true, visible = false } = {},
+  { mode = HP_MODE.damage, amount, multiplier = 1, perTarget = false, floorAtZero = false, nonlethal = false, temporary = false, report = true, visible = false } = {},
 ) {
   const { targets: owned, refused } = resolveForSeat(from);
   if (refused) {
@@ -531,7 +585,7 @@ export async function adjustTargets(
   if (!targets.length) return [];
   const { amounts, rolls, formula } = await rollAmounts(amount, targets.length, { perTarget });
   const entries = targets.map((target, i) => ({ target, amount: amounts[i] ?? 0, multiplier }));
-  const results = await adjustHp(entries, { mode, floorAtZero });
+  const results = await adjustHp(entries, { mode, floorAtZero, nonlethal, temporary });
   if (report) await postHpReport(results, { mode, formula, rolls, visible, alsoTo: [game.user.id] });
   return results;
 }

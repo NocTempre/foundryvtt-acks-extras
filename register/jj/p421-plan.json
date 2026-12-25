@@ -6,14 +6,16 @@
     "name": "Scenario 5 Map",
     "pages": [421],
     "scene": {
-      "note": "Page points, top-left origin; the picture is placed turned and draws three plans, one scene each. The crop is the lower-left plan, the place's own map. The grid block is one square of this plan, fitted to its walls at the size measured on the right-hand plan; the distance is ACKS's assumed dungeon square (JJ ch. 8). A key is pinned once a plan, on its first room in reading order.",
+      "note": "Page points, top-left origin; the picture is placed turned and draws three plans, one scene each. The crop is the lower-left plan, the place's own map. The grid block is one square of this plan, fitted to its walls at the size measured on the right-hand plan; the distance is ACKS's assumed dungeon square (JJ ch. 8). A key on several rooms pins each.",
       "crop": { "x": 494.19, "y": 219.51, "w": 68.13, "h": 85.42 },
       "turn": 3,
       "place": "jj.scenario5",
       "travel": "delve",
       "places": [
         { "id": "jj.scenario5-1", "at": [555.6, 275.89] },
-        { "id": "jj.scenario5-2", "at": [508.83, 289.57] },
+        { "id": "jj.scenario5-2-r1", "at": [508.8, 289.6], "outline": [[501.5, 281.2, 518.5, 281.2, 518.5, 297.5, 501.5, 297.5]] },
+        { "id": "jj.scenario5-2-r2", "at": [528.0, 289.7], "outline": [[520.0, 281.2, 537.5, 281.2, 537.5, 297.5, 520.0, 297.5]] },
+        { "id": "jj.scenario5-2-r3", "at": [547.5, 289.7], "outline": [[538.8, 281.2, 555.0, 281.2, 555.0, 297.5, 538.8, 297.5]] },
         { "id": "jj.scenario5-3", "at": [537.61, 255.5] },
         { "id": "jj.scenario5-4", "at": [512.06, 243.98] }
       ],
@@ -33,14 +35,16 @@
     "name": "Scenario 5 Map 1",
     "pages": [421],
     "scene": {
-      "note": "Page points, top-left origin: the upper-left plan of the picture's three, one more scene of its place (part). The grid block is one square of this plan, fitted to its walls at the size measured on the right-hand plan; the distance is ACKS's assumed dungeon square (JJ ch. 8). A key is pinned once, on its first room in reading order.",
+      "note": "Page points, top-left origin: the upper-left plan of the picture's three, one more scene of its place (part). The grid block is one square of this plan, fitted to its walls at the size measured on the right-hand plan; the distance is ACKS's assumed dungeon square (JJ ch. 8). A key on several rooms pins each.",
       "crop": { "x": 422.71, "y": 226.23, "w": 68.61, "h": 68.14 },
       "turn": 3,
       "place": "jj.scenario5",
       "part": 1,
       "travel": "delve",
       "places": [
-        { "id": "jj.scenario5-2", "at": [442.26, 276.49] },
+        { "id": "jj.scenario5-2-r4", "at": [442.2, 276.0], "outline": [[430.8, 269.5, 447.5, 269.5, 447.5, 286.0, 430.8, 286.0]] },
+        { "id": "jj.scenario5-2-r5", "at": [471.5, 276.0], "outline": [[458.2, 269.5, 484.5, 269.5, 484.5, 286.0, 458.2, 286.0]] },
+        { "id": "jj.scenario5-2-r6", "at": [440.5, 245.0], "outline": [[430.8, 232.8, 447.5, 232.8, 447.5, 258.5, 430.8, 258.5]] },
         { "id": "jj.scenario5-5", "at": [467.21, 246.5] }
       ],
       "grid": {

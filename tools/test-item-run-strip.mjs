@@ -10,6 +10,7 @@
  * Usage: node tools/test-item-run-strip.mjs
  */
 import assert from "node:assert/strict";
+import { passed, testAsync as t } from "./suite.mjs";
 
 const hooked = {};
 globalThis.Hooks = { once() {}, on: (name, fn) => { hooked[name] = fn; }, callAll() {} };
@@ -27,13 +28,6 @@ installItemRunStrip();
 
 /** More than the strip's wait, so a queued refresh has run. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
-
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
 
 const reachRegion = (parent) => ({ id: "reach", parent, behaviors: [{ type: AURA_BEHAVIOR_TYPE }] });
 const plainRegion = (parent) => ({ id: "plain", parent, behaviors: [{ type: "other" }] });

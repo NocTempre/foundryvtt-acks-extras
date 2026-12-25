@@ -1,0 +1,107 @@
+{{!-- The Poison and Special attack fields: the item sheet's Details tab, the ability sheet and the override board draw them (poison-fields.mjs). --}}
+<div class="acks-row acks-row--wrap">
+  {{#with poison.strike}}
+  <label class="acks-extras-item-sheet__field">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.strike.save.label'}}</span>
+    <select class="acks-input acks-input--line" name="{{../path}}.save" {{disabled (not ../editing)}}>
+      {{#each saves}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  {{/with}}
+  <label class="acks-extras-item-sheet__field is-sm" data-tooltip-text="{{poison.tip}}">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.poison.saveMod'}}</span>
+    <input class="acks-input acks-input--line acks-nums" type="number" step="1" name="{{path}}.saveMod" value="{{poison.saveMod}}" {{disabled (not editing)}}>
+  </label>
+  {{#with poison.strike}}
+  <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.sizedHint'}}">
+    <input type="checkbox" name="{{../path}}.sized" {{checked sized}} {{disabled (not ../editing)}}>
+    <span>{{localize 'ACKS-EQUIPMENT.strike.sized'}}</span>
+  </label>
+  <label class="acks-extras-item-sheet__field" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.pass.hint'}}">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.strike.pass.label'}}</span>
+    <select class="acks-input acks-input--line" name="{{../path}}.pass" {{disabled (not ../editing)}}>
+      {{#each passes}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  <label class="acks-extras-item-sheet__field">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.strike.type.label'}}</span>
+    <select class="acks-input acks-input--line" name="{{../path}}.type" {{disabled (not ../editing)}}>
+      {{#each types}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.fromHint'}}">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.strike.from'}}</span>
+    <input class="acks-input acks-input--line acks-nums" type="number" step="1" min="1" max="20" name="{{../path}}.from" value="{{from}}" {{disabled (not ../editing)}}>
+  </label>
+  <label class="acks-extras-item-sheet__field" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.when.hint'}}">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.strike.when.label'}}</span>
+    <select class="acks-input acks-input--line" name="{{../path}}.when" {{disabled (not ../editing)}}>
+      {{#each turns}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.withinHint'}}">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.strike.within'}}</span>
+    <input class="acks-input acks-input--line acks-nums" type="number" step="1" min="0" name="{{../path}}.within" value="{{within}}" {{disabled (not ../editing)}}>
+  </label>
+  <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.restHint'}}">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.strike.rest'}}</span>
+    <input class="acks-input acks-input--line" type="text" name="{{../path}}.rest.time" value="{{rest}}" {{disabled (not ../editing)}}>
+  </label>
+  <select class="acks-input acks-input--line" name="{{../path}}.rest.unit" aria-label="{{localize 'ACKS-EQUIPMENT.strike.restUnit'}}" {{disabled (not ../editing)}}>
+    {{#each restUnits}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}
+  </select>
+  <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.deepensHint'}}">
+    <input type="checkbox" name="{{../path}}.deepens" {{checked deepens}} {{disabled (not ../editing)}}>
+    <span>{{localize 'ACKS-EQUIPMENT.strike.deepens'}}</span>
+  </label>
+  <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.sparesHint'}}">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.strike.spares'}}</span>
+    <input class="acks-input acks-input--line acks-nums" type="number" step="any" min="0" name="{{../path}}.spares" value="{{spares}}" {{disabled (not ../editing)}}>
+  </label>
+  {{#each ticks}}
+  <label class="acks-check" data-tooltip-text="{{hint}}">
+    <input type="checkbox" name="{{../../path}}.{{key}}" {{checked on}} {{disabled (not ../../editing)}}>
+    <span>{{label}}</span>
+  </label>
+  {{/each}}
+  <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.followsHint'}}">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.strike.follows'}}</span>
+    <input class="acks-input acks-input--line" type="text" name="{{../path}}.follows" value="{{follows}}" {{disabled (not ../editing)}}>
+  </label>
+  {{/with}}
+</div>
+{{#each poison.routes}}
+<div class="acks-row acks-row--wrap">
+  <label class="acks-extras-item-sheet__field is-sm" data-tooltip-text="{{../poison.tip}}">
+    <span class="acks-extras-item-sheet__field-label">{{label}}</span>
+    <input class="acks-input acks-input--line" type="text" name="{{../path}}.{{key}}.time" value="{{time}}" {{disabled (not ../editing)}}>
+  </label>
+  <select class="acks-input acks-input--line" name="{{../path}}.{{key}}.unit" aria-label="{{localize 'ACKS-EQUIPMENT.poison.unitOf' field=label}}" {{disabled (not ../editing)}}>
+    {{#each units}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}
+  </select>
+</div>
+{{/each}}
+{{#each poison.effects}}
+<div class="acks-row acks-row--wrap">
+  <label class="acks-extras-item-sheet__field">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.poison.effect.label'}}</span>
+    <select class="acks-input acks-input--line" name="{{../path}}.effects.{{index}}.kind" {{disabled (not ../editing)}}>
+      {{#each kinds}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.poison.amountHint'}}">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.poison.amount'}}</span>
+    <input class="acks-input acks-input--line" type="text" name="{{../path}}.effects.{{index}}.amount" value="{{amount}}" {{disabled (not ../editing)}}>
+  </label>
+  <select class="acks-input acks-input--line" name="{{../path}}.effects.{{index}}.unit" aria-label="{{localize 'ACKS-EQUIPMENT.poison.lengthUnit'}}" {{disabled (not ../editing)}}>
+    {{#each units}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}
+  </select>
+  <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.poison.afterHint'}}">
+    <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.poison.after'}}</span>
+    <input class="acks-input acks-input--line" type="text" name="{{../path}}.effects.{{index}}.after.time" value="{{after}}" {{disabled (not ../editing)}}>
+  </label>
+  <select class="acks-input acks-input--line" name="{{../path}}.effects.{{index}}.after.unit" aria-label="{{localize 'ACKS-EQUIPMENT.poison.afterUnit'}}" {{disabled (not ../editing)}}>
+    {{#each afterUnits}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}
+  </select>
+</div>
+{{/each}}

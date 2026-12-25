@@ -11,6 +11,7 @@
     "class": {
       "key": "chosen",
       "chassis": { "saves": "", "attack": "" },
+      "reads": { "attributes": [["keyAttribute", 0, 20]], "requirements": [{ "attr": ["requirements", 0, 17], "min": ["requirements", 18, 20] }] },
       "tables": {
         "progression": {
           "title": "Chosen Level Progression",

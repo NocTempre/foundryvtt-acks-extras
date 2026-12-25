@@ -10,18 +10,13 @@
  * Run: node tools/test-roll-gates-dice.mjs
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { ENGLISH } from "./lang-mock.mjs";
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const registered = {};
 const noop = function () {};
 const told = [];
-globalThis.game = { system: { id: "acks" }, user: { targets: new Set() }, i18n: { has: () => false, localize: (k) => k, format: (k) => k } };
+globalThis.game = { system: { id: "acks" }, user: { targets: new Set() }, i18n: { has: () => false, localize: (/** @type {string} */ k) => ENGLISH.get(k) ?? k, format: (k) => k } };
 globalThis.libWrapper = { register: (_id, path, fn) => { registered[path] = fn; } };
 globalThis.CONFIG = {
   Actor: { documentClass: { prototype: { makeAttackThrow: noop } }, dataModels: { monster: { prototype: { getAttackThrowModifiers: noop, getDamageModifiers: noop } } } },

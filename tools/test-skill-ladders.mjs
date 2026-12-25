@@ -12,9 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { debounce } from "./debounce-mock.mjs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "./suite.mjs";
 
 class Stub {}
 globalThis.game = {

@@ -44,8 +44,7 @@ source (`location/table-source.mjs`) for a table it does not hold. A figure a
 reader needs at load or in a prepare (the calendar, shield weight, a
 condition's speed) is computed when its table or inputs change and stored where
 that reader finds it (owner, 2026-12-10: "a calculator that demands on load is
-not sequencing correctly"); `StoredFigure` keeps it. OVERRIDE, the `importedTables` setting, `materializeAll` and the
-Ruledata Browser's drop-back retire; a re-import rewrites an unedited row and
+not sequencing correctly"); `StoredFigure` keeps it. A re-import rewrites an unedited row and
 holds an edited one (`held-edits.mjs`).
 
 **Stamp.** Built by P1: `lib/source-stamp.mjs` and its gate
@@ -77,14 +76,13 @@ holds an edited one (`held-edits.mjs`).
 | --- | --- | --- | --- | --- |
 | R4 left | 2 | the formation's `expectTables` lists stay (the import manager's notice reads them); R11's monsters readers of `survival` and `formation` have no entry yet; the `peeking` reads that remain (`roadSurfaceKeys`, the rest prompt's rows) start their own load, since no document refuses by default (lib DECISIONS, "Take A on both"); the markets' `ensureMarketClass` callers go (a place stores its class since R6), and so does `harvestCite`, which nothing calls; the combat bridge loads inside its lane; the henchmen's slice takes the wage reads a render makes (`wageBill`, `nextDueOf`, `stackBodyWage`); the party window's door path loads `light.lightSources` (B1b walk, on old and new code alike); the character sheet's render loads `characterSheetSets.frame` (formation, survival) | implementer | kept specs |
 | R11 | 2 | on the kernel, codecs as catalog rows: classes (`acks.classBuilder`: built and flipped, `thiefLimits` served by the gear rules figure); lib miscellany (`influence`: built, every reader loads, unflipped; `bookArt`: its fix reaches ratchet row U009, whose whole migration is owed with it, and its own slice; the rest is built); monsters (built and unflipped; the item strip, the combat reach and fuse hooks, `naturalStrikeData`, the size reads in `battlemap/footprint.mjs` and `battlemap/assistant-app.mjs`, and `generateFromTemplate`'s choice step still read it at rest with no load). The four tables with a column per race or class keep their column codecs and the monsters' breed grids are `jsonMap`: the owner, 2026-12-17, "Why do I need these steps if it works as is?". What a reader shows before its tables load is the owner's, 2026-12-17: "fill as it loads and be greyed out while loading (refuse if busy awaiting)" | implementer per group | kept specs |
-| T5 | 2 | retire the setting, OVERRIDE, browser editing; contract v2. Deletes `scripts/location/ruledata-browser.mjs` (244 lines), `scripts/location/table-docs.mjs` (493), `scripts/location/table-store.mjs` (319), `templates/location/ruledata-browser.hbs` (94) and `tools/test-table-docs.mjs` (762): about 1,900 lines out. Rewires that stay: the `isOverridden`/`optOrigin` callers in 16 files outside `lib/tables.mjs`, and `setOverride`'s two hand paths, `equipment/unarmed-keep.mjs` and `character-sheet/homeland-languages.mjs`. Builds the two time-count world settings (owner: "Two world settings (Recommended)", recorded in its DECISIONS here) and stores a recorded wound's join line and cite at record time | implementer | browser board |
+| T5 left | 2 | store a recorded wound's join line and cite at record time | implementer | kept specs |
 | P6 | 3 | remaining writers through the builder, one type per slice, Adventure last; P1 left `bindClass` on `bookStamp`, `claimBook` off the importer api (ratchet U037), and `run` unwritten on repair and on imported languages; P5 left the ignored `bookLabel` argument at `domains.mjs` (M236); `kit.cite` is a Judge's input on the kit suit, so its fold is P4's shape and takes a board; P4 left a JJ race's stamp without `book` (`applyBuilderImport`, M207) | scout, then implementer | Repair everything, Adventure not STALE |
 
 Phase 2 opens a topic of its own. Phase 3 continues `topic/source-stamp`
-(kept open) and may run beside phase 2, except P6, which waits for T5.
+(kept open) and may run beside phase 2.
 Each phase is one clean session (Opus: it runs boards and reviews agent work)
 and sends one done message to its starter. Each slice lands with its DECISIONS
 entry (the supersessions both reports list) and a `changelog.d` fragment saying
 where it is found. Each table slice's upgrading sentence (re-run Import
-Everything, which writes the rules compendium; Browser overrides are not
-carried) is put to the owner at its landing.
+Everything, which writes the rules compendium) is put to the owner at its landing.

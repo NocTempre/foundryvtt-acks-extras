@@ -1,166 +1,157 @@
-<div class="acks-extras-ss acks-ui" {{#if texture}}style="--acks-extras-ss-grime: {{texture}};"{{/if}}>
-  <header class="acks-porphyry acks-extras-ss-head">
-    <span class="acks-extras-ss-banner">{{localize "ACKS-LOCATION.sceneSearch.screen.title"}}</span>
-    {{#if header}}<span class="acks-extras-ss-place">· {{header.place}}</span>{{/if}}
-    <span class="acks-extras-ss-grow"></span>
-    {{#if header}}
-      <span class="acks-extras-ss-seat">{{header.seat}}{{#if isGM}} · {{header.showState}}{{/if}}</span>
-    {{/if}}
-    {{#if isGM}}
-      {{#if open}}
-        <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="show"
-                data-tooltip="ACKS-LOCATION.sceneSearch.screen.showTip">{{localize "ACKS-LOCATION.sceneSearch.screen.show"}}</button>
-      {{/if}}
-    {{/if}}
-    {{#if canEnd}}
-      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="end"
-              data-tooltip="ACKS-LOCATION.sceneSearch.screen.endTip">{{localize "ACKS-LOCATION.sceneSearch.screen.end.button"}}</button>
-    {{/if}}
-  </header>
-
+<div class="acks-extras-ss acks-ui">
   {{#unless open}}
     <p class="acks-extras-ss-empty">{{localize "ACKS-LOCATION.sceneSearch.reason.noSession"}}</p>
   {{else}}
   {{#if waiting}}
     <p class="acks-extras-ss-empty">{{localize "ACKS-LOCATION.sceneSearch.screen.waiting"}}</p>
   {{else}}
-  <div class="acks-parchment acks-parchment--aged acks-extras-ss-bar">
-    <span class="acks-extras-ss-cap">{{header.cap}}</span>
-    <span class="acks-extras-ss-count">
-      <span data-tooltip="ACKS-LOCATION.sceneSearch.screen.count.foundTip">{{foundText}}</span>
-      <span data-tooltip="ACKS-LOCATION.sceneSearch.screen.count.untouchedTip">{{untouchedText}}</span>
-    </span>
+  <header class="acks-extras-ss-bar">
+    <span data-tooltip="ACKS-LOCATION.sceneSearch.screen.count.openTip">{{openText}}</span>
+    {{#if turnText}}<span class="acks-extras-ss-soft" data-tooltip="ACKS-LOCATION.sceneSearch.screen.turn.tip">{{turnText}}</span>{{/if}}
     <span class="acks-extras-ss-grow"></span>
-    <span class="acks-extras-ss-press" data-tooltip="ACKS-LOCATION.sceneSearch.screen.press.tip">{{localize "ACKS-LOCATION.sceneSearch.screen.press.label"}} {{pressText}}</span>
-    {{#if turnText}}<span class="acks-extras-ss-turn" data-tooltip="ACKS-LOCATION.sceneSearch.screen.turn.tip">{{turnText}}</span>{{/if}}
     {{#if isGM}}
-      <button type="button" class="acks-btn acks-btn--secondary" data-action="round"
-              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.roundTip">{{localize "ACKS-LOCATION.sceneSearch.screen.button.round"}}</button>
-      <button type="button" class="acks-btn acks-btn--roll" data-action="spend"
-              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.spendTip">{{localize "ACKS-LOCATION.sceneSearch.screen.button.spend"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="show" aria-pressed="{{header.shown}}"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.showTip">{{header.showState}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="sceneRound"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.roundTip">{{round}}</button>
+      <button type="button" class="acks-btn acks-btn--roll" data-action="sceneTurn"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.spendTip">{{spend}}</button>
     {{else}}
-      <button type="button" class="acks-btn acks-btn--secondary" data-action="round"
-              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.askRoundTip">{{localize "ACKS-LOCATION.sceneSearch.screen.button.round"}}</button>
-      <button type="button" class="acks-btn acks-btn--roll" data-action="spend"
-              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.askSpendTip">{{localize "ACKS-LOCATION.sceneSearch.screen.button.spend"}}</button>
-      <span class="acks-extras-ss-help">{{localize "ACKS-LOCATION.sceneSearch.screen.button.asks"}}</span>
+      <span class="acks-extras-ss-soft">{{localize "ACKS-LOCATION.sceneSearch.screen.button.asks"}}</span>
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="askRound"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.askRoundTip">{{round}}</button>
+      <button type="button" class="acks-btn" data-action="askTurn"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.askSpendTip">{{spend}}</button>
     {{/if}}
+    {{#if canEnd}}
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="end"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.endTip">{{localize "ACKS-LOCATION.sceneSearch.screen.end.button"}}</button>
+    {{/if}}
+  </header>
+
+  <div class="acks-extras-ss-who" role="group" aria-label="{{localize 'ACKS-LOCATION.sceneSearch.screen.section.party'}}">
+    {{#each members}}
+      {{#if mayLook}}
+      <button type="button" class="acks-extras-ss-tile acks-extras-pick{{#if on}} is-on{{/if}}" data-action="look" data-actor-id="{{actorId}}" aria-current="{{#if on}}true{{else}}false{{/if}}"
+              draggable="true" data-member-drag data-tooltip="ACKS-LOCATION.sceneSearch.screen.member.tip"><span class="acks-extras-ss-name">{{name}}</span><small>{{at}}</small></button>
+      {{else}}
+      <div class="acks-extras-ss-tile"><span class="acks-extras-ss-name">{{name}}</span><small>{{at}}</small></div>
+      {{/if}}
+    {{/each}}
   </div>
 
-  <div class="acks-extras-ss-board{{#if isGM}} has-key{{/if}}">
-    {{#if isGM}}
-    <aside class="acks-extras-keying-aside" aria-label="{{localize 'ACKS-LOCATION.sceneSearch.keying.screen.aside'}}">
-      {{#if rail}}
-        {{> "modules/acks-extras/templates/scene-search/keying-rail.hbs" rail}}
-      {{else}}
-        <h4 class="acks-extras-keying-cap">{{localize "ACKS-LOCATION.sceneSearch.keying.screen.aside"}}</h4>
-        <p class="acks-extras-keying-note">{{localize "ACKS-LOCATION.sceneSearch.keying.screen.empty"}}</p>
-        <p class="acks-extras-keying-hint">{{localize "ACKS-LOCATION.sceneSearch.keying.add"}}</p>
-      {{/if}}
-    </aside>
-    {{/if}}
-    <section class="acks-extras-ss-entries" aria-labelledby="{{@root.partId}}-entries">
-      <h3 class="acks-extras-ss-cap" id="{{@root.partId}}-entries">{{localize "ACKS-LOCATION.sceneSearch.screen.section.entries"}}</h3>
+  <div class="acks-extras-ss-board">
+    <section class="acks-extras-ss-entries">
+      {{#each needs}}
+      <div class="acks-extras-ss-need"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>{{text}}</span>
+        <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="select" data-key="{{key}}">{{localize "ACKS-LOCATION.sceneSearch.screen.needs.show"}}</button></div>
+      {{/each}}
+      <h3 class="acks-extras-ss-cap">{{localize "ACKS-LOCATION.sceneSearch.screen.section.open"}}</h3>
       <div class="acks-extras-ss-grid">
         {{#each cards}}
-        <div class="acks-extras-ss-card is-{{kind}}{{#if hidden}} is-hidden{{/if}}{{#if selected}} is-selected{{/if}}" role="group" aria-label="{{aria}}"
-             data-drop-entry="{{key}}"{{#if @root.isGM}} data-action="select" data-key="{{key}}" data-kind="{{kind}}"{{/if}}>
-          <div class="acks-extras-ss-strip">
-            <span><span aria-hidden="true">◇</span> {{kindWord}}</span>
-            {{#if hidden}}<span class="acks-extras-ss-tag">{{localize "ACKS-LOCATION.sceneSearch.screen.state.hidden"}}</span>{{/if}}
-            <span class="acks-extras-ss-state">{{statusWord}}</span>
-          </div>
-          {{#if img}}<div class="acks-extras-ss-art" aria-hidden="true"><img src="{{img}}" alt=""></div>{{/if}}
+        <article class="acks-extras-ss-card acks-extras-pick is-{{kind}}{{#if hidden}} is-hidden{{/if}}{{#if selected}} is-on{{/if}}" aria-label="{{aria}}" data-drop-entry="{{key}}" data-key="{{key}}">
           <div class="acks-extras-ss-plate">
+            {{#if img}}<img src="{{img}}" alt="">{{/if}}
             {{#if @root.isGM}}
-            <button type="button" class="acks-extras-ss-keybtn" data-action="select" data-key="{{key}}" data-kind="{{kind}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}"
+            <button type="button" class="acks-extras-ss-name acks-extras-ss-keybtn" data-action="select" data-key="{{key}}" data-kind="{{kind}}" aria-expanded="{{#if selected}}true{{else}}false{{/if}}"
                     data-tooltip="ACKS-LOCATION.sceneSearch.keying.screen.selectTip">{{name}}</button>
+            {{else}}<span class="acks-extras-ss-name">{{name}}</span>{{/if}}
+            <small>{{kindWord}}{{#if hidden}}, {{statusWord}}{{/if}}</small>
             {{#if sheet}}
-            <button type="button" class="acks-extras-ss-sheet" data-action="openSheet" data-key="{{key}}"{{#if sheet.gone}} disabled{{/if}}
-                    aria-label="{{sheet.label}}" data-tooltip-text="{{sheet.tip}}"><i class="fa-solid fa-book-open" aria-hidden="true"></i>{{sheet.button}}</button>
+            <button type="button" class="acks-extras-ctl" data-action="openSheet" data-key="{{key}}"{{#if sheet.gone}} disabled{{/if}}
+                    aria-label="{{sheet.label}}" data-tooltip-text="{{sheet.tip}}"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button>
             {{/if}}
-            {{else}}<b>{{name}}</b>{{/if}}
           </div>
-          {{#if tell}}<div class="acks-extras-ss-tell"><span class="acks-extras-ss-folio" aria-hidden="true"><b>?</b></span>{{tell}}</div>{{/if}}
-          {{#if finds.length}}
-          <ul class="acks-extras-ss-finds" data-tooltip="ACKS-LOCATION.sceneSearch.screen.finds.tip">
-            {{#each finds}}<li><i aria-hidden="true"></i><span>{{this}}</span></li>{{/each}}
-          </ul>
+          {{#if tell}}<p class="acks-extras-ss-tell">{{tell}}</p>{{/if}}
+          {{#each clues}}<p class="acks-extras-ss-tell">{{this}}</p>{{/each}}
+          {{#each rows}}
+          <div class="acks-extras-ss-row{{#if barred}} is-barred{{/if}}" data-drop-entry="{{../key}}" data-drop-layer="{{layer}}" data-press-home="{{../key}}-{{layer}}" tabindex="-1">
+            {{#if states.length}}
+            <span class="acks-extras-ctls" role="group" aria-label="{{localize 'ACKS-LOCATION.sceneSearch.screen.hand.group' check=label}}">
+              {{#each states}}<button type="button" class="acks-extras-ctl" data-action="setState" data-key="{{../../key}}" data-layer="{{../layer}}" data-to="{{to}}" aria-pressed="{{on}}" aria-label="{{label}}" data-tooltip-text="{{label}}"><i class="{{icon}}" aria-hidden="true"></i></button>{{/each}}
+            </span>
+            {{/if}}
+            <span class="acks-extras-ss-check"><b>{{label}}</b><small data-tooltip-text="{{tip}}">{{sub}}</small>
+              {{#if barTip}}<span class="acks-extras-ss-bar-track" role="img" aria-label="{{barTip}}" data-tooltip-text="{{barTip}}"><i style="width: {{bar}}%"></i></span>{{/if}}
+            </span>
+            <span class="acks-extras-ss-chips">
+              {{#each chips}}
+                {{#if removable}}<button type="button" class="acks-extras-frame__chip" data-action="unassign" data-actor-id="{{actorId}}" aria-label="{{tip}}" data-tooltip-text="{{tip}}">{{name}} <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                {{else}}<span class="acks-extras-frame__chip">{{name}}</span>{{/if}}
+              {{/each}}
+              {{#if assign}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="assign" data-entry="{{../key}}" data-layer="{{layer}}">{{assign}}</button>{{/if}}
+            </span>
+          </div>
+          {{/each}}
+          {{#if parts.length}}
+          <h4 class="acks-extras-ss-sub">{{localize "ACKS-LOCATION.sceneSearch.screen.part.title"}}</h4>
+          {{#each parts}}
+          <div class="acks-extras-ss-row{{#if barred}} is-barred{{/if}}" data-drop-entry="{{key}}" data-drop-layer="harvest" data-drop-option="{{option}}">
+            <span class="acks-extras-ss-check"><b>{{name}}</b><small data-tooltip-text="{{tip}}">{{sub}}{{#if over}}{{#if sub}}. {{/if}}{{over}}{{/if}}</small></span>
+            <span class="acks-extras-ss-chips">
+              {{#each chips}}
+                {{#if removable}}<button type="button" class="acks-extras-frame__chip" data-action="unassign" data-actor-id="{{actorId}}" aria-label="{{tip}}" data-tooltip-text="{{tip}}">{{name}} <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                {{else}}<span class="acks-extras-frame__chip">{{name}}</span>{{/if}}
+              {{/each}}
+              {{#if assign}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="assign" data-entry="{{option}}" data-layer="harvest">{{assign}}</button>{{/if}}
+              {{#if byHand}}<button type="button" class="acks-extras-ctl" data-action="harvestByHand" data-option="{{option}}" aria-label="{{byHand}}" data-tooltip-text="{{byHand}}"><i class="fa-solid fa-check" aria-hidden="true"></i></button>{{/if}}
+            </span>
+          </div>
+          {{/each}}
           {{/if}}
-          {{#each notes}}<div class="acks-extras-ss-note" data-tooltip="ACKS-LOCATION.sceneSearch.screen.judge.tip">{{this}}</div>{{/each}}
-          <div class="acks-extras-ss-rail">
-            {{#each rows}}
-            <div class="acks-extras-ss-row" data-drop-entry="{{../key}}" data-drop-layer="{{layer}}" data-press-home="{{../key}}-{{layer}}" tabindex="-1">
-              <span class="acks-extras-ss-pip{{#if done}} is-on{{/if}}" aria-hidden="true"></span>
-              <div>
-                <div class="acks-extras-ss-lb">{{label}} <em data-tooltip-text="{{costTip}}">· {{cost}}</em></div>
-                <div class="acks-extras-ss-chips">
-                  {{#each chips}}
-                    {{#if removable}}
-                    <button type="button" class="acks-extras-ss-chip" data-action="unassign" data-actor-id="{{actorId}}"
-                            aria-label="{{tip}}" data-tooltip-text="{{tip}}"><i aria-hidden="true"></i>{{name}}</button>
-                    {{else}}
-                    <span class="acks-extras-ss-chip{{#if struck}} is-struck{{/if}}"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}><i aria-hidden="true"></i>{{name}}</span>
-                    {{/if}}
-                  {{/each}}
-                  {{#if canAssign}}
-                  <button type="button" class="acks-extras-ss-add" data-action="pick" data-entry="{{../key}}" data-layer="{{layer}}" aria-label="{{assignLabel}}" data-tooltip-text="{{assignLabel}}">{{localize "ACKS-LOCATION.sceneSearch.screen.assign.button"}}</button>
-                  {{/if}}
-                </div>
-                {{#if barTip}}<div class="acks-extras-ss-bar-track" role="img" aria-label="{{barTip}}" data-tooltip-text="{{barTip}}"><i style="width: {{bar}}%"></i></div>{{/if}}
-                {{#if picker}}
-                <div class="acks-extras-ss-picker" role="group" aria-label="{{picker.title}}">
-                  <span class="acks-extras-ss-picker-title">{{picker.title}}</span>
-                  {{#each picker.rows}}
-                  <div class="acks-extras-ss-pick">
-                    <button type="button" class="acks-extras-ss-pick-btn" data-action="assign" data-actor-id="{{actorId}}"
-                            data-entry="{{../../key}}" data-layer="{{../layer}}"{{#if blocked}} aria-disabled="true" data-blocked="true"{{/if}}
-                            {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{name}}</button>
-                    {{#if refusal}}<span class="acks-extras-ss-refuse">{{refusal}}</span>{{/if}}
-                  </div>
-                  {{/each}}
-                  <button type="button" class="acks-extras-ss-add" data-action="cancelPick">{{localize "COMMON.Cancel"}}</button>
-                </div>
-                {{/if}}
-              </div>
-            </div>
-            {{/each}}
-          </div>
-        </div>
+          {{#each notes}}<small class="acks-extras-ss-soft" data-tooltip="ACKS-LOCATION.sceneSearch.screen.judge.tip">{{this}}</small>{{/each}}
+          {{#if @root.isGM}}{{#if hidden}}
+          <div><button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="reveal" data-key="{{key}}">{{localize "ACKS-LOCATION.sceneSearch.screen.reveal"}}</button></div>
+          {{/if}}{{/if}}
+        </article>
+        {{else}}
+        <p class="acks-extras-ss-soft">{{localize "ACKS-LOCATION.sceneSearch.screen.nothingOpen"}}</p>
         {{/each}}
       </div>
+      {{#if done.length}}
+      <h3 class="acks-extras-ss-cap">{{localize "ACKS-LOCATION.sceneSearch.screen.section.done"}}</h3>
+      {{#each done}}
+      <div class="acks-extras-ss-done" data-drop-entry="{{key}}"><span class="acks-extras-ss-name">{{name}}</span><span class="acks-extras-ss-soft">{{finds}}{{#if parts}} {{parts}}{{/if}}</span>
+        <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="again" data-key="{{key}}" aria-label="{{again}}">{{localize "ACKS-LOCATION.sceneSearch.screen.againButton"}}</button></div>
+      {{/each}}
+      {{/if}}
     </section>
 
-    <aside class="acks-extras-ss-aside" aria-label="{{localize 'ACKS-LOCATION.sceneSearch.screen.section.party'}}">
-      <h3 class="acks-extras-ss-cap">{{localize "ACKS-LOCATION.sceneSearch.screen.section.party"}}</h3>
-      {{#each members}}
-      <div class="acks-extras-ss-member"{{#if draggable}} draggable="true" data-member-drag data-actor-id="{{actorId}}" data-tooltip="ACKS-LOCATION.sceneSearch.screen.member.dragTip"{{/if}}>
-        <i aria-hidden="true"></i>
-        <div><span class="acks-extras-ss-member-name">{{name}}</span><span class="acks-extras-ss-member-at">{{at}}</span></div>
-      </div>
-      {{/each}}
-      <hr class="acks-rule--ornament">
-      <h3 class="acks-extras-ss-cap">{{localize "ACKS-LOCATION.sceneSearch.screen.section.log"}}</h3>
-      <ul class="acks-extras-ss-log">
-        {{#each log}}
-        <li><span class="{{cls}}">{{head}}</span> {{text}}{{#if throw}} <span class="acks-extras-ss-throw" data-tooltip="ACKS-LOCATION.sceneSearch.screen.log.throwTip">{{throw}}</span>{{/if}}</li>
+    <aside class="acks-extras-ss-aside">
+      {{#if aside}}
+        <div class="acks-extras-ss-head"><h3 class="acks-extras-ss-cap">{{aside.name}}</h3>
+          <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="select" data-key="{{aside.key}}">{{localize "ACKS-LOCATION.sceneSearch.screen.aside.back"}}</button></div>
+        {{> "modules/acks-extras/templates/scene-search/screen-aside.hbs" aside}}
+      {{else}}
+        <h3 class="acks-extras-ss-cap">{{localize "ACKS-LOCATION.sceneSearch.found.title"}}</h3>
+        {{#each finds}}
+        <h4 class="acks-extras-ss-sub">{{title}}</h4>
+        <ul class="acks-extras-ss-finds">
+          {{#each rows}}<li><span class="acks-extras-ss-find">{{name}}</span><span class="acks-extras-ss-soft">{{state}}</span></li>{{/each}}
+        </ul>
         {{else}}
-        <li><span class="is-miss">{{localize "ACKS-LOCATION.sceneSearch.screen.log.empty"}}</span> {{localize "ACKS-LOCATION.sceneSearch.screen.log.emptyHint"}}</li>
+        <p class="acks-extras-ss-soft">{{localize "ACKS-LOCATION.sceneSearch.found.none"}}</p>
         {{/each}}
-      </ul>
-      <p class="acks-extras-ss-foot">{{#if isGM}}{{localize "ACKS-LOCATION.sceneSearch.screen.foot.judge"}}{{else}}{{localize "ACKS-LOCATION.sceneSearch.screen.foot.player"}}{{/if}}</p>
+        {{#if unfoundText}}<p class="acks-extras-ss-dash">{{unfoundText}}</p>{{/if}}
+        {{#if finds.length}}<button type="button" class="acks-btn acks-btn--secondary" data-action="openPot">{{localize "ACKS-LOCATION.sceneSearch.found.share"}}</button>
+        {{else if isGM}}{{#if potOpen}}<button type="button" class="acks-btn acks-btn--secondary" data-action="openPot">{{localize "ACKS-LOCATION.sceneSearch.found.pot"}}</button>{{/if}}{{/if}}
+        {{#if gmNotes}}
+        <h3 class="acks-extras-ss-cap">{{localize "ACKS-LOCATION.sceneSearch.screen.section.notes"}}</h3>
+        <div class="acks-extras-ss-notes" data-prose>{{{gmNotes}}}</div>
+        {{/if}}
+        <details class="acks-extras-ss-log" data-log{{#if logOpen}} open{{/if}}>
+          <summary>{{localize "ACKS-LOCATION.sceneSearch.screen.section.log"}}</summary>
+          <ul>
+            {{#each log}}
+            <li><b>{{head}}</b> {{text}}{{#if throw}} <span data-tooltip="ACKS-LOCATION.sceneSearch.screen.log.throwTip">{{throw}}</span>{{/if}}</li>
+            {{else}}
+            <li>{{localize "ACKS-LOCATION.sceneSearch.screen.log.empty"}}</li>
+            {{/each}}
+          </ul>
+        </details>
+      {{/if}}
     </aside>
   </div>
-
-  <footer class="acks-porphyry acks-porphyry--rich acks-extras-ss-tray">
-    <span class="acks-extras-ss-cap">{{localize "ACKS-LOCATION.sceneSearch.screen.tray.title"}}</span>
-    {{#each tray}}
-    <span class="acks-extras-ss-back{{#unless found}} is-wait{{/unless}}" role="img" aria-label="{{tip}}" data-tooltip-text="{{tip}}"><i aria-hidden="true"></i>{{word}}</span>
-    {{/each}}
-    <span class="acks-extras-ss-help">{{#if isGM}}{{localize "ACKS-LOCATION.sceneSearch.screen.tray.helpJudge"}}{{else}}{{localize "ACKS-LOCATION.sceneSearch.screen.tray.helpPlayer"}}{{/if}}</span>
-    <span class="acks-extras-ss-grow"></span>
-    <button type="button" class="acks-btn" data-action="openPot"{{#unless potOpen}} disabled data-tooltip="ACKS-LOCATION.sceneSearch.screen.tray.noPot"{{/unless}}>{{localize "ACKS-LOCATION.sceneSearch.screen.tray.open"}}</button>
-  </footer>
   {{/if}}
   {{/unless}}
 </div>

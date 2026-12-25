@@ -9,10 +9,7 @@
  * invented; nothing here is a printed value.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
-const okAsync = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok, testAsync as okAsync } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -421,7 +418,7 @@ await okAsync("a placed wall's sheet gets the water row; the palette's preview a
   const row = render(wall);
   assert.ok(row, "a placed wall gets the row");
   assert.equal(appended.length, 1, "appended once, into the sheet's own field list");
-  assert.equal(row.className, "form-group acks-extras-water-row");
+  assert.equal(row.className, "form-group acks-extras-wall-row acks-extras-water-row");
   const value = /class="acks-extras-water-name" value="([^"]*)"/.exec(row.innerHTML)?.[1];
   assert.equal(value, foundry.utils.escapeHTML(name), "the name goes into its attribute escaped");
   assert.ok(/<option value="river" selected>/.test(row.innerHTML), "the line's kind is the selected option");

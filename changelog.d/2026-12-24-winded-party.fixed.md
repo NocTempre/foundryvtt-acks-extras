@@ -1,0 +1,1 @@
+- **A party winded for want of rest now carries the Winded condition**, so a charge or a run is ruled out as it is for anyone winded (party sheet → **Delve**). The mark used to be a name with no effect (RR p. 271).

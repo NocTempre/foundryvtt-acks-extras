@@ -13,15 +13,19 @@
  * game-icons.net (CC BY 3.0) would.
  *
  * Usage:
- *   node tools/propose-icons.mjs [--icons <dir>] [--min <score>] [--json <out>]
- *   node tools/propose-icons.mjs --unassigned      # only entries with no icon yet
+ *   node tools/importer/propose-icons.mjs [--icons <dir>] [--min <score>] [--json <out>]
+ *   node tools/importer/propose-icons.mjs --unassigned      # only entries with no icon yet
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { localPath } from "../local-paths.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REGISTER = path.join(HERE, "..", "..", "register");
+
+/** Foundry's user data folder on Windows, where installed systems and modules sit. */
+const FOUNDRY_DATA = path.join(process.env.LOCALAPPDATA ?? "", "FoundryVTT", "Data");
 
 const DEFAULT_ICON_DIRS = [
   "C:\\Program Files\\Foundry Virtual Tabletop\\resources\\app\\public\\icons",
@@ -36,8 +40,8 @@ const DEFAULT_ICON_DIRS = [
  * exact name matches outrank any keyword guess.
  */
 const SYSTEM_ICON_DIRS = [
-  path.join(HERE, "..", "..", "..", "foundryvtt-acks-core", "src", "assets", "icons"),
-  "C:\\Users\\benis\\AppData\\Local\\FoundryVTT\\Data\\systems\\acks\\assets\\icons",
+  localPath("core", "src", "assets", "icons"),
+  path.join(FOUNDRY_DATA, "systems", "acks", "assets", "icons"),
 ];
 const SYSTEM_ICON_PREFIX = "systems/acks/assets/icons";
 

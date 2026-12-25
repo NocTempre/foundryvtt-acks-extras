@@ -2,8 +2,8 @@
   One effect row of one list. The kind is chosen first; the fields under it
   are the ones that kind reads, and a change re-renders the window with the
   new kind's fields. Fields apply as they are made, except the rungs of an
-  invocation-level ladder: they are drafted inline and written by the pinned
-  footer's Save row (`rung-footer.hbs`).
+  invocation-level ladder: they are drafted inline and written by the Save row
+  under the last ladder.
 }}
 <div class="acks-extras-effect-editor-body">
 
@@ -40,6 +40,7 @@
         </div>
         {{#if f.isInvocation}}
           {{> "modules/acks-extras/templates/lib/rung-ladder.hbs" f.ladder}}
+          {{#if f.ladderActions}}{{> "modules/acks-extras/templates/lib/rung-actions.hbs" f.ladderActions}}{{/if}}
         {{else if f.isFlat}}
           <div class="form-group">
             <label>{{localize "ACKS-LIB.effectEditor.value.flat"}}</label>
@@ -75,8 +76,8 @@
               {{#each f.rungs as |r|}}
                 <input type="number" step="1" class="acks-input acks-input--num" name="{{f.name}}.breakpoints.{{@index}}.atLevel" value="{{r.atLevel}}" aria-label="{{r.atLabel}}">
                 <input type="number" step="any" class="acks-input" name="{{f.name}}.breakpoints.{{@index}}.value" value="{{r.value}}" placeholder="—" aria-label="{{r.valueLabel}}">
-                <button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="tableRungRemove" data-field="{{f.name}}" data-index="{{@index}}" aria-label="{{r.removeLabel}}">
-                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                <button type="button" class="acks-extras-ctl" data-action="tableRungRemove" data-field="{{f.name}}" data-index="{{@index}}" aria-label="{{r.removeLabel}}">
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
                 </button>
               {{/each}}
             </div>
@@ -106,7 +107,7 @@
               <div class="acks-extras-summon-ends">
                 <input type="number" step="1" min="0" class="acks-extras-summon-amount" data-summon-amount data-index="{{line.index}}" value="{{line.amount}}" placeholder="—" aria-label="{{line.amountAria}}"{{#if line.tip}} data-tooltip-text="{{line.tip}}"{{/if}}>
                 {{#if line.removable}}
-                  <button type="button" class="acks-extras-summon-remove" data-action="summonRemove" data-index="{{line.index}}" aria-label="{{line.removeAria}}" data-tooltip><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                  <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="summonRemove" data-index="{{line.index}}" aria-label="{{line.removeAria}}" data-tooltip><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                 {{/if}}
               </div>
             </li>
@@ -151,7 +152,7 @@
           <label>{{f.figure.label}}</label>
           <div class="form-fields">
             <output class="acks-extras-effect-readonly" tabindex="0">{{f.figure.text}}</output>
-            {{#if f.figure.page}}<span class="acks-extras-effect-cite">{{f.figure.page}}</span>{{/if}}
+            {{#if f.figure.page}}<span data-cited="{{f.figure.page}}" class="acks-extras-effect-cite">{{f.figure.page}}</span>{{/if}}
           </div>
           <p class="hint">{{f.figure.hint}}</p>
         </div>
@@ -212,7 +213,7 @@
               </div>
             {{/each}}
             <button type="button" class="acks-btn acks-btn--quiet" data-action="branchRemove" data-index="{{@index}}">
-              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              <i class="fa-solid fa-trash" aria-hidden="true"></i>
               {{b.removeLabel}}
             </button>
           </fieldset>

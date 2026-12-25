@@ -13,14 +13,9 @@ import assert from "node:assert/strict";
 import { entryLeaderTemplate, leaderTemplateId, procedureBuildsFor, SOURCE, SOURCE_AXIS, STANDARD_ROLE } from "../scripts/importer/leader-roles.mjs";
 import { deriveLeader } from "../scripts/monsters/leader-derive.mjs";
 import { axisOffersChoice, chooseAxes, resolveActor, seededRng } from "../scripts/lib/template-logic.mjs";
+import { passed, test as ok } from "./suite.mjs";
 
 const MID = "acks-extras";
-let passed = 0;
-const ok = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
 
 const LADDER = { half: { throw: 31 }, oneLess: { throw: 29 }, hd1: { throw: 27 }, hd2: { throw: 25 }, hd3: { throw: 23 }, hd4: { throw: 21 }, hd5: { throw: 19 } };
 const PROC = {
@@ -45,10 +40,10 @@ const creature = (key, { count, ac = 2, thr = 27 }) => ({
   token: {},
 });
 
-const PRINTS = "A blorp band is led by a champion with 5 AC, 2 HD, 13 hp, and a +2 damage bonus.";
+const PRINTS = { champion: { ac: 5, hd: "2", hp: 13, dmg: 2 } };
 
 ok("an entry whose prose prints a leader gets a template of its own creature and that leader", () => {
-  const built = entryLeaderTemplate({ option: creature("blorp", { count: 1 }), text: PRINTS, xp: "9 (warrior), 44 (champion)", ladder: LADDER, ladderCite: "LL p.2" });
+  const built = entryLeaderTemplate({ option: creature("blorp", { count: 1 }), roles: PRINTS, xp: "9 (warrior), 44 (champion)", ladder: LADDER, ladderCite: "LL p.2" });
   assert.ok(built);
   const variant = built.axes.find((a) => a.key === "variant");
   assert.deepEqual(variant.options.map((o) => o.key), ["blorp"]);
@@ -69,13 +64,13 @@ ok("an entry whose prose prints a leader gets a template of its own creature and
 });
 
 ok("no leader printed and no procedure: nothing is minted", () => {
-  assert.equal(entryLeaderTemplate({ option: creature("quiet", { count: 2 }), text: "It sleeps." }), null);
-  assert.equal(entryLeaderTemplate({ option: creature("quiet", { count: 2 }), text: "It sleeps.", proc: PROC, deriveLeader, procedure: false }), null,
+  assert.equal(entryLeaderTemplate({ option: creature("quiet", { count: 2 }) }), null);
+  assert.equal(entryLeaderTemplate({ option: creature("quiet", { count: 2 }), proc: PROC, deriveLeader, procedure: false }), null,
     "a type the procedure does not build for gets none of its leaders");
 });
 
 ok("a type the procedure builds for gets its leaders, plain where the page prints none", () => {
-  const built = entryLeaderTemplate({ option: creature("hulk", { count: 2, ac: 3 }), text: "It sleeps.", proc: PROC, deriveLeader, procedure: true, ladder: LADDER });
+  const built = entryLeaderTemplate({ option: creature("hulk", { count: 2, ac: 3 }), proc: PROC, deriveLeader, procedure: true, ladder: LADDER });
   assert.ok(built);
   assert.deepEqual(built.cells.map((c) => c.key).sort(), ["hulk|champion", "hulk|chieftain", "hulk|subChieftain"]);
   assert.ok(built.axes.every((a) => !(a.key === SOURCE_AXIS)), "one source: no source axis");
@@ -88,7 +83,7 @@ ok("a type the procedure builds for gets its leaders, plain where the page print
 });
 
 ok("a printed leader and the procedure: the source axis, the printed book by default", () => {
-  const built = entryLeaderTemplate({ option: creature("blorp", { count: 1 }), text: PRINTS, proc: PROC, deriveLeader, procedure: true, ladder: LADDER });
+  const built = entryLeaderTemplate({ option: creature("blorp", { count: 1 }), roles: PRINTS, proc: PROC, deriveLeader, procedure: true, ladder: LADDER });
   const source = built.axes.find((a) => a.key === SOURCE_AXIS);
   assert.equal(source.default, SOURCE.printed);
   const system = { axes: built.axes, cells: built.cells, output: { nameFormat: built.out.nameFormat } };
@@ -98,7 +93,7 @@ ok("a printed leader and the procedure: the source axis, the printed book by def
 });
 
 ok("the template's lone variant is no choice on the sheet", () => {
-  const built = entryLeaderTemplate({ option: creature("blorp", { count: 1 }), text: PRINTS });
+  const built = entryLeaderTemplate({ option: creature("blorp", { count: 1 }), roles: PRINTS });
   const system = { axes: built.axes, cells: built.cells };
   assert.equal(axisOffersChoice(system, built.axes.find((a) => a.key === "variant"), {}), false);
   assert.equal(axisOffersChoice(system, built.axes.find((a) => a.key === "role"), { variant: "blorp" }), true);

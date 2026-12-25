@@ -4,16 +4,31 @@
  * ability's row would. Foundry-free.
  */
 import * as V from "../lib/vocab.mjs";
-import { vocabLabel, printedFrequencyText, REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
+import { vocabLabel, printedFrequencyText, BUILD_ORIGIN, REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
+import { ownDurationShape } from "./cast-duration.mjs";
+import { displayDuration } from "./spell-logic.mjs";
 
 const label = (enumObj, key) => enumObj?.[key]?.label ?? key ?? "";
 // Not lib's `signed`: an absent figure is "" and a negative keeps the ASCII hyphen of the row's plain-text summary.
 const signed = (x) => (x == null ? "" : `${x >= 0 ? "+" : ""}${x}`);
 const list = (set) => [...(set ?? [])].join(", ");
 
-/** A level value as a short phrase: a flat number, or "N (+M/level)". */
+/** How far a fraction may be from the whole step it stands for. */
+const STEP_SLACK = 1e-9;
+
+/**
+ * A level value as a short phrase: a flat number, or "N (+M/level)".
+ * @param {{kind?: string, base?: number|null, per?: number, flat?: number|string|null, breakpoints?: Array<{value: number|string, atLevel: number}>}|null|undefined} v
+ * @param {(value: number|string) => string} [labelOf]
+ * @returns {string}
+ */
 function valueText(v, labelOf) {
   if (!v) return "";
+  // A step gained once in several levels reads as the page writes it, never as a fraction.
+  if (v.kind === "perLevel" && v.base != null && v.per && v.per > 0 && v.per < 1) {
+    const every = Math.round(1 / v.per);
+    if (Math.abs(every * v.per - 1) < STEP_SLACK) return Math.abs(v.base - v.per) < STEP_SLACK ? `1 per ${every} levels` : `${v.base} (+1 per ${every} levels)`;
+  }
   if (v.kind === "perLevel" && v.base != null) {
     if (v.base === v.per) return `${v.base}/level`;
     return `${v.base} (${signed(v.per)}/level)`;
@@ -24,6 +39,18 @@ function valueText(v, labelOf) {
   if (v.flat == null) return "";
   return labelOf ? labelOf(v.flat) : String(v.flat);
 }
+
+/**
+ * A rolled row's dice with what its caster level adds, as the page's formula reads.
+ * @param {{roll?: string, rollBonus?: Parameters<typeof valueText>[0], rollBonusMax?: Parameters<typeof valueText>[0], throwDice?: Parameters<typeof valueText>[0], throwDiceMax?: Parameters<typeof valueText>[0]}} e
+ */
+const rollText = (e) => {
+  const added = valueText(e.rollBonus);
+  const most = valueText(e.rollBonusMax);
+  const dice = valueText(e.throwDice);
+  const mostDice = valueText(e.throwDiceMax);
+  return [e.roll, dice && `× ${dice} a hit`, dice && mostDice && `(at most ${mostDice})`, added && `plus ${added}`, added && most && `(at most ${most})`].filter(Boolean).join(" ");
+};
 
 /** The subject that leads a line when it is not the caster's own. */
 const subject = (e) => (e.appliesTo && e.appliesTo !== "self" ? `${label(V.EFFECT_SUBJECTS, e.appliesTo)}: ` : "");
@@ -37,14 +64,16 @@ const qualifier = (e, extra = []) => {
  * What a spell row says about when it lasts, where it repeats and who is
  * exempt, as short phrases from the vocabulary's own labels: a lasting that is
  * not the plain once or the whole duration, a repeat with its moment, throw and
- * target, a size exemption, a row no saving throw governs, what ends its record
+ * target, a size exemption, a reach of Hit Dice, a figure multiplied against a kind, a row no saving throw governs, what ends its record
  * and the conditions it writes with no clock. The figure of a `rounds` lasting is
  * the row's formula as it was read, shown beside the lasting.
+ * @param {Record<"lasts"|"rounds"|"recur"|"recurAt"|"recurSave"|"recurTarget"|"saveEffect", string|undefined> & {exemptSizeFrom?: string, exemptSizeOver?: string, endsOn?: Iterable<string>, type?: string, hdCap?: object, hdBelow?: object, lastsFor?: {value?: number|null, unit?: string, perLevel?: boolean}, timesVs?: {times?: number|null, kinds?: string[]}}} e
  */
 function castParts(e) {
   const out = [];
   if (e.lasts === "nextTurn" || e.lasts === "followingTurn") out.push(vocabLabel("effectLasts", e.lasts));
   else if (e.lasts === "rounds") out.push([vocabLabel("effectLasts", e.lasts), e.rounds].filter(Boolean).join(" "));
+  else if (e.lasts === "own") out.push(displayDuration(ownDurationShape(e)) || vocabLabel("effectLasts", e.lasts));
   if (e.recur && e.recur !== "none") {
     out.push(
       [vocabLabel("effectRecur", e.recur), e.recurAt && vocabLabel("effectRecurMoment", e.recurAt), e.recurSave && vocabLabel("effectRecurSave", e.recurSave), e.recurTarget && vocabLabel("effectRecurTarget", e.recurTarget)]
@@ -52,9 +81,12 @@ function castParts(e) {
         .join(", "),
     );
   }
-  if (e.saveEffect === "none") out.push(vocabLabel("saveEffect", e.saveEffect));
+  if (e.saveEffect === "none" || e.saveEffect === "passed") out.push(vocabLabel("saveEffect", e.saveEffect));
   if (e.endsOn?.length) out.push(`ends on: ${list(e.endsOn)}`);
   if (e.untimed?.length) out.push(`no clock: ${[...e.untimed].map((c) => label(V.CONDITION_KEYS, c)).join(", ")}`);
+  if (valueText(e.hdCap)) out.push(`up to ${valueText(e.hdCap)} HD`);
+  if (valueText(e.hdBelow)) out.push(`under ${valueText(e.hdBelow)} HD`);
+  if (e.timesVs?.times && e.timesVs.kinds?.length) out.push(`×${e.timesVs.times} against ${list(e.timesVs.kinds)}`);
   if (e.exemptSizeFrom) out.push(`exempt from size: ${label(globalThis.acksExtras?.monsters?.config?.SIZES, e.exemptSizeFrom)}`);
   if (e.exemptSizeOver) out.push(`exempt above size: ${label(globalThis.acksExtras?.monsters?.config?.SIZES, e.exemptSizeOver)}`);
   return out;
@@ -93,10 +125,27 @@ export function effectRowView(row, index, { nameOf, cite = "", fieldLabel = (nam
   return {
     index,
     ...rowReading(row, nameOf),
-    origin: row.origin === REGISTER_ORIGIN ? "register" : "hand",
+    ...originOf(row.origin, say),
     unread: blank.length ? say("mech.unread", { fields: blank.join(", ") }) : "",
     cite,
   };
+}
+
+/**
+ * The mark of each hand a row may come from: the import's, the Build tab's, or a person's.
+ * @type {Record<string, [icon: string, words: string]>}
+ */
+const ORIGINS = { [REGISTER_ORIGIN]: ["fa-book", "mech.originRegister"], [BUILD_ORIGIN]: ["fa-hammer", "mech.originBuild"], hand: ["fa-hand", "mech.originHand"] };
+
+/**
+ * Who wrote a row, and its mark on the list.
+ * @param {string | undefined} written
+ * @param {(key: string) => string} say
+ */
+function originOf(written, say) {
+  const origin = written && Object.hasOwn(ORIGINS, written) ? written : "hand";
+  const [originIcon = "", words = ""] = ORIGINS[origin] ?? [];
+  return { origin, originIcon, originLabel: say(words) };
 }
 
 /** The kind and text a list with its own kind column shows: the text never repeats the kind. */
@@ -107,7 +156,8 @@ function rowReading(row, nameOf) {
 
 function readEffect(e, { nameOf } = {}) {
   const kind = label(V.EFFECT_TYPES, e.type);
-  const n = valueText(e.value);
+  const /** @type {{value?: Parameters<typeof valueText>[0], max?: Parameters<typeof valueText>[0], healKind?: string}} */ figures = e;
+  const n = valueText(figures.value);
   switch (e.type) {
     case "modifier": {
       // A flat number reads signed; a per-level phrase reads as written.
@@ -119,9 +169,9 @@ function readEffect(e, { nameOf } = {}) {
       };
     }
     case "damage":
-      return { kind, text: `${subject(e)}${[e.roll || n, list(e.damage)].filter(Boolean).join(" ")}${qualifier(e, castParts(e))}` };
+      return { kind, text: `${subject(e)}${[rollText(e) || n, list(e.damage)].filter(Boolean).join(" ")}${qualifier(e, castParts(e))}` };
     case "heal":
-      return { kind, text: `${subject(e)}${[vocabLabel("healKind", e.healKind), e.roll || n].filter(Boolean).join(": ")}${qualifier(e, castParts(e))}` };
+      return { kind, text: `${subject(e)}${[vocabLabel("healKind", figures.healKind), rollText(e) || n].filter(Boolean).join(": ")}${qualifier(e, castParts(e))}` };
     case "ignite":
       return { kind, text: `${subject(e)}${qualifier(e, castParts(e)).trim()}`.trim() || "—" };
     case "summon": {
@@ -134,7 +184,7 @@ function readEffect(e, { nameOf } = {}) {
         }
       }
       // `max` is the count's ceiling at the caster level (a level value, read as `value` is).
-      const ceiling = valueText(e.max);
+      const ceiling = valueText(figures.max);
       return {
         kind,
         text: `${[vocabLabel("summonFormat", e.summonFormat), e.amount ? `${e.amount}×` : "", ceiling ? `up to ${ceiling}` : "", creature, n ? `${n} HD` : "", vocabLabel("controlKind", e.control)]

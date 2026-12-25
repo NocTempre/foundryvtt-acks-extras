@@ -10,58 +10,12 @@
  * Run: node tools/test-market-time-zero.mjs
  */
 import assert from "node:assert";
-import { Semaphore } from "./semaphore-mock.mjs";
+import { queue, runQueued } from "./suite.mjs";
+import { CALENDAR, DAY, MONTH_DAYS } from "./time-unit-fixture.mjs";
+import { marketFoundry, statedTables } from "./foundry-mock.mjs";
 
-class Field {
-  constructor(options = {}) {
-    this.options = options;
-  }
-}
-const DAY = 86_400;
-const MONTH_DAYS = 30;
-const MONTHS = 12;
-
-const clone = (v) => structuredClone(v);
-globalThis.foundry = {
-  abstract: { TypeDataModel: class {}, DataModel: class {} },
-  data: { fields: new Proxy({}, { get: () => Field }) },
-  utils: {
-    Semaphore,
-    deepClone: clone,
-    randomID: () => "rid",
-    escapeHTML: (s) => String(s),
-    mergeObject: (a, b) => Object.assign(a, b),
-    getProperty: () => undefined,
-    setProperty() {},
-  },
-  applications: { api: { HandlebarsApplicationMixin: (c) => c, ApplicationV2: class {}, DialogV2: class {} }, handlebars: { renderTemplate: async () => "" }, sheets: { ItemSheetV2: class {}, ActorSheetV2: class {} } },
-};
+globalThis.foundry = marketFoundry();
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
-
-/** An invented calendar in core's shape: twelve months of thirty days, `day` of the year and `dayOfMonth` counted from 0. */
-const CALENDAR = {
-  months: { values: Array.from({ length: MONTHS }, (_, i) => ({ name: `m${i}`, days: MONTH_DAYS })) },
-  days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60, daysPerYear: MONTH_DAYS * MONTHS },
-  timeToComponents(t) {
-    const total = Math.floor(t / DAY);
-    const rest = t - total * DAY;
-    const year = Math.floor(total / (MONTH_DAYS * MONTHS));
-    const day = total - year * MONTH_DAYS * MONTHS;
-    return {
-      year,
-      day,
-      month: Math.floor(day / MONTH_DAYS),
-      dayOfMonth: day % MONTH_DAYS,
-      leapYear: false,
-      hour: Math.floor(rest / 3600),
-      minute: Math.floor((rest % 3600) / 60),
-      second: rest % 60,
-    };
-  },
-  componentsToTime({ year = 0, day = 0 }) {
-    return (year * MONTH_DAYS * MONTHS + day) * DAY;
-  },
-};
 
 const cards = [];
 globalThis.game = {
@@ -82,14 +36,7 @@ const TABLES = {
 };
 globalThis.acksExtras = {
   lib: {
-    tables: {
-      hasDoc: (doc) => Object.keys(TABLES).some((k) => k.startsWith(`${doc}.`)),
-      getTable: (doc, id) => {
-        const t = TABLES[`${doc}.${id}`];
-        if (!t) throw new Error(`no table ${doc}.${id}`);
-        return t;
-      },
-    },
+    tables: statedTables(TABLES),
   },
 };
 const actors = { "Actor.trader": { uuid: "Actor.trader", id: "trader", name: "Trader", items: [], testUserPermission: () => true } };
@@ -121,6 +68,8 @@ function place({ market = {}, goods = {} } = {}) {
     writes,
     uuid: "Actor.place",
     name: "Place",
+    type: "acks-extras.location",
+    documentName: "Actor",
     system,
     update: async (data) => {
       writes.push(data);
@@ -137,18 +86,8 @@ const advance = (to) => {
   game.time.worldTime = to;
 };
 
-/** Each section runs on its own, so one failure does not hide the rest. */
-const failures = [];
-const section = async (name, fn) => {
-  try {
-    await fn();
-  } catch (error) {
-    failures.push(`${name}: ${error.message}`);
-  }
-};
-
 // ---- a stored time reads as itself, and only a missing or non-numeric one falls back ----
-await section("storedTime", async () => {
+queue("storedTime", async () => {
   assert.strictEqual(storedTime(0, 99), 0, "0 is a real time");
   assert.strictEqual(storedTime(5, 99), 5, "a stored time reads as itself");
   assert.strictEqual(storedTime("7", 99), 7, "a numeric string reads as its number");
@@ -158,7 +97,7 @@ await section("storedTime", async () => {
 });
 
 // ---- the till: an unset watermark is never refreshed; 0 is a month's start ----
-await section("till", async () => {
+queue("till", async () => {
   advance(0);
   const till = place({ market: { tillTargetGp: 0 } });
   assert.deepStrictEqual(await refreshTill(till), { refreshed: true, addedGp: 0 }, "an unset till refreshes in a world's first month");
@@ -179,7 +118,7 @@ await section("till", async () => {
 });
 
 // ---- a venture entry posted at 0 is dated 0, a missing time is dated by the sweep ----
-await section("venture entry", async () => {
+queue("venture entry", async () => {
   const enter = (extra) => ({ id: "a1", kind: "enter", partyId: "p1", actorUuid: "Actor.trader", cargoSt: 20, vehicleUuids: [], status: "pending", resolveTime: DAY, ...extra });
   const enteredTimeOf = async (action) => {
     const loc = place({ market: { urbanFamilies: 0 }, goods: { actions: [action] } });
@@ -203,7 +142,7 @@ await section("venture entry", async () => {
 });
 
 // ---- the import sweep writes a place only when something resolved ----
-await section("idle sweep", async () => {
+queue("idle sweep", async () => {
   advance(2 * DAY);
   const idle = place();
   assert.deepStrictEqual(await processImports(idle), { resolved: 0 }, "a sweep with nothing due resolves nothing");
@@ -224,7 +163,7 @@ await section("idle sweep", async () => {
 });
 
 // A long jump still resolves the order that came due inside it, and stamps the sweep.
-await section("long jump", async () => {
+queue("long jump", async () => {
   const order = { id: "o1", buyerUuid: "Actor.gone", itemName: "Crate", qty: 1, status: "ordered", lost: true, arrivalTime: 5 * DAY, rollDetail: "" };
   const jumped = place({ goods: { imports: [order], lastProcessedTime: DAY } });
   advance(40 * DAY);
@@ -237,9 +176,125 @@ await section("long jump", async () => {
   assert.strictEqual(jumped.writes.length, before, "nothing further is due, so nothing further is written");
 });
 
-if (failures.length) {
-  for (const f of failures) console.error(`FAIL ${f}`);
-  console.error(`test-market-time-zero: ${failures.length} section(s) failed`);
-  process.exit(1);
-}
-console.log("test-market-time-zero: all sections passed");
+// ---- a month's bill is paid by a payer who is away, and owed only where the purse is short ----
+queue("monthly bills away", async () => {
+  const { settleLoans } = await import("../scripts/markets/engine/capital.mjs");
+  const { settleRents } = await import("../scripts/markets/engine/warehouses.mjs");
+  const { resolveSpellWork } = await import("../scripts/markets/engine/spell-services.mjs");
+  acksExtras.location = { reach: { depositReach: () => ({ can: false, reason: "notHere" }) } };
+  Object.assign(/** @type {typeof globalThis} */ (globalThis).game, { users: { filter: () => [], get: () => null, activeGM: { isSelf: true } } });
+  actors["Actor.trader"].system = {};
+  for (const [purseGp, owedCp] of [[7, 0], [6, 700]]) {
+    Object.assign(acksExtras.lib, { money: { transferCoin: (/** @type {{gp: number, gate?: boolean, judge?: boolean}} */ { gp, gate = true, judge = false }) => Promise.resolve({ ok: (!gate || judge) && gp <= purseGp }) } });
+    const bills = () => [{ actorUuid: "Actor.trader", buyerUuid: "Actor.trader", spell: "Hum", principalCp: 0, monthlyCp: 700, owedCp: 0, nextDueTime: 0 }];
+    const market = place({ goods: { loans: bills(), warehouses: bills(), spells: { perpetual: bills() } } });
+    for (const settle of [settleLoans, settleRents, resolveSpellWork]) await settle(market, DAY);
+    const { loans, warehouses, spells } = /** @type {{loans: {owedCp: number}[], warehouses: {owedCp: number}[], spells: {perpetual: {owedCp: number}[]}}} */ (market.system.market.goods);
+    assert.deepStrictEqual([loans, warehouses, spells.perpetual].map((rows) => rows[0]?.owedCp), [owedCp, owedCp, owedCp], `interest, rent and a spell's fee, ${purseGp}gp in the purse`);
+  }
+});
+
+// ---- a visit that outlasts its month, and goods handled with nobody watching ----
+/** @typedef {{monthStartTime: number, entered: boolean, tollCp: number, staySettled: boolean, stayFromTime: number, enteredTime: number, handled: object[]}} VisitRow */
+/** @type {(location: unknown) => VisitRow[]} */
+const visitsAt = (location) => /** @type {{system: {market: {goods: {ventures: VisitRow[]}}}}} */ (location).system.market.goods.ventures;
+/** Set the world for a visit at one market: one trader, coin that lands, a market in reach or out of it, and the switches. */
+const visiting = (/** @type {{near?: boolean, on?: boolean, others?: object[]}} */ { near = true, on = true, others = [] } = {}) => {
+  acksExtras.location = { reach: { depositReach: () => ({ can: near }) } };
+  Object.assign(acksExtras.lib, { money: { transferCoin: (/** @type {{gp: number, from: {uuid: string}}} */ { gp, from }) => Promise.resolve({ ok: Boolean(coins.push(`${from.uuid} ${gp}`)) }) } });
+  Object.assign(/** @type {typeof globalThis} */ (globalThis).game, { actors: others, users: { filter: () => [], get: () => null, activeGM: { isSelf: true } }, settings: { get: (/** @type {string} */ _id, /** @type {string} */ key) => (key === "marketsContinueVisits" ? on : null) } });
+};
+/** @type {string[]} */
+const coins = [];
+const standing = (more = {}) => ({ partyId: "default", entrantUuid: "", monthStartTime: 0, entered: true, enteredTime: 20 * DAY, payerUuid: "Actor.trader", stayCpPerDay: 100, tollCp: 900, tariffCp: 0, stayDays: 0, stayPaidCp: 0, staySettled: false, stayAt: "berth", loadedDay: null, watchUuid: "", handled: [], ...more });
+const MONTH = MONTH_DAYS * DAY;
+
+queue("a visit goes on into the next month", async () => {
+  const sweep = async (/** @type {object} */ world, /** @type {object} */ row, at = MONTH + DAY) => {
+    visiting(world);
+    coins.length = 0;
+    advance(at);
+    const swept = /** @type {{ventures: VisitRow[]} | null} */ (/** @type {unknown} */ (await processVentureActions(place({ goods: { ventures: [row] } }), [], at)));
+    return swept?.ventures ?? [];
+  };
+  const lot = { id: "lot", kind: "buy", actorUuid: "Actor.trader", category: "salt", label: "Salt", stones: 40, valueCp: 800, holdUuid: "Actor.trader", doneDay: MONTH_DAYS + 3 };
+  const [old, next] = await sweep({}, standing({ handled: [lot] }));
+  assert.deepStrictEqual(coins, ["Actor.trader 10"], "the old month's stay is paid once, through its last day");
+  assert.deepStrictEqual([next.monthStartTime, next.entered, next.tollCp, next.staySettled, next.stayFromTime, next.enteredTime], [MONTH, true, 0, false, MONTH, 20 * DAY], "the new month's row is entered, owes no toll and counts its stay from the month's start");
+  assert.deepStrictEqual([old.handled.length, next.handled.length], [0, 1], "goods still being handled go with the visit");
+  for (const [why, world, row, at] of /** @type {[string, object, object, number][]} */ ([
+    ["the payer is elsewhere", { near: false }, standing(), MONTH],
+    ["the switch is off", { on: false }, standing(), MONTH],
+    ["a whole month was skipped", {}, standing(), 2 * MONTH],
+    ["the party had left", {}, standing({ entered: false }), MONTH],
+    ["the party has since entered another market", { others: [{ uuid: "Actor.other", system: { market: { goods: { ventures: [standing({ enteredTime: 25 * DAY })] } } } }] }, standing(), MONTH],
+  ])) assert.strictEqual((await sweep(world, row, at)).length <= 1, true, `no visit goes on where ${why}`);
+});
+
+queue("a visit that went on does not make its own market known", async () => {
+  const { knownSource, visitStartDay } = await import("../scripts/markets/rules/known.mjs");
+  const dayOf = (/** @type {number} */ t) => Math.floor(t / DAY);
+  const rows = [standing(), standing({ monthStartTime: MONTH })];
+  const start = visitStartDay({ ventures: rows, partyId: "default", monthStart: MONTH, at: MONTH + DAY, dayOf });
+  const source = (/** @type {object[]} */ ventures) => knownSource({ ventures }, { actorUuid: "Actor.trader", partyId: "default", locationUuid: "Actor.place" }, { visitStartDay: start, monthStart: MONTH, dayOf });
+  assert.strictEqual(source(rows), null, "the same visit is no earlier one");
+  assert.strictEqual(source([standing({ enteredTime: DAY }), rows[1]]), "record", "an earlier visit is");
+});
+
+queue("goods nobody watched", async () => {
+  visiting();
+  Object.assign(/** @type {typeof globalThis} */ (globalThis).game, { users: { filter: () => [], get: () => null, activeGM: null } });
+  const { performLoss } = await import("../scripts/markets/engine/lost-goods.mjs");
+  const { lotsUnwatched } = await import("../scripts/markets/engine/handled-goods.mjs");
+  const { performWarehouse, noteHandled } = await import("../scripts/markets/engine/warehouses.mjs");
+  Object.assign(TABLES, { "mercantile.cargoHandlingProse": { stonesPerHour: 7, stonesPerGp: 9, outsideTimes: 3 }, "mercantile.priceDriftProse": { hoursPerDay: 5 } });
+  advance(4 * DAY);
+  const stack = { id: "s", type: "item", system: { quantity: 50 }, getFlag: () => ({ merchandise: true, category: "salt", boughtCp: 20 }) };
+  Object.assign(actors["Actor.trader"], { items: [stack], deleteEmbeddedDocuments: () => Promise.resolve(), updateEmbeddedDocuments: (/** @type {string} */ _kind, /** @type {Record<string, unknown>[]} */ rows) => {
+    for (const row of rows) stack.system.quantity = Number(row["system.quantity"] ?? stack.system.quantity);
+    return Promise.resolve();
+  } });
+  const visit = standing({ enteredTime: DAY });
+  const lot = (/** @type {string} */ kind) => ({ kind, actorUuid: "Actor.trader", category: "salt", label: "Salt", valueCp: 1000, holdUuid: "Actor.trader" });
+  noteHandled(visit, 50, { t: 4 * DAY, stored: false, lot: lot("buy") });
+  const market = place({ goods: { ventures: [visit] } });
+  Object.assign(market, { isOwner: true });
+  assert.strictEqual(lotsUnwatched(market, 4).length, 0, "nothing is lost while it is still being handled");
+  assert.strictEqual(lotsUnwatched(market, 6).length, 1, "a lot handled unwatched waits on the Judge");
+  await performLoss(market, "loss", { id: "rid", pct: 20 });
+  assert.strictEqual(stack.system.quantity, 40, "a fifth of the stones leave the hold");
+  assert.strictEqual(lotsUnwatched(market, 6).length, 0, "and the lot is settled");
+  noteHandled(/** @type {never} */ (visitsAt(market)[0]), 50, { t: 4 * DAY, stored: false, lot: lot("sell") });
+  coins.length = 0;
+  await performLoss(market, "loss", { id: "rid", pct: 30 });
+  assert.deepStrictEqual(coins, ["Actor.trader 3"], "a sale's loss comes off its price");
+  noteHandled(/** @type {never} */ (visitsAt(market)[0]), 50, { t: 4 * DAY, stored: false, lot: lot("buy") });
+  cards.length = 0;
+  await performLoss(market, "loss", { id: "rid", pct: 150 });
+  assert.match(JSON.stringify(cards), /loss\.gone/u, "the card tells of stones that had left the hold");
+  assert.match(JSON.stringify(market.system.market), /: 100% of Salt/u, "and a percent stops at the whole lot");
+  noteHandled(/** @type {never} */ (visitsAt(market)[0]), 50, { t: 4 * DAY, stored: false, lot: lot("buy") });
+  await performWarehouse(market, "watch", { actorUuid: "Actor.trader", watchUuid: "Actor.trader" });
+  assert.strictEqual(lotsUnwatched(market, 60).length, 0, "naming a watcher in time spares the lot");
+});
+
+queue("a load carried between two markets", async () => {
+  visiting();
+  const { performCarriage } = await import("../scripts/markets/engine/carriage.mjs");
+  const offer = { id: "o", kind: "shippers", actorUuid: "Actor.trader", time: 0, detail: "", amount: 60, less: 0, state: "taken", cutPct: 0, agent: false, taken: 60, feeCp: 500, paidCp: 200, holdUuid: "" };
+  const trip = { id: "t", partyId: "default", actorUuid: "Actor.trader", destination: "There", destinationUuid: "Actor.there", destClass: 3, miles: { road: 9, river: 0, sea: 0 }, departTime: 0, flags: [], hardHexes: 0, adjust: 0, charterSt: 0, charterBack: false, status: "open", deliveredTime: 0, offers: [offer] };
+  const from = Object.assign(place({ goods: { trips: [trip] } }), { isOwner: true });
+  const there = Object.assign(place(), { uuid: "Actor.there", isOwner: true });
+  Object.assign(actors, { "Actor.there": there });
+  advance(DAY);
+  const player = { isGM: false, id: "player" };
+  Object.assign(/** @type {typeof globalThis} */ (globalThis).game, { user: player, users: { filter: () => [], get: () => player, activeGM: null } });
+  assert.strictEqual((await performCarriage(from, "deliver", { tripId: "t" }))?.error, "notEntered", "a player enters the destination first");
+  Object.assign(there.system.market.goods, { ventures: [standing({ enteredTime: DAY })] });
+  assert.ok((await performCarriage(from, "deliver", { tripId: "t" }))?.ok, "and then delivers");
+  await new Promise(setImmediate);
+  assert.strictEqual(visitsAt(there)[0]?.handled.length, 1, "the cargo is unloaded on the visit there");
+  assert.strictEqual(/** @type {{trips: {status: string}[]}} */ (/** @type {unknown} */ (from.system.market.goods)).trips[0]?.status, "delivered");
+});
+
+await runQueued("test-market-time-zero");

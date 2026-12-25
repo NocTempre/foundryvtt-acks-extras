@@ -8,17 +8,12 @@
  * Usage: node tools/test-ceremony.mjs
  */
 import assert from "node:assert/strict";
+import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
+import { passed as n, test as t } from "./suite.mjs";
 
-const { PRIORITY, registerTable, resetTables, unregisterTable } = await import("../scripts/lib/tables.mjs");
+const { PRIORITY, registerTable, resetTables } = await import("../scripts/lib/tables.mjs");
 const T = await import("../scripts/magic/ceremony-tables.mjs");
 const { resolveCeremony } = await import("../scripts/magic/ceremony.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /* ----------------------------- invented tables ----------------------------- */
 
@@ -259,7 +254,7 @@ t("a mishap cell that is a dash, a face with no row, or a degree with no column 
 /* ------------------------------ provenance ------------------------------ */
 
 t("an overridden table is the Judge's figure: byHand, with no page", () => {
-  register({ paceTable: { r1: { pace: "Hasty", time: "1 beat", throwModifier: "-9", automaticFailure: "1", mishapDegree: "By tier" } } }, PRIORITY.OVERRIDE);
+  judgeEdit({ id: "gnosis", tables: { paceTable: { r1: { pace: "Hasty", time: "1 beat", throwModifier: "-9", automaticFailure: "1", mishapDegree: "By tier" } } } });
   const read = tables();
   assert.equal(read.pace.byHand, true);
   assert.equal(read.pace.cite, null);
@@ -270,7 +265,7 @@ t("an overridden table is the Judge's figure: byHand, with no page", () => {
   assert.equal(read.grid.cite, "Invented p. 1");
   const r = resolveCeremony(base({ pace: "hasty" }), read);
   assert.deepEqual(r.parts[0], { key: "pace", value: -9, byHand: true });
-  unregisterTable("gnosis", { priority: PRIORITY.OVERRIDE });
+  undoJudgeEdit("gnosis");
 });
 
 t("a lookup passed in replaces the registry", () => {
@@ -504,9 +499,9 @@ const proseLookup = (tablesById, { hand = [] } = {}) => ({
   isOverridden: (doc, id) => hand.includes(id),
 });
 
-t("the prose set names its three tables beside the four the throw reads", () => {
-  assert.deepEqual(T.CEREMONY_SETS.gnosis.prose, { botch: "botchProse", corruption: "corruptionProse", purification: "purificationProse" });
-  assert.deepEqual([...T.GNOSIS_PROSE_KEYS], ["damageOnBotch", "creates", "stigmaOnFailure", "souls", "rest", "rite"]);
+t("the prose set names its tables beside the four the throw reads", () => {
+  assert.deepEqual(T.CEREMONY_SETS.gnosis.prose, { botch: "botchProse", corruption: "corruptionProse", purification: "purificationProse", extemporaneous: "extemporaneousProse", trinket: "trinketProse" });
+  assert.deepEqual([...T.GNOSIS_PROSE_KEYS], ["damageOnBotch", "creates", "stigmaOnFailure", "souls", "rest", "rite", "extemporaneous", "storing", "substitute"]);
 });
 
 t("a full read returns each figure with its own table's cite", () => {

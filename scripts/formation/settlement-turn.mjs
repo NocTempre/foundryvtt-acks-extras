@@ -7,25 +7,29 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { attackDie, autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { holdsAbility } from "../lib/capabilities.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { byCookbookIdAsync } from "../lib/library.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
 import { SECONDS_PER_DAY as DAY_SECONDS } from "../lib/time-unit.mjs";
-import { readFormations, patchFormation, partyHeadcount, realMembers, getMemberActor } from "./formation-model.mjs";
-import { slotsKnown, storedTravelOf, travelOf } from "./travel.mjs";
+import { readFormations, patchFormation, partyHeadcount, realMembers, getMemberActor, getPartyActor } from "./formation-model.mjs";
+import { NAVIGATION_THROW, slotsKnown, storedTravelOf, travelOf } from "./travel.mjs";
 import {
   advanceSettlementTurn, advanceSettlementDays, citySpec, streetCadence,
   resolveCityCadence, cadenceAttribution, pickIncidentSource, settlementEncounter, readIncident,
   SETTLEMENT_DOC, SETTLEMENT_LOCATIONS, streetDie, incidentDie,
 } from "./settlement.mjs";
 import { citeOf } from "../lib/tables.mjs";
+import { loadVariantCreatures } from "../lib/template-variants.mjs";
 import { diceFormula } from "./constants.mjs";
 import { delveZones } from "./encounter-zone.mjs";
+import { diceOf, drawCandidate, readOn, walkLines } from "./city-incident.mjs";
 import { zoneAnswers } from "./zone-layers.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { streetUnder, partyPoint } from "./zones.mjs";
+import { cityQuietBy } from "./encounter-use.mjs";
 import { sceneIncidents } from "../battlemap/scene-setup.mjs";
 import { dropIncidentNote } from "./poi.mjs";
 import { linkCreatureNames } from "./creature-link.mjs";
@@ -40,12 +44,26 @@ const loc = makeLoc("ACKS-FORMATION");
  * null as "not asked"). The die is a parameter, never a default: the city turn's
  * two throws are made on different dice (see docs/formation/DECISIONS.md, "A
  * city turn owes two throws, on two dice (2026-09-12)"). A null die (not
- * imported) is no throw either; the caller says so.
+ * imported) is no throw either; the caller says so. `asked` is the change kept
+ * for the throw; the street's die takes none, its target being the map's to state.
+ * @param {boolean} owed
+ * @param {string|null} formula
+ * @param {{value: number, label: string}|null} [asked]
  */
-async function maybeRoll(owed, formula) {
+async function maybeRoll(owed, formula, asked = null) {
   if (!owed || !formula) return { total: null, natural: null, roll: null, die: formula };
-  const { roll, total, natural } = await rollThrow({ formula });
+  const { roll, total, natural } = await rollThrow({ formula, asked });
   return { total, natural, roll, die: formula };
+}
+
+/**
+ * The turn's navigation throw with the change saved for the party's; `owed` is false, and nothing else is stated, where none is.
+ * @param {unknown} party  the party actor, which keeps the change
+ * @param {{throws: boolean, target?: number|null, modifier?: number|null}} nav  `citySpec`'s answer
+ */
+function keptNavigation(party, { throws, target = null, modifier }) {
+  if (!throws || target === null) return { owed: false, asked: null, target: null, changed: "" };
+  return { owed: true, ...editedThrow({ modifier: modifier ?? 0, target }, null, savedChange(party, NAVIGATION_THROW)) };
 }
 
 /** Whether any real member of the order holds Navigation, which the city's navigation throw is made on. */
@@ -69,9 +87,13 @@ function drawnOver(formation, { night = false, zones: given = null } = {}) {
   // states only some figures takes the rest from the one around it.
   const zones = given ?? delveZones(formation, { night });
   const district = findDistrict(formation);
+  const answer = zoneAnswers(zones.layers);
+  const scene = partyPoint(formation)?.scene ?? null;
   return {
     zone: zones.fields,
-    answer: zoneAnswers(zones.layers),
+    answer,
+    // Who marked the ground "No roll", in words; "" where throws are made.
+    quiet: cityQuietBy({ answer, district: district?.behavior.system ?? null, scene }),
     entryOnly: Boolean(zones.cadence?.only),
     zoneName: zones.name || null,
     district: district?.behavior?.system ?? null,
@@ -79,7 +101,7 @@ function drawnOver(formation, { night = false, zones: given = null } = {}) {
     // The quarter's own document, for the marker an incident leaves.
     districtUuid: district?.region?.uuid ?? null,
     // The outermost layer is the map itself: the city list it names.
-    city: sceneIncidents(partyPoint(formation)?.scene ?? null),
+    city: sceneIncidents(scene),
   };
 }
 
@@ -110,8 +132,8 @@ export async function cityTurnCompleted(formation, notes = []) {
   const nav = stationary ? { throws: false } : citySpec({ pace: board.pace, route: board.route });
   // The hour, resolved ONCE for the turn, so the cadence and the incident agree.
   const night = isNightNow(board.hour);
-  const { zone, answer, entryOnly, zoneName, district, districtName, districtUuid, city } = drawnOver(formation, { night });
-  const cadence = stationary
+  const { zone, answer, entryOnly, zoneName, district, districtName, districtUuid, city, quiet } = drawnOver(formation, { night });
+  const cadence = stationary || quiet
     ? null
     : resolveCityCadence(
         streetCadence({ where: here.where, night, intent: board.intent }),
@@ -120,12 +142,14 @@ export async function cityTurnCompleted(formation, notes = []) {
   const willOweEncounter = Boolean(cadence) && !cadence.entryOnly && ((board.turns + 1) % cadence.everyTurns === 0);
 
   // The navigation throw is the game's own d20 throw (JJ p. 79), not the street's die: each is made against a target priced on its own scale.
-  const navThrow = await maybeRoll(nav.throws && nav.target != null, attackDie());
+  const kept = keptNavigation(getPartyActor(formation), nav);
+  const navThrow = await maybeRoll(kept.owed, attackDie(), kept.asked);
   const encThrow = await maybeRoll(willOweEncounter, streetDie());
 
   const { board: next, events } = advanceSettlementTurn(board, {
     headcount,
     navRoll: navThrow.total,
+    navTarget: kept.target,
     navAuto: autoVerdict(navThrow.natural, { proficient: navigatorIn(formation) }),
     encounterRoll: encThrow.total,
     cadence,
@@ -150,7 +174,7 @@ export async function cityTurnCompleted(formation, notes = []) {
   // that cannot be written must not take the turn's bookkeeping down with it.
   try {
     await whisperTurn(next, events, [navThrow.roll, encThrow.roll].filter(Boolean), {
-      zoneName, districtName, here, formation, regionUuid: districtUuid, night,
+      zoneName, districtName, here, formation, regionUuid: districtUuid, night, changed: kept.changed,
       incident: pickIncidentSource({ district, zone: answer, wanted: board.wanted, city }),
     });
   } catch (error) {
@@ -179,8 +203,8 @@ export async function runHoledUpDays(formation, days) {
   if (!n) return null;
   const board = t.settlement;
   const night = isNightNow(board.hour);
-  const { zone, answer, zoneName, district, districtName, city } = drawnOver(formation, { night });
-  const cadence = resolveCityCadence(
+  const { zone, answer, zoneName, district, districtName, city, quiet } = drawnOver(formation, { night });
+  const cadence = quiet ? null : resolveCityCadence(
     streetCadence({ where: board.where, night, intent: board.intent }),
     { zone, district, night, intent: board.intent },
   );
@@ -211,7 +235,7 @@ export async function runHoledUpDays(formation, days) {
   });
 
   await whisperStay(next, events, dice, {
-    credited: n, asked, cadence, zoneName, districtName, night,
+    credited: n, asked, cadence, zoneName, districtName, night, quiet,
     incident: pickIncidentSource({ district, zone: answer, wanted: board.wanted, city }),
   });
   // `credited` is the contract with the clock watcher: the stamp moves by days thrown for only.
@@ -312,7 +336,7 @@ export const findCityIncidentTable = () => byCookbookIdAsync("RollTable", INCIDE
 export function incidentRowsOf(table) {
   if (!table) return null;
   return [...table.results]
-    .map((r) => ({ min: r.range?.[0], max: r.range?.[1], text: (r.type === "text" ? r.description : r.name) ?? "" }))
+    .map((r) => ({ min: r.range?.[0], max: r.range?.[1], text: (r.type === "text" ? r.description : r.name) ?? "", link: r.documentUuid }))
     .filter((r) => Number.isFinite(r.min) && Number.isFinite(r.max));
 }
 
@@ -333,20 +357,6 @@ async function incidentTableAt(uuid) {
   }
 }
 
-/** One plain draw from a table a Judge drew over the street, shaped as an incident. */
-async function drawIncident(table, source) {
-  const drawn = await table.roll();
-  const text = (drawn.results ?? [])
-    .map((r) => (r.type === "text" ? r.description : r.name) ?? "")
-    .filter(Boolean)
-    .join("; ");
-  const total = drawn.roll?.total ?? null;
-  return {
-    roll: total, total, afterDark: 0, entry: text || null, matched: Boolean(text),
-    dice: drawn.roll, source, table: table.name,
-  };
-}
-
 /**
  * One list thrown on its OWN formula and read by range, with what it adds
  * after dark: rows past the die's last face are reached only by that addition,
@@ -361,7 +371,9 @@ async function throwBanded(table, { afterDark = 0, band = null, fallback = null 
   if (!formula) return null;
   const roll = await new Roll(formula).evaluate();
   const read = readIncident(roll.total, { night, afterDark, rows, band });
-  return read ? { ...read, dice: roll, table: table.name } : null;
+  if (!read) return null;
+  // A row that leads to another table is read on from there.
+  return readOn({ ...read, dice: [roll], table: table.name }, rows);
 }
 
 /**
@@ -434,8 +446,7 @@ export async function rollSettlementIncident({
       continue;
     }
     if (!candidate.banded) {
-      const drawn = await drawIncident(table, candidate.source);
-      return candidate.placeUuid ? { ...drawn, place: candidate.placeUuid } : drawn;
+      return drawCandidate(candidate);
     }
     const found = await readMapIncident(table, candidate, night);
     if (found) {
@@ -451,7 +462,7 @@ export async function rollSettlementIncident({
   if (!formula) return null;
   const roll = await new Roll(formula).evaluate();
   const found = settlementEncounter(roll.total, { night, rows });
-  return found ? { ...found, roll: roll.total, dice: roll, source: "city", table: world?.name ?? null } : null;
+  return found ? { ...found, roll: roll.total, dice: [roll], source: "city", table: world?.name ?? null } : null;
 }
 
 /**
@@ -461,11 +472,13 @@ export async function rollSettlementIncident({
  */
 async function whisperStay(board, events, rolls, {
   credited = null, asked = null, cadence = null, zoneName = null, districtName = null,
-  incident: pick = null, night = false,
+  incident: pick = null, night = false, quiet = "",
 } = {}) {
   const owed = events.filter((e) => e.kind === "encounterOwed");
   const met = owed.filter((e) => e.met);
   const lines = [loc("settlement.card.holedUp", { days: board.days })];
+
+  if (quiet) lines.push(foundry.utils.escapeHTML(quiet));
 
   // One attribution line for the whole stay: every day answered to one cadence.
   const said = cadenceAttribution(cadence, {
@@ -592,12 +605,15 @@ async function drawIncidentLines(pick, { night, board, rolls }) {
   }
   // A special list answered because the city throw sent it there: say that throw first.
   if (incident.via) {
-    rolls.push(incident.via.dice);
+    rolls.push(...diceOf(incident.via));
     lines.push(loc("settlement.card.incidentDeferred", {
       roll: incident.via.roll, total: incident.via.total, table: incident.via.table,
     }));
   }
-  rolls.push(incident.dice);
+  rolls.push(...diceOf(incident));
+  lines.push(...walkLines(incident));
+  if (incident.fault) return { incident, lines };
+  await loadVariantCreatures();
   // A creature the row names that the world or library holds is linked inside its printed sentence.
   const text = (incident.entry && linkCreatureNames(incident.entry)) ?? incident.entry ?? loc("settlement.card.incidentUnmatched");
   // The after-dark shift belongs to a list read by band; a drawn table's line claims none.
@@ -626,7 +642,8 @@ export async function cityEntryThrow(formation, zones) {
   const board = withHunt(t.settlement, formation);
   const night = isNightNow(board.hour);
   const { here } = streetUnder(formation, board);
-  const { zone, answer, district, city } = drawnOver(formation, { night, zones });
+  const { zone, answer, district, city, quiet } = drawnOver(formation, { night, zones });
+  if (quiet) return null;
   const cadence = resolveCityCadence(
     streetCadence({ where: here.where, night, intent: board.intent }),
     { zone, district, night, intent: board.intent, entryOnly: true },
@@ -662,7 +679,7 @@ async function whisperTurn(
   board, events, rolls,
   {
     zoneName = null, districtName = null, here = null, incident: pick = null, formation = null, regionUuid = null,
-    night = false,
+    night = false, changed = "",
   } = {},
 ) {
   const lines = [];
@@ -679,6 +696,7 @@ async function whisperTurn(
     lines.push(loc("settlement.card.measuredStraight"));
   }
 
+  if (changed) lines.push(foundry.utils.escapeHTML(changed));
   const strayed = events.find((e) => e.kind === "strayed");
   if (strayed?.blocks) lines.push(loc("settlement.card.strayed", { dice: strayed.blocks }));
   const owed = events.find((e) => e.kind === "encounterOwed");

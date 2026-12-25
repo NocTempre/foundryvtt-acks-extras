@@ -81,7 +81,7 @@ export function resetRefusals() {
  */
 function warnUnloaded({ docIds }) {
   const text = localizer()?.format("ACKS-LIB.tables.unloaded", { docs: docIds.join(", ") });
-  notifyGuidance("warn", text ?? `acks-extras | the rules tables did not load: ${docIds.join(", ")}`);
+  notifyGuidance("warn", text ?? "ACKS-LIB.tables.unloaded");
 }
 
 /**

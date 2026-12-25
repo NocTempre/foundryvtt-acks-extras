@@ -37,7 +37,7 @@
 
 /* Grouped rows: tight, wrapping. */
 .acks-extras.monster-v2 .acksm-content .flexrow {
-  gap: 6px 10px;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
   align-items: flex-end;
   flex-wrap: wrap;
 }
@@ -63,7 +63,8 @@
 .acks-extras.monster-v2 .acksm-rows-head {
   font-size: var(--acks-fs-label);
   text-transform: var(--acks-caps);
-  opacity: 0.75;
+  white-space: normal;
+  color: var(--acks-ink-soft);
 }
 
 /* --- Checkbox "chips" for short enum sets (types, vision, damage) --- */
@@ -119,7 +120,6 @@
 
 .acks-extras.monster-v2 .acksm-cb input {
   flex: 0 0 auto;
-  width: auto;
 }
 
 /* Save row (Classification). */
@@ -130,14 +130,14 @@
 .acks-extras.monster-v2 .acksm-saves .rollable-header {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--acks-sp-1);
   cursor: pointer;
 }
 
 .acks-extras.monster-v2 .acksm-saves .rollable-header__label {
   font-size: var(--acks-fs-fine);
   text-transform: var(--acks-caps);
-  opacity: 0.8;
+  color: var(--acks-ink-soft);
 }
 
 /* Encounter grid: two columns of noun, number and unit. A basis in em wraps the
@@ -188,17 +188,6 @@
   flex: 0 0 auto;
 }
 
-.acks-extras.monster-v2 .acksm-mini {
-  flex: 0 0 auto;
-  cursor: pointer;
-  padding: 2px 5px;
-  opacity: 0.85;
-}
-
-.acks-extras.monster-v2 .acksm-mini:hover {
-  opacity: 1;
-}
-
 .acks-extras.monster-v2 .acksm-wrap .acksm-narrow {
   flex: 1 1 70px;
   min-width: 60px;
@@ -225,7 +214,7 @@
 .acks-extras.monster-v2 .acksm-inv-meta {
   flex: 0 0 auto;
   font-size: var(--acks-fs-label);
-  padding: 1px 6px;
+  padding: var(--acks-sp-1) var(--acks-sp-3);
   border-radius: var(--acks-radius);
 }
 
@@ -282,7 +271,7 @@
 .acks-extras.monster-v2 .acksm-ro :is(label, .acksm-ro-label) {
   font-size: var(--acks-fs-fine);
   text-transform: var(--acks-caps);
-  opacity: 0.7;
+  color: var(--acks-ink-soft);
 }
 
 .acks-extras.monster-v2 .acksm-ro span:not(.acksm-ro-label) {
@@ -372,7 +361,7 @@
 .acks-extras-monster multi-checkbox.acks-extras-monster__pills {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(4px * var(--acks-extras-k));
+  gap: var(--acks-sp-2);
   border: none;
   padding: var(--acks-sp-3) 0 var(--acks-sp-2);
 }
@@ -385,13 +374,13 @@
   min-width: calc(30px * var(--acks-extras-k));
   height: calc(24px * var(--acks-extras-k));
   margin: 0;
-  padding: 0 calc(8px * var(--acks-extras-k));
+  padding: 0 var(--acks-sp-4);
   border: var(--acks-rule-hair) solid var(--acks-ink-faint);
   border-radius: 0;
   background: transparent;
   color: var(--acks-ink-faint);
   font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-small);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-caps-tracking, 0.06em);
   text-transform: var(--acks-caps);
@@ -401,9 +390,9 @@
 }
 
 .acks-extras-monster multi-checkbox.acks-extras-monster__pills label.checkbox:has(input:checked) {
-  border-color: var(--acks-spot);
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-monster multi-checkbox.acks-extras-monster__pills label.checkbox:has(input:focus-visible) {
@@ -467,13 +456,12 @@
   gap: var(--acks-sp-2);
   white-space: nowrap;
   font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
+  font-size: var(--acks-extras-fs-row);
   color: var(--acks-ink-soft);
 }
 
 .acks-extras-monster .acks-extras-monster__cb input {
   flex: 0 0 auto;
-  width: auto;
   margin: 0;
 }
 
@@ -623,13 +611,11 @@
 .acks-extras-org-card__steps,
 .acks-extras-org-card__findings {
   margin: var(--acks-sp-2) 0;
-  padding-left: var(--acks-sp-4);
-  font-size: var(--acks-fs-fine);
+  padding-left: var(--acks-sp-6);
 }
 
 .acks-extras-org-card__units {
   width: 100%;
-  font-size: var(--acks-fs-fine);
 }
 
 .acks-extras-org-card__fig {
@@ -642,10 +628,6 @@
    (tables, reading pane) at 700px of body width and above, one below. Each
    column is a size container of its own, and a row lays out as a grid once its
    column is wide enough, as wrapping cells below that. */
-
-.acks-extras-recipe.application .window-content {
-  padding: 0;
-}
 
 .acks-extras-recipe .acks-extras-recipe-body {
   flex: 1 1 auto;
@@ -682,8 +664,7 @@
   color: var(--acks-warning-ink);
 }
 
-/* Core pins the type size of buttons and form controls; re-take it so they ride the knob. */
-.acks-extras-recipe button,
+/* Core pins a field's type size; re-take it so it rides the knob. */
 .acks-extras-recipe select,
 .acks-extras-recipe input[type="text"],
 .acks-extras-recipe input[type="number"] {
@@ -756,8 +737,9 @@
 }
 
 .acks-extras-recipe .acks-extras-recipe-tab.is-on {
-  background: var(--acks-tint-2);
-  box-shadow: inset 0 -2px 0 var(--acks-spot);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-recipe .acks-extras-recipe-cols {
@@ -826,8 +808,10 @@
 }
 
 .acks-extras-recipe .acks-extras-recipe-item.is-on {
-  background: var(--acks-tint-2);
-  box-shadow: inset 3px 0 0 var(--acks-spot);
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 /* A part a hand changed or added: the warning edge, the design system's own token. */
@@ -1027,9 +1011,6 @@
 }
 
 /* The Kits window: a body that scrolls on its own, a pinned foot. Type rides the ramp. */
-.acks-extras-kits.application .window-content {
-  padding: 0;
-}
 
 .acks-extras-kits .acks-extras-kits-body {
   flex: 1 1 auto;
@@ -1061,8 +1042,7 @@
   color: var(--acks-ink-soft);
 }
 
-/* Core pins the type size of buttons and form controls; re-take it so they ride the knob. */
-.acks-extras-kits button,
+/* Core pins a field's type size; re-take it so it rides the knob. */
 .acks-extras-kits select,
 .acks-extras-kits input[type="text"] {
   font-size: var(--acks-fs-body);
@@ -1099,8 +1079,9 @@
 }
 
 .acks-extras-kits .acks-extras-kits-tool.is-on {
-  background: var(--acks-tint-2);
-  box-shadow: inset 0 -3px 0 var(--acks-spot);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-kits .acks-extras-kits-hint {
@@ -1128,20 +1109,6 @@
 
 .acks-extras-kits .acks-extras-kits-table {
   width: 100%;
-  border-collapse: collapse;
-}
-
-.acks-extras-kits .acks-extras-kits-table th,
-.acks-extras-kits .acks-extras-kits-table td {
-  text-align: left;
-  padding: var(--acks-sp-1) var(--acks-sp-2);
-  border-bottom: var(--acks-border-hair);
-  font-weight: normal;
-}
-
-.acks-extras-kits .acks-extras-kits-table thead th {
-  font-size: var(--acks-fs-label);
-  color: var(--acks-ink-soft);
 }
 
 .acks-extras-kits .acks-extras-kits-table tr.is-hand td {
@@ -1158,8 +1125,10 @@
 }
 
 .acks-extras-kits .acks-extras-kits-kit.is-picked {
-  background: var(--acks-tint-2);
-  box-shadow: inset 3px 0 0 var(--acks-spot);
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 .acks-extras-kits .acks-extras-kits-kit.is-latent .acks-extras-kits-line {
@@ -1192,9 +1161,6 @@
 }
 
 /* The Group generator window: the window content scrolls (`acks-extras-scroll`) and the foot sticks to its bottom. A part that is still loading draws its outline inside the same margins. Type rides the ramp. */
-.acks-extras-gen.application .window-content {
-  padding: 0;
-}
 
 .acks-extras-gen .acks-extras-gen-body,
 .acks-extras-gen .acks-extras-gen-reading {
@@ -1239,8 +1205,7 @@
   color: var(--acks-ink-soft);
 }
 
-/* Core pins the type size of buttons and form controls; re-take it so they ride the knob. */
-.acks-extras-gen button,
+/* Core pins a field's type size; re-take it so it rides the knob. */
 .acks-extras-gen select,
 .acks-extras-gen input[type="text"] {
   font-size: var(--acks-fs-body);
@@ -1322,20 +1287,6 @@
 
 .acks-extras-gen .acks-extras-gen-table {
   width: 100%;
-  border-collapse: collapse;
-}
-
-.acks-extras-gen .acks-extras-gen-table th,
-.acks-extras-gen .acks-extras-gen-table td {
-  text-align: left;
-  padding: var(--acks-sp-1) var(--acks-sp-2);
-  border-bottom: var(--acks-border-hair);
-  font-weight: normal;
-}
-
-.acks-extras-gen .acks-extras-gen-table thead th {
-  font-size: var(--acks-fs-label);
-  color: var(--acks-ink-soft);
 }
 
 /* A chart the seat cannot write greys its fields as one: the fieldset is the group, and lays out as the body does. */

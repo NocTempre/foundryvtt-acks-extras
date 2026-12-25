@@ -15,6 +15,9 @@
         </span>
         <span class="acks-extras-treasure-search__facts">
           <span class="acks-extras-treasure-search__items" data-tooltip="ACKS-TREASURE.search.itemsTip" aria-label="{{localize 'ACKS-TREASURE.search.itemsTip'}}">{{localize "ACKS-TREASURE.search.items" n=items}}</span>
+          {{#if parts}}
+          <span data-tooltip="ACKS-TREASURE.search.partsTip">{{localize "ACKS-TREASURE.search.parts" n=parts}}</span>
+          {{/if}}
           {{#if letter}}
           <span class="acks-extras-treasure-search__letter" data-tooltip="ACKS-TREASURE.search.letterTip" aria-label="{{localize 'ACKS-TREASURE.search.letterTip'}}">{{localize "ACKS-TREASURE.search.letter" letter=letter}}</span>
           {{/if}}

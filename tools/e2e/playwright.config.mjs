@@ -6,9 +6,11 @@
  */
 import path from "node:path";
 import { defineConfig } from "@playwright/test";
-import { E2E, hostDir, ROOT } from "./env.mjs";
+import { E2E, hostDir, keepReporter, ROOT } from "./env.mjs";
 
 const worldWide = process.env.TEST_WORKER_INDEX !== undefined || process.argv.some((arg) => arg.includes("world-wide"));
+
+keepReporter();
 
 export default defineConfig({
   testDir: E2E,

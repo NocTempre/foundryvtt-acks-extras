@@ -12,16 +12,10 @@
  * Every weapon, noun and figure here is invented; the grid and the lists are
  * what an import would have written.
  */
-import assert from "node:assert";
+import { holds as check, passed as pass } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 globalThis.game = { settings: { get: () => undefined }, i18n: { has: () => false, localize: (x) => x, format: (k) => k }, modules: { get: () => ({ active: false }) } };
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 
 const seam = await import("../scripts/lib/weapons.mjs");
 const profiles = await import("../scripts/equipment/profiles.mjs");

@@ -50,7 +50,7 @@ const STRICT = process.argv.includes("--strict");
  * lang/, and git tracks the spelling it was handed, so a pattern that told
  * the spellings apart would pass the same file under another one. */
 
-/* Canonical rules extracts are LOCAL-ONLY (C:\Proj\acks-rules\<module-id>\).
+/* Canonical rules extracts are LOCAL-ONLY (the machine's rules shelf).
  * They were purged from every repo history 2026-07-16 and must never return. */
 const FORBIDDEN_FILES = [/^RULES\.md$/iu, /^PROFICIENCIES\.md$/iu, /Reactions-Reference\.md$/iu];
 /* Extraction-pipeline state: holds raw fragments lifted from the user's PDFs.
@@ -82,7 +82,7 @@ const DATA_GLOBS = [/packs[/\\]_source[/\\].*\.json$/iu, /^cookbook[/\\].*\.json
 const TEMPLATE_GLOBS = [/^templates[/\\].*\.hbs$/iu];
 /* Source is not JSON-walkable, but book text hides in it just as well: a
  * private sibling module keeps ~1,400 words of another publisher's rules in
- * scripts/rules-data.mjs. Scanned as raw text for the same two signals.
+ * its script files. Scanned as raw text for the same two signals.
  *
  * scripts/ AND tools/ — tools/ never ships, but it is tracked and public, and
  * generated packs/_source only covers pack-data's OUTPUT: a block of book
@@ -137,7 +137,7 @@ const warnings = [];
  *  - Anything else (notably the unpacked module.zip) is walked in full: if it
  *    is in the artifact, it ships, and nothing gets a pass.
  */
-function trackedFiles(dir) {
+export function trackedFiles(dir) {
   try {
     const out = execFileSync("git", ["-C", dir, "ls-files", "-z"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     return out.split("\0").filter(Boolean);
@@ -179,7 +179,7 @@ function textKind(relPath) {
  */
 function inspect(relPath, read) {
   if (FORBIDDEN_FILES.some((re) => re.test(path.basename(relPath)))) {
-    errors.push(`${relPath} — LOCAL-ONLY rules extract; it belongs in C:\\Proj\\acks-rules\\, never in the repo`);
+    errors.push(`${relPath} — LOCAL-ONLY rules extract; it belongs on the machine's rules shelf, never in the repo`);
     return;
   }
   if (FORBIDDEN_PATHS.some((re) => re.test(relPath))) {

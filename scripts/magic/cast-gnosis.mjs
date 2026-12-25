@@ -33,15 +33,18 @@ import { PACE_KEYS, cleanCell } from "./ceremony-tables.mjs";
 import { effectiveLevel, stigmaCount } from "./ceremony-state.mjs";
 import { corruptionKindOf } from "./spell-corruption.mjs";
 import { parseDurationLine } from "./spell-logic.mjs";
+import { PREFIX, bandParts, citeFrag, extemporaneousTick, extraPartsOf, frag, listedParts, partTips } from "./gnosis-parts.mjs";
+import { storeChoices, storeOf, storeTrinket, storingParts, trinketBuckets, unstoreTrinket } from "./gnosis-trinket.mjs";
 import { IMPLEMENTS_KEY, implementsBucket } from "./cast-implements.mjs";
 import { TIME_UNITS } from "../lib/magic-vocab.mjs";
 import { abilityMod as readAbilityMod, classLevel as readClassLevel } from "../lib/actor-read.mjs";
 
+/** @typedef {ReturnType<typeof resolveCeremony>} Resolved */
+/** @typedef {import("./gnosis-trinket.mjs").CastCtx} CastCtx */
+/** @typedef {import("./gnosis-trinket.mjs").Answer} TrinketAnswer */
+
 /** The tradition kind this procedure registers under. */
 export const GNOSIS_KIND = "gnosis";
-
-/** The lang root of everything this procedure words. */
-const PREFIX = "ACKS-MAGIC.gnosis";
 
 /** The band's partial; the dialog draws it where the procedure's controls are named `procedure.<key>`. */
 export const GNOSIS_BAND_TEMPLATE = "modules/acks-extras/templates/magic/cast-gnosis-band.hbs";
@@ -52,14 +55,8 @@ const OWNED_ELSEWHERE = Object.freeze(["noRoll", "noSetHighEnough"]);
 /** The printed figure a finding answers to, whose shipped page stands in where the world holds no table to cite. */
 const FINDING_FIGURE = Object.freeze({ paceNotImported: "pace", nonHastyInCombat: "pace", targetBlank: "grid" });
 
-/** A lang fragment: a key under the procedure's root and the data it formats. */
-const frag = (key, data = {}) => ({ key: `${PREFIX}.${key}`, data });
-
 /** A figure as a finite number, else null (a blank string and a boolean are none). */
 const numeric = (v) => (v === null || v === undefined || v === "" || typeof v === "boolean" || !Number.isFinite(Number(v)) ? null : Number(v));
-
-/** The page fragment of a figure: "set by hand" where a Judge overrode its table, else the table's own page (null: the shipped reference). */
-const citeFrag = (cite, figure, byHand) => (byHand ? frag("tip.byHand") : frag("tip.cite", { cite: cite ?? null, figure }));
 
 /** Whether a fight holds the caster at this moment of the cast. */
 const inFight = (ctx) => ctx?.moment !== "free";
@@ -102,11 +99,11 @@ const scoreOf = (actor) => numeric(actor?.system?.scores?.wis?.value);
  * none. The input also carries `wisdomScore`, which the resolver ignores and the
  * sections name.
  *
- * @param {object} ctx  the procedure ctx
- * @param {object} answer  the procedure's answer
- * @param {{prose?: object|null, capAt?: Function|null, readActorState: Function, abilityMod?: Function, wisdomScore?: Function, characterLevel?: Function, resolve?: Function}} reads  the live readers; `resolve` falls back to `ctx.resolve`
+ * @param {CastCtx|null} ctx  the procedure ctx
+ * @param {TrinketAnswer} answer  the procedure's answer
+ * @param {{prose?: object|null, capAt?: Function|null, readActorState: Function, abilityMod?: Function, wisdomScore?: Function, characterLevel?: Function, resolve?: Function, abilityParts?: (ctx: object) => object[]}} reads  the live readers; `resolve` falls back to `ctx.resolve`
  */
-export function gnosisInput(ctx, answer, { prose = null, capAt = null, readActorState, abilityMod = readAbilityMod, wisdomScore = scoreOf, characterLevel = readClassLevel, resolve } = {}) {
+export function gnosisInput(ctx, answer, { prose = null, capAt = null, readActorState, abilityMod = readAbilityMod, wisdomScore = scoreOf, characterLevel = readClassLevel, resolve, abilityParts } = {}) {
   const set = pickedSet(answer, resolve ?? ctx?.resolve);
   const threshold = typeof capAt === "function" ? capAt(ctx?.classItem ?? null, ctx?.tradition ?? null, characterLevel(ctx?.actor)) : null;
   return {
@@ -121,7 +118,7 @@ export function gnosisInput(ctx, answer, { prose = null, capAt = null, readActor
     stigma: stigmaCount(readActorState(ctx?.actor)),
     threshold: numeric(threshold),
     inCombat: inFight(ctx),
-    extraParts: [],
+    extraParts: [...storingParts(ctx, answer, prose), ...extraPartsOf(answer, prose, abilityParts?.(ctx) ?? [])],
   };
 }
 
@@ -209,11 +206,11 @@ export function gnosisFindings(blocks, { loc, tables = null } = {}) {
     });
 }
 
-/** The tips of a throw's total: each part with where it came from. */
-const partTips = (result, input) =>
-  result.parts.map((p) => frag(`tip.part.${p.key}`, { value: p.value, cite: p.cite ?? null, byHand: p.byHand === true, score: p.key === "wisdom" ? (input.wisdomScore ?? null) : null }));
-
-/** The invocation throw's section: one row, with the target and the outcome. */
+/**
+ * The invocation throw's section: one row, with the target and the outcome.
+ * @param {Resolved} result
+ * @param {ReturnType<typeof gnosisInput>} input
+ */
 function throwSection(result, input) {
   const { target, targetSource } = result;
   const targetTips
@@ -234,7 +231,7 @@ function throwSection(result, input) {
       {
         key: "throw",
         nameKey: `${PREFIX}.row.throw`,
-        detail: frag("row.throwDetail", { pace: input.pace, parts: result.parts.map(({ key, value }) => ({ key, value })) }),
+        detail: frag("row.throwDetail", { pace: input.pace, parts: listedParts(result) }),
         natural: Number.isFinite(input.natural) ? input.natural : null,
         total: result.total,
         target,
@@ -294,7 +291,11 @@ function marksSection(result, prose, writes) {
   return rows.length ? { key: "marks", titleKey: `${PREFIX}.section.marks`, rows } : null;
 }
 
-/** The mishap section of a botch: the mishap throw, then the degree or the lost set, then the imported cell. Shown, never run. */
+/**
+ * The mishap section of a botch: the mishap throw, then the degree or the lost set, then the imported cell. Shown, never run.
+ * @param {Resolved} result
+ * @param {ReturnType<typeof gnosisInput>} input
+ */
 function mishapSection(result, input) {
   const m = result.mishap;
   if (!m?.throw) return null;
@@ -446,6 +447,8 @@ async function settle({ ctx, input, result, prose, set, castId, deps }) {
  * @param {(actor: object) => number} [deps.characterLevel]  defaults to `lib/actor-read`'s `classLevel`
  * @param {(actor: object) => object|null} [deps.classFor]  the class item of an actor, where the ctx names none
  * @param {(uuid: string) => object|null} [deps.resolve]  reads a document synchronously where the ctx has no `resolve`
+ * @param {(ctx: object) => object[]} [deps.abilityParts]  the caster's abilities' `ceremony` parts for the spell (`matchAbilities`)
+ * @param {(actor: unknown) => boolean} [deps.improvises]  whether the actor may perform an extemporaneous invocation
  * @param {(key: string, data?: object) => string} deps.loc  localizes a full lang key
  * @param {((card: object, options: {rolls: object[], mode: string}) => Promise<*>)|null} [deps.postCastCard]  posts the card `lost` makes
  * @param {() => number} [deps.now]  the world's clock
@@ -457,67 +460,69 @@ export function makeGnosisProcedure(deps) {
     const prose = tables?.prose ?? null;
     const classItem = ctx?.classItem ?? deps.classFor?.(ctx?.actor) ?? null;
     const full = { ...ctx, classItem };
-    const input = gnosisInput(full, answer, { prose, capAt: deps.capAt ?? null, readActorState: deps.readActorState, abilityMod: deps.abilityMod, wisdomScore: deps.wisdomScore, characterLevel: deps.characterLevel, resolve: ctx?.resolve ?? deps.resolve });
+    const input = gnosisInput(full, answer, { prose, capAt: deps.capAt ?? null, readActorState: deps.readActorState, abilityMod: deps.abilityMod, wisdomScore: deps.wisdomScore, characterLevel: deps.characterLevel, resolve: ctx?.resolve ?? deps.resolve, abilityParts: deps.abilityParts });
     return { tables, prose, full, input };
   };
-  const dry = (ctx, answer) => {
+  const dry = (/** @type {CastCtx} */ ctx, /** @type {TrinketAnswer} */ answer) => {
     const { tables, input, full } = reads(ctx, answer);
     return { tables, input, full, result: resolveCeremony({ ...input, natural: null }, tables) };
   };
 
   /** Throw, write and word one cast: the shared body of `perform` and `lost`. */
-  const run = async (ctx, answer, { hurt = false, castId }) => {
+  const run = async (/** @type {CastCtx} */ ctx, /** @type {TrinketAnswer} */ answer, { hurt = false, castId }) => {
     const { tables, prose, full, input } = reads(ctx, answer);
     const thrown = await throwCeremony({ ...input, hurt }, tables, deps.rollDie);
     const set = pickedSet(answer, full.resolve ?? deps.resolve);
     const { writes, undo } = await settle({ ctx: full, input: thrown.input, result: thrown.result, prose, set, castId, deps });
-    return { ...thrown, sections: gnosisSections({ result: thrown.result, input: thrown.input, prose, writes }), undo };
+    const sections = gnosisSections({ result: thrown.result, input: thrown.input, prose, writes });
+    const kept = await storeTrinket({ ctx: { ...full, resolve: full.resolve ?? deps.resolve }, answer, outcome: thrown.result.outcome, costs: tables?.trinkets ?? null, loc: deps.loc });
+    if (!kept) return { ...thrown, sections, undo, stored: false };
+    return { ...thrown, sections: [...sections, kept.section], undo: kept.undo ? { castId, ...undo, trinket: kept.undo } : undo, stored: true };
   };
 
   return {
     label: `${PREFIX}.label`,
 
-    buckets: (ctx) => {
+    buckets: (/** @type {CastCtx} */ ctx, /** @type {TrinketAnswer} */ answer) => {
       const tables = deps.readTables(GNOSIS_KIND) ?? null;
       const cite = tables?.grid?.byHand ? "" : (tables?.grid?.cite ?? "");
-      return [implementsBucket(ctx, { cite, ...(deps.bucketLoc ? { loc: deps.bucketLoc } : {}) })];
+      // A talisman that aids the invocation stands in for the implements (BTA p. 126).
+      const free = (deps.abilityParts?.(ctx) ?? []).some((p) => p.applies && p.gear);
+      return [implementsBucket(ctx, { cite, free, ...(deps.bucketLoc ? { loc: deps.bucketLoc } : {}) }), ...trinketBuckets({ ctx, answer, costs: tables?.trinkets ?? null, loc: deps.loc })];
     },
 
-    band: (ctx, answer) => {
+    band: (/** @type {CastCtx} */ ctx, /** @type {import("./gnosis-parts.mjs").Answer & {situational?: unknown} & TrinketAnswer | undefined} */ answer) => {
       const { tables, input, result } = dry(ctx, answer);
-      const sum = result.parts.reduce((acc, p) => acc + p.value, 0);
-      const part = (key, value, tips) => ({ key, nameKey: `${PREFIX}.part.${key}`, value, tips });
-      const pace = Object.hasOwn(tables?.pace?.paces ?? {}, input.pace) ? tables.pace.paces[input.pace] : null;
+      const paceTable = /** @type {import("./gnosis-parts.mjs").PaceTable | undefined} */ (tables?.pace);
+      const pace = paceTable?.paces?.[input.pace];
       return {
         template: GNOSIS_BAND_TEMPLATE,
         context: {
           pace: input.pace,
+          store: storeChoices(ctx, answer),
+          extemporaneous: extemporaneousTick(answer, deps.improvises?.(ctx?.actor) === true),
           situational: typeof answer?.situational === "string" ? answer.situational : (input.situational ?? ""),
           paces: PACE_KEYS.map((key) => {
             const row = tables?.pace?.paces?.[key] ?? null;
             return { key, selected: key === input.pace, time: row?.time ?? null, modifier: row?.modifier ?? null, tip: citeFrag(row?.cite ?? tables?.pace?.cite, "pace", row?.byHand === true) };
           }),
-          parts: [
-            part("target", result.target, [citeFrag(result.targetSource.cite, "grid", result.targetSource.byHand)]),
-            part("wisdom", input.wisdomMod, [frag("tip.part.wisdom", { value: input.wisdomMod, score: input.wisdomScore ?? null, cite: null, byHand: false })]),
-            part("pace", pace?.modifier ?? null, [citeFrag(pace?.cite ?? tables?.pace?.cite, "pace", pace?.byHand === true)]),
-            part("situational", input.situational, [frag("tip.byHand")]),
-            part("needs", result.target === null ? null : result.target - sum, [citeFrag(result.targetSource.cite, "grid", result.targetSource.byHand)]),
-          ],
+          parts: bandParts(result, input, pace, paceTable),
         },
       };
     },
 
-    verdicts: (ctx, answer) => {
+    verdicts: (/** @type {CastCtx} */ ctx, /** @type {TrinketAnswer} */ answer) => {
       const { tables, result } = dry(ctx, answer);
       return gnosisFindings(result.blocks, { loc: deps.loc, tables });
     },
 
+    stores: (/** @type {CastCtx} */ ctx, /** @type {TrinketAnswer} */ answer) => storeOf(ctx, answer) !== null,
+
     castingTime: (ctx, answer) => paceTime(deps.readTables(GNOSIS_KIND) ?? null, paceOf(ctx, answer)),
 
-    perform: async (ctx, answer) => {
+    perform: async (/** @type {CastCtx & {castId: string}} */ ctx, /** @type {TrinketAnswer} */ answer) => {
       const done = await run(ctx, answer, { castId: ctx.castId });
-      return { proceed: done.result.outcome === "success", sections: done.sections, rolls: done.rolls, undo: done.undo };
+      return { proceed: done.result.outcome === "success" && !done.stored, sections: done.sections, rolls: done.rolls, undo: done.undo };
     },
 
     lost: async (ctx, declaration) => {
@@ -562,6 +567,7 @@ export function makeGnosisProcedure(deps) {
       if (undo?.castId && (undo.stigma > 0 || undo.corruption)) await step(() => deps.unrecordCast(ctx.actor, { castId: undo.castId }));
       const item = undo?.castId && undo.itemUuid && typeof resolve === "function" ? resolve(undo.itemUuid) : null;
       if (item) await step(() => deps.unmarkItemDamage(item, { castId: undo.castId }));
+      if (undo?.trinket) await step(() => unstoreTrinket({ actor: ctx.actor, undo: undo.trinket, resolve }));
       if (failures.length) throw failures[0];
     },
   };

@@ -5,7 +5,6 @@
 import { MODULE_ID } from "../constants.mjs";
 import { BOOKS, bookIsJudges, bookLine, offeredBookFiles, registryBookOf } from "../books.mjs";
 import { groupBookOf } from "../import-kinds.mjs";
-import { verifiedDoc, verifyDoc } from "../book-handle.mjs";
 import { isSceneExtraction } from "../scene-binding.mjs";
 import { judgeLine } from "../../lib/library.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
@@ -14,6 +13,7 @@ import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { acksExtras } from "../../namespace.mjs";
 import { POST_SOURCE_IDS } from "../post-sources.mjs";
+import { withOtherForms } from "../creature-forms.mjs";
 
 /** The prefix every compendium label this module creates starts with. */
 export const FOLDER_NAME = "ACKS Cookbook";
@@ -138,8 +138,9 @@ export async function loadCookbook() {
   const contentFiles = index?.content ?? CONTENT_FILES;
   for (const bookId of bookFiles) {
     try {
+      /** @type {{entries?: {[id: string]: import("../creature-forms.mjs").FormEntry}}|null} */
       const cb = await foundry.utils.fetchJsonWithTimeout(`${base}/${bookId}.json`);
-      if (cb?.entries) data.books.set(bookId, cb);
+      if (cb?.entries) data.books.set(bookId, { ...cb, entries: withOtherForms(cb.entries) });
     } catch {
       /* book without a cookbook yet */
     }
@@ -185,8 +186,6 @@ export const cookbookContentFile = (name) => data.content.get(name) ?? null;
 export const cookbookPostRows = (source, slug) => data.posts.get(source)?.posts?.[slug] ?? [];
 /** The shared registers of the loaded cookbook. */
 export const cookbookRegisters = () => data.registers;
-/** The book document this seat has open for a book id, or null. */
-export const cookbookSessionDoc = (bookId) => ctx?.sessionDocs?.get(bookId)?.doc ?? null;
 /** The loaded cookbook file of a book id, or null. */
 export const cookbookBookFile = (bookId) => data.books.get(bookId) ?? null;
 
@@ -327,44 +326,16 @@ export const api = () => acksExtras.importer ?? {};
 export const claimedId = (doc) => String(doc.getFlag(MODULE_ID, "cookbook")?.id ?? "");
 
 /**
- * Whether a book's file has been opened and fingerprinted and is still held, which
- * is what a delete may rest on: a book only registered at join is not (see
- * `BookHandle`). Settled by `verifyBooks` before the delete is asked.
+ * The place a creature made from a room's own stat line stands under: such a
+ * creature is claimed `<place id>-o<i>`. Any other claim gives "".
+ * @param {string} claim a cookbook id
+ * @returns {string}
  */
-export const bookVerified = (book) => verifiedDoc(ctx?.sessionDocs?.get(book)?.doc);
-
-/**
- * Open and fingerprint each of `books` on this seat, in parallel, so `bookVerified` has its answer.
- * A book that fails stays unverified. It never parses and never writes (no upload, no pointer),
- * so a check made ahead of a confirm leaves the world as it was when the answer is No; the
- * first read after a Yes makes the saved text.
- */
-export async function verifyBooks(books) {
-  await Promise.all([...new Set(books.filter(Boolean))].map((book) => verifyDoc(ctx?.sessionDocs?.get(book)?.doc, { prepare: false })));
-}
-
-/** Whether `bookId` is on this seat and its file opens and fingerprints: `verifyBooks`, then `bookVerified`. */
-export async function verifiedBook(bookId) {
-  await verifyBooks([bookId]);
-  return bookVerified(bookId);
-}
+// ratchet-ok: the module's own claim shape, matched on an id and never on page text.
+export const statLinePlace = (claim) => /^(?<place>.+)-o\d+$/u.exec(claim)?.groups?.["place"] ?? "";
 
 /** The book an entry's claim is read from, or undefined when its id names none. */
 export const claimBook = (id) => bookOf(cookbookEntry(id)) ?? groupBookOf(id);
-
-/** `verifyBooks` for the books the claims `ids` are read from. */
-export const verifyClaims = (ids) => verifyBooks(ids.map(claimBook));
-
-/**
- * Whether an entry can be read back on this seat: false only when the entry
- * names its book and that book is not verified here (`bookVerified`). Callers
- * await `verifyClaims` first. See docs/importer/DECISIONS.md, "A closed book
- * is refused, not rebuilt."
- */
-export const readableHere = (id) => {
-  const book = claimBook(id);
-  return !book || bookVerified(book);
-};
 
 /**
  * Whether a claim's book is one the module offers (`BOOKS`); a claim naming no

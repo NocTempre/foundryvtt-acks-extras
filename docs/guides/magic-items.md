@@ -1,11 +1,9 @@
 # Magic items
 
 A magic item is rolled down the item-generation tables of your own Judges
-Journal and Treasure Tome, once you have imported them: the rules tables arrive
-with Import everything, and [the importer guide](importer.md#rules-tables) says
-how to read them again on their own.
-Nothing is rolled from a table the module holds itself: with nothing imported
-the roller says so and shows no figure.
+Journal and Treasure Tome. The rules tables arrive with Import everything
+([importer guide](importer.md#rules-tables)). With nothing imported the roller
+says so and shows no figure.
 
 ## Rolling one
 
@@ -15,32 +13,22 @@ The window is for GMs only; a player who runs its macro is told so. On the
 1. Press **Execute Macro**. Pick **Classic** under **Style**. Press **Roll**. The chat shows **Magic Item**.
 
 - **Style** is Classic, Heroic or Gritty.
-- **Category** applies to Classic. *Roll the type* rolls the type list first and
-  follows it to a category list; the other options start at one of the classic
-  lists you imported, named as your book names it.
-- **Rarity** applies to Heroic and Gritty, which read the same lists: one entry
-  per imported heroic list, named as your book names it.
+- **Category** applies to Classic: *Roll the type* rolls the type list and follows
+  it to a category list, and the other options start at an imported classic list.
+- **Rarity** applies to Heroic and Gritty, one entry per imported heroic list.
 
-The picker a style does not use is switched off. An option for a list your import
-did not read is greyed and marked *not imported*. **Roll** posts the card;
-**Cancel** posts nothing.
+The picker a style does not use is off, and a list your import did not read is
+greyed, marked *not imported*. **Cancel** posts nothing.
 
 ## The card
 
-The card is whispered to the GMs, never shown to players. It lists each list the
-roll passed through: the list's name, the roll (`1d100 = 57`, or for a list that
-ends in a second roll on a smaller die, the outer face then the inner roll,
-`7 › 2`), and the row's text beneath the name. An **Item** section then holds the
-item the chain ended on.
-
-Hover a roll for where it came from: the die, the band it landed in, and the page
-the list was read from. A list you have overridden in the Ruledata Browser
-(**Settings tab → Game Settings → ACKS II — Extras → Imported Rules Tables →
-Open Ruledata Browser**) says *Set by hand* in the page's place.
-
-A note under the card means the chain could not be followed to its end: a list
-it pointed at is not imported, or it would have looped. The item stands as it was
-reached.
+The card is whispered to the GMs. It lists each list the roll passed through with
+its name, the roll (`1d100 = 57`, or `7 › 2` where a list ends in a second roll
+on a smaller die) and the row's text, then the **Item** the chain ended on. A
+roll's tooltip gives the die, the band and the page the list was read from, or
+*Set by hand* for a list changed on its own sheet (**Compendium Packs tab → ACKS
+Extras — Rules Tables → Magic Item Tables**). A note under the card means a list it pointed at is not imported, or
+it would have looped: the item stands as it was reached.
 
 ## Macros
 
@@ -50,4 +38,4 @@ ACKS Extras Macros**, opens the window.
 ## Common problems
 
 **"No magic-item tables are imported."** The Judges Journal's item tables are not
-in this world. Import them, then run the macro again.
+in this world, and the macro rolls once they are imported.

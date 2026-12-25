@@ -1,0 +1,1 @@
+- **The columns of an imported rules table are headed by words again.** About 440 columns of newer tables showed a code name such as `ACKS-LIB.tableColumn.families` (Compendium Packs tab → **ACKS Extras — Rules Tables** → a table). A column with no words written for it now shows its own name made readable.

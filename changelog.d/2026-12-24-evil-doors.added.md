@@ -1,0 +1,1 @@
+- An evil door (RR p. 267) swings shut once nobody stands by it, and opens for a monster with no throw. Walls layer → select the door → "ACKS door actions" → The door → Evil. A new "Wedged" box there, or a spike, holds it. To open it for a monster, select the monster's token and press Bash it.

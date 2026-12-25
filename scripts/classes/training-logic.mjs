@@ -72,6 +72,20 @@ export function trainingChanges(training) {
 }
 
 /**
+ * The training effect a class document carries, an import's and a Judge's alike. It never transfers: applying the class
+ * copies it onto the character.
+ * @param {string} name the effect's name
+ * @param {{weapons?: string[] | string, armour?: string, styles?: string[] | string}} training
+ */
+export const classTrainingData = (name, training) => ({
+  name,
+  img: "icons/skills/melee/weapons-crossed-swords-black.webp",
+  changes: trainingChanges(training),
+  transfer: false,
+  disabled: false,
+});
+
+/**
  * The training a list of changes states, reading every change on a group's
  * key: lists accumulate, and the armour rung is the last one written.
  * @returns {{weapons: string[], armour: string, styles: string[]}}

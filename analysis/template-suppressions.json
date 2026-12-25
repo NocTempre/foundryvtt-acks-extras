@@ -38,26 +38,13 @@
       "count": 1
     }
   },
-  "templates/character-sheet/abilities.hbs": {
-    "text-content": {
-      "count": 4
-    }
-  },
   "templates/character-sheet/effects.hbs": {
     "no-inline-style": {
       "count": 1
-    },
-    "text-content": {
-      "count": 12
     }
   },
   "templates/character-sheet/homeland-languages.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 1
-    }
-  },
-  "templates/character-sheet/notes.hbs": {
-    "text-content": {
       "count": 1
     }
   },
@@ -66,20 +53,12 @@
       "count": 2
     }
   },
-  "templates/character-sheet/spell-row.hbs": {
-    "text-content": {
-      "count": 3
-    }
-  },
   "templates/character-sheet/stats.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 1
     },
     "multiple-labeled-controls": {
       "count": 1
-    },
-    "text-content": {
-      "count": 2
     }
   },
   "templates/classes/class-sheet-builder.hbs": {
@@ -90,18 +69,9 @@
   "templates/classes/class-sheet-head.hbs": {
     "void-style": {
       "count": 4
-    },
-    "wcag/h37": {
-      "count": 1
-    },
-    "wcag/h67": {
-      "count": 1
     }
   },
   "templates/classes/class-sheet.hbs": {
-    "prefer-tbody": {
-      "count": 6
-    },
     "void-style": {
       "count": 80
     }
@@ -109,12 +79,6 @@
   "templates/classes/race-sheet.hbs": {
     "void-style": {
       "count": 15
-    },
-    "wcag/h37": {
-      "count": 1
-    },
-    "wcag/h67": {
-      "count": 1
     }
   },
   "templates/domains/domain-bonds.hbs": {
@@ -131,9 +95,6 @@
     }
   },
   "templates/domains/domain-tab-holdings.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
-    },
     "void-style": {
       "count": 14
     },
@@ -144,9 +105,6 @@
   "templates/domains/domain-tab-ledger.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 1
-    },
-    "void-style": {
-      "count": 1
     }
   },
   "templates/domains/domain-tab-overview.hbs": {
@@ -155,9 +113,6 @@
     }
   },
   "templates/domains/domain-tab-realm.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
-    },
     "void-style": {
       "count": 19
     }
@@ -184,9 +139,6 @@
     },
     "no-inline-style": {
       "count": 3
-    },
-    "text-content": {
-      "count": 9
     }
   },
   "templates/equipment/item-sheet/appearance.hbs": {
@@ -200,9 +152,6 @@
     }
   },
   "templates/equipment/item-sheet/body.hbs": {
-    "aria-allowed-attr": {
-      "count": 1
-    },
     "biome/noUndeclaredClasses": {
       "count": 2
     }
@@ -218,33 +167,21 @@
     },
     "no-inline-style": {
       "count": 2
-    },
-    "text-content": {
-      "count": 1
     }
   },
   "templates/equipment/item-sheet/details.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 8
-    },
-    "text-content": {
-      "count": 2
     }
   },
   "templates/equipment/item-sheet/durability.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 7
-    },
-    "text-content": {
-      "count": 1
     }
   },
   "templates/equipment/item-sheet/effects.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 12
-    },
-    "text-content": {
-      "count": 2
     }
   },
   "templates/equipment/item-sheet/rails.hbs": {
@@ -281,11 +218,6 @@
       "count": 1
     }
   },
-  "templates/factions/faction-sheet.hbs": {
-    "void-style": {
-      "count": 11
-    }
-  },
   "templates/formation/door-batter.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 3
@@ -303,9 +235,6 @@
   },
   "templates/formation/door-record.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 1
-    },
-    "no-inline-style": {
       "count": 1
     }
   },
@@ -373,7 +302,7 @@
   },
   "templates/formation/formation-tab-wilderness.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 2
+      "count": 1
     }
   },
   "templates/formation/hazard-item.hbs": {
@@ -400,11 +329,8 @@
     }
   },
   "templates/formation/skill-audit.hbs": {
-    "text-content": {
-      "count": 1
-    },
     "void-style": {
-      "count": 4
+      "count": 2
     }
   },
   "templates/formation/trap-figures.hbs": {
@@ -433,9 +359,6 @@
   "templates/henchmen/roster-app.hbs": {
     "no-inline-style": {
       "count": 4
-    },
-    "text-content": {
-      "count": 11
     }
   },
   "templates/henchmen/service-panel.hbs": {
@@ -443,9 +366,6 @@
       "count": 1
     },
     "no-inline-style": {
-      "count": 2
-    },
-    "text-content": {
       "count": 2
     }
   },
@@ -459,7 +379,7 @@
   },
   "templates/importer/clear-unused-footer.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 2
+      "count": 1
     }
   },
   "templates/importer/import-manager.hbs": {
@@ -467,19 +387,9 @@
       "count": 1
     }
   },
-  "templates/influence/attitude-item.hbs": {
-    "void-style": {
-      "count": 3
-    }
-  },
   "templates/influence/influence.hbs": {
     "void-style": {
       "count": 7
-    }
-  },
-  "templates/influence/mode-result.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
     }
   },
   "templates/lib/disguise-section.hbs": {
@@ -489,7 +399,7 @@
   },
   "templates/lib/effect-row-editor.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 6
+      "count": 5
     }
   },
   "templates/lib/follower-card.hbs": {
@@ -498,16 +408,10 @@
     },
     "no-dup-attr": {
       "count": 2
-    },
-    "text-content": {
-      "count": 10
     }
   },
   "templates/lib/frame/band.hbs": {
     "no-inline-style": {
-      "count": 1
-    },
-    "text-content": {
       "count": 1
     }
   },
@@ -518,17 +422,6 @@
   },
   "templates/lib/frame/folded.hbs": {
     "no-inline-style": {
-      "count": 1
-    },
-    "text-content": {
-      "count": 1
-    }
-  },
-  "templates/lib/frame/tabs.hbs": {
-    "aria-allowed-attr": {
-      "count": 1
-    },
-    "text-content": {
       "count": 1
     }
   },
@@ -635,16 +528,10 @@
   },
   "templates/location/location-sheet.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 5
-    },
-    "no-dup-attr": {
-      "count": 2
-    },
-    "text-content": {
-      "count": 3
+      "count": 4
     },
     "void-style": {
-      "count": 23
+      "count": 22
     }
   },
   "templates/location/occupants-footer.hbs": {
@@ -663,14 +550,11 @@
     }
   },
   "templates/location/rule-table/results.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
-    },
     "element-permitted-content": {
       "count": 1
     },
     "no-implicit-button-type": {
-      "count": 5
+      "count": 2
     },
     "wcag/h63": {
       "count": 5
@@ -692,9 +576,6 @@
     }
   },
   "templates/location/storage-tab.hbs": {
-    "text-content": {
-      "count": 1
-    },
     "void-style": {
       "count": 3
     }
@@ -713,9 +594,6 @@
   "templates/magic/cast-gnosis-band.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 1
-    },
-    "no-inline-style": {
-      "count": 1
     }
   },
   "templates/magic/research-tab.hbs": {
@@ -730,7 +608,7 @@
   },
   "templates/markets/merchandise-sheet.hbs": {
     "void-style": {
-      "count": 20
+      "count": 19
     }
   },
   "templates/markets/report-sheet.hbs": {
@@ -755,9 +633,6 @@
   },
   "templates/markets/trader-tab.hbs": {
     "biome/noUndeclaredClasses": {
-      "count": 1
-    },
-    "element-permitted-content": {
       "count": 1
     }
   },
@@ -816,17 +691,12 @@
       "count": 34
     }
   },
-  "templates/monsters/tab-defenses.hbs": {
-    "void-style": {
-      "count": 16
-    }
-  },
   "templates/monsters/tab-ecology.hbs": {
     "attr-quotes": {
       "count": 1
     },
     "void-style": {
-      "count": 31
+      "count": 30
     }
   },
   "templates/monsters/tab-henchman.hbs": {
@@ -861,11 +731,8 @@
     }
   },
   "templates/scene-search/screen.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 4
-    },
     "no-inline-style": {
-      "count": 2
+      "count": 1
     }
   },
   "templates/treasure/deal-options.hbs": {
@@ -903,17 +770,11 @@
   "templates/vehicles/vehicle-tab-aboard.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 2
-    },
-    "prefer-tbody": {
-      "count": 1
     }
   },
   "templates/vehicles/vehicle-tab-details.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 3
-    },
-    "prefer-tbody": {
-      "count": 1
     }
   },
   "templates/vehicles/vehicle-tab-hold.hbs": {

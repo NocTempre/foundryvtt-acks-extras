@@ -3,8 +3,8 @@
  * inside a heredoc.
  *
  * Even a quoted `<<'PY'` heredoc loses a backslash level before the
- * interpreter sees the body: `C:\Proj\acks-rules` arrives as
- * `C:\Projacks-rules` with a BEL where `\a` was. Nothing errors — the file is
+ * interpreter sees the body: `C:\work\assets` arrives as
+ * `C:\workssets` with a BEL where `\a` was. Nothing errors — the file is
  * written and looks right in most viewers, the command runs against a path
  * that does not exist, and a control character can ride into a doc.
  * The fix is structural, not vigilance:
@@ -40,7 +40,7 @@ if (hasHeredoc && hasDrivePath) {
       permissionDecision: "deny",
       permissionDecisionReason:
         "A Windows path inside a Bash heredoc silently loses a backslash "
-        + "level (C:\\Proj\\acks-rules arrives as C:\\Projacks-rules with a BEL "
+        + "level (C:\\work\\assets arrives as C:\\workssets with a BEL "
         + "in it) and nothing errors. Write the file with the Write/Edit tools, "
         + "or pass the path as an argument or environment variable instead of "
         + "embedding it in the heredoc body.",

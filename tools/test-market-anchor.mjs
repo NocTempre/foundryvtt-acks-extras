@@ -14,50 +14,11 @@
  * Run: node tools/test-market-anchor.mjs
  */
 import assert from "node:assert";
-import { Semaphore } from "./semaphore-mock.mjs";
+import { CALENDAR, DAY, MONTH_DAYS } from "./time-unit-fixture.mjs";
+import { marketFoundry, statedTables } from "./foundry-mock.mjs";
 
-class Field {
-  constructor(options = {}) {
-    this.options = options;
-  }
-}
-const fieldsProxy = new Proxy({}, { get: () => Field });
-const DAY = 86_400;
-const MONTH_DAYS = 30;
-const MONTHS = 12;
-
-globalThis.foundry = {
-  abstract: { TypeDataModel: class {}, DataModel: class {} },
-  data: { fields: fieldsProxy },
-  utils: { Semaphore, randomID: () => "id1", deepClone: (v) => structuredClone(v), mergeObject: (a, b) => Object.assign(a, b), getProperty: () => undefined, setProperty() {} },
-  applications: { api: { HandlebarsApplicationMixin: (c) => c, ApplicationV2: class {}, DialogV2: class {} }, handlebars: { renderTemplate: async () => "" } },
-};
+globalThis.foundry = marketFoundry();
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
-
-/** An invented calendar in core's shape: twelve months of thirty days, `day` of the year and `dayOfMonth` counted from 0. */
-const CALENDAR = {
-  months: { values: Array.from({ length: MONTHS }, (_, i) => ({ name: `m${i}`, days: MONTH_DAYS })) },
-  days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60, daysPerYear: MONTH_DAYS * MONTHS },
-  timeToComponents(t) {
-    const total = Math.floor(t / DAY);
-    const rest = t - total * DAY;
-    const year = Math.floor(total / (MONTH_DAYS * MONTHS));
-    const day = total - year * MONTH_DAYS * MONTHS;
-    return {
-      year,
-      day,
-      month: Math.floor(day / MONTH_DAYS),
-      dayOfMonth: day % MONTH_DAYS,
-      leapYear: false,
-      hour: Math.floor(rest / 3600),
-      minute: Math.floor((rest % 3600) / 60),
-      second: rest % 60,
-    };
-  },
-  componentsToTime({ year = 0, day = 0 }) {
-    return (year * MONTH_DAYS * MONTHS + day) * DAY;
-  },
-};
 
 const cards = [];
 globalThis.game = {
@@ -92,14 +53,7 @@ const TABLES = {
 };
 globalThis.acksExtras = {
   lib: {
-    tables: {
-      hasDoc: (doc) => Object.keys(TABLES).some((k) => k.startsWith(`${doc}.`)),
-      getTable: (doc, id) => {
-        const t = TABLES[`${doc}.${id}`];
-        if (!t) throw new Error(`no table ${doc}.${id}`);
-        return t;
-      },
-    },
+    tables: statedTables(TABLES),
     money: { transferCoin: async () => ({ ok: true }) },
   },
 };
@@ -116,7 +70,6 @@ function place(market = {}) {
   const system = {
     hasMarket: true,
     marketClass: 3,
-    market: {},
     monthAnchorTime: 0,
     marketRolls: [],
     marketLog: [],
@@ -127,6 +80,7 @@ function place(market = {}) {
     specialHires: [],
     ...market,
   };
+  system.market = system;
   return {
     writes,
     name: "Market",

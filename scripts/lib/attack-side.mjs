@@ -43,15 +43,12 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { tenths } from "./util.mjs";
-import { attackSide, facingStep, isAdjacent, FACING_KEYS } from "./facing.mjs";
+import { attackSide, facingStep, FACING_KEYS } from "./facing.mjs";
 import { attackMath, conditionSet, subjectOf } from "./conditions.mjs";
 import { attackInFlight } from "./patches/attack-throw.mjs";
 import { CARRY_KEY, sameToken } from "./attack-retarget.mjs";
-import { engagementHolds } from "./aura-reach-logic.mjs";
-import { areEnemies } from "./actor-read.mjs";
-import { bodyDown } from "./hp-logic.mjs";
-import { isMarkerActor } from "./place.mjs";
-import { shownTokenName } from "./item-run-card-logic.mjs";
+import { bodyOf, engages, gridKindOf, nameSeen, standingOn } from "./engagement.mjs";
+import { settled } from "./token-centre.mjs";
 
 /** The world setting that switches the read, the line and the pick on for every seat; read per attack. */
 export const SETTING_ATTACK_SIDE = "attackSide";
@@ -72,37 +69,7 @@ const DIRECTION_FLANK = "flank";
 /** The attack kinds `attackMath` reads; anything else is read as melee. */
 const KINDS = new Set(["melee", "missile", "thrown"]);
 
-/**
- * The grid of a scene by its core type: `"gridless"`, `"square"`, `"hex"` (every
- * hexagonal type), or null where the type is not a number.
- *
- * @param {number} type `scene.grid.type`
- * @returns {"gridless"|"square"|"hex"|null}
- */
-export function gridKindOf(type) {
-  if (!Number.isFinite(type)) return null;
-  const types = globalThis.CONST?.GRID_TYPES ?? { GRIDLESS: 0, SQUARE: 1 };
-  if (type === types.GRIDLESS) return "gridless";
-  if (type === types.SQUARE) return "square";
-  return "hex";
-}
-
-/**
- * A token as a body in cells, `{x, y, w, h}`: its pixel corner over the grid's
- * cell size and its width and height in grid units. Null where any figure is
- * not a finite number or the grid has no cell size.
- *
- * @param {{x: number, y: number, width: number, height: number}} token a TokenDocument
- * @param {{size?: number, sizeX?: number, sizeY?: number}} grid the scene's grid
- * @returns {{x: number, y: number, w: number, h: number}|null}
- */
-export function bodyOf(token, grid) {
-  const sizeX = grid?.sizeX ?? grid?.size;
-  const sizeY = grid?.sizeY ?? grid?.size;
-  if (!(sizeX > 0) || !(sizeY > 0)) return null;
-  const body = { x: token?.x / sizeX, y: token?.y / sizeY, w: token?.width, h: token?.height };
-  return Object.values(body).every(Number.isFinite) ? body : null;
-}
+export { bodyOf, gridKindOf };
 
 /**
  * What the map says of one attack: the grid kind, the side the attacker stands
@@ -122,7 +89,7 @@ export function readSide({ attacker, target } = {}) {
   const kind = gridKindOf(grid?.type);
   if (!kind) return null;
   if (kind === "hex") return { kind, side: null, rotation: null, facing: null };
-  const rotation = target.rotation;
+  const { rotation } = settled(target);
   const side = attackSide({ attacker: bodyOf(attacker, grid), target: bodyOf(target, grid), rotation, grid: kind });
   if (!side) return null;
   return { kind, side, rotation, facing: FACING_KEYS[facingStep(rotation)] };
@@ -197,7 +164,7 @@ export function pickedDirection(element, figures = {}) {
  *
  * @param {Array<{condition: string, value: number}>} terms from `attackMath`
  * @param {{value: string, figure: number|null}|null} picked from `pickedDirection`
- * @returns {{terms: Array<object>, offset: number, unread: boolean}}
+ * @returns {{terms: Array<{condition: string, value: number}>, offset: number, unread: boolean}}
  */
 export function settleDirection(terms, picked) {
   const same = { terms, offset: 0, unread: false };
@@ -226,9 +193,7 @@ const DEAFENED = "deafened";
  * null where nothing does and the attack is front (RR p. 291: an opponent
  * engaged by a combatant that is not sneaking turns to face it; App. B for the
  * conditions). Held where
- *  1. another opponent of the target engages it: its token is next to the
- *     target, has the target in its own front arc by its own rotation, is not
- *     down, is not the attacker, and `engagementHolds`; or
+ *  1. another opponent of the target engages it (`engages`); or
  *  2. the attacker is hidden, or sneaking with a rear read; or
  *  3. the target is blinded, or deafened with a rear read.
  * Missile and thrown attacks hold nothing: the facing is not at issue.
@@ -241,31 +206,15 @@ const DEAFENED = "deafened";
  * @param {string} [args.kind] melee, missile or thrown; anything else reads as melee
  * @param {object} args.attacker TokenDocument
  * @param {object} args.target TokenDocument
- * @param {Iterable<object>} [args.others] the scene's tokens
+ * @param {Iterable<object>} [args.others] the bodies standing on the scene (`standingOn`)
  * @param {(actor: object) => Iterable<string>} [args.conditionsOf] the condition ids an actor holds, implied ones included
- * @param {(a: object, b: object) => boolean|null} [args.enemies] the side test; null leaves a body out
- * @param {(token: object) => boolean} [args.isDown] whether a combatant is down
- * @param {(actor: object) => boolean} [args.isMarker] whether an actor is a place or a party marker
- * @param {(token: object) => boolean} [args.seen] whether the viewing user may know the token is there
  * @returns {{by: string, tokens?: object[]}|null}
  */
-export function holdOf({ read, kind, attacker, target, others = [], conditionsOf = () => [], enemies = areEnemies, isDown = () => false, isMarker = () => false, seen = () => true } = {}) {
+export function holdOf({ read, kind, attacker, target, others = [], conditionsOf = () => [] } = {}) {
   if (read?.side !== "flank" && read?.side !== "rear") return null;
   if (kindOf(kind) !== "melee") return null;
-  const grid = target?.parent?.grid;
   const held = (token) => new Set(conditionsOf(token?.actor));
-  const targetBody = bodyOf(target, grid);
-  const engaged = [];
-  for (const other of others ?? []) {
-    if (!other || sameToken(other, attacker) || sameToken(other, target)) continue;
-    if (!seen(other) || isMarker(other.actor) || isDown(other)) continue;
-    if (enemies(other, target) !== true) continue;
-    const body = bodyOf(other, grid);
-    if (!isAdjacent({ attacker: body, target: targetBody })) continue;
-    if (attackSide({ attacker: targetBody, target: body, rotation: other.rotation, grid: read.kind }) !== "front") continue;
-    if (!engagementHolds({ token: other, actor: other.actor }, { token: target, actor: target?.actor }, { conditionsOf })) continue;
-    engaged.push(other);
-  }
+  const engaged = [...others].filter((other) => !sameToken(other, attacker) && !sameToken(other, target) && engages(other, target, conditionsOf));
   if (engaged.length) return { by: "engaged", tokens: engaged };
   const mine = held(attacker);
   const theirs = held(target);
@@ -338,6 +287,7 @@ function readFor(context) {
   const ctx = attackInFlight(context?.actor);
   if (!ctx || ctx.options?.skipDialog || !ctx.token || !ctx.target) return { read: null };
   const read = readSide({ attacker: ctx.token, target: ctx.target });
+  ctx.sideRead = read?.side ?? null;
   return read ? { read, ctx, attacker: ctx.token, target: ctx.target } : { read: null };
 }
 
@@ -349,22 +299,12 @@ function viewOf(entry, kind) {
   const hold = sided
     ? holdOf({
         read, kind, attacker, target,
-        others: [...(target.parent?.tokens ?? [])],
+        others: standingOn(target.parent),
         conditionsOf: (actor) => conditionSet(actor?.statuses ?? []),
-        isDown: bodyDown,
-        isMarker: isMarkerActor,
-        seen: (token) => game.user?.isGM === true || token.hidden !== true,
       })
     : null;
   return { read, kind, down, hold };
 }
-
-/** The name of a token as the viewer may see it, or null. */
-const nameOfToken = (token) =>
-  shownTokenName(
-    { name: token.name, displayName: token.displayName, isOwner: token.isOwner === true, isSecret: token.isSecret === true },
-    globalThis.CONST?.TOKEN_DISPLAY_MODES ?? {},
-  );
 
 /**
  * Check core's Flank / Rear and tell the dialog, unless it is shut or a choice
@@ -416,7 +356,7 @@ function onPickChange(event, element, entry) {
 function writeLine(element, entry) {
   for (const earlier of element.querySelectorAll(`.${ATTACK_SIDE_CLASS}`)) earlier.remove();
   const { read, down, hold, kind } = entry.view ?? {};
-  const words = lineFor(read, down, (key, data) => game.i18n.format(`${LANG_PREFIX}.attackSide.${key}`, data), { kind, hold, nameOf: nameOfToken });
+  const words = lineFor(read, down, (key, data) => game.i18n.format(`${LANG_PREFIX}.attackSide.${key}`, data), { kind, hold, nameOf: nameSeen });
   const group = element.querySelector('input[name="direction"]')?.closest(".form-group");
   if (!words || !group) return;
   const doc = element.ownerDocument;

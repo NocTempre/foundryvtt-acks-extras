@@ -21,8 +21,12 @@
   gap: var(--acks-sp-4);
 }
 
-.acks-extras-bucket__legend {
+/* Named with its parent, or the design system's heading margin parts a legend from its own rows. */
+.acks-extras-bucket .acks-extras-bucket__legend {
   margin: 0;
+}
+
+.acks-extras-bucket__legend {
   font-family: var(--acks-font-display);
   font-size: var(--acks-fs-body);
   color: var(--acks-ink);
@@ -47,7 +51,14 @@
   color: var(--acks-ink-soft);
 }
 
-.acks-extras-bucket__rows {
+/* An override board's sockets: each stands farther from its neighbour than its legend does from its rows. */
+[data-board-table] + [data-board-table],
+summary + [data-board-table] {
+  margin-block-start: var(--acks-sp-5);
+}
+
+/* Named with their parents, or the design system's list indent and row gap stand. */
+.acks-extras-bucket > .acks-extras-bucket__rows {
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -56,11 +67,8 @@
   border: var(--acks-rule-hair) solid var(--acks-ink-faint);
 }
 
-.acks-extras-bucket__rows:empty {
-  display: none;
-}
-
-.acks-extras-bucket__row {
+.acks-extras-bucket__rows > .acks-extras-bucket__row {
+  margin: 0;
   display: flex;
   align-items: center;
   gap: var(--acks-sp-4);
@@ -73,9 +81,10 @@
 }
 
 .acks-extras-bucket__row.is-used {
-  box-shadow: inset var(--acks-rule-heavy) 0 0 var(--acks-gold);
-  outline: var(--acks-rule) solid var(--acks-spot);
-  outline-offset: -2px;
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
 }
 
 .acks-extras-bucket__main {
@@ -122,6 +131,22 @@
   overflow-wrap: anywhere;
 }
 
+.acks-extras.application .acks-extras-bucket__open {
+  display: inline;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
 .acks-extras-bucket__line {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
@@ -130,7 +155,7 @@
 .acks-extras-bucket__figure.is-blank {
   display: inline-block;
   min-width: 3ch;
-  border-block-end: var(--acks-rule-hair) dotted var(--acks-ink-faint);
+  border-block-end: var(--acks-rule-hair) dotted var(--acks-extras-empty-ink);
   cursor: help;
 }
 
@@ -148,8 +173,8 @@
 /* A dimmed row dims what it shows and what it offers; its reason is not among them. */
 .acks-extras-bucket__row.is-off .acks-extras-bucket__dim,
 .acks-extras-bucket__row.is-off .acks-extras-bucket__chip,
-.acks-extras-bucket__row.is-off .acks-extras-bucket__x {
-  opacity: 0.55;
+.acks-extras-bucket__row.is-off .acks-extras-ctl {
+  color: var(--acks-ink-faint);
 }
 
 .acks-extras-bucket__chip,
@@ -180,7 +205,7 @@ button.acks-extras-bucket__chip {
 .acks-extras-bucket__chip.is-warn {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
 }
 
 .acks-extras-bucket__chip.is-bad {
@@ -189,31 +214,13 @@ button.acks-extras-bucket__chip {
   color: var(--acks-danger-ink);
 }
 
-.acks-extras-bucket__x {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: calc(24px * var(--acks-extras-k));
-  height: calc(24px * var(--acks-extras-k));
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--acks-spot);
-  cursor: pointer;
-}
-
-.acks-extras-bucket__x:hover,
-.acks-extras-bucket__x:focus-visible {
-  color: var(--acks-ink);
-}
-
 .acks-extras-bucket__drop {
   display: flex;
   align-items: center;
   gap: var(--acks-sp-3);
   min-height: calc(26px * var(--acks-extras-k));
   padding: var(--acks-sp-3) var(--acks-sp-4);
-  border: var(--acks-rule-hair) dashed var(--acks-ink-faint);
+  border: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
   color: var(--acks-ink-soft);
   font-size: var(--acks-fs-label);
 }
@@ -227,4 +234,61 @@ button.acks-extras-bucket__chip {
   flex: none;
   margin: 0;
   accent-color: var(--acks-spot);
+}
+
+/* The button that opens a table's rows keeps its own width, a step below the socket. */
+.acks-extras [data-table-rows] {
+  flex: 0 0 auto;
+  width: auto;
+  margin-block-start: var(--acks-sp-2);
+}
+
+/* The tables a table leads to. */
+.acks-extras .acks-extras-table-leads__head {
+  margin-block: var(--acks-sp-5) 0;
+  font-weight: 600;
+}
+
+.acks-extras .acks-extras-table-leads {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras .acks-extras-table-leads > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-4);
+  margin: 0;
+  padding: var(--acks-sp-1) 0;
+}
+
+.acks-extras .acks-extras-table-leads > li::before {
+  content: none;
+}
+
+.acks-extras [data-table-rows-body] td {
+  vertical-align: middle;
+}
+
+/* The window that says which of a table's rows is used when: its lists of values and the table a row leads to. */
+.acks-extras [data-table-rows-body] .acks-tag-group {
+  align-items: center;
+}
+
+.acks-extras [data-table-rows-body] [data-add-value] {
+  width: auto;
+}
+
+.acks-extras [data-table-rows-body] td:first-child {
+  white-space: nowrap;
+}
+
+.acks-extras .acks-extras-table-rows__open {
+  margin-block-start: var(--acks-sp-4);
+}
+
+.acks-extras .acks-extras-table-rows__open > p {
+  margin: 0 0 var(--acks-sp-2);
 }

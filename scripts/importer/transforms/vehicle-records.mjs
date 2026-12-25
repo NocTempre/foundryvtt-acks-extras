@@ -12,9 +12,11 @@
  * where the entry's `crewCells` states it (`text-spans.mjs`, `readCrewCell`),
  * one record per row in grid order, and no word of the cell is matched; a row
  * whose record does not hold has no crew and a blank note (`noteBlank`) names it.
+ * A land row's `built` is how it is carried and the cover it gives (`vehicle-build.mjs`).
  */
 import { noteBlank } from "../blank-reads.mjs";
 import { cookbookEntry } from "../importing/state.mjs";
+import { buildsOf } from "../vehicle-build.mjs";
 import { nodeOfPress } from "./records.mjs";
 import { crewCellText, readCrewCell } from "../text-spans.mjs";
 
@@ -123,16 +125,17 @@ export function nodeOf(press, id) {
   const entry = cookbookEntry(id)?.entry;
   const sea = entry?.meta?.kindOfVehicle === "sea";
   const blank = [];
+  const builds = buildsOf(id);
   const grids = Object.fromEntries(
     Object.entries(node.fields.grids).map(([key, grid]) => [
       key,
       {
         ...grid,
-        rows: (grid?.rows ?? []).map((row, i) => {
+        rows: (grid?.rows ?? []).map((row, /** @type {number} */ i) => {
           if (sea) return { ...row, facts: seaFacts(row) };
           const facts = landFacts(row, entry?.crewCells?.rows?.[i]);
           if (!facts.crew) blank.push(i);
-          return { ...row, facts };
+          return { ...row, facts: { ...facts, built: builds[i] } };
         }),
       },
     ]),

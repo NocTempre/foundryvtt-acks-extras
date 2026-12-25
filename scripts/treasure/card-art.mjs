@@ -107,7 +107,8 @@ export const TEXTURE = Object.freeze({ grime: "grime", foil: "foil", foilMagic: 
 /**
  * The texture a grime, foil or vignette layer paints, as a CSS `url()` value,
  * or null when the reader finds none, and the layer is then not rendered. The
- * reader is asked `{side: "texture", kind, band}`.
+ * address is whole: through a custom property the browser reads a relative one
+ * from the stylesheet's own folder. The reader is asked `{side: "texture", kind, band}`.
  * @param {string} kind one of `TEXTURE`
  * @param {number} band the card's band
  * @param {function} [from] the reader, defaulting to the wired one
@@ -116,7 +117,8 @@ export const TEXTURE = Object.freeze({ grime: "grime", foil: "foil", foilMagic: 
 export function textureArt(kind, band, from = reader) {
   const path = read({ side: "texture", kind, band: clampBand(band) }, from);
   if (!path || artTier(path) === ART_TIER.lozenge) return null;
-  return `url("${path.replaceAll(/["\\\s]/g, encodeURIComponent)}")`;
+  const address = "document" in globalThis ? new URL(path, document.baseURI).href : path;
+  return `url("${address.replaceAll(/["\\\s]/g, encodeURIComponent)}")`;
 }
 
 /**

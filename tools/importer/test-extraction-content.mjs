@@ -20,10 +20,12 @@ import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable, slugLabel } from "../../scripts/importer/table-extract.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { BODY_FORM_ICONS } from "../../scripts/monsters/statblock.mjs";
-import { cultureNames, extractPlain, locatePageNumber, extractionLocates, extractionPages } from "../../scripts/importer/tables-binding.mjs";
+import { cultureNames, extractPlain, locatePageNumber, extractionLocates, extractionPages } from "../../scripts/importer/table-press.mjs";
 import { ROLE_ORDER } from "../../scripts/importer/leader-roles.mjs";
+import { bodyExtractions } from "../../scripts/importer/books/mm/table-extractions-bodies.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { PRIORITY, bandDie, isMissingRow, missingRowKeys, quantity, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
+import { attemptSpan } from "../../scripts/influence/attempt-time.mjs";
 import { strengthBands } from "../../scripts/monsters/strength-attack.mjs";
 import { parseCell } from "../../scripts/markets/rules/availability.mjs";
 import { parseStones, parseTollCpPerSt, parseTariffPct, parseStayFee, diceRange } from "../../scripts/markets/rules/arbitrage.mjs";
@@ -39,14 +41,23 @@ import { parseBand, parseFrontage, sizeOfWeight } from "../../scripts/monsters/s
 import { SIZES } from "../../scripts/monsters/config.mjs";
 import { DAMAGE_TYPES } from "../../scripts/lib/vocab.mjs";
 import { parseArmourLimits } from "../../scripts/equipment/armour-limits.mjs";
+import { assembleEarshot } from "../../scripts/importer/transforms/earshot.mjs";
+import { assembleLivingStandards } from "../../scripts/importer/transforms/living-standards.mjs";
 import { SPELUNKING_COLUMNS, assembleFall, assembleJumping, assembleSpelunking, assembleSpelunkingOutcomes, assembleSqueezing, assemblePacePenalties, assemblePaceRates, assembleBash, assembleGrapple, assembleRigging, assembleBelay, assembleDoors, parseDie } from "../../scripts/importer/formation-binding.mjs";
+import { BUILDER_PART_CHECKS } from "./builder-part-checks.mjs";
 import * as RT from "../../scripts/magic/research-tables.mjs";
 import { resolveSaveWhen } from "../../scripts/monsters/gear-run.mjs";
 import { matchCondition as condition } from "../../scripts/monsters/organisation.mjs";
 import { matchKinds } from "../../scripts/lib/actor-read.mjs";
 import { MONSTER_TYPES } from "../../scripts/monsters/config.mjs";
 import { circumstanceOf } from "../../scripts/lib/conditions.mjs";
-import { FILES } from "./reference-lib.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
+
+/** How many extraction tables `TABLES` leaves out. Lower it when one is listed. */
+const UNLISTED = 268;
+
+/** The documents made only of plain grids: every table of each is under test. */
+const PLAIN = ["referenceTables", "proficiencyTables", "coinage", "structures", "warMachines", "gearTables", "spellTables", "researchTables", "delveMethods", "fightTables", "seaTables", "domainTables", "armyTables", "climateTables", "seaEncounters", "sacredPlaces", "judgeTables", "itemTables", "itemTraits", "npcLooks", "pockets", "customSpells", "magicTypes", "optionalRules", "empireTables", "monsterTraining", "monsterParts", "monsterMaking"];
 
 /** The tables under test, by extraction document. Each is one entry of `TABLE_EXTRACTIONS`. */
 const TABLES = {
@@ -55,16 +66,16 @@ const TABLES = {
     "researchLadder", "researchLadderNote", "arcaneLifetime", "researchProse", "assistantProse", "libraryProse",
     "sampleProse", "workshopProse", "ritualCostProse", "ritualWorkshopProse", "sacrificeTraits", "divineLifetime", "powerOfSacrifice",
   ],
-  "availability": ["equipmentAvailability", "marketRulesProse", "bargainingProse", "arrivalProse"], "chargen": ["startingAge"],
+  "availability": ["equipmentAvailability", "marketRulesProse", "bargainingProse", "arrivalProse", "careProse", "writerProse"], "chargen": ["scoreChanges", "startingAge"],
   "magicItems": ["transactionsByMarketClass", "availabilityByType", "priceProse", "identifyProse"],
   "mercantile": [
     "marketCharacteristics", "merchandiseTypes", "impactProse",
     "assessmentProse", "priceShiftProse", "negotiationProse", "tariffProse",
-    "moorageRates",
+    "moorageRates", "scarceDemandProse", "steadyRouteProse", "routePriceProse", "rumorProse", "guildhouseProse", "monopolyProse", "monthlyXpThreshold", "ventureProfitProse", "carriageImpactProse", "carriageContractProse", "carriageTermsProse", "carriageCharterProse", "cargoHandlingProse", "unwatchedLossProse", "boardingProse", "warehouseProse", "warehouseImpactProse", "priceDriftProse", "capitalProse", "investmentProse", "liquidationProse",
   ],
   "construction": ["wageAndConstructionRates"],
   // The trade routes' reach: a road and a water distance per market class.
-  "demand": ["rangeOfTrade"],
+  "demand": ["baseRollProse", "rangeOfTrade", "tradeRouteProse"],
   "settlement": ["marketClassByFamilies"],
   // The three figures lib/senses.mjs reads: the shadowy radius, Night Vision's multiple and a dark sense's default reach.
   "senses": ["shadowySensesProse", "nightVisionProse", "lightlessDefaultProse"],
@@ -74,12 +85,12 @@ const TABLES = {
   // and the size adjustment a size-adjusted saving throw takes per size category.
   "throws": ["throwProse", "sizeStep"],
   // What lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature, and lib/wounds.mjs for scarring and the cells of its wound tables.
-  "conditions": ["escape"], "wounds": ["scarring", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
+  "conditions": ["escape"], "wounds": ["scarring", "bedRestRaw", "bedRestProse", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
   // The expedition speed grid and the sentences around it: the ratio, the hours of each day, the wilderness scale.
-  "travel": ["expeditionRows", "expeditionProse"],
+  "travel": ["expeditionRows", "expeditionProse", "runPaceProse", "wideMarchProse", "sureFootProse"],
   // The influence roller's two morale pages: a result column and a modifier
   // list each, every modifier with the wording of its own row.
-  "morale": ["monsterMorale", "hirelingObedience"],
+  "morale": ["monsterMorale", "hirelingObedience", "moraleChecks"],
   "followers": ["arrivalLevel", "platoonSize", "classGrid", "troopTypesA", "troopTypesB", "companionProse"],
   // The hiring offer: a result column and the two penalties beside it.
   // The loyalty roll's figure per level of apparent difference.
@@ -92,7 +103,7 @@ const TABLES = {
     "diplomacyReaction", "intimidationReaction", "seductionReaction",
     "diplomacyAttitude", "intimidationAttitude", "seductionAttitude",
     "hirelingLoyalty", "irrefusableOffer", "bribeTiers", "mysticAura", "characterAging", "ageAdjustments", "agingRule",
-    "loyaltyChanges", "bribeCrime",
+    "loyaltyChanges", "bribeCrime", "attemptTime",
   ],
   // The henchman limit's base: one figure the roster counts every hire against.
   // The employer-level cap: the ladder a leveled henchman search is judged on.
@@ -101,7 +112,7 @@ const TABLES = {
   // The officer-role morale modifier: one signed figure.
   // The command ladder: three rungs, a minimum leader level and a count of each arm.
   // A mercenary officer's starting loyalty: one signed figure.
-  "wages": ["henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "commandCapacity", "baseLoyalty", "mercenaryOfficers"],
+  "wages": ["henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "livingExpenses", "livingStandardsRaw", "commandCapacity", "baseLoyalty", "mercenaryOfficers", "earnHealing", "earnKnowledge", "earnPerformance", "earnProfession", "earnLabor", "earnGambling"],
   // The domain month: every table its procedure runs on.
   // The equipment document's two one-sentence figures: the sizes Weapon
   // Finesse takes and the unarmed strike's die; and item loss's six figures
@@ -115,34 +126,41 @@ const TABLES = {
     "spellBookPages", "spellBookBlank", "spellBookScribing",
     // What each step of switching the weapons in hand costs in actions.
     "weaponSwitch",
+    // What a dose of poison treats, and how a coat weakens by the day.
+    "poisonUse", "shotNearMelee", "nonlethalRecovery", "brawlingKick", "brokenShaft", "splashThrow", "maneuverClamber", "sweepCleave", "withdrawal", "mountedFall", "forcedBack", "droppedBait", "caltrops", "vehicleCover", "herbFigures", "holyBookFigure", "handGearFigures", "sawFigures", "garlicFigure", "wolfsbaneSave", "rebukedLength",
   ],
+  // What a defeated monster is worth by its Hit Dice, and the figure for each die past the last row.
+  "experience": ["monsterXpRaw", "monsterXpProse", "treasureXpProse", "reserveWaitProse", "campaignThresholdRaw", "constructionXpProse", "hijinkXpProse", "ventureXpProse", "researchXpProse"],
   // The ring place's capacity: one count the wear-slot reader answers from.
   "wearSlots": ["ringCapacity"],
   "gearAccess": ["retrieval"],
   // The four open proficiency families' example lists: what the selection picker's boxes are built from.
   "abilityVocab": ["artcraft", "labor", "performance", "profession"],
   "capacity": ["riderBody"],
-  "voyages": ["voyagesProse"],
+  "voyages": ["voyagesProse", "sailCrew", "windDirectionRaw", "seaDayProse"],
   // The weapon lists' prose: the kinds each folio names, read into windows.
   "weaponProse": ["martialProse", "focusProse", "selectionProse", "narrowProse", "twoHandsFirst", "twoHandsSecond", "throwableProse", "damageTypeProse"],
   "domain": [
     "strongholdMinimum", "growth", "prestigeImmigration", "revenue", "expenses", "peace",
     "magistrateShare", "titles", "tribute", "tributeInefficiency", "baseMoraleModifiers",
     "personalAuthority", "moraleRoll", "moraleLevels", "moraleEffects",
-    "settlementInvestment", "settlementRevenue", "settlementExpenses",
+    "settlementInvestment", "settlementRevenue", "settlementExpenses", "favorsPrinted", "loyaltyProse",
+    "followerFamilies", "classAdvance", "peopleGrowth", "domainKinds", "rulerWork", "musterPeriods", "musterShares", "strangerVassal", "foreignRuler",
   ],
   // The frontage a monster size category occupies on a battle grid, and what
   // one of its squares is worth in feet; the load rule's two figures and the
   // default attribute score; the natural weapons each damage type is listed
   // against, the body forms, and the beastman organisation grids (village,
   // leaders, special troops, traits).
-  "monsters": ["sizeFrontage", "sizeBands", "loadRule", "defaultScore", "strengthAttack", "naturalWeaponDamage", "bodyForms", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanEquipment", "beastmanTroopRules", "beastmanTraitRules", "beastmanOrganisation"],
+  "monsters": ["sizeFrontage", "sizeBands", "loadRule", "humanoidLoad", "defaultScore", "strengthAttack", "naturalWeaponDamage", "bodyForms", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanEquipment", "beastmanTroopRules", "beastmanTraitRules", "beastmanOrganisation"],
   // The armour limits on abilities, and the weapon-narrowing penalty's two figures.
-  "acks.classBuilder": ["thiefLimits", "tradeoffPenalty"],
+  "acks.classBuilder": ["thiefLimits", "tradeoffPenalty", "halflingPowers", "halflingPowersMore", "halflingLimits", "people1Limits", "arcaneBoost", "powerTradesRaw", "categoryAccess", "strongholdPower", "strongholdsRaw"],
   // The jumping, fall and squeezing figures, the Spelunking grids' stretch and targets
   // and their missed-throw outcomes, and the street's two dice.
   // The door grid and the bash paragraph likewise.
-  "formation": ["jumpingProse", "jumpingLandingProse", "squeezingProse", "climbPaceProse", "crawlPaceProse", "balancePaceProse", "spelunkingGrid", "spelunkingOutcomeGrid", "doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse", "belayProse"],
+  "formation": ["jumpingProse", "jumpingLandingProse", "squeezingProse", "climbPaceProse", "climbFallProse", "crawlPaceProse", "balancePaceProse", "spelunkingGrid", "spelunkingOutcomeGrid", "doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse", "belayProse", "runningProse", "earshotGrid", "earshotWallProse", "earplugProse"],
+  "encounters": ["foodFindProse", "restfulFindProse", "obstacleProse", "stoppageProse", "diseasesRaw", "terrainSightProse"],
+  "delveEncounters": ["monsterLevelsRaw", "wanderingUpperRaw", "wanderingLowerRaw"],
   "cityTravel": ["streetDieProse", "afterDarkProse"],
   // The cultures' name lists and appearance palettes, each read by the keys of
   // its page; a culture's name list may be in a supplement. The supplement's
@@ -152,12 +170,16 @@ const TABLES = {
   "treasure": Object.keys(TABLE_EXTRACTIONS.treasure.tables),
   // The Judges Journal's magic-item generation and arms-and-armour tables.
   "magicItemTables": Object.keys(TABLE_EXTRACTIONS.magicItemTables.tables),
-  // The gnostic procedure's eight tables, all from the supplement.
-  "gnosis": ["performanceGrid", "paceTable", "ceremonyDegree", "mishapTable", "implementCosts", "botchProse", "corruptionProse", "purificationProse"],
+  // A syndicate's hijinks, what comes to a domain, the campaign's month, and what research makes and risks, NPC parties and entourages: every table of each document.
+  ...Object.fromEntries(["hijinks", "incursions", "campaigns", "vagaries", "creations", "creatures", "experiments", "itemDesign", "forays", "fortunes", "senate", "npcs", "stocking", "buildings", "realms", "towns", "battles", "sieges", "sites", "power", "devotion"].map((doc) => [doc, Object.keys(TABLE_EXTRACTIONS[doc].tables)])),
+  ...Object.fromEntries(PLAIN.map((doc) => [doc, Object.keys(TABLE_EXTRACTIONS[doc].tables)])),
+  // The Judge's screen, a table for each page of the inserts.
+  "judgeScreen": Object.keys(TABLE_EXTRACTIONS.judgeScreen.tables),
+  // What a fallen creature's mundane parts are worth.
+  "harvest": Object.keys(bodyExtractions),
+  // The gnostic procedure's twelve tables, all from the supplement.
+  "gnosis": ["performanceGrid", "paceTable", "ceremonyDegree", "mishapTable", "implementCosts", "botchProse", "corruptionProse", "purificationProse", "extemporaneousProse", "trinketCosts", "trinketProse", "talismanCosts"],
 };
-
-/** Whether an extraction's book is on this machine. */
-const haveBook = (book) => Boolean(FILES[book]) && fs.existsSync(FILES[book]);
 
 // The family's plate rides the overview entry as a second art instruction on the
 // register's named page, and carries no `box`: the upload falls back to a page
@@ -191,10 +213,6 @@ const haveBook = (book) => Boolean(FILES[book]) && fs.existsSync(FILES[book]);
 const NEEDED = [...new Set(
   Object.entries(TABLES).flatMap(([doc, ids]) => ids.map((id) => TABLE_EXTRACTIONS[doc]?.tables?.[id]).filter((r) => r && !r.optional).map((r) => r.book)),
 )].filter(Boolean);
-if (!NEEDED.length || NEEDED.some((b) => !haveBook(b))) {
-  console.log("test-extraction-content: reference PDFs absent — skipped.");
-  process.exit(0);
-}
 
 /* ------------------------------ shape checks ------------------------------ */
 
@@ -273,6 +291,36 @@ function proseKeys(out, extraction, fail) {
     if (NUMERIC_TAKES.has(v.take ?? "int") && !isNum(got)) fail(`${v.key}: not a finite number`);
   }
 }
+
+/** The parts of a one-line table its page leaves blank, one each. */
+const blankParts = (/** @type {string[]} */ ranks, /** @type {string[]} */ parts) => Object.fromEntries(ranks.flatMap((rank) => parts.map((part) => [`${rank}_${part}`, 1])));
+
+/**
+ * Every figure of a prose table read, each a whole number below zero.
+ * @type {(out: Record<string, unknown>, extraction: object, fail: (why: string) => void) => void}
+ */
+const penalties = (out, extraction, fail) => {
+  proseKeys(out, extraction, fail);
+  for (const [key, got] of Object.entries(out)) if (!Number.isInteger(got) || Number(got) >= 0) fail(`${key}: not a penalty`);
+};
+
+/**
+ * A gnostic cost table: each label the next (as `named` writes it), each cell opening on a figure, each gold column rising.
+ * @type {(named: (n: number) => string) => (out: Record<string, Record<string, unknown>>, extraction: object, fail: (why: string) => void) => void}
+ */
+const costRows = (named) => (out, extraction, fail) => {
+  keyedRows(out, extraction, fail);
+  /** @type {Map<string, number>} */
+  const last = new Map();
+  for (const [i, { label, ...cells }] of Object.values(out).entries()) {
+    if (String(label) !== named(i + 1)) fail(`row r${i + 1}: the label is not the next one`);
+    for (const [key, cell] of Object.entries(cells)) {
+      const figure = Number.parseInt(String(cell).replaceAll(",", ""), 10);
+      if (Number.isNaN(figure) || figure <= (last.get(key) ?? 0)) fail(`row r${i + 1}: ${key} is no figure above the one before`);
+      last.set(key, figure);
+    }
+  }
+};
 
 /** Per-table verifiers, keyed `doc.table`. Each reads the extraction and reports through `fail`. */
 const VERIFY = {
@@ -394,6 +442,17 @@ for (const [id, count] of [["morale.monsterMorale", 5], ["morale.hirelingObedien
     bandLadder(out?.bands, "bands", fail, count);
   };
 }
+// How long each attempt to influence takes: a count and a unit of time per rung.
+/**
+ * @param {{rows?: unknown[]} | undefined} out
+ * @param {{rows: unknown[]}} extraction
+ * @param {(why: string) => void} fail
+ */
+function everySpan(out, extraction, fail) {
+  if (out?.rows?.length !== extraction.rows.length) fail("a rung is missing");
+  for (const [i, row] of (out?.rows ?? []).entries()) if (!attemptSpan(row)) fail(`rung ${i + 1}: no span of time`);
+}
+VERIFY["influence.attemptTime"] = everySpan;
 // The hiring offer: its two penalties, each read as the figure a count is
 // multiplied by and so below zero, and a result column of the length the
 // hiring page and the henchmen throw name results for.
@@ -568,6 +627,16 @@ VERIFY["capacity.riderBody"] = (out, extraction, fail) => {
   if (isNum(out?.stone) && !(Number.isInteger(out.stone) && out.stone > 0)) fail("stone: not a positive whole number");
 };
 // The sea's prose blocks: every declared value reads, the master mariner's rank a whole number above zero.
+// The sailors a day's speed needs: a share between none and all. Shape only.
+VERIFY["voyages.sailCrew"] = (/** @type {{sailDayCrew?: number}} */ out, /** @type {object} */ extraction, /** @type {(why: string) => void} */ fail) => {
+  proseKeys(out, extraction, fail);
+  const share = Number(out.sailDayCrew);
+  if (!(share > 0 && share < 1)) fail("sailDayCrew: not a share between none and all");
+};
+// The wind's compass: every row read, each band one past the one above. The sea day's blocks: every value read.
+VERIFY["voyages.windDirectionRaw"] = (/** @type {Record<string, {min?: number, max?: number}>} */ out, /** @type {{rows: {key: string}[]}} */ { rows }, /** @type {(why: string) => void} */ fail) => {
+  for (const [i, { key }] of rows.entries()) if (out[key]?.min !== (i ? (out[rows[i - 1].key]?.max ?? 0) : 0) + 1) fail(`row ${key}: does not follow the band above`);
+};
 VERIFY["voyages.voyagesProse"] = (out, extraction, fail) => {
   for (const block of extraction.valueBlocks) {
     if (!out?.[block.id]) { fail(`block ${block.id}: not read`); continue; }
@@ -717,6 +786,47 @@ for (const id of ["wages.treasureShare", "wages.xpShare"]) {
     if (isNum(out?.share) && !(out.share > 0 && out.share <= 1)) fail("share: not a fraction above zero and within the whole");
   };
 }
+VERIFY["wages.livingExpenses"] = proseKeys;
+/**
+ * Monster XP: every row the extraction names reads both figures, and a tougher
+ * monster is worth more than the row before it.
+ * @param {Record<string, {base?: number, perAbility?: number}|undefined>|null} out
+ * @param {{rows: {key: string}[]}} extraction
+ * @param {(why: string) => void} fail
+ */
+function monsterXpRows(out, extraction, fail) {
+  let last = 0;
+  for (const { key } of extraction.rows) {
+    const { base = NaN, perAbility = NaN } = out?.[key] ?? {};
+    if (!Number.isInteger(base) || !Number.isInteger(perAbility)) fail(`${key}: the row reads blank`);
+    else if (base <= last) fail(`${key}: not worth more than the row before it`);
+    last = Math.max(last, base || 0);
+  }
+}
+/**
+ * Each class level's threshold is a whole number of gold, above the level's before it.
+ * @param {Record<string, {gp?: number}> | null} out
+ * @param {{rows: {key: string}[]}} extraction
+ * @param {(why: string) => void} fail
+ */
+function thresholdRows(out, { rows }, fail) {
+  const read = rows.map(({ key }) => out?.[key]?.gp ?? NaN);
+  if (read.some((gp, i) => !Number.isInteger(gp) || gp <= (read[i - 1] ?? 0))) fail("a row reads blank, or is not worth more than the row before it");
+}
+/**
+ * A dose treats a whole number of each, and a coat gives a better save and does less with each day.
+ * @param {Record<string, number|undefined>|null} out
+ * @param {object} extraction
+ * @param {(why: string) => void} fail
+ */
+function poisonUseFigures(out, extraction, fail) {
+  proseKeys(out, extraction, fail);
+  const { missiles = 0, darts = 0, secondSave = 0, secondShare = 0, thirdSave = 0 } = out ?? {};
+  for (const [key, figure] of Object.entries({ missiles, darts, secondSave, thirdSave })) if (!Number.isInteger(figure) || figure <= 0) fail(`${key}: not a whole number above zero`);
+  if (secondShare <= 0 || secondShare >= 1) fail("secondShare: not a fraction between zero and the whole");
+  if (thirdSave < secondSave) fail("thirdSave: lower than the day before");
+}
+Object.assign(VERIFY, { "experience.monsterXpRaw": monsterXpRows, "experience.monsterXpProse": proseKeys, "equipment.poisonUse": poisonUseFigures, "equipment.shotNearMelee": proseKeys, "equipment.nonlethalRecovery": proseKeys, "equipment.brawlingKick": proseKeys, "morale.moraleChecks": proseKeys, "equipment.brokenShaft": proseKeys, "equipment.splashThrow": proseKeys, "equipment.maneuverClamber": proseKeys, "equipment.sweepCleave": proseKeys, "equipment.withdrawal": proseKeys, "equipment.mountedFall": proseKeys, "equipment.droppedBait": proseKeys, "equipment.caltrops": proseKeys, "experience.treasureXpProse": proseKeys, "experience.reserveWaitProse": proseKeys, "experience.campaignThresholdRaw": thresholdRows, "experience.constructionXpProse": proseKeys, "experience.hijinkXpProse": proseKeys, "experience.ventureXpProse": proseKeys, "experience.researchXpProse": proseKeys, "equipment.vehicleCover": blockKeys, "equipment.forcedBack": proseKeys });
 // The employer-level cap: rungs of whole levels, each starting one above the
 // last, the allowances never falling, and only the last open, rising by a
 // positive whole number per level.
@@ -780,6 +890,7 @@ VERIFY["throws.sizeStep"] = (out, extraction, fail) => {
 const { codecFor, decodeTable, toDocsOf } = await import("../../scripts/lib/table-codecs.mjs");
 await import("../../scripts/lib/wound-codecs.mjs");
 const { WOUND_FACES: FACES, woundBand: bandOf, woundTableProblems } = await import("../../scripts/importer/transforms/wound-cells.mjs");
+const { assembleBedRest } = await import("../../scripts/importer/transforms/bed-rest.mjs");
 const { sameValue } = await import("../../scripts/importer/held-edits.mjs");
 const words = (s) => String(s ?? "").replaceAll(/\s+/g, " ").trim();
 /** `out` as the readers parse it after the codec wrote and read it, or null with the reason told to `fail`. */
@@ -792,6 +903,12 @@ function roundTrip(id, out, fail) {
   } catch (error) { fail(`round trip: the codec refused the table (${error?.constructor?.name ?? "Error"})`); }
   return null;
 }
+// The rest each band of the wound table states: the bands between the dead and the unhurt read one, the others none.
+VERIFY["wounds.bedRestRaw"] = (/** @type {Record<string, object>} */ out, /** @type {unknown} */ _extraction, /** @type {(why: string) => void} */ fail) => {
+  const read = Object.keys(assembleBedRest({ bedRestRaw: out }).bedRest ?? {}).join(" ");
+  if (read !== "band3 band4 band5 band6 band7") fail(`the bands that read a rest are ${read || "none"}`);
+};
+VERIFY["wounds.bedRestProse"] = proseKeys;
 VERIFY["wounds.scarring"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   for (const [k, min] of [["minorsPerNotable", 2], ["notablesPerGruesome", 2], ["notableImpersonation"], ["gruesomeIntimidation"], ["gruesomeOtherReactions"]]) if (isNum(out?.[k]) && !(Number.isInteger(out[k]) && !(out[k] < min))) fail(`${k}: not a whole number${min ? " above one" : ""}`);
@@ -915,6 +1032,13 @@ VERIFY["monsters.loadRule"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   if (isNum(out?.maxMultiple) && !(out.maxMultiple > 1)) fail("maxMultiple: not above one");
   if (isNum(out?.speedShare) && !(out.speedShare > 0 && out.speedShare < 1)) fail("speedShare: not a share between none and all");
+};
+// The humanoids' ladder: every step printed, each reaching further and keeping less speed. Shape only.
+VERIFY["monsters.humanoidLoad"] = (/** @type {Record<string, number>} */ out, /** @type {object} */ extraction, /** @type {(why: string) => void} */ fail) => {
+  proseKeys(out, extraction, fail);
+  const { step1Extra, step1Speed, step2Multiple, step2Speed, step3Multiple, step3Speed } = out;
+  if (!(step1Extra > 0 && step2Multiple - step1Extra > 1 && step3Multiple > step2Multiple)) fail("the steps do not climb");
+  if (!(step1Speed < 1 && step2Speed < step1Speed && step3Speed < step2Speed && step3Speed > 0)) fail("the shares of speed do not fall");
 };
 // The default attribute score: a whole figure above zero. Shape only.
 VERIFY["monsters.defaultScore"] = (out, extraction, fail) => {
@@ -1142,11 +1266,148 @@ VERIFY["acks.classBuilder.tradeoffPenalty"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   for (const key of ["minFighting", "perPower"]) if (isNum(out?.[key]) && !(Number.isInteger(out[key]) && out[key] > 0)) fail(`${key}: not a positive whole number`);
 };
+// The builder's parts, each through the reader the builder uses (`builder-part-checks.mjs`).
+for (const [id, verify] of Object.entries(BUILDER_PART_CHECKS)) VERIFY[`acks.classBuilder.${id}`] = verify;
 // Prose tables with nothing beyond declared keys and finite numbers.
 for (const id of [
-  "availability.marketRulesProse", "availability.bargainingProse", "magicItems.priceProse",
-  "mercantile.impactProse", "mercantile.priceShiftProse", "influence.agingRule",
+  "availability.marketRulesProse", "availability.bargainingProse", "availability.careProse", "availability.writerProse", "magicItems.priceProse",
+  "mercantile.impactProse", "influence.agingRule",
 ]) VERIFY[id] = (out, extraction, fail) => proseKeys(out, extraction, fail);
+// The market's prose tables: every figure the page states, with the sign it prints (`minus` names the keys below zero),
+// a die where one is thrown, a share within the whole, and figures that climb (`up`) or fall (`down`) in the page's order.
+const CEILINGS = [1, 2, 3, 4, 5, 6].map((n) => `class${n}Gp`);
+for (const [id, { minus = [], up = [], down = [] }] of Object.entries(/** @type {Record<string, {minus?: string[], up?: string[], down?: string[]}>} */ ({
+  "mercantile.scarceDemandProse": { minus: ["buyTo"], up: ["buyTo", "sellFrom"] }, "mercantile.steadyRouteProse": {}, "mercantile.routePriceProse": {}, "mercantile.rumorProse": {},
+  "mercantile.guildhouseProse": {}, "mercantile.ventureProfitProse": {}, "mercantile.monopolyProse": {}, "mercantile.warehouseProse": {}, "mercantile.warehouseImpactProse": {}, "mercantile.cargoHandlingProse": {}, "mercantile.unwatchedLossProse": {}, "mercantile.boardingProse": {},
+  "mercantile.carriageImpactProse": { minus: ["smallMarket", "unknown", "hardHex", "riverNotSea", "roadNotRiver", "roadNotSea", "offDay"], up: ["largeClass", "smallClass"] },
+  "mercantile.carriageContractProse": {}, "mercantile.carriageTermsProse": { up: ["roadMiles", "riverMiles", "seaMiles"] }, "mercantile.carriageCharterProse": {},
+  "mercantile.priceDriftProse": { up: ["resetPct", "wornPct"] }, "mercantile.capitalProse": { up: ["pledgedPct", "openPct"], down: CEILINGS },
+  "mercantile.investmentProse": { minus: ["overPenalty"], up: [1, 2, 3, 4, 5].map((n) => `rate${n}Pct`), down: CEILINGS },
+  "mercantile.liquidationProse": { up: ["months2", "months3", "months4"] }, "demand.tradeRouteProse": { up: ["equal", "smaller"] },
+  "mercantile.priceShiftProse": {}, "demand.baseRollProse": {}, "formation.climbFallProse": {}, "travel.runPaceProse": {}, "fightTables.surpriseRoll": {},
+}))) {
+  VERIFY[id] = (/** @type {Record<string, unknown>} */ out, /** @type {{values: {key: string, take?: string}[]}} */ extraction, /** @type {(text: string) => void} */ fail) => {
+    proseKeys(out, extraction, fail);
+    const figure = (/** @type {string} */ key) => Number(out[key]);
+    for (const { key, take } of extraction.values) {
+      const sign = minus.includes(key) ? -1 : 1;
+      if (take === "bandEdges") bandLadder(out[key], key, fail, 5);
+      else if (take === "rollFormula" && diceRange(String(out[key])) === null) fail(`${key}: not one die term diceRange reads`);
+      else if (isNum(out[key]) && Math.sign(figure(key)) !== sign) fail(`${key}: not the sign the page prints`);
+      if ((take === "pct" && figure(key) > 100) || (take === "fractionWord" && figure(key) >= 1)) fail(`${key}: more than the whole`);
+    }
+    for (const keys of [up, [...down].reverse()]) if (keys.slice(1).some((key, i) => figure(key) <= figure(keys[i]))) fail(`${keys.join(", ")}: not in the page's order`);
+  };
+}
+// Rows claimed as the page prints them, and prose read with a list its neighbours share, lose a figure in silence. So a grid is held
+// to its rows and the blank cells of a column (headings and dashes), and a passage to the values of the shared list it does not state.
+const [LONE, PAID, ONE_SENT] = [["particular", "extraPenalty"], ["payZeroGp", "victimPenalty"], { firstDice: 9, secondDice: 9, thirdDice: 9 }];
+const RATED = (/** @type {number} */ blank, more = {}) => ({ platoons: blank, platoonBr: blank, lairPlatoons: blank, lairPlatoonBr: blank, ...more });
+/** @type {Record<string, [rows: number, blank?: Record<string, number>] | string[]>} */
+const READ_WHOLE = {
+  "hijinks.hideoutGrid": [6], "hijinks.outcomeGrid": [15], "hijinks.outcomePayGrid": [15, { times: 9 }], "hijinks.outcomeShareGrid": [15, { share: 14 }], "hijinks.tributeGrid": [9], "hijinks.timesGrid": [3], "hijinks.waitGrid": [9], "hijinks.verdictGrid": [5], "hijinks.managementGrid": [5],
+  "hijinks.punishment1": [2, { punitive: 1, standard: 1, lesser: 1, punitiveFine: 1, standardFine: 1, lesserFine: 1 }], "hijinks.punishment2": [2, { standard: 1, lesser: 1, punitiveFine: 1, standardFine: 1, lesserFine: 1 }], "hijinks.punishment3": [3, { standard: 2, lesser: 2, punitiveFine: 2, standardFine: 2, lesserFine: 2 }], "hijinks.punishment4": [1], "hijinks.punishment5": [2, { punitiveFine: 1, standardFine: 1, lesserFine: 1 }], "hijinks.punishment6": [2, { punitiveFine: 1, standardFine: 1, lesserFine: 1 }], "hijinks.punishment7": [2, { punitiveFine: 1, standardFine: 1, lesserFine: 1 }],
+  "hijinks.punishment8": [3, { punitive: 2, lesser: 2, punitiveFine: 3, standardFine: 2, lesserFine: 2 }], "hijinks.punishment9": [2, { punitiveFine: 1, standardFine: 1, lesserFine: 1 }], "hijinks.punishment10": [4, { punitive: 2, standard: 3, lesser: 2, punitiveFine: 4, standardFine: 4, lesserFine: 4 }], "hijinks.punishment11": [3, { standard: 1, lesser: 2, punitiveFine: 3, standardFine: 3, lesserFine: 3 }],
+  "hijinks.arsonSkills": [...LONE, ...PAID], "hijinks.arsonCharges": ["charge"], "hijinks.assassinating": [...LONE, "charge"], "hijinks.carousing": [...LONE, ...PAID, "charge"], "hijinks.escaping": [...LONE, ...PAID], "hijinks.infiltrating": [...LONE, ...PAID, "charge1", "charge2", "charge3"],
+  "hijinks.kidnapping": [...LONE, "charge"], "hijinks.racketeering": [...LONE, ...PAID, "charge"], "hijinks.sabotaging": [...LONE, ...PAID], "hijinks.slandering": [...LONE, ...PAID, "charge"], "hijinks.smuggling": [...PAID, "charge"], "hijinks.soliciting": [...LONE, ...PAID, "charge"],
+  "hijinks.spying": [...LONE, ...PAID], "hijinks.spyingCharges": ["charge"], "hijinks.stealing": [...PAID, "charge"], "hijinks.subverting": [...LONE, ...PAID], "hijinks.treasureHunting": [...LONE, ...PAID, "charge"],
+  "incursions.dailyGrid": [8], "incursions.periodGrid": [8], "incursions.bordersGrid": [8], "incursions.reactionGrid": [5], "incursions.adjustmentGrid": [4], "incursions.ratings1": [51, RATED(6, { br: 1, notes: 8 })], "incursions.ratings2": [58, RATED(1, { notes: 15 })],
+  "incursions.ratings3": [56, RATED(2, { platoons: 3, br: 2, notes: 3 })], "incursions.ratings4": [57, RATED(1)], "incursions.ratings5": [35, RATED(2, { notes: 3 })], "incursions.ratings6": [24, RATED(1, { platoons: 2 })],
+  "campaigns.modifierGrid": [37, { value: 6 }], "battles.ratingGrid": [18], "battles.attackGrid": [4, { value: 1 }], "battles.stakeGrid": [7], "battles.distanceGrid": [17], "battles.moraleBands": [5], "battles.moraleGrid": [12, { value: 2 }], "battles.pursuitGrid": [4], "sieges.bombardGrid": [9], "sieges.spellGrid": [20], "sieges.assaultGrid": [3, { value: 1 }], "sieges.engineGrid": [22, { size: 1, br: 1 }], "sieges.assaultDistanceGrid": [17], "sieges.advantageGrid": [1], "sieges.durationGrid": [16], "sieges.siteGrid": [4], "sieges.bonusGrid": [14], "campaigns.reconGrid": [5], "campaigns.pillageGrid": [5], "vagaries.recruitmentGrid": [19], "vagaries.warGrid": [27], "itemDesign.costGrid": [18, { per: 3, times: 5 }], "itemDesign.tomeCostGrid": [24, { per: 7, times: 9 }], "mercantile.monthlyXpThreshold": [14], "fortunes.fortuneGrid": [19], "experiments.methodGrid": [3], "experiments.degreeGrid": [3], "experiments.resultGrid": [7],
+  "experiments.resultFigures": [7, { firstCount: 1, firstDice: 4, secondCount: 1, secondDice: 4, thirdCount: 1, thirdDice: 4 }], "experiments.mutationGrid": [20], "experiments.signatureGrid": [20], "experiments.abilityGrid": [20], "forays.baseGrid": [8], "forays.sizeGrid": [4], "forays.attemptGrid": [6], "forays.resolutionGrid": [7], "forays.restockGrid": [4], "forays.worthGrid": [6], "forays.magicGrid": [6], "forays.randomLevelGrid": [6], "forays.randomSizeGrid": [4], "forays.travelGrid": [4], "forays.monsterGrid": [6], "forays.quotientGrid": [4], "stocking.contentsGrid": [4], "stocking.uniqueGrid": [6], "stocking.looseGrid": [6], "harvest.hornGrid": [33], "harvest.featherGrid": [19], "harvest.furGrid": [38], "harvest.hideGrid": [25], "harvest.dressGrid": [2], "harvest.goodsGrid": [4], "creatures.sizeGrid": [5], "creatures.ageGrid": [6], "creatures.averageGrid": [1], "creatures.raceGrid": [37], "towns.sizeGrid": [14], "towns.dockGrid": [6], "towns.bankGrid": [6], "towns.guildGrid": [6], ...Object.fromEntries(["I", "II", "III", "IV", "V", "VI"].map((n) => [`towns.roster${n}Grid`, [14]])), "sites.materialGrid": [13, { cost: 2, density: 2, damagedAs: 2, strength: 2 }], "sites.complexityGrid": [10], "realms.kindGrid": [7, { highHexes: 1 }], "realms.divisionGrid": [7], "realms.revenueGrid": [7, { highUrban: 1 }], "realms.settlementGrid": [14], "realms.densityGrid": [9], "buildings.typeGrid": [15], "buildings.depotGrid": [4], "buildings.showGrid": [20], "buildings.occupantGrid": [32], "buildings.randomGrid": [19], "buildings.labourGrid": [20], "buildings.hostelGrid": [4], "buildings.specialistGrid": [30], "buildings.mercenaryGrid": [10], "buildings.entertainerGrid": [10], "buildings.ecclesiasticGrid": [10], "buildings.magicianGrid": [10], "buildings.classGrid": [8], "buildings.levelGrid": [1], "buildings.merchantGrid": [19], "buildings.artisanGrid": [45], "buildings.wallGrid": [14], "buildings.roofGrid": [7], "senate.sizeGrid": [5], "senate.seatGrid": [5], "senate.officeGrid": [9], "senate.objectiveGrid": [20], "senate.votingGrid": [5], "senate.modifierGrid": [20], "npcs.alignmentGrid": [3], "npcs.levelGrid": [5], "npcs.carriedLow": [7], "npcs.carriedHigh": [7], "npcs.magicGrid": [15], "npcs.entourageGrid": [12], "npcs.emperorGrid": [5], "npcs.kingGrid": [4], "npcs.princeGrid": [4], "npcs.dukeGrid": [3], "npcs.countGrid": [5], "npcs.viscountGrid": [5], "npcs.baronGrid": [3],
+  "experiments.designSignatureDice": [10, ONE_SENT], "experiments.itemSignatureDice": [10, ONE_SENT], "experiments.spellSignatureDice": [10, ONE_SENT], "experiments.designMutationDice": [10, ONE_SENT], "experiments.constructMutationDice": [10, ONE_SENT], "experiments.crossbreedMutationDice": [10, ONE_SENT], "experiments.itemMutationDice": [10, ONE_SENT], "experiments.necromancyMutationDice": [10, ONE_SENT], "experiments.spellMutationDice": [10, ONE_SENT],
+  // A place of power: one line to a table, and which of its ranks the page leaves without a figure.
+  ...Object.fromEntries(["evilCorruption", "evilDeath", "evilTurning", "evilResearch", "goodCorruption", "goodHealing", "goodTurning", "goodResearch", "goodRest", "goodEnervation", "elementComes", "elementOwn", "elementResearch"].map((table) => [`power.${table}`, [1]])),
+  ...Object.fromEntries(["evilHealing", "evilCreatures", "goodDeath", "elementOther", "elementCreatures"].map((table) => [`power.${table}`, [1, blankParts(["minor", "major"], ["figure"])]])),
+  ...Object.fromEntries(["evilRaised", "elementRaised"].map((table) => [`power.${table}`, [1, blankParts(["minor", "major"], ["figure", "counts", "second"])]])),
+  "power.evilRises": [1, blankParts(["minor", "major", "supreme"], ["stays"])],
+  "domain.musterPeriods": [7],
+  ...Object.fromEntries(["design", "construct", "crossbreed", "item", "necromancy", "spell"].map((kind) => [`experiments.${kind}MishapGrid`, [10]])),
+};
+const readWhole = (/** @type {string} */ name, /** @type {Record<string, Record<string, unknown>>} */ out, /** @type {{shape: string, emit?: {container?: string}, values: {key: string}[]}} */ extraction, /** @type {(text: string) => void} */ fail) => {
+  const held = READ_WHOLE[name] ?? [];
+  const [rows, blank = {}] = /** @type {[rows: number, blank?: Record<string, number>]} */ (held);
+  if (extraction.shape !== "gridRows") {
+    const unsaid = new Set(/** @type {string[]} */ (held));
+    for (const { key } of extraction.values) if (unsaid.has(key) && key in out) fail(`${key}: read where the page states none`);
+    proseKeys(out, { values: extraction.values.filter(({ key }) => !unsaid.has(key)) }, fail);
+    return;
+  }
+  const read = Object.values(extraction.emit?.container ? out[extraction.emit.container] : out);
+  if (read.length !== rows) fail(`rows: ${read.length} read, ${rows} printed`);
+  for (const key of new Set(read.flatMap((row) => Object.keys(row)))) if (read.filter((row) => (row[key] ?? "") === "").length !== (blank[key] ?? 0)) fail(`${key}: not the blank cells the page has`);
+};
+for (const [doc, tables] of Object.entries({ domain: ["favorsPrinted", "loyaltyProse", "followerFamilies", "classAdvance", "peopleGrowth", "musterPeriods", "musterShares", "strangerVassal", "foreignRuler"], mercantile: ["monthlyXpThreshold"], harvest: Object.keys(bodyExtractions), ...Object.fromEntries(["hijinks", "incursions", "campaigns", "vagaries", "creations", "creatures", "experiments", "itemDesign", "forays", "fortunes", "senate", "npcs", "stocking", "buildings", "realms", "towns", "battles", "sieges", "sites", "power", "devotion"].map((id) => [id, Object.keys(TABLE_EXTRACTIONS[id].tables)])) })) for (const table of tables) VERIFY[`${doc}.${table}`] = readWhole.bind(null, `${doc}.${table}`);
+// The books' tables no engine reads (`plain-grids.mjs`): each is held to the rows it states, and to the count of its cells the page leaves blank.
+/** @type {Record<string, Record<string, number>>} */
+const PLAIN_BLANKS = {
+  structures: { civilian: 3, subterranean: 3 },
+  warMachines: { artillery: 2 },
+  armyTables: { mercenaryWages: 134, mercenaryMorale: 134, demiHumanUnits: 14, beastmanUnits: 56, severeWeather: 2 },
+  judgeTables: { campaignDungeons: 56 }, optionalRules: { startingItems: 3 }, empireTables: { rulerLevels: 71, realmUnits: 3 },
+  monsterParts: { beastmen: 1 },
+  customSpells: { blastEffects: 4, blastDuration: 1, blastTargeting: 3, deathEffects: 4, deathTargeting: 3, deathSource: 1, detectionEffects: 1, detectionTargeting: 1, detectionSource: 1, enchantmentEffects: 1, enchantmentTargeting: 3, enchantmentSave: 1, enchantmentSource: 4, healingEffects: 2, healingTargeting: 2, healingSource: 1, illusionEffects: 1, illusionDuration: 1, illusionTargeting: 2, illusionSource: 1, movementEffects: 1, movementDuration: 1, movementTargeting: 2, movementSource: 1, protectionEffects: 6, protectionDuration: 1, protectionTargeting: 3, protectionSave: 1, summoningEffects: 6, summoningDuration: 1, summoningSource: 2, transmogrificationEffects: 3, transmogrificationDuration: 1, transmogrificationTargeting: 4, transmogrificationSource: 1, wallEffects: 4, wallDuration: 1, wallTargeting: 3 },
+  magicTypes: { classCategory: 3, standard: 30, standardLessOne: 35, standardLessTwo: 38, standardLessThree: 28, standardLessFour: 34, standardLessFive: 36, standardMoreOne: 30, standardMoreTwo: 30, standardDelayedOne: 37, standardDelayedTwo: 40, standardDelayedThreeA: 48, standardDelayedThreeB: 54, standardDelayedFour: 56, standardDelayedFive: 51, alternative: 20, alternativeLessOne: 23, alternativeLessTwo: 24, alternativeLessThree: 32, alternativeLessFour: 22, alternativeLessFive: 24, alternativeMoreOne: 19, alternativeMoreTwo: 19, alternativeDelayedOne: 25, alternativeDelayedTwo: 28, alternativeDelayedThreeA: 35, alternativeDelayedThreeB: 40, alternativeDelayedFour: 42, alternativeDelayedFive: 40, improved: 30, improvedLessOne: 35, improvedLessTwo: 38, improvedLessThree: 28, improvedLessFour: 33, improvedLessFive: 34, improvedMoreOne: 30, improvedMoreTwo: 30, improvedDelayedOne: 37, improvedDelayedTwo: 40, improvedDelayedThreeA: 48, improvedDelayedThreeB: 54, improvedDelayedFour: 56, improvedDelayedFive: 51 },
+};
+// Every line the page map states is read, and none of them comes back without a word.
+for (const table of TABLES.judgeScreen) {
+  VERIFY[`judgeScreen.${table}`] = (/** @type {{key: string, cells: {text: string}[]}[]} */ out, /** @type {{spots: {id: string, ys: number[], art?: boolean}[]}} */ { spots }, /** @type {(text: string) => void} */ fail) => {
+    const read = new Map(out.map(({ key, cells }) => [key, cells.map(({ text }) => text).join("")]));
+    for (const { id, ys, art } of spots) {
+      const lines = ys.slice(1).map((_, row) => `${id}.${row}`);
+      if (lines.some((key) => !read.has(key))) fail(`${id}: a line is not read`);
+      if (!art && lines.some((key) => !read.get(key))) fail(`${id}: a line with no words`);
+    }
+  };
+}
+const plainTables = PLAIN.flatMap((doc) => Object.entries(/** @type {Record<string, {tables: Record<string, {valueBlocks?: unknown[]}>}>} */ (TABLE_EXTRACTIONS)[doc].tables).map(([table, { valueBlocks }]) => ({ doc, table, valueBlocks })));
+for (const { doc, table, valueBlocks } of plainTables) {
+  VERIFY[`${doc}.${table}`] = (/** @type {Record<string, Record<string, unknown>>} */ out, /** @type {{rows: unknown[], emit?: {bands: string, dice?: object}, cellColumns: {key: string}[]}} */ extraction, /** @type {(text: string) => void} */ fail) => {
+    if (valueBlocks) {
+      blockKeys(out, { valueBlocks }, fail);
+      return;
+    }
+    if ("values" in extraction) {
+      proseKeys(out, extraction, fail);
+      return;
+    }
+    if (extraction.emit) {
+      for (const [key, bands] of Object.entries(/** @type {Record<string, {min: number, max: number, text: string}[]>} */ (/** @type {unknown} */ (out))).filter(([listed]) => listed !== "dice")) {
+        if (key === "rows" && bands.length !== extraction.rows.length) fail(`rows: ${bands.length} read, ${extraction.rows.length} printed`);
+        if (bands.some((band, i) => band.min !== (i || !extraction.emit?.dice ? (bands[i - 1]?.max ?? 0) + 1 : undefined))) fail(`${key}: a band does not follow the last`);
+        if (bands.some((band) => !isText(band.text)) || (extraction.emit.dice && !isText(out.dice))) fail(`${key}: a band with no words, or no roll named`);
+      }
+      return;
+    }
+    const read = Object.values(out);
+    if (read.length !== extraction.rows.length) fail(`rows: ${read.length} read, ${extraction.rows.length} printed`);
+    const blank = read.flatMap((row) => extraction.cellColumns.filter(({ key }) => (row[key] ?? "") === "")).length;
+    if (blank !== (PLAIN_BLANKS[doc]?.[table] ?? 0)) fail(`${blank} blank cells, not as many as the page has`);
+  };
+}
+/**
+ * Each engine's own row reads whole: a range that opens at or past its least, dice, a share of the damage against each
+ * material, an area for all but the shot that grapples, and crews that grow as the wait between shots falls.
+ * @param {Record<string, Record<string, number | string | null>>} out
+ * @param {{rows: {key: string}[]}} extraction
+ * @param {(text: string) => void} fail
+ */
+VERIFY["warMachines.artilleryRatings"] = (out, { rows }, fail) => {
+  for (const { key } of rows) {
+    const row = out[key];
+    if (!row) {
+      fail(`${key}: no row`);
+      continue;
+    }
+    for (const figure of ["ac", "shp", "weightStone", "ammoStone", "rangeMinFt", "wood", "stone", "crew1", "shots1", "rounds1", "crew2", "shots2", "rounds2", "costGp"]) if (!Number.isInteger(row[figure])) fail(`${key}: ${figure} is blank`);
+    if (!/^\d+d\d+$/u.test(String(row.damage))) fail(`${key}: damage is no die roll`);
+    if (row.areaFt === null && row.rider === null) fail(`${key}: neither an area nor a rider`);
+    if (row.rangeMaxFt !== null && Number(row.rangeMaxFt) <= Number(row.rangeMinFt)) fail(`${key}: the range does not open`);
+    const steps = [1, 2, 3].map((n) => ({ crew: Number(row[`crew${n}`]), wait: Number(row[`rounds${n}`]) / Number(row[`shots${n}`]) })).filter((step) => step.crew > 0);
+    if (steps.some((step, i) => i > 0 && (step.crew <= steps[i - 1].crew || step.wait >= steps[i - 1].wait))) fail(`${key}: a larger crew is no faster`);
+  }
+};
+for (const id of ["artilleryNotes", "artilleryScatter", "artilleryAim", "fireSiphon"]) VERIFY[`warMachines.${id}`] = proseKeys;
 // The jumping passages: every window must read through the binding's own
 // parsers into the figures formation/jumping.mjs takes (the Acrobatics ceiling
 // and bonus bands included). Shape only; no figure is named.
@@ -1262,6 +1523,29 @@ VERIFY["formation.doorGrid"] = (out, extraction, fail) => {
     if (!isText(batter.tool)) fail(`row ${ordinal}: batter tool is empty`);
   }
 };
+// The earshot grid and the standards of living, each through its own transform: every row the grid prints is
+// kept, a sound carries no less by a throw than without one and no less where it is quieter, and each
+// standard opens where the one below it ends. Shape only; no figure is named.
+/** @typedef {(out: Record<string, Record<string, unknown>>, extraction: unknown, fail: (why: string) => void) => void} Verify */
+VERIFY["formation.earshotGrid"] = /** @type {Verify} */ ((out, _extraction, fail) => {
+  const rows = assembleEarshot({ earshotGrid: out }).earshot?.rows ?? [];
+  if (rows.length < 2) fail("fewer than two sounds read");
+  if (rows.length !== Object.values(out).filter((row) => !isMissingRow(row)).length) fail("a row that was read is not kept");
+  for (const row of rows) {
+    const heard = ["quietHeard", "normalHeard", "loudHeard"].map((key) => Number(row[key]));
+    const auto = ["quietAuto", "normalAuto", "loudAuto"].map((key) => Number(row[key]));
+    if (heard.some((reach) => reach <= 0)) fail(`${row.sound}: no reach by a throw`);
+    if (auto.some((reach, i) => reach > heard[i])) fail(`${row.sound}: carries less by a throw than without`);
+    if (heard[1] > heard[0] || heard[2] > heard[1]) fail(`${row.sound}: carries farther where it is louder`);
+  }
+});
+VERIFY["wages.livingStandardsRaw"] = /** @type {Verify} */ ((out, _extraction, fail) => {
+  const rows = assembleLivingStandards({ livingStandardsRaw: out }).livingStandards?.rows ?? [];
+  if (rows.length < 2) fail("fewer than two standards read");
+  for (const [i, row] of rows.entries()) {
+    if ((rows[i + 1]?.from ?? null) !== row.to) fail(`${row.standard}: does not end where the next opens`);
+  }
+});
 // The bash paragraph: every window reads through the binding's own parsers into
 // its figure, each a whole number or a magnitude above zero. Shape only; no
 // figure is named.
@@ -1441,6 +1725,10 @@ VERIFY["equipment.weaponSwitch"] = (out, extraction, fail) => {
   const declared = new Set(extraction.values.map((v) => v.key));
   for (const key of Object.keys(out ?? {})) if (!declared.has(key)) fail(`${key}: a step no value declares`);
 };
+VERIFY["chargen.scoreChanges"] = (/** @type {{bonusPool: string, cap: number, give: number, gain: number, floor: number}} */ out, /** @type {unknown} */ _extraction, /** @type {Fail} */ fail) => {
+  if (!/^\d+d\d+$/u.test(out.bonusPool)) fail("the bonus roll is not dice");
+  if (!(out.floor < out.cap && out.gain < out.give)) fail("the least score, the most, or the trade reads the wrong way round");
+};
 VERIFY["equipment.itemLossMaterials"] = (out, extraction, fail) => {
   for (const { key, row } of keyedRows(out, extraction, fail)) {
     if (!Array.isArray(row.materials)) fail(`row ${key}: materials is not a list`);
@@ -1472,6 +1760,35 @@ function keyedRows(out, extraction, fail) {
   });
 }
 
+/** @typedef {(why: string) => void} Fail */
+/** @typedef {Record<string, unknown> & {gp: number, min: number, max: number | null}} ReadRow */
+// What a proficiency earns: a figure at every rank, each above the last. The diseases: bands that meet, the last open above.
+const earnRanks = (/** @type {Record<string, ReadRow | undefined>} */ out, /** @type {unknown} */ _extraction, /** @type {Fail} */ fail) => {
+  const ranks = ["rank1", "rank2", "rank3"].map((rank) => out[rank]?.gp ?? 0);
+  if (ranks.some((gp, i) => gp <= (ranks[i - 1] ?? 0))) fail("gp: a rank is blank or earns no more than the one below");
+};
+VERIFY["encounters.diseasesRaw"] = (/** @type {Record<string, ReadRow>} */ out, /** @type {unknown} */ _extraction, /** @type {Fail} */ fail) => {
+  const rows = Object.values(out);
+  if (rows.length < 2 || rows.at(-1)?.max !== null) fail("rows: the last band is not open above");
+  for (const [i, row] of rows.entries()) {
+    if (i > 0 && row.min !== (rows[i - 1].max ?? 0) + 1) fail(`row ${i + 1}: does not follow the band above`);
+    for (const key of ["name", "save", "onset", "onsetUnit", "lasts", "lastsUnit"]) if ((row[key] ?? null) === null) fail(`row ${i + 1}: ${key} not read`);
+  }
+};
+// The dungeon's monster levels, three at least on every dungeon level; a creature and its number in every cell of the lists.
+/** @typedef {Record<string, Record<string, string | null> | undefined>} RawCells */
+VERIFY["delveEncounters.monsterLevelsRaw"] = (/** @type {RawCells} */ out, /** @type {{rows: {key: string}[]}} */ { rows }, /** @type {Fail} */ fail) => {
+  for (const { key } of rows) if (Object.values(out[key] ?? {}).filter((cell) => /\d/u.test(cell ?? "")).length < 3) fail(`row ${key}: fewer than three bands`);
+};
+const wanderingLists = (/** @type {RawCells} */ out, /** @type {{rows: {key: string}[], cellColumns: {key: string}[]}} */ { rows, cellColumns }, /** @type {Fail} */ fail) => {
+  for (const { key } of rows) for (const { key: level } of cellColumns) if (!/[a-z].*\(\d.*\)$/iu.test(out[key]?.[level] ?? "")) fail(`row ${key}, level ${level}: no creature with its number`);
+};
+VERIFY["delveEncounters.wanderingUpperRaw"] = wanderingLists;
+VERIFY["delveEncounters.wanderingLowerRaw"] = wanderingLists;
+for (const id of ["Healing", "Knowledge", "Performance", "Profession"]) VERIFY[`wages.earn${id}`] = earnRanks;
+for (const name of ["wages.earnLabor", "wages.earnGambling", "encounters.foodFindProse", "encounters.restfulFindProse", "encounters.obstacleProse", "encounters.stoppageProse", "encounters.terrainSightProse", "equipment.herbFigures", "equipment.holyBookFigure", "equipment.handGearFigures", "equipment.sawFigures", "equipment.garlicFigure", "equipment.wolfsbaneSave", "equipment.rebukedLength", "travel.wideMarchProse", "travel.sureFootProse", "formation.runningProse", "formation.earshotWallProse", "formation.earplugProse"]) VERIFY[name] = proseKeys;
+
+for (const table of ["domainKinds", "rulerWork"]) VERIFY[`domain.${table}`] = blockKeys;
 /** A `valueBlocks` extraction: every block read, and every value it declares present. */
 function blockKeys(out, extraction, fail) {
   for (const block of extraction.valueBlocks) {
@@ -1480,6 +1797,8 @@ function blockKeys(out, extraction, fail) {
     proseKeys(got, block, (msg) => fail(`block ${block.id}: ${msg}`));
   }
 }
+
+VERIFY["voyages.seaDayProse"] = blockKeys;
 
 /** A ladder open above: every band bounded below, each next starting one past the last, the top one open. */
 function openLadder(rows, fail) {
@@ -1782,6 +2101,10 @@ Object.assign(VERIFY, {
       else if (!/\d/.test(out[key])) fail(`${key}: holds no figure`);
     }
   },
+  "gnosis.extemporaneousProse": penalties,
+  "gnosis.trinketProse": penalties,
+  "gnosis.trinketCosts": costRows(String),
+  "gnosis.talismanCosts": costRows((n) => `+${n}`),
   "people.cultureAppearance": (out, extraction, fail) => {
     for (const b of extraction.valueBlocks) {
       for (const v of b.values) {
@@ -1803,7 +2126,7 @@ Object.assign(VERIFY, {
 // band list's labels parsed. The bands tiling their die is
 // `check-treasure-tables.mjs`, which reads them across their segments.
 for (const id of Object.keys(TABLE_EXTRACTIONS.treasure.tables)) {
-  VERIFY[`treasure.${id}`] = (out, extraction, fail) => {
+  VERIFY[`treasure.${id}`] = (out, /** @type {{rows: {labelPattern?: string, optional?: boolean}[], cellColumns: {key: string, split?: {parts: {key: string}[]}}[]}} */ extraction, fail) => {
     const rows = Object.entries(out ?? {});
     if (!rows.length) return fail("no rows read");
     const band = extraction.rows.some((r) => r.labelPattern === "rollBand");
@@ -1814,7 +2137,8 @@ for (const id of Object.keys(TABLE_EXTRACTIONS.treasure.tables)) {
       // A special-treasure list's first row is its caption, read as the label.
       if (key === "caption") { if (!isText(row.label)) fail("caption is empty"); continue; }
       if (band && !(isNum(row.min) && isNum(row.max) && row.min <= row.max)) fail(`row ${key}: band label did not parse`);
-      for (const c of extraction.cellColumns) if (!isText(row[c.key])) fail(`row ${key}: ${c.key} is empty`);
+      // A cell cut in two at extraction is read as its parts.
+      for (const { key: cell } of extraction.cellColumns.flatMap((col) => col.split?.parts ?? [col])) if (!isText(row[cell])) fail(`row ${key}: ${cell} is empty`);
     }
   };
 }
@@ -1943,8 +2267,16 @@ for (const [id, verify] of Object.entries(RESEARCH_VERIFY)) VERIFY[`magicResearc
 
 /* --------------------------------- the run -------------------------------- */
 
+// Asked before the books are, so a table listed with no check of its own fails on every machine.
+const listed = new Set(Object.entries(TABLES).flatMap(([doc, ids]) => ids.map((id) => `${doc}.${id}`)));
+assert.deepStrictEqual([...listed].filter((name) => !VERIFY[name]), [], "every table listed has a check of what it reads");
+// The tables no list here names: the count goes down as they are listed, and never up.
+const unlisted = Object.entries(TABLE_EXTRACTIONS).flatMap(([doc, { tables = {} }]) => Object.keys(tables).map((id) => `${doc}.${id}`)).filter((name) => !listed.has(name));
+assert.ok(unlisted.length <= UNLISTED, "a new table is listed in TABLES, with a check of what it reads");
+if (booksMissing("test-extraction-content", NEEDED)) process.exit(0);
 const docs = {};
-const open = async (book) => (docs[book] ??= (await openBook(fs.readFileSync(FILES[book]))).doc);
+/** @type {(book: string) => Promise<{numPages: number}>} */
+const open = async (book) => (docs[book] ??= (await openBook(fs.readFileSync(FILES[book]), { book })).doc);
 
 const failures = [];
 let checkedTables = 0;
@@ -1955,10 +2287,7 @@ for (const [docId, ids] of Object.entries(TABLES)) {
     const mine = [];
     const fail = (msg) => { mine.push(`${name}: ${msg}`); };
     const extraction = TABLE_EXTRACTIONS[docId]?.tables?.[tableId];
-    if (extraction?.optional && !haveBook(extraction.book)) {
-      console.log(`  skip ${name} (${extraction.book} absent)`);
-      continue;
-    }
+    if (extraction?.optional && booksMissing(`test-extraction-content, ${name}`, [extraction.book])) continue;
     if (!extraction) { fail("no such extraction"); } else if (!VERIFY[name]) { fail("no verifier registered for this table"); } else {
       try {
         const doc = await open(extraction.book);
@@ -1969,7 +2298,7 @@ for (const [docId, ids] of Object.entries(TABLES)) {
           const searches = extractionLocates(extraction);
           for (const block of extraction.blocks) {
             const bookId = block.book ?? extraction.book;
-            if (!FILES[bookId] || !fs.existsSync(FILES[bookId])) continue;
+            if (booksMissing(`test-extraction-content, ${name} block ${block.cultureId}`, [bookId])) continue;
             const bdoc = await open(bookId);
             const page = await locatePageNumber(bdoc, searches.find((s) => s.id === block.cultureId).args);
             if (page == null) { fail(`block ${block.cultureId}: page not found`); continue; }
@@ -1989,8 +2318,8 @@ for (const [docId, ids] of Object.entries(TABLES)) {
             const block = extraction.valueBlocks.find((b) => b.id === id);
             const { items } = await pageItems(doc, page);
             // A value that reads on past its page is handed the next page, as the import does.
-            const runOn = block.values.some((v) => v.runOn) && page < doc.numPages ? (await pageItems(doc, page + 1)).items : undefined;
-            out[id] = extractTable(items, { ...extraction, valueBlocks: null, emit: null, values: block.values, column: block.column ?? extraction.column, yMin: block.yMin ?? extraction.yMin, yMax: block.yMax ?? extraction.yMax, section: block.section, runOn });
+            const runOn = block.values?.some((v) => v.runOn) && page < doc.numPages ? (await pageItems(doc, page + 1)).items : undefined;
+            out[id] = extractTable(items, { ...extraction, valueBlocks: null, emit: null, values: block.values, row: block.row, column: block.column ?? extraction.column, yMin: block.yMin ?? extraction.yMin, yMax: block.yMax ?? extraction.yMax, section: block.section, runOn });
           }
           READS[name] = out;
           VERIFY[name](out, extraction, fail);
@@ -1999,10 +2328,10 @@ for (const [docId, ids] of Object.entries(TABLES)) {
           if (page == null) fail("page not found");
           else {
             const { items } = await pageItems(doc, page);
-            // An extraction handed a span (`pageSpan`, `readPages`) is read over its pages, as the import reads it.
+            // An extraction handed a span (`pageSpan`) is read over its pages, as the import reads it.
             const span = [items];
             for (let k = 1; k < extractionPages(extraction) && page + k <= doc.numPages; k++) span.push((await pageItems(doc, page + k)).items);
-            const read = extractPlain(extractionPages(extraction) > 1 ? span : items, extraction);
+            const read = extractPlain(span, extraction);
             READS[name] = read;
             VERIFY[name](read, extraction, fail);
           }

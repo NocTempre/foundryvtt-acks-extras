@@ -1,0 +1,1 @@
+- The import marks the attacks a creature charges or dives with as impact weapons (tusks, horns, talons and more), so the **Charge** row of the attack window rolls their extra dice. The mark is **Impact** on the attack's own weapon sheet (MM pp. 16-17).

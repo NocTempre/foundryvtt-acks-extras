@@ -12,7 +12,18 @@ import { BOOK_ART } from "./book-art.mjs";
 import { tableExtractions as journalExtractions } from "./table-extractions.mjs";
 import { influenceExtractions } from "./table-extractions-influence.mjs";
 import { equipmentExtractions } from "./table-extractions-equipment.mjs";
+import { incursionExtractions } from "./table-extractions-incursions.mjs";
+import { forayExtractions } from "./table-extractions-forays.mjs";
+import { npcExtractions } from "./table-extractions-npcs.mjs";
+import { buildingExtractions } from "./table-extractions-buildings.mjs";
+import { realmExtractions } from "./table-extractions-realms.mjs";
+import { townExtractions } from "./table-extractions-towns.mjs";
+import { stockingExtractions } from "./table-extractions-stocking.mjs";
+import { powerExtractions } from "./table-extractions-power.mjs";
+import { vagaryExtractions } from "./table-extractions-vagaries.mjs";
 import { POWER_INDEX_ID, problems, readPowerIndex } from "./power-index.mjs";
+import { plainExtractions } from "./table-extractions-plain.mjs";
+import { customMagicExtractions } from "./table-extractions-custom-magic.mjs";
 
 export { axBands };
 
@@ -23,8 +34,8 @@ export { axBands };
  */
 export const powerIndex = { id: POWER_INDEX_ID, problems, read: readPowerIndex };
 
-/** The formation, weather, chargen, influence and equipment documents' extractions, each under its own document id. */
-export const tableExtractions = { ...journalExtractions, ...influenceExtractions, ...equipmentExtractions };
+/** The formation, weather, chargen, influence, equipment, incursions, vagaries, forays, npcs, stocking, buildings, realms, towns and power documents' extractions, each under its own document id. */
+export const tableExtractions = { ...journalExtractions, ...influenceExtractions, ...equipmentExtractions, ...incursionExtractions, ...vagaryExtractions, ...forayExtractions, ...npcExtractions, ...stockingExtractions, ...buildingExtractions, ...realmExtractions, ...townExtractions, ...powerExtractions, ...plainExtractions, ...customMagicExtractions };
 
 /** The art extraction (`book-art.mjs`): the pictures and page regions the book-art step imports. */
 export const bookArt = BOOK_ART;

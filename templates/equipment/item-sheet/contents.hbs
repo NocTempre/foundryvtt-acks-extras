@@ -17,9 +17,9 @@
       <img class="acks-extras-item-sheet__tile" src="{{img}}" alt="" inert>
       <a class="acks-extras-item-sheet__row-name acks-extras-item-sheet__grow" data-action="openContent" data-item="{{id}}">{{name}}</a>
       {{#if stack}}<span class="acks-extras-item-sheet__row-line acks-extras-frame__row-line acks-nums" data-tooltip-text="{{qtyTip}}">{{face}}</span>{{/if}}
-      <span class="acks-extras-item-sheet__row-weight acks-nums">{{wt}}</span>
+      <span class="acks-extras-item-sheet__row-weight acks-nums" data-tooltip="ACKS-EQUIPMENT.tip.contentWeight">{{wt}}</span>
       {{#if @root.editable}}
-      <button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="takeOut" data-item="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.container.takeOut'}}"><i class="fa-solid fa-arrow-up-from-bracket" inert></i></button>
+      <button type="button" class="acks-extras-ctl" data-action="takeOut" data-item="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.container.takeOut'}}" aria-label="{{localize 'ACKS-EQUIPMENT.container.takeOut'}}"><i class="fa-solid fa-arrow-up-from-bracket" inert></i></button>
       {{/if}}
     </div>
     {{/each}}

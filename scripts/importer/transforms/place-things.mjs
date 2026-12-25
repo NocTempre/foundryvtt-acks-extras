@@ -1,0 +1,209 @@
+// @ts-check
+/**
+ * Stage 2 transform: what a keyed place holds, as its row's `things` state it by `[from, to)` spans over the place's
+ * executed text. Each thing names its `kind`, the span of its `name`, `hidden` where a search must find it, `copies` (a
+ * span over a count), `trap` (`save` a save's key, `underfoot` where a step springs it, the rest spans) and what it
+ * `holds`: a coin and the span `at` its count (`unit` the span of the coin's words where the page spells it out), or a good with its count, price (`{gp|sp: span}`) and weight (`per` the
+ * count it is stated for), `lot` where those are the whole count's (or the one of them it names, `cost` or `weight`),
+ * `item` the library's id for it, `gear` for common gear, `magic`, and `layer` where a hasty search does not find it.
+ *
+ * The compiler proves every span; at import a part that does not prove is left out and noted.
+ */
+import { noteBlank } from "../blank-reads.mjs";
+import { LAYER_NAMES, THING_KINDS } from "../../lib/place-things-logic.mjs";
+import { SAVE_KINDS } from "../../lib/conditions.mjs";
+import { printKey } from "../printed-name.mjs";
+import { WEIGHT_UNITS, amountOf, byPrintKey, diceExpression, unitAmount } from "../text-spans.mjs";
+
+/** @typedef {[number, number]} Span */
+/** @typedef {{coin?: string, at?: Span, unit?: Span, good?: Span, cost?: Record<string, Span>, weight?: {at: Span, unit: Span, per?: Span}, lot?: boolean|"cost"|"weight", item?: string, gear?: boolean, magic?: boolean, layer?: string}} HoldRow */
+/** @typedef {{text: Span, save?: string, damage?: Span, rider?: Span, trigger?: Span, underfoot?: boolean}} TrapRow */
+/** @typedef {{kind: string, name?: Span, hidden?: boolean, copies?: Span, trap?: TrapRow, holds?: HoldRow[]}} ThingRow */
+/** @typedef {{name: string, cost: number, weight6: number, item: string|null, gear: boolean, magic: boolean}} Good */
+/** @typedef {{layer: string, count: number, coin: string|null, good: Good|null}} HoldRead */
+/** @typedef {{text: string, save: string, damage: string, rider: string, trigger: string, underfoot: boolean}} TrapRead */
+/** @typedef {{kind: string, name: string, hidden: boolean, trap: TrapRead|null, holds: HoldRead[]}} ThingRead  One thing of a place, ready to write. */
+
+/** The coins a row may name, and the copper each is worth where a price is stated in it. */
+const COINS = Object.freeze({ cp: null, sp: 10, ep: null, gp: 100, pp: null });
+
+/** The coins a page spells out, by the `printKey` of the words. */
+const COIN_WORDS = byPrintKey({ "copper pieces": "cp", "silver pieces": "sp", "electrum pieces": "ep", "gold pieces": "gp", "platinum pieces": "pp" });
+
+/** The copper to one gold: a price is kept to the coin. */
+const CP_PER_GP = 100;
+
+/** @type {Set<string>} */
+const KINDS = new Set(Object.values(THING_KINDS));
+
+/**
+ * The characters a span holds, trimmed at neither end, else null.
+ * @type {(text: string, span: unknown) => string|null}
+ */
+export function wordsAt(text, span) {
+  if (!Array.isArray(span) || span.length !== 2 || !span.every(Number.isInteger)) return null;
+  const from = Number(span[0]);
+  const to = Number(span[1]);
+  if (from < 0 || from >= to || to > text.length) return null;
+  const part = text.slice(from, to);
+  // A name starts and ends on a whole word.
+  return part === part.trim() && !/[\p{L}\p{N}]{2}/u.test(`${text[from - 1] ?? " "}${part[0]}`) && !/[\p{L}\p{N}]{2}/u.test(`${part.at(-1)}${text[to] ?? " "}`) ? part : null;
+}
+
+/**
+ * Whether a unit's letters stand after a position, a space between them allowed, with no letter after.
+ * @type {(text: string, at: number, unit: string) => boolean}
+ */
+function unitAfter(text, at, unit) {
+  const from = text[at] === " " ? at + 1 : at;
+  return text.slice(from, from + unit.length) === unit && !/\p{L}/u.test(text[from + unit.length] ?? "");
+}
+
+/**
+ * Whether a coin row's coin stands on the page: its words at `unit`, else its letters after the count.
+ * @type {(text: string, at: Span, row: HoldRow) => boolean}
+ */
+const coinStands = (text, at, { coin = "", unit }) =>
+  unit ? COIN_WORDS.get(printKey(wordsAt(text, unit) ?? "")) === coin : unitAfter(text, at[1], coin);
+
+/**
+ * A whole count: a figure, or a word for one.
+ * @type {(text: string, span: Span) => number|null}
+ */
+function countAt(text, span) {
+  const n = /** @type {number|null} */ (amountOf(text, span));
+  return Number.isInteger(n) ? n : null;
+}
+
+/**
+ * A price in gold, or null where no figure stands before its coin.
+ * @type {(text: string, record: Record<string, Span>) => number|null}
+ */
+function priceAt(text, record) {
+  const [priced, ...rest] = Object.entries(record);
+  if (!priced) return null;
+  const [unit, span] = priced;
+  const worth = /** @type {Record<string, number|null>} */ (COINS)[unit];
+  const n = worth && !rest.length ? /** @type {number|null} */ (amountOf(text, span)) : null;
+  return n === null || !worth || !unitAfter(text, span[1], unit) ? null : (n * worth) / CP_PER_GP;
+}
+
+/**
+ * One good's weight in sixths of a stone, 0 where the row states none; null where it does not prove.
+ * @type {(weight: HoldRow["weight"], text: string) => number|null}
+ */
+function weightAt(weight, text) {
+  if (!weight) return 0;
+  const amount = /** @type {{n: number, unit: number}|null} */ (unitAmount(text, weight, WEIGHT_UNITS));
+  const per = weight.per ? countAt(text, weight.per) : 1;
+  return amount === null || per === null ? null : (amount.n * amount.unit) / per;
+}
+
+/**
+ * One figure to two places.
+ * @type {(n: number) => number}
+ */
+const toCoin = (n) => Math.round(n * CP_PER_GP) / CP_PER_GP;
+
+/**
+ * A name as an item carries it: the printed words, the first in capitals.
+ * @type {(words: string) => string}
+ */
+const titled = (words) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+
+/**
+ * One row of what a thing holds, or the word for what does not prove.
+ * @param {HoldRow} row
+ * @param {string} text
+ * @returns {HoldRead|string}
+ */
+function holdAt(row, text) {
+  const layer = row.layer ?? LAYER_NAMES[0];
+  if (!layer || !LAYER_NAMES.includes(layer)) return "layer is no search";
+  if (row.coin !== undefined) {
+    const count = row.at ? countAt(text, row.at) : null;
+    if (!(row.coin in COINS) || count === null || !row.at || !coinStands(text, row.at, row)) return "coin holds no count, or neither its letters nor its words";
+    return { layer, count, coin: row.coin, good: null };
+  }
+  const name = wordsAt(text, row.good);
+  if (name === null) return "good is no whole words";
+  const count = row.at === undefined ? 1 : countAt(text, row.at);
+  if (count === null) return "at holds no count";
+  const cost = row.cost === undefined ? 0 : priceAt(text, row.cost);
+  if (cost === null) return "cost holds no figure before its coin";
+  const weight = weightAt(row.weight, text);
+  if (weight === null) return "weight holds no amount before its unit, or no count it is for";
+  const share = (/** @type {"cost"|"weight"} */ figure) => (row.lot === true || row.lot === figure ? count : 1);
+  const good = { name: titled(name), cost: toCoin(cost / share("cost")), weight6: toCoin(weight / share("weight")), item: row.item ?? null, gear: row.gear === true, magic: row.magic === true };
+  return { layer, count, coin: null, good };
+}
+
+/**
+ * What a trap's row states, or the word for what does not prove.
+ * @param {TrapRow} row
+ * @param {string} text
+ * @returns {TrapRead|string}
+ */
+function trapAt(row, text) {
+  const printed = wordsAt(text, row.text);
+  if (printed === null) return "text is no whole words";
+  if (row.save !== undefined && !SAVE_KINDS.includes(row.save)) return "save is no save";
+  const damage = row.damage === undefined ? "" : /** @type {string|null} */ (diceExpression(text, row.damage[0], row.damage[1]));
+  const rider = row.rider === undefined ? "" : wordsAt(text, row.rider);
+  const trigger = row.trigger === undefined ? "" : wordsAt(text, row.trigger);
+  if (damage === null || rider === null || trigger === null) return "damage, rider or trigger does not hold";
+  return { text: printed, save: row.save ?? "", damage, rider, trigger, underfoot: row.underfoot === true };
+}
+
+/**
+ * One row read over the text: the things it stands for (none where the thing itself does not prove) and what does not prove.
+ * @param {ThingRow} row
+ * @param {string} text
+ * @returns {{things: ThingRead[], problems: string[]}}
+ */
+function thingAt(row, text) {
+  const name = row.name === undefined ? "" : wordsAt(text, row.name);
+  const copies = row.copies === undefined ? 1 : countAt(text, row.copies);
+  const trap = row.trap === undefined ? null : trapAt(row.trap, text);
+  if (!KINDS.has(row.kind) || (row.kind === THING_KINDS.TRAP) !== (trap !== null)) return { things: [], problems: ["kind is no thing's, or a trap states no trap"] };
+  if (name === null || copies === null) return { things: [], problems: ["name or copies does not hold"] };
+  if (typeof trap === "string") return { things: [], problems: [`trap ${trap}`] };
+  const read = (row.holds ?? []).map((hold) => holdAt(hold, text));
+  const problems = read.flatMap((hold, i) => (typeof hold === "string" ? [`hold ${i} ${hold}`] : []));
+  const holds = read.filter((hold) => typeof hold !== "string");
+  const thing = { kind: row.kind, name: titled(name), hidden: row.hidden === true, trap, holds };
+  return { things: Array.from({ length: copies }, () => thing), problems };
+}
+
+/**
+ * What is wrong with an entry's `things` against its text, naming the row and never a word; empty for a sound list.
+ * @param {ThingRow[]} things
+ * @param {string} text `descriptionText` of the executed description
+ * @returns {string[]}
+ */
+export function thingsProblems(things, text) {
+  if (!Array.isArray(things) || !things.length) return ["things is no list"];
+  return things.flatMap((row, i) => thingAt(row, text).problems.map((problem) => `thing ${i}: ${problem}`));
+}
+
+/**
+ * The things a keyed place's row states, read over its text; a part that does not prove is left out and noted.
+ * @param {{things?: ThingRow[]}|undefined} entry the cookbook entry
+ * @param {string} text `descriptionText` of the executed description
+ * @param {string} id the entry's cookbook id, for its blank note
+ * @returns {ThingRead[]}
+ */
+export function statedThings(entry, text, id) {
+  return (entry?.things ?? []).flatMap((row, i) => {
+    const { things, problems } = thingAt(row, text);
+    for (const problem of problems) noteBlank(id, `thing ${i}: ${problem} at its stated position, left out`);
+    return things;
+  });
+}
+
+/**
+ * What a thing states of itself: its name, or for a trap, which its item names, whether it waits for a hand (`handled`)
+ * or goes off under a step.
+ * @type {(thing: Pick<ThingRead, "name"|"trap">) => {name?: string, handled?: boolean}}
+ */
+export const thingParams = ({ name, trap }) => (trap ? { handled: !trap.underfoot } : { ...(name && { name }) });

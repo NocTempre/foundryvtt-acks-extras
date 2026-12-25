@@ -4,9 +4,8 @@
  *
  * `snapshot.mjs` reads an Item document into the snapshot shape this file
  * consumes; `sheet.mjs` hands the result to the templates. Keeping the
- * decisions here means the tab order, the simple-mode collapse, the pin FIFO,
- * the value badge and the identification gating are all asserted by
- * `tools/test-item-sheet.mjs` rather than discovered in a running world.
+ * decisions here keeps the tab order, the simple-mode collapse, the pin FIFO,
+ * the value badge and the identification gating readable without a running world.
  *
  * Shape of the snapshot (see `snapshot.mjs` for the reads behind each field):
  *   identity   id, name, img, type, baseType, description, tags[]
@@ -19,6 +18,7 @@
  *   container  {holds, capacityStone, capacityStated, capacityTip, load6, cap6, locked, lockMod, quality,
  *              keys[], fragile, jammed, accepts[], refusal, contents[], canSee} | null
  *   provision  what the Provision fieldset shows (`provision-fields.mjs` `provisionView`), absent in a bare snapshot
+ *   poison     what the Poison fieldset shows (`poison-fields.mjs` `poisonView`), absent in a bare snapshot
  *   weather    what the Weather fieldset shows (`weather-fields.mjs` `weatherView`), null on a type that is not read
  *   spellbook  {pagesUsed, pagesCap (null until imported), hasCap, capTip, usedTip, groups[]} | null
  *   chart      {sceneName, explored, pct} | null
@@ -208,6 +208,15 @@ function examineView(options) {
     state: !options.length ? "none" : ready.length ? "ready" : "blank",
     ready: ready.length > 0,
   };
+}
+
+/**
+ * What the Poison fieldset shows, or null on an item that is not offered it.
+ * @param {unknown} snap
+ */
+function poisonShown(snap) {
+  const { poison } = /** @type {{poison?: {offered?: boolean}|null}} */ (snap);
+  return poison?.offered ? poison : null;
 }
 
 /**
@@ -549,11 +558,13 @@ export function buildItemSheetModel(snap, viewer = {}) {
       acceptChips: (snap.acceptKinds ?? []).map((k) => ({ key: k, on: (container?.accepts ?? []).includes(k) })),
       refusal: container?.refusal ?? "",
       provision: snap.provision?.offered ? snap.provision : null,
+      poison: poisonShown(snap),
       // The Judge sees the charges of every plain item; another seat sees them only on an item that counts some and
       // hides nothing from it (`concealed`), so the fieldset's absence never tells a magic item from a plain one.
       charges: snap.charges && (gm || (!concealed && snap.charges.of > 0)) ? { ...snap.charges, tip: gm && magic.is ? snap.charges.judgeTip : snap.charges.tip } : null,
       weather: snap.weather?.offered ? snap.weather : null,
       disguisable: Boolean(dis.enabled),
+      luck: snap.luck === true,
       identifyOffered: !gm && magic.is && !undetected && know < 3 && editable,
     },
     record: snap.record ?? null,

@@ -13,6 +13,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
 
 globalThis.foundry = {
   utils: {
@@ -32,18 +33,6 @@ const value = await import("../scripts/lib/bucket-value.mjs");
 const { applySettlement } = await import("../scripts/lib/bucket-apply.mjs");
 const Handlebars = (await import("handlebars")).default;
 const { ENTRY_KIND, OUTCOME, SETTLE, COVERAGE } = bucket;
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const loc = (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key);
 
@@ -397,12 +386,12 @@ t("the view carries the total against the due with its parts, and the value's pa
   const policy = { fit: FIT, due: { gp: 40, cite: "p. 2" }, parts: [{ label: "Level", gp: 30 }, { label: "Bench" }] };
   const view = bucket.bucketView(policy, [stings, gland], { key: "components", loc, legend: "Components" });
   assert.equal(view.head.status, COVERAGE.unknown, "a blank counted row leaves the coverage unread");
-  assert.match(view.head.text, /headTotal\|.*"total":"14".*"due":"40"/);
-  assert.match(view.head.tip, /"parts":": Level 30 · Bench"/);
+  assert.match(view.head.text, /headTotal\|.*"total":"14".*"due":"40"/u);
+  assert.match(view.head.tip, /"parts":": Level 30 · Bench"/u);
   assert.equal(row(view, "a").qtyText, "×2");
   assert.equal(row(view, "b").valueText, "");
   assert.equal(row(view, "b").valueTip, "p. 5", "blank: the page reference alone");
-  assert.match(row(view, "a").valueTip, /valueTip\.cost/);
+  assert.match(row(view, "a").valueTip, /valueTip\.cost/u);
   assert.deepEqual([row(view, "a").fit.label, row(view, "a").fit.changeable], ["Fits", true]);
   const unread = bucket.bucketView({ fit: FIT, due: null }, [], { key: "k", loc });
   assert.deepEqual([unread.head.text, unread.empty], ["", true]);
@@ -415,21 +404,21 @@ t("a barred creature is listed dim with its bar named, and a source the tooltip 
   const odd = bucket.makeEntry({ uuid: "b", kind: "item", name: "Odd", value: { gp: 5, source: "invented" } });
   const view = bucket.bucketView({}, [barred, odd], { key: "k", loc });
   assert.deepEqual([row(view, "a").off, row(view, "a").reason, bucket.totalOf([barred]).gp], [true, "barred.animal", 0]);
-  assert.match(row(view, "b").valueTip, /valueTip.plain/);
+  assert.match(row(view, "b").valueTip, /valueTip.plain/u);
 });
 
 t("the owner's wording replaces the generic drop and empty text, and a row names its own actions", () => {
   const e = bucket.makeEntry({ uuid: "a", kind: "item", name: "Gland", qty: 2, cap: 5 });
   const view = bucket.bucketView({}, [e], { key: "k", loc, dropText: "Drop a part", emptyText: "No parts" });
   assert.deepEqual([view.dropLabel, view.rows[0].removeAction, view.rows[0].fitAction, view.rows[0].pickAction], ["Drop a part", "bucketRemove", "bucketFit", "bucketPick"]);
-  assert.match(view.rows[0].qtyTip, /qtyTip/);
+  assert.match(view.rows[0].qtyTip, /qtyTip/u);
   assert.equal(bucket.bucketView({}, [], { key: "k", loc, emptyText: "No parts" }).emptyText, "No parts");
   const html = render({ ...view, rows: [{ ...view.rows[0], removeAction: "untarget", chips: [{ text: "Out of range", tip: "t", tone: "warn" }] }] });
-  assert.match(html, /data-action="untarget"/);
-  assert.match(html, /is-warn"[^>]*data-tooltip-text="t">Out of range/);
-  assert.doesNotMatch(html, /data-action="bucketRemove"/);
+  assert.match(html, /data-action="untarget"/u);
+  assert.match(html, /is-warn"[^>]*data-tooltip-text="t">Out of range/u);
+  assert.doesNotMatch(html, /data-action="bucketRemove"/u);
   const edited = bucket.withValue(bucket.makeEntry({ uuid: "b", kind: "item", value: { gp: 8, source: "cost", cite: "p. 2" } }), 12);
-  assert.match(bucket.bucketView({}, [edited], { key: "k", loc }).rows[0].valueTip, /"was":" \(was 8\)"/);
+  assert.match(bucket.bucketView({}, [edited], { key: "k", loc }).rows[0].valueTip, /"was":" \(was 8\)"/u);
 });
 
 t("a row's art is the document's own image, a default icon where it has none, a glyph for power", () => {
@@ -439,26 +428,26 @@ t("a row's art is the document's own image, a default icon where it has none, a 
   const view = bucket.bucketView({}, [withImg, bare, power], { key: "k", loc });
   assert.equal(row(view, "a").img, "icons/test/own.svg");
   assert.equal(row(view, "b").img, "icons/svg/mystery-man.svg");
-  assert.deepEqual([row(view, "a").glyph, row(view, "power:arcane").glyph, row(view, "power:arcane").img], ["", "fa-bolt", ""]);
+  assert.deepEqual([row(view, "a").glyph, row(view, "power:arcane").glyph, row(view, "power:arcane").img], ["", "fa-star-shooting acks-extras-gi--star-swirl", ""]);
   const html = render(view);
-  assert.match(html, /<img src="icons\/test\/own\.svg"/);
-  assert.match(html, /fa-solid fa-bolt/);
-  assert.doesNotMatch(html, /gradient|data:image/);
+  assert.match(html, /<img src="icons\/test\/own\.svg"/u);
+  assert.match(html, /fa-solid fa-star-shooting/u);
+  assert.doesNotMatch(html, /gradient|data:image/u);
 });
 
 t("a standard bucket renders its rows, fit chip, X, total and drop zone without an id or a title attribute", () => {
   const e = bucket.makeEntry({ uuid: "Item.a", kind: "item", name: "Lantern stings", qty: 2, cap: 2, value: { gp: 14, each: 7, source: "cost", cite: "p. 4" }, fit: "mine" });
   const view = bucket.bucketView({ fit: FIT, due: { gp: 10 } }, [e], { key: "components", loc, legend: "Components", icon: "fa-flask" });
   const html = render(view);
-  assert.match(html, /data-bucket="components"/);
-  assert.match(html, /data-action="bucketFit"/);
-  assert.match(html, /data-action="bucketRemove" data-uuid="Item\.a" aria-label="remove\|\{&quot;name&quot;:&quot;Lantern stings&quot;\}"/);
-  assert.match(html, /is-covered/);
-  assert.match(html, /data-bucket-drop="components"/);
-  assert.doesNotMatch(html, /\sid=|\stitle=/);
-  assert.doesNotMatch(html, /type="radio"/);
+  assert.match(html, /data-bucket="components"/u);
+  assert.match(html, /data-action="bucketFit"/u);
+  assert.match(html, /data-action="bucketRemove" data-uuid="Item\.a" aria-label="remove\|\{&quot;name&quot;:&quot;Lantern stings&quot;\}"/u);
+  assert.match(html, /is-covered/u);
+  assert.match(html, /data-bucket-drop="components"/u);
+  assert.doesNotMatch(html, /\sid=|\stitle=/u);
+  assert.doesNotMatch(html, /type="radio"/u);
   const locked = render(bucket.bucketView({ fit: FIT }, [e], { key: "components", loc, locked: true }));
-  assert.doesNotMatch(locked, /bucketRemove|data-bucket-drop|bucketFit/);
+  assert.doesNotMatch(locked, /bucketRemove|data-bucket-drop|bucketFit/u);
 });
 
 t("a pick-one bucket renders radios, tags the picked row Used and dims a too-low row's art and name but not its reason", () => {
@@ -481,20 +470,20 @@ t("a pick-one bucket renders radios, tags the picked row Used and dims a too-low
   assert.deepEqual(row(view, "b").diamonds, [true, true, true, false]);
   assert.deepEqual([row(view, "c").off, row(view, "c").disabled, row(view, "a").picked, row(view, "b").picked], [true, true, true, false]);
   const html = render(view);
-  assert.equal((html.match(/type="radio"/g) ?? []).length, 3);
-  assert.equal((html.match(/name="bucket-implements"/g) ?? []).length, 3);
-  assert.match(html, /role="radiogroup"/);
-  assert.equal((html.match(/is-used/g) ?? []).length, 1);
-  assert.match(html, /<span class="acks-extras-bucket__tag is-ok">used<\/span>/);
-  assert.match(html, /Level 2 · effective 2/);
-  assert.match(html, /&#9670;&#9670;/);
-  assert.match(html, /disabled/);
-  assert.match(html, /Effective 1 is below invocation 2/);
-  const reason = (/<span class="([^"]*)">Effective 1 is below/.exec(html))[1];
-  assert.doesNotMatch(reason, /dim/, "the reason carries no dimming class");
+  assert.equal((html.match(/type="radio"/gu) ?? []).length, 3);
+  assert.equal((html.match(/name="bucket-implements"/gu) ?? []).length, 3);
+  assert.match(html, /role="radiogroup"/u);
+  assert.equal((html.match(/is-used/gu) ?? []).length, 1);
+  assert.match(html, /<span class="acks-extras-bucket__tag is-ok">used<\/span>/u);
+  assert.match(html, /Level 2 · effective 2/u);
+  assert.match(html, /&#9670;&#9670;/u);
+  assert.match(html, /disabled/u);
+  assert.match(html, /Effective 1 is below invocation 2/u);
+  const reason = (/<span class="([^"]*)">Effective 1 is below/u.exec(html))[1];
+  assert.doesNotMatch(reason, /dim/u, "the reason carries no dimming class");
   const offRow = html.slice(html.indexOf('data-uuid="c"'));
-  assert.match(offRow, /acks-extras-bucket__dim/);
-  assert.doesNotMatch(html, /bucketFit/);
+  assert.match(offRow, /acks-extras-bucket__dim/u);
+  assert.doesNotMatch(html, /bucketFit/u);
 });
 
 /* -------------------------------------------- */
@@ -513,7 +502,7 @@ function renderWith(view, rowSource, partials = {}) {
 
 t("a bucket with no slot in use renders byte for byte as the template did without the slot, for every shape of row", () => {
   const now = fs.readFileSync(new URL("../templates/lib/bucket-row.hbs", import.meta.url), "utf8");
-  const before = now.replace(/ {4}\{\{#unless pick\}\}[\s\S]*?\{\{\/unless\}\}\n/, "");
+  const before = now.replace(/ {4}\{\{#unless pick\}\}[\s\S]*?\{\{\/unless\}\}\n/u, "");
   assert.notEqual(before, now, "the slot is a block of its own lines, which this removes");
   const a = bucket.makeEntry({ uuid: "Item.a", kind: "item", name: "Lantern stings", qty: 2, cap: 2, value: { gp: 14, each: 7, source: "cost", cite: "p. 4" }, fit: "mine", img: "icons/a.svg" });
   const gone = bucket.makeEntry({ uuid: "Actor.b", kind: "actor", name: "Dead one", img: "b.png", reason: "No yield" });
@@ -530,16 +519,17 @@ t("a row given an extra draws that partial under its caption with the extra as i
   const parts = { [partial]: "<b class=\"mine\">{{label}}</b>" };
   const view = bucket.bucketView({}, [e], { key: "v", loc, legend: "V", rows: { "Actor.v": { extra: { partial, label: "checks here" } } } });
   const html = renderWith(view, fs.readFileSync(new URL("../templates/lib/bucket-row.hbs", import.meta.url), "utf8"), parts);
-  assert.match(html, /<span class="acks-extras-bucket__extra"><b class="mine">checks here<\/b><\/span>/);
+  assert.match(html, /<span class="acks-extras-bucket__extra"><b class="mine">checks here<\/b><\/span>/u);
   assert.ok(html.indexOf("acks-extras-bucket__figure") < html.indexOf("checks here"), "under the value line");
   const picked = bucket.bucketView({ pick: "one" }, [e], { key: "v", loc, legend: "V", rows: { "Actor.v": { caption: "c", extra: { partial, label: "checks here" } } } });
-  assert.doesNotMatch(renderWith(picked, fs.readFileSync(new URL("../templates/lib/bucket-row.hbs", import.meta.url), "utf8"), parts), /checks here/);
+  assert.doesNotMatch(renderWith(picked, fs.readFileSync(new URL("../templates/lib/bucket-row.hbs", import.meta.url), "utf8"), parts), /checks here/u);
 });
 
 t("the stylesheet draws no gradient and never dims an off row's reason", () => {
   const css = fs.readFileSync(new URL("../styles/lib-bucket.css", import.meta.url), "utf8");
-  assert.doesNotMatch(css, /gradient/);
-  const dims = css.match(/\.is-off[^{]*\{[^}]*opacity/g) ?? [];
+  assert.doesNotMatch(css, /gradient/u);
+  const dims = css.match(/\.is-off[^{]*\{[^}]*ink-faint/gu) ?? [];
+  assert.doesNotMatch(css, /opacity/u);
   assert.ok(dims.length && dims.every((d) => !d.includes("reason")));
 });
 

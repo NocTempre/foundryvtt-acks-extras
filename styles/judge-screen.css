@@ -1,0 +1,344 @@
+/* The Judge's screen: a drawer along the foot of the Judge's window, and the
+   art on its other side along the foot of each player's.
+
+   A table is drawn two ways from one template. In a window of its own it stands
+   at reading size; on its page it stands where the page prints it, whole and
+   small, and every size counts in the page's own points (`--pt`). */
+
+.acks-extras-judge-screen {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.acks-extras-judge-screen > * {
+  pointer-events: auto;
+}
+
+.acks-extras-judge-screen__bar {
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+}
+
+.acks-extras-judge-screen__bar > .acks-btn {
+  width: auto;
+}
+
+.acks-extras-judge-screen__pages {
+  display: flex;
+  gap: var(--acks-sp-5);
+  padding: var(--acks-sp-1);
+  background: var(--acks-extras-main-fill);
+}
+
+.acks-extras-judge-screen__pages:not(:has(section)) {
+  display: none;
+}
+
+.acks-extras-judge-screen__panel {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--acks-paper);
+  color: var(--acks-ink);
+}
+
+/* The seams: a press as tall as the pages on each side, on the board the pages stand on. */
+.acks-extras-judge-screen__along {
+  align-self: stretch;
+  width: var(--acks-sp-7);
+  height: auto;
+  margin-inline: calc(-1 * var(--acks-sp-2));
+  color: var(--acks-extras-main-ink);
+  font-size: var(--acks-fs-h1);
+}
+
+.acks-extras-judge-screen__along:disabled {
+  background: var(--acks-extras-off-fill);
+  color: var(--acks-extras-off-ink);
+}
+
+.acks-extras-judge-screen__along:not(:disabled):hover {
+  background: var(--acks-extras-main-hover);
+}
+
+.acks-extras-judge-screen__pages > [hidden] {
+  display: none;
+}
+
+.acks-extras-judge-screen__strip {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  padding: 0 var(--acks-sp-2);
+}
+
+.acks-extras-judge-screen__strip > select {
+  flex: 1;
+  width: auto;
+  height: 1.5rem;
+  min-width: 0;
+  padding-block: 0;
+  font-size: var(--acks-fs-label);
+  line-height: 1.2;
+}
+
+.acks-extras-judge-screen__sheet {
+  container-type: inline-size;
+}
+
+/* --- At reading size: a table in a window of its own ----------------------- */
+
+.acks-extras-judge-screen__block {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.acks-extras-judge-screen__block h3 {
+  margin: 0;
+  border: none;
+}
+
+.acks-extras-judge-screen__title {
+  width: 100%;
+  height: auto;
+  min-height: var(--acks-extras-win-press);
+  padding: 0 0 var(--acks-sp-1);
+  border: none;
+  background: none;
+  color: var(--acks-ink);
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+}
+
+.acks-extras-judge-screen__block table {
+  margin: 0;
+}
+
+.acks-extras-judge-screen__block table thead th {
+  letter-spacing: 0;
+}
+
+.acks-extras-judge-screen__block col {
+  width: var(--share, auto);
+}
+
+.acks-extras-judge-screen__block :is(td, th) {
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  white-space: pre-line;
+  cursor: pointer;
+}
+
+.acks-extras-judge-screen__block table:is(.acks-table) :is(tbody, thead) :is(td, th) {
+  vertical-align: middle;
+  white-space: pre-line;
+}
+
+.acks-extras-judge-screen__block table .is-up {
+  writing-mode: sideways-lr;
+}
+
+/* Where one group of lines ends and the next begins. */
+.acks-extras-judge-screen__block tr.is-first > * {
+  border-block-start: var(--acks-rule-hair) solid var(--acks-extras-button-line);
+}
+
+.acks-extras-judge-screen__note {
+  margin: 0;
+  font-size: inherit;
+}
+
+.acks-extras-judge-screen__block .is-note {
+  text-align: start;
+}
+
+.acks-extras-judge-screen__block .is-group {
+  text-align: center;
+  background: var(--acks-tint);
+}
+
+.acks-extras-judge-screen__block .is-changed {
+  outline: var(--acks-rule-hair) solid var(--acks-extras-given-line);
+  outline-offset: calc(-1 * var(--acks-rule-hair));
+}
+
+.acks-extras-judge-screen__block.is-tiles tbody td {
+  padding-block: var(--acks-sp-3);
+  border: var(--acks-rule-hair) solid var(--acks-paper);
+  background: var(--acks-extras-main-fill);
+  color: var(--acks-extras-main-ink);
+  font-family: var(--acks-extras-roll-font);
+}
+
+.acks-extras-judge-screen__block tbody tr.is-again > td {
+  background: var(--acks-extras-table-head-fill);
+  color: var(--acks-extras-table-head-ink);
+}
+
+/* What a press will take: the line, or the one cell where the column matters. */
+.acks-extras-judge-screen__block.is-by-line tbody tr:is(:hover, :focus-within),
+.acks-extras-judge-screen__block.is-by-cell tbody td:is(:hover, :focus),
+.acks-extras-judge-screen__title:is(:hover, :focus-visible) {
+  background: var(--acks-extras-button-hover);
+  box-shadow: inset 0 0 0 var(--acks-rule-hair) var(--acks-extras-button-line);
+}
+
+.acks-extras-judge-screen__block.is-tiles tbody td:is(:hover, :focus) {
+  background: var(--acks-extras-main-hover);
+}
+
+.acks-extras-judge-screen__diagram {
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.acks-extras-judge-screen__diagram img {
+  max-width: 100%;
+  max-height: 100%;
+  border: none;
+}
+
+/* --- On its page: every table where the page prints it --------------------- */
+
+/* As wide as leaves all of the page in view: half of the window, two thirds where one panel stands alone, or all of it once brought forward. */
+.acks-extras-judge-screen__page {
+  --widest: calc(var(--acks-extras-drawer) * 792 / 556);
+  --pt: calc(min(100cqw, var(--widest)) / 792);
+
+  position: relative;
+  max-width: var(--widest);
+  margin-inline: auto;
+  aspect-ratio: 792 / 556;
+}
+
+.acks-extras-judge-screen__pages.is-single .acks-extras-judge-screen__page {
+  --widest: calc(var(--acks-extras-drawer-one) * 792 / 556);
+}
+
+.acks-extras-judge-screen__pages.is-enlarged .acks-extras-judge-screen__page {
+  --widest: calc(var(--acks-extras-drawer-full) * 792 / 556);
+}
+
+.acks-extras-judge-screen__page .acks-extras-judge-screen__block {
+  position: absolute;
+  left: var(--left, 0);
+  top: var(--top, 0);
+  width: var(--width, 100%);
+  height: var(--height, auto);
+  display: flex;
+  flex-direction: column;
+}
+
+.acks-extras-judge-screen__page .acks-extras-judge-screen__block h3 {
+  padding: 0;
+  font-size: calc(9.5 * var(--pt));
+  line-height: calc(14 * var(--pt));
+}
+
+.acks-extras-judge-screen__page .acks-extras-judge-screen__title {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: nowrap;
+}
+
+/* The magnifier's room, where no title gives it. */
+.acks-extras-judge-screen__page .acks-extras-judge-screen__block:not(:has(h3)) table thead tr > :last-child,
+.acks-extras-judge-screen__page .acks-extras-judge-screen__block.is-prose:not(:has(h3)) tbody > :first-child > :last-child {
+  padding-inline-end: max(15px, calc(14 * var(--pt)));
+}
+
+.acks-extras-judge-screen__page .acks-extras-judge-screen__note {
+  font-size: calc(8.4 * var(--pt));
+  line-height: 1.2;
+}
+
+.acks-extras-judge-screen__page .acks-extras-judge-screen__block table {
+  flex: 1;
+  table-layout: fixed;
+  font-size: calc(8.4 * var(--pt) * var(--squeeze, 1));
+  line-height: 1.08;
+}
+
+.acks-extras-judge-screen__page .acks-extras-judge-screen__block :is(td, th) {
+  padding: 0 calc(3 * var(--pt));
+}
+
+.acks-extras-judge-screen__page .acks-extras-judge-screen__block thead th {
+  font-size: inherit;
+  letter-spacing: 0;
+}
+
+.acks-extras-judge-screen__page .acks-extras-judge-screen__diagram {
+  flex: 1;
+  min-height: 0;
+}
+
+.acks-extras-judge-screen__page .acks-extras-frame__chip {
+  padding: 0 calc(3 * var(--pt));
+  font-size: inherit;
+}
+
+/* Clear of the title's words, over the end of its line. */
+.acks-extras-judge-screen__page .acks-extras-judge-screen__magnify {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: max(14px, calc(13 * var(--pt)));
+  height: max(14px, calc(13 * var(--pt)));
+  min-height: 0;
+  background: var(--acks-paper);
+  color: var(--acks-ink);
+}
+
+.acks-extras-judge-screen__page .acks-extras-judge-screen__magnify i {
+  font-size: calc(11 * var(--pt));
+}
+
+/* --- The players' side ----------------------------------------------------- */
+
+.acks-extras-judge-screen-art {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--acks-sp-1);
+  background: var(--acks-extras-main-fill);
+  pointer-events: none;
+}
+
+.acks-extras-judge-screen-art > div {
+  background-position: center 30%;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.acks-extras-judge-screen-art > [data-side="left"] {
+  background-position: 0 40%;
+  background-size: 260%;
+}
+
+.acks-extras-judge-screen-art > [data-side="right"] {
+  background-position: 100% 60%;
+  background-size: 260%;
+}
+
+/* The hotbar and the player list stand above whichever side this window shows. */
+body.acks-extras-screen-up :is(#ui-left, #ui-middle) {
+  padding-bottom: var(--acks-extras-screen-height, 0);
+}

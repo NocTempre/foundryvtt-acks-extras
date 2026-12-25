@@ -1,0 +1,34 @@
+{{!-- The Judge's list of the trade routes that end at this market (`apps/routes-desk.mjs`), under the Demand view. --}}
+<div data-routes-desk>
+  <h4>{{localize "ACKS-MARKETS.tradeRoutes.header"}}</h4>
+  <p data-cited="{{cite}}" class="hint" data-tooltip-text="{{cite}}">{{localize "ACKS-MARKETS.tradeRoutes.hint"}}</p>
+  {{#if rows.length}}
+  <table class="acks-table acks-table--compact candidates-table acks-extras-markets-table">
+    <thead><tr>
+      <th scope="col">{{localize "ACKS-MARKETS.tradeRoutes.market"}}</th>
+      <th scope="col">{{localize "ACKS-MARKETS.tradeRoutes.way"}}</th>
+      <th></th>
+    </tr></thead>
+    <tbody>
+      {{#each rows}}
+      <tr>
+        <td>{{name}}{{#if state}}<br><span class="hint">{{state}}</span>{{/if}}</td>
+        <td class="acks-nums">{{way}}</td>
+        <td class="row-actions"><button type="button" class="acks-extras-ctl" data-route="remove" data-id="{{id}}" data-tooltip="ACKS-MARKETS.tradeRoutes.remove" aria-label="{{localize 'ACKS-MARKETS.tradeRoutes.remove'}}"><i class="fas fa-xmark" inert></i></button></td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+  <div class="acks-extras-markets-offer-controls">
+    <label><span>{{localize "ACKS-MARKETS.tradeRoutes.market"}}</span>
+      <select data-route-field="market"><option value=""></option>{{#each markets}}<option value="{{uuid}}"{{#if miles}} data-miles="{{miles}}"{{/if}}>{{name}}{{#if miles}} ({{localize "ACKS-MARKETS.tradeRoutes.onMap" miles=miles}}){{/if}}</option>{{/each}}</select>
+    </label>
+    <label><span>{{localize "ACKS-MARKETS.tradeRoutes.miles"}}</span><input type="number" data-route-field="miles" min="0" step="any" data-tooltip="ACKS-MARKETS.tradeRoutes.milesTip"></label>
+    <label><span>{{localize "ACKS-MARKETS.tradeRoutes.way"}}</span>
+      <select data-route-field="way"><option value="road">{{localize "ACKS-MARKETS.tradeRoutes.road"}}</option><option value="water">{{localize "ACKS-MARKETS.tradeRoutes.water"}}</option></select>
+    </label>
+    <button type="button" class="acks-location-btn" data-route="add"><i class="fas fa-plus" aria-hidden="true"></i> {{localize "ACKS-MARKETS.tradeRoutes.add"}}</button>
+    <button type="button" class="acks-location-btn" data-route="even" data-tooltip="ACKS-MARKETS.tradeRoutes.evenTip"><i class="fas fa-scale-balanced" aria-hidden="true"></i> {{localize "ACKS-MARKETS.tradeRoutes.even"}}</button>
+  </div>
+</div>

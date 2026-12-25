@@ -13,7 +13,7 @@
  *   damageGlyph/damageColor-> never touched
  * Idempotent: existing tokens (case-insensitive) are left alone.
  *
- * Usage: node tools/promote-candidates.mjs <verify-report.txt> [--write]
+ * Usage: node tools/importer/promote-candidates.mjs <verify-report.txt> [--write]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -25,7 +25,7 @@ const REFS = path.join(HERE, "..", "..", "register", "_refs");
 const [report, ...flags] = process.argv.slice(2);
 const write = flags.includes("--write");
 if (!report) {
-  console.error("usage: node tools/promote-candidates.mjs <verify-report.txt> [--write]");
+  console.error("usage: node tools/importer/promote-candidates.mjs <verify-report.txt> [--write]");
   process.exit(2);
 }
 

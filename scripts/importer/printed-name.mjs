@@ -276,13 +276,19 @@ export function keyedWords(text, vocab) {
  * word the text layer welded to the one before it is set apart by a space, and
  * it and the name's first word open with a capital, since a small capital
  * extracts lower-case and the tidy restores only the opening of a comma part.
+ * A linking word, and the noun a figure counts, keep the case they are set in.
+ * @param {string} tidy
+ * @param {{from: number, to: number}[]} read
+ * @returns {string}
  */
 export function printedRowName(tidy, read) {
   let name = "";
   for (const [i, w] of read.entries()) {
     const word = tidy.slice(w.from, w.to);
     const gap = i ? tidy.slice(read[i - 1].to, w.from) : "";
-    name += i && gap ? gap + word : `${i ? " " : ""}${word[0].toUpperCase()}${word.slice(1)}`;
+    const kept = i > 0 && (gap !== "" || SMALL_WORDS.has(word.toLowerCase()) || /\d$/u.test(tidy.slice(0, w.from)));
+    name += i && !gap ? " " : gap;
+    name += kept ? word : `${word[0].toUpperCase()}${word.slice(1)}`;
   }
   return name;
 }

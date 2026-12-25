@@ -35,7 +35,7 @@
           <div class="acks-extras-sightings__head">
             <b>{{title}}</b>
             <span class="acks-extras-sightings__meta">{{meta}}</span>
-            {{#if secret}}<span class="acks-extras-party-sheet__chip is-judge"><i class="fa-solid fa-user-secret" inert></i> {{localize "ACKS-FORMATION.sightingsTab.judgeOnly"}}</span>{{/if}}
+            {{#if secret}}<span class="acks-extras-party-sheet__chip is-judge"><i class="fa-solid fa-gavel" inert></i> {{localize "ACKS-FORMATION.sightingsTab.judgeOnly"}}</span>{{/if}}
             {{#if told}}<span class="acks-extras-party-sheet__chip"><i class="fa-solid fa-check" inert></i> {{localize "ACKS-FORMATION.sightingsTab.told"}}</span>{{/if}}
           </div>
           {{#each lines}}<p class="acks-extras-sightings__line">{{this}}</p>{{/each}}
@@ -48,6 +48,10 @@
                     aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>
             {{/each}}
           </div>
+          {{/if}}
+          {{#if met}}
+          <button type="button" class="acks-extras-party-sheet__head-pill" data-action="sightingKeep" {{#unless met.keep}}disabled{{/unless}} data-tooltip-text="{{met.keepTip}}"><i class="fa-solid fa-thumbtack" inert></i> {{localize "ACKS-FORMATION.met.keep"}}</button>
+          <button type="button" class="acks-extras-party-sheet__head-pill" data-action="sightingPlace" data-tooltip-text="{{met.placeTip}}"><i class="fa-solid fa-map-location-dot" inert></i> {{localize "ACKS-FORMATION.met.place"}}</button>
           {{/if}}
           {{#if card}}<button type="button" class="acks-extras-party-sheet__head-pill" data-action="sightingCard">{{localize "ACKS-FORMATION.sightingsTab.card"}}</button>{{/if}}
           {{#if canReveal}}<button type="button" class="acks-extras-party-sheet__head-pill is-primary" data-action="sightingReveal"
@@ -80,6 +84,7 @@
       </li>
       {{/each}}
     </ol>
+    {{#if travel.logLink}}{{> "modules/acks-extras/templates/lib/ledger-link.hbs" travel.logLink}}{{/if}}
   </section>
   {{else}}
   <p class="hint">{{localize "ACKS-FORMATION.frame.sightings.empty"}}</p>

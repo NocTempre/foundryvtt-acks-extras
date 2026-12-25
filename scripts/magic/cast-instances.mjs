@@ -91,7 +91,62 @@ export function scaledRoll(formula, count) {
  * @param {object} row
  * @param {number|null} level
  */
-export const instanceRow = (row, level) => ({ ...row, roll: scaledRoll(row?.roll, instanceCount(row, level).value) });
+export const instanceRow = (row, level) => {
+  const { value } = instanceCount(row, level);
+  return withBonus({ ...row, roll: scaledRoll(row.roll, value) }, level, value);
+};
+
+/**
+ * The figure a damage or heal row adds to each roll at a caster level (`rollBonus`, held to
+ * `rollBonusMax`): zero where none is authored, null where the import left either unread or
+ * no level is known for a figure that needs one.
+ *
+ * @param {{rollBonus?: object|number|null, rollBonusMax?: object|number|null, unread?: string[]}} row
+ * @param {number|null} level
+ * @returns {number|null}
+ */
+export function rollBonusOf(row, level) {
+  const unread = new Set(row.unread);
+  if (unread.has("rollBonus") || unread.has("rollBonusMax")) return null;
+  if (!authored(row.rollBonus)) return 0;
+  const figure = modifierFigure({ value: row.rollBonus }, level);
+  if (figure === null) return null;
+  if (!authored(row.rollBonusMax)) return figure;
+  const cap = modifierFigure({ value: row.rollBonusMax }, level);
+  return cap === null ? null : Math.min(figure, cap);
+}
+
+/**
+ * A row whose roll carries its bonus, once for each instance rolled together. A bonus nothing
+ * could read leaves no roll, so a figure short of the page's is never dealt.
+ *
+ * @template {{roll?: string}} T
+ * @param {T} row
+ * @param {number|null} level
+ * @param {number|null} [count]
+ * @returns {T}
+ */
+function withBonus(row, level, count = 1) {
+  const bonus = rollBonusOf(row, level);
+  if (bonus === 0 || !row.roll?.trim()) return row;
+  if (bonus === null) return { ...row, roll: "" };
+  const added = bonus * Number(count);
+  return { ...row, roll: `${row.roll} ${added < 0 ? "-" : "+"} ${Math.abs(added)}` };
+}
+
+/**
+ * One hit of a row with a throw: its dice rolled as many times over as `throwDice` says at a
+ * caster level, held to `throwDiceMax`, with its bonus for each. Neither authored rolls them once.
+ *
+ * @template {{roll?: string, throwDice?: unknown, throwDiceMax?: unknown}} T
+ * @param {T} row
+ * @param {number|null} level
+ * @returns {T}
+ */
+export function thrownRow(row, level) {
+  const { value } = /** @type {{value: number | null}} */ (instanceCount({ value: row.throwDice, max: row.throwDiceMax }, level));
+  return withBonus({ ...row, roll: scaledRoll(row.roll, value) }, level, value);
+}
 
 /**
  * The default split of a count of throws among targets: round-robin in the

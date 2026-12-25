@@ -38,6 +38,7 @@
  */
 import { citeOf } from "../lib/tables.mjs";
 import { autoVerdict } from "../lib/throws.mjs";
+import { numOrNull } from "../lib/util.mjs";
 import { FORMATION_DOC, MODULE_ID, formationValue } from "./constants.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.obstacles";
@@ -273,6 +274,11 @@ export function progressRate(kind, which = "success") {
 export function stretchFeet() {
   const n = Number(formationValue("spelunking")?.stretchFeet);
   return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** The share of the attempted stretch a failed climb falls from (RR 269), or null until it is imported. */
+export function climbFallShare() {
+  return numOrNull(formationValue("climbFallProse")?.share);
 }
 
 /**

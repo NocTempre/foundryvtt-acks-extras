@@ -1,0 +1,6 @@
+{{!-- What is done for the whole school, pinned under it. The month's press is there only while something is owed. --}}
+<footer class="form-footer">
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="takeTrainee"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.school.takeTrainee"}}</button>
+  {{#if canSend}}<button type="button" class="acks-btn acks-btn--secondary" data-action="sendToGames"><i class="fa-solid fa-hand-fist" inert></i> {{localize "ACKS-LOCATION.school.sendToGames"}}</button>{{/if}}
+  {{#if owed}}<button type="button" class="acks-btn" data-action="payMonth" data-tooltip="ACKS-LOCATION.school.payTip"><i class="fa-solid fa-coins" inert></i> {{owed}}</button>{{/if}}
+</footer>

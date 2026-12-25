@@ -1,0 +1,1 @@
+- The kraken's and giant squid's small tentacles and bite are imported under their own names; they were named large and small tentacles. Repair a creature you already hold to rename them.

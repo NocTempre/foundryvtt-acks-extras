@@ -30,9 +30,10 @@ import { henchmenSets, refuseQuiet, refuseSay, refuseStatus } from "../rules.mjs
 import { optOrigin } from "../../lib/tables.mjs";
 import { levelMoraleBumps } from "../rules/wages.mjs";
 import { settleHirelingWage, wageTermsOf } from "../wage-figure.mjs";
-import { keepsLoyalty } from "../rules/service.mjs";
+import { BEGRUDGED_ACTION, begrudgeTask, postBegrudged } from "./begrudged-task.mjs";
 import { dismissHireling } from "./dismiss.mjs";
 import { FLAG_GROUP_PAY } from "./hire-group.mjs";
+import { changeUnitLoyalty } from "./unit-loyalty.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE } from "../../lib/group-logic.mjs";
 import { stackEach, unitWageTables } from "../unit-wage-figure.mjs";
@@ -44,12 +45,20 @@ import { registerHandler, executeAsGM, senderOwns } from "../../lib/sockets.mjs"
 import { resolveActorSync } from "../../lib/storage.mjs";
 import { postEventCard, registerCardAction } from "../chat/cards.mjs";
 import { getSetting } from "../settings.mjs";
+import { levelsAbove, queueLivingDue, registerLivingCards } from "./living-expenses.mjs";
 import { now, daysUntil, onTimeAdvanced } from "../time.mjs";
-import { monthStart, monthsBetween, nextMonthStart } from "../../lib/world-time.mjs";
+import { monthStart, monthsBetween, nextMonthStart, spanSeconds } from "../../lib/world-time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { schemaBounds } from "../../lib/score-bounds.mjs";
 import { keyedLanes, serialLane } from "../../lib/lanes.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+
+/** The event log's outcome for a hireling brought to 0 hp or less. */
+const DOWNED = "downed";
+/** The event that ends what an obedience throw said of an adventure: its experience was dealt. */
+const ADVENTURE_OVER = "adventureOver";
+
+/** The flag the day's food and water are kept under (`formation/provision-day.mjs`). */
+const SURVIVAL_FLAG = "survival";
 
 /* ------------------------- effective scores ------------------------- */
 
@@ -117,7 +126,7 @@ export async function syncLoyalty(actor) {
 /**
  * A printed figure's provenance as one line a card, a ledger note or a
  * tooltip carries: the page the import read it from (else `cite`), a Judge's
- * override in the Ruledata Browser, or the page alone when it is not imported.
+ * own figure in the rules tables, or the page alone when it is not imported.
  * @param {{docId: string, tableId: string, cite: string}} from the table the figure is read from, and the page that prints it
  * @param {boolean} [read=true] whether the figure itself was read; a table holding the rest of its page but not this figure is not imported for it
  */
@@ -258,15 +267,14 @@ const penaltyLanes = keyedLanes();
  * Record the loyalty penalty a recorded wound costs its hireling: the roster's
  * ledger entry (`addLoyaltyPermanent`) sized by the imported figure of `kind`,
  * with the wound's effect id as its `source`, once per wound. Refused where the
- * seat may not record a penalty (`mayRecordPenalty`), the hireling keeps no
- * loyalty, `kind` is not one the wound's category can be, the figure is not
+ * seat may not record a penalty (`mayRecordPenalty`), `kind` is not one the wound's category can be, the figure is not
  * imported, or the wound already has its entry.
  * @param {Actor} actor the hireling
  * @param {{effectId: string, woundKind: "mortal"|"tampering"|null, kind: string}} o
  * @returns {Promise<{ok: true, delta: number}|{ok: false, why: "refused"|"kind"|"figure"|"recorded"}>}
  */
 async function recordWoundPenaltyNow(actor, { effectId, woundKind, kind }) {
-  if (!effectId || !mayRecordPenalty(actor) || !keepsLoyalty(adapter.getRetainer(actor).category)) return { ok: false, why: "refused" };
+  if (!effectId || !mayRecordPenalty(actor)) return { ok: false, why: "refused" };
   if (!penaltyKindsOf(woundKind).includes(kind)) return { ok: false, why: "kind" };
   const delta = penaltyDelta(kind);
   if (delta === null) return { ok: false, why: "figure" };
@@ -362,7 +370,7 @@ export function openLoyaltyRoll(actor, opts = {}) {
       title: "ACKS-HENCHMEN.throw.hirelingLoyalty",
       action: "rollLoyaltySecret",
       label: "ACKS-HENCHMEN.card.rollLoyalty",
-      icon: "fas fa-user-secret",
+      icon: "fas fa-eye-slash acks-extras-gi--hooded-figure",
       reason: opts.reason,
     });
     return;
@@ -374,12 +382,13 @@ export function openLoyaltyRoll(actor, opts = {}) {
   // worth the imported per-level figure — auto-applied, GM-overridable like
   // every derived value. Only a henchman weighs the employer's level (RR ch.
   // 4), so a mercenary or specialist told the same lie by the same posting
-  // counts none.
+  // counts none. How the employer lived last month (RR 173) weighs the same
+  // way; the wider of the two is offered, and the page's field takes another.
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
   const claimed = record.terms?.claimedEmployerLevel;
   const henchman = adapter.getRetainer(actor).category === "henchman";
-  const apparentLevelDiff
-    = henchman && claimed != null && employer ? Math.max(0, claimed - adapter.getLevel(employer)) : 0;
+  const lied = claimed != null && employer ? Math.max(0, claimed - adapter.getLevel(employer)) : 0;
+  const apparentLevelDiff = henchman ? Math.max(lied, levelsAbove(adapter.getLevel(actor), employer)) : 0;
 
   // Loyalty is secret: the page opens GM-side, and the completion hook routes
   // back through applyLoyaltyOutcome via the integration. The late lookup
@@ -389,8 +398,48 @@ export function openLoyaltyRoll(actor, opts = {}) {
     hireling: actor,
     effectiveLoyalty: effectiveLoyaltyFor(actor),
     apparentLevelDiff,
+    begrudging: begrudgesNow(record),
     context: { actorUuid: actor.uuid, reason: opts.reason ?? "" },
   });
+}
+
+/**
+ * Whether another hireling of `employer` was downed within the last calendar
+ * month or is down now: the obedience page's casualties row (RR 167).
+ * @param {object|null} employer
+ * @param {{id: string}} hireling the one asked, who does not count
+ * @returns {boolean}
+ */
+function recentCasualty(employer, hireling) {
+  const month = spanSeconds(1, "month") ?? 0;
+  return Boolean(employer) && rosterOf(employer).some((actor) => {
+    if (actor.id === hireling.id) return false;
+    const { special, events = [] } = /** @type {{special?: {pendingCalamity?: boolean}, events?: Array<{outcome?: string, time: number}>}} */ (actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {});
+    return Boolean(special?.pendingCalamity) || events.some((e) => e.outcome === DOWNED && now() - e.time <= month);
+  });
+}
+
+/**
+ * Whether `record` still begrudges the journey or dungeon it was last asked on (RR 167): until its next obedience
+ * throw or the adventure's experience is dealt, and past a calendar month where neither came.
+ * @param {{events?: Array<{type?: string, outcome?: string, time: number}>}} record
+ * @returns {boolean}
+ */
+function begrudgesNow({ events = [] }) {
+  const last = events.findLast((e) => e.type === "obedienceRoll" || e.type === ADVENTURE_OVER);
+  return last?.outcome === "begrudging" && now() - last.time <= (spanSeconds(1, "month") ?? 0);
+}
+
+/**
+ * Note that an adventure is over on each hireling who threw obedience for it, whatever the throw said, since the note is open to players and the throw is secret.
+ * @param {Actor.Implementation[]} actors those the adventure's experience was divided among
+ */
+export async function endAdventure(actors) {
+  for (const actor of actors) {
+    const { events = [] } = /** @type {{events?: {type?: string}[]}} */ (actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {});
+    const thrown = events.findLast((e) => e.type === "obedienceRoll" || e.type === ADVENTURE_OVER)?.type === "obedienceRoll";
+    if (thrown && actor.isOwner) await HenchmanRecord.logEvent(actor, { type: ADVENTURE_OVER });
+  }
 }
 
 /** Open the secret Hireling Obedience throw (RR 167). */
@@ -400,7 +449,7 @@ export function openObedienceRoll(actor, opts = {}) {
       title: "ACKS-HENCHMEN.throw.hirelingObedience",
       action: "rollObedienceSecret",
       label: "ACKS-HENCHMEN.throw.hirelingObedience",
-      icon: "fas fa-user-secret",
+      icon: "fas fa-eye-slash acks-extras-gi--hooded-figure",
       reason: opts.reason,
     });
     return;
@@ -411,12 +460,13 @@ export function openObedienceRoll(actor, opts = {}) {
     employer,
     hireling: actor,
     effectiveMorale: effectiveMoraleFor(actor),
+    casualties: recentCasualty(employer, actor),
     context: { actorUuid: actor.uuid, reason: opts.reason ?? "" },
   });
 }
 
 /**
- * Apply an obedience result — log it, and on a refusal offer the "insist"
+ * Apply an obedience result — log it, offer a begrudged task's penalty, and on a refusal offer the "insist"
  * card (RR 167: insisting costs the page's permanent loyalty and forces a
  * reroll). The button's tooltip names the penalty and the page it was read
  * from, or the page alone when the penalty is not imported.
@@ -425,8 +475,8 @@ export function openObedienceRoll(actor, opts = {}) {
  */
 export async function applyObedienceOutcome(actor, { outcome, total, note = "" } = {}) {
   await HenchmanRecord.logEvent(actor, { type: "obedienceRoll", note, rollTotal: total, outcome });
-  if (outcome !== "refuses") return;
-  await postRefusal(actor);
+  if (outcome === "begrudging") await postBegrudged(actor);
+  if (outcome === "refuses") await postRefusal(actor);
 }
 
 /** The card that says a hireling refuses, with the insistence penalty the page prints in its button's tooltip: the obedience page's table loads here. */
@@ -455,22 +505,29 @@ const postRefusal = henchmenSets.morale.command(async (actor) => {
  * opened at once on a GM's seat under the auto-roll setting)
  * unless the record skips calamity rolls (crusader/bladedancer followers,
  * Utter Domination). A figure that is not imported records no change; a blank
- * start does not stop a figure that was read from being recorded.
+ * start does not stop a figure that was read from being recorded. `outcome` is
+ * the log entry's own, `DOWNED` where the hireling fell.
  */
-export const recordCalamity = henchmenSets.loyalty.command(async (actor, note = "") => {
+export const recordCalamity = henchmenSets.loyalty.command(async (actor, note = "", outcome = "") => {
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
   const counters = { ...record.counters, calamities: (record.counters?.calamities ?? 0) + 1 };
   await actor.setFlag(MODULE_ID, FLAG_RECORD, { ...record, counters });
-  await HenchmanRecord.logEvent(actor, { type: "calamity", note });
+  await HenchmanRecord.logEvent(actor, { type: "calamity", note, outcome });
   const change = loyaltyChange("calamity");
   if (change !== null) await addLoyaltyPermanent(actor, change, "calamity", note);
   Hooks.callAll(HOOKS.CALAMITY, { actor, note });
 
-  const skip = record.special?.skipCalamityLoyalty || hasEffectFlag(adapter.getManager(actor) ?? actor, "skipCalamityLoyalty");
+  // The Judge knows later whether the fallen could have been restored, so the button waits on the card.
+  const employer = adapter.getManager(actor);
+  const unrestored = outcome === DOWNED && employer
+    ? [{ action: "leftUnrestored", label: "ACKS-HENCHMEN.card.leftUnrestored", icon: "fas fa-people-group", tooltip: game.i18n.localize("ACKS-HENCHMEN.card.leftUnrestoredTip"), payload: { actorUuid: actor.uuid, employerUuid: employer.uuid, time: now() } }]
+    : [];
+  const skip = record.special?.skipCalamityLoyalty || hasEffectFlag(employer ?? actor, "skipCalamityLoyalty");
   if (skip) {
     await postEventCard({
       titleKey: "ACKS-HENCHMEN.card.calamitySkip",
       data: { name: actor.name, note },
+      buttons: unrestored,
       actor,
     });
     return;
@@ -485,8 +542,9 @@ export const recordCalamity = henchmenSets.loyalty.command(async (actor, note = 
       bodyKey: "ACKS-HENCHMEN.card.calamityBody",
       data: { name: actor.name, note },
       buttons: [
-        { action: "rollLoyaltySecret", label: "ACKS-HENCHMEN.card.rollLoyalty", icon: "fas fa-user-secret", payload: { actorUuid: actor.uuid, reason: note } },
+        { action: "rollLoyaltySecret", label: "ACKS-HENCHMEN.card.rollLoyalty", icon: "fas fa-eye-slash acks-extras-gi--hooded-figure", payload: { actorUuid: actor.uuid, reason: note } },
         { action: "waiveCalamityRoll", label: "ACKS-HENCHMEN.card.waive", icon: "fas fa-hand", payload: { actorUuid: actor.uuid } },
+        ...unrestored,
       ],
       actor,
     });
@@ -656,22 +714,13 @@ export function wageBill(employer, currentTime = now(), reads = undefined) {
 }
 
 /**
- * A month without pay is a calamity for a unit (RR 166, 429-430): the imported
- * calamity change is added to the loyalty of its card and of every card of its
- * billed tree, each held to the range the `unit.loyalty` field takes. A started
- * chart's platoons hold a loyalty of their own, so each is written. A card with
- * no loyalty stays blank, and a calamity change that is not imported writes
- * nothing. `unit.morale` is not touched, and no roll is made: the loyalty roll
- * is the Judge's.
+ * A month without pay is a calamity for a unit (RR 166, 429-430). A change that
+ * is not imported writes nothing, `unit.morale` is not touched, and no roll is
+ * made: the loyalty roll is the Judge's.
  */
 async function applyUnitCalamity(group) {
   const change = loyaltyChange("calamity");
-  if (change === null) return;
-  for (const card of billedGroups(group)) {
-    const cur = card.system?.unit?.loyalty;
-    if (cur == null) continue;
-    await card.update({ "system.unit.loyalty": clampScore(cur + change, schemaBounds(card.type, "unit.loyalty")) });
-  }
+  if (change !== null) await changeUnitLoyalty(group, change, { reason: "calamity" });
 }
 
 /**
@@ -1055,6 +1104,11 @@ const insist = henchmenSets.morale.command(async (actor) => {
   openObedienceRoll(actor, { reason: game.i18n.localize("ACKS-HENCHMEN.card.insisted") });
 }, { refuse: refuseSay });
 
+/** Keep `marks` in the special part of a hireling's `record`. */
+async function markSpecial(actor, record, marks) {
+  await actor.setFlag(MODULE_ID, FLAG_RECORD, { ...record, special: { ...record.special, ...marks } });
+}
+
 async function onUpdateActor(actor, changes, options = {}) {
   if (!isPrimaryGM()) return;
   if (!isManagedHireling(actor)) return;
@@ -1072,16 +1126,21 @@ async function onUpdateActor(actor, changes, options = {}) {
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     const pending = record.special?.pendingCalamity ?? false;
     if (newHp <= 0 && !pending) {
-      await actor.setFlag(MODULE_ID, FLAG_RECORD, {
-        ...record,
-        special: { ...record.special, pendingCalamity: true },
-      });
-      await recordCalamity(actor, game.i18n.localize("ACKS-HENCHMEN.card.downedNote"));
+      await markSpecial(actor, record, { pendingCalamity: true });
+      await recordCalamity(actor, game.i18n.localize("ACKS-HENCHMEN.card.downedNote"), DOWNED);
     } else if (newHp > 0 && pending) {
-      await actor.setFlag(MODULE_ID, FLAG_RECORD, {
-        ...record,
-        special: { ...record.special, pendingCalamity: false },
-      });
+      await markSpecial(actor, record, { pendingCalamity: false });
+    }
+  }
+
+  // --- Calamity: a day without food, once for each stretch of them (RR 166) ---
+  const foodless = foundry.utils.getProperty(changes, `flags.${MODULE_ID}.${SURVIVAL_FLAG}.noFoodRun`);
+  if (foodless !== undefined) {
+    const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
+    const unfed = foodless > 0;
+    if (unfed !== Boolean(record.special?.unfed)) {
+      await markSpecial(actor, record, { unfed });
+      if (unfed) await recordCalamity(actor, game.i18n.localize("ACKS-HENCHMEN.card.unfedNote"));
     }
   }
 
@@ -1115,6 +1174,7 @@ async function onUpdateActor(actor, changes, options = {}) {
       if (bumps.length) morale = { ...morale, permanents: [...(morale.permanents ?? []), ...bumps] };
       await actor.setFlag(MODULE_ID, FLAG_RECORD, { ...record, counters, morale });
       // The imported per-level figure; unread, none is recorded.
+      await henchmenSets.loyalty.load();
       const perLevel = loyaltyChange("levelGain");
       if (perLevel !== null) await addLoyaltyPermanent(actor, perLevel * (newLevel - known), "levelGain");
       await postEventCard({
@@ -1122,7 +1182,7 @@ async function onUpdateActor(actor, changes, options = {}) {
         bodyKey: "ACKS-HENCHMEN.card.levelGainBody",
         data: { name: actor.name, level: newLevel },
         buttons: [
-          { action: "rollLoyaltySecret", label: "ACKS-HENCHMEN.card.rollLoyalty", icon: "fas fa-user-secret", payload: { actorUuid: actor.uuid, reason: game.i18n.localize("ACKS-HENCHMEN.loyaltyReason.levelGain") } },
+          { action: "rollLoyaltySecret", label: "ACKS-HENCHMEN.card.rollLoyalty", icon: "fas fa-eye-slash acks-extras-gi--hooded-figure", payload: { actorUuid: actor.uuid, reason: game.i18n.localize("ACKS-HENCHMEN.loyaltyReason.levelGain") } },
         ],
         actor,
       });
@@ -1132,12 +1192,31 @@ async function onUpdateActor(actor, changes, options = {}) {
 
 /* ------------------------- registration ------------------------- */
 
+/**
+ * A hireling who becomes Enervated suffers a calamity (RR 166).
+ * @param {ActiveEffect} effect
+ */
+async function onCreateEffect(effect) {
+  if (!isPrimaryGM() || !effect.statuses.has("enervated") || !isManagedHireling(effect.target)) return;
+  await recordCalamity(effect.target, game.i18n.localize("ACKS-HENCHMEN.card.enervatedNote"));
+}
+
 /** Registers the actor-update watcher, the wages-due queue on world-time advance, and the engine's chat-card actions. */
 export function registerEventEngine() {
   Hooks.on("updateActor", (actor, changes, options) => {
     onUpdateActor(actor, changes, options).catch((error) => console.error(`${MODULE_ID} | event watcher failed`, error));
   });
-  onTimeAdvanced((worldTime) => queueWagesDue(worldTime));
+  Hooks.on("createActiveEffect", (effect) => {
+    onCreateEffect(effect).catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | event watcher failed`, error);
+    });
+  });
+  // Living expenses are settled before the wages of the same month's end, so their card is posted first.
+  onTimeAdvanced(async (worldTime) => {
+    await queueLivingDue(worldTime);
+    await queueWagesDue(worldTime);
+  });
+  registerLivingCards();
 
   // The loyalty throw is a Judge secret and opens on a GM's seat. A card
   // posted from a player's seat shows its buttons to that player as author;
@@ -1163,6 +1242,10 @@ export function registerEventEngine() {
     // The penalty is the page's; unread, nothing is applied.
     await insist(actor);
   });
+  registerCardAction(BEGRUDGED_ACTION, async ({ actorUuid }, event) => {
+    const actor = await fromUuid(actorUuid);
+    if (actor) await begrudgeTask(actor, event);
+  }, { board: true });
   registerCardAction("payWages", async ({ employerUuid }) => {
     const employer = await fromUuid(employerUuid);
     if (employer) await payWagesFor(employer);

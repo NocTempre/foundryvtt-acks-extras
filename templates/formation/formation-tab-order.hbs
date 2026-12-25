@@ -20,7 +20,7 @@
       {{#if travel.arrangement}}
       <button type="button" class="acks-extras-party-sheet__head-pill is-gold" data-action="movementFastest"
               data-tooltip="{{localize 'ACKS-FORMATION.conveyance.fastestHint'}}">
-        <i class="fa-solid fa-gauge-high" inert></i> {{localize "ACKS-FORMATION.conveyance.fastest"}}
+        <i class="fa-solid fa-rabbit-running acks-extras-gi--wingfoot" inert></i> {{localize "ACKS-FORMATION.conveyance.fastest"}}
       </button>
       {{#if travel.arrangement.canUndo}}
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="movementUndo"
@@ -66,10 +66,6 @@
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="addBlank"
               data-tooltip="{{localize 'ACKS-FORMATION.app.addBlankHint'}}">
         <i class="fa-solid fa-border-none" inert></i> {{localize "ACKS-FORMATION.frame.pill.addBlank"}}
-      </button>
-      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="openSkillAudit"
-              data-tooltip="{{localize 'ACKS-FORMATION.audit.openHint'}}">
-        <i class="fa-solid fa-list-check" inert></i> {{localize "ACKS-FORMATION.frame.pill.audit"}}
       </button>
       {{#if isGM}}
       <button type="button" class="acks-extras-party-sheet__head-pill danger" data-action="disband"
@@ -264,13 +260,13 @@
         <span class="hint">{{localize "ACKS-FORMATION.app.blankSlot"}}</span>
         {{#if @root.seat.ownsMember}}
         <div class="member-controls {{#if this.showHoriz}}grid-controls{{/if}}">
-          <button type="button" data-action="memberUp" {{#unless this.canUp}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveUp'}}" data-tooltip=""><i class="fa-solid fa-chevron-up" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="memberUp" {{#unless this.canUp}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveUp'}}" data-tooltip=""><i class="fa-solid fa-chevron-up" inert></i></button>
           {{#if this.showHoriz}}
-          <button type="button" data-action="memberLeft" {{#unless this.canLeft}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveLeft'}}" data-tooltip=""><i class="fa-solid fa-chevron-left" inert></i></button>
-          <button type="button" data-action="memberRight" {{#unless this.canRight}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveRight'}}" data-tooltip=""><i class="fa-solid fa-chevron-right" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="memberLeft" {{#unless this.canLeft}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveLeft'}}" data-tooltip=""><i class="fa-solid fa-chevron-left" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="memberRight" {{#unless this.canRight}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveRight'}}" data-tooltip=""><i class="fa-solid fa-chevron-right" inert></i></button>
           {{/if}}
-          <button type="button" data-action="memberDown" {{#unless this.canDown}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveDown'}}" data-tooltip=""><i class="fa-solid fa-chevron-down" inert></i></button>
-          <button type="button" data-action="removeBlank" class="danger" aria-label="{{localize 'ACKS-FORMATION.app.removeBlank'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="memberDown" {{#unless this.canDown}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveDown'}}" data-tooltip=""><i class="fa-solid fa-chevron-down" inert></i></button>
+          <button type="button" data-action="removeBlank" class="acks-extras-ctl" aria-label="{{localize 'ACKS-FORMATION.app.removeBlank'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
         </div>
         {{/if}}
       </li>
@@ -278,7 +274,7 @@
       <li data-actor-id="{{this.actorId}}" data-cell-index="{{this.cellIndex}}" class="member {{#if this.slowest}}slowest{{/if}}{{#if this.casualty}} casualty{{/if}}{{#if this.left}} left-behind{{/if}}">
         {{#if this.canLeave}}
         <span class="acks-extras-formation-casualty">
-          <i class="fa-solid {{#if this.dead}}fa-skull{{else}}fa-heart-crack{{/if}}" role="img"
+          <i class="fa-solid {{#if this.dead}}fa-crow acks-extras-gi--raven{{else}}fa-heart-crack{{/if}}" role="img"
              aria-label="{{#if this.left}}{{localize 'ACKS-FORMATION.app.leftBehindHint'}}{{else}}{{localize 'ACKS-FORMATION.app.casualtyHint'}}{{/if}}" data-tooltip=""></i>
           {{#if this.canControl}}
           <button type="button" class="acks-extras-linkbtn" data-action="toggleLeftBehind">{{#if this.left}}{{localize "ACKS-FORMATION.app.goBackFor"}}{{else}}{{localize "ACKS-FORMATION.app.leaveBehind"}}{{/if}}</button>
@@ -289,8 +285,8 @@
         <button type="button" class="acks-extras-member-portrait" data-action="openSheet"
                 aria-label="{{localize 'ACKS-FORMATION.app.openMember' name=this.name}}" data-tooltip=""><img src="{{this.img}}" alt=""></button>
         <div class="info">
-          <span class="name">{{this.name}} {{#if this.down}}<i class="fa-solid fa-skull down-badge" role="img" aria-label="{{localize 'ACKS-FORMATION.app.downBadge'}}" data-tooltip=""></i>{{/if}}{{#if this.blind}}<i class="fa-solid fa-eye-slash down-badge" role="img" aria-label="{{this.blindTip}}" data-tooltip-text="{{this.blindTip}}"></i>{{/if}}{{#with this.summonLost as |lost|}}<i class="fa-solid {{lost.icon}}{{#if lost.danger}} down-badge{{/if}}" role="img" aria-label="{{localize lost.key}}" data-tooltip=""></i>{{/with}} {{#if this.detached}}<i class="fa-solid fa-person-hiking" role="img" aria-label="{{localize 'ACKS-FORMATION.app.detachedBadge'}}" data-tooltip=""></i>{{else if this.camped}}<i class="fa-solid fa-campground" role="img" aria-label="{{localize 'ACKS-FORMATION.campNight.badge'}}" data-tooltip="{{localize 'ACKS-FORMATION.campNight.badgeTip'}}"></i>{{else if this.deployed}}<i class="fa-solid fa-swords" role="img" aria-label="{{localize 'ACKS-FORMATION.app.deployedBadge'}}" data-tooltip=""></i>{{else}}{{#unless this.stashed}}<i class="fa-solid fa-location-dot" role="img" aria-label="{{localize 'ACKS-FORMATION.app.noStashedToken'}}" data-tooltip=""></i>{{/unless}}{{/if}}</span>
-          <span class="details"><span {{#if this.speedTip}}data-tooltip-text="{{this.speedTip}}"{{/if}}>{{this.speed}}'/{{localize "ACKS-FORMATION.app.turn"}}{{#if this.slowest}} <i class="fa-solid fa-hourglass-half" inert></i> {{localize "ACKS-FORMATION.app.slowest"}}{{/if}}</span> · <span {{#if this.encTip}}data-tooltip-text="{{this.encTip}}"{{/if}}>{{localize "ACKS-FORMATION.app.enc"}} {{this.enc}}/{{this.encMax}}</span>{{#if this.darkSight}} · <span class="dark-sight" data-tooltip-text="{{this.darkSightTip}}"><i class="fa-solid fa-low-vision" inert></i> {{this.darkSight}}'</span>{{else if this.darkSightUnread}} · <span class="dark-sight" role="img" aria-label="{{this.darkSightTip}}" data-tooltip-text="{{this.darkSightTip}}"><i class="fa-solid fa-low-vision" inert></i></span>{{/if}}</span>
+          <span class="name">{{this.name}} {{#if this.down}}<i class="fa-solid fa-crow acks-extras-gi--raven down-badge" role="img" aria-label="{{localize 'ACKS-FORMATION.app.downBadge'}}" data-tooltip=""></i>{{/if}}{{#if this.blind}}<i class="fa-solid fa-eye-slash down-badge" role="img" aria-label="{{this.blindTip}}" data-tooltip-text="{{this.blindTip}}"></i>{{/if}}{{#with this.summonLost as |lost|}}<i class="fa-solid {{lost.icon}}{{#if lost.danger}} down-badge{{/if}}" role="img" aria-label="{{localize lost.key}}" data-tooltip=""></i>{{/with}} {{#if this.detached}}<i class="fa-solid fa-person-hiking" role="img" aria-label="{{localize 'ACKS-FORMATION.app.detachedBadge'}}" data-tooltip=""></i>{{else if this.camped}}<i class="fa-solid fa-campground" role="img" aria-label="{{localize 'ACKS-FORMATION.campNight.badge'}}" data-tooltip="{{localize 'ACKS-FORMATION.campNight.badgeTip'}}"></i>{{else if this.deployed}}<i class="fa-solid fa-swords" role="img" aria-label="{{localize 'ACKS-FORMATION.app.deployedBadge'}}" data-tooltip=""></i>{{else}}{{#unless this.stashed}}<i class="fa-solid fa-location-dot" role="img" aria-label="{{localize 'ACKS-FORMATION.app.noStashedToken'}}" data-tooltip=""></i>{{/unless}}{{/if}}</span>
+          <span class="details"><span {{#if this.speedTip}}data-tooltip-text="{{this.speedTip}}"{{/if}}>{{this.speed}}'/{{localize "ACKS-FORMATION.app.turn"}}{{#if this.slowest}} <i class="fa-solid fa-hourglass-half acks-extras-gi--hourglass" inert></i> {{localize "ACKS-FORMATION.app.slowest"}}{{/if}}</span> · <span {{#if this.encTip}}data-tooltip-text="{{this.encTip}}"{{/if}}>{{localize "ACKS-FORMATION.app.enc"}} {{this.enc}}/{{this.encMax}}</span>{{#if this.darkSight}} · <span class="dark-sight" data-tooltip-text="{{this.darkSightTip}}"><i class="fa-solid fa-low-vision" inert></i> {{this.darkSight}}'</span>{{else if this.darkSightUnread}} · <span class="dark-sight" role="img" aria-label="{{this.darkSightTip}}" data-tooltip-text="{{this.darkSightTip}}"><i class="fa-solid fa-low-vision" inert></i></span>{{/if}}</span>
           <span class="roles">
             {{#each this.roles}}
             <button type="button" class="role-chip {{#if this.active}}active{{/if}}" data-action="toggleRole"
@@ -347,23 +343,23 @@
         </div>
         {{#if this.canControl}}
         <div class="member-controls {{#if this.showHoriz}}grid-controls{{/if}}">
-          <button type="button" data-action="memberUp" {{#unless this.canUp}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveUp'}}" data-tooltip=""><i class="fa-solid fa-chevron-up" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="memberUp" {{#unless this.canUp}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveUp'}}" data-tooltip=""><i class="fa-solid fa-chevron-up" inert></i></button>
           {{#if this.showHoriz}}
-          <button type="button" data-action="memberLeft" {{#unless this.canLeft}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveLeft'}}" data-tooltip=""><i class="fa-solid fa-chevron-left" inert></i></button>
-          <button type="button" data-action="memberRight" {{#unless this.canRight}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveRight'}}" data-tooltip=""><i class="fa-solid fa-chevron-right" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="memberLeft" {{#unless this.canLeft}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveLeft'}}" data-tooltip=""><i class="fa-solid fa-chevron-left" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="memberRight" {{#unless this.canRight}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveRight'}}" data-tooltip=""><i class="fa-solid fa-chevron-right" inert></i></button>
           {{/if}}
-          <button type="button" data-action="memberDown" {{#unless this.canDown}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveDown'}}" data-tooltip=""><i class="fa-solid fa-chevron-down" inert></i></button>
+          <button type="button" class="acks-extras-ctl" data-action="memberDown" {{#unless this.canDown}}disabled{{/unless}} aria-label="{{localize 'ACKS-FORMATION.app.moveDown'}}" data-tooltip=""><i class="fa-solid fa-chevron-down" inert></i></button>
           <button type="button" data-action="toggleDetach" class="{{#if this.detached}}active{{/if}}"
                   {{#unless this.canDetach}}disabled{{/unless}}
                   aria-label="{{#if this.detached}}{{localize 'ACKS-FORMATION.app.recallHint'}}{{else}}{{localize 'ACKS-FORMATION.app.detachHint'}}{{/if}}" data-tooltip="">
             <i class="fa-solid {{#if this.detached}}fa-people-arrows{{else}}fa-person-walking-arrow-right{{/if}}" inert></i>
           </button>
           {{#if @root.isGM}}
-          <button type="button" data-action="removeMember" class="danger" aria-label="{{localize 'ACKS-FORMATION.app.removeMemberHint'}}" data-tooltip="">
+          <button type="button" data-action="removeMember" class="acks-extras-ctl" aria-label="{{localize 'ACKS-FORMATION.app.removeMemberHint'}}" data-tooltip="">
             <i class="fa-solid fa-user-minus" inert></i>
           </button>
           {{else}}
-          <button type="button" data-action="removeMember" class="danger"
+          <button type="button" data-action="removeMember" class="acks-extras-ctl"
                   aria-label="{{localize 'ACKS-FORMATION.membership.takeOutHint'}}" data-tooltip="">
             <i class="fa-solid fa-user-minus" inert></i>
           </button>
@@ -378,6 +374,9 @@
     <p class="hint">{{localize "ACKS-FORMATION.app.emptyMembers"}}</p>
     {{/if}}
   </section>
+
+  {{! Whoever keeps the base is with the party and in no rank. }}
+  {{#if base.stands}}{{> "modules/acks-extras/templates/formation/formation-base.hbs"}}{{/if}}
 
   {{! A player's own people who stand in no party, a press from joining it. }}
   {{#if bringIn.length}}

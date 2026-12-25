@@ -3,6 +3,7 @@
  */
 import { getTable, optCite } from "./tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
+import { roundHalfEven } from "../../lib/hp-logic.mjs";
 import { currentCalendar, ofMonthOf, perMonthOf } from "../../lib/world-time.mjs";
 
 /** A level rounded and held between a ladder's own lowest and highest rung. */
@@ -63,6 +64,16 @@ export function monthlyWage(wage, unit, cal = currentCalendar()) {
   if (kind !== "day" && kind !== "week") return null;
   const scaled = perMonthOf(figure, kind, cal);
   return scaled == null ? null : Math.round(scaled * 100) / 100;
+}
+
+/**
+ * The monthly wage a hand set on a market row, null where the row states what the tables gave it.
+ * @param {unknown} candidate the row
+ * @returns {number|null}
+ */
+export function typedWage(candidate) {
+  const row = /** @type {{wageTyped?: boolean, wageGp?: number|null, wageUnit?: string}} */ (candidate);
+  return row.wageTyped ? monthlyWage(row.wageGp ?? null, row.wageUnit) : null;
 }
 
 /** The combined composite/longbow market entry's id; a settlement has one of the two. */
@@ -220,7 +231,8 @@ export function signingBonusCost(tier, monthlyWage, briberyProficient, cal = cur
 }
 
 /**
- * What a named span of pay comes to, rounded up to a whole gp. RAW names the
+ * What a named span of pay comes to, to the nearest whole gp (RR p. 10) and
+ * never less than 1 gp of a wage that is paid at all, so no tier is free. RAW names the
  * periods, not the math: a day's, week's or year's pay is that share of the
  * monthly wage on the world's calendar (`ofMonthOf`: the calendar's average
  * month, its week, its months a year). The influence feature prices a bribe's
@@ -232,7 +244,8 @@ export function signingBonusCost(tier, monthlyWage, briberyProficient, cal = cur
  */
 export function payPeriodCost(period, monthlyWage, cal = currentCalendar()) {
   const gp = ofMonthOf(monthlyWage, period, cal);
-  return Number.isFinite(gp) ? { gp: Math.ceil(gp), wages: period } : null;
+  if (!Number.isFinite(gp)) return null;
+  return { gp: gp > 0 ? Math.max(1, roundHalfEven(gp)) : 0, wages: period };
 }
 
 /** A share as a fraction of a full one: a finite number from zero up. Anything else is no figure, never zero. */

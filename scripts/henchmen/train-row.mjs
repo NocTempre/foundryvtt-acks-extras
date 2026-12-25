@@ -44,7 +44,7 @@ export function trainRowControls(group, stack) {
       lineTip: loc("rowLineTip"),
       label: loc("finish"),
       tip: done || judge ? loc("finishTip") : loc("finishHeld", { date }),
-      icon: "fa-solid fa-flag-checkered",
+      icon: "fa-solid fa-flag",
       variant: "",
       disabled: !done && !judge,
       gate: "owner",

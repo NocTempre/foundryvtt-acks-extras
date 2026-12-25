@@ -11,9 +11,8 @@
  * seats' trackers then agree is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const test = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as test } from "./suite.mjs";
+import { allowedCleaves, chargeAfterCleave, countNow, felledBy, impactDice, isStraight } from "../scripts/equipment/cleave-logic.mjs";
 
 const GM = { id: "gm", isGM: true };
 const PLAYER = { id: "player", isGM: false };
@@ -198,6 +197,26 @@ await test("the refusal reads the request alone: no combat, and the Judge's own 
   assert.equal(roundRefusal(combat, { round: 1, turn: 2 }, null), null);
   assert.equal(roundRefusal(combat, { round: 1, turn: 2 }, "other"), null);
   assert.equal(roundRefusal(combat, { round: 1, turn: 2 }, "player"), "notYourTurn");
+});
+
+await test("a cleave follows a blow that took its target from above 0 to 0 or fewer", () => {
+  const blow = (/** @type {number} */ before, /** @type {number} */ after, state = "applied") => felledBy({ state, before, after });
+  assert.deepEqual([blow(3, 0), blow(3, -2), blow(3, 1), blow(0, -4), blow(3, 0, "undone")], [true, true, false, false, false]);
+});
+
+await test("the round's cleaves are the creature's own and the weapon's, held to the weapon's limit", () => {
+  assert.deepEqual([allowedCleaves({ own: 4 }), allowedCleaves({ own: 4, magic: 2 }), allowedCleaves({ own: 4, magic: 2, limit: 5 }), allowedCleaves({ own: 0 }), allowedCleaves({ own: null, limit: 3 })], [4, 6, 5, 0, null]);
+  const saved = { round: 2, used: 3, allowed: null };
+  assert.deepEqual(countNow({ round: 2, saved, worked: 4 }), { used: 3, allowed: 4, left: 1 });
+  assert.deepEqual(countNow({ round: 3, saved, worked: 4 }), { used: 0, allowed: 4, left: 4 }, "a new round starts the count again");
+  assert.deepEqual(countNow({ round: 2, saved: { ...saved, allowed: 7 }, worked: 4 }).left, 4, "a typed count stands");
+});
+
+await test("a charge lasts while the attacker steps, a set weapon while the next target charged", () => {
+  const kept = (/** @type {import("../scripts/equipment/cleave-logic.mjs").ChargeKind} */ kind, /** @type {boolean} */ stepped, /** @type {boolean} */ targetCharged) => chargeAfterCleave(kind, { stepped, targetCharged });
+  assert.deepEqual([kept("charge", true, false), kept("charge", false, true), kept("countercharge", true, false), kept("set", false, true), kept("set", true, false)], ["charge", "none", "countercharge", "set", "none"]);
+  assert.deepEqual([impactDice("2d7+3"), impactDice("2d7+1d5", true), impactDice("4")], ["1d7", "2d7 + 1d5", ""]);
+  assert.deepEqual([isStraight([{ x: 0, y: 0 }, { x: 5, y: 1 }, { x: 10, y: 0 }], 2), isStraight([{ x: 0, y: 0 }, { x: 5, y: 4 }, { x: 10, y: 0 }], 2)], [true, false]);
 });
 
 console.log(`\n${passed} passed`);

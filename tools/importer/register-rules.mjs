@@ -15,6 +15,7 @@ import {
 import { CORRECTION_CEILING, CORRECTION_SHARE } from "../../scripts/importer/wall-trace.mjs";
 import { frameCells } from "../../scripts/importer/transforms/hex-decode.mjs";
 import { countryProblems, keyedOverlaps, weighedCells } from "../../scripts/importer/transforms/hex-terrain.mjs";
+import { roomRowProblems } from "./scenario-rules.mjs";
 import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
 
 /** @typedef {{[key: string]: unknown}} Bag an authored block, read key by key */
@@ -22,7 +23,7 @@ import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transform
 /** @typedef {Partial<Row>} Entry a register entry as read from a file, whose id (or any field) may be missing */
 /** @typedef {Record<string, {seriesOrder?: unknown}|undefined>|null} Registry the book registry, which says which books are ACKS adventures */
 /** @typedef {{id: string, at: Point}|null} Place a place a picture draws */
-/** @typedef {{scene?: Scalar, level?: Scalar, box?: Box, place?: Scalar}} LinkEnd */
+/** @typedef {{scene?: Scalar, level?: Scalar, box?: Box, place?: Scalar, secret?: Scalar}} LinkEnd */
 /** @typedef {Record<string, {files: Record<string, {width: number, height: number}>}>} Rasters */
 /** @typedef {{id: string, who: string, scene: Scene, raster: boolean, book?: string}} Member a picture laid on a region output */
 /** @typedef {{rows: Map<string, Row>, members: Map<string, Member>, o: Row, O: Scene, f: Crop, slack: number, flats: number, registry: Registry, placed: Map<string, {crop: Crop, toRef: (p: Point) => Point}>, out: string[]}} OutputCtx */
@@ -105,6 +106,7 @@ function spaceRefProblems(r, rows, out) {
   else if (s.book !== r.book) out.push(`${id}: meta.space names ${s.id}, a key space of another book`);
   else if (s.kind !== "kind.location") out.push(`${id}: meta.space names ${s.id}, which is not a location row`);
   else if (s.meta?.space !== undefined) out.push(`${id}: meta.space names ${s.id}, which is itself in a key space; spaces do not nest`);
+  else if (meta.room !== undefined) roomRowProblems(r, rows, Boolean(anchorOf(r)), out);
   else if (anchor?.number !== undefined) keyedAreaProblems(r, s, anchor.number, out);
   else if (anchor?.hash === undefined) out.push(`${id}: a row in a key space anchors by its key number or by hash, never by its printed words`);
 }
@@ -200,13 +202,16 @@ export function lairOfProblems(rows) {
  * every row at once (`rows`: id -> row). A pair is keyed by a base-36 hash, so
  * it ships no name, and holds exactly a `ref`, the id of an ACKS II monster
  * row (a creature, as a roster links to one: no template), and `books`, the
- * books it was reviewed for, each a book some row belongs to.
+ * books it was reviewed for, each a book some row belongs to. The spell
+ * replacements (`spellReplacement.json`) are held to the same, over spell rows.
  * @param {Record<string, {ref?: Scalar, books?: unknown}|null>|undefined} table
  * @param {Map<string, Row>} rows
+ * @param {unknown} [registry] the table's name: `spellReplacement` pairs spells, any other creatures
  * @returns {string[]}
  */
-export function replacementProblems(table, rows) {
+export function replacementProblems(table, rows, registry = "creatureReplacement") {
   const out = [];
+  const spells = registry === "spellReplacement";
   const books = new Set([...rows.values()].map((r) => r.book));
   for (const [key, row] of Object.entries(table ?? {})) {
     if (!/^[0-9a-z]{1,7}$/.test(key)) out.push(`${key}: a replacement is keyed by the hash of the printed form`);
@@ -214,7 +219,9 @@ export function replacementProblems(table, rows) {
     if (extra.length) out.push(`${key}: a replacement holds a ref and its books only (${extra.join(", ")})`);
     const to = rows.get(row?.ref);
     if (!to) out.push(`${key}: ref names ${row?.ref}, which no row defines`);
-    else if (bookOf(to.id) !== LAIR_OF_BOOK || to.kind !== "kind.monster") out.push(`${key}: ref names ${to.id}, which is no ACKS II monster row`);
+    else if (spells) {
+      if (to.kind !== "kind.spell") out.push(`${key}: ref names ${to.id}, which is no spell row`);
+    } else if (bookOf(to.id) !== LAIR_OF_BOOK || to.kind !== "kind.monster") out.push(`${key}: ref names ${to.id}, which is no ACKS II monster row`);
     if (!Array.isArray(row?.books) || !row.books.length || row.books.some((b) => !books.has(b))) out.push(`${key}: books names the books it was reviewed for, each one with rows`);
   }
   return out;
@@ -546,12 +553,21 @@ export function rowMetaProblems(e) {
   const meta = e.meta ?? {};
   if (meta.revisedBy !== undefined) revisedByProblems(e, out);
   oneValueMetaProblems(e, out);
+  out.push(...typedFigureProblems(e));
   if (meta.convertedBy !== undefined) {
     // The conversion's row need not exist: a Judge's own guide supplies it at import.
     if (meta.edition !== "acks1") out.push(`${id}: meta.convertedBy belongs on a class row whose meta.edition is acks1`);
     else if (typeof meta.convertedBy !== "string" || !/^def\.class\.[A-Za-z0-9]+$/.test(meta.convertedBy)) out.push(`${id}: meta.convertedBy is the cookbook id of the ACKS II conversion (def.class.<name>)`);
   }
   return out;
+}
+
+/** What a row types that only its page may say: a menu row's roll band, name and cost, and a class's Intellect bonus. */
+function typedFigureProblems(/** @type {Entry} */ e) {
+  const { template, class: spec } = /** @type {{template?: {menu?: {rows?: Record<string, {as?: string}|undefined>[]}}, class?: object}} */ (e);
+  const typed = (template?.menu?.rows ?? []).flatMap((row, i) => ["min", "max", "label", "cost"].filter((key) => row[key] !== undefined && !row[key].as).map((key) => `menu row ${i}'s ${key}`));
+  if (spec && "templatesAssumeIntBonus" in spec) typed.push("templatesAssumeIntBonus");
+  return typed.map((what) => `${e.id}: ${what} is typed; state the place the page prints it`);
 }
 
 /**
@@ -589,14 +605,14 @@ export function profListSpanProblems(e) {
 }
 
 /**
- * The kinds that carry no printed word in their label or id: each row is
- * named `<label> <n>` with the id `<book>.<stem><n>`, and anchors by hash, or
- * not at all where it is geometry other rows locate.
+ * The kinds that carry no printed word in their label or id: each row is named `<label> <n>` with the id
+ * `<book>.<stem><n>`, and anchors by hash, or not at all where it is geometry other rows locate.
  */
 export const ORDINAL_KINDS = Object.freeze({
   "kind.pregen": { label: "PC", stem: "pc", anchor: "hash" },
   "kind.prose": { label: "Prose", stem: "prose", anchor: "hash" },
   "kind.adventureItem": { label: "Item", stem: "item", anchor: "hash" },
+  "kind.door": { label: "Door", stem: "door", anchor: "hash" },
   "kind.sceneLink": { label: "Link", stem: "link", anchor: "none" },
   "kind.terrainKey": { label: "Terrain key", stem: "terrainKey", anchor: "none" },
   "kind.routeKey": { label: "Route key", stem: "routeKey", anchor: "none" },
@@ -921,7 +937,7 @@ export function mapPlaceProblems(e, bookId) {
 
 /** The keys a scene link's block, and each of its ends, may carry. */
 const LINK_KEYS = new Set(["mode", "ends", "both", "confirm", "note"]);
-const END_KEYS = new Set(["scene", "box", "level", "place", "note"]);
+const END_KEYS = new Set(["scene", "box", "level", "place", "secret", "note"]);
 /** How far apart, in page points, the boxes of a level link's ends may sit once each is carried to the first storey. */
 const LEVEL_BOX_SLACK = 0.5;
 
@@ -1380,6 +1396,7 @@ function linkEndShapeProblems(id, at, end, rows, out) {
     out.push(`${id}: ${at}.box is {x0, x1, y0, y1} with x0 < x1 and y0 < y1`);
   }
   if (end.level !== undefined && !(Number.isInteger(end.level) && end.level >= 0)) out.push(`${id}: ${at}.level is a storey ordinal, 0 or more`);
+  if (end.secret !== undefined && typeof end.secret !== "boolean") out.push(`${id}: ${at}.secret is true or false`);
   if (end.place !== undefined) {
     const place = rows.get(end.place);
     if (typeof end.place !== "string" || !ROW_ID.test(end.place)) out.push(`${id}: ${at}.place is a location row's id`);
@@ -1465,4 +1482,19 @@ export function sceneLinkProblems(e, rows) {
   });
   if (link.mode === "level") levelLinkProblems(id, link, rows, out);
   return out;
+}
+
+/** The sides of a box on a page. */
+const SIDES = Object.freeze(["x0", "x1", "y0", "y1"]);
+
+/**
+ * What is wrong with the row regions a setting table's assists state: one box, or with `dated` a list of them.
+ * @param {unknown} assists
+ * @returns {string[]}
+ */
+export function settingRowsProblems(assists) {
+  const { rows, dated } = /** @type {{rows?: unknown, dated?: {x?: unknown, gap?: unknown}}} */ (assists);
+  if (dated && (!Array.isArray(rows) || !rows.length || typeof dated.x !== "number" || typeof dated.gap !== "number")) return ["a dated settingTable needs assists.dated {x, gap} and a list of rows regions"];
+  const regions = /** @type {(Record<string, unknown>|undefined)[]} */ (dated ? rows : [rows]);
+  return regions.some((r) => !r || SIDES.some((k) => typeof r[k] !== "number")) ? ["settingTable needs assists.rows {x0, x1, y0, y1}"] : [];
 }

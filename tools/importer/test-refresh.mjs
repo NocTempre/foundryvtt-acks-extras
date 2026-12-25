@@ -13,6 +13,7 @@ import {
   policyFor,
   decidedPolicy,
   handWrittenProse,
+  libraryName,
   repairTally,
   repairCounts,
   countRepair,
@@ -23,15 +24,13 @@ import {
   refreshImported,
 } from "../../scripts/importer/refresh.mjs";
 import { blockDigest, bookText, sumKey } from "../../scripts/importer/prose.mjs";
+import { domainRecordData } from "../../scripts/importer/domain-record-binding.mjs";
+import { keepsJudgeProse, withRewrite } from "../../scripts/importer/importing/target.mjs";
+import { setPath } from "../../scripts/lib/dotted-path.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
 // Core's forced-deletion operator, for the plans that delete a key (`unset`).
 globalThis.foundry ??= { data: { operators: { ForcedDeletion: class ForcedDeletion {} } } };
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 
 const M = "acks-extras";
 const stamped = (text) => bookText([text], "XX p.9", { id: "def.trap.test", book: "xx", page: 11 });
@@ -363,9 +362,13 @@ check("a forced tally's counts carry handMade, an ordinary one's do not", repair
 const tally = repairTally();
 countRepair(tally, trap);
 countRepair(tally, annotated);
-countRepair(tally, "book-closed");
-countRepair(tally, { refused: "type" });
-check("the tally counts each outcome", tally.replaced === 2 && tally.keptProse === 1 && tally.refused === 2);
+const { warn } = console;
+const said = /** @type {string[]} */ ([]);
+console.warn = (line) => said.push(String(line));
+countRepair(tally, "book-closed", "Rope");
+countRepair(tally, { refused: "type" }, "Lamp");
+console.warn = warn;
+check("the tally counts each outcome, and names what it left", tally.replaced === 2 && tally.keptProse === 1 && tally.refused === 2 && said[0]?.endsWith("Rope: book-closed") && said[1]?.endsWith("Lamp: type"));
 const doc = { uuid: "Item.a" };
 check("a document is met once per tally", unrepaired(tally, doc) && !unrepaired(tally, doc) && !unrepaired(null, doc));
 check("the counts leave the seen set out", JSON.stringify(repairCounts(tally)) === '{"replaced":2,"keptProse":1,"refused":2}');
@@ -459,7 +462,7 @@ check("a stamped block alone is no edit", decidedPolicy({ ...judgedSource, syste
   const written = (plan) => "description" in (plan.update.system ?? {});
   // What the editor does to a block without changing a word.
   const reserialized = (block) =>
-    block.replace(/<div class="([^"]*)" data-acks-entry="([^"]*)">/, '<div data-acks-entry="$2" class="$1">\n').replaceAll("</p>", "</p>\n").replace("Old passage.", "Old&nbsp;passage.");
+    block.replace(/<div data-acks-entry="([^"]*)" class="([^"]*)">/, '<div class="$2" data-acks-entry="$1">\n').replaceAll("</p>", "</p>\n").replace("Old passage.", "Old&nbsp;passage.");
 
   const old = page("Old passage.");
   const sums = { [KEY]: blockDigest(old) };
@@ -564,6 +567,58 @@ check("a stamped block alone is no edit", decidedPolicy({ ...judgedSource, syste
   const cls = decidedPolicy(source, built, REPAIR.class, { uuid: "Item.c1", library: true });
   check("a library class's name is held like any other, though its policy writes the name", !("name" in refreshPlan(source, built, cls.policy).update) && cls.edits[0].path === "name");
 }
+
+/* --- a repair of a document nobody edited lists nothing, whatever kind it is and whichever version wrote it --- */
+
+/** @typedef {{prose?: string[], proseFlags?: string[]}} Prosed */
+/** @typedef {{name: string, system: {gmNotes: string}, flags: Record<string, {cookbook: {sums: Record<string, string>}}>}} Stored */
+
+/** @type {(html: string) => string} A block as an earlier version wrote it, its attributes in another order. */
+const asEarlier = (html) => html.replaceAll(/<(?<tag>div|a) (?<rest>[^>]*?) (?<cls>class="[^"]*")>/gu, "<$<tag> $<cls> $<rest>>");
+/** @type {(paths: string[] | undefined, value: string) => object} */
+const valueAt = (paths, value) => {
+  const out = {};
+  for (const path of paths ?? []) setPath(out, path, value);
+  return out;
+};
+/** @type {(type: string, policy: Prosed, html: string, title: string) => Stored} */
+const ledger = (type, rules, html, title) => /** @type {Stored} */ (withBlockSums({
+  name: title, img: "modules/fixture/ledger.webp", type, system: valueAt(rules.prose, html),
+  flags: { [M]: { ...valueAt(rules.proseFlags, html), cookbook: { id: "def.trap.test", book: "rr", printed: "Ledger" } } },
+}));
+/** @type {(have: Stored, page: Stored, policy: Prosed) => string} */
+const listedPaths = (have, page, rules) => decidedPolicy(have, page, rules, { uuid: "Item.a", library: true }).edits.map(({ path }) => path).join();
+
+const pageText = `${stamped("A passage.")}<p>A line of the module's.</p>`;
+const personPolicy = /** @type {Prosed} */ (actorPolicy({ system: { details: { biography: pageText } }, flags: { [M]: { extras: {} } } }));
+for (const [kind, rules] of /** @type {[string, Prosed][]} */ (Object.entries({ ...REPAIR, person: personPolicy }))) {
+  const page = ledger(kind, rules, pageText, "Ledger");
+  check(`${kind}: nothing is listed`, listedPaths(ledger(kind, rules, asEarlier(pageText), "Ledger (RR)"), page, rules) === "");
+  check(`${kind}: a name that lost its book's tag is offered it back`, listedPaths(page, page, rules) === "name" && libraryName(page, page) === "Ledger (RR)");
+}
+const hall = ledger("acks-extras.location", {}, "", "Ledger");
+check("a place's name takes no tag", listedPaths(hall, hall, {}) === "");
+
+// A domain with its liege's figures, as an earlier version stored them beside the page's text and as they are built now.
+const domainRead = {
+  rulerName: "", classification: "", alignment: "", peasant: null, urban: null, marketClass: null, investmentGp: null, structures: [], revenue: {}, expenses: {},
+  otherRevenue: [], otherExpenses: [], tributeGp: null, morale: {}, vassals: new Map(),
+};
+const liegeRow = { tract: false, count: null, hexLabels: [], families: 0, notes: "<p><strong>Realm</strong>: 12</p>" };
+const domain = /** @type {Stored} */ (withBlockSums(domainRecordData({ entryId: "xx.domain", book: "xx", name: "Hold", read: domainRead, gmNotes: stamped("A passage."), taken: liegeRow })));
+const domainNotes = domain.system.gmNotes;
+/** @type {(current: string, held: object) => Promise<number>} How many edits a repair lists for the notes a domain holds. */
+const notesListed = async (current, held) => {
+  /** @type {{edits: object[], seen: Set<string>, refused: number}} */
+  const count = { edits: [], seen: new Set(), refused: 0 };
+  const ask = () => Promise.resolve(keepsJudgeProse(/** @type {Parameters<typeof keepsJudgeProse>[0]} */ (held), "system.gmNotes", current, domainNotes));
+  await withRewrite({ held: new Map(), tally: count, decision: "keep" }, ask);
+  return count.edits.length;
+};
+check("a domain's figures stand in the import's own block", domainNotes.includes("Realm") && !handWrittenProse(domainNotes));
+check("notes stored with the figures beside the block are no edit", (await notesListed(asEarlier(`${stamped("A passage.")}${liegeRow.notes}`), {})) === 0);
+check("a figure changed in the block is one", (await notesListed(domainNotes.replace("12", "13"), domain)) === 1);
+check("and so is a line added", (await notesListed(`${domainNotes}<p>Seen at dusk.</p>`, domain)) === 1);
 
 /* --- a retired stamp key is deleted; every key STAMP_KEYS lists stays, the build's or another step's --- */
 {

@@ -1,0 +1,1 @@
+- **A count reads as one or as many** on the character sheet, instead of "item(s)": the **Kept elsewhere** rows of the Equipment tab, open language slots, choices waiting, summoned creatures, bed rest (sheet → a wound's card) and the official sheet's export.

@@ -12,11 +12,9 @@
  */
 import { bookText, bookTable, entryText, entryTable, nodeParagraphs, nodeTablePairs, nodeText, stripBookText, escapeText } from "../../scripts/importer/prose.mjs";
 import { parseCite } from "../../scripts/importer/books.mjs";
+import { failed, softHolds as ok } from "../suite.mjs";
 
-let failed = 0;
-const ok = (name, cond, detail = "") => {
-  if (!cond) { console.error(`FAIL ${name}${detail ? ` — ${detail}` : ""}`); failed++; }
-};
+/** @type {(name: string, got: unknown, want: unknown) => void} */
 const eq = (name, got, want) => ok(name, got === want, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
 
 const node = {
@@ -54,7 +52,7 @@ eq("plain text joins a section for inline use", nodeText(node, "combat"), "It st
 ok("a page that yielded no prose still says where it was read", bookText([], "RR p.128", { id: "def.weapon.staff" }).includes('cite">RR p.128<'));
 eq("nothing to say and nowhere to cite is empty, not an empty block", bookText([], ""), "");
 ok("blank paragraphs are dropped, not rendered", !bookText(["", "  ", "real"], "c").includes("<p></p>"));
-ok("an id with a quote cannot break out of the attribute", !/data-acks-entry="[^"]*"[^>]*"/.test(bookText([], "c", { id: 'a"b' })));
+ok("an id with a quote cannot break out of the attribute", !/data-acks-entry="[^"]*"(?! class="[^"]*">)/.test(bookText([], "c", { id: 'a"b' })));
 eq("escapeText leaves ordinary text alone", escapeText("plain text"), "plain text");
 
 /* --- the ownership test --- */
@@ -65,7 +63,7 @@ ok("two generated blocks both strip", stripBookText(full + entryText(node, "x", 
 
 /* --- the reference as a link --- */
 const linked = bookText(["A line."], "RR p.111", { id: "def.prof.familiar", book: "rr", page: 113 });
-ok("with a book and a PDF page the reference is a link carrying both", linked.endsWith("<p class=\"acks-extras-importer-cite\"><a class=\"acks-extras-importer-cite-link\" href=\"#\" data-book=\"rr\" data-page=\"113\">RR p.111</a></p></div>"));
+ok("with a book and a PDF page the reference is a link carrying both", linked.endsWith("<p class=\"acks-extras-importer-cite\"><a href=\"#\" data-book=\"rr\" data-page=\"113\" class=\"acks-extras-importer-cite-link\">RR p.111</a></p></div>"));
 ok("the link names the PDF page, not the printed folio", linked.includes('data-page="113"') && !linked.includes('data-page="111"'));
 ok("without a page the reference stays plain text", !bookText(["A line."], "RR p.111", { id: "x", book: "rr" }).includes("cite-link"));
 ok("without a book the reference stays plain text", !bookText(["A line."], "RR p.111", { id: "x", page: 113 }).includes("cite-link"));
@@ -87,7 +85,7 @@ const pairs = nodeTablePairs(tableNode);
 ok("rows pair with their labels by section, in label order", JSON.stringify(pairs) === JSON.stringify([["First", "One"], ["Second & third", "Two <b>"]]));
 const table = entryTable(tableNode, "rr.games", "RR p.111", ["Game", "Description"]);
 ok("the header words are the register's, the cells the page's, escaped", table.includes("<thead><tr><th>Game</th><th>Description</th></tr></thead>") && table.includes("<td>Second &amp; third</td><td>Two &lt;b&gt;</td>"));
-ok("the table is stamped and closes with the linked reference", table.includes('data-acks-entry="rr.games"') && table.endsWith("data-page=\"113\">RR p.111</a></p></div>"));
+ok("the table is stamped and closes with the linked reference", table.includes('data-acks-entry="rr.games"') && table.endsWith("data-page=\"113\" class=\"acks-extras-importer-cite-link\">RR p.111</a></p></div>"));
 ok("a row with nothing in it is not rendered", !bookTable([], [["", ""], ["a", "b"]], "c").includes("<tr><td></td><td></td></tr>"));
 eq("no rows and nowhere to cite is empty, not an empty table", bookTable(["x"], [], ""), "");
 eq("a table block is not the Judge's writing either", stripBookText(table).trim(), "");

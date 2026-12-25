@@ -1,0 +1,121 @@
+[
+  {
+    "id": "ax3.special14u",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 14u",
+    "anchor": {
+      "hash": "oc0uv6"
+    },
+    "pages": [
+      94
+    ],
+    "meta": {
+      "parent": "ax3.poi14U"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 94,
+          "x0": 300,
+          "x1": 360,
+          "y0": 75,
+          "y1": 86
+        }
+      ]
+    }
+  },
+  {"id": "ax3.special14u-1", "kind": "kind.location", "book": "ax3", "name": "Special Location 14u 1", "anchor": {"hash": "1a3iet", "as": "runin"}, "pages": [94, 95], "meta": {"space": "ax3.special14u", "parent": "ax3.special14u"}, "things": [
+      {"kind": "container", "name": [1587, 1598], "holds": [{"coin": "sp", "at": [1603, 1607]}, {"good": [1617, 1627], "cost": {"gp": [1629, 1632]}}, {"good": [1639, 1650], "cost": {"gp": [1652, 1654]}}, {"good": [1666, 1673], "cost": {"gp": [1675, 1679]}}]},
+      {"kind": "container", "name": [1690, 1702], "holds": [{"good": [1711, 1732], "at": [1707, 1710], "cost": {"gp": [1734, 1737]}}, {"good": [1751, 1771], "at": [1747, 1750], "cost": {"gp": [1773, 1776]}}, {"good": [1794, 1817], "at": [1790, 1793], "cost": {"gp": [1819, 1822]}}]},
+      {"kind": "container", "name": [1838, 1849], "holds": [{"good": [1857, 1861], "cost": {"gp": [1863, 1865]}}, {"good": [1873, 1881], "cost": {"gp": [1883, 1885]}}, {"good": [1892, 1899], "cost": {"gp": [1901, 1905]}}, {"good": [1912, 1921], "cost": {"gp": [1923, 1925]}}, {"good": [1932, 1938], "cost": {"gp": [1940, 1942]}}, {"good": [1950, 1963], "cost": {"gp": [1965, 1968]}}, {"good": [1975, 2001], "cost": {"gp": [2003, 2007]}}, {"good": [2014, 2035], "cost": {"gp": [2037, 2040]}}, {"good": [2051, 2114], "cost": {"gp": [2131, 2134]}, "magic": true}]}
+    ],
+    "occupantRefs": {"0": "mm.doppelgNger"}},
+  {
+    "id": "ax3.special14u-2",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 14u 2",
+    "anchor": {
+      "hash": "1u84xfw",
+      "as": "runin"
+    },
+    "pages": [
+      95,
+      96
+    ],
+    "meta": {
+      "space": "ax3.special14u",
+      "parent": "ax3.special14u"
+    }
+  },
+  {
+    "id": "ax3.special14u-3",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 14u 3",
+    "anchor": {
+      "hash": "17wqv6a",
+      "as": "runin"
+    },
+    "pages": [
+      96
+    ],
+    "meta": {
+      "space": "ax3.special14u",
+      "parent": "ax3.special14u"
+    }
+  },
+  {
+    "id": "ax3.special14u-4",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 14u 4",
+    "anchor": {
+      "hash": "16n17tr",
+      "as": "runin"
+    },
+    "pages": [
+      96
+    ],
+    "meta": {
+      "space": "ax3.special14u",
+      "parent": "ax3.special14u"
+    }
+  },
+  {
+    "id": "ax3.special14u-5",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 14u 5",
+    "anchor": {
+      "hash": "1xwl28o",
+      "as": "runin"
+    },
+    "pages": [
+      96
+    ],
+    "meta": {
+      "space": "ax3.special14u",
+      "parent": "ax3.special14u"
+    },
+    "occupantRefs": {"0": "mm.swarmInsect"}
+  },
+  {
+    "id": "ax3.special14u-6",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 14u 6",
+    "anchor": {
+      "hash": "vpgp8n",
+      "as": "runin"
+    },
+    "pages": [
+      96
+    ],
+    "meta": {
+      "space": "ax3.special14u",
+      "parent": "ax3.special14u"
+    }
+  }
+]

@@ -8,6 +8,7 @@
  * the roll was made; the words around them are lang keys.
  */
 import { textOf } from "./chain-logic.mjs";
+import { contentRows } from "./contents-words.mjs";
 
 /** The separator between the parts of a tooltip, as the module's other provenance lines join theirs. */
 const JOIN = " · ";
@@ -60,11 +61,11 @@ function footnoteOf(result, loc) {
 /**
  * The card for a rolled item, as `renderRollCard` arguments: a row per step (the
  * list's caption, the roll, the row's text beneath the caption), then an
- * "Item" section holding the final text, and a footnote where the chain was
+ * "Item" section holding the final text, a section for what a scroll or a map holds, and a footnote where the chain was
  * flagged or stopped. A result with no steps has no rows, and
  * `renderRollCard` answers "" for it.
  *
- * @param {object} result a `rollMagicItem` result
+ * @param {{ok: boolean, reason?: string, steps?: object[], item?: {text?: string} | null, contents?: import("./contents-logic.mjs").Contents}} result a `rollMagicItem` result
  * @param {object} options
  * @param {function} options.loc `loc(key, data) -> string`, the feature's localizer
  * @param {string} [options.style] "classic", "heroic" or "gritty": the banner's subtitle
@@ -80,6 +81,7 @@ export function chainCard(result, { loc, style } = {}) {
   const sections = [{ rows }];
   const text = result.ok ? result.item?.text : null;
   if (text) sections.push({ title: loc("card.itemTitle"), rows: [{ name: text, total: "", emphasis: "neutral" }] });
+  if (text && result.contents) sections.push({ title: loc("card.contentsTitle"), rows: contentRows(result.contents, loc) });
   return {
     title: loc("card.title"),
     subtitle: style ? loc(`style.${style}`) : undefined,

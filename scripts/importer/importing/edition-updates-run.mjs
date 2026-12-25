@@ -7,12 +7,12 @@
  * to stage 2 (`edition-updates.mjs`). It holds neither half's work: it names
  * what to read, passes the records on and says what became of them.
  */
-import { MODULE_ID } from "../constants.mjs";
 import { BOOK_CODE } from "../books/index.mjs";
 import { cookbookEntry } from "./state.mjs";
 import { readForImport } from "./read.mjs";
 import { applyEditionUpdates } from "./edition-updates.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { notice } from "../notice.mjs";
 
 /**
  * GM: add the official updates' awards to the stored ACKS I classes, from the
@@ -27,7 +27,7 @@ import { notifyGuidance } from "../../lib/notify.mjs";
  */
 export async function importEditionUpdates({ quiet = false } = {}) {
   if (!game.user.isGM) {
-    if (!quiet) notifyGuidance("warn", `${MODULE_ID} | GM only (updates items).`);
+    if (!quiet) notifyGuidance("warn", notice("gmUpdates"));
     return 0;
   }
   const records = [];
@@ -40,12 +40,12 @@ export async function importEditionUpdates({ quiet = false } = {}) {
     if (read.refused) passed++;
     else records.push(...read.records);
   }
-  const say = (line, show) => (show ? ui.notifications.info(`${MODULE_ID} | ${line}`) : console.info(`${MODULE_ID} | ${line}`));
+  const say = (/** @type {string} */ message, /** @type {boolean} */ show) => (show ? ui.notifications.info(message) : console.info(message));
   if (!records.length) {
-    say(passed ? "official class updates: the list could not be read from the connected book, nothing was added." : "official class updates: no connected book prints them.", !quiet);
+    say(notice(passed ? "officialUnread" : "officialNone"), !quiet);
     return 0;
   }
   const { updated, present, matched, added, noted } = await applyEditionUpdates(records);
-  say(`official class updates: ${updated} of ${matched} ACKS I class(es) updated, ${present} already held theirs; the power index added ${added} power(s) and noted ${noted} removed.`, updated > 0 || !quiet);
+  say(notice("officialUpdated", { n: updated, matched, present, added, noted }), updated > 0 || !quiet);
   return updated;
 }

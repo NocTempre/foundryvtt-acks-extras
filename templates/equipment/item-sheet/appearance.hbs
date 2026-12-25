@@ -11,14 +11,7 @@
       </label>
     </div>
     {{#if appearance.magic}}
-    <div class="acks-extras-item-sheet__steps">
-      {{#each appearance.steps}}
-      <button type="button" class="acks-extras-item-sheet__step{{#if on}} is-on{{/if}}" data-action="knowStep" data-step="{{n}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"
-              data-tooltip="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.know.hint.' key)}}" {{disabled (not @root.editing)}}>
-        <span class="acks-nums">{{n}}</span>{{localize (concat 'ACKS-MARKETS.magic.states.' key)}}
-      </button>
-      {{/each}}
-    </div>
+    {{> "modules/acks-extras/templates/lib/scale.hbs" knowScale}}
     <span class="acks-extras-item-sheet__note">{{localize (concat 'ACKS-EQUIPMENT.itemSheet.know.note.' appearance.know)}}</span>
     <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.know.detectedHint'}}">
       <input type="checkbox" data-action="toggleDetected" {{checked appearance.detected}} {{disabled (not editing)}}
@@ -67,7 +60,7 @@
         <img class="acks-extras-item-sheet__tile is-lg" src="{{appearance.mask.img}}" alt="" inert>
         <div class="acks-extras-item-sheet__grow">
           <span class="acks-extras-item-sheet__row-label">{{appearance.mask.name}}</span>
-          <div class="acks-extras-item-sheet__mask-desc acks-prose">{{{appearance.mask.description}}}</div>
+          <div class="acks-extras-item-sheet__mask-desc acks-prose" data-prose>{{{appearance.mask.description}}}</div>
         </div>
       </div>
       <div class="acks-row">

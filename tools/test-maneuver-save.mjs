@@ -3,11 +3,13 @@
  * a maneuver that calls a save asks it (`maneuverSavePost`), what the card names
  * and when it falls to the Judge's blank card (`maneuverSaveMods`), the post a
  * resolved attack makes (`settleManeuver`), and the writer of the Save press
- * (`maneuverSaveOutcome`), which writes nothing. Every figure below is invented.
+ * (`maneuverSaveOutcome`) where nothing is left. Every figure below is invented.
  *
  * Usage: node tools/test-maneuver-save.mjs
  */
 import assert from "node:assert/strict";
+import { listWord } from "./lang-mock.mjs";
+import { passed, testAsync as t } from "./suite.mjs";
 
 const SETTINGS_STATE = { overlayManeuvers: true };
 globalThis.acksExtras ??= {};
@@ -19,7 +21,7 @@ globalThis.foundry = {
   applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (B) => class extends B {}, DialogV2: class {} }, handlebars: { loadTemplates() {} }, instances: new Map() },
 };
 const gameStub = {
-  i18n: { format: (key, data) => `${key}${data ? JSON.stringify(data) : ""}`, localize: (key) => key, has: () => false },
+  i18n: { format: (key, data) => `${key}${data ? JSON.stringify(data) : ""}`, localize: listWord, has: () => false },
   users: [],
   user: { isGM: true },
   time: { worldTime: 1000 },
@@ -34,15 +36,9 @@ useWeaponFixture();
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { classifyWeapon } = await import("../scripts/equipment/profiles.mjs");
 const { cardSaveOptions } = await import("../scripts/lib/item-run.mjs");
-const { MANEUVERS } = await import("../scripts/equipment/overlays/maneuvers.mjs");
-const { maneuverSavePost, maneuverSaveMods, maneuverSaveOutcome, settleManeuver, installManeuverSave, MANEUVER_SAVE_KIND } = await import("../scripts/equipment/maneuver-save.mjs");
-
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
+const { MANEUVERS, maneuverMods } = await import("../scripts/equipment/overlays/maneuvers.mjs");
+const { maneuverSavePost, maneuverSaveMods, settleManeuver, installManeuverSave, MANEUVER_SAVE_KIND } = await import("../scripts/equipment/maneuver-save.mjs");
+const { maneuverSaveOutcome } = await import("../scripts/equipment/maneuver-leaves.mjs");
 
 const FIGURES = {
   id: "equipment",
@@ -90,6 +86,31 @@ const swordProfile = classifyWeapon(sword);
 const attacker = { uuid: "Actor.a1", name: "Fighter" };
 const target = { uuid: "Scene.s.Token.t", name: "Goblin" };
 const READ = { save: "paralysis", targetSaveMod: -3, saveParts: [{ part: "trickery", value: -3, table: "combatTrickery" }], unread: [] };
+
+/* What a maneuver costs its maker and its target (RR 109, 127, 305-306). */
+
+const modsOf = (/** @type {string} */ key, { actor = null, special = [], ...opts } = {}) => {
+  const mods = maneuverMods(actor, { special }, key, opts);
+  return [mods.attackPenalty, mods.targetSaveMod];
+};
+
+await t("each maneuver has its own penalty, and a shaft breaks more easily than a blade", () => {
+  assert.deepEqual(["disarm", "forceBack", "incapacitate", "knockDown", "overrun", "sunder", "wrestling"].map((/** @type {string} */ key) => modsOf(key)[0]), [-7, -8, -9, -11, -12, -15, -13]);
+  assert.deepEqual(modsOf("sunder", { targetShaft: true }), [-10, 0]);
+});
+
+await t("Combat Trickery eases its one maneuver and hinders the save, or eases it further where there is none", () => {
+  const tricky = (/** @type {string} */ key) => ({ actor: actorOf([], { effects: [trickeryOn(key)] }) });
+  assert.deepEqual([modsOf("knockDown", tricky("knockDown")), modsOf("incapacitate", tricky("incapacitate")), modsOf("overrun", tricky("knockDown"))], [[-8, -5], [-3, 0], [-12, 0]]);
+});
+
+await t("a weapon's quality helps the maneuvers it is made for", () => {
+  assert.deepEqual([modsOf("wrestling", { special: ["entangling"] })[0], modsOf("knockDown", { special: ["entangling"] })[0], modsOf("disarm", { special: ["flexible"] })[0], modsOf("incapacitate", { special: ["incapacitating"] })[0], modsOf("overrun", { special: ["flexible"] })[0]], [-5, -3, 3, 3, -12]);
+});
+
+await t("two hands on a weapon help its holder keep it", () => {
+  assert.deepEqual([modsOf("disarm", { targetTwoHanded: true }), modsOf("knockDown", { targetTwoHanded: true })], [[-7, 3], [-11, 0]]);
+});
 
 /* The card spec. */
 
@@ -168,7 +189,7 @@ await t("a save that cannot be read posts the Judge's card with a blank save nam
 await t("the target's save modifier is the imported parts', each named", () => {
   const trick = actorOf([sword], { effects: [trickeryOn("knockDown")] });
   const foe = actorOf([], { type: "monster", size: "man", uuid: "Actor.m", id: "m" });
-  const mods = maneuverSaveMods({ actor: trick, weapon: sword, key: "knockDown", target: foe }, { mounted: () => false });
+  const mods = maneuverSaveMods({ actor: trick, weapon: sword, key: "knockDown", target: foe }, { seat: () => null });
   assert.equal(mods.targetSaveMod, -5);
   assert.deepEqual(mods.saveParts, [{ part: "trickery", value: -5, table: "combatTrickery" }]);
   assert.deepEqual(mods.unread, []);
@@ -181,7 +202,7 @@ await t("a part not imported leaves the modifier null, so the card is blank", ()
   try {
     const trick = actorOf([sword], { effects: [trickeryOn("knockDown")] });
     const foe = actorOf([], { type: "monster", size: "man", uuid: "Actor.m", id: "m" });
-    const mods = maneuverSaveMods({ actor: trick, weapon: sword, key: "knockDown", target: foe }, { mounted: () => false });
+    const mods = maneuverSaveMods({ actor: trick, weapon: sword, key: "knockDown", target: foe }, { seat: () => null });
     assert.equal(mods.targetSaveMod, null);
     const post = maneuverSavePost({ maneuver: "knockDown", isHit: true, target, attacker, weapon: sword, mods });
     assert.equal(post.saveName, "");
@@ -191,25 +212,27 @@ await t("a part not imported leaves the modifier null, so the card is blank", ()
   }
 });
 
-await t("a size-adjusted maneuver is read only between creatures of one known size, and where neither is mounted", () => {
+await t("a size-adjusted maneuver is read only between creatures of one known size", () => {
   const me = actorOf([sword], { size: "man" });
-  const read = (foe, deps = { mounted: () => false }) => maneuverSaveMods({ actor: me, weapon: sword, key: "knockDown", target: foe }, deps);
+  const read = (foe, deps = { seat: () => null }) => maneuverSaveMods({ actor: me, weapon: sword, key: "knockDown", target: foe }, deps);
   assert.deepEqual(read(actorOf([], { type: "monster", size: "man", id: "m" })).unread, []);
-  assert.deepEqual(read(actorOf([], { type: "monster", size: "giant", id: "m" })).unread, ["size"], "no size figure is imported");
+  assert.deepEqual(read(actorOf([], { type: "monster", size: "giant", id: "m" })).unread, ["size"], "with no size step in hand");
   assert.deepEqual(read(actorOf([], { type: "monster", id: "m" })).unread, ["size"], "a size the stat block does not state");
-  assert.deepEqual(read(actorOf([], { type: "monster", size: "man", id: "m" }), { mounted: (a) => a.id === "m" }).unread, ["size"], "a mount's size stands for a rider's");
-  assert.deepEqual(maneuverSaveMods({ actor: me, weapon: sword, key: "overrun", target: actorOf([], { type: "monster", size: "giant", id: "m" }) }, { mounted: () => false }).unread, [], "overrun is not size-adjusted here");
+  const seat = (a) => (a.id === "m" ? actorOf([], { type: "monster", size: "giant", id: "h" }) : null);
+  assert.deepEqual(read(actorOf([], { type: "monster", size: "man", id: "m" }), { seat }).unread, [], "a rider is knocked down at their own size");
+  assert.deepEqual(maneuverSaveMods({ actor: me, weapon: sword, key: "forceBack", target: actorOf([], { type: "monster", size: "man", id: "m" }) }, { seat }).unread, ["size"], "and forced back at the mount's");
+  assert.deepEqual(maneuverSaveMods({ actor: me, weapon: sword, key: "overrun", target: actorOf([], { type: "monster", size: "giant", id: "m" }) }, { seat: () => null }).unread, [], "overrun is not size-adjusted here");
 });
 
 await t("sunder's save depends on the struck weapon, which the attack does not name", () => {
   const me = actorOf([sword], { size: "man" });
-  const mods = maneuverSaveMods({ actor: me, weapon: sword, key: "sunder", target: actorOf([], { size: "man", id: "m" }) }, { mounted: () => false });
+  const mods = maneuverSaveMods({ actor: me, weapon: sword, key: "sunder", target: actorOf([], { size: "man", id: "m" }) }, { seat: () => null });
   assert.deepEqual(mods.unread, ["struck"]);
 });
 
 await t("disarm reads the grip of the one weapon the target holds", () => {
   const me = actorOf([sword], { size: "man" });
-  const run = (foe) => maneuverSaveMods({ actor: me, weapon: sword, key: "disarm", target: foe }, { mounted: () => false });
+  const run = (foe) => maneuverSaveMods({ actor: me, weapon: sword, key: "disarm", target: foe }, { seat: () => null });
   const greatAxe = weaponItem("Great Axe", { id: "ga" });
   const twoHanded = run(actorOf([greatAxe], { id: "f", system: { scores: { str: { mod: 1 }, dex: { mod: 1 } } } }));
   assert.deepEqual(twoHanded.unread, []);
@@ -226,7 +249,7 @@ await t("disarm reads the grip of the one weapon the target holds", () => {
 
 await t("a no-save maneuver reads no unread part", () => {
   const me = actorOf([sword], { size: "man" });
-  const mods = maneuverSaveMods({ actor: me, weapon: sword, key: "incapacitate", target: actorOf([], { size: "giant", id: "m" }) }, { mounted: () => false });
+  const mods = maneuverSaveMods({ actor: me, weapon: sword, key: "incapacitate", target: actorOf([], { size: "giant", id: "m" }) }, { seat: () => null });
   assert.equal(mods.save, null);
   assert.deepEqual(mods.unread, []);
   assert.equal(maneuverSaveMods({ actor: me, weapon: sword, key: "nonsense", target: null }), null);
@@ -243,7 +266,7 @@ await t("a resolved maneuver that hits posts the card through the runner's post"
   const foeActor = actorOf([], { type: "monster", size: "man", uuid: "Actor.m", id: "m" });
   const ctx = { maneuver: "knockDown", weapon: sword, target: { ...target, actor: foeActor } };
   const posted = [];
-  settleManeuver({ actor: me, item: sword, ctx, outcome: hitOutcome() }, { post: async (card) => posted.push(card), mounted: () => false });
+  settleManeuver({ actor: me, item: sword, ctx, outcome: hitOutcome() }, { post: async (card) => posted.push(card), seat: () => null });
   await flush();
   assert.equal(posted.length, 1);
   assert.equal(posted[0].kind, "maneuverSave");
@@ -257,13 +280,13 @@ await t("no card on a miss, with the overlay off, for no maneuver, for a no-save
   const calls = [];
   const post = async (card) => calls.push(card);
   const ctx = (maneuver) => ({ maneuver, weapon: sword, target: { ...target, actor: actorOf([], { type: "monster", size: "man", id: "m" }) } });
-  settleManeuver({ actor: me, item: sword, ctx: ctx("knockDown"), outcome: { resolution: { isHit: false }, result: { target } } }, { post, mounted: () => false });
-  settleManeuver({ actor: me, item: sword, ctx: ctx(null), outcome: hitOutcome() }, { post, mounted: () => false });
-  settleManeuver({ actor: me, item: sword, ctx: ctx("incapacitate"), outcome: hitOutcome() }, { post, mounted: () => false });
-  settleManeuver({ actor: me, item: sword, ctx: { ...ctx("knockDown"), target: null }, outcome: { resolution: { isHit: true }, result: {} } }, { post, mounted: () => false });
+  settleManeuver({ actor: me, item: sword, ctx: ctx("knockDown"), outcome: { resolution: { isHit: false }, result: { target } } }, { post, seat: () => null });
+  settleManeuver({ actor: me, item: sword, ctx: ctx(null), outcome: hitOutcome() }, { post, seat: () => null });
+  settleManeuver({ actor: me, item: sword, ctx: ctx("incapacitate"), outcome: hitOutcome() }, { post, seat: () => null });
+  settleManeuver({ actor: me, item: sword, ctx: { ...ctx("knockDown"), target: null }, outcome: { resolution: { isHit: true }, result: {} } }, { post, seat: () => null });
   SETTINGS_STATE.overlayManeuvers = false;
   try {
-    settleManeuver({ actor: me, item: sword, ctx: ctx("knockDown"), outcome: hitOutcome() }, { post, mounted: () => false });
+    settleManeuver({ actor: me, item: sword, ctx: ctx("knockDown"), outcome: hitOutcome() }, { post, seat: () => null });
   } finally {
     SETTINGS_STATE.overlayManeuvers = true;
   }
@@ -275,7 +298,7 @@ await t("the target falls back to the attack context's", async () => {
   const me = actorOf([sword], { size: "man" });
   const posted = [];
   const ctx = { maneuver: "wrestling", weapon: sword, target: { ...target, actor: actorOf([], { type: "monster", size: "man", id: "m" }) } };
-  settleManeuver({ actor: me, item: sword, ctx, outcome: { resolution: { isHit: true }, result: {} } }, { post: async (c) => posted.push(c), mounted: () => false });
+  settleManeuver({ actor: me, item: sword, ctx, outcome: { resolution: { isHit: true }, result: {} } }, { post: async (c) => posted.push(c), seat: () => null });
   await flush();
   assert.equal(posted[0]?.subjects[0].key, "Scene.s.Token.t");
 });
@@ -284,7 +307,7 @@ await t("a target with no actor still posts, as the Judge's card", async () => {
   const me = actorOf([sword], { size: "man" });
   const posted = [];
   const ctx = { maneuver: "knockDown", weapon: sword, target: { ...target, actor: null } };
-  settleManeuver({ actor: me, item: sword, ctx, outcome: hitOutcome() }, { post: async (c) => posted.push(c), mounted: () => false });
+  settleManeuver({ actor: me, item: sword, ctx, outcome: hitOutcome() }, { post: async (c) => posted.push(c), seat: () => null });
   await flush();
   assert.equal(posted[0].saveName, "");
 });
@@ -296,8 +319,8 @@ await t("a failed read or a failed post is logged and never thrown", async () =>
   try {
     const me = actorOf([sword], { size: "man" });
     const ctx = { maneuver: "knockDown", weapon: sword, target: { ...target, actor: actorOf([], { type: "monster", size: "man", id: "m" }) } };
-    assert.doesNotThrow(() => settleManeuver({ actor: me, item: sword, ctx, outcome: hitOutcome() }, { post: async () => { throw new Error("post"); }, mounted: () => false }));
-    assert.doesNotThrow(() => settleManeuver({ actor: me, item: sword, ctx, outcome: hitOutcome() }, { post: async () => {}, mounted: () => { throw new Error("read"); } }));
+    assert.doesNotThrow(() => settleManeuver({ actor: me, item: sword, ctx, outcome: hitOutcome() }, { post: async () => { throw new Error("post"); }, seat: () => null }));
+    assert.doesNotThrow(() => settleManeuver({ actor: me, item: sword, ctx: { ...ctx, maneuver: "forceBack" }, outcome: hitOutcome() }, { post: async () => {}, seat: () => { throw new Error("read"); } }));
     await flush();
   } finally {
     console.error = saved;
@@ -345,16 +368,65 @@ await t("a maneuver attack that hits reaches lib's card post by the post-attack 
 
 /* The Save press. */
 
-await t("the Save press writes nothing to either actor, whatever the verdict", () => {
+await t("the Save press writes nothing for a maneuver that leaves no condition, whatever the verdict", async () => {
   const none = { records: [], names: [], life: "raised" };
-  assert.deepEqual(maneuverSaveOutcome({ phase: "verdict", saved: true, card: {} }), none);
-  assert.deepEqual(maneuverSaveOutcome({ phase: "verdict", saved: false, card: {} }), none);
-  assert.deepEqual(maneuverSaveOutcome({ phase: "apply", saved: false, card: {} }), none);
-  assert.deepEqual(maneuverSaveOutcome(), none);
+  assert.deepEqual(await maneuverSaveOutcome({ phase: "verdict", saved: true, card: {} }), none);
+  assert.deepEqual(await maneuverSaveOutcome({ phase: "verdict", saved: false, card: {} }), none);
+  assert.deepEqual(await maneuverSaveOutcome({ phase: "apply", saved: false, card: {} }), none);
+  assert.deepEqual(await maneuverSaveOutcome(), none);
 });
 
 await t("installManeuverSave registers the writer without a world", async () => {
   await installManeuverSave();
+});
+
+/* The optional rules of a fight: a critical hit's save, a large attacker, a unit's cleaves and a Fate Point. */
+
+await t("a critical hit on a token asks its save, and no other hit does", async () => {
+  const { criticalCard, CRITICAL_KIND } = await import("../scripts/equipment/critical-hit.mjs");
+  /** @type {(value: unknown) => Actor.Implementation} */
+  const asActor = (value) => /** @type {Actor.Implementation} */ (value);
+  const me = asActor(actorOf([]));
+  const struck = /** @type {TokenDocument.Implementation} */ (/** @type {unknown} */ ({ ...target, actor: asActor(actorOf([])) }));
+  /** @type {{kind?: string, subjects?: object[]} | null} */
+  const card = criticalCard(me, { target: struck, item: null }, { resolution: { isCritical: true } });
+  assert.equal(card?.kind, CRITICAL_KIND);
+  assert.deepEqual(card.subjects, [{ key: struck.uuid, name: "Goblin" }]);
+  assert.equal(criticalCard(me, { target: struck }, { resolution: { isCritical: false } }), null);
+  assert.equal(criticalCard(me, { target: null }, { resolution: { isCritical: true } }), null);
+});
+
+await t("a large attacker reads the row of its size, and one no larger than a man none", async () => {
+  const { largeFigures } = await import("../scripts/equipment/large-attacker.mjs");
+  const { rankOfSize } = await import("../scripts/lib/actor-read.mjs");
+  Object.assign(globalThis.acksExtras, { monsters: { config: { SIZES: { small: {}, man: {}, large: {}, huge: {} } } } });
+  const man = rankOfSize("man") ?? 0;
+  assert.equal(largeFigures(man + 1), null, "nothing imported");
+  const row = (/** @type {number} */ n) => ({ attackThrowPenalty: -n, armorPenetration: n });
+  registerTable({ id: "optionalRules", tables: { largeAttackers: { row1: row(0), row2: row(31), row3: row(37) } } }, { priority: PRIORITY.WORLD, source: "test" });
+  assert.equal(man, 1);
+  assert.deepEqual(largeFigures(man + 1), { penalty: -31, pierces: 31 });
+  assert.deepEqual(largeFigures(man + 2), { penalty: -37, pierces: 37 });
+  assert.equal(largeFigures(man), null);
+});
+
+await t("a unit takes cleaves from the strong and leaves the weak the fewest it grants", async () => {
+  const { allowedCleaves } = await import("../scripts/equipment/cleave-logic.mjs");
+  const unit = { fewer: 3, least: 2 };
+  assert.equal(allowedCleaves({ own: 9, unit }), 6);
+  assert.equal(allowedCleaves({ own: 0, unit }), 2);
+  assert.equal(allowedCleaves({ own: 9 }), 9);
+  assert.equal(allowedCleaves({ own: null, unit }), null);
+});
+
+await t("a Fate Point throws a d20 again unless it came up a 1, and damage only beside a throw", async () => {
+  const { fatedRoll } = await import("../scripts/character-sheet/fate-logic.mjs");
+  const die = (/** @type {number} */ faces, /** @type {number} */ result) => ({ dice: [{ faces, results: [{ result }] }], reroll: () => Promise.reject(new Error("not thrown here")) });
+  const [throwIt, one, damage] = [die(20, 12), die(20, 1), die(8, 1)];
+  assert.equal(fatedRoll([throwIt, damage], "throw"), throwIt);
+  assert.equal(fatedRoll([throwIt, damage], "damage"), damage);
+  assert.equal(fatedRoll([one, damage], "throw"), null);
+  assert.equal(fatedRoll([damage], "damage"), null);
 });
 
 console.log(`\n${passed} passed`);

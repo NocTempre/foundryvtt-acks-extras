@@ -1,7 +1,7 @@
 {
  "_comment": "Cluster -> file map for /acks-hygiene-sweep. SINGLE SOURCE OF TRUTH: plan-sweep.mjs reads this to pick clusters for a delta run, and passes the selected entries to sweep.workflow.mjs as args.clusters (workflow scripts cannot read the filesystem). Every source file in the repo (the importer subsystem under scripts/importer/ and tools/importer/ included) belongs to exactly one cluster — add a cluster or extend a file list when a repo grows a new directory, or plan-sweep.mjs --check will report the file as unowned.",
  "repos": {
-  "foundryvtt-acks-extras": "C:/Proj/foundryvtt-acks-extras"
+  "foundryvtt-acks-extras": "../../.."
  },
  "clusters": [
   {
@@ -31,10 +31,7 @@
     "scripts/lib/ruledata.mjs",
     "scripts/lib/sockets.mjs",
     "scripts/lib/module.mjs",
-    "scripts/lib/patches/attack-roll.mjs",
-    "scripts/lib/patches/attack-display.mjs",
     "scripts/lib/patches/goods-drag.mjs",
-    "scripts/lib/attack-logic.mjs",
     "scripts/lib/patches/surprise-card.mjs",
     "scripts/lib/roll-card.mjs"
    ]
@@ -123,7 +120,6 @@
     "scripts/equipment/grant.mjs",
     "scripts/equipment/roll-wrap.mjs",
     "scripts/equipment/actions.mjs",
-    "scripts/equipment/item-sheet.mjs",
     "scripts/equipment/constants.mjs",
     "scripts/equipment/config.mjs"
    ]
@@ -225,8 +221,7 @@
     "scripts/henchmen/apps/posting-dialog.mjs",
     "scripts/henchmen/apps/recruit-dialog.mjs",
     "scripts/henchmen/apps/roster-app.mjs",
-    "scripts/henchmen/apps/throw-dialog.mjs",
-    "scripts/henchmen/apps/unit-morale-dialog.mjs"
+    "scripts/henchmen/apps/throw-dialog.mjs"
    ]
   },
   {
@@ -249,14 +244,11 @@
    "repo": "foundryvtt-acks-extras",
    "label": "location subsystem",
    "files": [
-    "scripts/location/table-docs.mjs",
     "scripts/location/constants.mjs",
-    "scripts/location/data/location-migrate.mjs",
     "scripts/location/table-store.mjs",
     "scripts/location/data/location-data.mjs",
     "scripts/location/apps/location-sheet.mjs",
     "scripts/location/apps/stash-dialog.mjs",
-    "scripts/location/ruledata-browser.mjs",
     "scripts/location/vault-sweep.mjs",
     "scripts/location/apps/storage-manager.mjs",
     "scripts/location/scene-link.mjs",
@@ -295,7 +287,6 @@
     "tools/pack-data/location.mjs",
     "tools/pack-data/formation.mjs",
     "tools/pack-data/influence.mjs",
-    "tools/pack-data/cleanup.mjs",
     "tools/pack-data/equipment.mjs",
     "tools/pack-data/henchmen.mjs",
     "tools/find-dead-config.mjs",
@@ -316,19 +307,13 @@
     "templates/abilities/details-ability.hbs",
     "templates/abilities/tab-mechanics.hbs",
     "templates/classes/class-sheet.hbs",
-    "templates/equipment/item-rolls.hbs",
-    "templates/equipment/item-construction.hbs",
-    "templates/equipment/item-spells.hbs",
     "templates/equipment/loadout-summary.hbs",
-    "templates/lib/template-sheet.hbs",
-    "templates/lib/group-sheet.hbs",
     "templates/lib/follower-card.hbs",
     "templates/influence/influence-result.hbs",
     "templates/influence/mode-result.hbs",
     "templates/influence/influence.hbs",
     "templates/influence/attitude-item.hbs",
     "templates/formation/skill-audit.hbs",
-    "templates/formation/formation-body.hbs",
     "templates/classes/race-sheet.hbs"
    ],
    "surface": "templates"
@@ -339,12 +324,10 @@
    "label": "templates group B (henchmen/location/monsters)",
    "files": [
     "templates/henchmen/chat/event-card.hbs",
-    "templates/henchmen/chat/reveal-card.hbs",
     "templates/henchmen/chat/throw-card.hbs",
     "templates/henchmen/roster-app.hbs",
     "templates/henchmen/throw-dialog.hbs",
     "templates/henchmen/posting-dialog.hbs",
-    "templates/location/ruledata-browser.hbs",
     "templates/location/location-sheet.hbs",
     "templates/location/storage-manager.hbs",
     "templates/location/storage-tab.hbs",
@@ -352,7 +335,6 @@
     "templates/monsters/tab-attacks.hbs",
     "templates/monsters/tab-classification.hbs",
     "templates/monsters/tab-henchman.hbs",
-    "templates/monsters/tab-inventory.hbs",
     "templates/monsters/tab-description.hbs",
     "templates/monsters/tab-abilities.hbs",
     "templates/monsters/tab-spoils.hbs",
@@ -459,7 +441,12 @@
     "scripts/importer/getting-started.mjs",
     "scripts/importer/progress.mjs",
     "scripts/importer/constants.mjs",
+    "scripts/importer/open-books.mjs",
+    "scripts/importer/table-press.mjs",
     "scripts/importer/tables-binding.mjs",
+    "scripts/importer/transforms/rules-tables.mjs",
+    "scripts/importer/transforms/arms-grids.mjs",
+    "scripts/importer/ui-text.mjs",
     "styles/importer.css",
     "scripts/importer/book-match.mjs",
     "scripts/importer/builder-binding.mjs"
@@ -494,11 +481,8 @@
    "repo": "foundryvtt-acks-extras",
    "label": "validate/lint/build/pack tooling",
    "files": [
-    "tools/importer/validate.mjs",
     "tools/importer/validate-extra.mjs",
-    "tools/importer/lint-register.mjs",
-    "tools/importer/build-packs.mjs",
-    "tools/importer/pack-data.mjs"
+    "tools/importer/lint-register.mjs"
    ],
    "toolingCluster": true
   },
@@ -534,8 +518,6 @@
    "repo": "foundryvtt-acks-extras",
    "label": "small dev utilities + tests",
    "files": [
-    "tools/importer/ip-scan.mjs",
-    "tools/importer/ip-quarantine.mjs",
     "tools/importer/audit-dump.mjs",
     "tools/importer/dump-entry.mjs",
     "tools/importer/propose-icons.mjs",

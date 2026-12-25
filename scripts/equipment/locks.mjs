@@ -12,10 +12,11 @@ import { containerOf, isLocked, setOpened, setJammed, goodsIn, isFragile, lockBy
 import { slug, SLOT, outcomeFires } from "../lib/vocab.mjs";
 import { heldAbility, holdsAbility } from "../lib/capabilities.mjs";
 import { isWorn, slotsOf, declaresSlots } from "../lib/item-model.mjs";
+import { proficiencyRows } from "../lib/typed-modifiers.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
 import { naturalOf } from "../lib/throws.mjs";
 import { postInChatMode } from "../lib/roll-audience.mjs";
-import { bashAttempt, bashCard } from "../formation/doors.mjs";
+import { askBash, bashAttempt, bashCard } from "../formation/doors.mjs";
 import { equipmentSets } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -80,6 +81,24 @@ export function jamFires(effects, mode, natural) {
   return Boolean(band) && outcomeFires(band, { natural }) === true;
 }
 
+/** The proficiency whose own outcome rows stand in place of the skill's (RR p. 113). */
+const LOCK_EXPERTISE = Object.freeze({ token: "kw:lockpickingexpertise", pattern: /lock\s*picking\s*expertise/iu, defId: "def.prof.lockpickingExpertise" });
+
+/**
+ * The outcome rows a pick's jam is read from: the held Lockpicking Expertise's
+ * row for the method where it states one (a band of zero jams nothing), else the skill's own.
+ * @param {Actor.Stored} actor
+ * @param {object[]|null|undefined} own the skill's effect rows
+ * @param {"hasty"|"methodical"|"any"} mode
+ * @returns {object[]|null}
+ */
+function pickOutcomes(actor, own, mode) {
+  const held = proficiencyRows(actor, LOCK_EXPERTISE);
+  const states = (/** @type {object[]} */ rows) => rows.filter((row) => row.type === "outcome" && row.trigger === "naturalBand" && row.appliesToRoll === mode && Number.isInteger(row.naturalMax));
+  const expert = held ? [held.rows, held.library].map(states).find((rows) => rows.length) : null;
+  return expert ?? own ?? null;
+}
+
 /**
  * The methods this character's own Lockpicking states a throw for, among
  * `hasty` and `methodical`: empty for an ability with one throw and no method,
@@ -102,7 +121,7 @@ export async function pickModes(actor) {
  * Throw a character's own Lockpicking at one method, with `extra` on the die
  * (a lock's modifier), and read whether a failure breaks the pick: the throw's
  * die, the check it resolved and the card row, and `jams`, true where the throw
- * failed on a natural die in the ability's imported band for the method. Null
+ * failed on a natural die in the imported band for the method (`pickOutcomes`). Null
  * where the character has no figure to throw, or one needs a figure not
  * imported; nothing is rolled then. The one throw a door's pick and a chest's
  * both make.
@@ -120,7 +139,7 @@ export async function pickThrow(actor, mode, { extra = 0 } = {}) {
   const { roll, check, row } = rolled;
   const natural = naturalOf(roll);
   const effects = heldItem(actor, check.itemId)?.getFlag?.(MODULE_ID, "extras")?.effects;
-  return { roll, check, row, natural, jams: !row.success && jamFires(effects, mode, natural) };
+  return { roll, check, row, natural, jams: !row.success && jamFires(pickOutcomes(actor, effects, mode), mode, natural) };
 }
 
 /** Names that read as handwear, for gear nobody has annotated. */
@@ -295,13 +314,20 @@ export async function pickLock(actor, container, { mode = null } = {}) {
  * formation's): where those tables did not load it throws no die, warns once,
  * and answers `{ok: false, reason: "tablesUnloaded"}`.
  *
+ * With `ask` a right click's `event` opens the override board first (`askBash`),
+ * and `confirm` is then asked before the die, since a bash cannot be undone. The
+ * board closed or saved, or a refusal to confirm, answers `{ok: false, reason:
+ * "closed"}`, and nothing is rolled.
+ *
  * @param {Actor} actor
  * @param {Item} container
  */
-export const bashOpen = equipmentSets.bash.command(async (actor, container) => {
+export const bashOpen = equipmentSets.bash.command(async (actor, container, /** @type {{ask?: boolean, event?: Event|null, confirm?: (() => Promise<unknown>)|null}} */ { ask = false, event = null, confirm = null } = {}) => {
   if (!container) return { ok: false, reason: "noContainer" };
 
-  const attempt = await bashAttempt({ actor });
+  const edit = ask ? await askBash({ actor, title: game.i18n.format("ACKS-EQUIPMENT.lock.bashCard", { name: container.name }), event }) : null;
+  if ((ask && !edit) || (confirm && !(await confirm()))) return { ok: false, reason: "closed" };
+  const attempt = await bashAttempt({ actor, edit });
   if (!attempt.ok) {
     notify("warn", attempt.reason === "missing" ? "bashMissing" : "bashNoThrow", { name: actor?.name });
     return { ok: false, reason: attempt.reason, ...(attempt.reason === "missing" ? { missing: attempt.missing } : {}) };

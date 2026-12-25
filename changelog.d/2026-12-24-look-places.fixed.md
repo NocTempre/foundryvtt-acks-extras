@@ -1,0 +1,1 @@
+- A place sheet's Settings tab keeps its market switches inside the window, and Remove the market is outlined in red like every other button that deletes.

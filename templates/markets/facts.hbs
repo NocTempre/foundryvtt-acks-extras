@@ -1,0 +1,4 @@
+{{!-- A row of facts, each `{label, value, tip, chip}`: what it is, the figure, and where it came from on hover. --}}
+<div class="acks-extras-markets-facts">
+  {{#each facts}}<div class="acks-extras-frame__fact" data-tooltip-text="{{tip}}"><span class="acks-extras-frame__fact-label">{{label}}</span><span class="acks-extras-frame__fact-value acks-nums">{{value}}</span>{{#if chip}} <span class="acks-extras-frame__chip is-gold">{{chip}}</span>{{/if}}</div>{{/each}}
+</div>

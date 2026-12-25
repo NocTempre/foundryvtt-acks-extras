@@ -9,9 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { deleteOffered, linkedToDelete, makeUndoMemory, planUndo, undoOffered, undoView, warningModel } from "../scripts/lib/org-delete-logic.mjs";
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
+import { queue as t, runQueued } from "./suite.mjs";
 
 const row = (key, parentKey = "", holderUuid = "", extra = {}) => ({ key, parentKey, label: `Row ${key}`, holderUuid, kind: "", notes: "", hidden: false, gen: {}, ...extra });
 const shape = (rows) => rows.map((r) => `${r.key}<${r.parentKey}`);
@@ -109,15 +107,4 @@ t("the memory holds one step for a window: a second Delete replaces it, a drop e
   assert.equal(makeUndoMemory().peek(a), null, "a reload starts with a new memory");
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    await fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-org-delete: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-org-delete");

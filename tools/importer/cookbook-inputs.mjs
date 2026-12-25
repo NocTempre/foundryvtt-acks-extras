@@ -7,9 +7,11 @@
  * The base is `git merge-base HEAD main`: the tip of `main` in `main`'s own
  * tree, the commit a change is built on in a commit tool's clone, and where a
  * topic meets `main` in its worktree or in the clone that gates its landing.
- * What `main` holds passed its own gate, so only what differs from it needs a
- * recompile. Where the local `main` is missing, `origin/main` stands in; with
- * neither, or any git failure, the full check runs.
+ * Only what differs from the base needs a recompile, and only where the check
+ * ran on the base: `main` may hold commits gated on a machine without the books,
+ * so a base this machine's record of gated trees (`book-checks.mjs`) does not
+ * vouch for calls for the full check. Where the local `main` is missing,
+ * `origin/main` stands in; with neither, or any git failure, the full check runs.
  *
  * A path that differs from the base, tracked or untracked and not ignored,
  * calls for the recompile when the compile reads it:
@@ -39,11 +41,19 @@
  * narrower set: its own import walk, `cookbook/*.json`,
  * `tools/importer/prose-stops.json`, `vendor/pdfjs/` and `package-lock.json`
  * (`proseStopsInputsMoved`); `inputsMoved` takes any entry and path rule.
+ *
+ * Part of a compiled entry is copied from its register row with no page read.
+ * `staleProblems` compares that part, so the register lint finds a cookbook
+ * edited apart from its register on a machine with no books.
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { citeFor } from "../../scripts/importer/books.mjs";
+import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
+import { gatedTree } from "./book-checks.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -73,7 +83,13 @@ const GIT_REDIRECTS = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON
 
 const posix = (p) => p.split(path.sep).join("/");
 
-/** Runs git in `root` with no inherited redirect; its stdout, or null on any failure. */
+/**
+ * Runs git in `root` with no inherited redirect; its stdout, or null on any failure.
+ *
+ * @param {string} root
+ * @param {string[]} args
+ * @returns {string|null}
+ */
 function git(root, args) {
   const env = { ...process.env };
   for (const k of GIT_REDIRECTS) delete env[k];
@@ -222,14 +238,32 @@ export function pathRule({ files = [], dirs = [], patterns = [] }) {
  * @param {string[]|null} o.hits the changed paths the check reads, or null when they could not be listed
  * @param {Record<string, string|undefined>} [o.env] the environment, `process.env` by default
  * @param {string} [o.noun] what a differing path is called in the reason, for a check reading less than the compile
+ * @param {boolean} [o.vouched] whether the check is known to have run on the base
  * @returns {{skip: boolean, why: string}}
  */
-export function decide({ base, hits, env = process.env, noun = "compile input" }) {
+export function decide({ base, hits, env = process.env, noun = "compile input", vouched = true }) {
   if (env[FORCE_ENV] && env[FORCE_ENV] !== "0") return { skip: false, why: `${FORCE_ENV} is set` };
   if (!base) return { skip: false, why: "no main branch to measure against" };
   if (!hits) return { skip: false, why: "git could not list what differs from the base" };
   if (hits.length) return { skip: false, why: `${hits.length} ${noun}(s) differ from ${base.slice(0, 8)}: ${sample(hits)}` };
+  if (!vouched) return { skip: false, why: `no gate on this machine is known to have run this check on the base` };
   return { skip: true, why: noun === "compile input" ? `no compile input or cookbook file differs from ${base.slice(0, 8)}` : `no ${noun} differs from ${base.slice(0, 8)}` };
+}
+
+/**
+ * Whether this machine's record says a check ran on the base. A gate runs in a
+ * scratch clone and names the tree that keeps the record in `ACKS_MAIN_TREE`.
+ *
+ * @param {string} root
+ * @param {string} base
+ * @param {string} check
+ * @param {Record<string, string|undefined>} env
+ * @returns {boolean}
+ */
+function ranOn(root, base, check, env) {
+  const tree = git(root, ["rev-parse", `${base}^{tree}`]);
+  const gated = tree && gatedTree(env["ACKS_MAIN_TREE"] ?? root, tree.trim());
+  return gated ? gated.notRun.every((gap) => gap.check !== check && !gap.check.startsWith(`${check}, `)) : false;
 }
 
 /**
@@ -243,14 +277,16 @@ export function decide({ base, hits, env = process.env, noun = "compile input" }
  * @param {string} [o.entry] the check's own module, where its import walk starts, relative to `root`
  * @param {(rel: string, walked: Set<string>) => boolean} [o.reads] the path rule, `isCompileInput` by default
  * @param {string} [o.noun] see `decide`
+ * @param {string} [o.check] the name the check says NOT RUN under
  * @returns {{skip: boolean, why: string, base: string|null, hits: string[]|null}}
  */
-export function inputsMoved({ root = REPO_ROOT, env = process.env, entry = COMPILER_ENTRY, reads = isCompileInput, noun } = {}) {
+export function inputsMoved({ root = REPO_ROOT, env = process.env, entry = COMPILER_ENTRY, reads = isCompileInput, noun, check = "cookbook drift" } = {}) {
   const base = baseOf(root);
   const changed = base ? changedSince(root, base) : null;
   const walked = new Set(walkImports(root, entry).files);
   const hits = changed?.filter((rel) => reads(rel, walked) || (/\.m?js$/.test(rel) && !fs.existsSync(path.join(root, rel)))) ?? null;
-  return { ...decide({ base, hits, env, ...(noun ? { noun } : {}) }), base, hits };
+  const vouched = Boolean(base) && ranOn(root, base, check, env);
+  return { ...decide({ base, hits, env, vouched, ...(noun ? { noun } : {}) }), base, hits };
 }
 
 /**
@@ -282,7 +318,70 @@ export const PROSE_STOPS_READS = pathRule({ files: ["package-lock.json", "tools/
  * @returns {{skip: boolean, why: string, base: string|null, hits: string[]|null}}
  */
 export function proseStopsInputsMoved(root = REPO_ROOT, env = process.env) {
-  return inputsMoved({ root, env, entry: PROSE_STOPS_ENTRY, reads: PROSE_STOPS_READS, noun: "input" });
+  return inputsMoved({ root, env, entry: PROSE_STOPS_ENTRY, reads: PROSE_STOPS_READS, noun: "input", check: "prose stops" });
+}
+
+/** The map-walls check's decision for the tree at `root`, over its own import walk and the cookbook. */
+export const mapWallsInputsMoved = (root = REPO_ROOT, env = process.env) =>
+  inputsMoved({ root, env, entry: "tools/importer/check-map-walls.mjs", reads: PROSE_STOPS_READS, noun: "input", check: "map walls" });
+
+/** @typedef {Record<string, unknown>} Spec one authored effect or roll */
+
+/**
+ * Extraction specs with each neutral label (a condition, a restriction, a
+ * consequence) carrying the entry's page reference, so the reader of the
+ * Mechanics tab can open the page it stands for. Any other value is left as is.
+ * @param {unknown} specs a row's `Spec[]`
+ * @param {string} cite
+ * @returns {Spec[]}
+ */
+export function citeSpecs(specs, cite) {
+  const labels = Object.keys(LABELLED_FIELDS);
+  return /** @type {Spec[]} */ (specs).map((spec) => Object.fromEntries(Object.entries(spec).map(([key, value]) => [key, value && labels.includes(key) ? citeLabel(value, cite, key) : value])));
+}
+
+/** What the compiler copies from a row into an entry's fields, in the order it writes them. */
+const COPIED = Object.freeze(["effects", "variation", "values", "rolls"]);
+
+/** @typedef {{kind?: string, book?: string, pages?: number[], template?: {menu?: unknown}, [field: string]: unknown}} SourceRow */
+/** @typedef {{aliasOf?: string, template?: {menu?: unknown}, fields?: Record<string, {op?: string, specs?: unknown}>}} CompiledEntry */
+
+/**
+ * One copied field against its row, or null where they agree.
+ * @param {string} field
+ * @param {SourceRow} row
+ * @param {CompiledEntry} entry
+ * @returns {string | null}
+ */
+function staleField(field, row, entry) {
+  const specs = /** @type {Spec[] | undefined} */ (row[field]);
+  const held = entry.fields?.[field];
+  if (!specs?.length) {
+    const inherited = field === "effects" && entry.aliasOf;
+    return ["effects", "rolls"].includes(held?.op ?? "") && !inherited ? `${field} compiled from nothing its register row holds` : null;
+  }
+  const cited = field === "effects" || field === "rolls";
+  const wanted = cited ? (row.pages ?? []).map((page) => citeSpecs(specs, citeFor(row.book, page))) : [specs];
+  return wanted.some((each) => isDeepStrictEqual(each, held?.specs)) ? null : `${field} is not what its register row compiles to`;
+}
+
+/**
+ * Where a compiled entry is not what its register row compiles to, as far as
+ * the row alone says it: the figures' locators and the menu it copies. A magic
+ * item's come from its powers, and an alias's effects may be its target's.
+ * @param {string} id
+ * @param {SourceRow | undefined} row
+ * @param {unknown} compiled the entry, as its file holds it
+ * @returns {string[]}
+ */
+export function staleProblems(id, row, compiled) {
+  if (!row || row.kind === "kind.magicItem") return [];
+  const entry = /** @type {CompiledEntry} */ (compiled);
+  const out = COPIED.map((field) => staleField(field, row, entry));
+  const order = Object.keys(entry.fields ?? {}).filter((field) => COPIED.includes(field));
+  if (!isDeepStrictEqual(order, COPIED.filter((field) => order.includes(field)))) out.push(`${order.join(", ")} stand in another order than the compiler writes them`);
+  if (row.template?.menu && !isDeepStrictEqual(row.template.menu, entry.template?.menu)) out.push("the menu is not what its register row compiles to");
+  return out.filter((problem) => problem !== null).map((problem) => `${id}: ${problem}`);
 }
 
 // Run directly: report the input set, its blind spots and the decision.

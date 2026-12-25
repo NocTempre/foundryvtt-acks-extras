@@ -15,7 +15,7 @@ const { ItemSheetV2 } = foundry.applications.sheets;
 
 /**
  * What the sheet draws for the race's languages and for its place in a class build.
- * @param {{languages?: {granted?: string[]}, postEight?: {delta?: number, chassis?: string}[]}} sys
+ * @param {{languages?: {granted?: string[]}, postEight?: {delta?: number, chassis?: string}[], categoryLimits?: {category?: string, max?: number}[]}} sys
  */
 function buildContext(sys) {
   /** @type {{magicTypes?: object} | null} */
@@ -32,6 +32,7 @@ function buildContext(sys) {
   return {
     languageRows: (sys.languages?.granted ?? []).map((ref, index) => ({ index, ref })),
     magicTypeKeys: Object.keys(tables?.magicTypes ?? {}),
+    categoryLimits: (sys.categoryLimits ?? []).map((row, index) => ({ index, category: row.category, max: row.max })),
     postEight: (sys.postEight ?? []).map((row, index) => ({
       index,
       delta: row.delta,
@@ -48,9 +49,14 @@ function buildContext(sys) {
  * traits list accept ability drops; nothing is offered from a catalogue.
  */
 export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+  /** The drop zones' one handler, bound again to the nodes of each render. */
+  #dragDrop = new foundry.applications.ux.DragDrop.implementation({
+    dropSelector: "[data-accept-drop]",
+    callbacks: { drop: this.#onDrop.bind(this) },
+  });
+
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet"],
-    position: { width: 640, height: 640 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet", "acks-extras-win--form", "acks-extras-win--tall"],
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },
@@ -125,6 +131,7 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     "traits": () => ({}),
     "languages.granted": () => "",
     "postEight": () => ({}),
+    "categoryLimits": () => ({}),
     "values.N.powers": () => "",
   };
 
@@ -133,10 +140,7 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     super._onRender(context, options);
     if (!this.isEditable) return;
     bindDropHighlight(this.element);
-    new foundry.applications.ux.DragDrop.implementation({
-      dropSelector: "[data-accept-drop]",
-      callbacks: { drop: this.#onDrop.bind(this) },
-    }).bind(this.element);
+    this.#dragDrop.bind(this.element);
   }
 
   /** A dropped ability joins the rung or the traits under the cursor, once; anything else is refused with a notice. */

@@ -49,6 +49,8 @@ import { isRecord } from "./sheet-rows.mjs";
  * @property {string} [html]
  * @property {Patch} [flags]
  * @property {Patch} [token]
+ * @property {Patch[]} [gives] located figures a listener fits to the creature
+ * @property {string[]} [innate] menu rows the option has without spending the budget, by label
  */
 
 /**
@@ -74,6 +76,7 @@ import { isRecord } from "./sheet-rows.mjs";
  * @property {Patch} [flags]
  * @property {boolean} [rollHp]
  * @property {string[]} [dropItemTypes]
+ * @property {Patch} [token]
  */
 
 /**
@@ -85,6 +88,7 @@ import { isRecord } from "./sheet-rows.mjs";
  * @property {string} [html]
  * @property {number | null} [cost]
  * @property {SubRoll} [sub]
+ * @property {Patch[]} [gives] as an option's
  */
 
 /**
@@ -655,9 +659,10 @@ const MENU_ATTEMPTS = 60;
  * @param {TemplateSystem["menu"] | null | undefined} menu
  * @param {number} budget
  * @param {Rng} [rng]
+ * @param {string[]} [innate] labels of the rows held already, which come first and cost nothing
  * @returns {{picks: (MenuRow & {subResult?: ReturnType<typeof resolveSubRoll>})[], rolls: (number | null)[]}}
  */
-export function rollMenu(menu, budget, rng = Math.random) {
+export function rollMenu(menu, budget, rng = Math.random, innate = []) {
   const rows = menu?.rows ?? [];
   /** @type {MenuRow[]} */
   const chosen = [];
@@ -665,6 +670,13 @@ export function rollMenu(menu, budget, rng = Math.random) {
   const picks = [];
   /** @type {(number | null)[]} */
   const rolls = [];
+  /** @param {MenuRow} row */
+  const pick = (row) => {
+    chosen.push(row);
+    const subResult = resolveSubRoll(row.sub, rng);
+    picks.push({ ...row, ...(subResult ? { subResult } : {}) });
+  };
+  for (const row of rows.filter(({ label }) => innate.includes(label ?? ""))) pick(row);
   if (!menu || !rows.length || !(budget > 0)) return { picks, rolls };
   let spent = 0;
   const banded = menu.die && rows.some((r) => r.min != null || r.max != null);
@@ -682,9 +694,7 @@ export function rollMenu(menu, budget, rng = Math.random) {
     }
     if (!row || chosen.includes(row)) continue; // re-roll duplicates
     if (spent + costOf(row) > budget) continue;
-    chosen.push(row);
-    const subResult = resolveSubRoll(row.sub, rng);
-    picks.push({ ...row, ...(subResult ? { subResult } : {}) });
+    pick(row);
     spent += costOf(row);
     // Nothing affordable remains → stop instead of burning attempts.
     if (!anyAffordable(rows, chosen, spent, budget)) break;
@@ -771,7 +781,7 @@ function addAtPath(target, path, v) {
  * rows it refines. `flags`/`token` are the actor-level channels preset options
  * carry (sheet extras and token size). A matching cell's `dropItemTypes` takes
  * every item of those types out of the payload, whichever axis or cell added
- * it.
+ * it, but for the items that cell brings itself.
  * @param {TemplateSystem | null | undefined} system
  * @param {Choices | null | undefined} choices
  * @param {{baseName?: string, templateName?: string}} [names]
@@ -790,12 +800,13 @@ export function resolveActor(system, choices, { baseName = "", templateName = ""
     tint: "",
     rollHp: false,
     drop: new Set(),
+    own: new Set(),
     chosen: [],
   };
   for (const axis of system?.axes ?? []) applyAxis(draft, axis, choices);
   for (const cell of system?.cells ?? []) applyCell(draft, cell, choices);
-  const { items, drop, chosen } = draft;
-  if (drop.size) items.splice(0, items.length, ...items.filter((item) => !drop.has(item["type"])));
+  const { items, drop, own, chosen } = draft;
+  if (drop.size) items.splice(0, items.length, ...items.filter((item) => own.has(item) || !drop.has(item["type"])));
   const name = nameOf(system?.output?.nameFormat ?? "", chosen, baseName, templateName);
   return { name, system: draft.merged, items, htmlParts: draft.htmlParts, art: draft.art, tint: draft.tint, flags: draft.flags, token: draft.token, rollHp: draft.rollHp };
 }
@@ -812,6 +823,7 @@ export function resolveActor(system, choices, { baseName = "", templateName = ""
  * @property {string} tint
  * @property {boolean} rollHp
  * @property {Set<unknown>} drop  item types a matching cell takes out
+ * @property {Set<Patch>} own  the items of the cells that take some out
  * @property {{axis: TemplateAxis, option: TemplateOption}[]} chosen
  */
 
@@ -847,13 +859,16 @@ function applyCell(draft, cell, choices) {
   const key = (cell.by ?? []).map((axisKey) => choices?.[axisKey] ?? "").join("|");
   if (!key || key !== cell.key) return;
   mergePatch(draft.merged, cell.merge);
-  for (const item of cell.items ?? []) draft.items.push(structuredClone(item));
+  const brought = (cell.items ?? []).map((item) => structuredClone(item));
+  draft.items.push(...brought);
   // A cell's actor-level channel: what the sheet reads beside `system`.
   mergePatch(draft.flags, cell.flags);
+  mergePatch(draft.token, cell.token);
   // A cell that gives a rating and no hit points asks for them rolled from
   // the rating; a later cell writing hit points of its own settles them.
   if (cell.rollHp || cell.merge?.["hp"]) draft.rollHp = Boolean(cell.rollHp);
   for (const type of cell.dropItemTypes ?? []) draft.drop.add(type);
+  if (cell.dropItemTypes?.length) for (const item of brought) draft.own.add(item);
 }
 
 /**

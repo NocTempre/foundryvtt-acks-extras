@@ -3,18 +3,8 @@
  * selected tokens grouped by kind, and the Foundry-side deal over a fake world.
  * Every letter, creature and table here is this file's own invention.
  */
-import assert from "node:assert/strict";
 import { stateRow } from "./importer/draft-hoard-spans.mjs";
-
-let checks = 0;
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 const flags = {};
 const pile = {
@@ -49,9 +39,11 @@ globalThis.game = {
   i18n: { lang: "en", localize: (key) => key, format: (key) => key },
   actors: { get: (id) => ({ a1: { name: "Mossback" } })[id] },
   items: { find: () => undefined },
+  users: Object.assign([{ id: "judge", isGM: true }], { get: () => null }),
   cards: { get: (id) => (id === pile.id ? pile : undefined) },
   packs: [],
 };
+globalThis.ChatMessage = { create: () => Promise.resolve({ id: "m1" }), getWhisperRecipients: () => [] };
 globalThis.canvas = { tokens: { get controlled() { return controlled; } } };
 globalThis.CONFIG = { Dice: { randomUniform: () => 0.5 } };
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
@@ -328,7 +320,7 @@ const plain = () => {
   w = plain();
   const pot = normalizePot({ phase: PHASE.staging, deal: { metInLair: true, toggles: { noMagic: true } } });
   await runLetterDeal({ ...w.base, pot, letters: ["Q"] });
-  eq(w.log.dealt[0][1], { noMagic: true, forceCursed: false }, "the pot's deal toggles reach the deal");
+  eq(w.log.dealt[0][1], { noCoin: false, noValuables: false, noMagic: true, forceCursed: false }, "the pot's deal toggles reach the deal");
 
   w = plain();
   r = await runLetterDeal({
@@ -494,9 +486,9 @@ const plain = () => {
   eq(await offerPot(pile), { ok: false, reason: "phase" }, "a pot past staging is not offered");
   await postTableLine(pile, { id: "anna", name: "Anna", character: { name: "Cleo" } }, 2);
   await postTableLine(pile, { id: "ben", name: "Ben", character: null }, 1);
-  eq(posted.slice(-2).map((m) => [m.author, m.speaker.alias, m.content]), [
-    ["anna", "Cleo", "<p>ACKS-TREASURE.table.dealt</p>"],
-    ["ben", "Ben", "<p>ACKS-TREASURE.table.dealtOne</p>"],
+  eq(posted.slice(-2).map((m) => [m.author, m.speaker.alias, `${m.content}`.split(/<\/?p>/u, 2)[1]]), [
+    ["anna", "Cleo", "ACKS-TREASURE.table.dealt"],
+    ["ben", "Ben", "ACKS-TREASURE.table.dealtOne"],
   ], "the line is authored by the seat that pressed and spoken as its character, or its own name");
   globalThis.game.user.isGM = false;
   reset({ phase: PHASE.staging, mode: "table" });
@@ -635,41 +627,23 @@ const plain = () => {
   ok([withOptions, withReason].every((h) => !/\btitle=|<summary|\sid=""|undefined/.test(h)) && [...withOptions.matchAll(/\sid="([^"]*)"/g)].every((m) => m[1].startsWith("m1-deal-1-")), "no title attribute, no empty id, and every id is this draw's own");
 }
 
-/* --- an override of an engine table reaches the deal; an override of a page read does not --- */
+/* --- a Judge's edit of an engine table reaches the deal; one of a page read does not --- */
 {
   const tables = await import("../scripts/lib/tables.mjs");
   const { mapHoardArgs } = await import("../scripts/treasure/hoard-map.mjs");
-  const { setOverride, clearOverride } = await import("../scripts/location/table-store.mjs");
-  const keep = { game: globalThis.game, foundry: globalThis.foundry, acksExtras: globalThis.acksExtras };
-  let store = {};
-  const user = { isGM: true, can: (p) => p === "SETTINGS_MODIFY" };
-  globalThis.foundry = { utils: { deepClone: (o) => JSON.parse(JSON.stringify(o)) } };
-  globalThis.acksExtras = { lib: { tables } };
-  globalThis.game = {
-    user,
-    settings: {
-      get: () => store,
-      // The store's own onChange mirrors every layer into the registry; the mock does the same.
-      set: async (_m, _k, value) => {
-        store = value;
-        for (const entry of Object.values(value)) tables.registerTable(entry.doc, { priority: entry.priority });
-        for (const layer of tables.docInfo()) if (layer.priority === tables.PRIORITY.OVERRIDE && !(`${layer.id}:${layer.priority}` in value)) tables.unregisterTable(layer.id, { priority: layer.priority });
-      },
-    },
-  };
+  const { judgeEdit, undoJudgeEdit } = await import("./judge-edit-mock.mjs");
   const row = (cp) => stateRow({ category: "Odds", avgValue: null, cp, sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null });
   tables.resetTables();
   tables.registerTable({ id: "treasure", tables: { typeClassicRaw: { Z: { cp: "2d4" } }, typeClassic: { Z: row("2d4") } } }, { priority: tables.PRIORITY.WORLD });
   const dealt = () => mapHoardArgs({ tables: tables.getDoc("treasure").tables, letter: "Z", style: "classic" }).args.tables.type.rows.Z.cp;
   eq(dealt(), "2d4", "the deal reads the import");
-  await setOverride("treasure", "typeClassic", { Z: row("9d9") }, { sourceName: "test" });
-  eq(dealt(), "9d9", "an override of the table the deal reads is what the deal reads");
-  await clearOverride("treasure", "typeClassic");
-  eq(dealt(), "2d4", "dropping the override brings the import back");
-  await setOverride("treasure", "typeClassicRaw", { Z: { cp: "9d9" } }, { sourceName: "test" });
-  eq(dealt(), "2d4", "an override of the page read changes nothing the deal reads");
+  judgeEdit({ id: "treasure", tables: { typeClassic: { Z: row("9d9") } } });
+  eq(dealt(), "9d9", "an edit of the table the deal reads is what the deal reads");
+  undoJudgeEdit("treasure");
+  eq(dealt(), "2d4", "undoing the edit brings the import back");
+  judgeEdit({ id: "treasure", tables: { typeClassicRaw: { Z: { cp: "9d9" } } } });
+  eq(dealt(), "2d4", "an edit of the page read changes nothing the deal reads");
   tables.resetTables();
-  Object.assign(globalThis, keep);
 }
 
 /* --- Who rolls: Table mode offers the pot instead of dealing it --- */
@@ -719,6 +693,55 @@ const plain = () => {
     const got = dealLogic.tableWaiting(v, ctx);
     eq([got.waiting, got.stripped, got.view === v], [false, false, true], `${what}: the view is the window's own`);
   }
+}
+
+/* --- the Judge's figures for a deal, its record, and the pick among several lists --- */
+{
+  const { boardRows, listXp, saidEdits } = await import("../scripts/treasure/deal-terms.mjs");
+  const { dealRecord } = await import("../scripts/treasure/deal-record.mjs");
+  const { pickList } = await import("../scripts/treasure/magic-deal-logic.mjs");
+  const { dealOf } = await import("../scripts/treasure/pot-logic.mjs");
+  const terms = { cp: [{ chance: 20, count: "1d4", noun: null }], magic: [{ chance: null, count: null, noun: "wonders" }] };
+  const rows = boardRows(terms, [{ column: "cp", clause: 0, chance: 35 }]);
+  eq(rows.map((r) => [r.column, r.opened]), [["cp", { chance: 35, count: "1d4" }], ["magic", { chance: null, count: "" }]], "the board opens on the saved figures, a count the page omits blank");
+  const say = (/** @type {Record<string, string>} */ fields) => saidEdits(rows, (name, i) => fields[`${name}.${i}`]);
+  eq(say({ "chance.0": "35", "count.0": "1d4", "chance.1": "", "count.1": "" }), [{ column: "cp", clause: 0, chance: 35 }], "a board left alone keeps the saved change and makes none by hand");
+  eq(say({ "chance.0": "101", "count.0": "2d6", "chance.1": "", "count.1": "lots" }), [{ column: "cp", clause: 0, chance: 35, count: "2d6", hand: true }], "a figure that does not read is left as it was");
+  eq(listXp([{ actorId: "a", count: 3 }, { actorId: null, count: 9 }], () => 7), 21, "each kind's experience by its number");
+
+  const words = { loc: (/** @type {string} */ key, /** @type {object | undefined} */ data) => (data ? `${key}(${Object.values(data).join("|")})` : key), number: String, changeLines: (/** @type {{kept: string[], hand: string[]}} */ { kept, hand }) => [...kept, ...hand] };
+  const record = dealRecord([{ letter: "Q", audit: [
+    { where: "Q.cp", total: 12, chance: 20, hit: true, expr: "1d100" }, { where: "Q.cp", total: 3, count: true, expr: "1d4", made: 111 },
+    { where: "Q.gems", total: 88, chance: 20, hit: false, expr: "1d100" },
+    { where: "Q.magic", total: 1, count: true, expr: "1", noun: "wonders" },
+    { where: "Q.magic", magic: true, pick: true, total: 2, expr: "1d9", caption: "Odds" }, { where: "Q.magic", magic: true, start: "odds.a", list: "odds.a", caption: "Odds", total: 5, expr: "1d10", item: "Odd hat" },
+  ] }], words);
+  eq(record.sections.map((s) => s.rows.map((r) => [r.total, r.outcome ?? null])), [[[12, "111"], [88, "record.nothing"], ["—", "1"]], [[5, null]]], "each chance is one row with what it came to, and each magic item one row with its lists");
+  eq(record.sections[1].rows[0].name, "Odd hat", "a magic row is named for its item");
+
+  const lot = (/** @type {number} */ total, /** @type {object} */ goods) => [{ where: "Q.cp", special: true, total, expr: "1d9" }, { where: "Q.cp", special: true, goods }];
+  const special = dealRecord([{ letter: "Q", audit: [...lot(4, { result: "odd hats", count: 5, countText: "1d8" }), ...lot(1, { result: "odd coin", count: 77, countText: "77" }), ...lot(4, { result: "odd hats", count: 2, countText: "1d8" }), ...lot(1, { result: "odd coin", count: 77, countText: "77" })] }], words).sections[0];
+  eq(special.rows.map((r) => [r.name, r.total, r.detail ?? null]), [["record.lots", 4, "record.count(1d9|4, 1, 4, 1)"], ["odd hats", "7", "record.count(1d8|5, 2)"], ["odd coin", "154", null]], "the lots of a special list that come to one result share its row");
+
+  const { rollMagicTruths } = await import("../scripts/treasure/magic-deal-logic.mjs");
+  const contents = { parts: [{}, {}] };
+  const scrolls = await rollMagicTruths({
+    truths: [{ label: "odds", pool: "magic", tableRef: "a", lists: ["a"] }], style: "classic", where: "Q.magic", lists: { classic: [{ key: "a", id: "odds.a", caption: "A" }] },
+    roll: () => Promise.resolve({ ok: true, start: "odds.a", steps: [{ list: "odds.a", die: "1d4", total: 2 }], item: { text: "Odd leaves", uuid: "Item.leaf", flag: null }, contents }),
+    resolve: () => Promise.resolve([{ label: "Odd leaf", source: { uuid: "Item.leaf", data: { name: "Odd leaf", type: "item", system: { description: "<p>own</p>" }, flags: {} } } }]),
+    write: (_, at) => ({ html: `<i>${at}</i>`, spells: [{ uuid: `U.${at}`, name: `s${at}` }] }),
+  });
+  eq(/** @type {{source: {data: {system: {description: string}, flags: {"acks-extras": {magic: {stored: {uuid: string}[]}}}}}}[]} */ (scrolls.truths).map(({ source: { data } }) => [data.system.description, data.flags["acks-extras"].magic.stored.map((s) => s.uuid)]), [["<p>own</p><i>0</i>", ["U.0"]], ["<p>own</p><i>1</i>", ["U.1"]]], "a row that gives several scrolls deals one card each, with its own words and spells");
+  eq(dealRecord([{ letter: "Q", audit: scrolls.audit }], { ...words, contentRows: (c) => c.parts.map((_, i) => ({ name: `part ${i}`, total: "" })) }).sections[0].rows.map((r) => r.name), ["Odd leaves", "part 0", "part 1"], "the record says what each holds under its item");
+
+  const lists = { classic: [{ key: "a", id: "odds.a", caption: "A", share: 3 }, { key: "b", id: "odds.b", caption: "B", share: 1 }] };
+  const thrown = (/** @type {number} */ total) => pickList(["a", "b"], lists, () => ({ total, sides: 4 }));
+  eq([(await thrown(3)).list?.key, (await thrown(4)).list?.key], ["a", "b"], "a list weighs what the imported type list gives it");
+  eq(await pickList(["a", "z"], lists, () => ({ total: 1, sides: 4 })), { reason: "not-imported" }, "a list that was not imported cannot be picked");
+
+  const cards = ["coins", "gems", "jewelry", "special"].map((pool, i) => ({ id: `c${i}`, face: null, value: 0, truth: { label: pool, pool } }));
+  const left = (/** @type {object} */ toggles) => dealOf({ pot: normalizePot({ order: cards.map((c) => c.id), deal: { toggles } }), cards }).audit.map((a) => [a.toggle, a.names]);
+  eq(left({ noCoin: true, noValuables: true }), [["noCoin", ["coins"]], ["noValuables", ["gems", "jewelry"]]], "each toggle strikes its own pools when the pot opens");
 }
 
 console.log(`treasure deal: ${checks} checks passed`);

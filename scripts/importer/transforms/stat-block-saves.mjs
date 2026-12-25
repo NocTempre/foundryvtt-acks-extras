@@ -9,8 +9,9 @@
  * line at its Hit Dice's save level.
  */
 import { parseSaveAs } from "../stats.mjs";
+import { saveLevelMax } from "../stat-ranges.mjs";
 import { saveLevelOf, saveValues } from "../leader-roles.mjs";
-import { monsterSaveRow, saveClassOfAbbr } from "../../monsters/save-progressions.mjs";
+import { NORMAL_HUMAN, monsterSaveRow, saveClassOfAbbr } from "../../monsters/save-progressions.mjs";
 import { SAVE_CLASSES } from "../../monsters/config.mjs";
 
 /**
@@ -30,7 +31,7 @@ export function savesOf({ abbr = "", level = null, className = "", hd = null } =
   if (String(abbr).trim()) {
     const cls = saveClassOfAbbr(abbr);
     if (!cls) return { ...none, unmapped: true };
-    const at = String(abbr).trim().toUpperCase() === "NH" ? 0 : Number.isFinite(level) ? level : 0;
+    const at = NORMAL_HUMAN.has(String(abbr).trim().toUpperCase()) ? 0 : Number.isFinite(level) ? level : 0;
     return { saveAs: { class: cls, level: at }, saves: monsterSaveRow({ class: cls, level: at }), unmapped: false };
   }
   const named = String(className).toLowerCase().replaceAll(/[^a-z]/g, "");
@@ -50,9 +51,11 @@ export function savesOf({ abbr = "", level = null, className = "", hd = null } =
  * (`{<save>: {value}}`), null where no targets are imported.
  *
  * @param {{save?: *, hitDice?: *}} stats the block's Save and Hit Dice cells
+ * @returns {{saveAs: {class: string, level: number, levelMax?: number}|null, saves: object|null, unmapped: boolean}}
  */
 export function blockSaves(stats) {
   const printed = parseSaveAs(stats?.save);
   const { saveAs, saves, unmapped } = savesOf({ abbr: printed?.abbr, level: printed?.level, hd: stats?.hitDice });
-  return { saveAs, saves: saves ? saveValues(saves) : null, unmapped };
+  const levelMax = saveLevelMax(stats.save);
+  return { saveAs: saveAs && levelMax !== null ? { ...saveAs, levelMax } : saveAs, saves: saves ? saveValues(saves) : null, unmapped };
 }

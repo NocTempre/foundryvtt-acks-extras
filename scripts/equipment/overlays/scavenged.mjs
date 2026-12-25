@@ -53,7 +53,7 @@ export function importedTable(tableKey) {
 
 /**
  * Where a condition table's rows came from, for the control that offers them:
- * `override` (set in the Ruledata Browser), `imported` (read from the book;
+ * `override` (changed by the Judge), `imported` (read from the book;
  * `cite` is the page the importer recorded, or null), or `missing` (not imported).
  * @returns {{state:"override"|"imported"|"missing", cite:string|null}}
  */

@@ -1,0 +1,1 @@
+- **Two characters dropped onto a party one right after the other both join it** (Actors sidebar tab → the party's sheet). The second used to push the first out of the party.

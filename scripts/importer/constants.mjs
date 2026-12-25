@@ -17,5 +17,4 @@ export const DEFAULT_IMG = Object.freeze({
   SHIELD: "icons/equipment/shield/heater-steel-worn.webp",
   ABILITY: "icons/sundries/books/book-worn-brown.webp",
   ITEM: MINTED_ITEM_IMG,
-  TRAINING: "icons/skills/melee/weapons-crossed-swords-black.webp",
 });

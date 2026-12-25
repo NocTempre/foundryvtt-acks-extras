@@ -8,13 +8,7 @@
  * Run: node tools/test-light-offers.mjs
  */
 import assert from "node:assert";
-
-let passed = 0;
-const test = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`  ✓ ${name}`);
-};
+import { passed, testAsync as test } from "./suite.mjs";
 
 const WISP = { key: "wisp", label: "Wisp", kind: "vancian", slots: [{ atLevel: 1, s1: 2, s2: 1 }] };
 const TIDE = { key: "tide", label: "Tide", kind: "points", pool: [{ atLevel: 1, value: 4 }] };

@@ -35,6 +35,11 @@ import { formationSets, refuseAnswer, sayUnloaded } from "./rules.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { surveyOutcome, surveySpec } from "./searching.mjs";
 import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
+import { signed } from "../lib/frame-model.mjs";
+import { traceLine } from "../lib/roll-dialog.mjs";
+import { askThrow, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
+import { isParty } from "./party-record.mjs";
+import { tableTip } from "./figure-tip.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { announce } from "./announce.mjs";
@@ -355,6 +360,52 @@ function whisperCard(lines, tail = "") {
   });
 }
 
+/** @typedef {{stocked?: boolean, searches?: Record<string, number>, points?: unknown, count?: unknown}} StockRecord What a survey reads of a hex's record. */
+
+/**
+ * The surveying throw priced on the party's true hex as its record stands: this formation's own successful searches there and the sky.
+ */
+function surveySpecOf(formation, record) {
+  const t = travelOf(formation);
+  const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
+  return surveySpec({
+    priorSuccesses: Number(record.searches?.[formation.id]) || 0,
+    weather: throwPenalty(fx, "landSurveying"),
+  });
+}
+
+/**
+ * What a surveying throw's bonus is made of, a line each: the searches made here and the sky.
+ * @param {{bonus: number, parts?: {key: string, value: number}[]}} spec
+ * @returns {string[]}
+ */
+function surveyLines(spec) {
+  const sky = spec.parts?.find((p) => p.key === "weather")?.value ?? 0;
+  const earned = spec.bonus - sky;
+  return [
+    earned === 0 ? "" : loc("hexStock.survey.earned", { value: signed(earned) }),
+    sky === 0 ? "" : loc("hexStock.weather", { value: signed(sky) }),
+  ].filter(Boolean);
+}
+
+/**
+ * The Judge's override board for a surveying throw, a saved change kept on the surveyor. With
+ * nothing to throw it asks nothing, and the press says why (`surveyHex`).
+ * @param {unknown} formation
+ * @param {unknown} [event]
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdit|null>} null when the board was closed or saved
+ */
+export async function askSurvey(formation, event = null) {
+  if (!isParty(formation)) return {};
+  const here = trueHexOf(formation);
+  /** @type {StockRecord|null} */
+  const record = here ? readStock(here.scene, here.key) : null;
+  const surveyor = surveyorOf(formation);
+  const spec = record?.stocked && surveyor ? surveySpecOf(formation, record) : null;
+  if (!spec?.ok) return {};
+  return askThrow({ title: loc("hexStock.survey.title"), name: surveyor.name, source: surveyLines(spec).join(" "), modifier: spec.bonus, target: spec.target, holder: surveyor, id: "survey", event });
+}
+
 /**
  * One Land Surveying attempt on the party's stocked hex, whispered to the
  * Judge. The surveyor is the first member of the order with the proficiency
@@ -364,10 +415,10 @@ function whisperCard(lines, tail = "") {
  * be rolled; RR ch. 6, "Land Surveying"), a success reads true, anything
  * else tells nothing and leaves no assessment, so a later hour tries again.
  * With `auto` the attempt is skipped when this formation already holds an
- * assessment. Resolves `{ outcome, told, trustworthy }`, or null when nothing
+ * assessment. `edit` is what a hand changed before the throw. Resolves `{ outcome, told, trustworthy }`, or null when nothing
  * was thrown.
  */
-export async function surveyHex(formation, { auto = false } = {}) {
+export async function surveyHex(formation, { auto = false, edit = null } = {}) {
   if (!game.user?.isGM) return null;
   const here = trueHexOf(formation);
   const record = here ? readStock(here.scene, here.key) : null;
@@ -378,22 +429,18 @@ export async function surveyHex(formation, { auto = false } = {}) {
     await whisperCard([loc("hexStock.noSurveyor")]);
     return null;
   }
-  const t = travelOf(formation);
-  const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
-  const spec = surveySpec({
-    priorSuccesses: record.searches?.[formation.id] ?? 0,
-    weather: throwPenalty(fx, "landSurveying"),
-  });
+  const spec = surveySpecOf(formation, record);
   if (!spec.ok) {
     // A press that throws nothing still answers the Judge; an hourly attempt stays quiet.
     if (!auto) await whisperCard([loc("hexStock.survey.notImported")]);
     return null;
   }
 
-  const { roll, natural, total } = await rollThrow({ parts: [spec.bonus] });
+  const { asked, target, changed } = editedThrow({ modifier: spec.bonus, target: spec.target }, edit, savedChange(surveyorOf(formation), "survey"));
+  const { roll, natural, total } = await rollThrow({ parts: [spec.bonus], asked });
   // Only a Land Surveying holder throws, so the throw is a proficient one.
   const outcome = surveyOutcome({
-    natural, total, target: spec.target, misread: spec.misread, auto: autoVerdict(natural, { proficient: true }),
+    natural, total, target, misread: spec.misread, auto: autoVerdict(natural, { proficient: true }),
   });
   const truth = Array.isArray(record.points) ? record.points.length : (Number(record.count) || 0);
 
@@ -407,14 +454,15 @@ export async function surveyHex(formation, { auto = false } = {}) {
     trustworthy = false;
   }
 
-  const lines = [loc("hexStock.survey.throw", { total: roll.total, target: spec.target })];
+  const lines = [loc("hexStock.survey.throw", { total: roll.total, target })];
+  lines.push({ hint: traceLine(roll) });
+  if (changed) lines.push({ hint: changed });
   // A misread is the band's own verdict, not the general rule's, so it takes no line.
   const decided = outcome.state === "misread"
     ? null
-    : naturalDecidedLine({ natural, total: roll.total, target: spec.target, success: outcome.state === "assessed" });
+    : naturalDecidedLine({ natural, total: roll.total, target, success: outcome.state === "assessed" });
   if (decided) lines.push({ hint: decided });
-  const sky = spec.parts.find((p) => p.key === "weather");
-  if (sky) lines.push(loc("hexStock.weather", { value: sky.value > 0 ? `+${sky.value}` : `${sky.value}` }));
+  lines.push(...surveyLines(spec));
   lines.push(loc(`hexStock.survey.${outcome.state}`));
   let tail = "";
   if (outcome.reveals) {
@@ -544,6 +592,7 @@ export function hexStockView(formation) {
     noScene: !here,
     astray: here?.astray ?? lostOf(travelOf(formation)).active,
     summary,
+    countTip: summary.upTo ? tableTip(ENCOUNTERS_DOC, ["lairsPerHex"], [loc("tip.stockCount")]) : loc("tip.stockJudge"),
     stockedAgo,
     stockedLine,
     stocked: record?.stocked === true,

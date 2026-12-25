@@ -9,16 +9,18 @@
  * everything needed).
  *
  * The stronghold prerequisite resolves through the "has X" chain
- * (scripts/facts.mjs): structures-module API → flag → inventory marker item
+ * (scripts/henchmen/facts.mjs): structures-module API → flag → inventory marker item
  * ("Stronghold: Castle", cost = value) → GM confirm.
  */
 import { bandDie, bracketRow, getTable } from "../rules/tables.mjs";
 import { henchmenSets } from "../rules.mjs";
+import { drawTroopSocket } from "./troop-socket.mjs";
 import { optOrigin } from "../../lib/tables.mjs";
 import {
   arrivalLevel, arrivalLevelCite, followerGate, followerTablesImported, knownLevel, platoonCount, platoonSizeCite,
   troopTableChoice, troopTableOptions, troopTablesCite, troopTablesOpen,
 } from "../rules/followers.mjs";
+import { countFields, grantCount, showCounts, typedCounts } from "./follower-counts.mjs";
 import { getStronghold } from "../facts.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { elementOf, escape as esc, makeLoc } from "../../lib/util.mjs";
@@ -60,31 +62,30 @@ function originTail(tableId) {
 
 const tipped = (figure, tip) => `<span data-tooltip-text="${esc(tip)}">${figure}</span>`;
 const gridLevel = (level) => tipped(level, loc("levelTip", { cite: originTail("followersByClass") }));
-const rolledCount = (count, formula) => tipped(count, loc("countTip", { formula, cite: originTail("followersByClass") }));
 const bandLevel = (level, total, die) => tipped(level, loc("companionLevelTip", { total, die, cite: originTail("companionLevel") }));
 
 /**
- * Keeps the troop table select in step with the class select: each change of
- * class stands the troop select on that class's first linked table, or on no
- * type and disabled with its reason shown where the class gains no troops. On
- * a Player's seat the tables the class does not link stand disabled
- * (`troopTablesOpen`).
+ * Keeps the troop table socket and the count fields in step with the class
+ * select: each change of class puts that class's first linked table in the
+ * socket, or hides the socket and shows its reason where the class gains no
+ * troops. The form's own hidden field carries the table's key.
  */
 function wireTroopSelect(element, rows, options) {
   const root = elementOf(element);
   if (!root) return;
   const sync = () => {
     const classSelect = root.querySelector('select[name="classKey"]');
-    const troopSelect = root.querySelector('select[name="troopTable"]');
-    if (!classSelect || !troopSelect) return;
+    const field = root.querySelector('input[name="troopTable"]');
+    if (!classSelect || !field) return;
     const row = rows.find((r) => r.class === classSelect.value);
     const choice = troopTableChoice(row, options);
-    const open = troopTablesOpen(row, options, game.user.isGM);
-    for (const option of troopSelect.options) option.disabled = !open.has(option.value);
-    troopSelect.value = choice.selected;
-    troopSelect.disabled = choice.disabled;
+    field.value = choice.selected;
+    showCounts(root, classSelect.value);
+    const place = root.querySelector("[data-socket]");
+    if (place) place.hidden = choice.disabled;
     const reason = root.querySelector("[data-troop-reason]");
     if (reason) reason.hidden = !choice.disabled;
+    drawTroopSocket(place, field, options, troopTablesOpen(row, options, game.user.isGM)).catch(console.error);
   };
   root.addEventListener("change", (event) => {
     if (event.target?.matches?.('select[name="classKey"]')) sync();
@@ -133,9 +134,6 @@ export async function openFollowersDialog(actor) {
     .join("");
   const troopTables = troopTableOptions(getTable("followers", "troopTypeTables"));
   const startChoice = troopTableChoice(autoRow ?? rows[0], troopTables);
-  const troopOptions = [{ id: "", label: loc("troopTableNone") }, ...troopTables]
-    .map((o) => `<option value="${esc(o.id)}" ${o.id === startChoice.selected ? "selected" : ""}>${esc(o.label)}</option>`)
-    .join("");
   const strongholdLine = stronghold
     ? game.i18n.format("ACKS-HENCHMEN.followers.strongholdFound", {
         name: esc(stronghold.name),
@@ -148,11 +146,17 @@ export async function openFollowersDialog(actor) {
     window: { title: game.i18n.format("ACKS-HENCHMEN.followers.title", { name: actor.name }) },
     content: `<p>${strongholdLine}</p>
       <div><label>${loc("classLabel")} <select name="classKey">${classOptions}</select></label></div>
-      <div><label>${loc("troopTableLabel")} <select name="troopTable">${troopOptions}</select></label></div>
-      <p class="hint" data-troop-reason>${loc("troopTableNoTroops")}</p>`,
+      <input type="hidden" name="troopTable" value="${esc(startChoice.selected)}">
+      <div data-socket></div>
+      <p class="hint" data-troop-reason>${loc("troopTableNoTroops")}</p>
+      ${countFields(rows)}`,
     render: (_event, dialog) => wireTroopSelect(dialog?.element, rows, troopTables),
     ok: {
-      callback: (_e, button) => ({ classKey: button.form.elements.classKey.value, troopTable: button.form.elements.troopTable.value }),
+      callback: (_e, button) => ({
+        counts: typedCounts(button),
+        classKey: button.form.elements.classKey.value,
+        troopTable: button.form.elements.troopTable.value,
+      }),
     },
   });
   if (!picked?.classKey) return;
@@ -168,9 +172,10 @@ export async function openFollowersDialog(actor) {
   const companionLevels = getTable("followers", "companionLevel");
   const companionDie = bandDie(companionLevels.rows);
   const results = [];
+  let at = 0;
   for (const grant of row.grants) {
-    const count = await roll(grant.formula);
-    const shownCount = rolledCount(count, grant.formula);
+    const { count, tip } = await grantCount(row, at++, picked.counts, originTail("followersByClass"));
+    const shownCount = tipped(count, tip);
     if (grant.kind === "troops") {
       const platoons = platoonCount(count) ?? 0;
       const platoonCite = platoonSizeCite() ? ` (${platoonSizeCite()})` : "";

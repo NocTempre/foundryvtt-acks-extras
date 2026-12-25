@@ -4,21 +4,9 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 
 ---
 
-- **A leader part's `fixedHp` is not read.** The roll turns a leader part into an
-  officer, not a stack, so the figure the recipe editor takes on a leader part is
-  stored and never used.
 - **Reset all has no undo.** The recipe editor's Reset all writes the import's
   copy at once and removes every part a Judge added; nothing keeps the recipe it
   replaced.
-- **The rules MM ch. 3 gives a monster's ability scores apart from a character's
-  are not applied.** An entered score feeds the module's own throws through the
-  system's table and
-  Strength adjusts a monster's attacks; the
-  chapter's other figures for a monster are not imported or read: Strength on
-  maximum load, Dexterity on a non-humanoid's speeds, Constitution on each Hit
-  Die roll, Charisma on its morale and its followers', and Intelligence on a
-  sapient monster's proficiencies, languages and spell repertoire or a bestial
-  one's tricks.
 - **A monster sheet's attack figures do not include the Strength row.** The
   Attacks tab's throw and damage boxes are the system's own answer with no
   attack in flight, and the module's Strength rows join only an attack being

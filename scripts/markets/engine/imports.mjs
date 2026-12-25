@@ -15,7 +15,8 @@ import { getSetting } from "../settings.mjs";
 import { toGp, bargainWinner, merchantFigures } from "../rules/pricing.mjs";
 import { magicBasisOf, capVerdict } from "../rules/goods.mjs";
 import { importPlan, dueImports, hubClass, HUBS } from "../rules/imports.mjs";
-import { hubWait, marketRules, printedError } from "./printed.mjs";
+import { opposedBargain, pricedByHand, waitByHand } from "./by-hand.mjs";
+import { bargaining, hubWait, marketRules, printedError } from "./printed.mjs";
 import { commissionPlan } from "../rules/commissions.mjs";
 import { registerHandler, executeAsGM, judgeDeclares, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
 import { actorAt } from "../../lib/util.mjs";
@@ -35,9 +36,8 @@ import { listedSource, orderedSource } from "./catalog-sources.mjs";
 import { resolveEnchanting } from "./magic-commission.mjs";
 import { partyOf } from "./parties.mjs";
 import { resolveSpellWork } from "./spell-services.mjs";
-import { processVentureActions } from "./ventures.mjs";
+import { processVentureActions, settleStanding } from "./ventures.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
-import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
 import {
   TRADE_TYPES,
   deliverGoods,
@@ -76,7 +76,7 @@ async function writeImportOrder(location, payload) {
   await placesReady(location);
   await ensureMarketClass(location);
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, hub: rawHub, requestUserId = null, resolutionId = "" } = payload;
-  const { merchantRanks } = merchantFigures(payload, judgeDeclares(requestUserId));
+  const { merchantRanks, merchantCha } = merchantFigures(payload, judgeDeclares(requestUserId));
   const hub = Object.hasOwn(HUBS, rawHub) ? rawHub : "local";
   const qty = Math.max(1, Math.floor(Number(rawQty) || 1));
 
@@ -134,8 +134,10 @@ async function writeImportOrder(location, payload) {
   // Price as a local purchase (demand and Bargaining still apply; the hub's
   // advantage is availability, not price).
   const partyRanks = abilityRank(buyer, "Bargaining");
-  const bargain = magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: null });
-  const priced = buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain });
+  const swing = !magic && partyRanks > 0 && merchantRanks > 0 ? bargaining() : null;
+  const opposed = swing ? await opposedBargain({ trader: buyer, partyRanks, merchantRanks, merchantCha, rankBonus: swing.rankBonus, payload }) : null;
+  const bargain = magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: opposed?.winner ?? null });
+  const priced = pricedByHand(buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain }), payload);
   if (priced.error) return priced;
   const totalGp = toGp(priced.unitCp * qty);
   const paid = await adapter.spendGold(buyer, totalGp, game.i18n.format(`${LANG}.imports.payReason`, { qty, name: itemData.name }), { to: location, at: location, within: location, judge: judgeDeclares(requestUserId) });
@@ -143,7 +145,7 @@ async function writeImportOrder(location, payload) {
 
   const roll = (await new Roll(wait.dice).evaluate()).total;
   const t = now();
-  const plan = importPlan({ roll, wait, lostOnRoll: hubRules.lostOnRoll, placedTime: t });
+  const plan = waitByHand(importPlan({ roll, wait, lostOnRoll: hubRules.lostOnRoll, placedTime: t }), payload, t);
   const order = {
     id: resolutionId || foundry.utils.randomID(),
     partyId: partyOf(buyer).id,
@@ -159,7 +161,7 @@ async function writeImportOrder(location, payload) {
     arrivalTime: plan.arrivalTime,
     lost: plan.lost,
     status: "ordered",
-    rollDetail: `${plan.detail}${sourceDetail ? `; ${sourceDetail}` : ""}`,
+    rollDetail: `${plan.detail}${[sourceDetail, opposed?.detail].filter(Boolean).map((part) => `; ${part}`).join("")}`,
     lastResolutionId: "",
   };
 
@@ -174,7 +176,7 @@ async function writeImportOrder(location, payload) {
   });
   await location.update({
     "system.market.goods.imports": [...existing, order],
-    "system.market.marketLog": log.slice(-MARKET_LOG_CAP),
+    "system.market.marketLog": log,
   });
 
   await postCard(
@@ -231,6 +233,7 @@ async function sweepMarketNow(location) {
   let resolvedSpells = 0;
   try {
     resolvedSpells = ((await resolveSpellWork(location, t)) ?? 0) + ((await resolveEnchanting(location, t)) ?? 0);
+    resolvedSpells += Number((await settleStanding(location, t)) ?? 0);
   } catch (error) {
     console.error(`${MODULE_ID} | a market's spell services could not be settled`, error);
   }
@@ -290,10 +293,7 @@ async function sweepMarketNow(location) {
   // Venture actions: dedicated days resolve once their day has passed.
   const ventureSweep = await processVentureActions(location, log, t);
   if (ventureSweep) {
-    updates["system.market.goods.actions"] = ventureSweep.actions;
-    updates["system.market.goods.ventures"] = ventureSweep.ventures;
-    updates["system.market.goods.merchPrices"] = ventureSweep.merchPrices;
-    updates["system.market.goods.solicitations"] = ventureSweep.solicitations;
+    for (const [list, rows] of Object.entries(ventureSweep)) updates[`system.market.goods.${list}`] = rows;
     resolved += 1;
   }
 
@@ -316,7 +316,7 @@ async function sweepMarketNow(location) {
   // market place on every advance.
   if (!Object.keys(updates).length) return { resolved };
   updates["system.market.goods.lastProcessedTime"] = t;
-  updates["system.market.marketLog"] = log.slice(-MARKET_LOG_CAP);
+  updates["system.market.marketLog"] = log;
   await location.update(updates);
   return { resolved };
 }
@@ -394,7 +394,7 @@ async function writeCommission(location, payload) {
   });
   await location.update({
     "system.market.goods.commissions": [...existing, order],
-    "system.market.marketLog": log.slice(-MARKET_LOG_CAP),
+    "system.market.marketLog": log,
   });
   await postCard(
     location,
@@ -454,7 +454,7 @@ async function writeItemSearch(location, payload) {
   log.push({ time: t, type: "search", note: `${buyer.name}: searching for ${qty}× ${entry.data.name}`, ref: search.id, actorUuid: buyer.uuid, gp: 0 });
   await location.update({
     "system.market.goods.searches": [...existing, search],
-    "system.market.marketLog": log.slice(-MARKET_LOG_CAP),
+    "system.market.marketLog": log,
   });
   return { ok: true };
 }

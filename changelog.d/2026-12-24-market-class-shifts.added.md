@@ -1,0 +1,1 @@
+- **A market's class can move for some months.** Under a place's sheet → Settings tab → "Class shifts for a time", each row says how many classes larger or smaller and for how many months, and ends by itself. A vagary of recruitment that disturbs trade offers the shift as a button on its card; prices, availability and trade routes follow the moved class (JJ 112).

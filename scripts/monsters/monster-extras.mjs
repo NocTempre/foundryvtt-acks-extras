@@ -15,8 +15,10 @@
 import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 import {
   MONSTER_TYPES,
+  AGE_CATEGORIES,
   SIZES,
   SAVE_CLASSES,
+  TREASURE_LETTERS,
   INTELLIGENCE,
   YOUNG_TYPES,
   INTERVAL_UNITS,
@@ -91,6 +93,8 @@ export default class MonsterExtras extends foundry.abstract.DataModel {
         basis: choice(RECIPE_BASES),
       });
 
+    const hoardFields = () => ({ hoards: num({ min: 0 }), per: str(), note: str() });
+
     // One standing figure an organisation piece moved: the value written, the
     // base it came from and the troop's, the trait's and the gear's own part.
     const organisationFigure = () =>
@@ -103,9 +107,11 @@ export default class MonsterExtras extends foundry.abstract.DataModel {
     return {
       // --- Identity / classification ---
       types: choiceSet(MONSTER_TYPES),
+      alignmentNote: str(), // what the page says beside the one alignment, e.g. the share of each
       subtype: str(), // open qualifier, e.g. "wild", "Demon"
       size: choice(SIZES),
       bodyForm: str(), // a key of the imported body-form table (`body-forms.mjs`); any stored key is kept
+      age: choice(AGE_CATEGORIES), // blank for a grown creature
       mass: new SchemaField({ stone: num(), lbs: num() }),
 
       // --- Hit Dice rating (core hp.hd stays the roll formula). countMax lets
@@ -304,8 +310,10 @@ export default class MonsterExtras extends foundry.abstract.DataModel {
         supplyCost: num(), // gp/week, may be fractional
         trainingMonths: num(),
         intelligence: choice(INTELLIGENCE),
+        untrainable: bool(false),
         trainingModifier: num({ integer: true }),
-        battleRating: new SchemaField({ individual: num(), unit: num() }),
+        // The Max pair holds the high end of a rating printed as a range.
+        battleRating: new SchemaField({ individual: num(), individualMax: num(), unit: num(), unitMax: num() }),
         lifespan: new SchemaField({
           baby: num(),
           juvenile: num(),
@@ -320,7 +328,7 @@ export default class MonsterExtras extends foundry.abstract.DataModel {
         reproduction: new SchemaField({
           count: str(), // formula/qty, e.g. "1", "1d4"
           youngType: choice(YOUNG_TYPES),
-          interval: num({ integer: true }),
+          interval: num(),
           intervalUnit: choice(INTERVAL_UNITS),
         }),
         untrainedValue: new SchemaField({ adult: num(), juvenile: num(), baby: num() }),
@@ -335,6 +343,14 @@ export default class MonsterExtras extends foundry.abstract.DataModel {
         dungeon: encSide(),
         wilderness: encSide(),
         recipe: new ArrayField(recipePart()), // what a group is made of; read at import, evaluated by the group generator
+      }),
+
+      // --- What the creature's treasure type (core details.treasure.type) is counted
+      //     by: the hoards of it (0.5 = half a hoard), the group each is for and the
+      //     words that say which creature or when; `others` are the types carried beside the first. ---
+      treasure: new SchemaField({
+        ...hoardFields(),
+        others: new ArrayField(new SchemaField({ type: choice(TREASURE_LETTERS), ...hoardFields() })),
       }),
 
       // --- Related stat-line variants (juveniles, babies, leaders) ---

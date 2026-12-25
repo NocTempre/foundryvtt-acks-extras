@@ -12,7 +12,7 @@
  * The procedure ships: which manoeuvres exist, which save each allows, whether
  * it deals damage, whether size adjusts it, and what stacks on the penalty.
  * Every size is the Judge's import (the `equipment` document's
- * `maneuverDisarm`, `maneuverPenalties`, `combatTrickery`, `maneuverQualities`
+ * `maneuverClamber`, `maneuverDisarm`, `maneuverPenalties`, `combatTrickery`, `maneuverQualities`
  * and `hookedWeapon` tables); a part not read leaves the figure it sizes null.
  *
  * What stacks:
@@ -30,6 +30,7 @@ import { MODULE_ID, SETTINGS, EFFECT_DOMAINS } from "../constants.mjs";
 import { collectStringFlags } from "../effects.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { numOrNull } from "../../lib/util.mjs";
+import { worded } from "../../lib/words.mjs";
 import { RULEDATA_DOC } from "./scavenged.mjs";
 
 /**
@@ -38,6 +39,7 @@ import { RULEDATA_DOC } from "./scavenged.mjs";
  * source. Disarm's folio is its own table; the rest of the manoeuvres share one.
  */
 export const MANEUVER_TABLES = Object.freeze({
+  clamber: "maneuverClamber",
   disarm: "maneuverDisarm",
   penalties: "maneuverPenalties",
   trickery: "combatTrickery",
@@ -48,18 +50,21 @@ export const MANEUVER_TABLES = Object.freeze({
 /**
  * Maneuver table. `save` null = no saving throw (Combat Trickery then takes
  * the no-save reduction). `damage` = deals normal damage first. `shaftVariant`
- * marks the one manoeuvre whose penalty depends on the target's weapon (sunder).
+ * marks the one manoeuvre whose penalty depends on the target's weapon (sunder);
+ * `sizeReversed` the one whose larger target saves the worse (clamber),
+ * `mountSize` the one that reads a rider at the size of the mount (RR p. 308).
  * No entry states a penalty: those are `maneuverFigures()`.
  */
-export const MANEUVERS = Object.freeze({
-  disarm: { label: "Disarm", save: "paralysis", damage: true, sizeAdjusted: false },
-  forceBack: { label: "Force Back", save: "paralysis", damage: true, sizeAdjusted: true },
-  incapacitate: { label: "Incapacitate", save: null, damage: true, nonlethal: true },
-  knockDown: { label: "Knock Down", save: "paralysis", damage: true, sizeAdjusted: true },
-  overrun: { label: "Overrun", save: "paralysis", damage: false, sizeAdjusted: false },
-  sunder: { label: "Sunder", save: "paralysis", damage: true, sizeAdjusted: false, shaftVariant: true },
-  wrestling: { label: "Wrestle", save: "paralysis", damage: false, sizeAdjusted: true, ignoresArmourAC: true },
-});
+export const MANEUVERS = Object.freeze(worded("ACKS-EQUIPMENT.enum.maneuver.", {
+  clamber: { save: "paralysis", damage: false, sizeAdjusted: true, sizeReversed: true },
+  disarm: { save: "paralysis", damage: true, sizeAdjusted: false },
+  forceBack: { save: "paralysis", damage: true, sizeAdjusted: true, mountSize: true },
+  incapacitate: { save: null, damage: true, nonlethal: true },
+  knockDown: { save: "paralysis", damage: true, sizeAdjusted: true },
+  overrun: { save: "paralysis", damage: false, sizeAdjusted: false },
+  sunder: { save: "paralysis", damage: true, sizeAdjusted: false, shaftVariant: true },
+  wrestling: { save: "paralysis", damage: false, sizeAdjusted: true, ignoresArmourAC: true },
+}));
 
 /** The weapon qualities that grant a bonus to specific maneuvers (RR p. 127). */
 const QUALITY_BONUS = Object.freeze({
@@ -67,6 +72,9 @@ const QUALITY_BONUS = Object.freeze({
   flexible: ["disarm", "knockDown"],
   incapacitating: ["incapacitate"],
 });
+
+/** The maneuvers an entangling weapon can be thrown to make (RR pp. 138, 306). */
+export const THROWN_MANEUVERS = QUALITY_BONUS.entangling;
 
 /** Whether the `overlayManeuvers` world setting is on. */
 export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_MANEUVERS);
@@ -78,9 +86,27 @@ function figureOf(table, field) {
 }
 
 /** Maneuvers the actor has Combat Trickery for (lowercased tokens). */
-export function trickeryFor(actor) {
+function trickeryFor(actor) {
   return collectStringFlags(actor, EFFECT_DOMAINS.MANEUVER_TRICKERY);
 }
+
+/** The names a Combat Trickery pick may hold a maneuver under, where they are not its key. */
+const TRICKERY_NAMES = new Map([["wrestling", "wrestle"]]);
+
+/**
+ * Whether the actor's Combat Trickery names this maneuver.
+ * @param {Actor} actor
+ * @param {string} key
+ * @returns {boolean}
+ */
+function tricksWith(actor, key) {
+  /** @type {Set<string>} */
+  const picks = trickeryFor(actor);
+  return picks.has(key.toLowerCase()) || picks.has(TRICKERY_NAMES.get(key) ?? "");
+}
+
+/** The table of a manoeuvre's own penalty, for the two that do not share one. */
+const OWN_TABLES = new Map([["clamber", MANEUVER_TABLES.clamber], ["disarm", MANEUVER_TABLES.disarm]]);
 
 /** The sum of two parts, null while either is not read. */
 const plus = (total, part) => (total == null || part == null ? null : total + part);
@@ -100,9 +126,10 @@ const sign = (n) => (n > 0 ? `+${n}` : String(n));
  * @param {boolean} [opts.targetTwoHanded] disarm: target grips its weapon in both hands
  * @param {boolean} [opts.targetShaft] sunder: target weapon is a staff/spear/polearm
  * @param {boolean} [opts.hooked] MM hooked weapon (disarm)
- * @returns {{attackPenalty:number|null, targetSaveMod:number|null, save:string|null,
+ * @returns {{trickery:boolean, attackPenalty:number|null, targetSaveMod:number|null, save:string|null,
  *   notes:string[], missing:string[], parts:{part:string, value:number, table:string}[],
  *   saveParts:{part:string, value:number, table:string}[]}|null}
+ *   `trickery` is whether the actor's Combat Trickery names it;
  *   `parts` are the attack penalty's read parts (`base`, `trickery`, `hooked`, or
  *   a weapon quality's key) with the `equipment` table each came from;
  *   `saveParts` are the target's save modifier's read parts (`trickery`, `hooked`,
@@ -124,7 +151,7 @@ export function maneuverMods(actor, profile, key, opts = {}) {
 
   // The manoeuvre's own penalty (sunder depends on what is being sundered).
   const sundersShaft = m.shaftVariant && opts.targetShaft;
-  const baseTable = key === "disarm" ? MANEUVER_TABLES.disarm : MANEUVER_TABLES.penalties;
+  const baseTable = OWN_TABLES.get(key) ?? MANEUVER_TABLES.penalties;
   const baseField = sundersShaft ? `${key}Shaft` : key;
   const base = read(baseTable, baseField);
   if (base != null) {
@@ -136,7 +163,7 @@ export function maneuverMods(actor, profile, key, opts = {}) {
 
   // Combat Trickery reduces the penalty and worsens the target's save; a
   // maneuver that affords no save takes the other reduction.
-  const hasTrickery = trickeryFor(actor).has(key.toLowerCase());
+  const hasTrickery = tricksWith(actor, key);
   if (hasTrickery) {
     const reduction = read(MANEUVER_TABLES.trickery, m.save ? "reduction" : "noSaveReduction");
     attackPenalty = plus(attackPenalty, reduction);
@@ -185,5 +212,5 @@ export function maneuverMods(actor, profile, key, opts = {}) {
     }
   }
 
-  return { attackPenalty, targetSaveMod, save: m.save, notes, missing, parts, saveParts };
+  return { trickery: hasTrickery, attackPenalty, targetSaveMod, save: m.save, notes, missing, parts, saveParts };
 }

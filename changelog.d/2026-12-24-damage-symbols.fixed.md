@@ -1,0 +1,1 @@
+- **Arcane damage shows the book's own symbol** on an item's sheet (Items sidebar tab → an item) instead of the one for a weapon's own kind. A creature's card and a character's weapon training draw the same symbols, in the book's ink.

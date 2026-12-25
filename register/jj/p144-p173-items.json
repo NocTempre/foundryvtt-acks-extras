@@ -82,7 +82,29 @@
     "meta": {
       "category": "potions",
       "revisedBy": "tt.item43"
-    }
+    },
+    "powers": [
+      {
+        "key": "whole",
+        "spell": "def.spell.invisibility"
+      },
+      {
+        "key": "sip",
+        "spell": "def.spell.invisibility",
+        "spend": "charges",
+        "from": [
+          {
+            "into": "cap.dice",
+            "pattern": "sip\\s*at\\s*a\\s*time.*?(single|\\d+)\\s*(turn)"
+          },
+          {
+            "into": "cap.unit",
+            "pattern": "sip\\s*at\\s*a\\s*time.*?(single|\\d+)\\s*(turn)",
+            "group": 2
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item6",
@@ -99,7 +121,13 @@
     "meta": {
       "category": "potions",
       "revisedBy": "tt.item44"
-    }
+    },
+    "powers": [
+      {
+        "key": "dominateMonster",
+        "spell": "def.spell.dominateMonster"
+      }
+    ]
   },
   {
     "id": "jj.item7",
@@ -133,7 +161,13 @@
     "meta": {
       "category": "potions",
       "revisedBy": "tt.item54"
-    }
+    },
+    "powers": [
+      {
+        "key": "dominateMonster",
+        "spell": "def.spell.dominateMonster"
+      }
+    ]
   },
   {
     "id": "jj.item9",
@@ -167,7 +201,17 @@
     "meta": {
       "category": "potions",
       "revisedBy": "tt.item75"
-    }
+    },
+    "powers": [
+      {
+        "key": "beguileHumanoid",
+        "spell": "def.spell.beguileHumanoid"
+      },
+      {
+        "key": "bewitchHumanoid",
+        "spell": "def.spell.bewitchHumanoid"
+      }
+    ]
   },
   {
     "id": "jj.item11",
@@ -184,7 +228,18 @@
     "meta": {
       "category": "potions",
       "revisedBy": "tt.item82"
-    }
+    },
+    "powers": [
+      {
+        "key": "whole",
+        "spell": "def.spell.cureSeriousInjury"
+      },
+      {
+        "key": "sip",
+        "spell": "def.spell.cureLightInjury",
+        "spend": "charges"
+      }
+    ]
   },
   {
     "id": "jj.item12",
@@ -252,7 +307,14 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item113"
-    }
+    },
+    "powers": [
+      {
+        "key": "antiMagicSphere",
+        "spell": "def.spell.antiMagicSphere",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item16",
@@ -269,7 +331,16 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item118"
-    }
+    },
+    "powers": [
+      {
+        "key": "dominateBeasts",
+        "spell": "def.spell.dominateBeasts",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item17",
@@ -320,7 +391,16 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item146"
-    }
+    },
+    "powers": [
+      {
+        "key": "conjureGenie",
+        "spell": "def.spell.conjureGenie",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item20",
@@ -354,7 +434,16 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item150"
-    }
+    },
+    "powers": [
+      {
+        "key": "dominateHumanoid",
+        "spell": "def.spell.dominateHumanoid",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item22",
@@ -371,7 +460,24 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item154"
-    }
+    },
+    "powers": [
+      {
+        "key": "invisibility",
+        "spell": "def.spell.invisibility",
+        "from": [
+          {
+            "into": "limit.cooldown.count",
+            "pattern": "again\\s*(?:after\\s*)?(one|\\d+)\\s*(\\w+)"
+          },
+          {
+            "into": "limit.cooldown.per",
+            "pattern": "again\\s*(?:after\\s*)?(one|\\d+)\\s*(\\w+)",
+            "group": 2
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item23",
@@ -389,7 +495,16 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item165"
-    }
+    },
+    "powers": [
+      {
+        "key": "dominatePlants",
+        "spell": "def.spell.dominatePlants",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item24",
@@ -423,7 +538,16 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item208"
-    }
+    },
+    "powers": [
+      {
+        "key": "invisibility",
+        "spell": "def.spell.invisibility",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item26",
@@ -440,7 +564,14 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item170"
-    }
+    },
+    "powers": [
+      {
+        "key": "trollblood",
+        "spell": "def.spell.trollblood",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item27",
@@ -457,7 +588,69 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item226"
-    }
+    },
+    "powers": [
+      {
+        "key": "speakWithBeasts",
+        "spell": "def.spell.speakWithBeasts"
+      },
+      {
+        "key": "conjureCacodemonSpawn",
+        "spell": "def.spell.conjureCacodemonSpawn",
+        "reads": [
+          "limit"
+        ]
+      },
+      {
+        "key": "conjureImp",
+        "spell": "def.spell.conjureImp",
+        "reads": [
+          "limit"
+        ]
+      },
+      {
+        "key": "conjureHellion",
+        "spell": "def.spell.conjureHellion",
+        "reads": [
+          "limit"
+        ]
+      },
+      {
+        "key": "conjureIncubus",
+        "spell": "def.spell.conjureIncubus",
+        "reads": [
+          "limit"
+        ]
+      },
+      {
+        "key": "conjureDybbuk",
+        "spell": "def.spell.conjureDybbuk",
+        "reads": [
+          "limit"
+        ]
+      },
+      {
+        "key": "conjureFiend",
+        "spell": "def.spell.conjureFiend",
+        "reads": [
+          "limit"
+        ]
+      },
+      {
+        "key": "conjureSupremeElemental",
+        "spell": "def.spell.conjureSupremeElemental",
+        "reads": [
+          "limit"
+        ]
+      },
+      {
+        "key": "conjureGenie",
+        "spell": "def.spell.conjureGenie",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item28",
@@ -474,7 +667,13 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item191"
-    }
+    },
+    "powers": [
+      {
+        "key": "telekinesis",
+        "spell": "def.spell.telekinesis"
+      }
+    ]
   },
   {
     "id": "jj.item29",
@@ -491,7 +690,14 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item223"
-    }
+    },
+    "powers": [
+      {
+        "key": "waterWalking",
+        "spell": "def.spell.waterWalking",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item30",
@@ -525,7 +731,16 @@
     "meta": {
       "category": "rings",
       "revisedBy": "tt.item225"
-    }
+    },
+    "powers": [
+      {
+        "key": "xRayVision",
+        "spell": "def.spell.xRayVision",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item32",
@@ -566,7 +781,15 @@
     "meta": {
       "category": "scrolls",
       "revisedBy": "tt.item227"
-    }
+    },
+    "powers": [
+      {
+        "key": "bestowCurse",
+        "spell": "def.spell.removeCurse",
+        "mode": "reversed",
+        "saveAs": "death"
+      }
+    ]
   },
   {
     "id": "jj.item34",
@@ -603,7 +826,24 @@
     },
     "assists": {
       "descStopY": 420
-    }
+    },
+    "powers": [
+      {
+        "key": "antiMagicSphere",
+        "spell": "def.spell.antiMagicSphere",
+        "from": [
+          {
+            "into": "cap.dice",
+            "pattern": "(?:ends?\\s*after|persists?\\s*for)\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+          },
+          {
+            "into": "cap.unit",
+            "pattern": "(?:ends?\\s*after|persists?\\s*for)\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+            "group": 2
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item36",
@@ -691,7 +931,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item245"
-    }
+    },
+    "powers": [
+      {
+        "key": "disfigureBodyAndSoul",
+        "spell": "def.spell.disfigureBodyAndSoul",
+        "as": "rod"
+      }
+    ]
   },
   {
     "id": "jj.item39",
@@ -742,7 +989,24 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item260"
-    }
+    },
+    "powers": [
+      {
+        "key": "dominateHumanoid",
+        "spell": "def.spell.dominateHumanoid",
+        "as": "staff"
+      },
+      {
+        "key": "dominateBeasts",
+        "spell": "def.spell.dominateBeasts",
+        "as": "staff"
+      },
+      {
+        "key": "dominatePlants",
+        "spell": "def.spell.dominatePlants",
+        "as": "staff"
+      }
+    ]
   },
   {
     "id": "jj.item42",
@@ -759,7 +1023,29 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item262"
-    }
+    },
+    "powers": [
+      {
+        "key": "controlWeather",
+        "spell": "def.spell.controlWeather",
+        "as": "staff"
+      },
+      {
+        "key": "controlWinds",
+        "spell": "def.spell.controlWinds",
+        "as": "staff"
+      },
+      {
+        "key": "summonWeather",
+        "spell": "def.spell.summonWeather",
+        "as": "staff"
+      },
+      {
+        "key": "cloudOfPoison",
+        "spell": "def.spell.cloudOfPoison",
+        "as": "staff"
+      }
+    ]
   },
   {
     "id": "jj.item43",
@@ -776,7 +1062,30 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item263"
-    }
+    },
+    "powers": [
+      {
+        "key": "earthsMovement",
+        "spell": "def.spell.earthsMovement",
+        "as": "staff"
+      },
+      {
+        "key": "earthsMire",
+        "spell": "def.spell.earthsMire",
+        "as": "staff"
+      },
+      {
+        "key": "earthsHardening",
+        "spell": "def.spell.earthsMire",
+        "mode": "reversed",
+        "as": "staff"
+      },
+      {
+        "key": "earthsTremor",
+        "spell": "def.spell.earthsTremor",
+        "as": "staff"
+      }
+    ]
   },
   {
     "id": "jj.item44",
@@ -793,7 +1102,29 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item264"
-    }
+    },
+    "powers": [
+      {
+        "key": "conflagration",
+        "spell": "def.spell.conflagration",
+        "as": "staff"
+      },
+      {
+        "key": "firestorm",
+        "spell": "def.spell.firestorm",
+        "as": "staff"
+      },
+      {
+        "key": "selectiveFire",
+        "spell": "def.spell.selectiveFire",
+        "as": "staff"
+      },
+      {
+        "key": "inferno",
+        "spell": "def.spell.inferno",
+        "as": "staff"
+      }
+    ]
   },
   {
     "id": "jj.item45",
@@ -810,7 +1141,29 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item265"
-    }
+    },
+    "powers": [
+      {
+        "key": "levelWater",
+        "spell": "def.spell.levelWater",
+        "as": "staff"
+      },
+      {
+        "key": "capsizingWave",
+        "spell": "def.spell.capsizingWave",
+        "as": "staff"
+      },
+      {
+        "key": "iceStorm",
+        "spell": "def.spell.iceStorm",
+        "as": "staff"
+      },
+      {
+        "key": "weaveWater",
+        "spell": "def.spell.weaveWater",
+        "as": "staff"
+      }
+    ]
   },
   {
     "id": "jj.item46",
@@ -828,7 +1181,69 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item292"
-    }
+    },
+    "powers": [
+      {
+        "key": "coneOfFrost",
+        "spell": "def.spell.coneOfFrost",
+        "as": "staff"
+      },
+      {
+        "key": "fireball",
+        "spell": "def.spell.fireball",
+        "as": "staff"
+      },
+      {
+        "key": "thunderbolt",
+        "spell": "def.spell.thunderbolt",
+        "as": "staff"
+      },
+      {
+        "key": "telekinesis",
+        "spell": "def.spell.telekinesis",
+        "as": "staff"
+      },
+      {
+        "key": "illuminationPerpetual",
+        "spell": "def.spell.illuminationPerpetual",
+        "as": "staff"
+      },
+      {
+        "key": "passageway",
+        "spell": "def.spell.passageway",
+        "as": "staff"
+      },
+      {
+        "key": "controlWeather",
+        "spell": "def.spell.controlWeather",
+        "as": "staff"
+      },
+      {
+        "key": "conjureSupremeElemental",
+        "spell": "def.spell.conjureSupremeElemental",
+        "as": "staff"
+      },
+      {
+        "key": "coneOfParalysis",
+        "spell": "def.spell.coneOfParalysis",
+        "as": "staff"
+      },
+      {
+        "key": "invisibility",
+        "spell": "def.spell.invisibility",
+        "as": "staff"
+      },
+      {
+        "key": "flight",
+        "spell": "def.spell.flight",
+        "as": "staff"
+      },
+      {
+        "key": "webbing",
+        "spell": "def.spell.webbing",
+        "as": "staff"
+      }
+    ]
   },
   {
     "id": "jj.item47",
@@ -845,7 +1260,17 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item298"
-    }
+    },
+    "powers": [
+      {
+        "key": "cureLightInjury",
+        "spell": "def.spell.cureLightInjury",
+        "reads": [
+          "limit"
+        ],
+        "as": "misc"
+      }
+    ]
   },
   {
     "id": "jj.item48",
@@ -862,7 +1287,34 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item301"
-    }
+    },
+    "powers": [
+      {
+        "key": "coneOfFrost",
+        "spell": "def.spell.coneOfFrost",
+        "as": "staff"
+      },
+      {
+        "key": "fireball",
+        "spell": "def.spell.fireball",
+        "as": "staff"
+      },
+      {
+        "key": "thunderbolt",
+        "spell": "def.spell.thunderbolt",
+        "as": "staff"
+      },
+      {
+        "key": "telekinesis",
+        "spell": "def.spell.telekinesis",
+        "as": "staff"
+      },
+      {
+        "key": "illuminationPerpetual",
+        "spell": "def.spell.illuminationPerpetual",
+        "as": "staff"
+      }
+    ]
   },
   {
     "id": "jj.item49",
@@ -913,7 +1365,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item345"
-    }
+    },
+    "powers": [
+      {
+        "key": "coneOfFear",
+        "spell": "def.spell.coneOfFear",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item52",
@@ -930,7 +1389,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item348"
-    }
+    },
+    "powers": [
+      {
+        "key": "phantasmalFigment",
+        "spell": "def.spell.phantasmalFigment",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item53",
@@ -947,7 +1413,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item349"
-    }
+    },
+    "powers": [
+      {
+        "key": "fireball",
+        "spell": "def.spell.fireball",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item54",
@@ -964,7 +1437,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item351"
-    }
+    },
+    "powers": [
+      {
+        "key": "discernEvil",
+        "spell": "def.spell.discernEvil",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item55",
@@ -981,7 +1461,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item355"
-    }
+    },
+    "powers": [
+      {
+        "key": "coneOfFrost",
+        "spell": "def.spell.coneOfFrost",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item56",
@@ -998,7 +1485,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item362"
-    }
+    },
+    "powers": [
+      {
+        "key": "forceOfImpetus",
+        "spell": "def.spell.forceOfImpetus",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item57",
@@ -1032,7 +1526,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item374"
-    }
+    },
+    "powers": [
+      {
+        "key": "discernMagic",
+        "spell": "def.spell.discernMagic",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item59",
@@ -1066,7 +1567,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item373"
-    }
+    },
+    "powers": [
+      {
+        "key": "mageMissile",
+        "spell": "def.spell.mageMissile",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item61",
@@ -1083,7 +1591,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item380"
-    }
+    },
+    "powers": [
+      {
+        "key": "coneOfParalysis",
+        "spell": "def.spell.coneOfParalysis",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item62",
@@ -1100,7 +1615,14 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item402"
-    }
+    },
+    "powers": [
+      {
+        "key": "thunderbolt",
+        "spell": "def.spell.thunderbolt",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item63",
@@ -1117,7 +1639,19 @@
     "meta": {
       "category": "implements",
       "revisedBy": "tt.item403"
-    }
+    },
+    "powers": [
+      {
+        "key": "transformSelf",
+        "spell": "def.spell.transformSelf",
+        "as": "wand"
+      },
+      {
+        "key": "transformOther",
+        "spell": "def.spell.transformOther",
+        "as": "wand"
+      }
+    ]
   },
   {
     "id": "jj.item64",
@@ -1134,7 +1668,14 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item423"
-    }
+    },
+    "powers": [
+      {
+        "key": "indiscernibility",
+        "spell": "def.spell.indiscernibility",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item65",
@@ -1168,7 +1709,16 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item451"
-    }
+    },
+    "powers": [
+      {
+        "key": "conjureElemental",
+        "spell": "def.spell.conjureMajorElemental",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item67",
@@ -1219,7 +1769,14 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item472"
-    }
+    },
+    "powers": [
+      {
+        "key": "leaping",
+        "spell": "def.spell.leaping",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item70",
@@ -1236,7 +1793,13 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item477"
-    }
+    },
+    "powers": [
+      {
+        "key": "levitation",
+        "spell": "def.spell.levitation"
+      }
+    ]
   },
   {
     "id": "jj.item71",
@@ -1270,7 +1833,14 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item481"
-    }
+    },
+    "powers": [
+      {
+        "key": "silentStep",
+        "spell": "def.spell.silentStep",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item73",
@@ -1338,7 +1908,14 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item496"
-    }
+    },
+    "powers": [
+      {
+        "key": "arcaneArmor",
+        "spell": "def.spell.arcaneArmor",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item77",
@@ -1372,7 +1949,13 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item519"
-    }
+    },
+    "powers": [
+      {
+        "key": "propheticDream",
+        "spell": "def.spell.propheticDream"
+      }
+    ]
   },
   {
     "id": "jj.item79",
@@ -1474,7 +2057,14 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item545"
-    }
+    },
+    "powers": [
+      {
+        "key": "chameleon",
+        "spell": "def.spell.chameleon",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item85",
@@ -1525,7 +2115,16 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item564"
-    }
+    },
+    "powers": [
+      {
+        "key": "conjureElemental",
+        "spell": "def.spell.conjureMajorElemental",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item88",
@@ -1543,7 +2142,16 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item568"
-    }
+    },
+    "powers": [
+      {
+        "key": "scry",
+        "spell": "def.spell.scry",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item89",
@@ -1560,7 +2168,17 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item569"
-    }
+    },
+    "powers": [
+      {
+        "key": "scry",
+        "spell": "def.spell.scry"
+      },
+      {
+        "key": "clairaudiency",
+        "spell": "def.spell.clairaudiency"
+      }
+    ]
   },
   {
     "id": "jj.item90",
@@ -1577,7 +2195,17 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item575"
-    }
+    },
+    "powers": [
+      {
+        "key": "scry",
+        "spell": "def.spell.scry"
+      },
+      {
+        "key": "telepathy",
+        "spell": "def.spell.telepathy"
+      }
+    ]
   },
   {
     "id": "jj.item91",
@@ -1594,7 +2222,27 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item578"
-    }
+    },
+    "powers": [
+      {
+        "key": "energyInvulnerability",
+        "spell": "def.spell.energyInvulnerability",
+        "from": [
+          {
+            "into": "cap.dice",
+            "pattern": "lasts?\\s*for\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+          },
+          {
+            "into": "cap.unit",
+            "pattern": "lasts?\\s*for\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+            "group": 2
+          }
+        ],
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item92",
@@ -1611,7 +2259,31 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item581"
-    }
+    },
+    "powers": [
+      {
+        "key": "lightlessVision",
+        "spell": "def.spell.lightlessVision"
+      },
+      {
+        "key": "haltHumanoids",
+        "spell": "def.spell.haltHumanoids",
+        "from": [
+          {
+            "into": "cap.dice",
+            "pattern": "humanoids?\\s*for\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+          },
+          {
+            "into": "cap.unit",
+            "pattern": "humanoids?\\s*for\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+            "group": 2
+          }
+        ],
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item93",
@@ -1628,7 +2300,14 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item592"
-    }
+    },
+    "powers": [
+      {
+        "key": "causeFear",
+        "spell": "def.spell.removeFear",
+        "mode": "reversed"
+      }
+    ]
   },
   {
     "id": "jj.item94",
@@ -1662,7 +2341,41 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item600"
-    }
+    },
+    "powers": [
+      {
+        "key": "invisibility",
+        "spell": "def.spell.invisibility",
+        "spend": "item",
+        "from": [
+          {
+            "into": "cap.dice",
+            "pattern": "only\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+          },
+          {
+            "into": "cap.unit",
+            "pattern": "only\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+            "group": 2
+          }
+        ],
+        "extras": {
+          "effects": [
+            {
+              "key": "unseen",
+              "type": "conditionGrant",
+              "appliesTo": "recipient",
+              "conditions": [
+                "hidden"
+              ],
+              "lasts": "duration",
+              "endsOn": [
+                "cast"
+              ]
+            }
+          ]
+        }
+      }
+    ]
   },
   {
     "id": "jj.item96",
@@ -1696,7 +2409,13 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item606"
-    }
+    },
+    "powers": [
+      {
+        "key": "bannerOfInvincibility",
+        "spell": "def.spell.bannerOfInvincibility"
+      }
+    ]
   },
   {
     "id": "jj.item98",
@@ -1713,7 +2432,14 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item615"
-    }
+    },
+    "powers": [
+      {
+        "key": "forestEnchantment",
+        "spell": "def.spell.forestEnchantment",
+        "spend": "item"
+      }
+    ]
   },
   {
     "id": "jj.item99",
@@ -1747,7 +2473,16 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item644"
-    }
+    },
+    "powers": [
+      {
+        "key": "conjureElemental",
+        "spell": "def.spell.conjureMajorElemental",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item101",
@@ -1764,7 +2499,33 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item645"
-    }
+    },
+    "powers": [
+      {
+        "key": "wallOfForce",
+        "spell": "def.spell.wallOfForce",
+        "from": [
+          {
+            "into": "cap.dice",
+            "pattern": "remains\\s*for\\s*(\\w+)\\s*(turns?)"
+          },
+          {
+            "into": "cap.unit",
+            "pattern": "remains\\s*for\\s*(\\w+)\\s*(turns?)",
+            "group": 2
+          },
+          {
+            "into": "limit.cooldown.count",
+            "pattern": "until\\s*(\\w+)\\s*further\\s*(\\w+)"
+          },
+          {
+            "into": "limit.cooldown.per",
+            "pattern": "until\\s*(\\w+)\\s*further\\s*(\\w+)",
+            "group": 2
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item102",
@@ -1798,7 +2559,13 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item666"
-    }
+    },
+    "powers": [
+      {
+        "key": "crafting",
+        "spell": "def.spell.crafting"
+      }
+    ]
   },
   {
     "id": "jj.item104",
@@ -1832,7 +2599,14 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item684"
-    }
+    },
+    "powers": [
+      {
+        "key": "discernGist",
+        "spell": "def.spell.discernGist",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item106",
@@ -1867,7 +2641,13 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item690"
-    }
+    },
+    "powers": [
+      {
+        "key": "telepathy",
+        "spell": "def.spell.telepathy"
+      }
+    ]
   },
   {
     "id": "jj.item108",
@@ -1884,7 +2664,16 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item691"
-    }
+    },
+    "powers": [
+      {
+        "key": "teleportation",
+        "spell": "def.spell.teleportation",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item109",
@@ -1918,7 +2707,44 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item698"
-    }
+    },
+    "powers": [
+      {
+        "key": "strengthOfMind",
+        "spell": "def.spell.strengthOfMind",
+        "activation": "worn"
+      },
+      {
+        "key": "dispelEvil",
+        "spell": "def.spell.dispelEvil",
+        "from": [
+          {
+            "into": "limit.count",
+            "pattern": "dispel\\s*evil\\s*(once)\\s*per\\s*(\\w+)"
+          },
+          {
+            "into": "limit.per",
+            "pattern": "dispel\\s*evil\\s*(once)\\s*per\\s*(\\w+)",
+            "group": 2
+          }
+        ]
+      },
+      {
+        "key": "restoreLifeAndLimb",
+        "spell": "def.spell.restoreLifeAndLimb",
+        "from": [
+          {
+            "into": "limit.count",
+            "pattern": "limb\\s*(once)\\s*per\\s*(\\w+)"
+          },
+          {
+            "into": "limit.per",
+            "pattern": "limb\\s*(once)\\s*per\\s*(\\w+)",
+            "group": 2
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item111",
@@ -1975,7 +2801,13 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item715"
-    }
+    },
+    "powers": [
+      {
+        "key": "contactOtherSphere",
+        "spell": "def.spell.contactOtherSphere"
+      }
+    ]
   },
   {
     "id": "jj.item114",
@@ -2008,8 +2840,16 @@
     ],
     "meta": {
       "category": "misc",
-      "revisedBy": "tt.item717"
-    }
+      "revisedBy": "tt.item717",
+      "slot": "head"
+    },
+    "powers": [
+      {
+        "key": "lightlessVision",
+        "spell": "def.spell.lightlessVision",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item116",
@@ -2026,7 +2866,13 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item743"
-    }
+    },
+    "powers": [
+      {
+        "key": "magicCarpet",
+        "spell": "def.spell.magicCarpet"
+      }
+    ]
   },
   {
     "id": "jj.item117",
@@ -2044,7 +2890,61 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item749"
-    }
+    },
+    "powers": [
+      {
+        "key": "galeOfWind",
+        "spell": "def.spell.galeOfWind",
+        "from": [
+          {
+            "into": "limit.cooldown.count",
+            "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)"
+          },
+          {
+            "into": "limit.cooldown.per",
+            "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)",
+            "group": 2
+          }
+        ]
+      },
+      {
+        "key": "slickness",
+        "spell": "def.spell.slickness",
+        "from": [
+          {
+            "into": "limit.cooldown.count",
+            "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)"
+          },
+          {
+            "into": "limit.cooldown.per",
+            "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)",
+            "group": 2
+          }
+        ]
+      },
+      {
+        "key": "sealPortal",
+        "spell": "def.spell.sealPortal",
+        "from": [
+          {
+            "into": "limit.cooldown.count",
+            "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)"
+          },
+          {
+            "into": "limit.cooldown.per",
+            "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)",
+            "group": 2
+          }
+        ]
+      },
+      {
+        "key": "levitation",
+        "spell": "def.spell.levitation",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item118",
@@ -2078,7 +2978,14 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item760"
-    }
+    },
+    "powers": [
+      {
+        "key": "phantasmalHorror",
+        "spell": "def.spell.phantasmalHorror",
+        "spend": "power"
+      }
+    ]
   },
   {
     "id": "jj.item120",
@@ -2112,7 +3019,30 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item777"
-    }
+    },
+    "powers": [
+      {
+        "key": "swiftSword",
+        "spell": "def.spell.swiftSword",
+        "reads": [
+          "limit"
+        ]
+      },
+      {
+        "key": "striking",
+        "spell": "def.spell.striking",
+        "reads": [
+          "limit"
+        ]
+      },
+      {
+        "key": "wingedFlight",
+        "spell": "def.spell.wingedFlight",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item122",
@@ -2146,7 +3076,14 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item827"
-    }
+    },
+    "powers": [
+      {
+        "key": "deathWard",
+        "spell": "def.spell.deathWard",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item124",
@@ -2181,7 +3118,16 @@
     "meta": {
       "category": "misc",
       "revisedBy": "tt.item872"
-    }
+    },
+    "powers": [
+      {
+        "key": "conjureElemental",
+        "spell": "def.spell.conjureMajorElemental",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item126",
@@ -2317,7 +3263,13 @@
     "meta": {
       "category": "swords",
       "revisedBy": "tt.item967"
-    }
+    },
+    "powers": [
+      {
+        "key": "illumination",
+        "spell": "def.spell.illumination"
+      }
+    ]
   },
   {
     "id": "jj.item135",
@@ -2334,7 +3286,17 @@
     "meta": {
       "category": "swords",
       "revisedBy": "tt.item969"
-    }
+    },
+    "powers": [
+      {
+        "key": "deathlessMinion",
+        "spell": "def.spell.deathlessMinion",
+        "activation": "cleave",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item136",
@@ -2351,7 +3313,13 @@
     "meta": {
       "category": "swords",
       "revisedBy": "tt.item973"
-    }
+    },
+    "powers": [
+      {
+        "key": "illumination",
+        "spell": "def.spell.illumination"
+      }
+    ]
   },
   {
     "id": "jj.item137",
@@ -2368,7 +3336,16 @@
     "meta": {
       "category": "swords",
       "revisedBy": "tt.item980"
-    }
+    },
+    "powers": [
+      {
+        "key": "locateObject",
+        "spell": "def.spell.locateObject",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item138",
@@ -2385,7 +3362,16 @@
     "meta": {
       "category": "swords",
       "revisedBy": "tt.item991"
-    }
+    },
+    "powers": [
+      {
+        "key": "beguileHumanoid",
+        "spell": "def.spell.beguileHumanoid",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item139",
@@ -2402,7 +3388,16 @@
     "meta": {
       "category": "swords",
       "revisedBy": "tt.item952"
-    }
+    },
+    "powers": [
+      {
+        "key": "wordOfCommand",
+        "spell": "def.spell.wordOfCommand",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item140",
@@ -2539,7 +3534,14 @@
     "meta": {
       "category": "weapons",
       "revisedBy": "tt.item1052"
-    }
+    },
+    "powers": [
+      {
+        "key": "fanOfFlames",
+        "spell": "def.spell.fanOfFlames",
+        "spend": "charges"
+      }
+    ]
   },
   {
     "id": "jj.item148",
@@ -2573,7 +3575,14 @@
     "meta": {
       "category": "weapons",
       "revisedBy": "tt.item1068"
-    }
+    },
+    "powers": [
+      {
+        "key": "energyInvulnerability",
+        "spell": "def.spell.energyInvulnerability",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item150",
@@ -2590,7 +3599,16 @@
     "meta": {
       "category": "weapons",
       "revisedBy": "tt.item1077"
-    }
+    },
+    "powers": [
+      {
+        "key": "batteringRam",
+        "spell": "def.spell.batteringRam",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item151",
@@ -2607,7 +3625,13 @@
     "meta": {
       "category": "weapons",
       "revisedBy": "tt.item1098"
-    }
+    },
+    "powers": [
+      {
+        "key": "telepathy",
+        "spell": "def.spell.telepathy"
+      }
+    ]
   },
   {
     "id": "jj.item152",
@@ -2624,7 +3648,36 @@
     "meta": {
       "category": "weapons",
       "revisedBy": "tt.item1099"
-    }
+    },
+    "powers": [
+      {
+        "key": "angelicAura",
+        "spell": "def.spell.angelicAura",
+        "from": [
+          {
+            "into": "cap.dice",
+            "pattern": "(?:undead\\s*for|dispelled\\s*or)\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+          },
+          {
+            "into": "cap.unit",
+            "pattern": "(?:undead\\s*for|dispelled\\s*or)\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+            "group": 2
+          },
+          {
+            "into": "limit.cooldown.count",
+            "pattern": "more\\s*than\\s*(once)\\s*per\\s*(\\w+)"
+          },
+          {
+            "into": "limit.cooldown.per",
+            "pattern": "more\\s*than\\s*(once)\\s*per\\s*(\\w+)",
+            "group": 2
+          }
+        ],
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item153",
@@ -2692,7 +3745,14 @@
     "meta": {
       "category": "armors",
       "revisedBy": "tt.item1135"
-    }
+    },
+    "powers": [
+      {
+        "key": "deflectOrdinaryWeapons",
+        "spell": "def.spell.deflectOrdinaryWeapons",
+        "activation": "worn"
+      }
+    ]
   },
   {
     "id": "jj.item157",
@@ -2726,7 +3786,21 @@
     "meta": {
       "category": "armors",
       "revisedBy": "tt.item1218"
-    }
+    },
+    "powers": [
+      {
+        "key": "blastWardGreater",
+        "spell": "def.spell.blastWardGreater",
+        "activation": "worn"
+      },
+      {
+        "key": "holyPrayer",
+        "spell": "def.spell.holyPrayer",
+        "reads": [
+          "limit"
+        ]
+      }
+    ]
   },
   {
     "id": "jj.item159",

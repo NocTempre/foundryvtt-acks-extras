@@ -13,15 +13,10 @@
  * came from.
  * Run: node tools/test-monster-body-forms.mjs
  */
-import assert from "node:assert/strict";
 import { BODY_FORM_DOC, BODY_FORM_TABLE, bodyFormRows, bodyFormView } from "../scripts/monsters/body-forms.mjs";
 import { PRIORITY, optOrigin, registerTable, resetTables } from "../scripts/lib/tables.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass } from "./suite.mjs";
 
 const loc = (key, data) => (data ? `${key}:${JSON.stringify(data)}` : key);
 const rows = {
@@ -71,7 +66,7 @@ check("an import with no page on record has the field's name as its tooltip", bo
 /* --- a Judge's override -------------------------------------------------------- */
 resetTables();
 world({ bodyForms: rows });
-registerTable({ id: BODY_FORM_DOC, tables: { bodyForms: { quux: { label: "Quux", example: "Own" } } } }, { priority: PRIORITY.OVERRIDE });
+judgeEdit({ id: BODY_FORM_DOC, tables: { bodyForms: { quux: { label: "Quux", example: "Own" } } } });
 view = bodyFormView("quux", loc);
 check("the override replaces the table whole and is read like the import", Object.keys(view.options).join() === "quux" && view.label === "Quux");
 check("its origin is the Judge's own, with no page", optOrigin(BODY_FORM_DOC, BODY_FORM_TABLE).state === "override" && optOrigin(BODY_FORM_DOC, BODY_FORM_TABLE).cite === null);

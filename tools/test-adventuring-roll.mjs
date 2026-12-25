@@ -8,9 +8,7 @@
  * and withholds its content from the roller, are the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const GM = { id: "gm1", isGM: true };
 const GM2 = { id: "gm2", isGM: true };
@@ -33,6 +31,7 @@ globalThis.game = {
   settings: { get: (ns, key) => (ns === "acks" && key === "skip-dialog-key" ? "ctrlKey" : "public") },
   dice3d: { showForRoll: async (...args) => { seen.dice.push(args); } },
 };
+globalThis.Hooks = { on: () => 0, off: () => true };
 globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
 globalThis.Roll = class {
   constructor(formula, data = {}) { this.formula = formula; this.data = data; seen.formulas.push(formula); }
@@ -128,7 +127,7 @@ await ok("any other throw is core's, with its arguments and its answer", async (
   reset(PLAYER);
   const actor = new CoreActor();
   const options = { event: {} };
-  assert.equal(actor.rollAdventuring("climb", options), "core-roll");
+  assert.equal(await Promise.resolve(actor.rollAdventuring("climb", options)), "core-roll");
   assert.equal(seen.core.length, 1);
   assert.equal(seen.core[0].options, options);
   assert.equal(seen.created.length, 0);
@@ -239,7 +238,7 @@ const afflicted = (...statuses) => {
 await ok("a stated target is thrown against with the conditions applied once, the stored field put back", async () => {
   reset(PLAYER);
   const actor = afflicted("queasy");
-  assert.equal(actor.rollAdventuring("climb", { target: 12 }), "core-roll");
+  assert.equal(await Promise.resolve(actor.rollAdventuring("climb", { target: 12 })), "core-roll");
   assert.equal(seen.core[0].target, 16, "12 plus the 4 the condition costs, not 12 plus 8");
   assert.equal(actor.system.adventuring.climb, 8, "the stored figure is back after the throw");
   actor.rollAdventuring("climb", {});

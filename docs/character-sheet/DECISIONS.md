@@ -681,3 +681,11 @@ The owner, on what the band shows before any table loads: "4) D". The class in a
 - **When it is written.** On the seat that owns the actor: at creation, at an update that names the class binding or the typed class name, and at any update of an actor that stores none. The class loads first where the binding names one not yet in hand.
 - **An older character** holds none and draws no class glyph until its next update.
 - **The XP target at the class's last level.** The owner: "7) A, instances cache their static game values". `details.xp.next` is the instance's cache of the class threshold, and core's field cannot hold null, so a class write (`classUpdateData`, and the level follow-up built from it) stores 0 where the class has no next level or prints no figure for it, in place of leaving the previous level's figure. The band's bar reads 0 as no target and shows the XP alone. No migration: a character already at its cap is corrected at its next level or class write.
+
+## 2026-12-24 — Bed rest is a timed Incapacitated condition
+
+A Mortal Wounds card's **Bed rest** writes the ordinary timed condition (`lib/timed-condition.mjs`) with a flag naming the card. The length is the imported row's; the right-click board takes any other. All choices are the session's, not the owner's.
+
+- **One table for every damage type.** The six Mortal Wounds pages state the same rests, so `bedRest` is read from the acid page alone. A page that differed would need its own row.
+- **Healing is held, not refused.** `lib/hp.mjs` cuts a heal to the imported figure (`bedRestHeal`), which the condition carries from its start, while it stands; setting the hit points by hand still goes through.
+- **Left to the Judge:** travelling in a wagon under care.

@@ -19,14 +19,57 @@
       "holdings": [
         "ax3.poi78U"
       ],
-      "leader": "ax3.npc48",
+      "leader": {
+        "id": "ax3.npc48",
+        "title": {
+          "at": [
+            0,
+            7
+          ],
+          "key": "71ents"
+        }
+      },
       "members": [
-        "ax3.npc49",
-        "ax3.npc50"
+        {
+          "id": "ax3.npc49",
+          "title": {
+            "at": [
+              0,
+              4
+            ],
+            "key": "usu2ol"
+          }
+        },
+        {
+          "id": "ax3.npc50",
+          "title": {
+            "at": [
+              0,
+              12
+            ],
+            "key": "1dp2yl"
+          }
+        }
       ],
       "controls": [
         "ax3.palaceDistrict"
-      ]
+      ],
+      "relations": [
+        {
+          "to": "ax3.org3",
+          "stance": "allied",
+          "source": {
+            "in": "ax3.org3",
+            "para": 0,
+            "at": [
+              147,
+              251
+            ],
+            "key": "1skf77s"
+          }
+        }
+      ],
+      "ink": "purple"
     }
   },
   {
@@ -44,11 +87,378 @@
       "group": "Organisations"
     },
     "organisation": {
-      "kind": "noble",
+      "kind": "senate",
       "members": [
-        "ax3.npc44"
+        {
+          "id": "ax3.npc44",
+          "title": {
+            "in": "ax3.npc44",
+            "para": 0,
+            "at": [
+              0,
+              9
+            ],
+            "key": "1796olt"
+          }
+        }
       ],
-      "leader": "ax3.npc43"
+      "leader": {
+        "id": "ax3.npc43",
+        "title": {
+          "in": "ax3.npc43",
+          "para": 0,
+          "at": [
+            23,
+            32
+          ],
+          "key": "1796olt"
+        }
+      },
+      "relations": [
+        {
+          "to": "ax3.org1",
+          "stance": "neutral",
+          "source": {
+            "in": "ax3.org2",
+            "para": 0,
+            "at": [
+              265,
+              410
+            ],
+            "key": "ib5y1k"
+          }
+        },
+        {
+          "to": "ax3.org5",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.poi29",
+            "para": 0,
+            "at": [
+              708,
+              812
+            ],
+            "key": "11ue3xv"
+          }
+        }
+      ],
+      "senators": [
+        {
+          "id": "ax3.npc44",
+          "name": {
+            "at": [
+              0,
+              24
+            ],
+            "key": "dpigsu"
+          },
+          "party": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              251,
+              259
+            ],
+            "key": "1vfwfeo"
+          }
+        },
+        {
+          "id": "ax3.npc43",
+          "name": {
+            "at": [
+              0,
+              19
+            ],
+            "key": "1ygn7ck"
+          },
+          "party": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              321,
+              328
+            ],
+            "key": "1ox9rh7"
+          }
+        },
+        {
+          "name": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              51,
+              81
+            ],
+            "key": "jo5l0r"
+          },
+          "party": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              251,
+              259
+            ],
+            "key": "1vfwfeo"
+          }
+        },
+        {
+          "name": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              83,
+              105
+            ],
+            "key": "1i79998"
+          },
+          "party": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              251,
+              259
+            ],
+            "key": "1vfwfeo"
+          }
+        },
+        {
+          "name": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              107,
+              127
+            ],
+            "key": "iv4oto"
+          },
+          "party": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              251,
+              259
+            ],
+            "key": "1vfwfeo"
+          }
+        },
+        {
+          "name": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              129,
+              153
+            ],
+            "key": "1yz9l83"
+          },
+          "party": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              321,
+              328
+            ],
+            "key": "1ox9rh7"
+          }
+        },
+        {
+          "name": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              155,
+              176
+            ],
+            "key": "1yg7ykv"
+          },
+          "party": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              321,
+              328
+            ],
+            "key": "1ox9rh7"
+          }
+        },
+        {
+          "name": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              182,
+              207
+            ],
+            "key": "ljl5in"
+          },
+          "party": {
+            "in": "ax3.org2",
+            "para": 1,
+            "at": [
+              321,
+              328
+            ],
+            "key": "1ox9rh7"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org2",
+            "para": 0,
+            "at": [
+              496,
+              530
+            ],
+            "key": "133sy9y"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.org2",
+            "para": 0,
+            "at": [
+              612,
+              656
+            ],
+            "key": "1s2r9c2"
+          },
+          "hidden": true
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 182,
+          "x0": 303,
+          "x1": 572,
+          "y0": 388,
+          "y1": 514
+        },
+        {
+          "page": 182,
+          "x0": 306,
+          "x1": 365,
+          "y0": 546,
+          "y1": 576
+        },
+        {
+          "page": 182,
+          "continues": true,
+          "x0": 369,
+          "x1": 431,
+          "y0": 546,
+          "y1": 576
+        },
+        {
+          "page": 182,
+          "x0": 432,
+          "x1": 494,
+          "y0": 546,
+          "y1": 576
+        },
+        {
+          "page": 182,
+          "continues": true,
+          "x0": 495,
+          "x1": 560,
+          "y0": 546,
+          "y1": 576
+        },
+        {
+          "page": 182,
+          "x0": 306,
+          "x1": 365,
+          "y0": 583,
+          "y1": 613
+        },
+        {
+          "page": 182,
+          "continues": true,
+          "x0": 369,
+          "x1": 431,
+          "y0": 583,
+          "y1": 613
+        },
+        {
+          "page": 182,
+          "x0": 432,
+          "x1": 494,
+          "y0": 583,
+          "y1": 613
+        },
+        {
+          "page": 182,
+          "continues": true,
+          "x0": 495,
+          "x1": 560,
+          "y0": 583,
+          "y1": 613
+        },
+        {
+          "page": 182,
+          "x0": 306,
+          "x1": 365,
+          "y0": 620,
+          "y1": 650
+        },
+        {
+          "page": 182,
+          "continues": true,
+          "x0": 369,
+          "x1": 431,
+          "y0": 620,
+          "y1": 650
+        },
+        {
+          "page": 182,
+          "x0": 432,
+          "x1": 494,
+          "y0": 620,
+          "y1": 650
+        },
+        {
+          "page": 182,
+          "continues": true,
+          "x0": 495,
+          "x1": 560,
+          "y0": 620,
+          "y1": 650
+        },
+        {
+          "page": 182,
+          "x0": 306,
+          "x1": 365,
+          "y0": 658,
+          "y1": 688
+        },
+        {
+          "page": 182,
+          "continues": true,
+          "x0": 369,
+          "x1": 431,
+          "y0": 658,
+          "y1": 688
+        },
+        {
+          "page": 182,
+          "x0": 432,
+          "x1": 494,
+          "y0": 658,
+          "y1": 688
+        },
+        {
+          "page": 182,
+          "continues": true,
+          "x0": 495,
+          "x1": 560,
+          "y0": 658,
+          "y1": 688
+        }
+      ]
     }
   },
   {
@@ -73,14 +483,79 @@
         "ax3.poi80",
         "ax3.poi81U"
       ],
-      "leader": "ax3.npc51",
+      "leader": {
+        "id": "ax3.npc51",
+        "title": {
+          "at": [
+            0,
+            6
+          ],
+          "key": "1aw5bgl"
+        }
+      },
       "controls": [
         "ax3.palaceDistrict"
       ],
       "relations": [
         {
           "to": "ax3.org1",
-          "stance": "allied"
+          "stance": "allied",
+          "source": {
+            "in": "ax3.org3",
+            "para": 0,
+            "at": [
+              422,
+              520
+            ],
+            "key": "unf634"
+          }
+        }
+      ],
+      "members": [
+        {
+          "id": "ax3.npc73",
+          "count": true
+        },
+        {
+          "id": "ax3.npc74",
+          "count": true
+        },
+        {
+          "id": "ax3.npc104",
+          "count": true
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org3",
+            "para": 0,
+            "at": [
+              198,
+              250
+            ],
+            "key": "ga8hxm"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.org3",
+            "para": 0,
+            "at": [
+              271,
+              308
+            ],
+            "key": "1x3a0qc"
+          },
+          "when": {
+            "in": "ax3.org3",
+            "para": 0,
+            "at": [
+              252,
+              266
+            ],
+            "key": "1d9of5s"
+          }
         }
       ]
     }
@@ -128,12 +603,40 @@
         "ax3.poi56",
         "ax3.poi57",
         "ax3.poi76",
-        "ax3.poi77"
+        "ax3.poi77",
+        "ax3.poi70"
       ],
-      "leader": "ax3.npc5",
+      "leader": {
+        "id": "ax3.npc5",
+        "title": {
+          "at": [
+            0,
+            7
+          ],
+          "key": "19prl6u"
+        }
+      },
       "members": [
-        "ax3.npc38",
-        "ax3.npc59"
+        {
+          "id": "ax3.npc38",
+          "title": {
+            "at": [
+              19,
+              39
+            ],
+            "key": "1ftxv1f"
+          }
+        },
+        {
+          "id": "ax3.npc59",
+          "title": {
+            "at": [
+              0,
+              9
+            ],
+            "key": "fzxddb"
+          }
+        }
       ],
       "controls": [
         "ax3.oldDistrict",
@@ -144,6 +647,63 @@
         "ax3.templeDistrict",
         "ax3.lakeDistrict",
         "ax3.palaceDistrict"
+      ],
+      "relations": [
+        {
+          "to": "ax3.org5",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.poi6",
+            "para": 0,
+            "at": [
+              458,
+              552
+            ],
+            "key": "107bau4"
+          }
+        },
+        {
+          "to": "ax3.org6",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.poi18",
+            "para": 0,
+            "at": [
+              407,
+              634
+            ],
+            "key": "idnpd6"
+          }
+        },
+        {
+          "to": "ax3.org2",
+          "stance": "neutral",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org4",
+            "para": 0,
+            "at": [
+              551,
+              688
+            ],
+            "key": "yrrl5k"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org4",
+            "para": 0,
+            "at": [
+              34,
+              192
+            ],
+            "key": "n8v71"
+          }
+        }
       ]
     }
   },
@@ -169,28 +729,230 @@
       ],
       "leader": {
         "id": "ax3.npc1",
-        "hidden": true
+        "hidden": true,
+        "title": {
+          "in": "ax3.org5",
+          "para": 1,
+          "at": [
+            183,
+            197
+          ],
+          "key": "83d9ac"
+        }
       },
       "members": [
-        "ax3.npc2",
-        "ax3.npc3",
-        "ax3.npc4",
-        "ax3.npc22"
+        {
+          "id": "ax3.npc2",
+          "hidden": true,
+          "title": {
+            "in": "ax3.npc2",
+            "para": 0,
+            "at": [
+              401,
+              439
+            ],
+            "key": "953s6"
+          }
+        },
+        {
+          "id": "ax3.npc3",
+          "hidden": true,
+          "title": {
+            "in": "ax3.npc3",
+            "para": 0,
+            "at": [
+              54,
+              73
+            ],
+            "key": "14pvkyx"
+          }
+        },
+        {
+          "id": "ax3.npc4",
+          "hidden": true,
+          "title": {
+            "in": "ax3.npc4",
+            "para": 0,
+            "at": [
+              44,
+              67
+            ],
+            "key": "1puyoxc"
+          }
+        },
+        {
+          "id": "ax3.npc71",
+          "hidden": true
+        },
+        {
+          "id": "ax3.npc72",
+          "hidden": true
+        }
       ],
       "relations": [
         {
-          "to": "ax3.org6",
-          "stance": "rival"
-        },
-        {
-          "to": "ax3.org8",
+          "to": "ax3.org2",
           "stance": "friendly",
-          "hidden": true
+          "hidden": true,
+          "source": {
+            "in": "ax3.poi29",
+            "para": 0,
+            "at": [
+              708,
+              812
+            ],
+            "key": "11ue3xv"
+          }
         },
         {
           "to": "ax3.org4",
           "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.poi6",
+            "para": 0,
+            "at": [
+              458,
+              552
+            ],
+            "key": "107bau4"
+          }
+        },
+        {
+          "to": "ax3.org6",
+          "stance": "rival",
+          "source": {
+            "in": "ax3.org6",
+            "para": 0,
+            "at": [
+              449,
+              569
+            ],
+            "key": "k76mkw"
+          }
+        },
+        {
+          "to": "ax3.org8",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.poi28U",
+            "para": 0,
+            "at": [
+              195,
+              480
+            ],
+            "key": "18ltc5q"
+          }
+        },
+        {
+          "to": "ax3.org10",
+          "stance": "rival",
+          "hidden": true,
+          "source": {
+            "in": "ax3.special28u",
+            "para": 5,
+            "at": [
+              286,
+              434
+            ],
+            "key": "tg8the"
+          }
+        },
+        {
+          "to": "ax3.org11",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.npc6",
+            "para": 0,
+            "at": [
+              329,
+              460
+            ],
+            "key": "p0w8qh"
+          }
+        }
+      ],
+      "holdings": [
+        "ax3.poi9"
+      ],
+      "controls": [
+        "ax3.oldDistrict"
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org5",
+            "para": 0,
+            "at": [
+              718,
+              836
+            ],
+            "key": "11h5ocm"
+          },
           "hidden": true
+        },
+        {
+          "text": {
+            "in": "ax3.org5",
+            "para": 5,
+            "at": [
+              49,
+              127
+            ],
+            "key": "1x7eern"
+          },
+          "when": {
+            "in": "ax3.org5",
+            "para": 5,
+            "at": [
+              440,
+              683
+            ],
+            "key": "ufihuc"
+          },
+          "hidden": true
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 77,
+          "x0": 320,
+          "x1": 590,
+          "y0": 250,
+          "y1": 304
+        },
+        {
+          "page": 77,
+          "x0": 320,
+          "x1": 590,
+          "y0": 527,
+          "y1": 677
+        },
+        {
+          "page": 77,
+          "x0": 320,
+          "x1": 590,
+          "y0": 692,
+          "y1": 734
+        },
+        {
+          "page": 78,
+          "continues": true,
+          "x0": 32,
+          "x1": 302,
+          "y0": 76,
+          "y1": 142
+        },
+        {
+          "page": 78,
+          "x0": 32,
+          "x1": 302,
+          "y0": 157,
+          "y1": 283
         }
       ]
     }
@@ -219,28 +981,226 @@
       ],
       "leader": {
         "id": "ax3.npc8",
-        "hidden": true
+        "hidden": true,
+        "title": {
+          "in": "ax3.org6",
+          "para": 1,
+          "at": [
+            192,
+            206
+          ],
+          "key": "83d9ac"
+        }
       },
       "members": [
-        "ax3.npc9",
-        "ax3.npc10",
-        "ax3.npc11",
-        "ax3.npc60"
+        {
+          "id": "ax3.npc9",
+          "hidden": true
+        },
+        {
+          "id": "ax3.npc10",
+          "hidden": true,
+          "title": {
+            "in": "ax3.npc10",
+            "para": 0,
+            "at": [
+              26,
+              62
+            ],
+            "key": "1rl1ghc"
+          }
+        },
+        {
+          "id": "ax3.npc11",
+          "hidden": true,
+          "title": {
+            "in": "ax3.npc11",
+            "para": 0,
+            "at": [
+              24,
+              69
+            ],
+            "key": "1ar76o4"
+          }
+        },
+        {
+          "id": "ax3.npc60",
+          "hidden": true
+        }
       ],
       "relations": [
         {
+          "to": "ax3.org4",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.poi18",
+            "para": 0,
+            "at": [
+              407,
+              634
+            ],
+            "key": "idnpd6"
+          }
+        },
+        {
           "to": "ax3.org5",
-          "stance": "rival"
+          "stance": "rival",
+          "source": {
+            "in": "ax3.org6",
+            "para": 0,
+            "at": [
+              449,
+              569
+            ],
+            "key": "k76mkw"
+          }
+        },
+        {
+          "to": "ax3.org11",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.poi38",
+            "para": 0,
+            "over": true,
+            "at": [
+              719,
+              889
+            ],
+            "key": "jtjaft"
+          }
         },
         {
           "to": "ax3.org10",
           "stance": "allied",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org10",
+            "para": 1,
+            "at": [
+              309,
+              431
+            ],
+            "key": "xd7fbu"
+          }
+        },
+        {
+          "to": "ax3.org16",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.npc29",
+            "para": 0,
+            "at": [
+              189,
+              370
+            ],
+            "key": "6hxpn1"
+          }
+        }
+      ],
+      "controls": [
+        "ax3.festivalDistrict"
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org6",
+            "para": 0,
+            "at": [
+              526,
+              568
+            ],
+            "key": "g63m8t"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.org6",
+            "para": 4,
+            "over": true,
+            "at": [
+              139,
+              224
+            ],
+            "key": "1gget6a"
+          },
+          "when": {
+            "in": "ax3.org6",
+            "para": 4,
+            "over": true,
+            "at": [
+              495,
+              621
+            ],
+            "key": "1lvsxrs"
+          },
           "hidden": true
         },
         {
-          "to": "ax3.org4",
-          "stance": "friendly",
+          "text": {
+            "in": "ax3.org6",
+            "para": 4,
+            "over": true,
+            "at": [
+              689,
+              709
+            ],
+            "key": "yo5akp"
+          },
+          "when": {
+            "in": "ax3.org6",
+            "para": 4,
+            "over": true,
+            "at": [
+              626,
+              680
+            ],
+            "key": "1yg524y"
+          },
           "hidden": true
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 106,
+          "x0": 35,
+          "x1": 304,
+          "y0": 89,
+          "y1": 143
+        },
+        {
+          "page": 106,
+          "x0": 35,
+          "x1": 304,
+          "y0": 352,
+          "y1": 514
+        },
+        {
+          "page": 106,
+          "x0": 35,
+          "x1": 304,
+          "y0": 529,
+          "y1": 679
+        },
+        {
+          "page": 106,
+          "x0": 35,
+          "x1": 304,
+          "y0": 694,
+          "y1": 736
+        },
+        {
+          "page": 106,
+          "continues": true,
+          "x0": 305,
+          "x1": 575,
+          "y0": 76,
+          "y1": 166,
+          "glue": true
         }
       ]
     }
@@ -261,7 +1221,14 @@
     },
     "organisation": {
       "kind": "syndicate",
-      "seat": "ax3.poi14U"
+      "seat": "ax3.poi14U",
+      "members": [
+        {
+          "id": "ax3.npc105",
+          "hidden": true,
+          "count": true
+        }
+      ]
     }
   },
   {
@@ -282,26 +1249,156 @@
       "kind": "other",
       "nameFrom": "seat",
       "seat": "ax3.poi22",
-      "leader": "ax3.npc13",
+      "leader": {
+        "id": "ax3.npc13",
+        "title": {
+          "at": [
+            0,
+            7
+          ],
+          "key": "1x37n27"
+        }
+      },
       "members": [
         "ax3.npc19",
-        "ax3.npc14",
-        "ax3.npc15",
-        "ax3.npc16"
+        {
+          "id": "ax3.npc14",
+          "title": {
+            "at": [
+              8,
+              33
+            ],
+            "key": "tpy8mz"
+          }
+        },
+        {
+          "id": "ax3.npc15",
+          "title": {
+            "at": [
+              8,
+              38
+            ],
+            "key": "1wsvyvv"
+          }
+        },
+        {
+          "id": "ax3.npc16",
+          "title": {
+            "at": [
+              6,
+              31
+            ],
+            "key": "1jjqrur"
+          }
+        },
+        {
+          "id": "ax3.npc78",
+          "title": {
+            "at": [
+              33,
+              63
+            ],
+            "key": "1rdrf6v"
+          }
+        },
+        "ax3.npc88",
+        "ax3.npc89",
+        "ax3.npc106",
+        "ax3.npc107"
       ],
       "relations": [
         {
+          "to": "ax3.org5",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.npc13",
+            "para": 0,
+            "at": [
+              246,
+              501
+            ],
+            "key": "1c79e09"
+          }
+        },
+        {
           "to": "ax3.org9",
-          "stance": "rival"
+          "stance": "rival",
+          "source": {
+            "in": "ax3.org8",
+            "para": 0,
+            "at": [
+              75,
+              274
+            ],
+            "key": "effpq1"
+          }
         },
         {
           "to": "ax3.org10",
-          "stance": "rival"
+          "stance": "rival",
+          "source": {
+            "in": "ax3.org8",
+            "para": 0,
+            "at": [
+              275,
+              392
+            ],
+            "key": "355bd1"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org8",
+            "para": 1,
+            "at": [
+              0,
+              52
+            ],
+            "key": "tj88iz"
+          },
+          "hidden": true
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 44,
+          "x0": 32,
+          "x1": 304,
+          "y0": 76,
+          "y1": 142
         },
         {
-          "to": "ax3.org5",
-          "stance": "friendly",
-          "hidden": true
+          "page": 106,
+          "x0": 305,
+          "x1": 575,
+          "y0": 202,
+          "y1": 340
+        },
+        {
+          "page": 106,
+          "x0": 314,
+          "x1": 566,
+          "y0": 364,
+          "y1": 430
+        },
+        {
+          "page": 106,
+          "x0": 314,
+          "x1": 566,
+          "y0": 445,
+          "y1": 595
+        },
+        {
+          "page": 106,
+          "x0": 314,
+          "x1": 566,
+          "y0": 610,
+          "y1": 712
         }
       ]
     }
@@ -324,20 +1421,120 @@
       "kind": "other",
       "nameFrom": "seat",
       "seat": "ax3.poi21",
-      "leader": "ax3.npc17",
+      "leader": {
+        "id": "ax3.npc17",
+        "title": {
+          "at": [
+            0,
+            7
+          ],
+          "key": "1x37n27"
+        }
+      },
       "members": [
-        "ax3.npc18",
-        "ax3.npc61",
-        "ax3.npc62"
+        {
+          "id": "ax3.npc18",
+          "title": {
+            "at": [
+              7,
+              35
+            ],
+            "key": "1r5eas8"
+          }
+        },
+        {
+          "id": "ax3.npc61",
+          "title": {
+            "at": [
+              9,
+              39
+            ],
+            "key": "urufx1"
+          }
+        },
+        {
+          "id": "ax3.npc62",
+          "title": {
+            "at": [
+              9,
+              37
+            ],
+            "key": "1ig8z31"
+          }
+        },
+        {
+          "id": "ax3.npc79",
+          "title": {
+            "at": [
+              38,
+              64
+            ],
+            "key": "sjngf9"
+          }
+        },
+        "ax3.npc90",
+        "ax3.npc91",
+        "ax3.npc92",
+        "ax3.npc108"
       ],
       "relations": [
         {
           "to": "ax3.org8",
-          "stance": "rival"
+          "stance": "rival",
+          "source": {
+            "in": "ax3.org8",
+            "para": 0,
+            "at": [
+              75,
+              274
+            ],
+            "key": "effpq1"
+          }
         },
         {
           "to": "ax3.org10",
-          "stance": "rival"
+          "stance": "rival",
+          "source": {
+            "in": "ax3.org8",
+            "para": 0,
+            "at": [
+              275,
+              392
+            ],
+            "key": "355bd1"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 106,
+          "x0": 305,
+          "x1": 575,
+          "y0": 202,
+          "y1": 340
+        },
+        {
+          "page": 106,
+          "x0": 314,
+          "x1": 566,
+          "y0": 364,
+          "y1": 430
+        },
+        {
+          "page": 106,
+          "x0": 314,
+          "x1": 566,
+          "y0": 445,
+          "y1": 595
+        },
+        {
+          "page": 106,
+          "x0": 314,
+          "x1": 566,
+          "y0": 610,
+          "y1": 712
         }
       ]
     }
@@ -357,25 +1554,141 @@
       "group": "Organisations"
     },
     "assists": {
-      "paras": 2
+      "paras": 2,
+      "descAppend": [
+        {
+          "page": 106,
+          "x0": 305,
+          "x1": 575,
+          "y0": 202,
+          "y1": 340
+        },
+        {
+          "page": 106,
+          "x0": 314,
+          "x1": 566,
+          "y0": 364,
+          "y1": 430
+        },
+        {
+          "page": 106,
+          "x0": 314,
+          "x1": 566,
+          "y0": 445,
+          "y1": 595
+        },
+        {
+          "page": 106,
+          "x0": 314,
+          "x1": 566,
+          "y0": 610,
+          "y1": 712
+        }
+      ]
     },
     "organisation": {
       "kind": "other",
       "nameFrom": "seat",
       "seat": "ax3.poi23",
-      "leader": "ax3.npc12",
+      "leader": {
+        "id": "ax3.npc12",
+        "title": {
+          "at": [
+            0,
+            7
+          ],
+          "key": "1x37n27"
+        }
+      },
       "relations": [
-        {
-          "to": "ax3.org8",
-          "stance": "rival"
-        },
-        {
-          "to": "ax3.org9",
-          "stance": "rival"
-        },
         {
           "to": "ax3.org6",
           "stance": "allied",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org10",
+            "para": 1,
+            "at": [
+              309,
+              431
+            ],
+            "key": "xd7fbu"
+          }
+        },
+        {
+          "to": "ax3.org8",
+          "stance": "rival",
+          "source": {
+            "in": "ax3.org8",
+            "para": 0,
+            "at": [
+              275,
+              392
+            ],
+            "key": "355bd1"
+          }
+        },
+        {
+          "to": "ax3.org9",
+          "stance": "rival",
+          "source": {
+            "in": "ax3.org8",
+            "para": 0,
+            "at": [
+              275,
+              392
+            ],
+            "key": "355bd1"
+          }
+        },
+        {
+          "to": "ax3.org16",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.npc29",
+            "para": 0,
+            "at": [
+              189,
+              370
+            ],
+            "key": "6hxpn1"
+          }
+        }
+      ],
+      "members": [
+        {
+          "id": "ax3.npc83",
+          "count": true
+        },
+        {
+          "id": "ax3.npc84",
+          "count": true
+        },
+        {
+          "id": "ax3.npc85",
+          "count": true
+        },
+        {
+          "id": "ax3.npc86",
+          "count": true
+        },
+        {
+          "id": "ax3.npc87",
+          "count": true
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org10",
+            "para": 1,
+            "at": [
+              386,
+              430
+            ],
+            "key": "1am0g1q"
+          },
           "hidden": true
         }
       ]
@@ -401,12 +1714,58 @@
       "holdings": [
         "ax3.poi7"
       ],
-      "leader": "ax3.npc6",
+      "leader": {
+        "id": "ax3.npc6",
+        "title": {
+          "at": [
+            0,
+            11
+          ],
+          "key": "1emuox2"
+        }
+      },
       "relations": [
         {
           "to": "ax3.org5",
           "stance": "friendly",
-          "hidden": true
+          "hidden": true,
+          "source": {
+            "in": "ax3.npc6",
+            "para": 0,
+            "at": [
+              329,
+              460
+            ],
+            "key": "p0w8qh"
+          }
+        },
+        {
+          "to": "ax3.org6",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.poi38",
+            "para": 0,
+            "over": true,
+            "at": [
+              719,
+              889
+            ],
+            "key": "jtjaft"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org11",
+            "para": 0,
+            "at": [
+              100,
+              257
+            ],
+            "key": "10qdn0k"
+          }
         }
       ]
     }
@@ -428,7 +1787,29 @@
     "organisation": {
       "kind": "guild",
       "seat": "ax3.poi10",
-      "leader": "ax3.npc7"
+      "leader": {
+        "id": "ax3.npc7",
+        "title": {
+          "at": [
+            0,
+            11
+          ],
+          "key": "1emuox2"
+        }
+      },
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org12",
+            "para": 0,
+            "at": [
+              426,
+              457
+            ],
+            "key": "x7ry56"
+          }
+        }
+      ]
     }
   },
   {
@@ -452,17 +1833,67 @@
         "ax3.poi36U"
       ],
       "members": [
-        "ax3.npc20",
-        "ax3.npc21",
+        {
+          "id": "ax3.npc20",
+          "title": {
+            "at": [
+              0,
+              7
+            ],
+            "key": "16egblm"
+          }
+        },
+        {
+          "id": "ax3.npc21",
+          "title": {
+            "at": [
+              0,
+              6
+            ],
+            "key": "i4oem6"
+          }
+        },
         "ax3.npc23"
       ],
       "relations": [
         {
           "to": "ax3.org14",
-          "stance": "allied"
+          "stance": "allied",
+          "source": {
+            "in": "ax3.org14",
+            "para": 0,
+            "at": [
+              328,
+              402
+            ],
+            "key": "13imai3"
+          }
         }
       ],
-      "leader": "ax3.npc58"
+      "leader": {
+        "id": "ax3.npc58",
+        "title": {
+          "at": [
+            0,
+            9
+          ],
+          "key": "m1befz"
+        }
+      },
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org13",
+            "para": 0,
+            "at": [
+              355,
+              478
+            ],
+            "key": "p45skj"
+          }
+        }
+      ],
+      "ink": "purple"
     }
   },
   {
@@ -483,14 +1914,58 @@
       "kind": "temple",
       "note": "The chapter's introduction keys the barracks to 65; the quarter's own key, and the barracks' own entry, print 67.",
       "seat": "ax3.poi67",
-      "leader": "ax3.npc36",
+      "leader": {
+        "id": "ax3.npc36",
+        "title": {
+          "at": [
+            0,
+            9
+          ],
+          "key": "1wwxxj6"
+        }
+      },
       "controls": [
         "ax3.templeDistrict"
       ],
       "relations": [
         {
           "to": "ax3.org13",
-          "stance": "allied"
+          "stance": "allied",
+          "source": {
+            "in": "ax3.org14",
+            "para": 0,
+            "at": [
+              328,
+              402
+            ],
+            "key": "13imai3"
+          }
+        },
+        {
+          "to": "ax3.org19",
+          "stance": "friendly",
+          "source": {
+            "in": "ax3.special68u",
+            "para": 0,
+            "at": [
+              320,
+              442
+            ],
+            "key": "gyi9a9"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org14",
+            "para": 0,
+            "at": [
+              227,
+              270
+            ],
+            "key": "1czagdq"
+          }
         }
       ]
     }
@@ -517,10 +1992,50 @@
         "ax3.poi60",
         "ax3.poi61"
       ],
-      "leader": "ax3.npc30",
+      "leader": {
+        "id": "ax3.npc30",
+        "title": {
+          "at": [
+            0,
+            9
+          ],
+          "key": "1pexc2s"
+        }
+      },
       "members": [
         "ax3.npc54"
-      ]
+      ],
+      "relations": [
+        {
+          "to": "ax3.org1",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.npc30",
+            "para": 1,
+            "at": [
+              0,
+              143
+            ],
+            "key": "15j4q1w"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org15",
+            "para": 0,
+            "over": true,
+            "at": [
+              160,
+              271
+            ],
+            "key": "1xa4xko"
+          }
+        }
+      ],
+      "ink": "white"
     }
   },
   {
@@ -540,12 +2055,166 @@
     "organisation": {
       "kind": "temple",
       "seat": "ax3.poi50",
-      "leader": "ax3.npc26",
+      "leader": {
+        "id": "ax3.npc26",
+        "title": {
+          "at": [
+            0,
+            6
+          ],
+          "key": "1yyjaju"
+        }
+      },
       "members": [
-        "ax3.npc27",
-        "ax3.npc28",
-        "ax3.npc29",
-        "ax3.npc63"
+        {
+          "id": "ax3.npc27",
+          "title": {
+            "at": [
+              0,
+              7
+            ],
+            "key": "1b6xqmo"
+          }
+        },
+        {
+          "id": "ax3.npc28",
+          "title": {
+            "at": [
+              0,
+              9
+            ],
+            "key": "1ltd17m"
+          }
+        },
+        {
+          "id": "ax3.npc29",
+          "title": {
+            "at": [
+              0,
+              9
+            ],
+            "key": "bhaooe"
+          }
+        },
+        {
+          "id": "ax3.npc63",
+          "title": {
+            "at": [
+              8,
+              17
+            ],
+            "key": "7nda2g"
+          }
+        },
+        "ax3.npc76",
+        "ax3.npc77",
+        "ax3.npc67",
+        "ax3.npc68"
+      ],
+      "relations": [
+        {
+          "to": "ax3.org2",
+          "stance": "friendly",
+          "source": {
+            "in": "ax3.org16",
+            "para": 0,
+            "at": [
+              734,
+              839
+            ],
+            "key": "1hu6j7u"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org16",
+            "para": 0,
+            "at": [
+              557,
+              666
+            ],
+            "key": "1m3wmr0"
+          }
+        }
+      ],
+      "ink": "blue"
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 149,
+          "x0": 48,
+          "x1": 318,
+          "y0": 690,
+          "y1": 744
+        },
+        {
+          "page": 149,
+          "x0": 318,
+          "x1": 588,
+          "y0": 607,
+          "y1": 733
+        },
+        {
+          "page": 150,
+          "continues": true,
+          "x0": 32,
+          "x1": 302,
+          "y0": 76,
+          "y1": 106
+        },
+        {
+          "page": 150,
+          "x0": 32,
+          "x1": 302,
+          "y0": 142,
+          "y1": 268
+        },
+        {
+          "page": 150,
+          "x0": 32,
+          "x1": 302,
+          "y0": 283,
+          "y1": 409
+        },
+        {
+          "page": 150,
+          "x0": 32,
+          "x1": 302,
+          "y0": 424,
+          "y1": 478
+        },
+        {
+          "page": 150,
+          "x0": 32,
+          "x1": 302,
+          "y0": 493,
+          "y1": 607
+        },
+        {
+          "page": 150,
+          "x0": 32,
+          "x1": 302,
+          "y0": 622,
+          "y1": 724
+        },
+        {
+          "page": 150,
+          "continues": true,
+          "x0": 302,
+          "x1": 572,
+          "y0": 76,
+          "y1": 154
+        },
+        {
+          "page": 150,
+          "x0": 302,
+          "x1": 572,
+          "y0": 169,
+          "y1": 211
+        }
       ]
     }
   },
@@ -569,7 +2238,90 @@
       "leader": {
         "id": "ax3.npc27",
         "hidden": true
-      }
+      },
+      "members": [
+        {
+          "id": "ax3.npc81",
+          "hidden": true,
+          "title": {
+            "at": [
+              10,
+              22
+            ],
+            "key": "1kmw4e3"
+          }
+        },
+        {
+          "id": "ax3.npc82",
+          "hidden": true,
+          "title": {
+            "at": [
+              10,
+              29
+            ],
+            "key": "1mooydy"
+          }
+        },
+        {
+          "id": "ax3.npc97",
+          "hidden": true,
+          "count": true
+        },
+        {
+          "id": "ax3.npc98",
+          "hidden": true,
+          "count": true
+        },
+        {
+          "id": "ax3.npc99",
+          "hidden": true,
+          "count": true
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax3.org13",
+          "stance": "neutral",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org13",
+            "para": 0,
+            "at": [
+              617,
+              765
+            ],
+            "key": "9n5k25"
+          }
+        },
+        {
+          "to": "ax3.org16",
+          "stance": "neutral",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org17",
+            "para": 0,
+            "at": [
+              0,
+              155
+            ],
+            "key": "1kd9z7j"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org17",
+            "para": 0,
+            "at": [
+              192,
+              274
+            ],
+            "key": "164woro"
+          },
+          "hidden": true
+        }
+      ]
     }
   },
   {
@@ -589,8 +2341,70 @@
     "organisation": {
       "kind": "temple",
       "seat": "ax3.poi63",
-      "members": [
-        "ax3.npc34"
+      "leader": {
+        "id": "ax3.npc34",
+        "title": {
+          "at": [
+            0,
+            7
+          ],
+          "key": "16egblm"
+        }
+      },
+      "relations": [
+        {
+          "to": "ax3.org20",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org20",
+            "para": 0,
+            "at": [
+              228,
+              342
+            ],
+            "key": "1wwq70o"
+          }
+        },
+        {
+          "to": "ax3.org21",
+          "stance": "hostile",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org18",
+            "para": 1,
+            "at": [
+              264,
+              480
+            ],
+            "key": "wz4f64"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org18",
+            "para": 0,
+            "at": [
+              111,
+              146
+            ],
+            "key": "zi5p5s"
+          }
+        }
+      ],
+      "ink": "blue"
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 171,
+          "x0": 34,
+          "x1": 310,
+          "y0": 503,
+          "y1": 593
+        }
       ]
     }
   },
@@ -614,7 +2428,59 @@
       "holdings": [
         "ax3.poi68"
       ],
-      "leader": "ax3.npc32"
+      "leader": {
+        "id": "ax3.npc32",
+        "title": {
+          "at": [
+            0,
+            14
+          ],
+          "key": "rou9ov"
+        }
+      },
+      "relations": [
+        {
+          "to": "ax3.org14",
+          "stance": "friendly",
+          "source": {
+            "in": "ax3.special68u",
+            "para": 0,
+            "at": [
+              320,
+              442
+            ],
+            "key": "gyi9a9"
+          }
+        },
+        {
+          "to": "ax3.org20",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org20",
+            "para": 0,
+            "at": [
+              228,
+              342
+            ],
+            "key": "1wwq70o"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org19",
+            "para": 0,
+            "at": [
+              230,
+              304
+            ],
+            "key": "1ia3w11"
+          }
+        }
+      ],
+      "ink": "grey"
     }
   },
   {
@@ -636,25 +2502,98 @@
       "seat": "ax3.poi69U",
       "leader": {
         "id": "ax3.npc37",
-        "hidden": true
+        "hidden": true,
+        "title": {
+          "at": [
+            9,
+            26
+          ],
+          "key": "15pgxqw"
+        }
       },
       "relations": [
         {
-          "to": "ax3.org7",
-          "stance": "hostile",
-          "hidden": true
-        },
-        {
           "to": "ax3.org18",
           "stance": "friendly",
-          "hidden": true
+          "hidden": true,
+          "source": {
+            "in": "ax3.org20",
+            "para": 0,
+            "at": [
+              228,
+              342
+            ],
+            "key": "1wwq70o"
+          }
         },
         {
           "to": "ax3.org19",
           "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org20",
+            "para": 0,
+            "at": [
+              228,
+              342
+            ],
+            "key": "1wwq70o"
+          }
+        },
+        {
+          "to": "ax3.org7",
+          "stance": "hostile",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org20",
+            "para": 0,
+            "at": [
+              343,
+              493
+            ],
+            "key": "a0foy0"
+          }
+        }
+      ],
+      "members": [
+        {
+          "id": "ax3.npc100",
+          "hidden": true,
+          "count": true
+        },
+        {
+          "id": "ax3.npc101",
+          "hidden": true,
+          "count": true
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org20",
+            "para": 0,
+            "at": [
+              133,
+              226
+            ],
+            "key": "5r00y8"
+          },
+          "hidden": true
+        },
+        {
+          "text": {
+            "in": "ax3.org20",
+            "para": 0,
+            "at": [
+              373,
+              432
+            ],
+            "key": "68u7t0"
+          },
           "hidden": true
         }
-      ]
+      ],
+      "ink": "grey"
     }
   },
   {
@@ -676,11 +2615,81 @@
       "seat": "ax3.poi75U",
       "leader": {
         "id": "ax3.npc47",
-        "hidden": true
+        "hidden": true,
+        "title": {
+          "at": [
+            14,
+            23
+          ],
+          "key": "1ooh41e"
+        }
       },
       "members": [
         {
           "id": "ax3.npc46",
+          "hidden": true,
+          "title": {
+            "in": "ax3.special75u",
+            "para": 4,
+            "at": [
+              114,
+              130
+            ],
+            "key": "vdyf6z"
+          }
+        },
+        {
+          "id": "ax3.npc102",
+          "hidden": true,
+          "count": true
+        },
+        {
+          "id": "ax3.npc103",
+          "hidden": true,
+          "count": true
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax3.org5",
+          "stance": "neutral",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org21",
+            "para": 0,
+            "at": [
+              269,
+              401
+            ],
+            "key": "751xlp"
+          }
+        },
+        {
+          "to": "ax3.org6",
+          "stance": "neutral",
+          "hidden": true,
+          "source": {
+            "in": "ax3.org21",
+            "para": 0,
+            "at": [
+              269,
+              401
+            ],
+            "key": "751xlp"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org21",
+            "para": 0,
+            "at": [
+              419,
+              543
+            ],
+            "key": "f5g2i2"
+          },
           "hidden": true
         }
       ]
@@ -703,13 +2712,118 @@
     },
     "organisation": {
       "kind": "other",
-      "leader": "ax3.npc52",
+      "leader": {
+        "id": "ax3.npc52",
+        "title": {
+          "in": "ax3.org22",
+          "para": 1,
+          "at": [
+            69,
+            76
+          ],
+          "key": "1csa9is"
+        }
+      },
       "members": [
-        "ax3.npc53",
-        "ax3.npc54",
-        "ax3.npc55",
-        "ax3.npc56",
-        "ax3.npc57"
+        {
+          "id": "ax3.npc53",
+          "title": {
+            "in": "ax3.org22",
+            "para": 1,
+            "at": [
+              118,
+              134
+            ],
+            "key": "ggbtmp"
+          }
+        },
+        {
+          "id": "ax3.npc54",
+          "title": {
+            "in": "ax3.org22",
+            "para": 1,
+            "at": [
+              183,
+              203
+            ],
+            "key": "1fmuxzv"
+          }
+        },
+        {
+          "id": "ax3.npc55",
+          "title": {
+            "in": "ax3.org22",
+            "para": 1,
+            "at": [
+              255,
+              269
+            ],
+            "key": "u3glps"
+          }
+        },
+        {
+          "id": "ax3.npc56",
+          "title": {
+            "in": "ax3.org22",
+            "para": 0,
+            "at": [
+              213,
+              217
+            ],
+            "key": "7k0f2x"
+          }
+        },
+        {
+          "id": "ax3.npc57",
+          "title": {
+            "in": "ax3.org22",
+            "para": 1,
+            "at": [
+              395,
+              406
+            ],
+            "key": "es7plo"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax3.org11",
+          "stance": "neutral",
+          "source": {
+            "in": "ax3.org22",
+            "para": 3,
+            "at": [
+              81,
+              192
+            ],
+            "key": "1p8rum4"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org22",
+            "para": 0,
+            "at": [
+              254,
+              269
+            ],
+            "key": "ljl0k7"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.org22",
+            "para": 1,
+            "at": [
+              453,
+              502
+            ],
+            "key": "8eliw3"
+          }
+        }
       ]
     }
   },
@@ -731,9 +2845,57 @@
       "kind": "temple",
       "seat": "ax3.poi65",
       "members": [
-        "ax3.npc31",
-        "ax3.npc33"
-      ]
+        {
+          "id": "ax3.npc31",
+          "title": {
+            "at": [
+              0,
+              12
+            ],
+            "key": "jqsu7i"
+          }
+        },
+        {
+          "id": "ax3.npc33",
+          "title": {
+            "at": [
+              0,
+              6
+            ],
+            "key": "9yhtsq"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax3.org2",
+          "stance": "neutral",
+          "hidden": true,
+          "source": {
+            "in": "ax3.npc33",
+            "para": 0,
+            "at": [
+              514,
+              627
+            ],
+            "key": "et99w0"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org23",
+            "para": 0,
+            "at": [
+              300,
+              362
+            ],
+            "key": "6rtwxc"
+          }
+        }
+      ],
+      "ink": "scarlet"
     }
   },
   {
@@ -754,8 +2916,31 @@
       "kind": "temple",
       "seat": "ax3.poi64",
       "members": [
-        "ax3.npc35"
-      ]
+        {
+          "id": "ax3.npc35",
+          "title": {
+            "at": [
+              0,
+              6
+            ],
+            "key": "i4oem6"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax3.org24",
+            "para": 0,
+            "at": [
+              118,
+              188
+            ],
+            "key": "1m8t9tn"
+          }
+        }
+      ],
+      "ink": "green"
     }
   }
 ]

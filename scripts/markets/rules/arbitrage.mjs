@@ -88,8 +88,8 @@ export function diceRange(formula) {
  * The tariff on the merchandise a party brings to market (RR ch. 8, Entering
  * the Market, step 3): each load's base cost — base price per stone × stones —
  * at its tier's rate, a good marked exempt charged nothing. The rates are
- * percentages, passed in. The total rounds up to a whole copper, as the toll
- * does.
+ * percentages, passed in. The total goes to the nearest whole copper
+ * (RR p. 10), as the toll does.
  * A line keeps its good's `holderName` and `kind` (a load, or an item
  * declared for sale), so the quote can say whose goods it is.
  * @param {{category: string, label: string, stones: number, basePriceGp: number, tier: string, exempt: boolean, holderName?: string, kind?: string}[]} loads
@@ -115,7 +115,7 @@ export function tariffOn(loads, rates) {
     };
   });
   const sum = lines.reduce((n, l) => n + l.cp, 0);
-  return { totalCp: sum > 0 ? Math.ceil(sum - 1e-9) : 0, lines };
+  return { totalCp: roundHalfEven(sum), lines };
 }
 
 /**
@@ -186,10 +186,10 @@ export function assessmentOutcome(total, bands) {
  * worst first, open ends omitted. Null when the printed column is unread.
  * @param {{min:number|null, max:number|null}[]|null} bands - `ASSESSMENT_RESULTS` order
  */
-export function assessmentPageBands(bands) {
-  if (!Array.isArray(bands) || bands.length !== ASSESSMENT_RESULTS.length) return null;
+export function assessmentPageBands(bands, keys = ASSESSMENT_RESULTS) {
+  if (!Array.isArray(bands) || bands.length !== keys.length) return null;
   return bands.map((b, i) => {
-    const row = { key: ASSESSMENT_RESULTS[i] };
+    const row = { key: keys[i] };
     if (b?.min !== null && b?.min !== undefined) row.min = b.min;
     if (b?.max !== null && b?.max !== undefined) row.max = b.max;
     return row;
@@ -289,12 +289,12 @@ export function vehiclesEntered({ ventures = [], actions = [] } = {}, monthStart
  * it is posting the same tomorrow twice that is refused. Undefined when
  * there is none. Without `venture`, a solicitation is matched by trader.
  * @param {{kind:string, actorUuid:string, partyId?:string, entrantUuid?:string, category?:string, status:string}[]} actions
- * @param {{kind:string, actorUuid:string, category?:string, venture?:{partyId:string, entrantUuid:string}|null}} day
+ * @param {{kind:string, actorUuid:string, category?:string, tripId?:string, venture?:{partyId:string, entrantUuid:string}|null}} day
  */
-export function pendingDuplicate(actions, { kind, actorUuid, category = "", venture = null }) {
+export function pendingDuplicate(actions, { kind, actorUuid, category = "", tripId = "", venture = null }) {
   return (actions ?? []).find((a) => {
     if (a.status !== "pending" || a.kind !== kind) return false;
-    if (kind !== "solicit") return a.actorUuid === actorUuid;
+    if (kind !== "solicit") return a.actorUuid === actorUuid && (a.tripId ?? "") === tripId;
     return (a.category ?? "") === category && (venture ? inVenture(a, venture) : a.actorUuid === actorUuid);
   });
 }
@@ -335,7 +335,7 @@ export function leaveMarket({ ventures, actions, solicitations }, { partyId, ent
   venture.entered = false;
   const cancelledIds = [];
   for (const a of actions ?? []) {
-    if (a.status !== "pending" || !inVenture(a, key) || !["enter", "assess", "solicit"].includes(a.kind)) continue;
+    if (a.status !== "pending" || !inVenture(a, key) || !["enter", "assess", "solicit", "shippers", "travellers"].includes(a.kind)) continue;
     a.status = "cancelled";
     cancelledIds.push(a.id);
   }
@@ -351,11 +351,13 @@ export function leaveMarket({ ventures, actions, solicitations }, { partyId, ent
 
 /**
  * The monthly market price for one merchandise type (RR §VIII.6 step 4):
- * base price shifted by 4d4−10 steps, the demand modifier, the printed class
+ * base price shifted by the printed roll's steps, the demand modifier, the printed class
  * shifts for the largest and smallest markets, and the grain season. Never
  * below one step. Every shift is a printed figure passed in.
  *
  * @param {object} o
+ * @param {number} o.rolled - the price roll's dice
+ * @param {number} o.stepLess - what the page takes off that roll
  * @param {number} o.largeClassEdge - classes at or below this number shift up
  * @param {number} o.largeClassShift
  * @param {number} o.smallClassEdge - classes at or above this number shift down
@@ -367,7 +369,8 @@ export function leaveMarket({ ventures, actions, solicitations }, { partyId, ent
 export function merchMarketPriceCp({
   basePriceCp,
   stepCp,
-  roll4d4,
+  rolled,
+  stepLess,
   dm = 0,
   marketClass,
   season = null,
@@ -379,11 +382,11 @@ export function merchMarketPriceCp({
   sowingShift,
   harvestShift,
 }) {
-  let steps = (Number(roll4d4) || 10) - 10 + (Number(dm) || 0);
+  let steps = requireNumber("rolled", rolled) - requireNumber("stepLess", stepLess) + (Number(dm) || 0);
   if (marketClass <= requireNumber("largeClassEdge", largeClassEdge)) steps += requireNumber("largeClassShift", largeClassShift);
   if (marketClass >= requireNumber("smallClassEdge", smallClassEdge)) steps -= requireNumber("smallClassShift", smallClassShift);
   if (grain && season === "spring") steps += requireNumber("sowingShift", sowingShift);
-  if (grain && season === "autumn") steps -= requireNumber("harvestShift", harvestShift);
+  if (grain && season === "fall") steps -= requireNumber("harvestShift", harvestShift);
   const priceCp = Math.max(stepCp, Math.round(basePriceCp + steps * stepCp));
   return { priceCp, steps };
 }
@@ -432,24 +435,25 @@ export function networkOptions({ impact, effectiveClass, rawImpact, trueClass, c
   };
 }
 
+/** @typedef {import("./steady-route.mjs").Standing} Standing */
+
 /**
  * The option a solicitation trades at. `auto` takes whichever opens the most
  * stones of this good (`stonesAt(cls, imp)`), keeping the plain entry on a tie
  * and the class option over the impact one; a pinned mode takes its option
  * where it exists and the plain entry where it does not.
+ * @param {{base: Standing, classOption?: Standing|null, impactOption?: Standing|null, mode?: string, stonesAt: (cls: number, imp: number) => number}} o
  * @returns {{cls: number, imp: number, used: "base"|"class"|"impact"}}
  */
 export function pickNetworkOption({ base, classOption = null, impactOption = null, mode = "auto", stonesAt }) {
+  /** @type {(opt: Standing, used: "base"|"class"|"impact") => Standing & {used: "base"|"class"|"impact"}} */
   const as = (opt, used) => ({ cls: opt.cls, imp: opt.imp, used });
   if (mode === "class") return classOption ? as(classOption, "class") : as(base, "base");
   if (mode === "impact") return impactOption ? as(impactOption, "impact") : as(base, "base");
   let best = as(base, "base");
-  for (const [opt, used] of [
-    [classOption, "class"],
-    [impactOption, "impact"],
-  ]) {
-    if (opt && stonesAt(opt.cls, opt.imp) > stonesAt(best.cls, best.imp)) best = as(opt, used);
-  }
+  const gains = (/** @type {Standing} */ opt) => stonesAt(opt.cls, opt.imp) > stonesAt(best.cls, best.imp);
+  if (classOption && gains(classOption)) best = as(classOption, "class");
+  if (impactOption && gains(impactOption)) best = as(impactOption, "impact");
   return best;
 }
 

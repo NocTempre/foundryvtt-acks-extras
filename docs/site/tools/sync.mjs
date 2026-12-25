@@ -42,8 +42,8 @@ const count = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 const IMPORT_GUIDE = "importer";
 
 function renderSettings(rows) {
-  const configurable = rows.filter((r) => r.config);
-  const internal = rows.filter((r) => !r.config);
+  const configurable = rows.filter((r) => r.config || r.automation);
+  const internal = rows.filter((r) => !r.config && !r.automation);
   const unique = new Set(rows.map((r) => r.key)).size;
 
   const byFeature = new Map();
@@ -64,11 +64,11 @@ function renderSettings(rows) {
     GENERATED("the game.settings.register() calls in scripts/ and lang/en.json"),
     "",
     `The module registers **${rows.length} settings** under the \`acks-extras\` namespace — ` +
-      `${configurable.length} shown in **Settings → Configure Settings → ACKS II — Extras**, and ` +
+      `${configurable.filter((r) => !r.automation).length} shown in **Settings tab → Game Settings → ACKS II — Extras**, ` +
+      `${configurable.filter((r) => r.automation).length} in the **Automations** window its **Turn automations on or off** button opens, and ` +
       `${internal.length} internal ones that persist world state and are not displayed.`,
     "",
-    "Nothing here is mandatory. Every feature is opt-in through its own settings, and the",
-    "defaults are RAW.",
+    "The defaults are RAW. A setting marked **automation** stands in the Automations window.",
     "",
     ":::note",
     "**Scope** is `world` (one value for the whole table, GM-set) or `client` (per player,",
@@ -99,7 +99,7 @@ function renderSettings(rows) {
   for (const [feature, list] of byFeature) {
     out.push(`## ${feature}`, "", "| Setting | What it does | Default |", "|---|---|---|");
     for (const row of list) {
-      const meta = [code(row.scope), row.requiresReload ? "**reload**" : null].filter(Boolean).join(" · ");
+      const meta = [code(row.scope), row.automation ? "**automation**" : null, row.requiresReload ? "**reload**" : null].filter(Boolean).join(" · ");
       const name = `**${cell(row.name ?? row.key)}**<br />${code(row.key)}<br />${meta}`;
 
       const detail = [cell(row.hint ?? "")];

@@ -14,8 +14,9 @@ import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { EXPERIENCE_DOC } from "./xp-bonus.mjs";
 import { abilityBucket } from "./sheet-tabs.mjs";
 import { refName, refsReady } from "./registry.mjs";
-import { ADVENTURING_REF } from "./grants.mjs";
+import { ADVENTURING_REF, ownsRef } from "./grants.mjs";
 import { PROFICIENCY_BUCKETS, SETTLE, foldName, generalLimit, settleProficiencies, zeroLevelThreshold } from "./zero-level-logic.mjs";
+import { noticeCard } from "../lib/roll-card.mjs";
 import { getDoc, hasDoc, inHand, peeking } from "../lib/tables.mjs";
 import { cookbookId } from "../lib/library.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
@@ -189,7 +190,8 @@ const settleHeld = classesSets.experience.command(async (actor, classItem, held)
   // The names the settle matches on and the dialog shows come off the whole index.
   await refsReady();
   const sys = classItem.system;
-  const awards = (sys.awards ?? []).filter((a) => (a.atLevel ?? 1) === 1);
+  /** @type {import("./grants.mjs").AwardRow[]} */
+  const awards = (sys.awards ?? []).filter((/** @type {import("./grants.mjs").AwardRow} */ a) => (a.atLevel ?? 1) === 1 && (!a.needs || ownsRef(actor, a.needs)));
   const powers = [ADVENTURING_REF, ...awards.filter((a) => a.kind === "fixed").map((a) => a.ref)].filter(Boolean).map(named);
   const classList = (sys.inventory?.classProfs ?? []).filter(Boolean).map(named);
   const levelPicks = awards
@@ -260,9 +262,9 @@ const settleHeld = classesSets.experience.command(async (actor, classItem, held)
   ].filter(([, rs]) => rs.length);
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    content: `<p>${esc(loc("chat.title", { name: actor.name, class: classItem.name }))}</p>${lines
+    content: noticeCard("zero", `<p>${esc(loc("chat.title", { name: actor.name, class: classItem.name }))}</p>${lines
       .map(([label, rs]) => `<p><strong>${esc(label)}:</strong> ${list(rs)}</p>`)
-      .join("")}`,
+      .join("")}`),
   });
 });
 

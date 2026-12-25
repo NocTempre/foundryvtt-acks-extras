@@ -8,8 +8,8 @@
   {{#each parties}}
   <fieldset>
     <legend>
-      <input type="text" name="parties.{{index}}.name" value="{{name}}">
-      <a data-action="removeParty" data-index="{{index}}" data-tooltip="{{localize 'ACKS-MARKETS.parties.remove'}}"><i class="fas fa-trash"></i></a>
+      <input type="text" name="parties.{{index}}.name" value="{{name}}" aria-label="{{localize 'Name'}}">
+      <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeParty" data-index="{{index}}" data-tooltip="{{localize 'ACKS-MARKETS.parties.remove'}}"><i class="fas fa-trash"></i></a>
     </legend>
     {{#each members}}
     <label class="checkbox">

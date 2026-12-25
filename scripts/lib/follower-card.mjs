@@ -18,7 +18,7 @@
  */
 import { toNum as num, numOrNull } from "./util.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { monsterHd } from "./actor-read.mjs";
+import { isNoncombatant, monsterHitDice } from "./actor-read.mjs";
 import { isCurrency, canWear, isWorn, stackCountOf } from "./item-model.mjs";
 import { offersCount } from "./storage-logic.mjs";
 import { divertsEquip } from "../equipment/item-sheet/stack.mjs";
@@ -26,9 +26,10 @@ import { characterSpeeds, load6 } from "./capacity.mjs";
 import { coinOrderView } from "./coin-order.mjs";
 import { attackOptionsFor, damageTypeIcon, damageTypeLabel } from "./damage-type.mjs";
 import { profileStrips, isProfileAbility, sizePips } from "./proficiency-strip.mjs";
-import { ITEM_TYPE, scoreLabel } from "./vocab.mjs";
+import { xpValueOf, xpValuePath } from "./monster-xp.mjs";
+import { ACTOR_TYPE, ITEM_TYPE, scoreLabel } from "./vocab.mjs";
 import { trainingStampOf } from "./animal-training.mjs";
-import { attackBonusOf, attackTypeOfRow } from "./patches/attack-throw.mjs";
+import { attackBonusOf, attackTypeOfRow, contributorsReady } from "./patches/attack-throw.mjs";
 import { signed } from "./frame-model.mjs";
 import { blankLoyaltyCite, loyaltyBounds, moraleBounds } from "./score-bounds.mjs";
 import { enrichFor, stripSecrets } from "./secrets.mjs";
@@ -63,12 +64,13 @@ const ADVENTURING = [
   { key: "climb", label: "ACKS.adventuring.climb", icon: "fas fa-mountain" },
   { key: "listening", label: "ACKS.adventuring.listening", icon: "fas fa-ear-listen" },
   { key: "searching", label: "ACKS.adventuring.searching", icon: "fas fa-magnifying-glass" },
-  { key: "trapbreaking", label: "ACKS.adventuring.trapbreaking", icon: "fas fa-toolbox" },
+  { key: "trapbreaking", label: "ACKS.adventuring.trapbreaking", icon: "fas fa-hammer acks-extras-gi--wolf-trap" },
 ];
 
-/** Hit Dice as the printed card writes it: an integer, or the fraction glyph. */
+/** Hit Dice as the printed card writes it: an integer or the fraction glyph, with the points a die adds or takes. */
 function hdLabel(actor) {
-  return hdText(monsterHd(actor));
+  const { count, bonus } = monsterHitDice(actor);
+  return withMod(hdText(count), bonus);
 }
 
 /** A core string where the system has it, else the fallback. */
@@ -188,6 +190,7 @@ export function isSpellcaster(actor) {
  * @returns {Promise<object>} a flat view model consumed by follower-card.hbs
  */
 export async function followerCardContext(actor, { editable = false, interactive = false, controls = !editable, frame = null } = {}) {
+  await contributorsReady({ actor });
   const sys = actor?.system ?? {};
   const items = actor?.items?.contents ?? [];
   // Ability scores are the card's one structural fork: a model that declares them
@@ -357,7 +360,11 @@ export async function followerCardContext(actor, { editable = false, interactive
 
   // XP — nested (`{value, next, …}`) on a character, flat on a creature; bind
   // to whichever the model declares, or the edit writes an object over a number.
-  if (actorProvides(actor, "details.xp.value")) {
+  // A creature shows what it is worth, wherever the system keeps that.
+  if (actor.type === ACTOR_TYPE.monster) {
+    ctx.xp = num(xpValueOf(actor));
+    ctx.xpPath = xpValuePath(actor);
+  } else if (actorProvides(actor, "details.xp.value")) {
     ctx.xp = num(sys.details?.xp?.value);
     ctx.xpNext = num(sys.details?.xp?.next);
     ctx.xpPath = "system.details.xp.value";
@@ -423,9 +430,11 @@ export async function followerCardContext(actor, { editable = false, interactive
   const equippedWeapons = weapons.filter((w) => w.system?.equipped);
   // A body without scores fights by its routine: one throw for every attack.
   ctx.byRoutine = !hasScores;
-  ctx.routine = hasScores ? null : throwTarget;
+  const idle = !hasScores && !weapons.length && isNoncombatant(actor);
+  ctx.routine = hasScores || idle ? null : throwTarget;
   ctx.routineKnown = ctx.routine != null;
-  if (!hasScores && !equippedWeapons.length) {
+  if (idle) ctx.attacks = [];
+  else if (!hasScores && !equippedWeapons.length) {
     // A creature with no gear fights with its own routine, not "unarmed" — the
     // unarmed / improvised repertoire belongs to a body that has hands and scores.
     ctx.attacks = [

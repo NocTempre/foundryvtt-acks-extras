@@ -15,9 +15,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { foldLabel, printKey, titleCaseHeading } from "./printed-name.mjs";
 import { countRepair, unrepaired } from "./refresh.mjs";
 import { decides, editKey, heldEdit, readKey } from "./held-edits.mjs";
-import * as services from "../lib/services.mjs";
 import { getLayer, PRIORITY } from "../lib/tables.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { CLASS_TYPE, RACE_TYPE as RACE_ITEM_TYPE } from "../classes/constants.mjs";
 
 /** The class-builder ruledata document: the races, builds and armour limits come from it. */
@@ -517,34 +515,12 @@ function abilityRefByName(name, byName) {
 }
 
 /**
- * Assemble the imported raw tables and merge the engine-shaped tables into
- * the same ruledata doc. Writes the table store only, never a world document:
- * class pricing reads the result (`budget`) before any race or class exists.
- * @returns {Promise<{assembled: string[]}>}
- */
-export async function assembleBuilderImport() {
-  const svc = services.get("ruledata-import");
-  const report = { assembled: [] };
-  const doc = getLayer(BUILDER_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return report;
-  const { races, ...engineTables } = assembleBuilderTables(doc.tables ?? {});
-  if (Object.keys(engineTables).length) {
-    await svc.importDoc(
-      assembledDoc(doc, engineTables, PRODUCES[BUILDER_DOC_ID]),
-      { priority: PRIORITY.WORLD, source: MODULE_ID },
-    );
-    report.assembled = Object.keys(engineTables);
-  }
-  return report;
-}
-
-/**
  * Materialize the races and stamp the builds from the imported builder tables.
  * Runs once the document holds the raw tables, after the abilities and classes
  * it points at exist. A race this world holds is written over in place
  * whenever it runs (its name and system fields); `repair`, a tally
  * (`repairTally`), counts each one. Writes world documents only; the
- * assembled engine tables are `assembleBuilderImport`'s.
+ * assembled engine tables are `assembleBuilderImport`'s (`importing/builder-values.mjs`).
  *
  * A class build writes the class's builder leaves and race link through
  * `heldBuilderLeaves`: a leaf a Judge changed since an earlier apply wrote it

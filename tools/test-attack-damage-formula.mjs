@@ -122,6 +122,11 @@ ok("another weapon with the same text is told about on its own", () => {
   const asked = [];
   addAttackContributor({ prepare: async (ctx) => { asked.push(ctx.weapon?.name ?? null); return answer; } });
   addAttackContributor({ prepare: async () => { throw new Error("broken"); } });
+  // One whose switch is off is never asked, so it neither shows in `asked` nor cancels the attack.
+  const { registerAutomations } = await import("../scripts/lib/automations.mjs");
+  Object.assign(globalThis.game, { settings: { register: noop, get: () => false } });
+  registerAutomations();
+  addAttackContributor({ prepare: () => Promise.resolve(asked.push("switched off") === 0) }, "automateCharges");
   const quiet = console.error;
   console.error = () => {};
   const actor = { name: "attacker", system: { attack: { throw: 10 } } };

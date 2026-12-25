@@ -18,15 +18,9 @@
  * nothing — the shelf it would have opened on the way to reading it is the
  * pack a census left behind in a live world.
  */
-import assert from "node:assert";
 import { forgetImportedIndex, importedItemFor, importedActorFor, lineOf, bookOfCookbookId } from "../../scripts/importer/importing.mjs";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const MODULE_ID = "acks-extras";
 const PACK = "world.acks-cookbook--item";

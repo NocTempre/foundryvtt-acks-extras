@@ -1,0 +1,69 @@
+{{!-- The Base part (`base-view.mjs`): who keeps the party's base, the stores
+      left there and who has gone back for something. A camp or a deployed
+      wagon is the same base; with none, one button sets one up. --}}
+{{#if base}}
+<section class="acks-extras-party-sheet__section" data-section="base">
+  <div class="acks-extras-frame__rule">
+    <b class="acks-extras-frame__rule-title">{{#if base.name}}{{localize "ACKS-FORMATION.base.titled" name=base.name}}{{else}}{{localize "ACKS-FORMATION.base.title"}}{{/if}}</b>
+    {{#if base.light}}<span class="acks-tag">{{base.light}}</span>{{/if}}
+    {{#if base.note}}<span class="acks-extras-frame__rule-note acks-nums">{{base.note}}</span>{{/if}}
+  </div>
+  {{#if base.stands}}
+  {{#if base.missing}}<p class="hint" role="status">{{localize "ACKS-FORMATION.base.missing"}}</p>{{/if}}
+  {{#each base.keepers}}
+  <div class="acks-extras-frame__row">
+    <button type="button" class="acks-extras-regard__face" data-action="baseOpen" data-actor-id="{{actorId}}" aria-label="{{localize 'ACKS-INFLUENCE.regard.open' name=name}}"><img src="{{img}}" alt=""></button>
+    <div class="acks-extras-frame__row-text">
+      <span class="acks-extras-frame__row-label">{{name}}</span>
+      <span class="acks-extras-frame__row-line">{{#if out}}{{localize "ACKS-FORMATION.base.standsOut"}}{{else}}{{localize "ACKS-FORMATION.base.keeps"}}{{/if}}</span>
+    </div>
+    {{#if owned}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseBring" data-actor-id="{{actorId}}">{{localize "ACKS-FORMATION.base.bring"}}</button>{{/if}}
+  </div>
+  {{else}}
+  {{#if base.place}}<p class="hint">{{localize "ACKS-FORMATION.base.nobodyKeeps"}}</p>{{/if}}
+  {{/each}}
+  {{#with base.place}}
+  <div class="acks-extras-frame__row">
+    <button type="button" class="acks-extras-regard__face" data-action="baseOpen" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-INFLUENCE.regard.open' name=name}}"><img src="{{img}}" alt=""></button>
+    <div class="acks-extras-frame__row-text">
+      <span class="acks-extras-frame__row-label">{{localize "ACKS-FORMATION.base.stores"}}</span>
+      <span class="acks-extras-frame__row-line">{{summary}}</span>
+    </div>
+    {{#if @root.base.rations}}<span class="acks-tag">{{@root.base.rations}}</span>{{/if}}
+    {{#if stone}}<span class="acks-tag acks-nums">{{stone}}</span>{{/if}}
+    {{#if @root.seat.ownsMember}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseGear">{{localize "ACKS-FORMATION.base.gear"}}</button>{{/if}}
+  </div>
+  {{/with}}
+  {{#each base.errands}}
+  <div class="acks-extras-frame__row">
+    <button type="button" class="acks-extras-regard__face" data-action="baseOpen" data-actor-id="{{actorId}}" aria-label="{{localize 'ACKS-INFLUENCE.regard.open' name=name}}"><img src="{{img}}" alt=""></button>
+    <div class="acks-extras-frame__row-text">
+      <span class="acks-extras-frame__row-label">{{name}}</span>
+      <span class="acks-extras-frame__row-line">{{doing}}</span>
+      {{> "modules/acks-extras/templates/influence/regard-lesson.hbs" text=when}}
+    </div>
+    {{#if owned}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseBring" data-actor-id="{{actorId}}">{{localize "ACKS-FORMATION.base.bringNow"}}</button>{{/if}}
+  </div>
+  {{/each}}
+  <div class="acks-extras-regard__foot">
+    {{#if (and base.place seat.ownsMember)}}
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseStay">{{localize "ACKS-FORMATION.base.stay"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseSend">{{localize "ACKS-FORMATION.base.send"}}</button>
+    {{/if}}
+    {{#if isGM}}
+    {{#if base.place}}
+    {{#if base.keepers.length}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseStand">{{#if base.keepersOut}}{{localize "ACKS-FORMATION.base.standIn"}}{{else}}{{localize "ACKS-FORMATION.base.standOut"}}{{/if}}</button>{{/if}}
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseMove">{{localize "ACKS-FORMATION.base.move"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="baseEncounter"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-FORMATION.base.encounter"}}</button>
+    {{/if}}
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseGather">{{localize "ACKS-FORMATION.base.gather"}}</button>
+    {{/if}}
+  </div>
+  {{else}}
+  <div class="acks-extras-frame__row is-bare">
+    <div class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-line">{{#if base.canSetUp}}{{localize "ACKS-FORMATION.base.none"}}{{else}}{{localize "ACKS-FORMATION.base.refused.noToken"}}{{/if}}</span></div>
+    {{#if (and base.canSetUp seat.ownsMember)}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseSetUp"><i class="fa-solid fa-campground" inert></i> {{localize "ACKS-FORMATION.base.setUp"}}</button>{{/if}}
+  </div>
+  {{/if}}
+</section>
+{{/if}}

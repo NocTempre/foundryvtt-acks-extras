@@ -49,7 +49,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-18 — [One owner for the attack roll, and one seam for future modifiers](DECISIONS-through-v11.14.5.md#2026-08-18--one-owner-for-the-attack-roll-and-one-seam-for-future-modifiers) — superseded in part by "2026-10-20 — The attack seam rides the system's labelled modifiers"
 - 2026-08-24 — [Initiative reuses the roll CARD, not an invented grouping](DECISIONS-through-v11.14.5.md#2026-08-24--initiative-reuses-the-roll-card-not-an-invented-grouping) — superseded in part by "2026-11-25 — A group's bodies in a combat are grouped by the system's own call" (its rejection of auto-grouping); the roll card and the note on the system's namespace stand, and a patch may correct the system's own write ("2026-11-25 — The group control keeps each group's own initiative modifier and returns its write"), and may unset the system's own started flag and lift its own Surprised status for a combat abandoned at its declaration prompt ("2026-11-25 — A cancelled declaration leaves the combat unstarted and lifts its surprise")
 - 2026-08-25 — [A window never names its own ground; the dress does](DECISIONS-through-v11.14.5.md#2026-08-25--a-window-never-names-its-own-ground-the-dress-does) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md)
-- 2026-08-29 — [Thirst charges a rolled toll; hunger charges a flat one](DECISIONS-through-v11.14.5.md#2026-08-29--thirst-charges-a-rolled-toll-hunger-charges-a-flat-one)
+- 2026-08-29 — [Thirst charges a rolled toll; hunger charges a flat one](DECISIONS-through-v11.14.5.md#2026-08-29--thirst-charges-a-rolled-toll-hunger-charges-a-flat-one) — superseded in part by "2026-12-24 — Surprise, rounding, hunger and thirst follow the page" (its known limit on water under half; the die and its reporting stand)
 - 2026-08-29 — [An i18n key is a leaf or a parent, never both](DECISIONS-through-v11.14.5.md#2026-08-29--an-i18n-key-is-a-leaf-or-a-parent-never-both)
 - 2026-09-04 — [The world chooses its defaults; the ladder fills what the choice lacks](DECISIONS-through-v11.14.5.md#2026-09-04--the-world-chooses-its-defaults-the-ladder-fills-what-the-choice-lacks)
 - 2026-09-10 — [Every writer of the library opens its shelf through one door](DECISIONS-through-v11.14.5.md#2026-09-10--every-writer-of-the-library-opens-its-shelf-through-one-door) — superseded in part 2026-12-10 by "2026-12-10 — `lib/table-codecs.mjs` holds a table's codec, and the table document holds its columns" (imported rules tables are world RollTables, written through `ensureFolderIn` and never to a shelf; `ensureFolderIn` takes a `maxDepth`)
@@ -3342,7 +3342,7 @@ design counted two scans. The first live rerun of `tools/live/perf-leads.mjs`
 (`rowsPublication`, `firstDocumentOf`, `firstDeal`) has not been made, so no
 figure of this entry is a result.
 
-## 2026-11-26 — A world's formation tables are the Judge's override of the time counts
+## 2026-11-26 — A world's formation tables are the Judge's override of the time counts — SUPERSEDED 2026-12-17
 
 Supersedes in part "The rounds to a turn and the turns to an hour are units of
 measure and stay in source" (2026-11-25): its second Rejected bullet, that a
@@ -4336,7 +4336,7 @@ The owner, of a light's effects: "PS I believe foundry offers effects for lights
 
 **Cost.** A token lit by an effect before this change keeps the steady look until its reach next changes. A map already taken out keeps its plain lights until the Judge deletes it and takes it out afresh. A token draws one look, so a candle carried beside a torch draws as the torch.
 
-## 2026-12-02 — Every d20 throw the module resolves reads the general rule on its natural die (T-1125)
+## 2026-12-02 — Every d20 throw the module resolves reads the general rule on its natural die (T-1125) — SUPERSEDED IN PART 2026-12-24
 
 The owner: "follow RAW, I believe there are optional rules to consider to". Direction recorded with it: the general rule (RR p. 10, "Automatic Success and Failure") applies to every d20 throw the module makes, with the exceptions the book prints; an optional rule the book offers about it becomes a world setting, off unless the book makes it default. Builds on 2026-11-18 (the edges stay imported; with nothing imported every verdict is today's) and 2026-12-01 (the caller reads the die). Example: a wilderness search hour whose total meets its target on a failing-edge natural finds nothing, and a Swimming holder on the succeeding edge stays afloat whatever they carry.
 
@@ -4378,7 +4378,7 @@ The owner: "follow RAW on exploding 20s, pretty sure that's an optional rule and
 
 The owner, once a lamp shed a lantern's light (importer, 2026-12-02): "Give a lamp a subtle difference in effect". Example: AX1 level 1's room 16 lamps now drift with core's Fog at speed 1 and intensity 2, beside a lantern's gentle Flickering Light at the same reach.
 
-**Ruled.** `light-kinds.mjs` gives `lamp` core's `fog` animation at speed 1, intensity 2, keeping its warmer tint and the lantern's alpha. Before, a lamp was the lantern's own animation at a higher intensity, which made it the jumpier of the two (between two frames 0.7 s apart in the lit room on F-Test-3, the mean change was 8.25 for the old lamp; for Fog it was 2.56).
+**Ruled.** `light-kinds.mjs` gives `lamp` core's `fog` animation at speed 1, intensity 2, keeping its warmer tint and the lantern's alpha. Before, a lamp was the lantern's own animation at a higher intensity, which made it the jumpier of the two (between two frames 0.7 s apart in the lit room on a test node, the mean change was 8.25 for the old lamp; for Fog it was 2.56).
 
 **Rejected.** Smoke Patch, which dimmed the brightest part of the lit room (peak 125 against 159); Torch at its gentlest, which reads as a slow torch.
 
@@ -5206,7 +5206,7 @@ Rejected: a stored figure for the rest die or column spacing (a global table fig
 
 ## 2026-12-11 — R4b: the column's frontage, the rest interval and the day's slots are stored, and a hook entry tests what is due before it loads — SUPERSEDED IN PART 2026-12-17
 
-The owner, on every walk: "I expect a console clean of warnings and errors for a test to pass. Even a test-fail should not warn/error at the system level" (`docs/DECISIONS.md`, 2026-12-11), and on the model: "The objects in the game world should be stable at rest. They call the tables as needed for updates." The walk of R4 (F-Test-2, after the eight formation-side documents were imported) measured what the entries cost at rest: a cold rejoin held all 115 tables on the Judge's seat at ready plus 20 seconds, loaded by the environment sweep as a party command, and 2 tables (`travel.expedition`, `formation.restInterval`) on every seat, loaded by the rest prompt's first check. The orchestrator's reading of that: a sync that loads every table at each GM ready is the opposite of the owner's rule and breaks R1's cold baseline (0 tables at ready); the sync runs only when something it keeps is stale, and loads only the documents that thing reads; a Judge's table edit triggers it through the keeper. Example: the first world-time advance of a session no longer loads the eight documents unless a party is holed up in a city or a day has changed.
+The owner, on every walk: "I expect a console clean of warnings and errors for a test to pass. Even a test-fail should not warn/error at the system level" (`docs/DECISIONS.md`, 2026-12-11), and on the model: "The objects in the game world should be stable at rest. They call the tables as needed for updates." The walk of R4 (a test node, after the eight formation-side documents were imported) measured what the entries cost at rest: a cold rejoin held all 115 tables on the Judge's seat at ready plus 20 seconds, loaded by the environment sweep as a party command, and 2 tables (`travel.expedition`, `formation.restInterval`) on every seat, loaded by the rest prompt's first check. The orchestrator's reading of that: a sync that loads every table at each GM ready is the opposite of the owner's rule and breaks R1's cold baseline (0 tables at ready); the sync runs only when something it keeps is stale, and loads only the documents that thing reads; a Judge's table edit triggers it through the keeper. Example: the first world-time advance of a session no longer loads the eight documents unless a party is holed up in a city or a day has changed.
 
 - **Three figures are stored.** `lib/rules/world-figure.mjs` is a `StoredFigure` whose one target is the world, in a world setting `figure<Id>` the keeper alone writes (`{}` until the first pass, `{value}` after). `formation/at-rest-figures.mjs` registers `formationAtRest` (the three frontage figures and the rest interval, from the `formation` document) and `expeditionAtRest` (the ancillary hours, from the `travel` document), both version 2 so the first lowest-GM `ready` after the update computes them, and both `blank` where nothing is imported. `columnSpacing`, `restInterval` and `ancillarySlots` read them (`formation/at-rest.mjs`), so `travelOf` reads no table. Supersedes R4's "Rejected: a stored figure for the rest die or column spacing": the column draw, the sweep and the rest check are objects at rest, which R4 left reading tables.
 - **The never-computed window.** Until the first pass, a reader answers from the table where `inHand` says it is held (no load is started) and null otherwise, and `atRestFormationKnown`/`slotsKnown` say which null it is. A writer stores nothing derived from an unknown figure: `recordTrail` records nothing, the environment sweep sweeps nothing, `carriedLightPoints` answers null, the startup prune restores no token, and the day-change stamp and the holed-up stamp (which write a record built with the day's slots) wait. A command has its tables loaded, so the table answers there. The figure's setting hook (`createSetting`/`updateSetting`, never the pass's promise) redraws the sheets, the column and the rest prompt, and the primary GM prunes and sweeps again.
@@ -5218,7 +5218,7 @@ The owner, on every walk: "I expect a console clean of warnings and errors for a
 
 Rejected: loading the set at ready for the sweep (the measured 115 tables); a due test inside the wrapper (R2's `command` stays one shape; each entry's idle answer is its own); the setting default `null` (Foundry's read-back of an `Object` setting with a null default is unverified here). **Cost:** a stored figure is as stale as the keeper's last pass; a world updated to this version computes the two figures once at the first GM `ready`, loading the `formation` and `travel` documents whole there; between a table's write and the keeper's pass the old figure reads.
 
-Supersedes in part, with the new evidence above (F-Test-2's counts, the orchestrator's application of the owner's rule to them, and the console ruling): this file's R4 on where the sweep, the column draw, the rest check and the trail load, and R2 on a refusal being one console line and on `#audit` charging a command with every missed read made while it ran (the R4 reruns' `monsters` lines, traced to the wage reminder).
+Supersedes in part, with the new evidence above (a test node's counts, the orchestrator's application of the owner's rule to them, and the console ruling): this file's R4 on where the sweep, the column draw, the rest check and the trail load, and R2 on a refusal being one console line and on `#audit` charging a command with every missed read made while it ran (the R4 reruns' `monsters` lines, traced to the wage reminder).
 
 ## 2026-12-11 — A table whose page names several books states no book, and its stamp does not require one (T-1350)
 
@@ -5290,7 +5290,7 @@ The owner: "The objects in the game world should be stable at rest. They call th
 
 Rejected: a stored capability per unit; a per-place employer cap; a stored wage for mercenaries and specialists (their wage is the hire's own); a ladder read in the render. **Cost:** a stored wage is as stale as the keeper's last pass and the level watcher's last write; a unit's wage is stale until the update that changes its stacks or a table write; the first `ready` after the update loads the wages, availability, settlement and monsters documents whole to stamp the standing henchmen, cards and places.
 
-Supersedes in part the 2026-12-15 R6 entry above in "The flip" (the four documents now refuse) and its closing sentence on `LocationData.marketClass` and `ensureMarketClass`, and `docs/henchmen/DECISIONS.md` 2026-12-15 on `insistPenaltyIsJudges` still answering false. The new evidence: the built stored figures, the walk's finding that an idle advance loaded the recruit set once per session (F-Test-2) and the census of the four documents' reads.
+Supersedes in part the 2026-12-15 R6 entry above in "The flip" (the four documents now refuse) and its closing sentence on `LocationData.marketClass` and `ensureMarketClass`, and `docs/henchmen/DECISIONS.md` 2026-12-15 on `insistPenaltyIsJudges` still answering false. The new evidence: the built stored figures, the walk's finding that an idle advance loaded the recruit set once per session (a test node) and the census of the four documents' reads.
 
 ## 2026-12-15 — R7: the wounds, the escape and the blinded share load at their entries, and `wounds` and `conditions` refuse — SUPERSEDED IN PART 2026-12-16
 
@@ -5526,7 +5526,7 @@ The owner: "Both of those answers are wrong. The app v2 allows loading async. It
 - **The first-render hook** of the base runs on the first frame that holds a real part, and a window's own `_onFirstRender` still runs at the first frame, so a window moves its element binders to part listeners when it moves to parts.
 - **Cost.** A part reads no table before its waits settle, so a window splits into parts to show anything from stored data; one that does not stays one outline until its tables land. A part that reads a document its waits do not name is logged once, and reads it blank until that document is named.
 
-## 2026-12-17 — Page-read tables are typed from their extraction spec
+## 2026-12-17 — Page-read tables are typed from their extraction spec — SUPERSEDED IN PART 2026-12-22
 
 The owner, 2026-12-17, on how a raw grid row is stored: "5) neither, want B with type safety". B is a row per entry; the answer rules out one JSON value per row and rules out text. Also: "One row per cell was not the ruling" (one result per spec row), "Your "fix" is to ignore the entire design migration?" (every table migrates; 414 tables had no codec, not 443), "Why is this not a build once architecture that just needs pointed at the relevant (moved) table?" (one derivation, pointed at each spec), "a calculator that demands on load is not sequencing correctly" (a page read stays out of a whole-document load).
 
@@ -5654,3 +5654,157 @@ tab is a word in the full row and an icon in the compact one.
 **Rejected.** Redrawing the tabs that have icons from the game-icons module:
 the owner said those exist. Hiding the open tab's name too: a row of icons
 alone does not say which page is open.
+
+## 2026-12-17 — The time counts are two world settings
+
+Supersedes "A world's formation tables are the Judge's override of the time counts" (2026-11-26), whose one control, the Ruledata Browser, is retiring. The new evidence is the owner's, 2026-12-17: "Two world settings (Recommended)" and "Follow foundry permissions, don't invent new ones".
+
+**Ruled.**
+
+- `roundsPerTurn()` and `turnsPerHour()` read the world settings `roundsPerTurn` and `turnsPerHour` (`SETTING_ROUNDS_PER_TURN`, `SETTING_TURNS_PER_HOUR` in `lib/time-unit.mjs`, registered beside dawn and dusk in `lib/module.mjs`, `scope: "world"`, `config: true`, nullable). A positive whole number stands in for the constant; blank, zero, fractional or a key not registered (Node suites, importer bindings) leaves it. The formation table no longer stands in for either count, and the `formation` document is not read.
+- A setting's own scope decides who may edit it; no gate of ours is added.
+- No instance figure imports `time-unit.mjs`, so a change of either setting recomputes no stored figure.
+- An example: a world setting `turnsPerHour` to 12 has `turnSeconds()` answer 300, as the table did.
+
+**Rejected.** Keeping the table as the override beside the setting: two controls for one figure, and the table's only editor is retiring.
+
+**Cost.** A world that holds either figure in a formation table loses it silently; its Judge sets the setting.
+
+## 2026-12-22 — Only finished tables are stored; page reads are held for the session
+
+Supersedes in part "2026-12-17 — Page-read tables are typed from their extraction spec", five days old. The new evidence is the owner's words of 2026-12-22: "finished tables, never edit the raw import data!, but also don't rebuild the import source, cache it when saved to server (and keep the rebuild import button) in other words flow is import pdf -> extract cache -> build data in foundry as editable objects, rebuild repairs that second step, but it's all one way, no write back" and "Delete old tables, delete old read path (so even edits are lost), rip the bandaid (and extra code maintenance load) off."
+
+**Ruled.**
+
+- A page read is held in memory on the importing client and stored nowhere. The set is `RAW_TABLES` (`importer/raw-tables.mjs`); their codecs and the page-read marks are gone. The other derived codecs stand.
+- The next assembly that fails nowhere deletes every page-read table a world holds, edited ones too, from the rules compendium and the `importedTables` setting. An example: a Judge's edit on `travel`'s raw terrain read is deleted with it, and the same Judge's edit on the finished terrain speed table stays.
+- A finished table also stands when this session read a source's document and did not get that raw table.
+
+**Cost.** A finished table whose book is neither connected nor saved as text stays as it is until that book is read. One with a source that fails on every read is not rewritten after its first write.
+
+## 2026-12-24 — Surprise, rounding, hunger and thirst follow the page
+
+Supersedes in part "2026-08-29 — Thirst charges a rolled toll; hunger charges a flat one" (its known limit, that some water under half is charged as none) and the market default "Each line rounds up to a whole copper a day" (`docs/markets/DECISIONS-through-v11.14.5.md`).
+
+**Ruled.** The owner, 2026-12-23: "The module must be brought into alignment with the book where it differs". The readings below are the session's, checked on the page:
+
+- *Surprise (RR 282).* The smallest penalty on a side governs, and a creature with none counts as none. Example: a stealthy monster beside a plain one imposes nothing.
+- *Rounding (RR 10).* `roundHalfEven` is the rounding wherever a rule names no other. A wage's pay period is held at 1 gp, which no page says: at 0 a blind bribe of nothing would buy its bonus. The system drops the fraction of an experience award; its `getExperience` is wrapped so that both round alike.
+- *Half damage (RR 10).* The hit-point tool halves to the nearest whole and hands core the whole amount, so core's own round-up has nothing to round. This ends the two rounding rules that "2026-11-16 — Damage against defenses is one lib stage, and a weapon hit is applied by lib" left as a cost. The system's own chat button still rounds up.
+- *Lairs in a settled hex (JJ 69).* A tie goes to the even count; the page names no other rounding. It calls the result a maximum, which the archived clause "ties round down" (`docs/formation`, 2026-10-09, a session's) may have read as down.
+- *A humanoid's load (MM 13).* Humanoids and beastmen that are no giants carry by their own ladder, imported beside the general rule. With only the general rule imported they have none, since it is the wrong one for them.
+- *A short crew (RR 322).* Rowers slow the oars and sailors the sails. The share of sailors she can spare by day is imported; without it the shortfall is taken in proportion, which the page also allows.
+- *Combat Reflexes (RR 108).* Its bonus is withheld while the bearer's `casting` state stands, by a `noStatus` gate.
+- *Starvation (RR 276).* Starving is counted from becoming underfed, on clocks of its own; the loss falls on each day after the onset.
+- *Dehydration (RR 276).* `scant` is a fourth ration level, dealt for water only: the page has no clause for food under half.
+
+**Cost.** Bodies already underfed restart the starving count, since the stored runs cannot say when it began. Humanoid monsters show no maximum load until the Monstrous Manual's tables are imported again, and a proficiency on a sheet keeps its old bonus until it is updated.
+
+## 2026-12-24 — The natural die judges the throws the system rolls too
+
+Supersedes in part "2026-12-02 — Every d20 throw the module resolves reads the general rule on its natural die (T-1125)": its exclusion of the throws the system rolls and posts itself, a session's ruling.
+
+**Ruled.** The owner, 2026-12-23: "The module must be brought into alignment with the book where it differs". The page (RR p. 10) covers every throw. The rest is the session's:
+
+- The system's saving throw and adventuring throws are judged by the natural die on the system's own card, whose verdict is corrected before it is stored (`lib/patches/system-throw.mjs`). The system still rolls, asks and lists its modifiers. Example: a save of 0+ fails on a natural 1, and the card says the die decided it.
+- What the module does with such a save (a slip free, a ledge, a landing, the wiggle, a state a failed save costs) reads the same verdict.
+- Every saver is proficient in a save. An adventuring throw is a proficient one only where a held skill supplied its figure, as in a party check; asked for from elsewhere, its proficiency is unstated and only the failing edge applies.
+
+**Rejected.** Rolling the save here in place of the system's: it would copy the system's dialog and modifier list for one line of verdict.
+
+**Cost.** The correction reads the system's card. A changed card template leaves the total's verdict standing.
+
+## 2026-12-24 — A creature's own deed can end its state with its turn
+
+`CONDITIONS` rows take `spent`, the creature's own deeds (`attack`, `moved`) after which a state ends with its turn: Hidden on either, Sneaking on an attack (RR pp. 283-284). `LOSSES` gains `attacked`, which wakes a slumberer whether or not the attack hits. The end is the ordinary `turnLife` record written in its last turn, so the tracker's own lift takes it off and no second clock exists. The session's choice, not the owner's.
+
+**Cost.** A move undone in the same turn leaves the mark, so Hidden still ends; the palette sets it again. A readied attack made on another's turn ends the state with the creature's own next turn. A noise that wakes a slumberer stays the Judge's to apply, since nothing tells the module of one.
+
+## 2026-12-24 — An ability's immunity row is read where a spell writes a condition
+
+`recordImmunity` answered from Active Effects alone, so a proficiency or power that makes its holder immune to a condition was text. It now asks `abilityImmunity` too, for the conditions a spell writes. A row under a condition or a gate is left to the table. A camp, a wound or a Judge's press still gives the condition, since only the cast asks. The session's choice, not the owner's.
+
+## 2026-12-24 — Every roll a sheet lists has an override board
+
+**Problem.** The Rolls tab and the monster sheet opened a board for a named few of their rows, so a right click on a save, an adventuring throw or an attack did nothing.
+
+**Ruled.** The owner's click rule (`docs/DECISIONS.md`, 2026-12-23) covers them. The rest is the session's:
+
+- A row has a board unless `rollHasBoard` names it as one with no figure, so a new row is missed by nobody. A test presses each.
+- A save, an adventuring throw and a loyalty roll now roll at once on a click; the system's window no longer comes first from these sheets. The system's own sheet keeps it. Supersedes in part "The natural die judges the throws the system rolls too": a sheet's save is rolled by the module (`editedSave`), as every other save it makes is, because the system's card has no place for the figures.
+- An adventuring row shares its saved change with the party check on the same figure.
+- An attack's saved change is a row of the attack itself, so the sheet's figure shows it. A click on an attack still opens the system's window, which asks for the cover, the range and the direction.
+- Initiative in a fight has no board: the tracker rolls it on the Judge's client, and its row takes a typed result.
+
+**Cost.** A saved change to a save is not read by the system's own sheet. An attack's board leaves out what waits on a target.
+
+## 2026-12-24 — A kept initiative names who rolls again
+
+JJ p. 393 offers three ways to loosen an initiative rolled once for the fight. The ACKS system already keeps it (`Initiative persistence`), so the module adds only who rolls again. The choices are the session's.
+
+- It empties a count and never throws: the tracker's own Roll All then rolls for the empty ones, and a hand can type any count back.
+- Whoever is named rolls as the next round opens, not in the middle of a turn; a caster rolls when marked Casting. A group's rows are emptied together.
+- With the system's setting on anything but Keep it does nothing, and says so when picked. Rejected: turning the system's setting for the Judge, since it is another package's.
+
+## 2026-12-24 — A ledger of any length is a journal of its own
+
+The owner: "Move the ledgers to linked journal objects for arbitrary length". It ends the caps on a market's ledger, a party's travel log and a hireling's events. `lib/ledger.mjs` keeps each as one journal with a page for each month, found by the flag it carries.
+
+**Chosen in the building, not by the owner.** A row is still saved in the write it records and moved after by the active Judge's client, so a cut or a closed Judge's window loses none. The journals are the Judges' alone; a player reads their own rows on the sheets. A hireling's newest events stay on the record, which the monthly rules read. A scene's search log is a working list and keeps its cap.
+
+## 2026-12-24 — A place of power is a region that keeps its own figures
+
+A cast, a roll and a rest read synchronously and cannot load a table, so the region's behavior stores
+the figures of its row and the Judge edits them there (session's choice). Turning, corruption, raised
+creatures' numbers and an elemental's bonus are told on the card and applied by hand. Where two places
+overlap, both count (session's choice; JJ pp. 88-91 is silent).
+
+## 2026-12-24 — Windows share one frame, named sizes and grouped tabs
+
+The owner asked for "strict window design rules", with "the window frames ... controlled from the style manager instead of distributed". Shown drawings of a place with 18 pages, the owner picked "F. Groups at the side, tabs on top".
+
+**Chosen in the building, not by the owner.** The sizes and other numbers (`.claude/rules/ui-style.md`, "The numbers"), which page goes in which group, and that a group reopens on the page last seen in it. The groups are drawn over core's `TABS`, which still switches the page.
+
+**Rejected.** All pages in one side column (a larger type size makes it scroll), two rows of tabs (the names break), and Foundry's journal sidebar as the code, since it only works on a journal's pages.
+
+**Cost.** A page in a closed group is two clicks away. The size a feature gave its window is gone for the nearest named one.
+
+## 2026-12-24 — A page reference is a link, and Foundry's journal takes the sheets' look
+
+The owner accepted the shared style rules (`.claude/rules/ui-style.md`) "with the move to ACKS page references becoming links across the module", and answered "Yes, as in the picture" to restyling Foundry's journal window.
+
+It supersedes the part of the tooltip rule that kept a figure's page in its tooltip: a tooltip cannot be pressed.
+
+**Chosen in the building, not by the owner.** One pass over each drawn window and card reads a page only where it stands inside one of the module's own language strings, compared word for word, or where a template says its element shows a stored citation (`data-cited`). The strings are never changed, since what is built from them is saved and compared. A page named in imported text or typed by hand stays plain words. A page named in a sentence is a link there; one named in a tooltip goes on one small line under the figure's group, and the link's own tooltip names the figures. A chapter named without a page opens on its first page.
+
+**Rejected.** Reading pages out of whatever a window shows, since that reads book text; invisible marks in the language strings, which were saved into imported entries and made an unedited one read as changed; a link beside each figure (a siege has thirty), and rewriting some 1,300 strings by hand.
+
+**Cost.** A tooltip outside a window or a card, on the canvas controls or a sidebar, still names its page in words, and so does a string that is little but figures round a citation. The journal takes colours, type and spacing alone; Foundry still builds and runs it.
+
+## 2026-12-24 — Careful is orange, and colours of two meanings stand apart
+
+The owner: "move whichever color has less book providence. That should be a design rule in general", and asked "Are you checking the colorblind distances too?". Shown drawings, the owner picked "A. Amber moves to orange", then "1. Orange, with darker gold words".
+
+**Chosen in the building, not by the owner.** The shades, found by script: careful, given and harm keep a CIEDE2000 distance of 10, and 5 as seen by red-weak, green-weak and blue-weak eyes. Words on an orange ground are plain ink, since orange ones are too faint there.
+
+**Rejected.** Gold turned green-gold, which stops looking like gold; and moving orange alone, which leaves careful and gold alike on the light paper.
+
+**Cost.** Pale grounds and the dark paper's headings still sit closer than that to a neighbour. The values stand over the design system's own in `styles/lib-parts.css`.
+
+## 2026-12-24 — The contrast floor is WCAG 2.2 AA
+
+The owner, of the standard's numbers in the shared style rules: "Approved as the floor."
+
+**Chosen in the building, not by the owner.** Color.js measures and `analysis/contrast.mjs` hands it the board. Seven pairs fell short and moved by the least that passes: quiet words and the words of empty places on a tinted row, and orange on a striped one. Careful words on a picked row take a deeper orange of their own. A bar gets a line at its end, since burgundy on the dark paper is too close to it to say how far the bar has come.
+
+**Cost.** Only the board is measured. The treasure window's own colours and a picture under words are not.
+
+## 2026-12-25 — Every automation has a switch, in one form
+
+The owner: "Every automation needs a toggle in the settings menu, that part is just a form".
+
+**Chosen in the building, not by the owner.** An automation is what the module works out, rolls or changes by itself, at the grain a Judge would name. Its switch is a world setting, on by default, listed in `lib/automation-catalog.mjs`; the settings that already were such a switch moved into the form with their keys and values. Off, the module stops, and the fields and buttons for the hand stay. Permissions, looks, figures and per-player settings stay on Foundry's page.
+
+**Rejected.** A subclass of Foundry's own settings window, whose inside is core's to change, and a switch beside each feature, which nobody finds.
+
+**Known limit.** ESLint's `own/automations` refuses a listener or an attack contributor with no switch. It does not see a wrapped core method, nor what a press works out. The listeners older than the rule stand in `analysis/eslint-tree-suppressions.json` until their feature's turn, and some of those already ask a setting of their own.

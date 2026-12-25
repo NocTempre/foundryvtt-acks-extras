@@ -17,25 +17,31 @@
  * sent it. Three hooks finish the lifecycle: a pile is deleted once its last
  * item is gone, its tokens go with it, and a container that lands back on its
  * owner is returned to the slot it was set down from.
+ *
+ * Goods strewn over a square (`scatter`) are the same pile, marked `scattered`:
+ * a count of a stack, at a point named by the seat that asks.
  */
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE } from "./constants.mjs";
 import { actorTokens, makeLoc, isPrimaryGM } from "../lib/util.mjs";
-import { GROUND_FLAG, isGroundPile } from "../lib/place.mjs";
-import { isContainer, containedIn, isEquippable, isWorn, setEquipped, wearAt, wornSlotOf } from "../lib/item-model.mjs";
+import { GROUND_FLAG, isGroundPile, isScattered } from "../lib/place.mjs";
+import { isContainer, containedIn, stackCountOf, isEquippable, isWorn, setEquipped, wearAt, wornSlotOf } from "../lib/item-model.mjs";
 import { coinOrderOf } from "../lib/money-logic.mjs";
 import { setCoinOrder } from "../lib/money.mjs";
 import { isProvider, resolveActorSync, stash, STORAGE_KEY } from "../lib/storage.mjs";
 import { executeAsGM, judgeDeclares, registerHandler } from "../lib/sockets.mjs";
-import { tokenCorner } from "../lib/token-centre.mjs";
+import { tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { standingSpots } from "./reach.mjs";
 import { locationOfScene } from "./scene-link.mjs";
-import { SET_DOWN_REFUSALS, pickSpot, planArrival, planSetDown, pileIsEmpty } from "./ground-logic.mjs";
+import { SET_DOWN_REFUSALS, pickSpot, planArrival, planScatter, planSetDown, pileIsEmpty } from "./ground-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
 /** The socket handler that makes a set-down on the Judge's seat. */
 export const GROUND_HANDLER = "locationGroundSetDown";
+
+/** The socket handler that strews goods over a square on the Judge's seat. */
+const SCATTER_HANDLER = "locationGroundScatter";
 
 /** The flag, under `flags.acks-extras` on a container, that remembers where it came from. */
 export const SET_DOWN_FLAG = "setDown";
@@ -47,24 +53,26 @@ const SWEEP_DELAY_MS = 150;
  * A pile's ownership: every seat may open and read it, nobody owns it. Owned by
  * default, a pile would take deposits from anywhere and from companions
  * (`reach.mjs`); observed, it is reached by its own token alone. Explicit,
- * because a new location is otherwise made owned by everyone.
+ * because a new location is otherwise made owned by everyone. A pile the ground
+ * hides is no seat's to see but the Judge's.
  */
-export const groundOwnership = () => ({ default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER });
+export const groundOwnership = (hidden = false) => ({ default: CONST.DOCUMENT_OWNERSHIP_LEVELS[hidden ? "NONE" : "OBSERVER"] });
 
 /**
  * The creation data of a pile: the one definition of its shape, used by the
  * handler and by anything that must stand a pile up the way the handler does.
  * @param {object} opts
- * @param {{ownerUuid: string, ownerName: string, containerName: string, building?: boolean}} opts.flag
+ * @param {{ownerUuid: string, ownerName: string, containerName: string, building?: boolean, scattered?: boolean}} opts.flag
  * @param {string} [opts.img] the container's picture
  * @param {string} [opts.parentUuid] the place the pile lies in; empty for none
+ * @param {boolean} [opts.hidden] whether only the Judge sees it
  */
-export function pileData({ flag, img, parentUuid = "" }) {
+export function pileData({ flag, img, parentUuid = "", hidden = false }) {
   return {
     name: loc("ground.name", { name: flag.containerName }),
     type: LOCATION_TYPE,
     ...(img ? { img } : {}),
-    ownership: groundOwnership(),
+    ownership: groundOwnership(hidden),
     system: { parentUuid },
     flags: { [MODULE_ID]: { [STORAGE_KEY]: { provider: true }, [GROUND_FLAG]: flag } },
   };
@@ -87,8 +95,8 @@ async function removePileTokens(pile) {
 }
 
 /** The linked token of a pile, centred on a spot at its elevation. */
-async function placePileToken(pile, spot) {
-  const doc = await pile.getTokenDocument({ hidden: false, actorLink: true, elevation: spot.elevation ?? 0 });
+async function placePileToken(pile, spot, hidden = false) {
+  const doc = await pile.getTokenDocument({ hidden, actorLink: true, elevation: spot.elevation ?? 0 });
   const data = doc.toObject();
   delete data._id;
   Object.assign(data, tokenCorner(spot.point, doc, spot.scene));
@@ -122,6 +130,17 @@ async function unwind({ pile, item, keepPile = false }) {
 }
 
 /**
+ * The asking user as a plan reads them: a Judge, or whether they own the character.
+ * @param {Actor.Stored} actor
+ * @param {string|null} requestUserId the user the transport attests, null for a Judge
+ * @returns {{judge: boolean, ownsCharacter: boolean}}
+ */
+function seatOfRequest(actor, requestUserId) {
+  const sender = requestUserId ? game.users.get(requestUserId) : null;
+  return { judge: judgeDeclares(requestUserId), ownsCharacter: sender ? actor.testUserPermission(sender, "OWNER") : false };
+}
+
+/**
  * The Judge's half of a set-down. Authorizes on `requestUserId`, the user the
  * transport attests (null for a Judge): a Player must own the character.
  * Answers `{ok, reason?, pileUuid?, warn?}`; the asking seat says it.
@@ -130,13 +149,11 @@ async function unwind({ pile, item, keepPile = false }) {
 export async function setDownRelay({ actorUuid, itemId, sceneId = null, requestUserId = null } = {}) {
   const actor = resolveActorSync(actorUuid);
   if (!actor) return { ok: false, reason: "missing" };
-  const sender = requestUserId ? game.users?.get(requestUserId) : null;
-  const judge = judgeDeclares(requestUserId);
   const item = actor.items?.get(itemId) ?? null;
 
   const spot = pickSpot(standingSpots(actor), sceneId);
   const plan = planSetDown({
-    seat: { judge, ownsCharacter: Boolean(sender) && Boolean(actor.testUserPermission?.(sender, "OWNER")) },
+    seat: seatOfRequest(actor, requestUserId),
     actor: { uuid: actor.uuid, name: actor.name, isToken: Boolean(actor.isToken) },
     item: item && {
       id: item.id,
@@ -150,22 +167,43 @@ export async function setDownRelay({ actorUuid, itemId, sceneId = null, requestU
   });
   if (!plan.ok) return { ok: false, reason: plan.reason };
 
+  const scene = spot?.scene ?? (sceneId ? game.scenes?.get(sceneId) : null);
+  // The record rides through the transfer on the container's own flags.
+  const made = await makePile({ actor, item, scene, spot, flag: plan.flag, spec: [{ id: item.id }], record: plan.record, userId: requestUserId });
+  return made.ok && plan.tokenless ? { ...made, warn: "noTokenJudge" } : made;
+}
+
+/**
+ * Make a pile at a spot and move goods into it, undoing all of it where a step fails.
+ * @param {object} o
+ * @param {Actor.Stored} o.actor whose goods they are
+ * @param {Item.Stored} o.item the container, or the stack a count is taken from
+ * @param {Scene.Stored|null} o.scene
+ * @param {object|null} o.spot where it lies; null makes a pile with no token
+ * @param {object} o.flag the pile's ground flag, marked `building`
+ * @param {Array<{id: string, quantity?: number}>} o.spec what moves
+ * @param {object|null} [o.record] kept on the container, for its way back
+ * @param {boolean} [o.hidden] whether only the Judge sees the token
+ * @param {string|null} [o.userId]
+ * @returns {Promise<{ok: boolean, reason?: string, pileUuid?: string}>}
+ */
+async function makePile({ actor, item, scene, spot, flag, spec, record = null, hidden = false, userId = null }) {
+  const marked = record ? item : null;
+  /** @type {Actor.Stored | undefined | null} */
   let pile = null;
   let landed = false;
   try {
-    const scene = spot?.scene ?? (sceneId ? game.scenes?.get(sceneId) : null);
-    pile = await Actor.create(pileData({ flag: plan.flag, img: item.img, parentUuid: locationOfScene(scene)?.uuid ?? "" }));
+    pile = await Actor.create(pileData({ flag, img: item.img, parentUuid: locationOfScene(scene)?.uuid ?? "", hidden }));
     if (!pile) return { ok: false, reason: "failed" };
-    if (spot && !(await placePileToken(pile, spot))) {
+    if (spot && !(await placePileToken(pile, spot, hidden))) {
       await unwind({ pile });
       return { ok: false, reason: "failed" };
     }
 
-    // The record rides through the transfer on the container's own flags.
-    await item.setFlag(MODULE_ID, SET_DOWN_FLAG, plan.record);
-    const moved = await stash(actor, pile, [{ id: item.id }], { quiet: true, userId: requestUserId });
+    if (record) await item.setFlag(MODULE_ID, SET_DOWN_FLAG, record);
+    const moved = await stash(actor, pile, spec, { quiet: true, userId });
     if (!moved.ok) {
-      await unwind({ pile, item, keepPile: moved.reason === "duplicated" });
+      await unwind({ pile, item: marked, keepPile: moved.reason === "duplicated" });
       return { ok: false, reason: moved.reason === "duplicated" ? "duplicated" : "failed" };
     }
     landed = true;
@@ -177,11 +215,57 @@ export async function setDownRelay({ actorUuid, itemId, sceneId = null, requestU
     // them back through the storage cleanup. It is kept still marked building,
     // which no hook deletes.
     if (!landed) {
-      await unwind({ pile, item });
+      await unwind({ pile, item: marked });
       return { ok: false, reason: "failed" };
     }
   }
-  return { ok: true, pileUuid: pile.uuid, ...(plan.tokenless ? { warn: "noTokenJudge" } : {}) };
+  return { ok: true, pileUuid: pile.uuid };
+}
+
+/* -------------------------------------------- */
+/*  Strewing (the Judge's seat)                  */
+/* -------------------------------------------- */
+
+/**
+ * The token of a strewn pile whose centre lies on a grid square's, as hidden as asked, or null.
+ * @param {Scene.Stored} scene
+ * @param {{x: number, y: number}} centre
+ * @param {boolean} hidden
+ */
+const strewnAt = (scene, centre, hidden) =>
+  scene.tokens.find((token) => {
+    if (!isScattered(token.actor) || token.hidden !== hidden) return false;
+    const at = scene.grid.getCenterPoint(tokenCentre(token, scene));
+    return at.x === centre.x && at.y === centre.y;
+  }) ?? null;
+
+/**
+ * The Judge's half of strewing a count of a carried stack over the square a
+ * point falls in: onto the strewn pile already there, else as a new one.
+ * Authorizes as `setDownRelay` does.
+ * @param {{actorUuid: string, itemId: string, sceneId: string, point: {x: number, y: number}, quantity: number, hidden?: boolean, requestUserId?: string|null}} request
+ */
+async function scatterRelay({ actorUuid, itemId, sceneId, point, quantity, hidden = false, requestUserId = null }) {
+  const actor = resolveActorSync(actorUuid);
+  const scene = game.scenes.get(sceneId);
+  const item = actor?.items.get(itemId);
+  if (!actor || !scene || !item) return { ok: false, reason: "missing" };
+  const plan = planScatter({
+    seat: seatOfRequest(actor, requestUserId),
+    actor: { uuid: actor.uuid, name: actor.name, isToken: actor.isToken },
+    item: { name: item.name, count: stackCountOf(item) ?? 1 },
+    quantity,
+  });
+  if (!plan.ok) return { ok: false, reason: plan.reason };
+  const centre = scene.grid.getCenterPoint(point);
+  const spec = [{ id: itemId, quantity: plan.quantity }];
+  const there = strewnAt(scene, centre, hidden)?.actor ?? null;
+  if (there) {
+    const moved = await stash(actor, there, spec, { quiet: true, userId: requestUserId });
+    return moved.ok ? { ok: true, pileUuid: there.uuid } : { ok: false, reason: "failed" };
+  }
+  const elevation = standingSpots(actor).find((spot) => spot.scene === scene)?.elevation ?? 0;
+  return makePile({ actor, item, scene, spot: { scene, point: centre, elevation }, flag: plan.flag, spec, hidden, userId: requestUserId });
 }
 
 /* -------------------------------------------- */
@@ -231,6 +315,32 @@ export async function setDown(actor, item) {
   const answer = (await executeAsGM(GROUND_HANDLER, request)) ?? { ok: false, reason: "noGm" };
   speak(answer, item);
   return answer;
+}
+
+/**
+ * Strew a count of a carried stack over the square a point falls in. The
+ * Judge's seat makes the pile; this seat says why it could not.
+ * @param {Actor.Stored} actor the character
+ * @param {Item.Stored} item the stack
+ * @param {{sceneId: string, point: {x: number, y: number}, quantity: number, hidden?: boolean}} how
+ * @returns {Promise<{ok: boolean, reason?: string, pileUuid?: string}>}
+ */
+export async function scatter(actor, item, how) {
+  const answer = (await executeAsGM(SCATTER_HANDLER, { ...how, actorUuid: actor.uuid, itemId: item.id })) ?? { ok: false, reason: "noGm" };
+  if (!answer.ok) speak(answer, item);
+  return answer;
+}
+
+/**
+ * A strewn pile hidden or shown on the map is hidden or shown in the directory with it.
+ * @param {TokenDocument.Implementation} token
+ * @param {{hidden?: boolean}} changes
+ */
+function onHiddenChange({ actor }, { hidden }) {
+  if (hidden === undefined || !actor || !isPrimaryGM() || !isScattered(actor)) return;
+  actor.update({ ownership: groundOwnership(hidden) }).catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | a strewn pile could not be hidden or shown`, error);
+  });
 }
 
 /* -------------------------------------------- */
@@ -337,7 +447,9 @@ export async function onCreateItem(item) {
 /** Register the Judge's handler and the three hooks, once, at init. */
 export function registerGround() {
   registerHandler(GROUND_HANDLER, setDownRelay);
+  registerHandler(SCATTER_HANDLER, scatterRelay);
   Hooks.on("createItem", onCreateItem);
   Hooks.on("deleteItem", (item, options, userId) => onDeleteItem(item, options, userId));
   Hooks.on("deleteActor", onDeleteActor);
+  Hooks.on("updateToken", onHiddenChange);
 }

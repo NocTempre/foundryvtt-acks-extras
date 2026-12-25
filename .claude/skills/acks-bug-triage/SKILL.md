@@ -59,7 +59,7 @@ is `deferred`.
 
 ## 2. The ledger
 
-`C:\Proj\acks-rules\bug-intake\ledger.csv` — LOCAL-ONLY, the same posture as
+`bug-intake/ledger.csv` on the rules shelf (`node tools/local-paths.mjs`) — LOCAL-ONLY, the same posture as
 `TEST_ENVIRONMENT.md` and the hygiene audit: it spans both repos, issue bodies
 may quote licensed book text, and canon forbids a permanent in-repo artifact
 of this kind. Never committed, never shipped, never quoted into a repo.
@@ -135,10 +135,9 @@ with `--take`, and the report says so. `release` hands a row back.
 
 ## 4. Diagnose
 
-The rules-lookup order (`.claude/rules/rules-lookup.md`) matters most in this
-skill, because a **false report** and a **docs gap** both turn on what the
-book says: snapshot first, then the local extracts and `DECISIONS.md`, a PDF
-only for a gap or an explicit double-check.
+Reading the page first matters most in
+this skill, because a **false report** and a **docs gap** both turn on what
+the book says.
 
 **When to fan out** is decided by what survives §3, not by the batch's size
 on arrival. Only rows that are unclaimed, non-duplicate, and carry *your*
@@ -265,11 +264,11 @@ Update the ledger last, after the comments and the report agree with it.
 
 ## 8. The intake surfaces
 
-Reports reach the queue through one structured issue form —
-`.github/ISSUE_TEMPLATE/bug_report.yml` in acks-extras, module-owned, with an
-optional "which book" field for import problems — and the site's
+Reports reach the queue through one structured issue form a kind (broke,
+import, wrong rule, feedback) in acks-extras' `.github/ISSUE_TEMPLATE/`,
+module-owned, and the site's
 [Report a bug](https://noctempre.github.io/foundryvtt-acks-extras/start/report-a-bug/)
 page (`docs/site/src/content/docs/start/report-a-bug.md`), which points at
-it. Both surfaces carry the family's IP rule — cite book and page, never paste
+them and which the module's Report a problem button opens. These surfaces carry the family's IP rule — cite book and page, never paste
 licensed text or attach scans — and if the form's fields change, the site
 page's description of what a good report contains changes with them.

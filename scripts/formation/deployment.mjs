@@ -1,6 +1,6 @@
 /* global game, foundry */
 import { KEEP_HIT_POINTS_OPTION, MODULE_ID } from "../lib/constants.mjs";
-import { GROUP_FLAG, deployedTree, groupTree } from "../lib/group-logic.mjs";
+import { GROUP_FLAG, bodyCount, deployedTree, groupTree } from "../lib/group-logic.mjs";
 import { bodyDown } from "../lib/hp-logic.mjs";
 import {
   blockOrigin,
@@ -20,8 +20,10 @@ import {
   updateFormation,
 } from "./formation-model.mjs";
 import { columnPlacement, columnSpacing, deploySpot, spotFits } from "./column.mjs";
+import { atBase, squaresBeside } from "./base-logic.mjs";
 import { gatherSummons } from "./membership.mjs";
 import { campActors, wakeBody } from "./camp-sleep.mjs";
+import { storedPosition } from "../lib/token-centre.mjs";
 
 /**
  * Putting members on the map and gathering them back in: the combat deploy
@@ -151,10 +153,11 @@ export function hasStaleDeployment(formation, member) {
  *   with their tokens (`deployedCombatId`)
  * @param {boolean} [withDown] place a down member too, as a Judge's override
  *   of the carry
+ * @param {{sceneId: string, tokenId: string}} [from] whose token they come out of: the party's, or its base's, beside which they stand in rows
  * @returns {Promise<TokenDocument[]>} the tokens created
  */
-export async function deployMembers(formation, { members = formation.members, detached = false, combatId = null, withDown = false } = {}) {
-  const partyToken = getPartyToken(formation);
+export async function deployMembers(formation, { members = formation.members, detached = false, combatId = null, withDown = false, from = formation } = {}) {
+  const partyToken = getPartyToken(from);
   const scene = partyToken?.parent;
   if (!scene) return [];
   const wanted = new Set(members.filter(Boolean));
@@ -164,8 +167,9 @@ export async function deployMembers(formation, { members = formation.members, de
   // move's tween, which starts at the corner the token is leaving.
   const at = partyToken._source ?? partyToken;
   const origin = blockOrigin(formation, scene, { x: at.x, y: at.y }, { heading });
+  const besideSpots = squaresBeside(members, partyToken);
   // A column that walked a bend deploys onto its own cells, a spaced one onto its points.
-  const column = columnPlacement(formation, partyToken);
+  const column = besideSpots ? null : columnPlacement(formation, partyToken);
   const fits = column ? spotFits(formation, partyToken) : null;
   const gs = Number(scene.grid?.size);
 
@@ -194,6 +198,7 @@ export async function deployMembers(formation, { members = formation.members, de
     const { x, y } = spot ? deploySpot(spot, { w: data.width, h: data.height, gs, fits }) : cellPosition(formation, scene, origin, cell, heading);
     data.x = x;
     data.y = y;
+    Object.assign(data, besideSpots?.(1)[0]);
     data.hidden = false;
     toCreate.push({ member, data });
   }
@@ -223,7 +228,8 @@ export async function deployMembers(formation, { members = formation.members, de
 
   const groups = stacked.length ? await groupOps() : null;
   for (const { member, actor, cell } of stacked) {
-    const spots = column?.[cell]?.length ? column[cell] : cellPositions(formation, scene, origin, cell, heading).map((p) => ({ point: null, cell: p }));
+    const squares = besideSpots?.(bodyCount(actor)) ?? cellPositions(formation, scene, origin, cell, heading);
+    const spots = column?.[cell]?.length ? column[cell] : squares.map((p) => ({ point: null, cell: p }));
     const before = created.length;
     let body = 0;
     // The member's own stacks, then those of every group inside it.
@@ -267,8 +273,9 @@ export async function deployMembers(formation, { members = formation.members, de
  */
 function settledAnchor(token, scene, formation) {
   const gs = Number(scene?.grid?.size);
-  if (!columnSpacing(scene, formation) || !(gs > 0)) return { x: token.x, y: token.y };
-  return { x: Math.round(token.x / gs) * gs, y: Math.round(token.y / gs) * gs };
+  const corner = storedPosition(token);
+  if (!columnSpacing(scene, formation) || !(gs > 0)) return corner;
+  return { x: Math.round(corner.x / gs) * gs, y: Math.round(corner.y / gs) * gs };
 }
 
 /**
@@ -417,7 +424,7 @@ export function detachRefusal(formation, member, actor, { override = false } = {
  */
 export async function toggleMemberLeft(formation, actorId) {
   const member = formation.members.find((m) => m?.actorId === actorId);
-  if (!member) return null;
+  if (!member || atBase(member)) return null;
   const leaving = !member.left;
   member.left = leaving;
   await updateFormation(formation);

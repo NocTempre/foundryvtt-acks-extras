@@ -46,9 +46,11 @@ import {
   withHpRoll,
   xpForLevel,
 } from "./hitpoints.mjs";
-import { awardKeyLevel, awardsAt, choiceLists, grantAbility, rungProficiencyType } from "./grants.mjs";
+import { awardKeyLevel, awardsAt, choiceLists, grantAbility, grantDependents, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
+import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
 import { FLAG_ZERO_XP, isZeroLevel, readyForFirst, settleZeroThreshold, zeroLevelXp } from "./zero-level.mjs";
+import { noticeCard } from "../lib/roll-card.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { elementOf, unset } from "../lib/util.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
@@ -213,6 +215,7 @@ async function runLevelUpNow(actor) {
   // The dialog below never redraws, so the names and held counts it reads come off the whole index.
   await refsReady();
   const { fixed, choices } = awardsAt(actor, classItem, next, takenAlready);
+  const repertoire = await owedRepertoire(actor, classItem, next, { above: level });
   const lists = choices.length
     ? await choiceLists({ spells: choices.some((a) => a.choice?.from === "spellList") })
     : null;
@@ -239,6 +242,7 @@ async function runLevelUpNow(actor) {
     }</p>
     ${missingHd ? `<p class="hint">${game.i18n.localize(`${LANG_PREFIX}.levelup.noHd`)}</p>` : ""}
     ${fixedList ? `<p><strong>${game.i18n.localize(`${LANG_PREFIX}.levelup.granted`)}:</strong></p><ul>${fixedList}</ul>` : ""}
+    ${repertoireHtml(repertoire)}
     ${choiceBlocks}
     ${choiceBlocks ? `<p class="hint">${game.i18n.localize(`${LANG_PREFIX}.levelup.openHint`)}</p>` : ""}
     </div>`;
@@ -275,17 +279,22 @@ async function runLevelUpNow(actor) {
     step = "grants";
     const grants = [];
     for (const a of fixed) await grantAbility(actor, a.ref, grants, { upTo: a.copies });
+    await grantRepertoire(actor, repertoire);
     const closed = [];
     for (const [index, choice] of choices.entries()) {
       const answer = picked[index];
       if (!closesRung(answer)) continue;
       if (grantsFrom(answer)) {
         const before = grants.length;
-        await grantAbility(actor, answer, grants, { proficiencyType: rungProficiencyType(choice.choice) });
+        /** @type {unknown} */
+        const asked = choice.choice;
+        const rung = /** @type {{from?: string, repeats?: boolean}} */ (asked);
+        await grantAbility(actor, answer, grants, { proficiencyType: rungProficiencyType(rung), again: rung.repeats === true });
         if (grants.slice(before).some((g) => g.missing)) continue;
       }
       closed.push(choice.key);
     }
+    await grantDependents(actor, classItem, next, grants);
 
     // The maximum on each side of the climb is recorded so lowering the level
     // (`guardLevelWrite`) can restore it; the closed rungs and the level's step
@@ -308,12 +317,12 @@ async function runLevelUpNow(actor) {
     const grantNames = grants.map((g) => (g.missing ? `${g.name} (?)` : g.name));
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
-      content: `<p>${game.i18n.format(`${LANG_PREFIX}.levelup.chat`, {
+      content: noticeCard("level", `<p>${game.i18n.format(`${LANG_PREFIX}.levelup.chat`, {
         name: actor.name,
         class: classItem.name,
         level: next,
         hp: `${oldMax} → ${newMax}`,
-      })}</p>${grantNames.length ? `<p>${grantNames.map((n) => foundry.utils.escapeHTML(n)).join(", ")}</p>` : ""}`,
+      })}</p>${grantNames.length ? `<p>${grantNames.map((n) => foundry.utils.escapeHTML(n)).join(", ")}</p>` : ""}${repertoireHtml(repertoire)}`),
     });
   } catch (error) {
     console.error(`${MODULE_ID} | level-up of ${actor.name} stopped at ${step}`, error);

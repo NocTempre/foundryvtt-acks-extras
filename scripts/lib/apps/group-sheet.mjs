@@ -67,6 +67,7 @@ import { RulesMixin } from "../rules/rules-mixin.mjs";
 import { loadable } from "../rules/rule-set.mjs";
 import { enrichFor } from "../secrets.mjs";
 import { notifyGuidance } from "../notify.mjs";
+import { rollAction } from "../throw-dialog.mjs";
 
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -90,13 +91,12 @@ const dialogContent = (name, view) =>
  */
 export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)))) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-group-sheet"],
-    position: { width: 600, height: 680 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-group-sheet", "acks-extras-win--form", "acks-extras-win--tall"],
     window: { resizable: true, contentClasses: ["acks-lib-group-content"] },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {
       deploy: GroupSheet.#onDeploy,
-      stackControl: GroupSheet.#onStackControl,
+      stackControl: rollAction(GroupSheet.#onStackControl, (target) => target.dataset.board === "1"),
       recall: GroupSheet.#onRecall,
       materialize: GroupSheet.#onMaterialize,
       addCasualty: GroupSheet.#onAddCasualty,
@@ -599,6 +599,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       content,
       ok: {
         label: loc("roll.press"),
+        class: "acks-btn--roll",
         callback: (_event, button) => ({ context: button.form.elements.context.value, state: button.form.elements.state.value }),
       },
     });
@@ -638,13 +639,13 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
    * again by its key and run. The button is held off while the press runs, so a
    * double press sends one body out, not two.
    */
-  static async #onStackControl(event, target) {
+  static async #onStackControl(/** @type {Event} */ event, target) {
     const stackKey = GroupSheet.#stackKey(target);
     const key = target.dataset.controlKey;
     if (!stackKey || !key || target.getAttribute("aria-disabled") === "true" || target.dataset.busy === "1") return;
     target.dataset.busy = "1";
     try {
-      await groups.pressStackRowControl(this.actor, stackKey, key);
+      await groups.pressStackRowControl(this.actor, stackKey, key, event);
     } finally {
       if (target.isConnected) delete target.dataset.busy;
       this.render();

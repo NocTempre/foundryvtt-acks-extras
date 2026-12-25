@@ -1,7 +1,8 @@
 /**
  * Validate's i18n check (§6), apart from the rest so it runs in seconds:
  * every ACKS-family key referenced in scripts/, templates/, ruledata/ and
- * tools/ exists in lang/en.json. `validate.mjs` calls `checkLangKeys` as its
+ * tools/ exists in lang/en.json, and Foundry loses none of that file's keys
+ * when it expands them. `validate.mjs` calls `checkLangKeys` as its
  * section 6; run alone, the check a land's gate reaches minutes in answers in
  * seconds. A change here runs tools/toolchain-tests/test-validate.mjs.
  *
@@ -38,23 +39,65 @@ function resolveSpecifier(fromFile, specifier) {
   return null;
 }
 
+/** @typedef {{[key: string]: unknown}} Tree */
+
+/**
+ * Every string of a lang file by its dotted path, in file order.
+ * @param {Tree} tree
+ * @param {string} [prefix]
+ * @returns {[string, unknown][]}
+ */
+const leaves = (tree, prefix = "") => Object.entries(tree).flatMap(([k, v]) =>
+  (v && typeof v === "object" ? leaves(/** @type {Tree} */ (v), `${prefix}${k}.`) : [[`${prefix}${k}`, v]]));
+
+/**
+ * A lang file as Foundry's `expandObject` reads it: dotted keys open into blocks in file order, and a later
+ * block of the same name replaces what stands there.
+ * @param {Tree} tree
+ * @returns {Tree}
+ */
+function expanded(tree) {
+  /** @type {Tree} */
+  const out = {};
+  for (const [key, value] of Object.entries(tree)) {
+    const parts = key.split(".");
+    const last = /** @type {string} */ (parts.pop());
+    /** @type {Tree | null} */
+    let at = out;
+    for (const part of parts) {
+      if (at) at[part] ??= {};
+      const next = at?.[part];
+      at = next && typeof next === "object" ? /** @type {Tree} */ (next) : null;
+    }
+    if (at) at[last] = value && typeof value === "object" ? expanded(/** @type {Tree} */ (value)) : value;
+  }
+  return out;
+}
+
+/**
+ * The keys whose text Foundry never shows, because a later entry of the file replaces it.
+ * @param {Tree} tree
+ * @returns {string[]}
+ */
+function lostKeys(tree) {
+  const kept = new Map(leaves(expanded(tree)));
+  return leaves(tree).filter(([key, value]) => kept.get(key) !== value).map(([key]) => key);
+}
+
 /**
  * Check every family key the module's sources reference against
  * `<root>/lang/en.json`, reporting each miss through `fail(file, message)`
  * and printing the count of keys checked.
+ *
+ * @param {string} root
+ * @param {(file: string, message: string) => void} fail
  */
 export function checkLangKeys(root, fail) {
   const rel = (full) => path.relative(root, full).replaceAll(path.sep, "/");
-  const lang = JSON.parse(fs.readFileSync(path.join(root, "lang", "en.json"), "utf8"));
-  // Support flat and nested key styles by flattening to dot-paths.
-  const langKeys = [];
-  (function flatten(obj, prefix) {
-    for (const [k, v] of Object.entries(obj)) {
-      const key = prefix ? `${prefix}.${k}` : k;
-      if (v && typeof v === "object") flatten(v, key);
-      else langKeys.push(key);
-    }
-  })(lang, "");
+  const lang = /** @type {Tree} */ (JSON.parse(fs.readFileSync(path.join(root, "lang", "en.json"), "utf8")));
+  const langKeys = leaves(lang).map(([key]) => key);
+  const lost = lostKeys(lang);
+  if (lost.length) fail("lang/en.json", `Foundry drops ${lost.length} key(s) a later entry replaces; put a dotted key after its root's block, or inside it: ${lost.join(", ")}`);
   /* Any ACKS-family lang root, not just this module's own. A merged module
    * carries the roots of everything folded into it (ACKS-EQUIPMENT.*,
    * ACKS-HENCHMEN.*, ...), and those roots stay put — re-prefixing thousands
@@ -215,6 +258,13 @@ export function checkLangKeys(root, fail) {
       const callRe = new RegExp(`\\b${m[1]}\\(\\s*(["'\`])([A-Za-z0-9._-]+)\\1`, "g");
       for (const call of resolved.matchAll(callRe)) addRef(`${root}.${call[2]}`, false, full);
     }
+  }
+  // One file holds a language's strings: a second one for the same language would hide keys from every check that reads the first.
+  /** @type {unknown} */
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "module.json"), "utf8"));
+  const { languages: named = [] } = /** @type {{languages?: Array<{lang: string, path: string}>}} */ (manifest);
+  for (const { lang: code, path: file } of named.filter((entry, i) => named.findIndex((other) => other.lang === entry.lang) !== i)) {
+    fail("module.json", `languages names a second file for "${code}" (${file}); a language's strings stay in its one file`);
   }
   const langKeySet = new Set(langKeys);
   for (const [key, truncated] of referenced) {

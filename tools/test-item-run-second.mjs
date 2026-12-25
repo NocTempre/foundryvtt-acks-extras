@@ -17,6 +17,7 @@
  */
 import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { passed, testRound } from "./suite.mjs";
 
 const uuids = {};
 globalThis.Hooks = { once() {}, on() {}, off() {}, callAll() {} };
@@ -88,15 +89,11 @@ for (const user of gameStub.users) {
   };
 }
 
-let passed = 0;
-const t = async (name, fn) => {
+const t = testRound(() => {
   notes.length = 0;
   rolled.length = 0;
   gameStub.user = gm;
-  await fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
+});
 
 /** A body owned by the Player, with its token. */
 function bodyOf(id) {

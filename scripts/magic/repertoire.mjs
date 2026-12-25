@@ -26,7 +26,7 @@ import { classByPrintedName } from "../classes/registry.mjs";
 import { choosableSpells } from "../classes/grants.mjs";
 import { slotGridSource, slotRowAt } from "../classes/casting.mjs";
 import { foldKey, extrasUnder } from "./spell-logic.mjs";
-import { levelUnder, titleIndex } from "./spell-names.mjs";
+import { levelUnder, scanMonsterSpells, titleIndex } from "./spell-names.mjs";
 import { libraryTwin } from "./summon-spell.mjs";
 import { casterLevel } from "./cast-level.mjs";
 import { cookbookId } from "../lib/library.mjs";
@@ -184,6 +184,30 @@ export function spellsByName() {
       return uuid ? (byUuid.get(uuid) ?? null) : null;
     },
   };
+}
+
+/**
+ * A repaired creature's `items` with the spells drawn for it at import in place of those drawn just now: a spell its page does not name (`scanMonsterSpells`) was drawn, and it is drawn once.
+ * @param {unknown} items a fresh build's
+ * @param {unknown} held the items the creature carries
+ * @param {unknown} text the page's description, whole or in paragraphs
+ * @returns {object[]}
+ */
+export function keepDrawn(items, held, text) {
+  /** @typedef {{name: string, type: string, flags?: Record<string, {minted?: boolean}>}} Kept */
+  const built = /** @type {Kept[]} */ (items);
+  const prose = typeof text === "string" ? text : /** @type {{text?: string}[]} */ (text ?? []).map((para) => para.text ?? "").join(" ");
+  const world = spellsByName();
+  /** @type {(name: string) => unknown} */
+  const spell = (name) => world.resolve(name);
+  const { named, repertoire } = /** @type {{named: {name: string}[], repertoire: {names: string[]}[]}} */ (scanMonsterSpells(prose, /** @type {object} */ ({ known: world.has })));
+  const printed = new Set([...named.map((row) => row.name), ...repertoire.flatMap((row) => row.names)].map(spell));
+  /** @type {(item: Kept) => boolean} */
+  const drawn = (item) => item.type === ITEM_TYPE.spell && !printed.has(spell(item.name));
+  if (!built.some(drawn)) return built;
+  /** @type {object[]} */
+  const kept = [.../** @type {Iterable<Kept>} */ (held)].filter((item) => item.flags?.[MODULE_ID]?.minted && drawn(item)).map((item) => spell(item.name)).filter(Boolean).map(spellPayload);
+  return kept.length ? [...built.filter((item) => !drawn(item)), ...kept] : built;
 }
 
 /**

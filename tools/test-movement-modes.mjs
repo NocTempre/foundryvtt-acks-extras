@@ -8,9 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { MOVEMENT_MODES, isMode, layerOf, composeMovement } from "../scripts/lib/movement-modes.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const P = (key, factor, extra = {}) => ({ key, factor, ...extra });
 

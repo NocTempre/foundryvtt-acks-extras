@@ -189,7 +189,8 @@ export async function dropOnRegionPlace({ region, scenes, data, point = null, re
 
 /**
  * Take one drop onto a place's own sheet, which already is the place: the one
- * kind table says what the document becomes and it is added with no `point`. A
+ * kind table says what the document becomes and it is added with no `point`, a
+ * trap as one that waits for a hand. A
  * drop no kind takes is not this row's and answers false with no word, so the
  * sheet can file it as goods; a Hazard item with no usable key is refused in
  * words and answers true.
@@ -207,7 +208,7 @@ export async function dropOnPlace({ place, data }) {
     warnRefused(refusal);
     return true;
   }
-  await addThingTo(place, thingOfDrop(kind, drop, { point: null }));
+  await addThingTo(place, thingOfDrop(kind, drop, { point: null, handled: true }));
   return true;
 }
 

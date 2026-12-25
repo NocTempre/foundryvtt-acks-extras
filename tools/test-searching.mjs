@@ -13,9 +13,7 @@ import {
   SEARCHING_DOC, SEARCH_SUBJECTS, SEARCH_MODES, searchTarget, searchSpec,
   searchesAvailable, searchOutcome, searchingReady, splitSearch, surveySpec, surveyOutcome,
 } from "../scripts/formation/searching.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const SAMPLE = {
   id: SEARCHING_DOC,

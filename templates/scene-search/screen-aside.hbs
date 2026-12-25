@@ -1,0 +1,63 @@
+{{!-- The Judge's own column for one entry of the scene: what nobody has found there yet, a body's parts, and the keying rail. Every control writes on its own change. --}}
+{{#if lots.length}}
+<fieldset class="acks-extras-keying-set">
+  <legend>{{localize "ACKS-LOCATION.sceneSearch.screen.aside.lots"}}</legend>
+  {{#each lots}}
+  <label data-tooltip="ACKS-LOCATION.sceneSearch.screen.aside.moveTip">
+    <span>{{name}}</span>
+    <select data-pick="lot:{{key}}" data-lot="{{key}}">{{#each places}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+  </label>
+  {{/each}}
+</fieldset>
+{{/if}}
+<p class="acks-extras-ss-dash">{{localize "ACKS-LOCATION.sceneSearch.screen.aside.drop"}}</p>
+{{#if body}}
+<fieldset class="acks-extras-keying-set">
+  <legend>{{localize "ACKS-LOCATION.sceneSearch.screen.part.body"}}</legend>
+  <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="workBody" data-tooltip="ACKS-MONSTERS.body.workTip">{{localize "ACKS-MONSTERS.body.work"}}</button>
+  {{#if body.venom}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="drawVenom" data-tooltip="ACKS-LOCATION.sceneSearch.venom.tip">{{localize "ACKS-LOCATION.sceneSearch.venom.press"}}</button>{{/if}}
+  {{#if body.moves}}
+  <label data-tooltip="ACKS-LOCATION.sceneSearch.screen.part.moveTip">
+    <span>{{localize "ACKS-LOCATION.sceneSearch.screen.part.moveFeet"}}</span>
+    <input type="number" min="0" step="any" data-move-feet data-pick="part:{{key}}:feet">
+  </label>
+  <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="moveBody" data-tooltip="ACKS-LOCATION.sceneSearch.screen.part.moveTip">{{localize "ACKS-LOCATION.sceneSearch.screen.part.move"}}</button>
+  {{/if}}
+</fieldset>
+{{/if}}
+{{#if parts}}
+<fieldset class="acks-extras-keying-set">
+  <legend>{{localize "ACKS-LOCATION.sceneSearch.screen.part.title"}}</legend>
+  <label class="acks-extras-keying-inline" data-tooltip="ACKS-LOCATION.sceneSearch.screen.part.knownTip">
+    <input type="checkbox" data-pick="part:{{key}}:known" data-part-field="known"{{#if parts.known}} checked{{/if}}>
+    <span>{{localize "ACKS-LOCATION.sceneSearch.screen.part.known"}}</span>
+  </label>
+  {{#if parts.asks.worth}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="tellParts" data-asked="worth" data-tooltip="ACKS-LOCATION.sceneSearch.known.tip.worth">{{localize "ACKS-LOCATION.sceneSearch.known.press.worth"}}</button>{{/if}}
+  {{#if parts.asks.components}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="tellParts" data-asked="components" data-tooltip="ACKS-LOCATION.sceneSearch.known.tip.components">{{localize "ACKS-LOCATION.sceneSearch.known.press.components"}}</button>{{/if}}
+</fieldset>
+{{#each parts.rows}}
+<fieldset class="acks-extras-keying-set" data-part="{{id}}">
+  <legend>{{name}}</legend>
+  <label data-tooltip="ACKS-LOCATION.sceneSearch.screen.part.kindTip">
+    <span>{{localize "ACKS-LOCATION.sceneSearch.screen.part.kind"}}</span>
+    <select data-pick="part:{{id}}:kind" data-part-field="kind">{{#each kinds}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+  </label>
+  <label data-tooltip="ACKS-LOCATION.sceneSearch.screen.part.valueTip">
+    <span>{{localize "ACKS-LOCATION.sceneSearch.screen.part.value"}}</span>
+    <input type="number" min="0" step="any" data-pick="part:{{id}}:value" data-part-field="value" value="{{value}}">
+  </label>
+  <label data-tooltip="ACKS-LOCATION.sceneSearch.screen.part.turnsTip">
+    <span>{{localize "ACKS-LOCATION.sceneSearch.screen.part.turns"}}</span>
+    <input type="number" min="1" step="1" data-pick="part:{{id}}:turns" data-part-field="turns" value="{{turns}}">
+  </label>
+  {{#each flags}}
+  <label class="acks-extras-keying-inline" data-tooltip-text="{{tip}}">
+    <input type="checkbox" data-pick="part:{{../id}}:{{field}}" data-part-field="{{field}}"{{#if on}} checked{{/if}}>
+    <span>{{label}}</span>
+  </label>
+  {{/each}}
+  {{#if requires}}<p class="acks-extras-keying-note">{{requires}}</p>{{/if}}
+</fieldset>
+{{/each}}
+{{/if}}
+{{#if rail}}{{> "modules/acks-extras/templates/scene-search/keying-rail.hbs" rail}}{{/if}}

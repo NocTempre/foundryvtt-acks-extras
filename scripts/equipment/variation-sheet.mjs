@@ -18,8 +18,8 @@ const { ItemSheetV2 } = foundry.applications.sheets;
  */
 export default class VariationSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-variation-sheet"],
-    position: { width: 460, height: "auto" },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-variation-sheet", "acks-extras-win--prompt"],
+    position: { height: "auto" },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
   };

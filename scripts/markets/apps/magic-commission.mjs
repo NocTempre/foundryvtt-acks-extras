@@ -7,6 +7,7 @@ import { MODULE_ID, LANG } from "../constants.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { pickOne } from "../../lib/ask.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { mayEditThrows } from "../../lib/throw-dialog.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { daysUntil } from "../../lib/world-time.mjs";
@@ -15,6 +16,7 @@ import { refusalText } from "../engine/refusal.mjs";
 import { buildCatalog } from "../engine/trade.mjs";
 import { marketSets } from "../rules.mjs";
 import { enchantPlan } from "../rules/magic-commission.mjs";
+import { askFigures, typedOver } from "./figures-form.mjs";
 import { askMarketForm } from "./market-form.mjs";
 
 const loc = makeLoc(LANG);
@@ -122,11 +124,43 @@ export function enchantingRows(place, isGM) {
       itemName,
       buyerName: /** @type {Named | null} */ (actorOfUuid(buyerUuid))?.name ?? "",
       made,
+      editable: !made && mayEditThrows(game.user),
       level: loc("enchanting.level", { level }),
       target: `${target}+`,
       owedGp: researchCp / 100,
       status: made ? loc("enchanting.waiting") : loc("imports.etaDays", { days: Math.max(0, daysUntil(completionTime)) }),
     }));
+}
+
+/**
+ * The board over a waiting order's throw, days and price; what was changed is written.
+ * @param {Sheet} sheet
+ * @param {string} id
+ */
+async function adjust(sheet, id) {
+  const order = sheet.actor.system.market.goods.enchanting.find((row) => row.id === id);
+  if (!order) return;
+  const worked = { target: order.target, days: Math.max(0, daysUntil(order.completionTime)), researchGp: order.researchCp / 100 };
+  const typed = await askFigures({
+    title: order.itemName,
+    label: loc("enchanting.adjust"),
+    icon: "fas fa-floppy-disk",
+    hint: loc("enchanting.adjustHint"),
+    fields: [
+      { name: "target", label: loc("enchanting.throw"), type: "number", min: 0, value: worked.target },
+      { name: "days", label: loc("enchanting.daysLeft"), type: "number", min: 0, value: worked.days },
+      { name: "researchGp", label: loc("enchanting.stillToPay"), type: "number", min: 0, value: worked.researchGp },
+    ],
+  });
+  if (!typed) return;
+  /** @type {Array<[string, number]>} */
+  const changed = Object.entries(worked).flatMap(([key, value]) => {
+    const now = typedOver(typed[key]);
+    return now === null || now === value ? [] : [[key, now]];
+  });
+  /** @type {Record<string, unknown>} */
+  const request = { id, ...Object.fromEntries(changed) };
+  if (changed.length) await act(sheet, "adjust", request, () => "");
 }
 
 /** The Trade tab's actions on an order, invoked with the sheet as `this`. */
@@ -138,6 +172,14 @@ export const ENCHANTING_ACTIONS = {
    */
   async marketsCollectMagic(_event, target) {
     await act(this, "collect", { id: target.dataset["id"] }, () => "");
+  },
+  /**
+   * @this {Sheet}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  async marketsAdjustMagic(_event, target) {
+    await adjust(this, target.dataset["id"] ?? "");
   },
   /**
    * @this {Sheet}

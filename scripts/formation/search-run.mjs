@@ -21,12 +21,14 @@ import { signed } from "../lib/frame-model.mjs";
 import { paintedTerrainAt } from "../battlemap/terrain-paint.mjs";
 import { travelOf } from "./travel.mjs";
 import { expeditionMiles } from "./formation-view.mjs";
-import { getFormation, getMemberActor, getPartyScene, realMembers } from "./formation-model.mjs";
+import { getFormation, getMemberActor, getPartyActor, getPartyScene, realMembers } from "./formation-model.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
 import { hexContext, spendSearchHour } from "./journey.mjs";
 import { searchSpec, searchOutcome, SEARCH_SUBJECTS } from "./searching.mjs";
 import { turnsPerHour } from "../lib/time-unit.mjs";
 import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
+import { traceLine } from "../lib/roll-dialog.mjs";
+import { askThrow, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { postEncounterThrow } from "./encounter-card.mjs";
@@ -34,7 +36,7 @@ import { announce } from "./announce.mjs";
 import { addSighting } from "./sightings.mjs";
 import { unfoundPoints } from "./hex-stock.mjs";
 import {
-  creditSearchHere, hexStockView, markPointFound, readStock, surveyHex, trueHexOf,
+  creditSearchHere, markPointFound, readStock, surveyHex, surveyorOf, trueHexOf,
 } from "./hex-stock-run.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -76,37 +78,25 @@ function trackerIn(formation) {
 /** A point as the candidate list names it: its own name, else its kind. */
 const candidateOf = (point) => ({ id: point.id, name: point.name || loc(`hexStock.kinds.${point.kind}`) });
 
+/** @typedef {{subject?: string, specific?: boolean, present?: string, target?: string, movingQuarry?: boolean}} Hunt What `runSearchHour` is asked. */
+
 /**
- * Search a hex for one hour.
- *
- * `present` is `"stock"`, `"yes"` or `"no"`.
- * `yes` and `no` are the Judge's own answer to "is there anything here" and
- * leave the stock unread and unwritten; `stock` reads the party's true hex for
- * a point this formation has not found yet. Either way the party is never told
- * whether an empty result was a miss or empty ground.
- *
- * `target` is `"anything"`, a point id, or `"elsewhere"`. Any choice but
- * `anything` makes the hunt specific; `elsewhere` also forces nothing here to
- * find, and a point id narrows a stock-fed hour to that one point.
- *
- * `aerial` follows the party's movement mode and the canopy ground is read at
- * the hex the party really stands in, so an astray party is priced where it is.
- *
- * Resolves `{ ok, found, attempts, encounter, candidates, credited, survey }`:
- * `candidates` are the unfound points a stock-fed find could be (`[{ id, name }]`),
- * `credited` is whether the stock took a search credit, and `survey` is the
- * automatic Land Surveying result or null.
+ * What the party is hunting as `runSearchHour` reads it: a point, something elsewhere, or anything, and whether the hunt is specific.
+ * @param {Hunt} hunt
  */
-export async function runSearchHour(formation, {
-  subject = "pointOfInterest", specific = false, present = "no", target = "anything", movingQuarry = false,
-} = {}) {
-  if (!game.user?.isGM) return null;
-  const t = travelOf(formation);
-  const mode = presentMode(present);
+function huntOf({ specific = false, target = "anything" }) {
   const elsewhere = target === "elsewhere";
   const pointTarget = target && target !== "anything" && !elsewhere ? String(target) : null;
-  const isSpecific = Boolean(specific) || elsewhere || Boolean(pointTarget);
+  return { elsewhere, pointTarget, isSpecific: Boolean(specific) || elsewhere || Boolean(pointTarget) };
+}
 
+/**
+ * The hour's throw priced for the hex the party really stands in, with that hex and whether a tracker is in the order.
+ * @param {unknown} formation
+ * @param {{subject?: string, movingQuarry?: boolean, isSpecific: boolean}} hunt
+ */
+function hourSpec(formation, { subject = "pointOfInterest", movingQuarry = false, isSpecific }) {
+  const t = travelOf(formation);
   const here = trueHexOf(formation);
   const ground = here?.astray && here.center ? (paintedTerrainAt(here.scene, here.center).ground ?? t.ground) : t.ground;
   // The tracker's weather penalty scales with the hours searched today, this one included.
@@ -125,9 +115,79 @@ export async function runSearchHour(formation, {
     weather: throwPenalty(fx, "searching"),
     weatherTracking: throwPenalty(fx, "trackingPerHour") * hoursSearchedToday,
   });
-  if (!spec.ok) {
-    return { ok: false, missing: spec.missing, candidates: [], credited: false, survey: null };
+  return { here, tracker, spec };
+}
+
+/**
+ * What moved the hour's throw, in the words the card and the override board share.
+ * @param {{notes?: string[], parts?: {key: string, value: number}[]}} spec
+ * @returns {string[]}
+ */
+function specLines(spec) {
+  const lines = spec.notes?.includes("tracking") ? [loc("searchRun.tracking")] : [];
+  for (const part of spec.parts ?? []) {
+    if (part.key === "weather" || part.key === "weatherTracking") lines.push(loc(`searchRun.${part.key}`, { value: signed(part.value) }));
   }
+  return lines;
+}
+
+/** @type {Readonly<Record<string, {label: string}>>} */
+const SUBJECTS = SEARCH_SUBJECTS;
+
+/**
+ * What a search is looking for, in words.
+ * @param {string} [subject]
+ */
+const quarryName = (subject = "") => game.i18n.localize(SUBJECTS[subject]?.label ?? "ACKS-FORMATION.search.poi");
+
+/**
+ * The Judge's override board for the hour; its figures stand for every throw of
+ * the hour, and a saved change is kept on the party.
+ * @param {unknown} formation
+ * @param {Hunt} asked what `runSearchHour` will be asked
+ * @param {unknown} [event]
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdit|null>} null when the board was closed or saved
+ */
+export async function askSearchHour(formation, asked, event = null) {
+  const { spec } = hourSpec(formation, { ...asked, ...huntOf(asked) });
+  if (!spec.ok) return {};
+  return askThrow({ title: loc("searchRun.title"), name: quarryName(asked.subject), source: specLines(spec).join(" "), modifier: spec.modifier, target: spec.target, holder: getPartyActor(formation), id: "search", event });
+}
+
+/**
+ * Search a hex for one hour.
+ *
+ * `present` is `"stock"`, `"yes"` or `"no"`.
+ * `yes` and `no` are the Judge's own answer to "is there anything here" and
+ * leave the stock unread and unwritten; `stock` reads the party's true hex for
+ * a point this formation has not found yet. Either way the party is never told
+ * whether an empty result was a miss or empty ground.
+ *
+ * `target` is `"anything"`, a point id, or `"elsewhere"`. Any choice but
+ * `anything` makes the hunt specific; `elsewhere` also forces nothing here to
+ * find, and a point id narrows a stock-fed hour to that one point.
+ *
+ * `aerial` follows the party's movement mode and the canopy ground is read at
+ * the hex the party really stands in, so an astray party is priced where it is.
+ * `edit` is what a hand changed before the throws, and it stands for each of them.
+ *
+ * Resolves `{ ok, found, attempts, encounter, candidates, credited, survey }`:
+ * `candidates` are the unfound points a stock-fed find could be (`[{ id, name }]`),
+ * `credited` is whether the stock took a search credit, and `survey` is the
+ * automatic Land Surveying result or null.
+ */
+export async function runSearchHour(formation, {
+  subject = "pointOfInterest", specific = false, present = "no", target = "anything", movingQuarry = false, edit = null,
+} = {}) {
+  if (!game.user?.isGM) return null;
+  const mode = presentMode(present);
+  const { elsewhere, pointTarget, isSpecific } = huntOf({ specific, target });
+  const { here, tracker, spec: worked } = hourSpec(formation, { subject, movingQuarry, isSpecific });
+  if (!worked.ok) {
+    return { ok: false, missing: worked.missing, candidates: [], credited: false, survey: null };
+  }
+  const thrown = editedThrow(worked, edit, savedChange(getPartyActor(formation), "search"));
+  const spec = { ...worked, modifier: thrown.modifier, target: thrown.target, changed: thrown.changed };
 
   // A hunt for something elsewhere finds nothing here whatever the stock holds.
   let record = null;
@@ -148,10 +208,10 @@ export async function runSearchHour(formation, {
   const attempts = [];
   let found = false;
   for (let n = 0; n < throws && !found; n++) {
-    const { roll, natural } = await rollThrow({ parts: [spec.modifier] });
+    const { roll, natural } = await rollThrow({ parts: [worked.modifier], asked: thrown.asked });
     const auto = autoVerdict(natural, { proficient: tracker });
     const outcome = searchOutcome({ rolled: roll.total, target: spec.target, present: thereIsOne, auto });
-    attempts.push({ total: roll.total, natural, beat: outcome.found || outcome.reason === "nothingHere", ...outcome });
+    attempts.push({ total: roll.total, natural, trace: traceLine(roll), beat: outcome.found || outcome.reason === "nothingHere", ...outcome });
     if (outcome.found) found = true;
   }
 
@@ -191,7 +251,7 @@ export async function runSearchHour(formation, {
   // Land Surveying rides the hour when the order has the proficiency, the hex
   // is stocked and this order holds no reading of it yet.
   let survey = null;
-  if (hasStock && hexStockView(formation)?.canSurvey) {
+  if (hasStock && surveyorOf(formation)) {
     const fresh = readStock(here.scene, here.key);
     if (fresh?.stocked && !fresh.assessments?.[formation.id]) survey = await surveyHex(formation, { auto: true });
   }
@@ -234,23 +294,19 @@ async function whisperSearch({
 }) {
   const lines = [];
   lines.push(loc("searchRun.looking", {
-    quarry: game.i18n.localize(SEARCH_SUBJECTS[subject]?.label ?? "ACKS-FORMATION.search.poi"),
+    quarry: quarryName(subject),
     target: spec.target,
     modifier: spec.modifier,
     throws,
   }));
-  if (spec.notes?.includes("tracking")) lines.push(loc("searchRun.tracking"));
-  for (const part of spec.parts ?? []) {
-    if (part.key === "weather" || part.key === "weatherTracking") {
-      lines.push(loc(`searchRun.${part.key}`, { value: signed(part.value) }));
-    }
-  }
+  lines.push(...specLines(spec));
+  if (spec.changed) lines.push(esc(spec.changed));
   for (const a of attempts) {
     const said = a.found
       ? loc("searchRun.found", { total: a.total })
       : loc(a.reason === "nothingHere" ? "searchRun.nothingHere" : "searchRun.missed", { total: a.total });
     const decided = naturalDecidedLine({ natural: a.natural, total: a.total, target: spec.target, success: a.beat });
-    lines.push(decided ? `${said}<br><span class="hint">${esc(decided)}</span>` : said);
+    lines.push([said, ...[a.trace, decided].filter(Boolean).map((/** @type {string} */ line) => `<span class="hint">${esc(line)}</span>`)].join("<br>"));
   }
   if (!found) lines.push(loc("searchRun.silence"));
   lines.push(loc("searchRun.watched"));

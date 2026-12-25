@@ -1,0 +1,1 @@
+- What the importer and Foundry recorded about a document can be read: turn on Show document records (Settings tab → Game Settings → ACKS II — Extras), then open any sheet's header menu → Document record.

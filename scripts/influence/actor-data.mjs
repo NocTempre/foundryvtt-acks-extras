@@ -3,7 +3,9 @@
  * Reads auto-populatable values from the influencing actor and the targeted
  * token's actor, using only public ACKS data paths (no system internals).
  */
+import { fightRungs, rungOption } from "./morale-fight.mjs";
 import { BEWITCH_PAGE, BRIBE_CRIME_PAGE, CHANGE_KEY_FAMILY, henchmanMonthlyWage, INFLUENCE_DOC, INFLUENCE_MODIFIERS, MODULE_ID, TONE_PAGES } from "./constants.mjs";
+import { favorsBetween } from "./favors.mjs";
 import { printedFigure, printedQuantity } from "./printed.mjs";
 import { meetsQuantity } from "../lib/tables.mjs";
 import { AGE_CATEGORIES, actorAgeCategory } from "../lib/aging.mjs";
@@ -18,21 +20,19 @@ import { CAPABILITY_PREFIX, ITEM_TYPE, alignmentKey, slug } from "../lib/vocab.m
 const GENERIC_IMG = "icons/svg/mystery-man.svg";
 
 /**
- * Diplomacy alignment direction: 1 when the two alignments match (same
- * L/N/C), -1 when they are opposed (Law vs Chaos), 0 otherwise (a Neutral
- * mixed with a non-matching alignment). The row maps it to a rung (`autoRung`)
- * worth the page's figure. Always overridable in the form. Alignments are
- * lib's keys (`actorAlignment`).
+ * Diplomacy alignment direction (JJ 85): 1 for a Lawful character before a
+ * Lawful or Neutral target, -1 where one of the two is Lawful and the other
+ * Chaotic or a Chaotic character faces a Neutral target, 0 for any other pair.
+ * The page asks what the character is believed to be, so the row stays
+ * overridable. Alignments are lib's keys (`actorAlignment`).
  */
 function alignmentModifier(charActor, targetActor) {
   if (!charActor || !targetActor) return 0;
   const c = actorAlignment(charActor);
   const t = actorAlignment(targetActor);
-  // Unknown/undefined alignment can't establish a match or mismatch.
   if (!c || !t) return 0;
-  if (c === t) return 1;
-  if ((c === "lawful" && t === "chaotic") || (c === "chaotic" && t === "lawful")) return -1;
-  return 0;
+  if (c === "lawful") return t === "chaotic" ? -1 : 1;
+  return c === "chaotic" && t !== "chaotic" ? -1 : 0;
 }
 
 /** The capability token a proficiency's name spells (`lib/capabilities.mjs`'s default for a name). */
@@ -204,15 +204,22 @@ function buildContext(actor, targetActor) {
   const profs = { ...getProficiencies(actor) };
   const actsAs = getActsAsPowers(actor);
   for (const k of CORE_PROFS) if (actsAs[k]) profs[k] = true;
+  // Performance or Art counts only beside Seduction or Mystic Aura (JJ 87).
+  if (![profs.seduction, profs.mysticAura].some(Boolean)) profs.performanceArt = false;
   return {
     cha: actor ? abilityMod(actor, "cha") : 0,
     targetWill: targetActor ? abilityMod(targetActor, "wis") : 0,
     // Intimidation and the morale pages read the target's morale; the field
     // stays editable as a manual override.
     targetMorale: moraleRatingOf(targetActor),
+    // Read when a row asks, and no page but the morale one does.
+    get fight() {
+      return fightRungs(targetActor);
+    },
     alignment: alignmentModifier(actor, targetActor),
     levelGap: levelGapOf(actor, targetActor),
     age: ageModifier(actor, targetActor),
+    favors: favorsBetween(actor, targetActor),
     socialRank: socialRankModifier(actor, targetActor),
     profs,
   };
@@ -323,8 +330,11 @@ function resolveAutoValue(source, ctx, mod = {}, tableId = null) {
     return levelGapDirection(ctx.levelGap, tableId && mod.autoThreshold ? printedQuantity(tableId, mod.autoThreshold, INFLUENCE_DOC) : null);
   }
   if (source === "age") return ctx.age;
+  if (source === "favors") return ctx.favors;
   if (source === "socialRank") return ctx.socialRank;
   if (source.startsWith("prof:")) return Boolean(ctx.profs[source.slice(5)]);
+  const fought = rungOption(source, ctx, mod);
+  if (fought !== null) return fought;
   // Caller-supplied values (external modes): api.open(actor, {mode, ctx}).
   if (source.startsWith("ctx:")) {
     const value = ctx.external?.[source.slice(4)];
@@ -338,10 +348,13 @@ function resolveAutoValue(source, ctx, mod = {}, tableId = null) {
  * rung its direction names (`autoRung`), a typed row takes the page's figure
  * for that direction (`autoFigures`), and any other row takes the value as
  * resolved. A direction of 0, or a rung or figure the import did not read,
- * leaves the row at 0.
+ * leaves the row at 0. A tick box takes yes or no.
+ * @param {{type?: string, autoRung?: Record<string, string>, autoFigures?: Record<string, string>, options?: Array<{rung?: string}>}} mod
+ * @param {unknown} resolved
+ * @param {unknown} tableId
  */
 function autoOutcome(mod, resolved, tableId) {
-  if (!mod.autoRung && !mod.autoFigures) return resolved;
+  if (!mod.autoRung && !mod.autoFigures) return mod.type === "check" ? Boolean(resolved) : resolved;
   const direction = String(Math.sign(Number(resolved)));
   if (direction === "0") return 0;
   if (mod.autoRung) {

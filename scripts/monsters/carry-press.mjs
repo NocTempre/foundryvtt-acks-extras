@@ -94,7 +94,7 @@ export function carryRowControls(group, stack) {
     say,
     tr,
   });
-  return controls.map((control) => ({ ...control, press: () => pressCarry(group, stack.key, control.rowKey) }));
+  return controls.map((control) => ({ ...control, press: (event) => pressCarry(group, stack.key, control.rowKey, event) }));
 }
 
 /**
@@ -106,9 +106,10 @@ export function carryRowControls(group, stack) {
  * @param {Actor} group
  * @param {string} stackKey
  * @param {string} rowKey the `gen.carry` row
+ * @param {Event} [event] the click, told to the use so that a right click opens the board
  * @returns {Promise<unknown>} what `Item#use` answered, or null where nothing acted
  */
-async function carryOut(group, stackKey, rowKey) {
+async function carryOut(group, stackKey, rowKey, event) {
   const scene = game.scenes?.viewed;
   if (!scene) {
     notifyGuidance("warn", game.i18n.localize("ACKS-LIB.group.warn.noScene"));
@@ -127,7 +128,7 @@ async function carryOut(group, stackKey, rowKey) {
     if (made.length && !item) notifyGuidance("warn", tr("noItem", { item: row.label }));
   }
   if (!item) return null;
-  return item.use();
+  return item.use({ event });
 }
 
 /**

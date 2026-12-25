@@ -25,8 +25,8 @@
   {{#if system.title}}<span class="acks-extras-domain-sheet__title">{{system.title}}</span>{{/if}}
   <span class="acks-extras-domain-sheet__name">{{actor.name}}</span>
   <div class="acks-extras-domain-sheet__morale" role="group" aria-label="{{localize 'ACKS-DOMAINS.sheet.morale'}}">
-    <span><span>{{localize "ACKS-DOMAINS.field.moraleCurrent"}}</span> <b class="acks-nums">{{#if (eq system.morale.current null)}}—{{else}}{{system.morale.current}}{{/if}}</b></span>
-    <span><span>{{localize "ACKS-DOMAINS.field.moraleBase"}}</span> <b class="acks-nums">{{#if (eq system.morale.base null)}}—{{else}}{{system.morale.base}}{{/if}}</b></span>
+    <span><span>{{localize "ACKS-DOMAINS.field.moraleCurrent"}}</span> <b class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.moraleCurrent">{{#if (eq system.morale.current null)}}—{{else}}{{system.morale.current}}{{/if}}</b></span>
+    <span><span>{{localize "ACKS-DOMAINS.field.moraleBase"}}</span> <b class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.moraleBase">{{#if (eq system.morale.base null)}}—{{else}}{{system.morale.base}}{{/if}}</b></span>
   </div>
   {{/if}}
 </div>

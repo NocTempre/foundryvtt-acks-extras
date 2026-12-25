@@ -24,7 +24,7 @@
       "mode": "teleport",
       "ends": [
         { "scene": "ax4.plate1", "box": { "x0": 376, "x1": 400, "y0": 189, "y1": 213 }, "place": "ax4.part1", "note": "Inside the circle the first plate draws for the fourth; the second plate's end shares it, so the two ways are one choice." },
-        { "scene": "ax4.plate4", "box": { "x0": 289.92, "x1": 333.12, "y0": 294.72, "y1": 337.92 }, "place": "ax4.part3", "note": "Two squares by two of the hall's open floor." }
+        {"scene": "ax4.plate4", "box": {"x0": 290.12, "x1": 311.32, "y0": 575.72, "y1": 596.92}, "place": "ax4.part3", "note": "The hall's front steps, where one coming from the city stands."}
       ],
       "note": "The first plate and the fourth, both ways."
     }
@@ -42,6 +42,96 @@
         { "scene": "ax4.plate2", "box": { "x0": 338, "x1": 358, "y0": 255, "y1": 275 }, "place": "ax4.part1", "note": "The same circle on the second plate." }
       ],
       "note": "The place's two maps, both ways."
+    }
+  },
+  {
+    "id": "ax4.link4",
+    "kind": "kind.sceneLink",
+    "book": "ax4",
+    "name": "Link 4",
+    "pages": [24, 25],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax4.plate1", "box": {"x0": 425.72, "x1": 447.88, "y0": 619.38, "y1": 641.55}, "place": "ax4.part1-5", "note": "The goblins' lair on the first plate."},
+        {"scene": "ax4.plate2", "box": {"x0": 379.24, "x1": 396.65, "y0": 592.13, "y1": 609.54}, "place": "ax4.part1-5", "note": "The same lair on the plate that draws their tunnels."}
+      ],
+      "note": "The city and the tunnels under it, both ways, by the goblins' lair."
+    }
+  },
+  {
+    "id": "ax4.link5",
+    "kind": "kind.sceneLink",
+    "book": "ax4",
+    "name": "Link 5",
+    "pages": [25, 27],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax4.plate2", "box": {"x0": 325.79, "x1": 343.21, "y0": 253.75, "y1": 271.16}, "place": "ax4.part1", "note": "The tunnel's north end, beside the circle the plate draws for the hall's map."},
+        {"scene": "ax4.plate4", "box": {"x0": 333.32, "x1": 354.52, "y0": 618.92, "y1": 640.12}, "place": "ax4.part3", "note": "The open ground beside the hall's steps."}
+      ],
+      "note": "The tunnel that comes out by the hall, both ways."
+    }
+  },
+  {
+    "id": "ax4.link6",
+    "kind": "kind.sceneLink",
+    "book": "ax4",
+    "name": "Link 6",
+    "pages": [26],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax4.plate3", "box": {"x0": 332.96, "x1": 349.5, "y0": 561.92, "y1": 578.44}, "place": "ax4.part2-18", "note": "The flight on the inn's lower storey."},
+        {"scene": "ax4.plate3", "box": {"x0": 383.78, "x1": 400.32, "y0": 629.6, "y1": 646.12}, "place": "ax4.part2-18", "note": "The same flight on the storey above."}
+      ],
+      "note": "The inn's lower stair, both ways."
+    }
+  },
+  {
+    "id": "ax4.link7",
+    "kind": "kind.sceneLink",
+    "book": "ax4",
+    "name": "Link 7",
+    "pages": [26],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax4.plate3", "box": {"x0": 451.54, "x1": 468.08, "y0": 595.76, "y1": 612.28}, "place": "ax4.part2-18", "note": "The upper flight on the inn's middle storey."},
+        {"scene": "ax4.plate3", "box": {"x0": 502.36, "x1": 518.9, "y0": 545.0, "y1": 561.52}, "place": "ax4.part2-18", "note": "The same flight on the top storey."}
+      ],
+      "note": "The inn's upper stair, both ways."
+    }
+  },
+  {
+    "id": "ax4.link8",
+    "kind": "kind.sceneLink",
+    "book": "ax4",
+    "name": "Link 8",
+    "pages": [27],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax4.plate4", "box": {"x0": 203.72, "x1": 224.92, "y0": 554.12, "y1": 575.32}, "place": "ax4.part3-23a-r1", "note": "The flight on the tower's lowest storey."},
+        {"scene": "ax4.plate4", "box": {"x0": 138.92, "x1": 160.12, "y0": 554.12, "y1": 575.32}, "place": "ax4.part3-23a-r2", "note": "Where that flight comes up."}
+      ],
+      "note": "The tower's lower stair, both ways."
+    }
+  },
+  {
+    "id": "ax4.link9",
+    "kind": "kind.sceneLink",
+    "book": "ax4",
+    "name": "Link 9",
+    "pages": [27],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax4.plate4", "box": {"x0": 160.52, "x1": 181.72, "y0": 554.12, "y1": 575.32}, "place": "ax4.part3-23a-r2", "note": "The upward flight on the tower's middle storey."},
+        {"scene": "ax4.plate4", "box": {"x0": 160.52, "x1": 181.72, "y0": 489.32, "y1": 510.52}, "place": "ax4.part3-23a-r3", "note": "Where that flight comes up, at the tower's top."}
+      ],
+      "note": "The tower's upper stair, both ways."
     }
   }
 ]

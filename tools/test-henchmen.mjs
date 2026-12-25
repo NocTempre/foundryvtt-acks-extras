@@ -128,6 +128,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.strictEqual(sumEffectModifiers(named, "retainBonus"), 0, "a limit power held by name adds nothing");
   assert.deepStrictEqual(unvaluedPowers(named, "retainBonus"), ["Leadership", "Blood of Kings"], "and each is named as missing its value");
   assert.deepStrictEqual(unvaluedPowers(named, "baseLoyalty"), ["Blood of Kings"], "per domain");
+  assert.strictEqual(sumEffectModifiers(actor([ability("u", "Utter Domination", [{ type: "modifier", target: "moraleBase", value: flat(6) }])]), "moraleBase"), 6, "a base morale the page states is read off the ability");
   assert.deepStrictEqual(
     unvaluedDialogModifiers(named, "henchmanMorale").map(({ label, value, dynamicInitial, dynamicLocked }) => [label, value, dynamicInitial, dynamicLocked]),
     [["Command", 0, false, true]],
@@ -427,17 +428,16 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   }
 
   const { insistPenaltyIsJudges } = await import("../scripts/henchmen/rules/loyalty.mjs");
-  const judged = ({ override = null, held = null, cite = null } = {}) => {
+  const judged = ({ edited = false, held = null, cite = null } = {}) => {
     const saved = globalThis.acksExtras;
     try {
-      const table = held ?? override?.tables?.hirelingObedience ?? null;
       globalThis.acksExtras = {
         lib: {
           tables: {
-            PRIORITY: { WORLD: 20, OVERRIDE: 30 },
-            hasDoc: (doc) => doc === "morale" && table != null,
-            getTable: () => table,
-            getLayer: (doc, p) => (doc === "morale" && p === 30 ? override : null),
+            PRIORITY: { WORLD: 20 },
+            hasDoc: (doc) => doc === "morale" && held != null,
+            getTable: () => held,
+            getLayer: () => (edited ? { edited: { hirelingObedience: { columns: false, parts: ["insistPenalty"] } } } : null),
             citeOf: () => cite,
           },
         },
@@ -449,7 +449,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   };
   assert.strictEqual(judged({ held: { insistPenalty: 2 }, cite: "p. 1" }), false, "an imported figure, with its page, is not the Judge's");
   assert.strictEqual(judged({ held: { bands: [] }, cite: "p. 1" }), false, "a table with no penalty is no Judge's figure");
-  assert.strictEqual(judged({ override: { tables: { hirelingObedience: { insistPenalty: 0 } } } }), true, "a Judge's zero is the Judge's figure");
+  assert.strictEqual(judged({ edited: true, held: { insistPenalty: 0 } }), true, "a Judge's zero is the Judge's figure");
   assert.strictEqual(judged({ held: { insistPenalty: 3 }, cite: null }), true, "a table of the rules compendium that records no page is the Judge's own");
   assert.strictEqual(insistPenaltyIsJudges(), false, "no registry attached: not the Judge's");
 
@@ -537,7 +537,10 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.strictEqual(monthlyWage(null, "day", fiveDay), null, "no figure stays none");
   assert.strictEqual(monthlyWage("", "month", fiveDay), null, "an empty figure is none, not zero");
   const { payPeriodCost } = await import("../scripts/henchmen/rules/wages.mjs");
-  assert.deepStrictEqual(payPeriodCost("day", 61, fiveDay), { gp: 2, wages: "day" }, "a day's pay is the average month's day, rounded up to the gp");
+  assert.deepStrictEqual(payPeriodCost("day", 61, fiveDay), { gp: 2, wages: "day" }, "a day's pay is the average month's day");
+  assert.strictEqual(payPeriodCost("day", 70, fiveDay).gp, 2, "to the nearest gp (RR 10)");
+  assert.strictEqual(payPeriodCost("day", 3, fiveDay).gp, 1, "and never free");
+  assert.strictEqual(payPeriodCost("day", 0, fiveDay).gp, 0, "but no wage is no pay");
   assert.deepStrictEqual(payPeriodCost("week", 61, fiveDay), { gp: 10, wages: "week" }, "a week's pay is the calendar's week of it");
   assert.deepStrictEqual(payPeriodCost("year", 10, fiveDay), { gp: 40, wages: "year" }, "a year's pay is the calendar's months of it");
   assert.deepStrictEqual(payPeriodCost("month", 10, noMonths), { gp: 10, wages: "month" }, "a month's pay stands where the calendar has none");
@@ -966,13 +969,13 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     const { optOrigin } = await import("../scripts/lib/tables.mjs");
     const layers = { 20: { tables: { [LOYALTY_CHANGES.tableId]: {} } } };
     Object.assign(globalThis.acksExtras.lib.tables, {
-      PRIORITY: { WORLD: 20, OVERRIDE: 30 },
+      PRIORITY: { WORLD: 20 },
       getLayer: (doc, p) => (doc === "influence" ? layers[p] ?? null : null),
-      citeOf: (doc, id) => (layers[30]?.tables?.[id] ? null : `page of ${id}`),
+      citeOf: (doc, id) => `page of ${id}`,
     });
     assert.deepStrictEqual(optOrigin("influence", LOYALTY_CHANGES.tableId), { state: "imported", cite: `page of ${LOYALTY_CHANGES.tableId}` }, "an imported table names its page");
-    layers[30] = { tables: { [LOYALTY_CHANGES.tableId]: {} } };
-    assert.deepStrictEqual(optOrigin("influence", LOYALTY_CHANGES.tableId), { state: "override", cite: null }, "a Judge's layer reads as the override, never as imported");
+    layers[20].edited = { [LOYALTY_CHANGES.tableId]: { columns: false, parts: ["start"] } };
+    assert.deepStrictEqual(optOrigin("influence", LOYALTY_CHANGES.tableId), { state: "override", cite: null }, "a table the Judge changed reads as the override, never as imported");
     assert.strictEqual(optOrigin("influence", "absentTable").state, "missing", "a table nobody holds is not imported");
 
     docs[LOYALTY_CHANGES.tableId] = { fanatic: "", grudging: 1.5, start: "", levelGain: 1.5, calamity: null };
@@ -1868,49 +1871,54 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       prompted = null;
       await run({ followers: { ...FOUR, ...arrival, ...platoon } }, 12, "TEST 1", isGM);
       const content = prompted?.content ?? "";
-      assert.deepStrictEqual([...content.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]), ["alder", "birch", "cedar", "", "alderTroops", "alderScouts"], `a ${isGM ? "Judge" : "Player"} sees the classes, then no type, then every troop table in print order`);
+      assert.deepStrictEqual([...content.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]), ["alder", "birch", "cedar"], `a ${isGM ? "Judge" : "Player"} sees the classes, and no troop table as an option`);
     }
     const content = prompted.content;
-    assert.match(content, /<label>[^<]*<select name="troopTable">/, "the troop table select is wrapped in its label");
-    assert.match(content, /<label>[^<]*<select name="classKey">/, "and so is the class select");
+    assert.match(content, /<input type="hidden" name="troopTable" value="alderTroops">\s*<div data-socket>/, "the class's first linked table is preselected, with a place for its socket");
+    assert.match(content, /<label>[^<]*<select name="classKey">/, "the class select is wrapped in its label");
     assert.doesNotMatch(content, /\sid=/, "no literal id");
-    assert.match(content, /<option value="alderTroops" selected>Alders &amp; &lt;Birches&gt;<\/option>/, "a table is listed under its imported heading, escaped, and the class's first linked table is preselected");
-    assert.match(content, /<option value="" >ACKS-HENCHMEN\.followers\.troopTableNone<\/option>/, "the first troop option is no type rolled");
     assert.match(content, /alder — ACKS-HENCHMEN\.followers\.strongholdReq\|\{"stronghold":"Hut","value":1\}/, "a class with a stronghold value shows both");
     assert.match(content, /birch — ACKS-HENCHMEN\.followers\.strongholdReqName\|\{"stronghold":"Bower"\}/, "a stronghold read with no value shows its name alone");
     assert.match(content, />cedar<\/option>/, "a class with neither shows only itself");
     assert.ok(prompted.classes.includes("acks-extras-scroll"), "the dialog keeps its scroll contract");
 
-    // The render callback keeps the troop select in step with the class select,
-    // and on a Player's seat stands the tables the class does not link disabled.
-    const troopOptions = ["", "alderTroops", "alderScouts"].map((value) => ({ value, disabled: false }));
-    const closed = () => troopOptions.filter((o) => o.disabled).map((o) => o.value);
-    const controls = { classKey: { value: "alder" }, troopTable: { value: "", disabled: false, options: troopOptions } };
-    const reason = { hidden: true };
+    // The render callback keeps the troop socket in step with the class select, and offers a seat only what it may roll on.
+    const view = {};
+    globalThis.document = { activeElement: null };
+    foundry.applications.handlebars = { renderTemplate: (_path, context) => Promise.resolve(Object.assign(view, context) && "") };
+    const field = { value: "" };
+    const classKey = { value: "alder" };
+    foundry.utils = { parseHTML: String };
+    const place = { hidden: false, replaceChildren: String, contains: () => false, querySelector: () => null };
+    const [reason, ...boxes] = [{ hidden: true }, ...["alder", "birch"].map((grantsOf) => ({ hidden: true, dataset: { grantsOf } }))];
     let onChange = null;
+    const controls = { 'select[name="classKey"]': classKey, 'input[name="troopTable"]': field, "[data-troop-reason]": reason, "[data-socket]": place };
     const root = {
       nodeType: 1,
-      querySelector: (sel) => (sel.includes("classKey") ? controls.classKey : sel.includes("troopTable") ? controls.troopTable : sel.includes("data-troop-reason") ? reason : null),
+      querySelector: (sel) => controls[sel] ?? null, querySelectorAll: () => boxes,
       addEventListener: (type, fn) => { if (type === "change") onChange = fn; },
+    };
+    const stands = () => [field.value, place.hidden, reason.hidden];
+    const pick = (key) => {
+      classKey.value = key;
+      onChange({ target: { matches: (sel) => sel.includes("classKey") } });
     };
     globalThis.game.user.isGM = false;
     prompted.render(null, { element: root });
-    assert.deepStrictEqual([controls.troopTable.value, controls.troopTable.disabled, reason.hidden], ["alderTroops", false, true], "the troop select stands on the class's first linked table");
-    assert.deepStrictEqual(closed(), [""], "a Player's seat closes no type where the class links a table");
-    const pick = (classKey) => { controls.classKey.value = classKey; onChange({ target: { matches: (sel) => sel.includes("classKey") } }); };
+    assert.deepStrictEqual(stands(), ["alderTroops", false, true], "the socket holds the class's first linked table");
+    assert.deepStrictEqual([view.rows[0].name, view.rows[0].locked, view.listAction], ["Alders & <Birches>", true, "socketList"], "under its imported heading, with no X for a Player whose class links a table");
     pick("cedar");
-    assert.deepStrictEqual(closed(), ["alderTroops", "alderScouts"], "and every table where the class links none");
+    assert.deepStrictEqual([view.rows.length, view.canDrop], [0, false], "a Player's class with no link takes no table");
     globalThis.game.user.isGM = true;
     pick("cedar");
-    assert.deepStrictEqual(closed(), [], "a Judge's seat closes nothing");
+    assert.deepStrictEqual([...stands(), view.canDrop], ["", false, true, true], "a Judge's stands empty and takes one");
     pick("birch");
-    assert.deepStrictEqual([controls.troopTable.value, controls.troopTable.disabled, reason.hidden], ["", true, false], "a class with no troops stands on no type, disabled, with its reason shown");
-    pick("cedar");
-    assert.deepStrictEqual([controls.troopTable.value, controls.troopTable.disabled, reason.hidden], ["", false, true], "a class with troops and no link stands on no type, free to pick");
+    assert.deepStrictEqual([...stands(), ...boxes.map((box) => box.hidden)], ["", true, false, true, false], "a class with no troops hides the socket with its reason shown, and shows its own count fields alone");
     pick("alder");
-    assert.deepStrictEqual([controls.troopTable.value, controls.troopTable.disabled, reason.hidden], ["alderTroops", false, true], "and back");
+    assert.deepStrictEqual([...stands(), view.rows[0].locked], ["alderTroops", false, true, false], "and back, with an X for the Judge");
+    field.value = "alderScouts";
     onChange({ target: { matches: () => false } });
-    assert.strictEqual(controls.troopTable.value, "alderTroops", "a change on another control leaves the select alone");
+    assert.strictEqual(field.value, "alderScouts", "a change on another control leaves the socket alone");
     prompted.render(null, { element: { nodeType: 3 } });
 
     // The roll uses the table the seat picked, and the die its own bands reach.

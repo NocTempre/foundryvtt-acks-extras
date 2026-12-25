@@ -5,7 +5,7 @@
  * `typed-modifiers.mjs` `registerGate` with `at: "roll"`: the target's
  * condition (`targetCondition`), the encounter's round (`combatRound`), the
  * two sides of the fight (`outnumbering`), the distance to the target
- * (`rangeBand`) and a conjunction of those (`allOf`). They are the roll-gate half of `roll-gates.mjs`, which asks
+ * (`rangeBand`), an opponent open to an ambush (`ambush`) and a conjunction of those (`allOf`). They are the roll-gate half of `roll-gates.mjs`, which asks
  * them with the attack's context and labels the row they admit.
  *
  * Each evaluator answers true, false, or null, and null whenever the context
@@ -25,8 +25,9 @@ import { CONDITIONS, conditionSet, subjectOf } from "./conditions.mjs";
 import { areEnemies } from "./actor-read.mjs";
 import { tokenGapFeet } from "./distance-units.mjs";
 import { numOrNull as finite } from "./util.mjs";
+import { holdsAbility } from "./capabilities.mjs";
 import { bodyCount } from "./group-logic.mjs";
-import { combatantDown } from "./hp-logic.mjs";
+import { outOfFight } from "./hp-logic.mjs";
 
 /**
  * A roll gate as the import wrote it: the fields each kind reads, unchecked.
@@ -48,6 +49,8 @@ import { combatantDown } from "./hp-logic.mjs";
  * @property {import("./conditions.mjs").ActorLike | null} [targetActor]
  * @property {{system?: {range?: Record<string, unknown> | null} | null} | null} [item] the weapon
  * @property {string} [type] the delivery: `melee`, `missile` or `thrown`
+ * @property {string | null} [direction] the direction picked in the dialog, core's own value
+ * @property {string | null} [side] the side the map reads the attacker on
  */
 
 /** The bands a `rangeBand` gate names: melee, and the three bands of a ranged weapon, nearest first. */
@@ -144,7 +147,7 @@ function sideBodies(combat, attacker) {
   let opposing = 0;
   for (const combatant of combat.combatants) {
     const token = combatant.token;
-    if (!token || combatantDown(combatant)) continue;
+    if (!token || outOfFight(combatant)) continue;
     const enemies = areEnemies(attacker, token);
     if (enemies === null) continue;
     /** @type {Actor | null} */
@@ -163,7 +166,7 @@ function sideBodies(combat, attacker) {
  *
  * Sides are the friendly and the hostile token dispositions (`areEnemies`),
  * counted among the combatants of the attacker's own combat that are not down
- * (`combatantDown`: defeated, or at zero hit points or below), the
+ * (`outOfFight`: defeated, at zero hit points or below, surrendered or captured), the
  * attacker included in its side. A combatant counts the bodies it stands for
  * (`bodyCount`: a stack its living bodies, any other actor one; a combatant
  * whose actor cannot be read counts one). A neutral or secret attacker, a token
@@ -248,6 +251,25 @@ export function rangeBandHolds(gate, ctx) {
   return band === null ? null : wanted.includes(band);
 }
 
+/** The bands an ambush reaches, and those the Sniping proficiency adds (RR p. 105, p. 119). */
+const AMBUSH_BANDS = Object.freeze({ own: ["melee", "short"], sniper: [...RANGE_BANDS] });
+
+/**
+ * Whether the attack can be an ambush (RR p. 105): the target is vulnerable, or
+ * taken from its rear, and the attack is in melee or in a band the attacker
+ * may ambush at. A backstab picked in the dialog is the system's own and never
+ * an ambush beside it.
+ * @param {Actor | null | undefined} actor
+ * @param {GateContext | null | undefined} ctx
+ * @returns {boolean | null}
+ */
+function ambushHolds(actor, ctx) {
+  if (ctx?.direction === "backstab") return false;
+  const open = ctx?.side === "rear" && ctx.direction === "flank" ? true : targetConditionHolds({ condition: "vulnerable" }, ctx);
+  if (open !== true) return open;
+  return rangeBandHolds({ band: holdsAbility(actor, "kw:sniping", /^sniping$/iu) ? AMBUSH_BANDS.sniper : AMBUSH_BANDS.own }, ctx);
+}
+
 /**
  * Registers one roll gate kind with its evaluator.
  * @param {string} kind
@@ -261,4 +283,5 @@ registerRollGate("targetCondition", (_actor, gate, ctx) => targetConditionHolds(
 registerRollGate("combatRound", (_actor, gate, ctx) => combatRoundHolds(gate, ctx));
 registerRollGate("outnumbering", (_actor, gate, ctx) => outnumberingHolds(gate, ctx));
 registerRollGate("rangeBand", (_actor, gate, ctx) => rangeBandHolds(gate, ctx));
+registerRollGate("ambush", (actor, _gate, ctx) => ambushHolds(actor, ctx));
 registerRollGate("allOf", (actor, gate, ctx) => allOfHolds(actor, gate, ctx));

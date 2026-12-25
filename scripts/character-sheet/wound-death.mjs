@@ -43,7 +43,7 @@ async function writeClock(effect, prev, next) {
 }
 
 /** The post of one due save's card, as `postOutcomeCard` takes it: old age's kind, the save numbered by its period. */
-function cardPost(actor, effect, record, { n, at }) {
+function cardPost(actor, effect, /** @type {import("./wounds.mjs").WoundRecord} */ record, { n, at }) {
   return {
     kind: OLD_AGE_KIND,
     itemUuid: "",
@@ -59,9 +59,8 @@ function cardPost(actor, effect, record, { n, at }) {
 
 /**
  * Post the cards of one wound's due saves in order, writing the clock after each,
- * and stop at the first card that is not posted. An entry of the wounds set: a
- * card names the page its wound's table was read from, so the table loads only
- * where a save is due. A pass whose document did not load posts nothing and
+ * and stop at the first card that is not posted. An entry of the wounds
+ * set, entered only where a save is due. A pass whose document did not load posts nothing and
  * leaves the saves owed for the next one.
  */
 const postDue = characterSheetSets.wounds.command(async (actor, effect, due, post, state) => {
@@ -73,7 +72,7 @@ const postDue = characterSheetSets.wounds.command(async (actor, effect, due, pos
   }
 }, { refuse: refuseQuiet });
 
-/** The body of `settleWounds`, run in its character's turn; `post` posts one card. Everything but a card's page reference is read from the wound and the clock, so a pass with nothing due loads no table. */
+/** The body of `settleWounds`, run in its character's turn; `post` posts one card. A card's page reference is the one stored on the wound, so everything is read from the wound and the clock and a pass with nothing due loads no table. */
 async function settle(actor, post) {
   const now = Math.floor(game.time?.worldTime ?? 0);
   for (const effect of woundEffects(actor)) {

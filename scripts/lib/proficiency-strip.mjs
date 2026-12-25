@@ -9,6 +9,7 @@
  */
 import { ITEM_TYPE, ACTOR_TYPE, SELECTION_VOCAB, matchSelectionKey } from "./vocab.mjs";
 import { locOr as loc } from "./util.mjs";
+import { wordOf } from "./words.mjs";
 import { weaponRow, weaponKeys, hasWeaponRows } from "./weapons.mjs";
 
 // Read off globalThis so a resolver called before `game` exists — or from a
@@ -17,11 +18,11 @@ const equipmentApi = () => globalThis.acksExtras?.equipment ?? globalThis.game?.
 
 /** Fighting styles (JJ p.291), in the order the books present them. */
 const STYLES = [
-  { key: "single", token: "single", icon: "fas fa-1", label: "ACKS-LIB.style.single", fallback: "Single Weapon" },
-  { key: "dual", token: "dual", icon: "fas fa-2", label: "ACKS-LIB.style.dual", fallback: "Dual Weapon" },
-  { key: "twohanded", token: "twoHanded", icon: "fas fa-hands", label: "ACKS-LIB.style.twoHanded", fallback: "Two-Handed Weapon" },
-  { key: "weaponshield", token: "weaponShield", icon: "fas fa-shield-halved", label: "ACKS-LIB.style.weaponShield", fallback: "Weapon & Shield" },
-  { key: "missile", token: "missile", icon: "fas fa-crosshairs", label: "ACKS-LIB.style.missile", fallback: "Missile" },
+  { key: "single", token: "single", icon: "fas fa-1", label: "ACKS-LIB.style.single" },
+  { key: "dual", token: "dual", icon: "fas fa-2", label: "ACKS-LIB.style.dual" },
+  { key: "twohanded", token: "twoHanded", icon: "fas fa-hands", label: "ACKS-LIB.style.twoHanded" },
+  { key: "weaponshield", token: "weaponShield", icon: "fas fa-shield-halved", label: "ACKS-LIB.style.weaponShield" },
+  { key: "missile", token: "missile", icon: "fas fa-bullseye-arrow acks-extras-gi--archery-target", label: "ACKS-LIB.style.missile" },
 ];
 
 /**
@@ -35,22 +36,22 @@ const STYLES = [
  * individual weapons.
  */
 const WEAPON_CLASSES = [
-  { key: "unarmed", chip: "UN", melee: true, label: "ACKS-LIB.weaponCat.unarmed", fallback: "Unarmed" },
-  { key: "axe", chip: "AX", melee: true, label: "ACKS-LIB.weaponCat.axe", fallback: "Axes" },
-  { key: "sworddagger", chip: "SW", melee: true, label: "ACKS-LIB.weaponCat.swordDagger", fallback: "Swords & Daggers" },
-  { key: "flailhammermace", chip: "MC", melee: true, label: "ACKS-LIB.weaponCat.flailHammerMace", fallback: "Flails, Hammers & Maces" },
-  { key: "spearpolearm", chip: "SP", melee: true, label: "ACKS-LIB.weaponCat.spearPolearm", fallback: "Spears & Polearms" },
-  { key: "bowcrossbow", chip: "BX", missile: true, label: "ACKS-LIB.weaponCat.bowCrossbow", fallback: "Bows & Crossbows" },
-  { key: "other", chip: "OT", melee: true, missile: true, label: "ACKS-LIB.weaponCat.other", fallback: "Other weapons" },
+  { key: "unarmed", chip: "UN", melee: true, label: "ACKS-LIB.weaponCat.unarmed" },
+  { key: "axe", chip: "AX", melee: true, label: "ACKS-LIB.weaponCat.axe" },
+  { key: "sworddagger", chip: "SW", melee: true, label: "ACKS-LIB.weaponCat.swordDagger" },
+  { key: "flailhammermace", chip: "MC", melee: true, label: "ACKS-LIB.weaponCat.flailHammerMace" },
+  { key: "spearpolearm", chip: "SP", melee: true, label: "ACKS-LIB.weaponCat.spearPolearm" },
+  { key: "bowcrossbow", chip: "BX", missile: true, label: "ACKS-LIB.weaponCat.bowCrossbow" },
+  { key: "other", chip: "OT", melee: true, missile: true, label: "ACKS-LIB.weaponCat.other" },
 ];
 
 /** Armour SELECTION ladder (JJ p. 290), lightest first — five rungs, not four. */
 const ARMOUR = [
-  { key: "unarmored", token: "unarmored", icon: "fas fa-user", label: "ACKS-LIB.armour.unarmored", fallback: "Unarmoured" },
-  { key: "verylight", token: "veryLight", icon: "fas fa-shirt", label: "ACKS-LIB.armour.veryLight", fallback: "Very Light" },
-  { key: "light", token: "light", icon: "fas fa-vest", label: "ACKS-LIB.armour.light", fallback: "Light" },
-  { key: "medium", token: "medium", icon: "fas fa-user-shield", label: "ACKS-LIB.armour.medium", fallback: "Medium" },
-  { key: "heavy", token: "heavy", icon: "fas fa-shield", label: "ACKS-LIB.armour.heavy", fallback: "Heavy" },
+  { key: "unarmored", token: "unarmored", icon: "fas fa-user", label: "ACKS-LIB.armour.unarmored" },
+  { key: "verylight", token: "veryLight", icon: "fas fa-shirt", label: "ACKS-LIB.armour.veryLight" },
+  { key: "light", token: "light", icon: "fas fa-vest acks-extras-gi--breastplate", label: "ACKS-LIB.armour.light" },
+  { key: "medium", token: "medium", icon: "fas fa-user-shield", label: "ACKS-LIB.armour.medium" },
+  { key: "heavy", token: "heavy", icon: "fas fa-shield", label: "ACKS-LIB.armour.heavy" },
 ];
 
 /**
@@ -273,7 +274,7 @@ export function profileStrips(actor) {
   const styles = STYLES.map((s) => ({
     key: s.key,
     icon: s.icon,
-    label: loc(s.label, s.fallback),
+    label: wordOf(s.label),
     on: stylesConfigured && trained.has(s.key),
     gold: stylesConfigured && spec.has(s.key),
     unset: !stylesConfigured,
@@ -333,7 +334,7 @@ export function profileStrips(actor) {
   const weapons = WEAPON_CLASSES.map((c) => ({
     key: c.key,
     chip: c.chip,
-    label: loc(c.label, c.fallback),
+    label: wordOf(c.label),
     on: weaponsConfigured && covered.has(c.key),
     gold: weaponsConfigured && (c.key === "unarmed" ? unarmedFocus : focusCats.has(c.key)),
     unset: !weaponsConfigured,
@@ -359,7 +360,7 @@ export function profileStrips(actor) {
   const armour = ARMOUR.map((a, i) => ({
     key: a.key,
     icon: a.icon,
-    label: loc(a.label, a.fallback),
+    label: wordOf(a.label),
     on: armourConfigured && maxRank >= 0 && i <= maxRank,
     gold: false,
     unset: !armourConfigured,
@@ -370,7 +371,7 @@ export function profileStrips(actor) {
   armour.push({
     key: "shield",
     icon: "fas fa-shield-halved",
-    label: loc("ACKS-LIB.armour.shield", "Shield"),
+    label: wordOf("ACKS-LIB.armour.shield"),
     on: stylesConfigured && trained.has("weaponshield"),
     gold: stylesConfigured && spec.has("weaponshield"),
     unset: !stylesConfigured,

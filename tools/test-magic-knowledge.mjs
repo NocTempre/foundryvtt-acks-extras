@@ -9,6 +9,7 @@
  * Run: npm test
  */
 import assert from "node:assert";
+import { passed, testAsync as test } from "./suite.mjs";
 
 globalThis.Hooks = { on() {}, once() {}, callAll() {} };
 globalThis.game = {
@@ -32,14 +33,7 @@ const { disguiseData, disguisePatch, revealPatch } = await import("../scripts/eq
 const { disguiseItem, revealItem, isDisguised } = await import("../scripts/equipment/actions.mjs");
 const { stripSecrets, secretInner } = await import("../scripts/lib/secrets.mjs");
 const { revealOnIdentify } = await import("../scripts/markets/engine/identify-reveal.mjs");
-const { METHODS } = await import("../scripts/markets/engine/identify.mjs");
-
-let passed = 0;
-const test = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`  ✓ ${name}`);
-};
+const { availableMethods, METHODS } = await import("../scripts/markets/engine/identify.mjs");
 
 /** An item document double: markets flag, disguise flag, source fields, update. */
 function mockItem({ type = "weapon", name = "Test Blade", markets = {}, system = {} } = {}) {
@@ -551,6 +545,28 @@ await test("a client that cannot write the item writes nothing", async () => {
   await revealOnIdentify({ item: doc, method: "magicResearch", depth: "full" });
   assert.equal(doc.name, "Old Sword");
   assert.equal(isDisguised(doc), true);
+});
+
+console.log("who may try to identify what (JJ 130)");
+
+await test("each method answers to its own kind of item, its own training, and one failure for each level", () => {
+  const extras = globalThis.acksExtras;
+  T.registerTable({ id: "magicItems", tables: { identifyProse: { researchCasterLevel: 4, engineeringTiers: "common and uncommon", dabblingBackfire: [1, 2] } } }, { priority: T.PRIORITY.WORLD, source: "test" });
+  globalThis.acksExtras = { ...extras, abilities: { rollsOf: () => [{ key: "identify", target: 12 }], targetOf: () => 12 } };
+  try {
+    const who = (/** @type {string[]} */ abilities, level = 1) => /** @type {never} */ ({ id: "sage", system: { details: { level } }, items: abilities.map((name) => ({ name, type: "ability", system: {}, effects: [], getFlag: () => null })) });
+    const ways = (/** @type {Record<string, unknown>} */ markets, /** @type {string[]} */ abilities = [], type = "item") => availableMethods(/** @type {never} */ (mockItem({ markets: magicFlag(markets), type })), who(abilities)).filter((key) => key !== "trialUse");
+    assert.deepEqual([ways({ kind: "potion" }), ways({ kind: "ring" }), ways({}, [], "weapon")], [["sipPotion"], [], ["weaponBonus"]]);
+    assert.deepEqual([ways({ kind: "potion" }, ["Alchemy"]), ways({}, ["Alchemy"])], [["sipPotion", "alchemy"], []]);
+    assert.deepEqual([ways({ rarity: "uncommon" }, ["Magical Engineering"]), ways({ rarity: "rare" }, ["Magical Engineering"])], [["magicalEngineering"], []]);
+    assert.deepEqual([ways({}, ["Arcane Dabbling"]), ways({ kind: "potion" }, ["Arcane Dabbling"])], [["arcaneDabbling"], ["sipPotion"]]);
+    assert.deepEqual(ways({ kind: "potion", triedAt: { "alchemy:sage": 1 } }, ["Alchemy"]), ["sipPotion"], "a failure stands until the next level");
+    const later = availableMethods(/** @type {never} */ (mockItem({ markets: magicFlag({ kind: "potion", triedAt: { "alchemy:sage": 1 } }), type: "item" })), who(["Alchemy"], 2));
+    assert.ok(later.includes("alchemy"));
+  } finally {
+    globalThis.acksExtras = extras;
+    T.resetTables();
+  }
 });
 
 console.log(`magic knowledge: ${passed} checks passed`);

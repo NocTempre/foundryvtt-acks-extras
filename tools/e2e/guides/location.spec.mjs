@@ -4,7 +4,7 @@
  * Judge's seat, and what they leave in the world read back.
  */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, live, openSheet, stored, actorRows, walkGuide } from "../fixtures.mjs";
+import { test, expect, label, live, openSheet, stored, storedSetting, putSetting, shut, tab, actorRows, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -17,6 +17,13 @@ async function places(judge) {
   /** @type {unknown} */
   const rows = await actorRows(judge, "acks-extras.location", ["system.parentUuid", "system.stack.count"]);
   return /** @type {Row[]} */ (rows).filter((r) => r.pack === null);
+}
+
+/** @type {(ledger: Seats["ledger"], name: string) => Promise<{ uuid: string }>} A character carrying a purse. */
+async function carrier(ledger, name) {
+  const who = await ledger.create("Actor", { name, type: "character" });
+  await ledger.create("Item", { name: "Gold", type: "money", system: { quantity: 100, coppervalue: 100 } }, { parent: who.uuid });
+  return who;
 }
 
 test("Make a place", { annotation: { type: "replaces", description: "guide:location#make-a-place" } }, async ({ judge, ledger }) => {
@@ -33,18 +40,104 @@ test("Make a place", { annotation: { type: "replaces", description: "guide:locat
   }
 });
 
+test("Say who is here", { annotation: { type: "replaces", description: "guide:location#say-who-is-here" } }, async ({ judge, ledger }) => {
+  const place = await ledger.create("Actor", { name: "Riverside Inn", type: "acks-extras.location" });
+  await ledger.create("Actor", { name: "Marcus", type: "character" });
+  await openSheet(judge, place.uuid);
+  await walkGuide(judge, "location", "say-who-is-here");
+  await stored(judge, place.uuid, "system.roster.length").toBe(0);
+});
+
+/** @type {(ledger: Seats["ledger"], ...names: string[]) => Promise<void>} Characters of these names: a market's **Acting as** and a window's **From** offer the ones there are. */
+async function people(ledger, ...names) {
+  for (const name of names) await ledger.create("Actor", { name, type: "character" });
+}
+
+test("Mark a gate", { annotation: { type: "replaces", description: "guide:location#mark-a-places-role" } }, async ({ judge, ledger }) => {
+  const town = await ledger.create("Actor", { name: "Riverside", type: "acks-extras.location" });
+  const gate = await ledger.create("Actor", { name: "East Gate", type: "acks-extras.location", system: { parentUuid: town.uuid } });
+  await people(ledger, "Marcus");
+  await openSheet(judge, town.uuid);
+  await walkGuide(judge, "location", "add-a-market");
+  await openSheet(judge, gate.uuid);
+  await walkGuide(judge, "location", "mark-a-places-role");
+  await stored(judge, gate.uuid, "system.role").toBe("gate");
+});
+
 test("Store goods there", { annotation: { type: "replaces", description: "guide:location#store-goods-there" } }, async ({ judge, ledger }) => {
   const place = await ledger.create("Actor", { name: "Riverside Inn", type: "acks-extras.location" });
   const marcus = await ledger.create("Actor", { name: "Marcus", type: "character" });
   const rope = await ledger.create("Item", { name: "Rope", type: "item" }, { parent: marcus.uuid });
+  await people(ledger, "Elena");
   await openSheet(judge, place.uuid);
   await walkGuide(judge, "location", "store-goods-there");
   await stored(judge, rope.uuid, "name").toBe(null);
 });
 
-test("Add a market", { annotation: { type: "replaces", description: "guide:location#add-a-market" } }, async ({ judge, ledger }) => {
+test("Pay the house", { annotation: { type: "replaces", description: "guide:location#pay-the-house" } }, async ({ judge, ledger }) => {
+  const place = await ledger.create("Actor", { name: "Riverside Inn", type: "acks-extras.location" });
+  await carrier(ledger, "Marcus");
+  await carrier(ledger, "Elena");
+  await openSheet(judge, place.uuid);
+  await walkGuide(judge, "location", "pay-the-house");
+  await stored(judge, place.uuid, "items.length").toBeGreaterThan(0);
+});
+
+test("Change the two world settings", { annotation: { type: "replaces", description: "guide:location#when-a-place-is-deleted, #paying-with-coin-kept-elsewhere" } }, async ({ judge }) => {
+  await putSetting(judge, "acks-extras", "storageDeletePolicy", "return");
+  await putSetting(judge, "acks-extras", "coinScope", "all");
+  try {
+    await walkGuide(judge, "location", "when-a-place-is-deleted");
+    await storedSetting(judge, "acks-extras", "storageDeletePolicy").toBe("lose");
+    await walkGuide(judge, "location", "paying-with-coin-kept-elsewhere");
+    await storedSetting(judge, "acks-extras", "coinScope").toBe("hand");
+  } finally {
+    await putSetting(judge, "acks-extras", "storageDeletePolicy", "return");
+    await putSetting(judge, "acks-extras", "coinScope", "all");
+  }
+});
+
+test("Open the storage manager", { annotation: { type: "replaces", description: "guide:location#give-a-character-a-vault" } }, async ({ judge, ledger }) => {
+  const inn = await ledger.create("Actor", { name: "Riverside Inn", type: "acks-extras.location" });
+  const sheet = await openSheet(judge, inn.uuid);
+  await tab(sheet, "storage");
+  await sheet.getByRole("button", { name: label("ACKS-LOCATION.storage.holdGoods"), exact: true }).click();
+  await stored(judge, inn.uuid, "flags.acks-extras.storage.provider").toBe(true);
+  await shut(sheet);
+  await walkGuide(judge, "location", "give-a-character-a-vault");
+  await expect(judge.getByRole("button", { name: label("ACKS-LOCATION.manager.createVault"), exact: true })).toBeVisible();
+});
+
+test("Add a market, leave a class out, remove it", { annotation: { type: "replaces", description: "guide:location#add-a-market, #leave-a-class-out-of-a-market, #remove-a-market" } }, async ({ judge, ledger }) => {
   const town = await ledger.create("Actor", { name: "Riverside", type: "acks-extras.location" });
+  await people(ledger, "Marcus");
   await openSheet(judge, town.uuid);
   await walkGuide(judge, "location", "add-a-market");
   await stored(judge, town.uuid, "system.market.marketClassOverride").toBe(4);
+  await walkGuide(judge, "location", "leave-a-class-out-of-a-market");
+  await stored(judge, town.uuid, "system.market.blockedClasses.length").toBe(0);
+  await walkGuide(judge, "location", "remove-a-market");
+  await stored(judge, town.uuid, "system.market").toBe(null);
+});
+
+test("See which domain holds a place", { annotation: { type: "replaces", description: "guide:location#see-which-domain-holds-a-place" } }, async ({ judge, ledger }) => {
+  const town = await ledger.create("Actor", { name: "Riverside", type: "acks-extras.location" });
+  await ledger.create("Actor", { name: "Barony of Reed", type: "acks-extras.domain", system: { holdings: [{ id: "reedHolding", uuid: town.uuid, name: "Riverside", role: "other", families: null, marketClass: null, investmentGp: 0, note: "", hidden: false }] } });
+  await openSheet(judge, town.uuid);
+  await walkGuide(judge, "location", "see-which-domain-holds-a-place");
+  await stored(judge, town.uuid, "name").toBe("Riverside");
+});
+
+test("Keep a gladiator school", { annotation: { type: "replaces", description: "guide:location#keep-a-gladiator-school" } }, async ({ judge, ledger }) => {
+  const flints = async () => (await actorRows(judge, "character")).filter((row) => row.pack === null && row.name === "Flint").map(({ uuid }) => uuid);
+  const before = new Set(await flints());
+  const yard = await ledger.create("Actor", { name: "The Yard", type: "acks-extras.location" });
+  await openSheet(judge, yard.uuid);
+  try {
+    await walkGuide(judge, "location", "keep-a-gladiator-school");
+    await stored(judge, yard.uuid, "system.school.fighters.0.state").toBe("ready");
+    await stored(judge, yard.uuid, "system.school.staff.0.wage").toBe(50);
+  } finally {
+    for (const uuid of await flints()) if (!before.has(uuid)) await ledger.track(uuid, "Actor");
+  }
 });

@@ -28,7 +28,12 @@ import { merchandiseFor } from "./merchandise.mjs";
 /** A prose table is a flat object of keys; anything else is not one. */
 const flat = (table) => (table && typeof table === "object" && !Array.isArray(table) ? table : null);
 
-/** The named keys of a prose table as numbers, or null when the table or any key is absent. */
+/**
+ * The named keys of a prose table as numbers, or null when the table or any key is absent.
+ * @param {unknown} table
+ * @param {string[]} names
+ * @returns {Record<string, number>|null}
+ */
 function numbersOf(table, names) {
   const t = flat(table);
   if (!t) return null;
@@ -47,6 +52,17 @@ function bandsOf(table) {
   if (!Array.isArray(bands) || bands.length !== 5) return null;
   const out = bands.map((b) => ({ min: numOrNull(b?.min), max: numOrNull(b?.max) }));
   return out.every((b) => b.min !== null || b.max !== null) ? out : null;
+}
+
+/**
+ * One key of a prose table as a plain dice formula, or null.
+ * @param {unknown} table
+ * @param {string} key
+ * @returns {string|null}
+ */
+function dieOf(table, key) {
+  const die = /** @type {Record<string, unknown>|null} */ (flat(table))?.[key];
+  return typeof die === "string" && diceRange(die.trim()) ? die.trim() : null;
 }
 
 /* ---------------------------------- errors ---------------------------------- */
@@ -117,16 +133,31 @@ export const impactLimits = () => numbersOf(optTable("mercantile", "impactProse"
 /** The Assessment of Supply and Demand's five result bands, or null. */
 export const assessmentBands = () => bandsOf(optTable("mercantile", "assessmentProse"));
 
-/** The monthly price's class and season shifts, or null. */
-export const priceShifts = () =>
-  numbersOf(optTable("mercantile", "priceShiftProse"), ["largeClassEdge", "largeClassShift", "smallClassEdge", "smallClassShift", "sowingShift", "harvestShift"]);
+/** What an assessment short of success shows: the die for a partial picture's goods, and the ranks that make an expert; null when either is absent. */
+export function assessmentReveals() {
+  const table = /** @type {unknown} */ (optTable("mercantile", "assessmentProse"));
+  const ranks = numbersOf(table, ["expertRanks"]);
+  const goodsDie = dieOf(table, "goodsDie");
+  return goodsDie && ranks ? { goodsDie, expertRanks: ranks["expertRanks"] } : null;
+}
+
+/** The Contract of Carriage's five bands (RR p. 379), or null. */
+export const contractBands = () => bandsOf(optTable("mercantile", "carriageContractProse"));
+
+/** The monthly price's roll (`stepDie` less `stepLess`) with its class and season shifts, or null. */
+export function priceShifts() {
+  const table = /** @type {unknown} */ (optTable("mercantile", "priceShiftProse"));
+  const shifts = numbersOf(table, ["stepLess", "largeClassEdge", "largeClassShift", "smallClassEdge", "smallClassShift", "sowingShift", "harvestShift"]);
+  const stepDie = dieOf(table, "stepDie");
+  return shifts && stepDie ? { ...shifts, stepDie } : null;
+}
 
 /**
  * The spot-price negotiation's printed figures: the typical merchant per tier,
- * the extra ranks a well-served market adds, the per-rank step, how many
+ * the extra ranks a well-served market adds and the die that finds them, the per-rank step, how many
  * price steps an agreement moves the price, and the five result bands. Null
  * when any is absent.
- * @returns {{common: {cha: number, ranks: number}, precious: {cha: number, ranks: number}, extraRanks: number, rankStep: number, priceSteps: number, bands: {min: number|null, max: number|null}[]}|null}
+ * @returns {{common: {cha: number, ranks: number}, precious: {cha: number, ranks: number}, extraRankDie: string|null, extraRanks: number, rankStep: number, priceSteps: number, bands: {min: number|null, max: number|null}[]}|null}
  */
 export function negotiation() {
   const table = optTable("mercantile", "negotiationProse");
@@ -137,6 +168,7 @@ export function negotiation() {
     common: { cha: n.commonCha, wil: 0, ranks: n.commonRanks },
     // An import made before this figure was read leaves it null, and talks that need it refuse.
     precious: { cha: n.preciousCha, wil: numOrNull(table.preciousWil), ranks: n.preciousRanks },
+    extraRankDie: dieOf(table, "extraRankDie"),
     extraRanks: n.extraRanks,
     rankStep: n.rankStep,
     priceSteps: n.priceSteps,
@@ -178,6 +210,15 @@ export function stayRates() {
   return out;
 }
 
+/* ------------------------------- base demand -------------------------------- */
+
+/** Step 7A's roll for one good, a die less another (JJ 201), or null. */
+export function baseDemandRoll() {
+  const table = /** @type {unknown} */ (optTable("demand", "baseRollProse"));
+  const [die, less] = [dieOf(table, "die"), dieOf(table, "lessDie")];
+  return die && less ? `${die} - ${less}` : null;
+}
+
 /* ------------------------------- trade routes ------------------------------- */
 
 /**
@@ -197,6 +238,9 @@ export function rangeOfTradeFor(marketClass) {
   const water = parseMiles(row?.water);
   return road !== null && water !== null ? { road, water } : null;
 }
+
+/** The steps a trade route moves a smaller market's demand, and each of two equals' (JJ p. 203), or null. */
+export const routeShift = () => numbersOf(optTable("demand", "tradeRouteProse"), ["smaller", "equal"]);
 
 /**
  * One demand step as a fraction of value for an item's merchandise category,

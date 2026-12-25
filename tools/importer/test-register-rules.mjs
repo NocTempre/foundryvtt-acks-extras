@@ -4,6 +4,7 @@ import {
   KEY_NUMBER, bareKey, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, replacementProblems, rowMetaProblems, sceneLinkProblems,
   scenePartProblems, siteProblems, spaceKeyed, spaceProblems,
 } from "./register-rules.mjs";
+import { staleProblems } from "./cookbook-inputs.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
@@ -322,5 +323,18 @@ flags("a later row named by two rows", magicItemPairProblems(rowsOf(withBy(1, "t
 none("the same number in two earlier books is two rows", magicItemPairProblems(rowsOf(withBy(1, "tt.item9"), { ...withBy(2, "tt.item9"), id: "xx.item2", book: "xx" }, ttItem(9)), core));
 flags("an item whose revisedBy names an earlier printing", rowMetaProblems(ttItem(9, { meta: { category: "rings", revisedBy: "jj.item1" } })), /not a later printing/);
 none("the Tome is the later printing of the Journal", rowMetaProblems(withBy(1, "tt.item9")));
+
+/* --- a compiled entry against the register row it came from --- */
+
+const LOCATED = { from: { pattern: "(\\d+)" } };
+const source = { kind: "kind.power", book: "hfh", pages: [24], effects: [{ ...LOCATED, condition: "for an ally" }], rolls: [{ key: "dig" }] };
+const compiled = { fields: { effects: { op: "effects", specs: [{ ...LOCATED, condition: "for an ally (HFH p.24)" }] }, rolls: { op: "rolls", specs: [{ key: "dig" }] } } };
+none("an entry as its row compiles", staleProblems("zz.a", source, compiled));
+none("an alias with its target's effects", staleProblems("zz.a", { ...source, effects: undefined }, { ...compiled, aliasOf: "zz.b" }));
+flags("an entry citing another page", staleProblems("zz.a", { ...source, pages: [22] }, compiled), /effects is not what its register row compiles to/u);
+flags("rolls no row holds, on an alias too", staleProblems("zz.a", { ...source, rolls: undefined }, { ...compiled, aliasOf: "zz.b" }), /rolls compiled from nothing/u);
+flags("rolls the entry lacks", staleProblems("zz.a", source, { fields: { effects: compiled.fields.effects } }), /rolls is not what/u);
+flags("fields in another order", staleProblems("zz.a", source, { fields: { rolls: compiled.fields.rolls, effects: compiled.fields.effects } }), /another order/u);
+flags("a menu figure typed in the entry", staleProblems("zz.a", { template: { menu: { rows: [{ cost: { at: 6 } }] } } }, { template: { menu: { rows: [{ cost: 6 }] } } }), /the menu is not what/u);
 
 console.log(`test-register-rules: all ${pass} checks passed`);

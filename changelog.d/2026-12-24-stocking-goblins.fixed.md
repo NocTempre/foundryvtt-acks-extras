@@ -1,0 +1,3 @@
+- **A stocked room keeps the kind of its monster.** On the sheet of a location, Forays tab, "Stock" and a room's own press listed a goblin or an orc under its family's name alone, with no experience, lair or treasure. The room now holds the kind the table names, with that kind's figures. Reading a creature on a domain's Encounters tab does the same.
+- **A figure typed just before a press counts.** On a location's Forays and Buildings tabs, clicking "Stock" or another press right after typing a figure used the old one.
+- **A room's right-click window saves.** On a location's Forays tab, right-click a room's stock press and "Save changes" writes what you set without rolling.

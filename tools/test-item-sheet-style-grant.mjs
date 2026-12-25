@@ -10,6 +10,7 @@
  */
 import assert from "node:assert";
 import fs from "node:fs";
+import { passed, test } from "./suite.mjs";
 
 const lang = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const flat = {};
@@ -37,13 +38,6 @@ globalThis.foundry = {
 };
 
 const { styleGrant } = await import("../scripts/equipment/item-sheet/snapshot.mjs");
-
-let passed = 0;
-const test = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`  ✓ ${name}`);
-};
 
 /** A training effect double: a change on `styleProficient`, stamped from a class or not. */
 const effect = ({ fromClass = false, value = "weaponShield", name = "Training" } = {}) => ({

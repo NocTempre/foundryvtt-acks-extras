@@ -20,20 +20,16 @@ import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { seedPictureRead, pictureReadFor, readBoxReads } from "../../scripts/importer/picture-text.mjs";
 import { data, lineOf, initCookbook } from "../../scripts/importer/importing/state.mjs";
 import { KEYED_BOOKS } from "../../scripts/importer/transforms/region-places.mjs";
+import { Coll } from "./coll-mock.mjs";
+import { id16, MockPack } from "./world-mock.mjs";
 KEYED_BOOKS.zz = true;
 import { journalBound, cookbookImportPoiPlaces } from "../../scripts/importer/importing/adventure-places.mjs";
 import { rosterLinkRows } from "../../scripts/importer/importing/roster-links.mjs";
 import { importingSource } from "./importing-source.mjs";
-import { scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
+import { labelProblems, scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
+import { passed as n, testAsync as t } from "../suite.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-
-let n = 0;
-const t = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /* ------------------------------------------------- the rules, invented rows */
 
@@ -148,7 +144,7 @@ await t("the shipped scenarios pass the rules: nine key spaces, each with its pl
   assert.deepEqual(scenarioProblems(rows), []);
   assert.deepEqual(spaceIds, [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `jj.scenario${i}`));
   assert.deepEqual([...jjSpaces].sort(), spaceIds);
-  assert.equal(scenarioIds.length - spaceIds.length, 68);
+  assert.equal(scenarioIds.length - spaceIds.length, 93);
 });
 
 await t("every shipped roster link resolves to a creature or a person, and every scenario's people are linked from a place", () => {
@@ -263,28 +259,6 @@ await t("the label names the page and the key exists", () => {
 
 /* ---------------------------------- an invented scenario, imported end to end */
 
-/** Foundry's Collection: a Map whose iteration yields values. */
-class Coll extends Map {
-  * [Symbol.iterator]() {
-    yield* this.values();
-  }
-
-  find(fn) {
-    for (const v of this.values()) if (fn(v)) return v;
-    return undefined;
-  }
-
-  filter(fn) {
-    return [...this.values()].filter(fn);
-  }
-
-  map(fn) {
-    return [...this.values()].map(fn);
-  }
-}
-
-let serial = 0;
-const id16 = (tag) => `${tag}${String(++serial)}`.padEnd(16, "0").slice(0, 16);
 const setPath = (obj, dotted, value) => {
   const keys = dotted.split(".");
   let at = obj;
@@ -324,32 +298,6 @@ class MockActor {
   }
 }
 
-class MockPack {
-  constructor(collection, label) {
-    this.collection = collection;
-    this.documentName = "Actor";
-    this.metadata = { packageType: "world", label, type: "Actor" };
-    this.docs = new Coll();
-    this.folders = new Coll();
-  }
-
-  get index() {
-    return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
-  }
-
-  async getIndex() {
-    return this.index;
-  }
-
-  async getDocument(id) {
-    return this.docs.get(id) ?? null;
-  }
-
-  async getDocuments() {
-    return [...this.docs.values()];
-  }
-}
-
 const col = (x0, x1, y0, y1) => ({ x0, x1, y0, y1 });
 const line = (text, x0, y0, x1, y1) => ({ bbox: { x0, y0, x1, y1 }, words: text.split(" ") });
 const PICTURE = { size: { w: 400, h: 400 }, read: [{ box: col(0, 400, 0, 400), psm: 3 }], corrections: [{ box: 0, find: "teh", to: "the", hits: 1, pile: "a" }] };
@@ -385,7 +333,7 @@ const BOOK = {
 
 const notices = [];
 const PACK = "world.zz-actors";
-const pack = new MockPack(PACK, libraryPackLabel("Actor", lineOf("zz")));
+const pack = new MockPack(PACK, "Actor", libraryPackLabel("Actor", lineOf("zz")));
 globalThis.ui = { notifications: { info: (m) => void notices.push(["info", m]), warn: (m) => void notices.push(["warn", m]), error: (m) => void notices.push(["error", m]) } };
 globalThis.game = {
   user: { isGM: true },
@@ -462,7 +410,7 @@ await t("a scenario's places file under its group, beside the book's places", ()
 
 await t("a roster link the library answers is one hidden row with no count and no notes; one it does not waits", () => {
   assert.deepEqual(held("zz.scenario1-1").system.roster, [
-    { uuid: warden.uuid, name: "Warden", img: "", kind: held("zz.scenario1-1").system.roster[0]?.kind, quantity: 1, ownerUuid: "", notes: "", hp: [], formula: "", hidden: true },
+    { uuid: warden.uuid, name: "Warden", img: "", kind: held("zz.scenario1-1").system.roster[0]?.kind, quantity: 1, ownerUuid: "", notes: "", hp: [], formula: "", lair: false, hidden: true },
   ]);
   assert.deepEqual(held("zz.scenario1-2").system.roster ?? [], []);
   assert.deepEqual(held("zz.scenario1").system.roster ?? [], []);
@@ -508,6 +456,13 @@ await t("the keyed roster takes its links after its stat lines, and the place fi
   assert.ok(at > 0 && body.indexOf("occupantsOf(node.fields)") < body.indexOf("rosterLinkRows(") && body.indexOf("rosterLinkRows(") < body.lastIndexOf("return rows;"));
   const keyed = src.slice(src.indexOf("async function writeKeyedRegionPlace"));
   assert.match(keyed.slice(0, 1200), /\[label, e\.meta\?\.group \|\| "Places"\]/);
+});
+
+await t("a label takes plain words alone, in the id, the name, the folder and the title, and a monster's name is no label", () => {
+  /** @type {(row: {id: string, kind?: string, name?: string, meta?: Record<string, string>}) => number} */
+  const said = (row) => labelProblems(new Map([[row.id, { book: "zz", kind: "kind.rolltable", name: "Reason", ...row }]])).length;
+  assert.deepEqual([{ id: "zz.contractReason", meta: { group: "Organisation 20" } }, { id: "zz.zorba", kind: "kind.monsterLegacy" }].map(said), [0, 0]);
+  assert.deepEqual([{ id: "zz.zorbaReason" }, { id: "zz.reason", name: "Zorba's Reason" }, { id: "zz.reason", meta: { group: "ZORBA" } }, { id: "zz.prose1", meta: { title: "Zorba" } }].map(said), [1, 1, 1, 1]);
 });
 
 console.log(`\n${n} checks passed`);

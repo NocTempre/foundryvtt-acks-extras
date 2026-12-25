@@ -1,0 +1,3 @@
+- **A faction opens on a front page.** Whom to talk to, what it wants, what lies between it and the party and where it is strong, under a banner with its standing (Actors tab → a faction → **Profile → At a glance**, in place of **Overview**). Write its aims with **Add an aim**, and hide one from players.
+- **A faction's window wears its color** (Actors tab → a faction → **Profile → Identity** → **Color**). Empty, it keeps the module's.
+- **AX3's factions arrive with what they want and, where the book gives one, their color.** Import AX3 into a new world, or delete a faction and import again, to get them.

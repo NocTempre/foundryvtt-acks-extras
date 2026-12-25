@@ -20,9 +20,10 @@ import { makeLoc } from "../../lib/util.mjs";
 import { panelModel, planOf, VICTIM_KINDS } from "../sacrifice.mjs";
 import { OP, stateOf, diffJudge, touchesRecord } from "../sacrifice-record.mjs";
 import { WatchMixin } from "../../lib/watch-mixin.mjs";
-import { casterFacts, victimsOf, tablesNow, sacrificeCites, sacrifice, creatureOf, holdsCreature, loc, announce } from "../sacrifice-live.mjs";
+import { casterFacts, victimsOf, tablesNow, sacrificeCites, askSacrifice, sacrifice, creatureOf, holdsCreature, loc, announce } from "../sacrifice-live.mjs";
 import { openWindows, readRecord, writeRecord, clearRecord, refusal } from "../sacrifice-record-live.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { rollAction } from "../../lib/throw-dialog.mjs";
 import { magicSets, refuseUnloaded } from "../rules.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -32,6 +33,7 @@ const ROW_PARTIAL = `modules/${MODULE_ID}/templates/magic/sacrifice-victim.hbs`;
 
 /** The Blood sacrifice window. */
 export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+  /** @type {Actor} */
   #actor;
   #acting = false;
   #dragDrop;
@@ -53,13 +55,13 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-frame-vars", "acks-extras-sacrifice"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-frame-vars", "acks-extras-sacrifice", "acks-extras-flush", "acks-extras-panes", "acks-extras-win--prompt"],
     tag: "form",
     window: { icon: "fa-solid fa-droplet", resizable: true },
-    position: { width: 480, height: "auto" },
+    position: { height: "auto" },
     form: { handler: SacrificeWindow.#onForm, submitOnChange: true, closeOnSubmit: false },
     actions: {
-      sacrifice: magicSets.research.command(SacrificeWindow.#onSacrifice, { refuse: refuseUnloaded(undefined) }),
+      sacrifice: rollAction(magicSets.research.command(SacrificeWindow.#onSacrifice, { refuse: refuseUnloaded(undefined) })),
       cancel: SacrificeWindow.#onCancel,
       [BUCKET_ACTIONS.remove]: SacrificeWindow.#onRemove,
     },
@@ -117,10 +119,15 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
     return [["updateActor", (actor, changes) => actor?.uuid === this.#actor.uuid && touchesRecord(changes)]];
   }
 
-  /** @override */
-  _onRender(context, options) {
-    super._onRender?.(context, options);
-    for (const dragDrop of this.#dragDrop) dragDrop.bind(this.element);
+  /**
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners?.(partId, element, options);
+    for (const dragDrop of this.#dragDrop) dragDrop.bind(element);
   }
 
   /** @override */
@@ -214,21 +221,23 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
   /**
    * Make the sacrifice. The gates are asked again on what the record holds now, so a stale window cannot act on a plan
    * that no longer stands. A sacrifice that yielded something ends the open sacrifice and its record; one that yielded
-   * nothing changes nothing, and the record stays for an owner to correct.
+   * nothing changes nothing, and the record stays for an owner to correct. A right click opens the throw's board first.
    */
-  static async #onSacrifice() {
+  static async #onSacrifice(event) {
     if (this.#acting) return;
     this.#acting = true;
     try {
       const state = this.#shared;
       const caster = await casterFacts(this.#actor);
       const victims = await victimsOf(state.list, state);
-      const plan = planOf({ caster, victims, state, tables: tablesNow(), judge: game.user.isGM === true, loc });
+      const plan = planOf({ caster, victims, state, tables: tablesNow(), judge: game.user.isGM, loc });
       if (!plan.canAct) {
         this.render();
         return;
       }
-      const result = await sacrifice(this.#actor, state);
+      const edit = await askSacrifice(this.#actor, plan, event);
+      if (!edit) return;
+      const result = await sacrifice(this.#actor, state, edit);
       if (!result.ok) {
         announce("act", { why: loc(`hold.${result.reason}`, { cite: "" }) });
         return;

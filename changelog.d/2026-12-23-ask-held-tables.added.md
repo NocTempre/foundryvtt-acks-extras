@@ -1,0 +1,1 @@
+Manage Imports → Import tab, or its Rebuild tab: an import that reads a rules table you changed ends by asking about it. **Your table changes and the book** shows each value of yours beside the book's; tick the ones to put back, and the rest stay as you set them.

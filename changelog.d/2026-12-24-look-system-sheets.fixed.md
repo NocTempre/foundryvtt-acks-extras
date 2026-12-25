@@ -1,0 +1,1 @@
+- With the ACKS look on, the system's character sheet opens wide enough for its last column, and the lists on its item sheets show the whole of the picked word (a proficiency's sheet → Description tab → Type). A place's posting tiles no longer break a name inside a word (a place's sheet → Recruitment tab).

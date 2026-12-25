@@ -1,0 +1,1 @@
+- **A character's standard of living** (RR 123) shows beside their living expenses (Settings tab → Game Settings → ACKS II — Extras → **Living expenses**; then Actors sidebar tab → the character's sheet → **Equipment** tab, under the purse) and on the card a settled month posts. Import the Revised Rulebook's tables again.

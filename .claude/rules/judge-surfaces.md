@@ -13,6 +13,19 @@ what may ship is `ip-doctrine.md`.
   built that the owner did not ask for. "Owner can use the controls, don't hard
   code permissions unless explicitly asked." A pattern the owner points at is
   reused as it is.
+- **The book decides.** "The module must be brought into alignment with the book
+  where it differs." A difference found is fixed, or put to the owner where the
+  pages disagree; what the module does today is never the reason to keep it.
+- **Filled in, never fixed.** "Automation should prefill the correct values, but
+  the user should always have the option to edit the inputs and the final result,
+  such as the roll modifier." An import stores its values "in an editable object
+  transparently". A throw's control has two presses: "Normal click runs the
+  automation with a traceable result card (shows the values that fed into it and
+  the result) right click brings up the full override board, with and option to
+  roll once and an option to save changes". `lib/throw-dialog.mjs` is both. What
+  the clock rolls, or a rule computes, is written to a field a
+  sheet can edit. The influence page is the pattern. The reason is the owner's:
+  it "shows the work to teach the game" and helps "when there is a tool gap".
 - **Foundry's permissions decide who may act.** "Follow foundry permissions,
   don't invent new ones." A check reads the document's ownership, a pack's
   visibility or a core permission, never a role, a module setting or a flag in

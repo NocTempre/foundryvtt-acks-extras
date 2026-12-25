@@ -16,7 +16,7 @@
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
-import { extractPlain, extractionLocates, extractionPages } from "../../scripts/importer/tables-binding.mjs";
+import { extractPlain, extractionLocates, extractionPages } from "../../scripts/importer/table-press.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { findExtractionPage } from "./dev-locate.mjs";
 import { FILES } from "./reference-lib.mjs";
@@ -59,12 +59,12 @@ for (const [key, extraction] of Object.entries(doc.tables ?? {})) {
   try {
     const span = [found.items];
     for (let k = 1; k < extractionPages(extraction); k++) span.push((await pageItems(pdf, found.page + k)).items);
-    out = extractPlain(extractionPages(extraction) > 1 ? span : found.items, extraction);
+    out = extractPlain(span, extraction);
   } catch (error) {
     process.stdout.write(`ERR   ${key} (p${found.page}): ${error.message}\n`);
     continue;
   }
-  const entries = Object.entries(out ?? {});
+  const entries = Object.entries(out);
   const empty = entries.filter(([, v]) => v == null || v === "").map(([k]) => k);
   process.stdout.write(`p${found.page} ${key}: ${entries.length} value(s)${
     empty.length ? ` — EMPTY: ${empty.join(", ")}` : ""}\n`);

@@ -11,15 +11,10 @@ import { scenarioRoutines } from "../../scripts/importer/statline-attacks.mjs";
 import { bindNpc } from "../../scripts/importer/importing/monster.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { registerTable } from "../../scripts/lib/tables.mjs";
+import { passed as n, testAsync as t } from "../suite.mjs";
 
 // An invented one-band fighter line, so a line's save binds: the imported table the targets are read from.
 registerTable({ id: "monsters", tables: { fighterSaves: { rows: [{ min: 0, max: null, paralysis: 1, death: 2, blast: 3, implements: 4, spells: 5 }] } } });
-
-let n = 0;
-const t = (name, fn) => Promise.resolve(fn()).then(() => {
-  n++;
-  console.log(`ok - ${name}`);
-});
 
 const WORDS = { piercing: "piercing", slashing: "slashing" };
 const bind = (line, extra = {}) => bindNpc({ fields: { statline: { ...parseStatline(line), ...extra } } });

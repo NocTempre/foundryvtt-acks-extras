@@ -17,6 +17,8 @@
  * Run: node tools/test-influence-retarget.mjs
  */
 import assert from "node:assert/strict";
+import { setProperty } from "./foundry-mock.mjs";
+import { passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -30,14 +32,6 @@ const fire = (name, ...args) => {
 const modifierPayloads = [];
 let serial = 0;
 let targets = [];
-
-const setProperty = (obj, path, value) => {
-  const parts = path.split(".");
-  let node = obj;
-  for (const key of parts.slice(0, -1)) node = node[key] ??= {};
-  node[parts.at(-1)] = value;
-  return true;
-};
 
 class MockApplication {
   constructor(options = {}) {
@@ -136,16 +130,12 @@ Hooks.on("acksExtras.influenceModifiers", ({ targetActor, modifiers }) => {
 
 const labelsOf = (app) => app.last.externalModifiers.map((m) => m.label);
 
-let passed = 0;
-const test = async (name, fn) => {
+const test = testRound(() => {
   serial = 0;
   targets = [];
   modifierPayloads.length = 0;
   for (const [id, h] of [...hooks]) if (h.name === "targetToken") hooks.delete(id);
-  await fn();
-  passed++;
-  console.log(`  ok - ${name}`);
-};
+});
 
 /** What `openInfluenceApp` does, built from the same `collectModifiers`. */
 const open = async (actor, { target = null, caller = [], mode = null, named = false } = {}) => {

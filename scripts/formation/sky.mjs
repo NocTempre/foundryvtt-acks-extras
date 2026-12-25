@@ -96,12 +96,24 @@ export async function writeSkyCache(cache, today) {
 }
 
 /**
- * The one call a caller wants: the sky for this day and this ground, generated
- * once and shared by everyone standing in it.
+ * The cache with one key's sky dropped.
+ * @param {object} cache
+ * @param {string} key
  */
-export async function skyFor(params, generate) {
-  const cache = readSkyCache();
+const without = (cache, key) => Object.fromEntries(Object.entries(cache).filter(([held]) => held !== key));
+
+/**
+ * The one call a caller wants: the sky for this day and this ground, generated
+ * once and shared by everyone standing in it. `fresh` rolls it again in place of
+ * the one kept.
+ * @param {{day?: number, climate?: string, season?: string}} params
+ * @param {() => object} generate
+ * @param {{fresh?: boolean}} [opts]
+ */
+export async function skyFor(params, generate, { fresh = false } = {}) {
+  const kept = readSkyCache();
+  const cache = fresh ? without(kept, skyKey(params)) : kept;
   const result = skyFrom(cache, params, generate);
-  if (!result.cached && result.cache !== cache) await writeSkyCache(result.cache, params?.day);
+  if (!result.cached && result.cache !== cache) await writeSkyCache(result.cache, params.day);
   return result;
 }

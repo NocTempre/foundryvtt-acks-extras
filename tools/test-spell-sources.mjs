@@ -13,13 +13,7 @@
  * walk's.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { passed, testAsync as ok } from "./suite.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key }, user: { targets: new Set() }, items: [], packs: [] };

@@ -1,0 +1,1 @@
+- **Rooms that share one description are separate places.** Where an adventure describes several rooms in one entry, each room is now its own place with its own area on the map, contents and search, and shows the shared description. Actors tab → the book's folder → Rooms, or its scenario's folder.

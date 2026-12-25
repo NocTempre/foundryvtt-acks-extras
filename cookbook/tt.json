@@ -4349,6 +4349,69 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "item",
+              "saveAs": "implements",
+              "key": "whole",
+              "spell": "def.spell.invisibility",
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "sip",
+              "spell": "def.spell.invisibility",
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "sip\\s*at\\s*a\\s*time.*?(single|\\d+)\\s*(turn)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "sip\\s*at\\s*a\\s*time.*?(single|\\d+)\\s*(turn)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 66,
+          "paras": [
+            {
+              "page": 60,
+              "box": {
+                "x0": 40,
+                "x1": 290,
+                "y0": 282,
+                "y1": 302
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -4457,6 +4520,50 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "item",
+              "saveAs": "implements",
+              "key": "dominateMonster",
+              "spell": "def.spell.dominateMonster",
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 66,
+          "paras": [
+            {
+              "page": 60,
+              "box": {
+                "x0": 40,
+                "x1": 290,
+                "y0": 282,
+                "y1": 302
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
               }
             }
           ]
@@ -5448,6 +5555,50 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "item",
+              "saveAs": "implements",
+              "key": "dominateMonster",
+              "spell": "def.spell.dominateMonster",
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 67,
+          "paras": [
+            {
+              "page": 60,
+              "box": {
+                "x0": 40,
+                "x1": 290,
+                "y0": 282,
+                "y1": 302
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
               }
             }
           ]
@@ -7580,6 +7731,69 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "item",
+              "saveAs": "implements",
+              "key": "beguileHumanoid",
+              "spell": "def.spell.beguileHumanoid",
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "item",
+              "saveAs": "implements",
+              "key": "bewitchHumanoid",
+              "spell": "def.spell.bewitchHumanoid",
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 70,
+          "paras": [
+            {
+              "page": 60,
+              "box": {
+                "x0": 40,
+                "x1": 290,
+                "y0": 282,
+                "y1": 302
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -8299,6 +8513,69 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "item",
+              "saveAs": "implements",
+              "key": "whole",
+              "spell": "def.spell.cureSeriousInjury",
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "sip",
+              "spell": "def.spell.cureLightInjury",
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "maximum\\s*of\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 71,
+          "paras": [
+            {
+              "page": 60,
+              "box": {
+                "x0": 40,
+                "x1": 290,
+                "y0": 282,
+                "y1": 302
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
               }
             }
           ]
@@ -11648,6 +11925,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "antiMagicSphere",
+              "spell": "def.spell.antiMagicSphere",
+              "activation": "worn"
+            }
+          ]
         }
       }
     },
@@ -12144,6 +12434,29 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "dominateBeasts",
+              "spell": "def.spell.dominateBeasts",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -15024,6 +15337,29 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureGenie",
+              "spell": "def.spell.conjureGenie",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -15469,6 +15805,29 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "dominateHumanoid",
+              "spell": "def.spell.dominateHumanoid",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -15853,6 +16212,29 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "invisibility",
+              "spell": "def.spell.invisibility",
+              "from": [
+                {
+                  "into": "limit.cooldown.count",
+                  "pattern": "again\\s*(?:after\\s*)?(one|\\d+)\\s*(\\w+)"
+                },
+                {
+                  "into": "limit.cooldown.per",
+                  "pattern": "again\\s*(?:after\\s*)?(one|\\d+)\\s*(\\w+)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -16911,6 +17293,29 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "dominatePlants",
+              "spell": "def.spell.dominatePlants",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -17423,6 +17828,19 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "trollblood",
+              "spell": "def.spell.trollblood",
+              "activation": "worn"
             }
           ]
         }
@@ -19647,6 +20065,18 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "telekinesis",
+              "spell": "def.spell.telekinesis"
+            }
+          ]
         }
       }
     },
@@ -21612,6 +22042,29 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "invisibility",
+              "spell": "def.spell.invisibility",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -23115,6 +23568,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "waterWalking",
+              "spell": "def.spell.waterWalking",
+              "activation": "worn"
+            }
+          ]
         }
       }
     },
@@ -23306,6 +23772,29 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "xRayVision",
+              "spell": "def.spell.xRayVision",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -23438,6 +23927,162 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "speakWithBeasts",
+              "spell": "def.spell.speakWithBeasts"
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureCacodemonSpawn",
+              "spell": "def.spell.conjureCacodemonSpawn",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureImp",
+              "spell": "def.spell.conjureImp",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureHellion",
+              "spell": "def.spell.conjureHellion",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureIncubus",
+              "spell": "def.spell.conjureIncubus",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureDybbuk",
+              "spell": "def.spell.conjureDybbuk",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureFiend",
+              "spell": "def.spell.conjureFiend",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureSupremeElemental",
+              "spell": "def.spell.conjureSupremeElemental",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureGenie",
+              "spell": "def.spell.conjureGenie",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -23523,6 +24168,21 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "item",
+              "activation": "round",
+              "key": "bestowCurse",
+              "spell": "def.spell.removeCurse",
+              "mode": "reversed",
+              "saveAs": "death"
             }
           ]
         }
@@ -23907,6 +24567,30 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "item",
+              "activation": "round",
+              "key": "antiMagicSphere",
+              "spell": "def.spell.antiMagicSphere",
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "(?:ends?\\s*after|persists?\\s*for)\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "(?:ends?\\s*after|persists?\\s*for)\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -26698,6 +27382,46 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "disfigureBodyAndSoul",
+              "spell": "def.spell.disfigureBodyAndSoul",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "rod\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 102,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -28505,6 +29229,74 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "dominateHumanoid",
+              "spell": "def.spell.dominateHumanoid",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "dominateBeasts",
+              "spell": "def.spell.dominateBeasts",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "dominatePlants",
+              "spell": "def.spell.dominatePlants",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 105,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -28769,6 +29561,88 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "controlWeather",
+              "spell": "def.spell.controlWeather",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "controlWinds",
+              "spell": "def.spell.controlWinds",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "summonWeather",
+              "spell": "def.spell.summonWeather",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "cloudOfPoison",
+              "spell": "def.spell.cloudOfPoison",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 106,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -28867,6 +29741,89 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "earthsMovement",
+              "spell": "def.spell.earthsMovement",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "earthsMire",
+              "spell": "def.spell.earthsMire",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "earthsHardening",
+              "spell": "def.spell.earthsMire",
+              "mode": "reversed",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "earthsTremor",
+              "spell": "def.spell.earthsTremor",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 106,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
               }
             }
           ]
@@ -28971,6 +29928,88 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "conflagration",
+              "spell": "def.spell.conflagration",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "firestorm",
+              "spell": "def.spell.firestorm",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "selectiveFire",
+              "spell": "def.spell.selectiveFire",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "inferno",
+              "spell": "def.spell.inferno",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 106,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -29070,6 +30109,88 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "levelWater",
+              "spell": "def.spell.levelWater",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "capsizingWave",
+              "spell": "def.spell.capsizingWave",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "iceStorm",
+              "spell": "def.spell.iceStorm",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "weaveWater",
+              "spell": "def.spell.weaveWater",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 106,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
               }
             }
           ]
@@ -32039,6 +33160,200 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "coneOfFrost",
+              "spell": "def.spell.coneOfFrost",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "fireball",
+              "spell": "def.spell.fireball",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "thunderbolt",
+              "spell": "def.spell.thunderbolt",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "telekinesis",
+              "spell": "def.spell.telekinesis",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "illuminationPerpetual",
+              "spell": "def.spell.illuminationPerpetual",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "passageway",
+              "spell": "def.spell.passageway",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "controlWeather",
+              "spell": "def.spell.controlWeather",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "conjureSupremeElemental",
+              "spell": "def.spell.conjureSupremeElemental",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "coneOfParalysis",
+              "spell": "def.spell.coneOfParalysis",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "invisibility",
+              "spell": "def.spell.invisibility",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "flight",
+              "spell": "def.spell.flight",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "webbing",
+              "spell": "def.spell.webbing",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 111,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -32805,6 +34120,29 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "cureLightInjury",
+              "spell": "def.spell.cureLightInjury",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -33203,6 +34541,102 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "coneOfFrost",
+              "spell": "def.spell.coneOfFrost",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "fireball",
+              "spell": "def.spell.fireball",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "thunderbolt",
+              "spell": "def.spell.thunderbolt",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "telekinesis",
+              "spell": "def.spell.telekinesis",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "illuminationPerpetual",
+              "spell": "def.spell.illuminationPerpetual",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "staff\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 113,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
               }
             }
           ]
@@ -37914,6 +39348,46 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "coneOfFear",
+              "spell": "def.spell.coneOfFear",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 120,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -38203,6 +39677,46 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "phantasmalFigment",
+              "spell": "def.spell.phantasmalFigment",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 120,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -38291,6 +39805,46 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "fireball",
+              "spell": "def.spell.fireball",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 120,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
               }
             }
           ]
@@ -38468,6 +40022,46 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "discernEvil",
+              "spell": "def.spell.discernEvil",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 121,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
               }
             }
           ]
@@ -38839,6 +40433,46 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "coneOfFrost",
+              "spell": "def.spell.coneOfFrost",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 121,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
               }
             }
           ]
@@ -39540,6 +41174,46 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "forceOfImpetus",
+              "spell": "def.spell.forceOfImpetus",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 122,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
               }
             }
           ]
@@ -40606,6 +42280,46 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "mageMissile",
+              "spell": "def.spell.mageMissile",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 123,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -40697,6 +42411,46 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "discernMagic",
+              "spell": "def.spell.discernMagic",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 123,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
               }
             }
           ]
@@ -41320,6 +43074,46 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "coneOfParalysis",
+              "spell": "def.spell.coneOfParalysis",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 124,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
               }
             }
           ]
@@ -43495,6 +45289,46 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "thunderbolt",
+              "spell": "def.spell.thunderbolt",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 127,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
         }
       }
     },
@@ -43623,6 +45457,60 @@
               "from": {
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "transformSelf",
+              "spell": "def.spell.transformSelf",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "spend": "charges",
+              "saveAs": "implements",
+              "key": "transformOther",
+              "spell": "def.spell.transformOther",
+              "from": [
+                {
+                  "into": "bonus",
+                  "pattern": "wand\\s*(?:function\\s*)?at\\s*\\+\\s*(\\d+)"
+                }
+              ]
+            }
+          ]
+        },
+        "effectsText": {
+          "op": "text",
+          "page": 127,
+          "paras": [
+            {
+              "page": 101,
+              "box": {
+                "x0": 66,
+                "x1": 312,
+                "y0": 322,
+                "y1": 352
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
               }
             }
           ]
@@ -45901,6 +47789,19 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "indiscernibility",
+              "spell": "def.spell.indiscernibility",
+              "activation": "worn"
             }
           ]
         }
@@ -48943,6 +50844,29 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureElemental",
+              "spell": "def.spell.conjureMajorElemental",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -51443,6 +53367,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "leaping",
+              "spell": "def.spell.leaping",
+              "activation": "worn"
+            }
+          ]
         }
       }
     },
@@ -51927,6 +53864,18 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "levitation",
+              "spell": "def.spell.levitation"
+            }
+          ]
         }
       }
     },
@@ -52287,6 +54236,19 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "silentStep",
+              "spell": "def.spell.silentStep",
+              "activation": "worn"
             }
           ]
         }
@@ -53755,6 +55717,19 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "arcaneArmor",
+              "spell": "def.spell.arcaneArmor",
+              "activation": "worn"
             }
           ]
         }
@@ -56113,6 +58088,18 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "propheticDream",
+              "spell": "def.spell.propheticDream"
             }
           ]
         }
@@ -58889,6 +60876,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "chameleon",
+              "spell": "def.spell.chameleon",
+              "activation": "worn"
+            }
+          ]
         }
       }
     },
@@ -61324,6 +63324,29 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureElemental",
+              "spell": "def.spell.conjureMajorElemental",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -61704,6 +63727,29 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "scry",
+              "spell": "def.spell.scry",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -61798,6 +63844,25 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "scry",
+              "spell": "def.spell.scry"
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "clairaudiency",
+              "spell": "def.spell.clairaudiency"
             }
           ]
         }
@@ -62430,6 +64495,25 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "scry",
+              "spell": "def.spell.scry"
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "telepathy",
+              "spell": "def.spell.telepathy"
+            }
+          ]
         }
       }
     },
@@ -62724,6 +64808,38 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "energyInvulnerability",
+              "spell": "def.spell.energyInvulnerability",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                },
+                {
+                  "into": "cap.dice",
+                  "pattern": "lasts?\\s*for\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "lasts?\\s*for\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -63048,6 +65164,45 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "lightlessVision",
+              "spell": "def.spell.lightlessVision"
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "haltHumanoids",
+              "spell": "def.spell.haltHumanoids",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                },
+                {
+                  "into": "cap.dice",
+                  "pattern": "humanoids?\\s*for\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "humanoids?\\s*for\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -64493,6 +66648,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "causeFear",
+              "spell": "def.spell.removeFear",
+              "mode": "reversed"
+            }
+          ]
         }
       }
     },
@@ -65227,6 +67395,46 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "invisibility",
+              "spell": "def.spell.invisibility",
+              "spend": "item",
+              "extras": {
+                "effects": [
+                  {
+                    "key": "unseen",
+                    "type": "conditionGrant",
+                    "appliesTo": "recipient",
+                    "conditions": [
+                      "hidden"
+                    ],
+                    "lasts": "duration",
+                    "endsOn": [
+                      "cast"
+                    ]
+                  }
+                ]
+              },
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "only\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "only\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -65897,6 +68105,18 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "bannerOfInvincibility",
+              "spell": "def.spell.bannerOfInvincibility"
             }
           ]
         }
@@ -66961,6 +69181,19 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "forestEnchantment",
+              "spell": "def.spell.forestEnchantment",
+              "spend": "item"
             }
           ]
         }
@@ -70257,6 +72490,29 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureElemental",
+              "spell": "def.spell.conjureMajorElemental",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -70357,6 +72613,38 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "wallOfForce",
+              "spell": "def.spell.wallOfForce",
+              "from": [
+                {
+                  "into": "cap.dice",
+                  "pattern": "remains\\s*for\\s*(\\w+)\\s*(turns?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "remains\\s*for\\s*(\\w+)\\s*(turns?)",
+                  "group": 2
+                },
+                {
+                  "into": "limit.cooldown.count",
+                  "pattern": "until\\s*(\\w+)\\s*further\\s*(\\w+)"
+                },
+                {
+                  "into": "limit.cooldown.per",
+                  "pattern": "until\\s*(\\w+)\\s*further\\s*(\\w+)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -72720,6 +75008,18 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "crafting",
+              "spell": "def.spell.crafting"
+            }
+          ]
         }
       }
     },
@@ -74880,6 +77180,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "discernGist",
+              "spell": "def.spell.discernGist",
+              "activation": "worn"
+            }
+          ]
         }
       }
     },
@@ -75510,6 +77823,18 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "telepathy",
+              "spell": "def.spell.telepathy"
+            }
+          ]
         }
       }
     },
@@ -75607,6 +77932,29 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "teleportation",
+              "spell": "def.spell.teleportation",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -76377,6 +78725,55 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "strengthOfMind",
+              "spell": "def.spell.strengthOfMind",
+              "activation": "worn"
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "dispelEvil",
+              "spell": "def.spell.dispelEvil",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "dispel\\s*evil\\s*(once)\\s*per\\s*(\\w+)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "dispel\\s*evil\\s*(once)\\s*per\\s*(\\w+)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "restoreLifeAndLimb",
+              "spell": "def.spell.restoreLifeAndLimb",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "limb\\s*(once)\\s*per\\s*(\\w+)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "limb\\s*(once)\\s*per\\s*(\\w+)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -78152,6 +80549,18 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "contactOtherSphere",
+              "spell": "def.spell.contactOtherSphere"
+            }
+          ]
         }
       }
     },
@@ -78269,7 +80678,8 @@
       ],
       "key": "fbk6tp",
       "meta": {
-        "category": "misc"
+        "category": "misc",
+        "slot": "head"
       },
       "fields": {
         "name": {
@@ -78369,6 +80779,19 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "lightlessVision",
+              "spell": "def.spell.lightlessVision",
+              "activation": "worn"
             }
           ]
         }
@@ -81258,6 +83681,18 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "magicCarpet",
+              "spell": "def.spell.magicCarpet"
+            }
+          ]
         }
       }
     },
@@ -81998,6 +84433,83 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "galeOfWind",
+              "spell": "def.spell.galeOfWind",
+              "from": [
+                {
+                  "into": "limit.cooldown.count",
+                  "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)"
+                },
+                {
+                  "into": "limit.cooldown.per",
+                  "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "slickness",
+              "spell": "def.spell.slickness",
+              "from": [
+                {
+                  "into": "limit.cooldown.count",
+                  "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)"
+                },
+                {
+                  "into": "limit.cooldown.per",
+                  "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "sealPortal",
+              "spell": "def.spell.sealPortal",
+              "from": [
+                {
+                  "into": "limit.cooldown.count",
+                  "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)"
+                },
+                {
+                  "into": "limit.cooldown.per",
+                  "pattern": "must\\s*wait\\s*(one|\\d+)\\s*(\\w+)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "levitation",
+              "spell": "def.spell.levitation",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -83027,6 +85539,19 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "phantasmalHorror",
+              "spell": "def.spell.phantasmalHorror",
+              "spend": "power"
             }
           ]
         }
@@ -84999,6 +87524,65 @@
                   11
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "swiftSword",
+              "spell": "def.spell.swiftSword",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "striking",
+              "spell": "def.spell.striking",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "wingedFlight",
+              "spell": "def.spell.wingedFlight",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -90748,6 +93332,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "deathWard",
+              "spell": "def.spell.deathWard",
+              "activation": "worn"
+            }
+          ]
         }
       }
     },
@@ -95793,6 +98390,29 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "saveAs": "implements",
+              "key": "conjureElemental",
+              "spell": "def.spell.conjureMajorElemental",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -104285,6 +106905,28 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "wordOfCommand",
+              "spell": "def.spell.wordOfCommand",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -105900,6 +108542,17 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "illumination",
+              "spell": "def.spell.illumination"
+            }
+          ]
         }
       }
     },
@@ -106090,6 +108743,29 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "deathlessMinion",
+              "spell": "def.spell.deathlessMinion",
+              "activation": "cleave",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -106498,6 +109174,17 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "illumination",
+              "spell": "def.spell.illumination"
             }
           ]
         }
@@ -107223,6 +109910,28 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "locateObject",
+              "spell": "def.spell.locateObject",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -108296,6 +111005,28 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "beguileHumanoid",
+              "spell": "def.spell.beguileHumanoid",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -114935,6 +117666,18 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "fanOfFlames",
+              "spell": "def.spell.fanOfFlames",
+              "spend": "charges"
+            }
+          ]
         }
       }
     },
@@ -116746,6 +119489,18 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "energyInvulnerability",
+              "spell": "def.spell.energyInvulnerability",
+              "activation": "worn"
+            }
+          ]
         }
       }
     },
@@ -117760,6 +120515,28 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "batteringRam",
+              "spell": "def.spell.batteringRam",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -119955,6 +122732,17 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "telepathy",
+              "spell": "def.spell.telepathy"
+            }
+          ]
         }
       }
     },
@@ -120064,6 +122852,46 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "angelicAura",
+              "spell": "def.spell.angelicAura",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                },
+                {
+                  "into": "cap.dice",
+                  "pattern": "(?:undead\\s*for|dispelled\\s*or)\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)"
+                },
+                {
+                  "into": "cap.unit",
+                  "pattern": "(?:undead\\s*for|dispelled\\s*or)\\s*(\\d+(?:\\s*d\\s*\\d+)?(?:\\s*[+-]\\s*\\d+)?)\\s*(rounds?|turns?|hours?|days?)",
+                  "group": 2
+                },
+                {
+                  "into": "limit.cooldown.count",
+                  "pattern": "more\\s*than\\s*(once)\\s*per\\s*(\\w+)"
+                },
+                {
+                  "into": "limit.cooldown.per",
+                  "pattern": "more\\s*than\\s*(once)\\s*per\\s*(\\w+)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }
@@ -123894,6 +126722,18 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "deflectOrdinaryWeapons",
+              "spell": "def.spell.deflectOrdinaryWeapons",
+              "activation": "worn"
             }
           ]
         }
@@ -132819,6 +135659,35 @@
                 "into": "amount",
                 "pattern": "Apparent\\s*Value\\s*:?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*gp"
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "blastWardGreater",
+              "spell": "def.spell.blastWardGreater",
+              "activation": "worn"
+            },
+            {
+              "field": "power",
+              "onMiss": "blank",
+              "key": "holyPrayer",
+              "spell": "def.spell.holyPrayer",
+              "from": [
+                {
+                  "into": "limit.count",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)"
+                },
+                {
+                  "into": "limit.per",
+                  "pattern": "(?<!\\(\\s*)\\b(once|twice|thrice|\\w+(?=\\s*times)|\\d+)\\s*(?:times\\s*)?(?:per|a|\\/)\\s*(round|turn|hour|day|week|month)",
+                  "group": 2
+                }
+              ]
             }
           ]
         }

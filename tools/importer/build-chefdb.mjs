@@ -16,7 +16,7 @@
  * consistency beats cleverness.
  *
  * Usage:
- *   node tools/build-chefdb.mjs <outFile.db-OUTSIDE-repo>
+ *   node tools/importer/build-chefdb.mjs <outFile.db-OUTSIDE-repo>
  *        [--packages <dir>]     fold in audit-dump packages (prose + geometry)
  *        [--similarity <file>]  fold in dupe-hunt output (similarity pairs)
  *
@@ -40,7 +40,7 @@ const flag = (name) => {
 };
 const outArg = argv.find((a) => !a.startsWith("--") && a !== flag("--packages") && a !== flag("--similarity"));
 if (!outArg) {
-  console.error("usage: node tools/build-chefdb.mjs <outFile.db> [--packages <dir>] [--similarity <file>]");
+  console.error("usage: node tools/importer/build-chefdb.mjs <outFile.db> [--packages <dir>] [--similarity <file>]");
   process.exit(1);
 }
 const outFile = path.resolve(outArg);

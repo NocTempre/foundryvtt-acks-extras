@@ -14,7 +14,7 @@ import { nodeOfPress } from "./records.mjs";
  * passage read whole) this transform stands for, by book id. A plain object, so
  * a suite can add its invented books for its run.
  */
-export const BOOKS = { ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, cat: true, jj: true, le: true, rr: true };
+export const BOOKS = { ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, cat: true, jj: true, le: true, oys: true, rr: true };
 
 /** One page entry's node, as the journal step reads an executed one; null where the press read nothing. */
 export const nodeOf = nodeOfPress;

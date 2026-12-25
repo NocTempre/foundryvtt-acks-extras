@@ -73,3 +73,19 @@ The owner, on the uncalled-API row: "needs more investigation, might need finish
 **Rejected.** Finishing `crewCargoTrade` as a published what-if (the owner's "finished"): it prices hands against the whole complement and ignores the shortfall the hold's capacity already counts, so it would be a second answer disagreeing with the bar. Keeping `fillBuckets` for its one-call convenience: two calls (`holdOf`, `stationsFor`) answer more.
 
 **Cost.** An outside macro calling any of the six breaks at `apiVersion` 5. Staying: `berthStone`, `COMPLEMENT_MEANS`, `complementMeans`, `unnamedCrewGearStone` and `crewTradeCredit` stay; the hold and the stations read them.
+
+## 2026-12-24 — A short crew sails full speed by day and less by night, or one pace for both
+
+The owner: "The module must be brought into alignment with the book where it differs". Example: with "Day and night" picked, a ship short of some sailors shows a day's pace and a slower night's; "Day and night, at one pace" shows one figure for both.
+
+**Built.** RR p. 322 gives a short crew two ways to sail. `sailShare` answers each watch from the one imported share of the sailors: the night's loss runs from a full crew to none at that share. The Travel tab's **Sailing** choice picks between them, and by day alone is what it starts on. It is a view choice, like the wind, and nothing refuses a night at sea to a vessel p. 318 would have anchor.
+
+**Chosen in the building, not by the owner.** The page's first way is "Day and night" and its alternative is the third choice.
+
+## 2026-12-24 — A piece of artillery is a vehicle of its own kind, with a sheet and a token
+
+The owner chose "Make each engine its own creature" over a weapon item held by a ship, a person or a spot on the map. Example: a catapult is a token that is moved, attacked and served by its crew, and a ship carries it as cargo.
+
+**Built.** `system.kind` `engine` on the vehicle sub-type (`engine.mjs`), each figure its own box over the imported one. Its shot is the system's attack throw by the crew member of lowest level, with an unsaved weapon (`equipment/engine-carrier.mjs`). An attack on any vehicle reads its Armor Class, and its card's Apply writes structural hit points.
+
+**Chosen in the building, not by the owner.** A shot dice-scatters once for each started stretch of range; the thrower's own missile modifiers count on the throw and none on the damage. Not built: a vessel's arcs of fire, the harpoon's winch, petards, and burning after the first round, which the chat says and the Judge rolls.

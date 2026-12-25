@@ -1,9 +1,10 @@
-/* global game, fromUuidSync, Hooks */
+/* global game, Hooks */
 /**
  * Standing, asked of the world: which factions hold a place or a quarter,
  * what they think of a party, how they regard one another, and who is hunting
  * whom where. The pure half is `standing-logic.mjs`; this file only finds the
- * documents and reads the subjects off a formation.
+ * documents and reads the subjects off a formation. The standing ledger's own
+ * writers are `ledger.mjs`.
  *
  * Every writer here asks Foundry's own ownership check (`mayCurate`), so a seat
  * the Judge granted OWNER on the faction curates it and any other is refused up
@@ -12,7 +13,7 @@
  * that is not a Judge's, and each writes against the STORED list, by row, so a
  * row the seat cannot read is kept as it stands.
  */
-import { MODULE_ID, FACTION_TYPE, AUTHORITY_KINDS, HOOKS, RELATION_STANCES, SETTING_STANDING_STEP } from "./constants.mjs";
+import { MODULE_ID, FACTION_TYPE, AUTHORITY_KINDS, GROUND_FLAG, HOOKS, NOBODY, RELATION_STANCES, SETTING_STANDING_STEP } from "./constants.mjs";
 import {
   classStepsFor, factionRecord, huntersAmong, isWanted, regardedBy, rowsFor, subjectsOf, sumStanding,
 } from "./standing-logic.mjs";
@@ -28,10 +29,10 @@ export const isFaction = (doc) => doc?.documentName === "Actor" && doc?.type ===
 export const mayCurate = (faction) => isFaction(faction) && Boolean(faction.isOwner);
 
 /** Is this seat a Judge's, who alone reads and writes a hidden row? */
-const isJudge = () => Boolean(game.user?.isGM);
+export const isJudge = () => Boolean(game.user?.isGM);
 
 /** A stored row this seat may not touch: hidden, and the seat is not a Judge's. */
-const concealed = (row) => Boolean(row?.hidden) && !isJudge();
+export const concealed = (row) => Boolean(row?.hidden) && !isJudge();
 
 /** Every faction in the world. Compendium factions are not consulted. */
 export function allFactions() {
@@ -73,6 +74,50 @@ export function factionsHolding(placeUuid) {
   return allFactions().filter((f) => f.system.holdsPlace(placeUuid));
 }
 
+/** @typedef {{uuid: string, name: string, system: {holdsPlace: (placeUuid: string) => boolean, holdings?: {uuid: string}[], color?: string | {toString: () => string} | null}}} Holder a faction, as a place's socket reads one */
+/** @typedef {{uuid: string, name: string, setFlag: (scope: string, key: string, value: string) => Promise<unknown>, unsetFlag: (scope: string, key: string) => Promise<unknown>}} Ground a place, as its socket writes it */
+
+/**
+ * The faction whose ground a place is, or null: the one in the place's socket.
+ * One that holds the place comes before one merely seated at it, and
+ * `GROUND_FLAG` settles which of several, or that it is nobody's.
+ * @param {{uuid: string} | null | undefined} place
+ * @returns {Holder | null}
+ */
+export function groundHolder(place) {
+  if (isNobodysGround(place)) return null;
+  if (!place) return null;
+  const held = /** @type {Holder[]} */ (/** @type {unknown} */ (factionsHolding(place.uuid)));
+  const picked = place.getFlag?.(MODULE_ID, GROUND_FLAG);
+  return held.find((f) => f.uuid === picked) ?? held.find((f) => holdingOf(f, place.uuid)) ?? held[0] ?? null;
+}
+
+/** Whether a Judge said a place is nobody's ground, which its surroundings then do not answer for. */
+export const isNobodysGround = (place) => place?.getFlag?.(MODULE_ID, GROUND_FLAG) === NOBODY;
+
+/** A faction's own holding row of a place, or null: its seat is none. */
+export const holdingOf = (faction, placeUuid) => (faction.system.holdings ?? []).find((h) => h.uuid === placeUuid) ?? null;
+
+/**
+ * Put a faction in a place's socket, say it is `NOBODY`'s, or empty it with null. The faction gains
+ * the place as a holding, the one it replaces loses its holding, and any other
+ * that holds the place keeps it. A seat is never touched.
+ * @param {Ground} place
+ * @param {Holder | typeof NOBODY | null} faction
+ * @returns {Promise<boolean>} whether the socket now holds what was asked
+ */
+export async function setGroundHolder(place, faction) {
+  const before = groundHolder(place);
+  if (before && before.uuid === faction?.uuid) return true;
+  const named = faction && faction !== NOBODY ? faction : null;
+  if (named && !named.system.holdsPlace(place.uuid) && !(await addHolding(named, place))) return false;
+  if (before && holdingOf(before, place.uuid)) await removeHolding(before, place.uuid);
+  if (faction === NOBODY) await place.setFlag(MODULE_ID, GROUND_FLAG, NOBODY);
+  else if (named) await place.setFlag(MODULE_ID, GROUND_FLAG, named.uuid);
+  else await place.unsetFlag(MODULE_ID, GROUND_FLAG);
+  return !named || groundHolder(place)?.uuid === named.uuid;
+}
+
 /**
  * The subject set of a formation: its party actor, every member, and every
  * organisation the party or a member belongs to.
@@ -93,20 +138,19 @@ function peopleOf(formation) {
 }
 
 /**
- * The subject set of one actor: the actor itself, and — when it is a party
- * actor or marches in a formation — that formation's party and members, plus
- * every organisation any of them belongs to and the actor's own uuid when the
- * actor IS one.
+ * The subject set of one actor who speaks for a side: the actor itself as the
+ * one character (a reaction is to the speaker, RR 286), the party it is or
+ * marches in, and the organisations either belongs to or the actor is. Another
+ * member's rows and organisations are that member's own.
  */
 export function subjectsOfActor(actor) {
   if (!actor) return subjectsOf();
   const own = actor.uuid ? [actor.uuid] : [];
   const formation = Object.values(readFormations()).find((f) => f?.actorId && f.actorId === actor.id)
     ?? getFormationForActor(actor.id);
-  const { partyUuid, memberUuids } = formation ? peopleOf(formation) : { partyUuid: "", memberUuids: [] };
-  const people = [...own, ...memberUuids];
-  const factionUuids = [...factionsRostering([partyUuid, ...people]), ...(isFaction(actor) ? own : [])];
-  return subjectsOf({ partyUuid, memberUuids: people, factionUuids });
+  const { partyUuid } = peopleOf(formation);
+  const factionUuids = [...factionsRostering([partyUuid, ...own]), ...(isFaction(actor) ? own : [])];
+  return subjectsOf({ partyUuid, memberUuids: own, factionUuids });
 }
 
 /**
@@ -119,7 +163,7 @@ function factionsRostering(actorUuids) {
   return allFactions().filter((f) => [...wanted].some((u) => f.system.hasMember(u))).map((f) => f.uuid);
 }
 
-/** The standing a faction holds toward a subject set. */
+/** The standing a faction holds toward a subject set, of every row unless the options narrow it (`sumStanding`). */
 export function standingFor(faction, subjects, opts) {
   return sumStanding(faction?.system?.standing, subjects, opts);
 }
@@ -155,7 +199,8 @@ export function authoritiesRostering(regionUuid, actorUuid) {
 
 /**
  * How many market-class steps the factions holding a place move it for an
- * employer, at the world's step size. Zero with the knob off (the default),
+ * employer, at the world's step size, from the rows a player may read, since
+ * the class is shown to them. Zero with the knob off (the default),
  * with no faction at the place, or with nothing on their ledgers about the
  * employer. The henchmen feature's `effectiveMarketClass` adds this to the
  * effect-borne shift; the pool a town rolls for everyone is never moved.
@@ -164,47 +209,8 @@ export function marketClassShift(location, employer) {
   const step = Number(game.settings?.get?.(MODULE_ID, SETTING_STANDING_STEP)) || 0;
   if (step <= 0 || !location) return 0;
   const subjects = subjectsOfActor(employer);
-  const sum = factionsAt(location).reduce((total, f) => total + standingFor(f, subjects), 0);
+  const sum = factionsAt(location).reduce((total, f) => total + standingFor(f, subjects, { hidden: false }), 0);
   return classStepsFor(sum, step);
-}
-
-/**
- * Write one row onto a faction's ledger. Its owner's — the ledger has no hidden
- * rows. The time is the world clock's; the subject's name is read once so
- * the row still says whom it was about after the actor is gone.
- * @param {object} row `{subject: {scope, uuid}, value, reason, source}`
- * @returns {Promise<boolean>} whether a row was written
- */
-export async function addStanding(faction, row) {
-  if (!mayCurate(faction)) return false;
-  const subject = {
-    scope: row?.subject?.scope ?? "party",
-    uuid: row?.subject?.uuid ?? "",
-    name: row?.subject?.name ?? (row?.subject?.uuid ? (fromUuidSync(row.subject.uuid)?.name ?? "") : ""),
-  };
-  if (subject.scope === "all") subject.uuid = "";
-  const next = {
-    subject,
-    value: Math.trunc(Number(row?.value)) || 0,
-    reason: String(row?.reason ?? ""),
-    time: Number(row?.time ?? game.time?.worldTime ?? 0) || 0,
-    source: row?.source ?? "manual",
-  };
-  const rows = (faction.system.standing ?? []).map((r) => r.toObject?.() ?? r);
-  await faction.update({ "system.standing": [...rows, next] });
-  Hooks.callAll(HOOKS.STANDING_CHANGED, { faction: faction.uuid, row: next });
-  return true;
-}
-
-/** Take a row off a faction's ledger by index. Its owner's. */
-export async function removeStanding(faction, index) {
-  if (!mayCurate(faction)) return false;
-  const rows = (faction.system.standing ?? []).map((r) => r.toObject?.() ?? r);
-  if (!(index >= 0 && index < rows.length)) return false;
-  const [removed] = rows.splice(index, 1);
-  await faction.update({ "system.standing": rows });
-  Hooks.callAll(HOOKS.STANDING_CHANGED, { faction: faction.uuid, removed });
-  return true;
 }
 
 /* -------------------------------------------- */

@@ -5,6 +5,10 @@
  * Every figure here is invented. Run: node tools/test-typed-modifiers.mjs
  */
 import assert from "node:assert/strict";
+import { ENGLISH } from "./lang-mock.mjs";
+import { passed as pass, test as check } from "./suite.mjs";
+
+Object.assign(globalThis, { game: { i18n: { has: () => false, localize: (/** @type {string} */ key) => ENGLISH.get(key) ?? key } } });
 
 globalThis.acksExtras = {};
 
@@ -24,12 +28,6 @@ const {
   saveKeyOf,
   CONSUMED_TARGETS,
 } = await import("../scripts/lib/typed-modifiers.mjs");
-
-let pass = 0;
-const check = (label, fn) => {
-  fn();
-  pass++;
-};
 
 const mod = (over = {}) => ({ type: "modifier", target: "ac", value: 1, ...over });
 const kind = (spec) => modifierDisposition(spec)?.kind;
@@ -69,8 +67,11 @@ check("a replace or set mode is not applied", () => {
   assert.equal(kind(mod({ mode: "replace" })), DISPOSITION.UNSUPPORTED);
   assert.equal(kind(mod({ mode: "set" })), DISPOSITION.UNSUPPORTED);
 });
+check("a speed modifier stands on the movement modifier core adds to the base speed", () => {
+  assert.deepEqual(modifierPaths(mod({ target: "speed" }), "character"), [{ path: "system.movement.mod", type: "add" }]);
+});
 check("a target with no field is not applied", () => {
-  for (const target of ["mortalWounds", "casterLevel", "research", "hp", "speed"]) assert.equal(kind(mod({ target })), DISPOSITION.UNSUPPORTED, target);
+  for (const target of ["mortalWounds", "casterLevel", "research", "hp"]) assert.equal(kind(mod({ target })), DISPOSITION.UNSUPPORTED, target);
 });
 check("an ally's modifier is not applied", () => assert.equal(kind(mod({ appliesTo: "ally" })), DISPOSITION.UNSUPPORTED));
 check("a creature-kind, alignment or tone scope waits for the roll", () => {
@@ -262,6 +263,9 @@ check("a neutral label, or the page's own words, leaves a row situational exactl
   }
 });
 check("a specialized-style bonus waits, situational, where no equipment evaluator is loaded", () => {
+  assert.equal(gateVerdict({ statuses: new Set() }, { kind: "noStatus", status: "busy" }), true, "a spec that stands until a status is held");
+  assert.equal(gateVerdict({ statuses: new Set(["busy"]) }, { kind: "noStatus", status: "busy" }), false);
+  assert.equal(gateVerdict({}, { kind: "noStatus", status: "busy" }), null);
   const a = character([ability("Stance", [mod({ value: 2, gate: { kind: "specializedStyle", style: "single" } })])]);
   assert.equal(standingModifiers(a, { ctx: { loadout: { activeStyle: "single" } } }).listed[0].kind, DISPOSITION.SITUATIONAL);
 });
@@ -605,10 +609,10 @@ check("gateLabel names each kind, and the light level and an unknown kind as bef
 
 const { readFileSync } = await import("node:fs");
 const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-check("a gate names a condition as the system does where it ships one, and by the catalogue's label where it does not", () => {
+check("a gate names a condition as the system does where it ships one, and by its own lang key where it does not", () => {
   const prior = { CONFIG: globalThis.CONFIG, game: globalThis.game };
   globalThis.CONFIG = { ACKS: { conditions: [{ id: "webbed", name: "qa.name.webbed" }] } };
-  globalThis.game = { i18n: { has: () => false, localize: (key) => (key === "qa.name.webbed" ? "Qa Webbed" : key) } };
+  globalThis.game = { i18n: { has: (/** @type {string} */ key) => ENGLISH.has(key), localize: (/** @type {string} */ key) => (key === "qa.name.webbed" ? "Qa Webbed" : ENGLISH.get(key) ?? key) } };
   try {
     assert.equal(gateLabel({ kind: "targetCondition", condition: ["webbed", "casting"] }), "against a target that is Qa Webbed, Casting");
   } finally {

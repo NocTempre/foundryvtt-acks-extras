@@ -6,44 +6,17 @@ Re-issued 2026-11-14.
 
 The trade layer runs from trade routes through venturer powers. What is not built:
 
-- **Trade routes and demand equalisation (P3)**: route Items (network and
-  steady), the suggest-from-map helper, JJ Ch6 Step 7E over the base layer,
-  timed class events, and the steady route's impact and price step.
-  `goods.demandDerived` is reserved for it and unread until then. The shape
-  drawn for it:
-  - An `acks-extras.tradeRoute` Item sub-type: `role: network|steady`, the two
-    market uuids, mode, miles, status and `blockedUntil`, `source: manual|map`
-    with the scene, priority, and a steady route's two goods. The trade house
-    owns a network route and the venturer a steady one. Whether a route
-    qualifies is derived from Range of Trade and both markets' true class,
-    never stored.
-  - A Trade Network window: routes, suggest-from-map (battlemap roads and hex
-    routes between location tokens), the derived matrix with a trace, and
-    class events, read by a `campaign.commerceEvents` table extraction (JJ 111).
-  - The recompute writes `goods.demandDerived` on the primary GM only,
-    debounced and per component. It runs on a route's create, update or
-    delete, and on a location update to class, families, events, base,
-    overrides or profile (never to the derived layer itself). It also runs at
-    the sweep boundary and by hand. Printed bases equalise like generated
-    ones, and the Judge pins what must not move.
-  - Rulings to record when it is built: a pin is final and still pulls its
-    neighbours. Equalisation runs largest class first, neighbours by class
-    then miles, each edge once against already-shifted values. Equal-size
-    pairs shift simultaneously from pre-shift values, and ties break by
-    stable uuid then priority. The network uses true class (with events),
-    never a viewer's `effectiveMarketClass`.
-- **A disreputable venturer loses the network** (RR ch. 2, Venturer, Access
-  to Capital): nothing records a missed interest payment, so the network
-  counts wherever the market is known.
-- **The network on carriage and passengers**, which waits on passenger and
-  cargo transport below.
-- **Venture logistics**: cargo handling times (at an anchorage or a pasture
-  outside too), warehousing, exhaustion-of-arbitrage and price-reset
-  options, passenger and cargo transport, passive investment, and a venture's
-  profit ledger. Also not built
-  from the same plan: loot as merchandise, mercantile XP and venturer powers,
-  JJ Ch7 venues, and the setting books' market-local business rules,
-  contracts tables and venues.
+- **Miles along a road or a hex route**: a form fills in the straight line
+  between two markets' markers, or the Judge's own trade route.
+- **Loot as merchandise**, JJ Ch7 venues, and the setting books'
+  market-local business rules, contracts tables and venues.
+- **Goods handled by a caravan's own crew** (RR 377): the merchants' warehouse
+  handles every load, at its pace. One watcher is taken as enough for any
+  number of vehicles.
+- **The random encounters of a carrier's days of loading** (RR 382): the days
+  are counted and nothing is thrown for them.
+- **What shippers claim for cargo lost** (RR 382): the card says how much is
+  gone, and the Judge settles it.
 - **The smuggling throw**: the gate records what is smuggled in and tells
   the Judge; the Smuggling hijink itself (RR §VIII.5) and confiscation are
   the domains feature's hijinks, not built.
@@ -53,8 +26,6 @@ The trade layer runs from trade routes through venturer powers. What is not buil
   A per-field force would let Repair reset the one field.
 - **A trader's seen prices.** `pricesSeen` on a market report
   (`markets/data/report-data.mjs`) is reserved and nothing writes it.
-- **Calendar seasons for grain pricing** — the spring/autumn step waits on
-  a season source; the engine takes a `season` argument already.
 - **Source-market ledgers for import hubs** — hubs are abstract markets
   with fresh availability per order.
 - **Other setting books' market data.** AX1's demand grid (not yet in the

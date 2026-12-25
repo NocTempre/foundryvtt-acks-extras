@@ -3,23 +3,13 @@
  * phase, ownership of the target, the in-flight key, one request at a time, a
  * Card planted outside `order`. Every name here is this file's own invention.
  */
-import assert from "node:assert/strict";
 import { PHASE, REFUSAL } from "../scripts/treasure/constants.mjs";
 import { normalizePot, normalizeTruth } from "../scripts/treasure/pot-logic.mjs";
 import { createRelay } from "../scripts/treasure/pot-relay.mjs";
 import * as relayRules from "../scripts/treasure/pot-relay.mjs";
 import { splitCoin } from "../scripts/treasure/grab-pot.mjs";
 import { findLots } from "../scripts/treasure/divide-logic.mjs";
-
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
-const ok = (c, msg) => {
-  assert.ok(c, msg);
-  checks++;
-};
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 const users = {
   gm: { id: "gm", isGM: true },

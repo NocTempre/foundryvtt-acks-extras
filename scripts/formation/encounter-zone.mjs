@@ -4,7 +4,8 @@ import { getPartyToken } from "./formation-model.mjs";
 import { truePartyPoint } from "./zones.mjs";
 import { regionArea, regionsUnder } from "../lib/regions.mjs";
 import { itemCite } from "../lib/library.mjs";
-import { DELVE_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, ZONE_LAYER_KEYS, atHour, composeZones, entryCadence, outwardFrom, sourceLayers } from "./zone-layers.mjs";
+import { sceneLayer } from "./scene-layer.mjs";
+import { DELVE_ZONE_DEFAULTS, GROUND_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, ZONE_LAYER_KEYS, atHour, composeZones, entryCadence, outwardFrom, sourceLayers, zoneAnswers } from "./zone-layers.mjs";
 
 /**
  * "Encounter Zone" scene-region behavior: draw a Region over part of a map and
@@ -55,6 +56,10 @@ export class EncounterZoneBehavior extends foundry.data.regionBehaviors.RegionBe
     const fields = foundry.data.fields;
     return {
       tableUuid: new fields.DocumentUUIDField({ type: "RollTable" }),
+      // Nothing is thrown inside, whatever a larger zone or the scene says; an empty table says nothing.
+      noRoll: new fields.BooleanField({ required: true, initial: false }),
+      // Which rows of the table this zone reads, as `writeSaved` of `lib/table-walk.mjs` writes them.
+      tableRows: new fields.StringField({ required: true, blank: true, initial: "" }),
       // With no table, a hit names this place and draws nothing. A journey never reads it.
       placeUuid: new fields.DocumentUUIDField({ type: "Actor" }),
       // In dungeon turns; a journey never reads it.
@@ -74,6 +79,10 @@ export class EncounterZoneBehavior extends foundry.data.regionBehaviors.RegionBe
       nightThrows: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
       // The multiplier on the day's miles inside the zone, in the place of the ground's own; 0 states none.
       travelFactor: new fields.NumberField({ required: true, initial: 0, min: 0 }),
+      // The multiplier on how far a body is seen and an encounter opens on a journey; 0 states none.
+      sightFactor: new fields.NumberField({ required: true, initial: 0, min: 0 }),
+      // Whether End day leaves out the throws of a party resting here.
+      restSafe: new fields.BooleanField({ required: true, initial: false }),
     };
   }
 }
@@ -89,10 +98,10 @@ export function registerEncounterZone() {
  * order given, `fields` a plain object of the keys a zone states and each
  * layer's target read at the hour (`atHour`).
  */
-const asLayers = (hits, { night = false } = {}) => atHour(hits.map(({ region, behavior }) => {
+const asLayers = (/** @type {{region: RegionDocument, behavior: {system?: Record<string, unknown>}}[]} */ hits, /** @type {{night?: boolean, scene?: import("./scene-layer.mjs").SceneHolder | null}} */ { night = false, scene = null } = {}) => /** @type {import("./encounter-use.mjs").Layer[]} */ atHour([...hits.map(({ region, behavior }) => {
   const system = behavior.system ?? {};
   return { area: regionArea(region), fields: Object.fromEntries(ZONE_LAYER_KEYS.map((key) => [key, system[key]])), region, behavior };
-}), { night });
+}), ...sceneLayer(scene)], { night });
 
 /**
  * The encounter zones under the party token, composed field by field,
@@ -102,7 +111,7 @@ const asLayers = (hits, { night = false } = {}) => atHour(hits.map(({ region, be
  * target after dark where it states one (`atHour`).
  *
  * @param {object} formation
- * @param {{night?: boolean}} [o]
+ * @param {{night?: boolean, token?: TokenDocument|null}} [o] `token` stands in for the party's own
  * @returns {{fields: object, sources: object, layers: object[], regions: RegionDocument[], name: string, cadence: {entry: object|null, only: boolean}}}
  *   `fields` and `sources` are `composeZones`'s; each layer is `{area, fields,
  *   region, behavior}` for one zone the party stands in, in scene order, its
@@ -112,9 +121,8 @@ const asLayers = (hits, { night = false } = {}) => atHour(hits.map(({ region, be
  *   zones a rhythm is credited to. A party with no token, or standing in no
  *   zone, gets every field at its default.
  */
-export function delveZones(formation, { night = false } = {}) {
-  const token = getPartyToken(formation);
-  const layers = asLayers(token ? regionsUnder(token, ENCOUNTER_ZONE_TYPE) : [], { night });
+export function delveZones(formation, { night = false, token = /** @type {TokenDocument|null} */ (/** @type {unknown} */ (getPartyToken(formation))) } = {}) {
+  const layers = asLayers(token ? regionsUnder(token, ENCOUNTER_ZONE_TYPE) : [], { night, scene: token?.parent });
   const composed = composeZones(layers, DELVE_ZONE_DEFAULTS);
   const rhythm = { sources: { encounterEvery: composed.sources.encounterEvery, encounterTarget: composed.sources.encounterTarget } };
   const regions = sourceLayers(rhythm)
@@ -144,10 +152,11 @@ export function entryZones(scene, ids, enteredId, { night = false } = {}) {
     .filter((region) => region && !region.hidden)
     .map((region) => ({ region, behavior: region.behaviors?.find?.((b) => b.type === ENCOUNTER_ZONE_TYPE && !b.disabled) }))
     .filter((hit) => hit.behavior);
-  const layers = asLayers(hits, { night });
+  const layers = asLayers(hits, { night, scene });
   const entry = layers.find((layer) => layer.region.id === enteredId);
   if (entry?.fields.journeyCadence !== "entry") return null;
   const outward = outwardFrom(layers, entry);
+  if (zoneAnswers(outward)?.noRoll) return null;
   return { ...composeZones(outward, DELVE_ZONE_DEFAULTS), layers: outward, regions: [entry.region], name: entry.region.name ?? "", cadence: { entry, only: false } };
 }
 
@@ -167,7 +176,7 @@ export function entryZones(scene, ids, enteredId, { night = false } = {}) {
  */
 export function journeyZones(formation, { night = false } = {}) {
   const at = truePartyPoint(formation);
-  const layers = asLayers(at ? regionsUnder(at.token, ENCOUNTER_ZONE_TYPE) : [], { night });
+  const layers = asLayers(at ? regionsUnder(at.token, ENCOUNTER_ZONE_TYPE) : [], { night, scene: at?.token.parent });
   const composed = composeZones(layers);
   return { ...composed, layers, regions: sourceLayers(composed).map((layer) => layer.region) };
 }
@@ -202,4 +211,20 @@ export function journeyTravel(formation, { zoneIds = null } = {}) {
   const layer = composed.sources.travelFactor;
   if (!layer) return null;
   return { factor: composed.fields.travelFactor, name: layer.region.name ?? "", cite: itemCite(layer.region) };
+}
+
+/**
+ * What the ground a journeying party stands on does to its encounters: the
+ * multiplier on sight, 1 where no zone states one, and the zone that hides it
+ * while it rests, blank where none does. The smallest zone that states each rules.
+ *
+ * @param {object} formation
+ * @returns {{sight: number, sightName: string, haven: string}}
+ */
+export function journeyGround(formation) {
+  const at = truePartyPoint(formation);
+  /** @type {unknown} */
+  const composed = composeZones(asLayers(at ? regionsUnder(at.token, ENCOUNTER_ZONE_TYPE) : []), GROUND_ZONE_DEFAULTS);
+  const { fields: { sightFactor }, sources } = /** @type {{fields: {sightFactor: number}, sources: Record<string, {region: {name: string}} | null>}} */ (composed);
+  return { sight: sightFactor > 0 ? sightFactor : 1, sightName: sources["sightFactor"]?.region.name ?? "", haven: sources["restSafe"]?.region.name ?? "" };
 }

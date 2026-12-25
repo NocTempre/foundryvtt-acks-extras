@@ -1,0 +1,1 @@
+- **An intimidated creature carries its fear into a fight**: as the encounter begins (Combat Encounters tab → Begin Encounter), a card lets the Judge press **Faltering** or **Frightened** where the party started it (JJ 86).

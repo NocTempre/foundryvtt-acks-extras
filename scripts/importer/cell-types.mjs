@@ -38,11 +38,11 @@ export const TAKE_TYPES = Object.freeze(/** @type {Record<string, ValueType>} */
   int: "integer", signedInt: "integer", signed: "integer", pct: "integer", gp: "integer", sp: "integer", wordInt: "integer", times: "integer", roman: "integer", ordinalWord: "integer",
   num: "number", fractionWord: "number",
   window: "string", phrase: "string", text: "string", printed: "string", anchor: "string", passage: "string", dice: "string", rollFormula: "string", wagePeriod: "string",
-  rarityTier: "string", sexWord: "string", alignmentWord: "string", roundWord: "string", cite: "string",
+  rarityTier: "string", sexWord: "string", alignmentWord: "string",
   gpRange: { min: "integer", max: "integer" }, patronym: { male: "string", female: "string" },
   // quantity-shape-ok: the take named quantity reads a figure off a page into its own record, and is no item's system.quantity
   quantity: { value: "integer", atLeast: "boolean", per: "string" },
-  band: "pair", pct2: "pair", ratio: "pair",
+  band: "pair", pct2: "pair",
   bandEdges: [{ min: "integer", max: "integer" }], runins: [{ label: "string", text: "string" }],
   nounList: ["string"], commaList: ["string"], colorList: ["string"], sizeList: ["string"],
 }));

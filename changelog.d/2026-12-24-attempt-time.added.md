@@ -1,0 +1,1 @@
+- **Pass the time an attempt to influence takes**: the reaction card on the Influence page (character sheet → **Influence**) has a Judge's button that passes the printed time for the speaker's party, or on the world clock, and a right click changes it first (RR 286). Import the Revised Rulebook's tables again to fill it.

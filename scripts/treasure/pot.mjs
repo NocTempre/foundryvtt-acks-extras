@@ -15,6 +15,7 @@
 import { ITEM_FLAGS } from "../equipment/constants.mjs";
 import { disguiseData } from "../equipment/disguise-logic.mjs";
 import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
+import { noticeCard } from "../lib/roll-card.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -28,7 +29,7 @@ import * as services from "../lib/services.mjs";
 import { ARMS_LAST_FLAG, CARD_FLAG, LANG, MODULE_ID, PHASE, POOL, POT_FLAG, POT_HANDLER, POT_SHEET_KEY, REFUSAL } from "./constants.mjs";
 import {
   buildCard, claimCoinCredits, claimItemData, flipUpdate, goodsWeights6, haulOf, normalizePot, normalizeTruth, planClose, planFound, planOpen, seatCards, seatedOwnership, addHand, addMonster, removeRow, setDealChoice, setMetInLair, setMonsters, stepRow, setToggle,
-  stage, turnedOf, unstage, cardView,
+  stage, turnedOf, unstage, cardView, lateBand, planUnfound,
 } from "./pot-logic.mjs";
 import { findLots, holderIdOf } from "./divide-logic.mjs";
 import { mayStartGrab, ownsAnyMember, resolveParty, splitCoin } from "./grab-pot.mjs";
@@ -41,13 +42,20 @@ const loc = makeLoc(LANG);
 const potPath = `flags.${MODULE_ID}.${POT_FLAG}`;
 const cardPath = `flags.${MODULE_ID}.${CARD_FLAG}`;
 
-/** A pile that is a pot: it carries the treasure flag. */
+/**
+ * A pile that is a pot: it carries the treasure flag.
+ * @param {unknown} pile
+ * @returns {pile is Cards.Stored}
+ */
 export const isPot = (pile) => pile?.documentName === "Cards" && pile.type === "pile" && Boolean(pile.flags?.[MODULE_ID]?.[POT_FLAG]);
 
 /** The pot's flag, normalized. */
 export const potOf = (pile) => normalizePot(pile?.flags?.[MODULE_ID]?.[POT_FLAG]);
 
-/** The `PotView` of a pile: its flag and a plain row per Card. `cards` is an EmbeddedCollection, so `.contents`. */
+/**
+ * The `PotView` of a pile: its flag and a plain row per Card. `cards` is an EmbeddedCollection, so `.contents`.
+ * @returns {import("./pot-logic.mjs").PotView}
+ */
 export function viewOf(pile) {
   return {
     id: pile.id,
@@ -83,7 +91,7 @@ export const findPot = (id) => {
  * pot whose `deal` names no arms column opens with the one this user last chose
  * on any pot (`setDealOption`), blank where none was.
  * @param {{name?: string, render?: boolean, deal?: object}} [opts]
- * @returns {Promise<Cards|null>}
+ * @returns {Promise<Cards.Stored|null>}
  */
 export async function newPot({ name = "", render = true, deal = undefined } = {}) {
   if (!game.user.can("CARDS_CREATE")) {
@@ -103,11 +111,12 @@ export async function newPot({ name = "", render = true, deal = undefined } = {}
 /**
  * `truthsFromItem` for a library item a user names: a kit description makes the truth of the item it stands for.
  * @param {unknown} item
- * @returns {Promise<object[]>}
+ * @param {number|null} [count] how many of it, or null for the item as it stands
+ * @returns {Promise<import("./pot-logic.mjs").Truth[]>}
  */
-export async function truthsOfDrop(item) {
+export async function truthsOfDrop(item, count = null) {
   const doc = /** @type {Item.Stored} */ (item);
-  return truthsFromItem(doc, describedPart(doc) ? await describedGoods(doc) : null);
+  return truthsFromItem(doc, describedPart(doc) ? await describedGoods(doc) : null, count);
 }
 
 /** The mask a dropped item already wears (the equipment feature's disguise), or null. */
@@ -124,10 +133,11 @@ function maskOf(item) {
  * @param {Item.Stored} item
  * @param {{data: import("../lib/bundles-logic.mjs").ItemData, variations: object[]} | null} [described]
  *   what a kit description stands for (`truthsOfDrop`)
+ * @param {number|null} [many] how many of it, or null for the item as it stands
  * @returns {object[]}
  */
-export function truthsFromItem(item, described = null) {
-  const goods = described ? goodsForRow(described.data, 1) : droppedGoods(item);
+export function truthsFromItem(item, described = null, many = null) {
+  const goods = described || many ? goodsForRow(described?.data ?? item.toObject(), many ?? 1) : droppedGoods(item);
   const weights = goodsWeights6(goods);
   // Each good keeps the variations its item held, concealed ones as they are concealed.
   const variations = described?.variations ?? variationDataOf(item);
@@ -275,7 +285,7 @@ export async function setDealOption(pile, key, value) {
  * whose lots are not yet found has nothing to announce). A pot offered to the
  * table already carries its doorway, which opening keeps rather than posting a
  * second.
- * @param {Cards} pile
+ * @param {Cards.Stored} pile
  * @param {{doorway?: boolean}} [opts]
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
@@ -312,7 +322,7 @@ const audienceIds = () => game.users.filter((u) => !u.isGM).map((u) => u.id);
  * in staging and unrolled, its audience gets LIMITED sight as opening gives it,
  * and the doorway card is posted once. `lair` records that the Judge confirmed
  * the lair warning, which the seat's deal carries. Judge-only.
- * @param {Cards} pile
+ * @param {Cards.Stored} pile
  * @param {{lair?: boolean}} [opts]
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
@@ -338,7 +348,7 @@ export async function postTableLine(pile, user, hoards) {
   return ChatMessage.create({
     author: user.id,
     speaker: { alias: name },
-    content: `<p>${esc(loc(hoards === 1 ? "table.dealtOne" : "table.dealt", { name, n: hoards, pot: pile.name }))}</p>`,
+    content: noticeCard("dealt", `<p>${esc(loc(hoards === 1 ? "table.dealtOne" : "table.dealt", { name, n: hoards, pot: pile.name }))}</p>`),
   });
 }
 
@@ -674,14 +684,48 @@ export function progressOf(pile) {
 /**
  * Mark the lots carrying these keys found on a pot (`planFound`), in one write
  * of the cards' own flags. Judge-only: a scene's check runs on a Judge's client.
- * @param {Cards} pile
+ * @param {Cards.Stored} pile
  * @param {string[]} keys lot keys
+ * @param {{finder?: {actorId: string|null, name: string, key: string, at: string}|null}} [options] who found them and where, kept on each card
  * @returns {Promise<{ok: boolean, reason?: string, ids?: string[], already?: string[], missing?: string[]}>}
  */
-export async function markLotsFound(pile, keys) {
+export async function markLotsFound(pile, keys, { finder = null } = {}) {
   if (!game.user.isGM) return { ok: false, reason: REFUSAL.notAllowed };
   const plan = planFound(viewOf(pile), keys);
   if (!plan.ok) return plan;
-  if (plan.ids.length) await pile.updateEmbeddedDocuments("Card", plan.ids.map((id) => ({ _id: id, [`${cardPath}.found`]: true })));
+  if (plan.ids.length) await pile.updateEmbeddedDocuments("Card", plan.ids.map((id) => ({ _id: id, [`${cardPath}.found`]: true, [`${cardPath}.finder`]: finder })));
   return { ok: true, ids: plan.ids, already: plan.already, missing: plan.missing };
+}
+
+/**
+ * Turn lots a hand marked found back to unfound and face down (`planUnfound`).
+ * Judge-only.
+ * @param {Cards.Stored} pile
+ * @param {string[]} keys
+ * @returns {Promise<string[]>} the cards turned back
+ */
+export async function markLotsUnfound(pile, keys) {
+  if (!game.user.isGM || potOf(pile).phase !== PHASE.open) return [];
+  const ids = planUnfound(viewOf(pile), keys);
+  if (ids.length) await pile.updateEmbeddedDocuments("Card", ids.map((id) => ({ _id: id, face: null, faces: [], [`${cardPath}.found`]: false, [`${cardPath}.finder`]: null })));
+  return ids;
+}
+
+/**
+ * Add lots to a pot that is already open: what a body gives up, or what the
+ * Judge hides while the scene is searched. No other card's band moves. Judge-only.
+ * @param {Cards.Stored} pile
+ * @param {object[]} truths each with its own `found` mark and `lot` key
+ * @returns {Promise<string[]>} the new cards' ids
+ */
+export async function addLateLots(pile, truths) {
+  if (!game.user.isGM || potOf(pile).phase !== PHASE.open || !truths.length) return [];
+  const view = viewOf(pile);
+  const data = truths.map((raw) => {
+    const truth = normalizeTruth(raw);
+    return buildCard(truth, { band: lateBand(view, truth), poolLabel });
+  });
+  const made = await pile.createEmbeddedDocuments("Card", data);
+  await pile.update({ [`${potPath}.order`]: [...potOf(pile).order, ...made.map((card) => card.id)] });
+  return made.map((card) => card.id);
 }

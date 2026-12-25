@@ -23,6 +23,8 @@ export const ADVENTURING_KEYS = Object.freeze(["climb", "dungeonbashing", "liste
 
 /** Where gear sits on the sheet. Multi-line places list one thing a line; the rest are a single line. */
 export const GEAR_PLACES = Object.freeze(["armor", "mainHand", "offHand", "head", "back", "belt", "worn", "backpack", "sack", "pouch", "hidden"]);
+/** The sheet places that are a container, by the word its name carries. */
+export const PLACE_CONTAINER = Object.freeze({ backpack: ["backpack", "rucksack", "pack"], sack: ["sack"], pouch: ["pouch", "purse"] });
 const MULTI_LINE_PLACES = new Set(["worn", "backpack", "sack"]);
 
 /** Rows of the repeated tables. */

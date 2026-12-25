@@ -10,9 +10,7 @@
  */
 import assert from "node:assert/strict";
 import { PressFocus, PRESS_FOCUS_TTL_MS } from "../scripts/lib/press-focus.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 /** A document of one window: its body, its root element and what holds focus. */
 function makeDocument() {

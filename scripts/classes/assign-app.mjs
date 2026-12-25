@@ -12,10 +12,12 @@ import { clampLevel, levelCap } from "./level-cap.mjs";
 import { applyTemplate, netBonusPicks, templateShortfall } from "./chargen.mjs";
 import { awardsThrough, choiceLists, choosableGenerals, grantAbility, refOf } from "./grants.mjs";
 import { classPanelHtml, picksPanelHtml, templatePanelHtml } from "./panels.mjs";
-import { answeredByTemplate, grantableRefs, isGranted, rungLabel, rungOptions } from "./picks.mjs";
+import { grantableRefs, isGranted, leftByTemplate, rungLabel, rungOptions } from "./picks.mjs";
 import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs";
-import { unmetRequirements } from "./stat-page.mjs";
+import { unmetRequirements } from "./attributes.mjs";
+import { keyAttributeFloor } from "./xp-bonus.mjs";
 import { heldProficiencies, isZeroLevel, settleAdvance } from "./zero-level.mjs";
+import { classesSets } from "./rules.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -81,9 +83,9 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-classes-assign"],
-    position: { width: 1000, height: "auto" },
-    window: { icon: "fa-solid fa-graduation-cap", contentClasses: ["standard-form"], resizable: true },
+    classes: ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-classes-assign", "acks-extras-win--sheet"],
+    position: { height: "auto" },
+    window: { icon: "fa-solid fa-staff acks-extras-gi--spears", contentClasses: ["standard-form"], resizable: true },
     form: { handler: ClassAssignApp.#onSubmit, submitOnChange: true, closeOnSubmit: false },
   };
 
@@ -147,7 +149,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       // rest are the ladder a played character climbed. A chosen package makes
       // the level-1 proficiency picks itself (picks.mjs), so they come off the
       // page rather than being asked beside the package that answered them.
-      opening: (template ? opening.filter((a) => !answeredByTemplate(a)) : opening).map(row),
+      opening: leftByTemplate(opening, granted).map(row),
       ladder: choices.filter((a) => (a.atLevel ?? 1) > 1).map(row),
     };
   }
@@ -156,7 +158,8 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     // The rung options name and count off the index, which a window with no redraw of its own reads whole.
-    await refsReady();
+    // The experience set holds the least a key attribute may be.
+    await Promise.all([refsReady(), classesSets.experience.load()]);
     // The pick lists are read before the options are, since a shelf may have
     // let its documents go.
     const lists = await choiceLists();
@@ -192,7 +195,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     context.classColumn = classPanelHtml({
       offered: offeredClasses(actor, this.binding.showAll),
       selectedUuid: this.binding.classUuid,
-      unmet: cls ? unmetRequirements(cls, this.#scores()) : [],
+      unmet: cls ? unmetRequirements(cls, this.#scores(), keyAttributeFloor()) : [],
       controls: `<div class="form-group">
           <label class="checkbox"><input type="checkbox" name="acks-showall"${
             this.binding.showAll ? " checked" : ""
@@ -226,7 +229,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       })),
       offerAnswered: true,
     });
-    context.buttons = [{ type: "submit", icon: "fa-solid fa-graduation-cap", label: "ACKS-CLASSES.pick.apply" }];
+    context.buttons = [{ type: "submit", action: "ok", icon: "fa-solid fa-staff acks-extras-gi--spears", label: "ACKS-CLASSES.pick.apply" }];
     return context;
   }
 
@@ -286,17 +289,18 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       else if (name.startsWith("bonus-")) this.binding.bonusPicks[Number(name.slice(6))] = String(value ?? "");
     }
     if (event.type !== "submit") return this.render();
-    await this.#apply();
-    await this.close();
+    // Refused, the window stays with every answer in it.
+    if (await this.#apply()) await this.close();
   }
 
   /**
    * Write what the window was told: the class at its level with the ladder's
    *  awards, then the package if one was chosen.
+   * @returns {Promise<boolean>} whether the class was applied
    */
   async #apply() {
     const cls = this.#classItem;
-    if (!cls) return;
+    if (!cls) return false;
     const template = (cls.system?.templates ?? []).find((t) => t.rollMin === this.binding.templateMin) ?? null;
     // A character leaving 0th level settles the proficiencies they held once
     // the class lands, so what they held is read before it does.
@@ -310,7 +314,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       grantAwards: true,
       answers: this.#offeredAnswers(),
     });
-    if (!applied?.applied) return;
+    if (!applied?.applied) return false;
     const intScore = Number(this.actor.system?.scores?.int?.value) || 0;
     const bonus = grantableRefs(this.binding.bonusPicks.slice(0, this.binding.offeredBonus ?? 0));
     if (template) {
@@ -329,6 +333,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     if (fromZero) await settleAdvance(this.actor, cls, fromZero);
     ui.notifications?.info(loc("assign.done", { name: this.actor.name, class: cls.name, level: this.binding.level }));
+    return true;
   }
 }
 

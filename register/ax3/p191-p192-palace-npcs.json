@@ -1,7 +1,7 @@
 [
   {
     "id": "ax3.npc48",
-    "equipment": [[443, 457], [459, 468], [470, 478], [480, 486], [502, 523], [525, 537], [539, 549], [551, 563], [565, 596], [598, 622]],
+    "equipment": [[443, 457], [459, 468], [470, 478], [480, 486], [502, 523], [525, 537], [539, 549], [551, 563], [565, 575], [581, 586], [591, 596], [598, 622]],
     "weapons": [["atk", 0, 8], ["atk", 15, 20]],
     "kind": "kind.npc",
     "book": "ax3",
@@ -41,7 +41,8 @@
     },
     "assists": {
       "statLabelKey": "15pczgw"
-    }
+    },
+    "equipment": [[300, 317], [319, 335], [337, 358], [360, 418], [420, 446], [448, 453], [459, 464]]
   },
   {
     "id": "ax3.npc50",
@@ -64,7 +65,8 @@
     "assists": {
       "statLabelKey": "1g173eu",
       "statlineAt": 192
-    }
+    },
+    "equipment": [[638, 667], [669, 703], [705, 725], [727, 744], [746, 756], [762, 766]]
   },
   {
     "id": "ax3.npc51",
@@ -85,7 +87,8 @@
     },
     "assists": {
       "statLabelKey": "1nxbc78"
-    }
+    },
+    "equipment": [[340, 362], [364, 373], [375, 383], [385, 401], [403, 409], [411, 441], [443, 455], [457, 467], [473, 477]]
   },
   {
     "id": "ax3.npc71",
@@ -106,7 +109,8 @@
     },
     "assists": {
       "anchorAtStatline": true
-    }
+    },
+    "equipment": [[358, 368], [374, 388, "pouch"], [393, 397]]
   },
   {
     "id": "ax3.npc72",
@@ -170,5 +174,6 @@
     "assists": {
       "anchorAtStatline": true
     }
-  }
+  },
+  {"id": "ax3.npc104", "kind": "kind.npc", "book": "ax3", "name": "NPC 104", "anchor": {"hash": "bbqcdq", "as": "label"}, "pages": [193], "meta": {"group": "Palace District — Special Encounters", "actor": "character"}, "assists": {"anchorAtStatline": true}, "weapons": [["atk", 0, 5], ["atk", 9, 19]], "facts": {"class": [0, 7], "level": [8, 9], "save": [115, 117], "list": [154, 202], "profs": [{"name": [154, 168], "selection": [170, 185]}, {"name": [188, 202]}]}}
 ]

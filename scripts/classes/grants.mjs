@@ -92,16 +92,17 @@ export function offeredProficiencyType(classItem, level, ref, lists = null) {
  * `proficiencyType`, where given, is the
  * type the copy is granted as (`rungProficiencyType`); the definition keeps
  * its own.
+ * `again` grants one more copy whatever is held, for a pick that may be repeated.
  * `unattended` marks the create as made with no seat watching, so no
  * create hook opens a dialog for the new ability (`lib/constants.mjs`).
- * @param {{upTo?: number, proficiencyType?: string|null, unattended?: boolean}} [options]
+ * @param {{upTo?: number, again?: boolean, proficiencyType?: string|null, unattended?: boolean}} [options]
  */
-export async function grantAbility(actor, ref, grants, { upTo = 1, proficiencyType = null, unattended = false } = {}) {
+export async function grantAbility(actor, ref, grants, { upTo = 1, again = false, proficiencyType = null, unattended = false } = {}) {
   if (!ref) return;
   // The definition is read before the count: a copy held by its name alone is
   // only recognised against the source it was copied from.
   const source = await findByRefAsync(ref);
-  const owed = upTo - heldCount(actor, ref, source);
+  const owed = again ? 1 : upTo - heldCount(actor, ref, source);
   if (owed <= 0) return;
   if (!source) {
     grants.push({ ref, name: ref, missing: true });
@@ -200,6 +201,15 @@ export const choosableGenerals = (abilities) =>
       && !templatePartOf(i)
       && !isAdventuring(i),
   );
+
+/**
+ * Every class proficiency the library defines, whichever class lists it: never
+ * a power, a skill or a class's own template copy. One with no category is a
+ * hand-made one and counts.
+ * @param {{abilities?: {system: {proficiencytype?: string}, flags?: Record<string, {extras?: {category?: string}}>}[]} | null} lists what a window loaded (`choiceLists`)
+ */
+const everyClassProficiency = (lists) =>
+  (lists?.abilities ?? []).filter((i) => i.system.proficiencytype === "class" && !templatePartOf(i) && ["", "proficiency"].includes(i.flags?.[MODULE_ID]?.extras?.category ?? ""));
 
 /**
  * The index row of the library's Adventuring proficiency, null if it holds
@@ -353,6 +363,7 @@ export function optionsForChoice(choice, classItem, { level = null, lists = null
   const refs = choiceOptions(choice, {
     inventory: classItem.system.inventory,
     generalRefs,
+    classRefs: everyClassProficiency(lists).map(refOf),
     spellRefs: choice?.from === "spellList" ? choosableSpells(classItem, { level, spells: lists?.spells }).map(refOf) : [],
   });
   return refs
@@ -374,16 +385,23 @@ export const awardKeyLevel = (key) => {
   return Number.isFinite(level) ? level : null;
 };
 
+/** @typedef {{atLevel?: number, kind?: string, ref: string, needs?: string, choice?: object, copies?: number}} AwardRow  One rung of a class's award ladder. */
+
 /**
  * Every rung of the ladder, each carrying the key it is remembered by. The key
  *  is positional, so it is taken from the FULL list — a caller that filters to
  *  one level must filter these rather than index its own slice. A fixed rung
  *  also carries `copy`: the Nth rung printing its ref, counted by level and
- *  then by position, owes the Nth copy of it.
+ *  then by position, owes the Nth copy of it. A rung whose `needs` the actor
+ *  does not hold is left out, of the count as well.
+ * @param {unknown} classItem
+ * @param {unknown} actor
+ * @returns {{award: AwardRow, key: string, copy: number}[]}
  */
-const keyedAwards = (classItem) => {
-  const awards = classItem.system.awards ?? [];
-  const at = (award) => award.atLevel ?? 1;
+const keyedAwards = (classItem, actor) => {
+  const awards = /** @type {{system: {awards?: AwardRow[]}}} */ (classItem).system.awards ?? [];
+  const at = (/** @type {AwardRow} */ award) => award.atLevel ?? 1;
+  const open = (/** @type {AwardRow} */ award) => !award.needs || ownsRef(actor, award.needs);
   return awards.map((award, index) => ({
     award,
     key: awardKey(award, index),
@@ -394,9 +412,10 @@ const keyedAwards = (classItem) => {
           award.kind === "fixed"
           && other.kind === "fixed"
           && other.ref === award.ref
+          && open(other)
           && (at(other) < at(award) || (at(other) === at(award) && j < index)),
       ).length,
-  }));
+  })).filter(({ award }) => open(award));
 };
 
 /**
@@ -431,7 +450,7 @@ function splitOwed(actor, rungs, seen) {
 export function awardsThrough(actor, classItem, level, taken = []) {
   return splitOwed(
     actor,
-    keyedAwards(classItem).filter(({ award }) => (award.atLevel ?? 1) >= 1 && (award.atLevel ?? 1) <= level),
+    keyedAwards(classItem, actor).filter(({ award }) => (award.atLevel ?? 1) >= 1 && (award.atLevel ?? 1) <= level),
     new Set(taken),
   );
 }
@@ -444,7 +463,26 @@ export function awardsThrough(actor, classItem, level, taken = []) {
 export function awardsAt(actor, classItem, level, taken = []) {
   return splitOwed(
     actor,
-    keyedAwards(classItem).filter(({ award }) => (award.atLevel ?? 1) === level),
+    keyedAwards(classItem, actor).filter(({ award }) => (award.atLevel ?? 1) === level),
     new Set(taken),
   );
+}
+
+/**
+ * Grant the fixed rungs at or below `level` that rest on another ability, once
+ * that ability is on the character: run after the picks land, since a pick may
+ * be what they rest on.
+ * @param {unknown} actor
+ * @param {unknown} classItem
+ * @param {number} level
+ * @param {unknown} grants the list of `{ref, name, missing}` rows filled with each grant
+ * @param {{unattended?: boolean}} [options] `grantAbility`'s
+ * @returns {Promise<void>}
+ */
+export async function grantDependents(actor, classItem, level, grants, { unattended = false } = {}) {
+  await refsReady();
+  const rungs = /** @type {AwardRow[]} */ (awardsThrough(actor, classItem, level).fixed);
+  for (const a of rungs.filter((rung) => rung.needs)) {
+    await grantAbility(actor, a.ref, grants, { upTo: a.copies, unattended });
+  }
 }

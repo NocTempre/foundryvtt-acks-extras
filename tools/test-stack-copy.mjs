@@ -4,6 +4,7 @@
  * error for it.
  */
 import assert from "node:assert/strict";
+import { passed, testAsync as t } from "./suite.mjs";
 
 const shown = [];
 globalThis.ui = {
@@ -16,12 +17,6 @@ globalThis.ui = {
 };
 
 const { copyIdFor, createCopyBeside } = await import("../scripts/lib/stack-copy.mjs");
-
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed++;
-};
 
 /** A holder whose server answers each create through `answer`, which may throw as a refusal does. */
 function holderOf(answer) {

@@ -1,7 +1,6 @@
 /* global foundry, game */
 import { MODULE_ID } from "./constants.mjs";
 import { HAZARD_GROUPS, hazardChoices } from "./hazard-keys.mjs";
-import { atTypeScale } from "../lib/util.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -31,9 +30,8 @@ export function kindGroups(selected, say) {
  */
 export default class HazardSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-hazard-sheet"],
-    // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
-    position: { width: 440, height: "auto" },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-hazard-sheet", "acks-extras-win--prompt"],
+    position: { height: "auto" },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
   };
@@ -41,17 +39,6 @@ export default class HazardSheet extends HandlebarsApplicationMixin(ItemSheetV2)
   static PARTS = {
     form: { template: `modules/${MODULE_ID}/templates/formation/hazard-item.hbs` },
   };
-
-  /**
-   * Open at the canvas width for the seat's type size. `DEFAULT_OPTIONS` is
-   * evaluated before settings exist, so the scale is applied here at
-   * construction; the height stays `auto`.
-   */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    return opts;
-  }
 
   /** @override */
   async _prepareContext(options) {

@@ -1,0 +1,1 @@
+- **A failed bribe costs its further step toward Hostile** unless the briber has Bribery, and the card names a bribery charge where one may follow (character sheet → **Influence**; RR 287). Until now the card only warned of a risk.

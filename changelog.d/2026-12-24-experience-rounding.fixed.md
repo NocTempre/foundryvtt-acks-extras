@@ -1,0 +1,1 @@
+- **Experience awards round to the nearest point, a half to the even one, as the book does (RR 10)**: each share and its key attribute adjustment in an experience award (party sheet → the star, **Rewards**), and the system's own award of experience to a character. Both dropped the fraction.

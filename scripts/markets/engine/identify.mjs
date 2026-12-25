@@ -25,6 +25,7 @@ import { inBackfireBand } from "../rules/identification.mjs";
 import { getLevel } from "../../henchmen/acks-adapter.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { abilitiesNamed, abilityRank } from "../../lib/capabilities.mjs";
+import { askThrow, asksBoard, editedThrow, savedChange } from "../../lib/throw-dialog.mjs";
 import { isMagical, magicKindOf, markIdentified } from "../../lib/item-model.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
@@ -198,8 +199,11 @@ export function methodGaps(item, identifier) {
  * One identification attempt. Automatic methods (trial by use, sipping, a
  * day's training with a blade) always advance the state — their price is
  * paid in the fiction (curses fire, poison bites); the card says so.
+ * `edit` is what a hand changed about the throw (`askIdentify`).
+ * @param {Item} item
+ * @param {{identifier: Actor, method: string, edit?: import("../../lib/throw-dialog.mjs").ThrowEdit|null}} press
  */
-async function attempt(item, { identifier, method }) {
+async function attempt(item, { identifier, method, edit = null }) {
   const f = flagOf(item);
   const spec = METHODS[method];
   if (!isMagical(item) || !spec) return { error: "noMethod" };
@@ -217,9 +221,11 @@ async function attempt(item, { identifier, method }) {
     const tried = f.triedAt ?? {};
     const gate = tried[`${method}:${identifier.id}`];
     if (gate != null && getLevel(identifier) <= gate) return { error: "mustLevel" };
-    const target = throwTarget(identifier, spec.throwOf);
-    if (target === null) return { error: "noTarget", ability: spec.throwOf };
-    const { natural, total } = await rollThrow();
+    const ability = abilityOf(method);
+    const figured = throwTarget(identifier, ability);
+    if (figured === null) return { error: "noTarget", ability };
+    const { asked, target, changed } = editedThrow({ target: figured }, edit, savedChange(identifier, savedIdOf(method)));
+    const { natural, total } = await rollThrow({ asked });
     if (spec.backfires && inBackfireBand(natural, printed.dabblingBackfire)) {
       success = false;
       detail = game.i18n.format(`${LANG}.identify.backfire`, { natural });
@@ -228,6 +234,7 @@ async function attempt(item, { identifier, method }) {
       success = autoVerdict(natural, { proficient: true }) ?? total >= target;
       detail = `d20 ${total} vs ${target}+`;
     }
+    if (changed) detail += `<br>${foundry.utils.escapeHTML(changed)}`;
     if (!success) {
       await item.setFlag(MODULE_ID, ITEM_FLAG, {
         ...f,
@@ -261,6 +268,29 @@ async function attempt(item, { identifier, method }) {
 
   if (success) Hooks.callAll(HOOKS.IDENTIFIED, { item, identifier, method, depth: spec.depth });
   return { ok: true, success, depth: success ? spec.depth : current, detail };
+}
+
+/**
+ * The proficiency a method's throw is made on; null for a method that throws nothing.
+ * @param {string} method
+ * @returns {string|null}
+ */
+const abilityOf = (method) => /** @type {Record<string, {throwOf: string|null}|undefined>} */ (METHODS)[method]?.throwOf ?? null;
+
+/** The id a saved change to a method's throw is kept under on the identifier. */
+const savedIdOf = (method) => `identify-${method}`;
+
+/**
+ * The override board of a method's throw. A method that throws nothing has no
+ * figure to change, so a right click on it does nothing.
+ * @param {{identifier: Actor, method: string, event: unknown}} press
+ * @returns {Promise<import("../../lib/throw-dialog.mjs").ThrowEdit|null>} null when nothing is to be attempted
+ */
+export async function askIdentify({ identifier, method, event }) {
+  if (!asksBoard(event)) return {};
+  const ability = abilityOf(method);
+  if (!ability) return null;
+  return askThrow({ title: game.i18n.localize(`${LANG}.identify.header`), name: identifier.name, source: ability, target: throwTarget(identifier, ability), holder: identifier, id: savedIdOf(method), event });
 }
 
 /** `attempt` behind the `identify` set's load; unloaded, it answers `{error: "tablesUnloaded"}`. */

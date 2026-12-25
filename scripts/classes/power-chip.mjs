@@ -25,6 +25,9 @@
  * strip draws neither the section nor the button, and the window stays open to
  * `acksExtras.magic.sacrifice.open(actor)`.
  *
+ * The Congregation window's button stands beside it on the divine panel, for an
+ * owner of the character (`magic/devotion-button.mjs`).
+ *
  * What a window keeps (`powerSwitchOf(app)`): per kind, the switch, whether the
  * panel is open and the typed amount, plus the base of the panel ids. Every
  * render of the strip reads it and the wiring writes it, so it survives the
@@ -35,6 +38,7 @@
  */
 import { chipModelFor, powerApi, announce } from "../magic/power-ledger-live.mjs";
 import { openerFor, openSacrifice } from "../magic/sacrifice-record-live.mjs";
+import { devotionButton, wireDevotion } from "../magic/devotion-button.mjs";
 import { escape as esc } from "../lib/util.mjs";
 
 /** Each window's record, held by the window itself so that it ends with it. */
@@ -91,7 +95,7 @@ const GLYPH = { divine: "fa-hands-praying", arcane: "fa-hat-wizard" };
 function chipHtml(k, state) {
   const open = state.open?.[k.kind] === true;
   const badge = k.balance > 0 ? `<span class="acks-extras-classes-powerbadge acks-nums" data-power-badge="${k.kind}" aria-hidden="true">${k.balance}</span>` : "";
-  return `<button type="button" class="acks-extras-classes-powerdisc" data-power-toggle="1" data-power-kind="${k.kind}" aria-expanded="${open}" aria-controls="${esc(panelId(state, k.kind))}" aria-label="${esc(k.disclosureLabel)}" data-tooltip-text="${esc(k.tip)}"><i class="fa-solid ${GLYPH[k.kind] ?? "fa-bolt"}" inert></i>${badge}</button>`;
+  return `<button type="button" class="acks-extras-classes-powerdisc" data-power-toggle="1" data-power-kind="${k.kind}" aria-expanded="${open}" aria-controls="${esc(panelId(state, k.kind))}" aria-label="${esc(k.disclosureLabel)}" data-tooltip-text="${esc(k.tip)}"><i class="fa-solid ${GLYPH[k.kind] ?? "fa-star-shooting acks-extras-gi--star-swirl"}" inert></i>${badge}</button>`;
 }
 
 /** One entry's row: the source's art, its name and caption (a pin before a lot that stays), the line that says why Undo is refused, the figure, and an owner's Undo. */
@@ -174,7 +178,7 @@ export function powerSectionHtml(actor, casts, state = powerSwitchOf(null)) {
   const shown = model ? model.kinds.filter((k) => k.shown) : [];
   if (!shown.length) return "";
   const opener = openerHtml(actor, casts);
-  return `<div class="acks-extras-classes-power"><div class="acks-extras-classes-powerchips">${shown.map((k) => chipHtml(k, state)).join("")}</div>${shown.map((k) => panelHtml(model, k, state, opener)).join("")}</div>`;
+  return `<div class="acks-extras-classes-power"><div class="acks-extras-classes-powerchips">${shown.map((k) => chipHtml(k, state)).join("")}</div>${shown.map((k) => panelHtml(model, k, state, `${opener}${devotionButton(actor, k)}`)).join("")}</div>`;
 }
 
 /**
@@ -191,6 +195,7 @@ export function powerSectionHtml(actor, casts, state = powerSwitchOf(null)) {
  * @param {object} [state] the window's record; a fresh one when none is passed
  */
 export function wirePowerChip(strip, actor, state = powerSwitchOf(null)) {
+  wireDevotion(strip, actor);
   strip.addEventListener("click", (event) => {
     if (event.target.closest("[data-sacrifice-open]")) {
       event.preventDefault();

@@ -13,6 +13,7 @@
   },
   {
     "id": "le.lair1",
+    "things": [{ "kind": "floor", "holds": [{ "coin": "ep", "at": [549, 554] }, { "coin": "gp", "at": [558, 563] }, { "good": [569, 576], "cost": { "gp": [578, 583] } }, { "good": [590, 603], "cost": { "gp": [605, 610] } }, { "good": [617, 640], "cost": { "gp": [642, 647] } }, { "good": [703, 719], "magic": true }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 1",
@@ -30,6 +31,7 @@
   },
   {
     "id": "le.lair2",
+    "things": [{ "kind": "floor", "holds": [{ "coin": "ep", "at": [608, 613] }, { "coin": "pp", "at": [620, 625] }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 2",
@@ -47,6 +49,7 @@
   },
   {
     "id": "le.lair3",
+    "things": [{ "kind": "floor", "holds": [{ "good": [468, 480], "cost": { "gp": [451, 456] } }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 3",
@@ -82,6 +85,8 @@
   },
   {
     "id": "le.lair5",
+    "things": [{ "kind": "container", "name": [2432, 2441], "holds": [{ "coin": "sp", "at": [2447, 2452] }, { "good": [2490, 2507], "magic": true }] }, { "kind": "floor", "holds": [{ "good": [2541, 2548], "cost": { "gp": [2550, 2552] } }, { "good": [2557, 2562], "cost": { "gp": [2564, 2566] } }, { "good": [2571, 2580], "cost": { "gp": [2582, 2584] } }, { "good": [2589, 2597], "cost": { "gp": [2599, 2602] } }, { "good": [2611, 2617], "cost": { "gp": [2619, 2622] } }, { "good": [2643, 2666], "at": [2640, 2642], "cost": { "gp": [2668, 2670] } }, { "good": [2693, 2710], "magic": true }] }, { "kind": "floor", "holds": [{ "good": [2744, 2767], "cost": { "gp": [2804, 2807] }, "at": [2740, 2743] }] }, { "kind": "floor", "holds": [{ "good": [2874, 2918], "at": [2871, 2873], "cost": { "gp": [2920, 2922] } }] }, { "kind": "floor", "holds": [{ "good": [2981, 3002], "magic": true, "gear": true }] }, { "kind": "trap", "name": [977, 985], "trap": { "text": [1031, 1119], "damage": [1048, 1051], "rider": [1091, 1119], "trigger": [963, 985] } }, { "kind": "exit", "name": [45, 55], "hidden": true }],
+    "lines": {"1": {"xp": [112, 117], "attacks": [{"name": [49, 53], "throw": [54, 55], "dmg": [70, 73]}, {"name": [60, 63]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 5",
@@ -100,6 +105,7 @@
   },
   {
     "id": "le.lair6",
+    "lines": {"1": {"attacks": [{"name": [41, 45], "throw": [51, 52], "dmg": [60, 63]}, {"name": [46, 50], "throw": [51, 52], "dmg": [64, 67]}]}, "2": {"attacks": [{"name": [39, 43], "throw": [50, 52], "dmg": [60, 61]}, {"name": [44, 49], "throw": [50, 52], "dmg": [62, 65]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 6",
@@ -117,6 +123,7 @@
   },
   {
     "id": "le.lair7",
+    "things": [{ "kind": "container", "name": [578, 590], "holds": [{ "coin": "gp", "at": [599, 604] }, { "good": [610, 630], "cost": { "gp": [632, 637] } }, { "good": [648, 667], "magic": true }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 7",
@@ -151,6 +158,7 @@
   },
   {
     "id": "le.lair9",
+    "lines": {"1": {"attacks": [{"name": [40, 45], "throw": [52, 53], "dmg": [61, 62]}, {"name": [40, 45], "throw": [52, 53], "dmg": [63, 64]}, {"name": [47, 51], "throw": [52, 53], "dmg": [65, 68]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 9",
@@ -185,6 +193,7 @@
   },
   {
     "id": "le.lair11",
+    "lines": {"1": {"attacks": [{"name": [45, 50], "throw": [56, 57], "dmg": [65, 68]}, {"name": [45, 50], "throw": [56, 57], "dmg": [69, 72]}, {"name": [51, 55], "throw": [56, 57], "dmg": [73, 76]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 11",
@@ -202,6 +211,7 @@
   },
   {
     "id": "le.lair12",
+    "lines": {"1": {"attacks": [{"name": [38, 43], "throw": [50, 51], "dmg": [59, 60]}, {"name": [38, 43], "throw": [50, 51], "dmg": [61, 62]}, {"name": [45, 49], "throw": [50, 51], "dmg": [63, 66]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 12",
@@ -320,6 +330,8 @@
   },
   {
     "id": "le.lair19",
+    "things": [{ "kind": "floor", "holds": [{ "coin": "cp", "at": [3186, 3192] }, { "coin": "sp", "at": [3196, 3202] }, { "coin": "ep", "at": [3210, 3215] }] }, { "kind": "floor", "holds": [{ "good": [3472, 3486], "at": [3469, 3471], "cost": { "sp": [3488, 3489] }, "weight": { "at": [3493, 3496], "unit": [3496, 3498] } }, { "good": [3509, 3529], "at": [3506, 3508], "cost": { "gp": [3531, 3532] }, "weight": { "at": [3536, 3539], "unit": [3539, 3541] } }, { "good": [3551, 3572], "at": [3549, 3550], "cost": { "gp": [3574, 3575] }, "weight": { "at": [3579, 3580], "unit": [3580, 3582] } }, { "good": [3593, 3604], "at": [3590, 3592], "cost": { "gp": [3606, 3607] }, "weight": { "at": [3611, 3614], "unit": [3614, 3616] } }, { "good": [3669, 3698], "at": [3667, 3668], "cost": { "gp": [3700, 3702] }, "weight": { "at": [3706, 3707], "unit": [3707, 3709] } }, { "good": [3719, 3735], "at": [3717, 3718], "cost": { "gp": [3737, 3739] }, "weight": { "at": [3743, 3744], "unit": [3744, 3746] } }, { "good": [3756, 3789], "at": [3754, 3755], "cost": { "gp": [3791, 3792] }, "weight": { "at": [3796, 3797], "unit": [3798, 3800], "per": [3805, 3806] } }, { "good": [3812, 3825], "at": [3809, 3811], "cost": { "gp": [3827, 3829] }, "weight": { "at": [3833, 3834], "unit": [3834, 3836] } }, { "good": [3846, 3873], "at": [3844, 3845], "cost": { "gp": [3875, 3877] }, "weight": { "at": [3881, 3882], "unit": [3882, 3884] } }, { "good": [3894, 3930], "at": [3892, 3893], "cost": { "gp": [3932, 3935] }, "weight": { "at": [3939, 3940], "unit": [3940, 3942] } }, { "good": [3952, 3987], "at": [3950, 3951], "cost": { "gp": [3989, 3992] }, "weight": { "at": [3996, 3998], "unit": [3998, 4000] } }, { "good": [4006, 4026], "at": [4003, 4005], "cost": { "gp": [4028, 4030] }, "weight": { "at": [4034, 4035], "unit": [4035, 4037] } }, { "good": [4047, 4066], "at": [4045, 4046], "cost": { "gp": [4068, 4070] }, "weight": { "at": [4074, 4075], "unit": [4075, 4077] } }, { "good": [4091, 4117], "at": [4089, 4090], "cost": { "gp": [4119, 4122] }, "weight": { "at": [4126, 4128], "unit": [4128, 4130] } }] }, { "kind": "floor", "holds": [{ "good": [4197, 4216], "at": [4195, 4196], "cost": { "gp": [4218, 4221] }, "weight": { "at": [4225, 4231], "unit": [4231, 4233] } }] }, { "kind": "floor", "holds": [{ "good": [4313, 4328], "at": [4310, 4312], "cost": { "gp": [4330, 4332] }, "weight": { "at": [4336, 4341], "unit": [4341, 4343] } }, { "good": [4353, 4372], "at": [4351, 4352], "cost": { "gp": [4374, 4376] }, "weight": { "at": [4380, 4383], "unit": [4384, 4386] } }, { "good": [4396, 4411], "at": [4394, 4395], "cost": { "gp": [4413, 4415] }, "weight": { "at": [4419, 4420], "unit": [4420, 4422] } }, { "good": [4432, 4450], "at": [4430, 4431], "cost": { "gp": [4452, 4455] }, "weight": { "at": [4459, 4464], "unit": [4464, 4466] } }, { "good": [4476, 4489], "at": [4474, 4475], "cost": { "gp": [4491, 4494] }, "weight": { "at": [4498, 4503], "unit": [4503, 4505] } }, { "good": [4514, 4528], "at": [4512, 4513], "cost": { "gp": [4530, 4533] }, "weight": { "at": [4537, 4538], "unit": [4538, 4540] } }] }, { "kind": "floor", "holds": [{ "good": [4563, 4588], "at": [4560, 4562], "cost": { "gp": [4590, 4591] }, "weight": { "at": [4595, 4598], "unit": [4598, 4600] } }, { "good": [4611, 4630], "at": [4608, 4610], "cost": { "sp": [4632, 4634] }, "weight": { "at": [4638, 4641], "unit": [4641, 4643] } }, { "good": [4654, 4676], "at": [4651, 4653], "cost": { "gp": [4678, 4679] }, "weight": { "at": [4683, 4686], "unit": [4686, 4688] } }, { "good": [4723, 4743], "at": [4721, 4722], "cost": { "gp": [4745, 4748] }, "weight": { "at": [4752, 4753], "unit": [4753, 4755] } }] }, { "kind": "floor", "holds": [{ "good": [4803, 4822], "cost": { "gp": [4824, 4828] }, "weight": { "at": [4832, 4838], "unit": [4838, 4840] }, "lot": true, "at": [4799, 4802] }] }, { "kind": "floor", "holds": [{ "good": [5335, 5385], "cost": { "gp": [5387, 5390] }, "weight": { "at": [5394, 5395], "unit": [5395, 5397] }, "at": [5333, 5334] }] }, { "kind": "container", "name": [5501, 5507], "holds": [{ "good": [5515, 5537], "at": [5512, 5514], "cost": { "gp": [5539, 5542] }, "weight": { "at": [5546, 5549], "unit": [5549, 5551] }, "lot": true }, { "good": [5562, 5569], "at": [5560, 5561], "cost": { "gp": [5571, 5574] } }] }],
+    "lines": {"1": {"attacks": [{"name": [37, 42], "throw": [57, 58]}, {"name": [46, 56], "throw": [57, 58]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 19",
@@ -338,6 +350,7 @@
   },
   {
     "id": "le.lair20",
+    "things": [{ "kind": "floor", "holds": [{ "coin": "gp", "at": [566, 571] }, { "good": [577, 590], "cost": { "gp": [592, 595] } }, { "good": [606, 615], "cost": { "gp": [617, 620] } }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 20",
@@ -356,6 +369,7 @@
   },
   {
     "id": "le.lair21",
+    "lines": {"0": {"attacks": [{"name": [39, 44], "throw": [50, 51], "dmg": [59, 62]}, {"name": [39, 44], "throw": [50, 51], "dmg": [63, 66]}, {"name": [45, 49], "throw": [50, 51], "dmg": [67, 70]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 21",
@@ -372,6 +386,7 @@
   },
   {
     "id": "le.lair22",
+    "lines": {"0": {"attacks": [{"name": [53, 58], "throw": [64, 65], "dmg": [73, 76]}, {"name": [53, 58], "throw": [64, 65], "dmg": [77, 80]}, {"name": [59, 63], "throw": [64, 65], "dmg": [81, 84]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 22",
@@ -388,6 +403,7 @@
   },
   {
     "id": "le.lair23",
+    "lines": {"1": {"attacks": [{"name": [48, 53], "throw": [60, 61], "dmg": [69, 72]}, {"name": [48, 53], "throw": [60, 61], "dmg": [73, 76]}, {"name": [55, 59], "throw": [60, 61], "dmg": [77, 80]}]}, "2": {"attacks": [{"name": [47, 52], "throw": [58, 59], "dmg": [67, 68]}, {"name": [47, 52], "throw": [58, 59]}, {"name": [53, 57], "throw": [58, 59], "dmg": [70, 73]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 23",
@@ -405,6 +421,7 @@
   },
   {
     "id": "le.lair24",
+    "lines": {"1": {"attacks": [{"name": [40, 45], "throw": [52, 53], "dmg": [61, 62]}, {"name": [40, 45], "throw": [52, 53], "dmg": [63, 64]}, {"name": [47, 51], "throw": [52, 53], "dmg": [65, 68]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 24",
@@ -422,6 +439,7 @@
   },
   {
     "id": "le.lair25",
+    "lines": {"0": {"mv": [27, 31], "attacks": [{"name": [55, 60], "throw": [61, 62], "dmg": [78, 83]}, {"name": [55, 60], "throw": [61, 62], "dmg": [84, 89]}, {"name": [64, 68], "throw": [69, 70], "dmg": [90, 95]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 25",
@@ -439,6 +457,8 @@
   },
   {
     "id": "le.lair26",
+    "things": [{ "kind": "floor", "holds": [{ "coin": "sp", "at": [1063, 1068] }, { "coin": "ep", "at": [1072, 1077] }, { "good": [1084, 1094], "at": [1081, 1083], "cost": { "gp": [1096, 1098] } }, { "good": [1110, 1119], "at": [1108, 1109], "cost": { "gp": [1121, 1124] } }, { "good": [1140, 1153], "at": [1138, 1139], "cost": { "gp": [1155, 1160] } }] }],
+    "lines": {"0": {"attacks": [{"name": [38, 44], "throw": [52, 53], "dmg": [61, 66]}, {"name": [38, 44], "throw": [52, 53], "dmg": [67, 72]}, {"name": [45, 51], "throw": [52, 53]}]}, "2": {"attacks": [{"name": [42, 48], "throw": [57, 58], "dmg": [66, 69]}, {"name": [42, 48], "throw": [57, 58], "dmg": [70, 73]}, {"name": [50, 56], "throw": [57, 58]}]}, "3": {"attacks": [{"name": [41, 47], "throw": [56, 57], "dmg": [65, 68]}, {"name": [41, 47], "throw": [56, 57], "dmg": [69, 72]}, {"name": [49, 55], "throw": [56, 57]}]}},
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 26",
@@ -457,6 +477,7 @@
   },
   {
     "id": "le.lair27",
+    "things": [{ "kind": "floor", "holds": [{ "good": [424, 438], "at": [421, 423], "cost": { "gp": [496, 499] } }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 27",
@@ -474,6 +495,7 @@
   },
   {
     "id": "le.lair28",
+    "things": [{ "kind": "floor", "holds": [{ "good": [672, 701], "cost": { "gp": [703, 707] }, "weight": { "at": [712, 713], "unit": [713, 715] } }, { "coin": "gp", "at": [769, 774] }, { "good": [781, 796], "at": [778, 780], "cost": { "gp": [805, 810] }, "lot": true }, { "good": [823, 840], "cost": { "gp": [842, 845] } }, { "good": [897, 920], "magic": true }] }],
     "kind": "kind.location",
     "book": "le",
     "name": "Lair 28",

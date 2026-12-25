@@ -19,6 +19,7 @@ import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { ITEM_TYPE, WIELDED_WEAPON } from "../lib/vocab.mjs";
 import { companionSlots, openCompanionPicker, releaseCompanion } from "../abilities/companions.mjs";
+import { scatterFrom } from "./caltrops-scatter.mjs";
 import { drawItem, sheatheItem, looseWeapon, wearItem, removeItem, prepareTorch } from "./actions.mjs";
 import { placeItem } from "./placement.mjs";
 import { wearLabel } from "./wear.mjs";
@@ -29,6 +30,7 @@ import { cycleStrap } from "./overlays/shield-variants.mjs";
 import { declareLightAction } from "./sheet.mjs";
 import { takeOut, storeIn, setConcealed, setLocked, setOpened, emptyContainer, containedIn, isContainer } from "./containers.mjs";
 import { pickLock, bashOpen, passLock } from "./locks.mjs";
+import { rollAction } from "../lib/throw-dialog.mjs";
 import { annotateItem } from "./api.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
 import { splitOne } from "./item-sheet/stack.mjs";
@@ -41,7 +43,7 @@ import { actorInFight } from "../lib/actor-read.mjs";
 import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
 import { setDown } from "../location/ground.mjs";
 import { openStashDialog } from "../location/apps/stash-dialog.mjs";
-import { dismount, mountOf } from "../lib/mount.mjs";
+import { getDown, mountOf } from "../lib/mount.mjs";
 import { isGroundPile } from "../lib/place.mjs";
 import { isCreature, isListed, isOursOrPile, movesForPiles, pileReachKey, seatIsGM, takeFromPile } from "./gear-tab.mjs";
 
@@ -208,7 +210,7 @@ export async function pinDroppedPlace(sheet, dropped) {
  */
 export const GEAR_TAB_VIEW_ACTIONS = Object.freeze(["placeOpen", "placeFold", "companionOpen", "mountOpen", "itemEdit"]);
 
-/** @type {Record<string, GearAction>} The Equipment tab's handlers, keyed by their `data-action` names. Each is invoked by AppV2 with the sheet as `this`. */
+/** @type {Record<string, GearAction | {handler: GearAction, buttons: number[]}>} The Equipment tab's handlers, keyed by their `data-action` names. Each is invoked by AppV2 with the sheet as `this`. */
 export const GEAR_TAB_ACTIONS = {
   itemEdit(_event, target) {
     openSheet(gearItemOf(this, target));
@@ -357,23 +359,23 @@ export const GEAR_TAB_ACTIONS = {
     if (item) await pickLock(this.actor, item);
   },
 
-  async containerBash(_event, target) {
+  containerBash: rollAction(/** @type {(this: GearSheet, event: Event, target: HTMLElement) => Promise<void>} */ async function containerBash(event, target) {
     const item = gearItemOf(this, target);
     if (!item) return;
     const fragile = Boolean(getPath(item.getFlag(MODULE_ID, "container"), "fragile"));
-    const ok = await foundry.applications.api.DialogV2.confirm({
+    const confirm = () => foundry.applications.api.DialogV2.confirm({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: game.i18n.localize("ACKS-EQUIPMENT.container.bash") },
       content: `<p>${game.i18n.format(fragile ? "ACKS-EQUIPMENT.container.bashConfirmFragile" : "ACKS-EQUIPMENT.container.bashConfirm", { name: item.name })}</p>`,
     });
-    if (ok) await bashOpen(this.actor, item);
-  },
+    await bashOpen(this.actor, item, { ask: true, event, confirm });
+  }),
 
   async containerEmpty(_event, target) {
     const item = gearItemOf(this, target);
     if (!item) return;
     if (!(await passLock(this.actor, item, "empty"))) return;
-    const n = Number(await emptyContainer(this.actor, item));
+    const n = await emptyContainer(this.actor, item);
     if (n) ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.container.emptied", { n: String(n), name: item.name }));
   },
 
@@ -383,6 +385,11 @@ export const GEAR_TAB_ACTIONS = {
     const item = gearItemOf(this, target);
     if (item) await setDown(this.actor, item);
   },
+
+  caltropsScatter: rollAction(async function scatterCaltrops(event, target) {
+    const item = gearItemOf(this, target);
+    if (item) await scatterFrom(this.actor, item, event);
+  }),
 
   async annotateAll() {
     await rowsSettled();
@@ -457,7 +464,7 @@ export const GEAR_TAB_ACTIONS = {
   },
 
   async mountDismount() {
-    await dismount(this.actor);
+    await getDown(this.actor);
   },
 };
 

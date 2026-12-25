@@ -2,10 +2,10 @@
   <div class="acks-extras-markets-itemline">
     <img src="{{item.img}}" width="28" height="28" alt="">
     <strong>{{item.name}}</strong>
-    <span>{{item.costGp}}gp</span>
+    <span data-tooltip="ACKS-MARKETS.tip.cost">{{item.costGp}}{{localize "ACKS-LIB.unit.gp"}}</span>
   </div>
   <p class="hint">{{availability.label}}</p>
-  <p class="hint">{{localize "ACKS-MARKETS.purchase.previewLabel"}}: {{previewGp}}gp</p>
+  <p class="hint" data-tooltip="ACKS-MARKETS.tip.buyPreview">{{localize "ACKS-MARKETS.purchase.previewLabel"}}: {{previewGp}}{{localize "ACKS-LIB.unit.gp"}}</p>
 
   <div class="form-group">
     <label>{{localize "ACKS-MARKETS.purchase.buyer"}}</label>
@@ -30,6 +30,12 @@
     </select>
   </div>
   <p class="hint">{{localize "ACKS-MARKETS.imports.hubHint"}}</p>
+  {{#if terms.editable}}
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.imports.waitDaysField"}}</label>
+    <input type="number" name="waitDays" value="" min="0" step="1" placeholder="{{localize 'ACKS-MARKETS.imports.waitRolled'}}" data-tooltip="ACKS-MARKETS.imports.waitDaysTip">
+  </div>
+  {{/if}}
 
   {{#if partyLarge}}
   <div class="form-group">
@@ -39,15 +45,5 @@
   <p class="hint">{{localize "ACKS-MARKETS.purchase.dedicatedHint"}}</p>
   {{/if}}
 
-  {{#if isGM}}
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.purchase.merchantRanks"}}</label>
-    <input type="number" name="merchantRanks" value="0" min="0" max="3" step="1">
-  </div>
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.purchase.merchantCha"}}</label>
-    <input type="number" name="merchantCha" value="" min="-3" max="3" step="1" data-tooltip="ACKS-MARKETS.purchase.merchantChaCite">
-  </div>
-  <p class="hint">{{localize "ACKS-MARKETS.purchase.merchantHint"}}</p>
-  {{/if}}
+  {{> "modules/acks-extras/templates/markets/trade-terms.hbs"}}
 </div>

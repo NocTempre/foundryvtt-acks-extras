@@ -238,6 +238,17 @@ export function resetThing(list, id, options = {}) {
 }
 
 /**
+ * What a trap thing says of itself: `known` once it is not hidden or a scene search has `shown` it, and `handled` where
+ * walking into the place never springs it.
+ * @param {{hidden?: boolean, params?: Plain, state?: Plain}} thing
+ * @returns {{shown: boolean, known: boolean, handled: boolean}}
+ */
+export function trapMarks({ hidden, params, state }) {
+  const shown = state?.["shown"] === true;
+  return { shown, known: !hidden || shown, handled: params?.["handled"] === true };
+}
+
+/**
  * The list with one thing patched, found by id: a NEW list, the input untouched.
  * `patch.hidden`, when a boolean, replaces the thing's `hidden`; `patch.state`
  * names keys of its `state`, each replacing the stored value whole (so an

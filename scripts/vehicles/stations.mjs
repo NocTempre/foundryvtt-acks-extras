@@ -10,7 +10,9 @@
  * typed counts are the unnamed complement; named add."
  */
 import { complementMeans } from "./berths.mjs";
+import { ENGINE_CREW, engineFigures, servesAsEngine } from "./engine.mjs";
 import { VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { rowsOf } from "../lib/sheet-rows.mjs";
 import { optTable } from "../lib/tables.mjs";
 
 /** Officer seats a vessel always offers, and the station each assigns. */
@@ -53,13 +55,41 @@ export const handsOf = (list, weight = unproficientHand()) =>
  * @param {number} [o.pull] the team's whole pull (abstract + attached), HHE
  * @returns {object[]} groups: {key, labelKey?, labelText?, station, role,
  *   counts, required, filled, named, unnamed, emptySlots, short, singleton,
- *   consequenceKey?, pull?, abstract?}
+ *   consequenceKey?, pull?, abstract?, stepper? (the field its unnamed count writes)}
  */
 export function stationsFor(sys, occupants = [], { pull = null } = {}) {
-  const sea = sys?.kind === "sea";
   const by = (role, station = undefined) =>
     occupants.filter((o) => o.role === role && (station === undefined || (o.station ?? null) === station));
-  return sea ? seaStations(sys, occupants, by) : landStations(sys, occupants, by, pull);
+  if (servesAsEngine(sys)) return [engineStation(sys, occupants)];
+  return sys?.kind === "sea" ? seaStations(sys, occupants, by) : landStations(sys, occupants, by, pull);
+}
+
+/**
+ * The one group of a piece of artillery: everyone who serves it, against the smallest crew that can shoot it.
+ * @param {import("./engine.mjs").EngineSystem} sys
+ * @param {{role: string, bodies?: number}[]} occupants
+ */
+function engineStation(sys, occupants) {
+  const named = occupants.filter(({ role }) => role === "crew");
+  const unnamed = sys.engine?.hands ?? 0;
+  const filled = unnamed + named.reduce((sum, { bodies = 1 }) => sum + bodies, 0);
+  const least = Math.min(...engineFigures({ system: sys }).steps.map(({ crew }) => crew ?? Infinity));
+  const required = Number.isFinite(least) ? least : null;
+  return {
+    key: ENGINE_CREW,
+    labelKey: "ACKS-VEHICLES.bucket.crew",
+    station: ENGINE_CREW,
+    role: "crew",
+    counts: "people",
+    stepper: "system.engine.hands",
+    required,
+    filled,
+    named,
+    unnamed,
+    emptySlots: Math.min(MAX_EMPTY_SLOTS, Math.max(0, (required ?? 0) - filled)),
+    short: required !== null && filled < required,
+    singleton: false,
+  };
 }
 
 function landStations(sys, occupants, by, pull) {
@@ -203,6 +233,16 @@ export function stationKeyOf(row, index) {
   if (key) return key;
   const slug = (row?.label ?? "").trim().toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replaceAll(/^-|-$/g, "");
   return slug || `role-${index}`;
+}
+
+/**
+ * Give each named crew row that has no key the one its name answers to, so a later re-label keeps its named crew.
+ * @typedef {{key?: string, label?: string}} CrewFormRow
+ * @typedef {{crew?: {roles?: CrewFormRow[] | Record<string, CrewFormRow>}}} CrewForm
+ * @param {CrewForm | undefined} system what a form writes, changed in place
+ */
+export function keyCrewRows(system) {
+  for (const [index, row] of /** @type {CrewFormRow[]} */ (rowsOf(system?.crew?.roles)).entries()) if (!row.key?.trim() && row.label?.trim()) row.key = String(stationKeyOf(row, index));
 }
 
 /**

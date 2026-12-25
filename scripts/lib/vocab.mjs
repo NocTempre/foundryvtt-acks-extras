@@ -23,6 +23,8 @@ import { cookbookId } from "./library.mjs";
 import { foldName } from "./name-match.mjs";
 import { CONDITIONS, conditionLabel } from "./conditions.mjs";
 import { isRecord } from "./sheet-rows.mjs";
+import { worded, wordOf } from "./words.mjs";
+import { SPELL_TYPES } from "./magic-vocab.mjs";
 
 // The magic families live in their own Foundry-free file, re-exported here.
 export * from "./magic-vocab.mjs";
@@ -30,12 +32,12 @@ export * from "./magic-vocab.mjs";
 /** @typedef {string | number | null | undefined} NameInput A printed name as a caller may hold it. */
 
 /**
- * `{ key: { label, … } }` → `{ key: label }` for DataModel `choices`.
+ * `{ key: { label, … } }` → `{ key: label }` for DataModel `choices`, each label read when it is asked for, since a schema is built before lang loads.
  * @param {Record<string, {label?: string} | null | undefined>} enumObj
  * @returns {Record<string, string>}
  */
 export const choicesOf = (enumObj) =>
-  Object.fromEntries(Object.entries(enumObj).map(([k, v]) => [k, v?.label ?? k]));
+  Object.defineProperties({}, Object.fromEntries(Object.entries(enumObj).map(([k, v]) => [k, { enumerable: true, get: () => v?.label ?? k }])));
 
 /**
  * Fold a name/key to a lowercase alphanumeric slug for MATCHING: `String(x)`
@@ -162,7 +164,7 @@ export function creatureKeys(raw) {
  * @param {NameInput} raw
  * @returns {CreatureWord[]}
  */
-const creatureWords = (raw) =>
+export const creatureWords = (raw) =>
   [...String(raw ?? "").replaceAll(/\([^)]*\)/gu, " ").toLowerCase().matchAll(/(?<word>[\p{L}\p{N}]+)(?<stop>\.?)/gu)]
     .map((m) => ({ w: m.groups?.["word"] ?? "", abbr: m.groups?.["stop"] === "." }));
 
@@ -358,50 +360,50 @@ export const ACTOR_TYPE = Object.freeze({
 });
 
 /** Damage types (MM Overview p.12; core system damage set). */
-export const DAMAGE_TYPES = {
-  acidic: { label: "Acidic" },
-  arcane: { label: "Arcane" },
-  bludgeoning: { label: "Bludgeoning" },
-  cold: { label: "Cold" },
-  electrical: { label: "Electrical" },
-  fire: { label: "Fire" },
-  luminous: { label: "Luminous" },
-  necrotic: { label: "Necrotic" },
-  piercing: { label: "Piercing" },
-  poisonous: { label: "Poisonous" },
-  seismic: { label: "Seismic" },
-  slashing: { label: "Slashing" },
-  varies: { label: "Varies by Weapon" },
-};
+export const DAMAGE_TYPES = worded("ACKS-LIB.enum.damageType.", {
+  acidic: {},
+  arcane: {},
+  bludgeoning: {},
+  cold: {},
+  electrical: {},
+  fire: {},
+  luminous: {},
+  necrotic: {},
+  piercing: {},
+  poisonous: {},
+  seismic: {},
+  slashing: {},
+  varies: {},
+});
 
 /**
  * The natural weapons a monster's attack can be, by key and label (MM Overview
  * p. 12). The damage type each deals is the imported `naturalWeaponDamage`
  * table's (`monsters/natural-weapons.mjs`); nothing here states one.
  */
-export const NATURAL_WEAPONS = {
-  bite: { label: "Bite" },
-  claw: { label: "Claw" },
-  talon: { label: "Talon" },
-  gore: { label: "Gore" },
-  horn: { label: "Horn" },
-  tusk: { label: "Tusk" },
-  stinger: { label: "Stinger" },
-  hoof: { label: "Hoof" },
-  tail: { label: "Tail" },
-  tentacle: { label: "Tentacle" },
-  tongue: { label: "Tongue" },
-  constriction: { label: "Constriction" },
-  ram: { label: "Ram" },
-  pincer: { label: "Pincer" },
-  spine: { label: "Spine" },
-  weapon: { label: "Weapon" },
+export const NATURAL_WEAPONS = worded("ACKS-LIB.enum.naturalWeapon.", {
+  bite: {},
+  claw: {},
+  talon: {},
+  gore: {},
+  horn: {},
+  tusk: {},
+  stinger: {},
+  hoof: {},
+  tail: {},
+  tentacle: {},
+  tongue: {},
+  constriction: {},
+  ram: {},
+  pincer: {},
+  spine: {},
+  weapon: {},
   // The monster sheet offers these three beyond the list above. `sting` and
   // `stinger` are one concept under two keys, and a stored monster may hold either.
-  sting: { label: "Sting" },
-  feeler: { label: "Feeler" },
-  envelopment: { label: "Envelopment" },
-};
+  sting: {},
+  feeler: {},
+  envelopment: {},
+});
 
 /** The `NATURAL_WEAPONS` key of a manufactured weapon a monster wields: an arm that is no natural attack. */
 export const WIELDED_WEAPON = "weapon";
@@ -415,32 +417,32 @@ export const WIELDED_WEAPON = "weapon";
 export const isNaturalMark = (mark) => Boolean(mark) && mark !== WIELDED_WEAPON;
 
 /** Vision capabilities (MM Overview pp.12–13). */
-export const VISION_TYPES = {
-  standard: { label: "Standard" },
-  night: { label: "Night Vision" },
-  lightless: { label: "Lightless Vision", ranged: true },
-  acute: { label: "Acute Vision" },
-  blind: { label: "Blind" },
-};
+export const VISION_TYPES = worded("ACKS-LIB.enum.visionType.", {
+  standard: {},
+  night: {},
+  lightless: { ranged: true },
+  acute: {},
+  blind: {},
+});
 
 /** Other special senses (MM Overview p.13). */
-export const SENSE_TYPES = {
-  acuteHearing: { label: "Acute Hearing" },
-  acuteOlfaction: { label: "Acute Olfaction" },
-  acuteVision: { label: "Acute Vision" },
-  echolocation: { label: "Echolocation", ranged: true },
-  mechAerial: { label: "Aerial Mechanoreception", ranged: true },
-  mechAquatic: { label: "Aquatic Mechanoreception", ranged: true },
-  mechTerrestrial: { label: "Terrestrial Mechanoreception", ranged: true },
-  mechWebbed: { label: "Webbed Mechanoreception", ranged: true },
-};
+export const SENSE_TYPES = worded("ACKS-LIB.enum.senseType.", {
+  acuteHearing: {},
+  acuteOlfaction: {},
+  acuteVision: {},
+  echolocation: { ranged: true },
+  mechAerial: { ranged: true },
+  mechAquatic: { ranged: true },
+  mechTerrestrial: { ranged: true },
+  mechWebbed: { ranged: true },
+});
 
 /** Alignment (MM Overview p.15; Creation p.398). */
-export const ALIGNMENTS = {
-  lawful: { label: "Lawful" },
-  neutral: { label: "Neutral" },
-  chaotic: { label: "Chaotic" },
-};
+export const ALIGNMENTS = worded("ACKS-DOMAINS.alignment.", {
+  lawful: {},
+  neutral: {},
+  chaotic: {},
+});
 
 /**
  * The six ability scores, keyed by the CORE system's own data paths so a
@@ -472,14 +474,14 @@ function i18nNow() {
 }
 
 /** Movement types; the multi-row Speed table (MM Overview p.11). */
-export const MOVEMENT_TYPES = {
-  land: { label: "Land" },
-  burrow: { label: "Burrow" },
-  climb: { label: "Climb" },
-  fly: { label: "Fly" },
-  swim: { label: "Swim" },
-  webcrawl: { label: "Webcrawl" },
-};
+export const MOVEMENT_TYPES = worded("ACKS-LIB.enum.movementType.", {
+  land: {},
+  burrow: {},
+  climb: {},
+  fly: {},
+  swim: {},
+  webcrawl: {},
+});
 
 /**
  * The three things a party can be doing, and the three kinds of map that put
@@ -494,19 +496,19 @@ export const TRAVEL_MODES = Object.freeze(["delve", "journey", "settlement"]);
 /* ---------------------------------------------------------------- */
 
 /** Which flavour of `ability` item this is. */
-export const ABILITY_CATEGORIES = {
-  proficiency: { label: "Proficiency" },
-  classPower: { label: "Class Power" },
-  monsterAbility: { label: "Monster Ability" },
-  skill: { label: "Skill" },
-  drawback: { label: "Custom Drawback" }, // JJ: traded for build points
-  weaponProficiency: { label: "Weapon Proficiency" },
-  armorProficiency: { label: "Armor Proficiency" },
-  fightingStyle: { label: "Fighting Style" },
+export const ABILITY_CATEGORIES = worded("ACKS-LIB.enum.abilityCategory.", {
+  proficiency: {},
+  classPower: {},
+  monsterAbility: {},
+  skill: {},
+  drawback: {}, // JJ: traded for build points
+  weaponProficiency: {},
+  armorProficiency: {},
+  fightingStyle: {},
   // A language a character speaks or reads: a category, so it reuses what the
   // ability model does for a proficiency (granting, counting, listing, importing).
-  language: { label: "Language" },
-};
+  language: {},
+});
 
 /**
  * One entry of a vocabulary: its label and the other words that name it.
@@ -519,15 +521,15 @@ export const ABILITY_CATEGORIES = {
 
 /** @typedef {Record<string, VocabEntry | boolean | undefined>} Vocabulary A pick vocabulary: its entries beside the `open` and `exact` marks. */
 
-/** The five fighting styles' labels by key, the one list behind the style category and the ability that picks a style. */
-const STYLE_LABELS = Object.freeze({ single: "Single Weapon", dual: "Dual Weapon", twohanded: "Two-Handed Weapon", weaponshield: "Weapon & Shield", missile: "Missile" });
+/** The other words each fighting style goes by, the one list of styles behind the style category and the ability that picks a style. */
+const STYLES = Object.freeze({ single: ["single weapon"], dual: ["dual weapon"], twohanded: ["two-handed weapon"], weaponshield: ["weapon & shield"], missile: [] });
 
 /**
- * A fresh vocabulary entry per fighting style, each with the aliases `aliases` gives its key.
+ * A fresh vocabulary entry per fighting style, each with the further aliases `aliases` gives its key.
  * @param {Record<string, string[]>} [aliases]
  * @returns {Record<string, VocabEntry>}
  */
-const styleEntries = (aliases = {}) => Object.fromEntries(Object.entries(STYLE_LABELS).map(([key, label]) => [key, { label, ...(aliases[key] ? { aliases: aliases[key] } : {}) }]));
+const styleEntries = (aliases = {}) => worded("ACKS-LIB.enum.pick.fightingStyle.", Object.fromEntries(Object.entries(STYLES).map(([key, words]) => [key, { aliases: [...new Set([...words, ...(aliases[key] ?? [])])] }])));
 
 /**
  * The canonical picks a proficiency of each category can select — the checkbox
@@ -553,35 +555,35 @@ const styleEntries = (aliases = {}) => Object.fromEntries(Object.entries(STYLE_L
  */
 export const SELECTION_VOCAB = {
   weaponProficiency: {
-    "exact": true,
-    "all": { label: "Any weapon", aliases: ["all weapons", "any weapons", "unrestricted"] },
-    "missile:all": {
-      label: "All missile weapons",
-      aliases: ["missile", "missiles", "missile weapon", "missile weapons", "all missile weapons", "any missile weapons", "ranged", "ranged weapons"],
-    },
-    "melee:tiny": { label: "Tiny melee", aliases: ["tiny", "tiny melee weapon", "tiny melee weapons", "tiny weapons"] },
-    "melee:small": { label: "Small melee", aliases: ["small", "small melee weapon", "small melee weapons", "small weapons"] },
-    "melee:medium": { label: "Medium melee", aliases: ["medium", "medium melee weapon", "medium melee weapons", "medium weapons"] },
-    "melee:large": { label: "Large melee", aliases: ["large", "large melee weapon", "large melee weapons", "large weapons"] },
-    "unarmed": { label: "Unarmed" },
-    "axe": { label: "Axes" },
-    "sworddagger": { label: "Swords & Daggers", aliases: ["swords", "daggers", "swords and daggers"] },
-    "flailhammermace": {
-      label: "Flails, Hammers & Maces",
-      aliases: ["flails", "hammers", "maces", "flails, hammers and maces", "maces, flails and hammers", "maces, flails & hammers"],
-    },
-    "spearpolearm": { label: "Spears & Polearms", aliases: ["spears", "polearms", "spears and polearms"] },
-    "bowcrossbow": { label: "Bows & Crossbows", aliases: ["bows", "crossbows", "bows and crossbows"] },
-    "other": { label: "Other weapons", aliases: ["other weapons"] },
+    exact: true,
+    ...worded("ACKS-LIB.enum.pick.weaponProficiency.", {
+      "all": { aliases: ["any weapon", "all weapons", "any weapons", "unrestricted"] },
+      "missile:all": {
+        aliases: ["missile", "missiles", "missile weapon", "missile weapons", "all missile weapons", "any missile weapons", "ranged", "ranged weapons"],
+      },
+      "melee:tiny": { aliases: ["tiny melee", "tiny", "tiny melee weapon", "tiny melee weapons", "tiny weapons"] },
+      "melee:small": { aliases: ["small melee", "small", "small melee weapon", "small melee weapons", "small weapons"] },
+      "melee:medium": { aliases: ["medium melee", "medium", "medium melee weapon", "medium melee weapons", "medium weapons"] },
+      "melee:large": { aliases: ["large melee", "large", "large melee weapon", "large melee weapons", "large weapons"] },
+      "unarmed": { aliases: ["unarmed"] },
+      "axe": { aliases: ["axes"] },
+      "sworddagger": { aliases: ["swords & daggers", "swords", "daggers", "swords and daggers"] },
+      "flailhammermace": {
+        aliases: ["flails, hammers & maces", "flails", "hammers", "maces", "flails, hammers and maces", "maces, flails and hammers", "maces, flails & hammers"],
+      },
+      "spearpolearm": { aliases: ["spears & polearms", "spears", "polearms", "spears and polearms"] },
+      "bowcrossbow": { aliases: ["bows & crossbows", "bows", "crossbows", "bows and crossbows"] },
+      "other": { aliases: ["other weapons"] },
+    }),
   },
   fightingStyle: styleEntries(),
-  armorProficiency: {
-    unarmored: { label: "Unarmoured" },
-    verylight: { label: "Very Light" },
-    light: { label: "Light" },
-    medium: { label: "Medium" },
-    heavy: { label: "Heavy" },
-  },
+  armorProficiency: worded("ACKS-LIB.enum.pick.armorProficiency.", {
+    unarmored: { aliases: ["unarmoured"] },
+    verylight: {},
+    light: {},
+    medium: {},
+    heavy: {},
+  }),
 };
 
 /**
@@ -601,6 +603,9 @@ export const abilitySlug = (item) => {
 
 /** @typedef {(Parameters<typeof cookbookId>[0] & {name?: string | null}) | null | undefined} AbilityRef An ability document or index row. */
 
+/** The elements a caster's pick or a spell names. */
+const ELEMENTS = worded("ACKS-LIB.enum.pick.elementalism.", { air: {}, earth: {}, fire: {}, water: {} });
+
 /**
  * The canonical picks for abilities whose selection is per-ABILITY rather than
  * per-category. `SELECTION_VOCAB` below is keyed by category and cannot express
@@ -615,14 +620,14 @@ export const abilitySlug = (item) => {
  */
 export const SELECTION_VOCAB_BY_ABILITY = {
   // RR p. 121.
-  weaponfocus: {
-    axes: { label: "Axes" },
-    macesflailshammers: { label: "Maces, Flails & Hammers", aliases: ["maces", "flails", "hammers"] },
-    swordsdaggers: { label: "Swords & Daggers", aliases: ["swords", "daggers"] },
-    bowscrossbows: { label: "Bows & Crossbows", aliases: ["bows", "crossbows"] },
-    slingsthrown: { label: "Slings & Thrown", aliases: ["slings", "thrown"] },
-    spearspolearms: { label: "Spears & Polearms", aliases: ["spears", "polearms"] },
-  },
+  weaponfocus: worded("ACKS-LIB.enum.pick.weaponfocus.", {
+    axes: {},
+    macesflailshammers: { aliases: ["maces", "flails", "hammers"] },
+    swordsdaggers: { aliases: ["swords", "daggers"] },
+    bowscrossbows: { aliases: ["bows", "crossbows"] },
+    slingsthrown: { aliases: ["slings", "thrown"] },
+    spearspolearms: { aliases: ["spears", "polearms"] },
+  }),
   // Martial Training (RR ch. 3) has no entry here: `weapons.mjs` registers its
   // picks (`registerSelectionVocab`).
   // RR p. 108 / JJ p. 291.
@@ -634,21 +639,21 @@ export const SELECTION_VOCAB_BY_ABILITY = {
     missile: ["missile weapon", "ranged", "bow"],
   }),
   // RR Combat.
-  combattrickery: {
-    clamber: { label: "Clamber" },
-    disarm: { label: "Disarm" },
-    forceback: { label: "Force Back", aliases: ["force back"] },
-    incapacitate: { label: "Incapacitate" },
-    knockdown: { label: "Knock Down", aliases: ["knock down"] },
-    overrun: { label: "Overrun" },
-    sunder: { label: "Sunder" },
-    wrestle: { label: "Wrestle" },
-  },
-  elementalism: {
-    air: { label: "Air" },
-    earth: { label: "Earth" },
-    fire: { label: "Fire" },
-    water: { label: "Water" },
+  combattrickery: worded("ACKS-LIB.enum.pick.combattrickery.", {
+    clamber: {},
+    disarm: {},
+    forceback: { aliases: ["force back"] },
+    incapacitate: {},
+    knockdown: { aliases: ["knock down"] },
+    overrun: {},
+    sunder: {},
+    wrestle: {},
+  }),
+  elementalism: ELEMENTS,
+  // JJ p. 322: a ceremony is of a spell type, or of an element.
+  personaltalisman: {
+    ...ELEMENTS,
+    ...Object.fromEntries(/** @type {const} */ (["death", "detection", "enchantment", "healing", "illusion", "movement", "protection", "summoning", "transmogrification"]).map((key) => [key, SPELL_TYPES[key]])),
   },
   // Open families ship no entries: their lists are the book's content, and
   // arrive by registration from the importer (`SELECTION_VOCAB_DOC` below).
@@ -857,94 +862,94 @@ export function namedPicks(item, category) {
 }
 
 /** Domains a `proficiencyGrant` effect covers (RR Combat: Combat Proficiencies). */
-export const PROFICIENCY_DOMAINS = {
-  weapon: { label: "Weapon" },
-  armor: { label: "Armor" },
-  fightingStyle: { label: "Fighting Style" },
-};
+export const PROFICIENCY_DOMAINS = worded("ACKS-LIB.enum.proficiencyDomain.", {
+  weapon: {},
+  armor: {},
+  fightingStyle: {},
+});
 
 /**
  * Breadth of a weapon/armor proficiency grant (custom-class selection tiers).
  * A class import parameterizes the grant with a tier; `group` holds the
  * specific selection, and `unrestricted` grants all and carries no selection.
  */
-export const PROFICIENCY_BREADTH = {
-  unrestricted: { label: "Unrestricted" },
-  broad: { label: "Broad" },
-  narrow: { label: "Narrow" },
-  restricted: { label: "Restricted" },
-};
+export const PROFICIENCY_BREADTH = worded("ACKS-LIB.enum.proficiencyBreadth.", {
+  unrestricted: {},
+  broad: {},
+  narrow: {},
+  restricted: {},
+});
 
 /** The typed effect primitives an ability's `effects[]` may hold. */
-export const EFFECT_TYPES = {
-  modifier: { label: "Modifier" }, // flat/level-scaling bonus OR penalty to a target
+export const EFFECT_TYPES = worded("ACKS-LIB.enum.effectType.", {
+  modifier: {}, // flat/level-scaling bonus OR penalty to a target
   // One score used in place of another on a roll: not a modifier, since its
   // size is the difference between two of the character's own scores.
   // Stored as {attribute, insteadOf, target}.
-  attributeSubstitution: { label: "Attribute Substitution" },
-  throw: { label: "Proficiency Throw" }, // a target-number roll
-  progressionAs: { label: "Progresses As Class" }, // a skill that advances as another class's
-  proficiencyGrant: { label: "Proficiency Grant" }, // weapon/armor/fighting-style proficiency
-  limitation: { label: "Limitation / Drawback" }, // a restriction or penalty — attaches to ANY ability
+  attributeSubstitution: {},
+  throw: {}, // a target-number roll
+  progressionAs: {}, // a skill that advances as another class's
+  proficiencyGrant: {}, // weapon/armor/fighting-style proficiency
+  limitation: {}, // a restriction or penalty — attaches to ANY ability
   // A consequence keyed to how the throw itself came up (`OUTCOME_TRIGGERS`).
   // The numbers (band edge, fraction) are page values and locate per seat.
-  outcome: { label: "Roll Outcome" },
+  outcome: {},
   // --- Relational: abilities that depend on, grant, or alter OTHER abilities ---
-  requires: { label: "Requires" }, // prerequisite ability/abilities
-  grants: { label: "Grants" }, // confers other abilities (optionally choose N)
-  modifies: { label: "Modifies" }, // changes another ability's value/throw
-  reroll: { label: "Reroll" }, // roll twice, keep the better/worse (resolvable — see resolveReroll)
-  companion: { label: "Companion" }, // a creature the ability confers; links to a monster entry
-  immunity: { label: "Immunity" },
-  resistance: { label: "Resistance" },
-  susceptibility: { label: "Susceptibility" },
-  sense: { label: "Sense" },
-  movement: { label: "Movement" },
-  naturalAttack: { label: "Natural Attack" },
-  spellLike: { label: "Spell-Like Ability" },
-  spellcastingMod: { label: "Spellcasting Modifier" },
-  resource: { label: "Resource" }, // spend/gain fate points, spell slots, etc.
-  conditionGrant: { label: "Condition / Immunity" },
+  requires: {}, // prerequisite ability/abilities
+  grants: {}, // confers other abilities (optionally choose N)
+  modifies: {}, // changes another ability's value/throw
+  reroll: {}, // roll twice, keep the better/worse (resolvable — see resolveReroll)
+  companion: {}, // a creature the ability confers; links to a monster entry
+  immunity: {},
+  resistance: {},
+  susceptibility: {},
+  sense: {},
+  movement: {},
+  naturalAttack: {},
+  spellLike: {},
+  spellcastingMod: {},
+  resource: {}, // spend/gain fate points, spell slots, etc.
+  conditionGrant: {},
   // An ability that lifts a condition already in place; stored as `conditions`
   // + `appliesTo`, the same fields conditionGrant uses.
-  conditionRemove: { label: "Removes Condition" },
-  economic: { label: "Economic / Rate" },
-  capability: { label: "Capability" }, // marker; detail lives in the (lazy) description
+  conditionRemove: {},
+  economic: {},
+  capability: {}, // marker; detail lives in the (lazy) description
   // --- Spell effects: what a cast does to its targets. `domain: "spell"`
   // keeps a kind out of an ability's picker (`effectTypesFor`). A kind the cast
   // engine cannot compute is tracked with a duration and a card line.
-  damage: { label: "Damage", domain: "spell" },
-  heal: { label: "Healing", domain: "spell" }, // what it restores: HEAL_KINDS
-  summon: { label: "Summon", domain: "spell" }, // SUMMON_FORMATS + CONTROL_KINDS
-  control: { label: "Control", domain: "spell" }, // dominate, command, enslave
-  transform: { label: "Transform", domain: "spell" },
-  wall: { label: "Wall", domain: "spell" },
-  detect: { label: "Detect", domain: "spell" },
-  dispel: { label: "Dispel", domain: "spell" },
-  ward: { label: "Ward", domain: "spell" },
-  illusion: { label: "Illusion", domain: "spell" },
-  light: { label: "Light", domain: "spell" },
-  teleport: { label: "Teleport", domain: "spell" },
-  createObject: { label: "Create Object", domain: "spell" },
-  structural: { label: "Structural Damage", domain: "spell" },
-  curse: { label: "Curse", domain: "spell" },
+  damage: { domain: "spell" },
+  heal: { domain: "spell" }, // what it restores: HEAL_KINDS
+  summon: { domain: "spell" }, // SUMMON_FORMATS + CONTROL_KINDS
+  control: { domain: "spell" }, // dominate, command, enslave
+  transform: { domain: "spell" },
+  wall: { domain: "spell" },
+  detect: { domain: "spell" },
+  dispel: { domain: "spell" },
+  ward: { domain: "spell" },
+  illusion: { domain: "spell" },
+  light: { domain: "spell" },
+  teleport: { domain: "spell" },
+  createObject: { domain: "spell" },
+  structural: { domain: "spell" },
+  curse: { domain: "spell" },
   // Sets things alight: a record and a card line, with no arithmetic. What burns
   // is the Judge's call, so the row's `appliesTo` and `note` carry the rest.
-  ignite: { label: "Ignite", domain: "spell" },
+  ignite: { domain: "spell" },
   // Takes a target's hit points to zero with no defense stage and marks it dead
   // through a record; the cast's Undo restores both.
-  slay: { label: "Slay", domain: "spell" },
+  slay: { domain: "spell" },
   // Destroys one weapon of each holder the row reaches, up to `target.count`,
   // on a failed save: the weapon is marked destroyed, never deleted.
-  destroyItem: { label: "Destroy Item", domain: "spell" },
+  destroyItem: { domain: "spell" },
   // Holds back the onset of the effects a row names (`effects`, from EFFECT_KEYS)
   // on its recipient for the row's duration: a record and a card line.
-  afflictionDelay: { label: "Affliction Delay", domain: "spell" },
+  afflictionDelay: { domain: "spell" },
   // Takes a located quantity away at once: a card line, and nothing is written to a target.
-  purify: { label: "Purify", domain: "spell" },
+  purify: { domain: "spell" },
   // Closes a way for as long as the row lasts: a card line and the caster's record.
-  seal: { label: "Seal", domain: "spell" },
-};
+  seal: { domain: "spell" },
+});
 
 /** The editor domain of an item's `itemRun.rows`: it offers what `"ability"` offers, and the cast's kinds stay spell-only. */
 export const GEAR_DOMAIN = "gear";
@@ -976,17 +981,17 @@ function forDomain(table, domain) {
  * WHOSE roll an effect modifies, so a penalty an ability imposes on its victims
  * is not stored as one the character suffers. Defaults to `self`.
  */
-export const EFFECT_SUBJECTS = {
-  self: { label: "The character" },
-  opponent: { label: "The opponent" },
-  ally: { label: "An ally" },
+export const EFFECT_SUBJECTS = worded("ACKS-LIB.enum.effectSubject.", {
+  self: {},
+  opponent: {},
+  ally: {},
   // A spell's subjects are relative to the cast: `self` is the caster, and these
   // three name what it is aimed at (RR ch. 5 §V.8). `domain: "spell"` keeps them
   // out of an ability's picker (`effectSubjectsFor`).
-  target: { label: "The target", domain: "spell" },
-  recipient: { label: "The recipient", domain: "spell" },
-  area: { label: "Everything in the area", domain: "spell" },
-};
+  target: { domain: "spell" },
+  recipient: { domain: "spell" },
+  area: { domain: "spell" },
+});
 
 /**
  * The subjects a picker offers for one domain, on the same rule as `effectTypesFor`.
@@ -998,56 +1003,85 @@ export function effectSubjectsFor(domain) {
 }
 
 /** What a `modifier` effect adjusts. */
-export const MODIFIER_TARGETS = {
-  attackThrow: { label: "Attack Throw" },
-  damage: { label: "Damage" },
-  ac: { label: "Armor Class" },
-  save: { label: "Saving Throw" },
-  reaction: { label: "Reaction Roll" },
-  initiative: { label: "Initiative" },
-  surprise: { label: "Surprise" },
-  morale: { label: "Morale" },
-  loyalty: { label: "Loyalty" },
+export const MODIFIER_TARGETS = worded("ACKS-LIB.enum.modifierTarget.", {
+  attackThrow: {},
+  damage: {},
+  extraDamageDice: {}, // dice of the weapon's own kind beside its own
+  repertoirePlaces: {}, // spells a chosen repertoire holds at each level beyond its slots
+  ac: {},
+  save: {},
+  reaction: {},
+  initiative: {},
+  surprise: {},
+  morale: {},
+  loyalty: {},
   // Its own d20 roll, not a saving throw, so it is not filed under `save`.
-  mortalWounds: { label: "Mortal Wounds Throw" },
-  speed: { label: "Speed" },
-  proficiencyThrow: { label: "Proficiency Throw" },
-  casterLevel: { label: "Caster Level" },
-  hp: { label: "Hit Points" },
-  research: { label: "Magic Research" },
-  cleaves: { label: "Cleaves" },
+  mortalWounds: {},
+  tampering: {},
+  // Taken off each damage die (`defenses.mjs` `actorReductions`, with `perDie`).
+  damageReduction: {},
+  speed: {},
+  proficiencyThrow: {},
+  // The six ability scores themselves.
+  strength: {},
+  intellect: {},
+  will: {},
+  dexterity: {},
+  constitution: {},
+  charisma: {},
+  casterLevel: {},
+  hp: {},
+  // Added to the 1st level's hit die roll (classes `hitpoints.mjs`).
+  firstHitDie: {},
+  // A multiple of what another's day of rest heals (formation `healers.mjs`).
+  restHealing: {},
+  research: {},
+  cleaves: {},
+  // How far back Sensing Power reads a spell's signature (magic `signature.mjs`).
+  signatureHours: {},
   // A market's class as one trader deals in it (henchmen `effectiveMarketClass`),
   // and a venture's market impact (markets `engine/network.mjs`).
-  marketClass: { label: "Market Class" },
-  marketImpact: { label: "Market Impact" },
+  marketClass: {},
+  marketImpact: {},
   // What a character's powers do for the hirelings serving them (henchmen
   // `effects.mjs`): their own targets, never `loyalty` or `morale`, which the
   // influence pages read as roll modifiers.
-  retainBonus: { label: "Henchmen Allowed" },
-  baseLoyalty: { label: "Henchmen's Base Loyalty" },
-  henchmanMorale: { label: "Hirelings' Morale" },
-};
+  retainBonus: {},
+  baseLoyalty: {},
+  henchmanMorale: {},
+  moraleBase: {},
+  // Waives the action a step of changing the weapons in hand costs (equipment `switch-costs.mjs`).
+  swapWaiver: {},
+  // Read when a class is built, off its own powers and its race's (classes `builder-powers.mjs`).
+  maximumLevel: {},
+});
 
-/** Non-damage effect keywords (mirror the importer's `defenseEffect` register). */
-export const EFFECT_KEYS = {
-  enchantment: { label: "Enchantment" },
-  charm: { label: "Charm" },
-  sleep: { label: "Sleep" },
-  hold: { label: "Hold" },
-  paralysis: { label: "Paralysis" },
-  petrification: { label: "Petrification" },
-  death: { label: "Death" },
-  poison: { label: "Poison" },
-  disease: { label: "Disease" },
-  energyDrain: { label: "Energy Drain" },
-  fear: { label: "Fear" },
-  gaze: { label: "Gaze" },
-  illusion: { label: "Illusion" },
-  mindAffecting: { label: "Mind-Affecting" },
-  bleeding: { label: "Bleeding" },
-  criticalHits: { label: "Critical Hits" },
-  surprise: { label: "Surprise" },
-};
+/** The step of a weapon change a `swapWaiver` row waives. */
+export const SWAP_STEPS = worded("ACKS-LIB.enum.swapStep.", {
+  weapon: {},
+  shield: {},
+});
+
+/** Non-damage effect keywords. */
+export const EFFECT_KEYS = worded("ACKS-LIB.enum.effectKey.", {
+  enchantment: {},
+  charm: {},
+  sleep: {},
+  hold: {},
+  paralysis: {},
+  petrification: {},
+  death: {},
+  poison: {},
+  disease: {},
+  energyDrain: {},
+  fear: {},
+  gaze: {},
+  illusion: {},
+  mindAffecting: {},
+  bleeding: {},
+  criticalHits: {},
+  surprise: {},
+});
 
 /**
  * Conditions an ability can grant or make one immune to: the condition
@@ -1058,18 +1092,20 @@ export const EFFECT_KEYS = {
  */
 export const CONDITION_KEYS = {
   ...Object.fromEntries(Object.keys(CONDITIONS).map((key) => [key, { get label() { return conditionLabel(key); } }])),
-  fear: { label: "Fear" },
-  sleep: { label: "Sleep" },
-  paralysis: { label: "Paralysis" },
+  ...worded("ACKS-LIB.enum.conditionKey.", {
+    fear: {},
+    sleep: {},
+    paralysis: {},
+  }),
 };
 
 /** Class progressions a `progressionAs` effect can borrow (thief skills etc.). */
-export const PROGRESSION_CLASSES = {
-  fighter: { label: "Fighter" },
-  crusader: { label: "Crusader" },
-  mage: { label: "Mage" },
-  thief: { label: "Thief" },
-};
+export const PROGRESSION_CLASSES = worded("ACKS-LIB.enum.progressionClass.", {
+  fighter: {},
+  crusader: {},
+  mage: {},
+  thief: {},
+});
 
 /**
  * The fraction of class level a borrowed table is read at, as a number.
@@ -1131,18 +1167,18 @@ export function levelFactorLabel(spec) {
  * says rides the rung's `text`, from the reader's own book. See
  * docs/abilities/DECISIONS.md, "A rung may say something other than a number".
  */
-export const RUNG_OUTCOMES = {
-  auto: { label: "Automatic — no throw" },
-  none: { label: "Not available yet" },
-};
+export const RUNG_OUTCOMES = worded("ACKS-LIB.enum.rungOutcome.", {
+  auto: {},
+  none: {},
+});
 
 /** Resources an ability spends or grants. */
-export const RESOURCE_KINDS = {
-  fatePoint: { label: "Fate Point" },
-  spellSlot: { label: "Spell Slot" },
-  stigma: { label: "Stigma" },
-  hp: { label: "Hit Points" },
-};
+export const RESOURCE_KINDS = worded("ACKS-LIB.enum.resourceKind.", {
+  fatePoint: {},
+  spellSlot: {},
+  stigma: {},
+  hp: {},
+});
 
 /**
  * How an effect combines with what it targets: added to it, replacing it,
@@ -1150,39 +1186,33 @@ export const RESOURCE_KINDS = {
  * `auto` reads as the `auto` rung outcome (`RUNG_OUTCOMES`) of the throw it
  * names, and a throw part that carries it has no figure.
  */
-export const EFFECT_MODES = {
-  add: { label: "Add" },
-  replace: { label: "Replace" },
-  set: { label: "Set" },
-  auto: { label: "Automatic" },
-};
+export const EFFECT_MODES = worded("ACKS-LIB.enum.effectMode.", {
+  add: {},
+  replace: {},
+  set: {},
+  auto: {},
+});
 
 /**
  * How a converted / retired thing is surfaced. All three are marked: content the
  * books removed deliberately is a caution; content merely omitted from ACKS II
- * is info. `tip` is a template: `{name}` interpolates the source name via
- * `conversionTip()`. Consumers read icon/severity/tip from here.
+ * is info. The tooltip is
+ * `conversionTip()`. Consumers read icon and severity from here.
  */
-export const CONVERSION_STATUS = {
+export const CONVERSION_STATUS = worded("ACKS-LIB.enum.conversionStatus.", {
   renamed: {
-    label: "Renamed",
     severity: "note",
     icon: "fa-solid fa-tag",
-    tip: "{name} has been renamed for ACKS II.",
   },
   deleted: {
-    label: "Deleted",
     severity: "caution",
     icon: "fa-solid fa-triangle-exclamation",
-    tip: "This content is not advised for a typical ACKS II campaign.",
   },
   absent: {
-    label: "Absent",
     severity: "info",
     icon: "fa-solid fa-circle-info",
-    tip: "This content has not been designed for ACKS II, use with care.",
   },
-};
+});
 
 /**
  * The tooltip for a conversion status, with `{name}` filled in. `name` is the
@@ -1194,17 +1224,17 @@ export const CONVERSION_STATUS = {
  * @returns {string}
  */
 export function conversionTip(status, name = "") {
-  const tip = /** @type {Record<string, {tip: string} | undefined>} */ (CONVERSION_STATUS)[status]?.tip;
-  if (!tip) return "";
-  return tip.replaceAll("{name}", name || "This content");
+  if (!Object.hasOwn(CONVERSION_STATUS, status)) return "";
+  const prefix = "ACKS-LIB.enum.conversionTip.";
+  return wordOf(`${prefix}${status}`).replaceAll("{name}", name || wordOf(`${prefix}unnamed`));
 }
 
 /** Roll comparison (mirror core `CONFIG.ACKS.roll_type`). */
-export const ROLL_TYPES = {
-  result: { label: "=" },
-  above: { label: "≥" },
-  below: { label: "≤" },
-};
+export const ROLL_TYPES = worded("ACKS-LIB.enum.rollType.", {
+  result: {},
+  above: {},
+  below: {},
+});
 
 /**
  * How an ability's throw is read: the three comparisons plus `measure`, a throw
@@ -1215,7 +1245,9 @@ export const ROLL_TYPES = {
  */
 export const THROW_TYPES = {
   ...ROLL_TYPES,
-  measure: { label: "no target" },
+  ...worded("ACKS-LIB.enum.throwType.", {
+    measure: {},
+  }),
 };
 
 /**
@@ -1230,10 +1262,10 @@ export const isMeasure = (rollType) => rollType === "measure";
  * throw that states neither follows its ability's Blind roll; `open` opens one
  * throw of an ability that is blind otherwise.
  */
-export const ROLL_SECRECY = {
-  open: { label: "Everyone" },
-  secret: { label: "The Judges" },
-};
+export const ROLL_SECRECY = worded("ACKS-LIB.enum.rollSecrecy.", {
+  open: {},
+  secret: {},
+});
 
 /**
  * The circumstance words a throw can be made under: what a record part's
@@ -1273,6 +1305,19 @@ export const CAPABILITY_PREFIX = "kw:";
  * @returns {boolean}
  */
 export const isCapabilityToken = (token) => String(token ?? "").startsWith(CAPABILITY_PREFIX);
+
+/** The prefix of a `refs` entry that names a whole category of ability (an `ABILITY_CATEGORIES` key). */
+const CATEGORY_PREFIX = "category:";
+
+/**
+ * The ability category a `refs` entry names, or null for a definition id or a `kw:` token.
+ * @param {NameInput} ref
+ * @returns {string | null}
+ */
+export const categoryOfRef = (ref) => {
+  const text = String(ref ?? "");
+  return text.startsWith(CATEGORY_PREFIX) ? text.slice(CATEGORY_PREFIX.length) : null;
+};
 
 /**
  * "def.prof.someName" → "kw:somename". Case- and separator-folded.
@@ -1339,11 +1384,11 @@ export function nonStackingGroups(abilities) {
 /* ---------------------------------------------------------------- */
 
 /** The three encounter tones (RR 84-87), shared by any consumer resolving a reaction roll. */
-export const INFLUENCE_TONES = {
-  diplomacy: { label: "Diplomacy" },
-  intimidation: { label: "Intimidation" },
-  seduction: { label: "Seduction" },
-};
+export const INFLUENCE_TONES = worded("ACKS-INFLUENCE.tone.", {
+  diplomacy: {},
+  intimidation: {},
+  seduction: {},
+});
 
 /**
  * How a target-alignment scope behaves: a `gate` applies only versus the named
@@ -1353,20 +1398,20 @@ export const INFLUENCE_TONES = {
  * rules" and "A scope can be relative to the source, an enemy test and a
  * disjunction".
  */
-export const SCOPE_ALIGNMENT_MODES = {
-  gate: { label: "Only Versus This Alignment" },
-  sign: { label: "Bonus Versus, Penalty Otherwise" },
-  except: { label: "Versus Every Alignment But This" },
-};
+export const SCOPE_ALIGNMENT_MODES = worded("ACKS-LIB.enum.scopeAlignmentMode.", {
+  gate: {},
+  sign: {},
+  except: {},
+});
 
 /**
  * What an alignment scope's reference alignment may be besides a fixed
  * `vsAlignment`: `source` reads `ctx.sourceAlignment`, the alignment of
  * whoever the effect comes from.
  */
-export const SCOPE_ALIGNMENT_REFERENCES = {
-  source: { label: "The Source's Alignment" },
-};
+export const SCOPE_ALIGNMENT_REFERENCES = worded("ACKS-LIB.enum.scopeAlignmentReference.", {
+  source: {},
+});
 
 /** @type {Readonly<Record<string, string>>} The alignment a free-text alignment names, by the words an actor sheet or a page writes. */
 const ALIGNMENT_WORDS = Object.freeze({
@@ -1590,11 +1635,11 @@ export function scopeApplies(effect = {}, ctx = {}) {
  *
  * One trigger per effect; a rule with two triggers is two outcome effects.
  */
-export const OUTCOME_TRIGGERS = {
-  naturalBand: { label: "Natural Roll In Band" },
-  belowFraction: { label: "Result Below Fraction of Target" },
-  failure: { label: "On Failure" },
-};
+export const OUTCOME_TRIGGERS = worded("ACKS-LIB.enum.outcomeTrigger.", {
+  naturalBand: {},
+  belowFraction: {},
+  failure: {},
+});
 
 /**
  * Does this outcome fire for the given roll? `null` when the effect is not an
@@ -1630,11 +1675,11 @@ export function outcomeFires(effect, { natural = null, total = null, target = nu
 const isFigure = (n) => typeof n === "number" && Number.isFinite(n);
 
 /** Which of a reroll's results is kept. */
-export const REROLL_KEEP = {
-  better: { label: "Keep the Better" },
-  worse: { label: "Keep the Worse" },
-  latest: { label: "Keep the New Roll" }, // no choice — the reroll simply stands
-};
+export const REROLL_KEEP = worded("ACKS-LIB.enum.rerollKeep.", {
+  better: {},
+  worse: {},
+  latest: {}, // no choice — the reroll simply stands
+});
 
 /**
  * Whether a reroll result is a number, NaN apart.
@@ -1678,21 +1723,23 @@ export const rerollTotal = (effect) => 1 + Math.max(0, Math.trunc(effect?.times 
  *
  * `arcaneValue` / `divineValue` let a custom-class power state a cost that varies
  * by the class's spellcasting value. Nothing consumes them yet. See
- * docs/ROADMAP.md, "Spellcasting value as a conditional scale".
+ * docs/magic/ROADMAP.md, "3a — Magic types".
  */
-export const VALUE_SCALES = {
-  level: { label: "Class Level" },
+export const VALUE_SCALES = worded("ACKS-LIB.enum.valueScale.", {
+  level: {},
   // How many times the proficiency has been taken, for those rated by rank
   // rather than by level.
-  rank: { label: "Rank (times taken)" },
-  arcaneValue: { label: "Arcane Value" },
-  divineValue: { label: "Divine Value" },
-  hitDice: { label: "Hit Dice" },
+  rank: {},
+  arcaneValue: {},
+  divineValue: {},
+  hitDice: {},
+  // The bonus the holder's Will gives, never below zero: `kind: "scale"` reads it whole.
+  willBonus: {},
   // The level a caster invokes a spell at, chosen at the cast. `domain: "spell"`
   // keeps it out of an ability roll's picker (`valueScalesFor`): only a cast
   // supplies it, as `scales.invocationLevel`, so a roll has nothing to key on.
-  invocationLevel: { label: "Invocation Level", domain: "spell" },
-};
+  invocationLevel: { domain: "spell" },
+});
 
 /**
  * The scales a picker offers for one domain, on the same rule as
@@ -1740,21 +1787,22 @@ const isWhole = (n) => typeof n === "number" && Number.isInteger(n);
  * carries. `resolveLevelValue` (below) defines what each computes; the
  * field-builder and any editor offer this one list.
  */
-export const VALUE_KINDS = {
-  flat: { label: "Flat" },
-  perLevel: { label: "Per Level" },
-  breakpoints: { label: "Breakpoints" },
-  progression: { label: "Progression" },
-  conditional: { label: "Conditional on a Scale" },
-};
+export const VALUE_KINDS = worded("ACKS-LIB.enum.valueKind.", {
+  flat: {},
+  perLevel: {},
+  breakpoints: {},
+  progression: {},
+  conditional: {},
+  scale: {},
+});
 
 /**
  * How a fractional level-scaled value is rounded. Absent means no rounding.
  */
-export const VALUE_ROUNDING = {
-  up: { label: "Round Up" },
-  down: { label: "Round Down" },
-};
+export const VALUE_ROUNDING = worded("ACKS-LIB.enum.valueRounding.", {
+  up: {},
+  down: {},
+});
 
 /* ---------------------------------------------------------------- */
 /*  Wear slots — where a piece of gear sits                          */
@@ -1825,32 +1873,31 @@ export function declareWearSlotTables() {
  * exclusion counted against magic items".
  *
  * Keys are in display order, head to foot then off-body. Foundry-free: `icon`
- * is a Font Awesome class the sheet layers consume, and `label` is the English
- * fallback `choicesOf` feeds to DataModel `choices`. The displayed label is
- * localised from the key (`ACKS-EQUIPMENT.wear.<key>`, via `wearLabel`).
+ * is a Font Awesome class the sheet layers consume, and `label` is the
+ * word of `ACKS-EQUIPMENT.wear.<key>`.
  *
  * One magic item per form of slot: Treasure Tome p. 305 (Appendices,
  * Miscellaneous Magic Items).
  *
  * @typedef {{label: string, icon: string} & ({capacity: number | null, imported?: undefined} | {imported: {table: string, key: string}, capacity?: undefined})} WearSlot
  */
-export const WEAR_SLOTS = {
-  head: { label: "Head", capacity: 1, icon: "fa-hat-wizard" }, // helmet, hat, crown
-  neck: { label: "Neck", capacity: 1, icon: "fa-gem" }, // amulet, torc
-  shoulders: { label: "Shoulders", capacity: 1, icon: "fa-user-tie" }, // cloak, cape, mantle
-  body: { label: "Body", capacity: 1, icon: "fa-shirt" }, // the worn suit of armour
-  worn: { label: "Worn", capacity: null, icon: "fa-mitten" }, // clothing and other worn-not-armour gear
+export const WEAR_SLOTS = worded("ACKS-EQUIPMENT.wear.", {
+  head: { capacity: 1, icon: "fa-hat-wizard" }, // helmet, hat, crown
+  neck: { capacity: 1, icon: "fa-gem" }, // amulet, torc
+  shoulders: { capacity: 1, icon: "fa-hood-cloak acks-extras-gi--cloak" }, // cloak, cape, mantle
+  body: { capacity: 1, icon: "fa-shirt" }, // the worn suit of armour
+  worn: { capacity: null, icon: "fa-mitten" }, // clothing and other worn-not-armour gear
   // Uncapped: several different forms hang from the belt, and from the back.
-  belt: { label: "Belt", capacity: null, icon: "fa-grip-lines" }, // belt, girdle, sash — and the pouches on it
-  ring: { label: "Ring", imported: { table: RING_CAPACITY_TABLE, key: "capacity" }, icon: "fa-ring" }, // JJ p. 144
-  hands: { label: "Hands", capacity: 1, icon: "fa-hand-sparkles" }, // gloves, gauntlets, bracers
-  feet: { label: "Feet", capacity: 1, icon: "fa-shoe-prints" }, // boots, sandals
-  mainHand: { label: "Main Hand", capacity: 1, icon: "fa-hand-fist" },
-  offHand: { label: "Off Hand", capacity: 1, icon: "fa-hand" },
-  bothHands: { label: "Both Hands", capacity: 1, icon: "fa-hands" }, // one weapon wielded two-handed
-  back: { label: "Back", capacity: null, icon: "fa-boxes-packing" }, // pack, rucksack, bowcase
-  strapped: { label: "Strapped", capacity: 1, icon: "fa-shield-halved" }, // shield slung front or back
-};
+  belt: { capacity: null, icon: "fa-grip-lines" }, // belt, girdle, sash — and the pouches on it
+  ring: { imported: { table: RING_CAPACITY_TABLE, key: "capacity" }, icon: "fa-ring" }, // JJ p. 144
+  hands: { capacity: 1, icon: "fa-hand-sparkles" }, // gloves, gauntlets, bracers
+  feet: { capacity: 1, icon: "fa-shoe-prints" }, // boots, sandals
+  mainHand: { capacity: 1, icon: "fa-hand-fist" },
+  offHand: { capacity: 1, icon: "fa-hand" },
+  bothHands: { capacity: 1, icon: "fa-hands" }, // one weapon wielded two-handed
+  back: { capacity: null, icon: "fa-boxes-packing" }, // pack, rucksack, bowcase
+  strapped: { capacity: 1, icon: "fa-shield-halved" }, // shield slung front or back
+});
 
 /** Display order for the worn slots, head to foot then off-body. */
 export const WEAR_SLOT_ORDER = Object.freeze(Object.keys(WEAR_SLOTS));
@@ -2038,6 +2085,7 @@ export function retrievalAccessSource(holder = null) {
  *   { kind:"progression", as, atLevel }   external class table
  *   { kind:"conditional", on, breakpoints:[{atLevel,value}] } keyed on a
  *                                      VALUE_SCALES scale instead of level
+ *   { kind:"scale", on }               the VALUE_SCALES scale itself
  *
  * A `conditional` reuses the breakpoint ladder verbatim, fed `scales[on]` in
  * place of class level, so `atLevel` reads "at this value of `on`".
@@ -2080,7 +2128,7 @@ export function resolveLevelValue(lv, level = 1, scales = {}) {
  * @property {number | null} [base]
  * @property {number | null} [per]
  * @property {Breakpoint[] | null} [breakpoints]
- * @property {string} [on] the `VALUE_SCALES` key a `conditional` reads
+ * @property {string} [on] the `VALUE_SCALES` key a `conditional` reads, or a `perLevel` counts in place of the level
  * @property {unknown} [as]
  * @property {unknown} [progressionAs]
  * @property {string | null} [round] a `VALUE_ROUNDING` key
@@ -2112,13 +2160,19 @@ function rawLevelValue(lv, kind, level, scales) {
   switch (kind) {
     case "flat":
       return lv.flat ?? null;
-    case "perLevel":
-      return lv.base == null ? null : lv.base + (lv.per ?? 0) * (Math.max(1, level) - 1);
+    case "perLevel": {
+      const at = lv.on ? conditionalAt(lv, level, scales) : level;
+      return lv.base == null || typeof at !== "number" ? null : lv.base + (lv.per ?? 0) * (Math.max(1, at) - 1);
+    }
     case "breakpoints":
       return atBreakpoint(lv.breakpoints, level);
     case "conditional": {
       const at = conditionalAt(lv, level, scales);
       return typeof at === "number" ? atBreakpoint(lv.breakpoints, at) : null;
+    }
+    case "scale": {
+      const at = conditionalAt(lv, level, scales);
+      return typeof at === "number" ? at : null;
     }
     case "progression":
       return null; // caller resolves via the referenced class table
@@ -2135,10 +2189,16 @@ function rawLevelValue(lv, kind, level, scales) {
  */
 function applyRounding(value, round) {
   if (value == null || !Number.isFinite(value)) return value;
+  // A rate held as a fraction (one step in so many levels) can land a hair off the whole number it stands for.
+  const near = Math.round(value);
+  if (Math.abs(value - near) < ROUNDING_SLACK) return round === "up" || round === "down" ? near : value;
   if (round === "up") return Math.ceil(value);
   if (round === "down") return Math.floor(value);
   return value;
 }
+
+/** How far from a whole number a figure may be and still be that number when it is rounded. */
+const ROUNDING_SLACK = 1e-9;
 
 /**
  * The last breakpoint value `at` reaches, or null below the first one.
@@ -2252,13 +2312,13 @@ function inferLevelKind(lv) {
  * it is the combatant whose turn it is; `standing` for as long as a subject is
  * inside; `burst` once, at a detonation.
  */
-export const REACH_PULSES = Object.freeze({
-  "action": { label: "Once, at the press" },
-  "turnStart+moveIn": { label: "At a turn start, and on moving in" },
-  "turnStart+enter": { label: "At a turn start, and on entering during one's own turn" },
-  "standing": { label: "While inside" },
-  "burst": { label: "Once, at a burst" },
-});
+export const REACH_PULSES = Object.freeze(worded("ACKS-LIB.enum.reachPulse.", {
+  "action": {},
+  "turnStart+moveIn": {},
+  "turnStart+enter": {},
+  "standing": {},
+  "burst": {},
+}));
 
 /**
  * The rolls a part is read on (`rollMods` parts: `roll-mods.mjs`). The attack and
@@ -2277,37 +2337,37 @@ export const ROLL_MODS_ON = Object.freeze(["attack", "damage", "ac", "save", "wa
 export const REACH_ON = Object.freeze([...ROLL_MODS_ON, "morale"]);
 
 /** Which side of the bearer a reach's subjects stand on (`reach.filter.side`), read from token dispositions. */
-export const REACH_SIDES = Object.freeze({
-  any: { label: "Either side" },
-  own: { label: "The bearer's own side" },
-  opposing: { label: "The opposing side" },
-});
+export const REACH_SIDES = Object.freeze(worded("ACKS-LIB.enum.reachSide.", {
+  any: {},
+  own: {},
+  opposing: {},
+}));
 
 /** Which unit of the bearer a reach's subjects belong to (`reach.filter.unit`). */
-export const REACH_UNITS = Object.freeze({
-  any: { label: "Any unit" },
-  own: { label: "The bearer's own unit" },
-  under: { label: "The bearer's unit or one it leads" },
-});
+export const REACH_UNITS = Object.freeze(worded("ACKS-LIB.enum.reachUnit.", {
+  any: {},
+  own: {},
+  under: {},
+}));
 
 /**
  * Whether a reach's bearer is one of its own subjects (`reach.filter.self`): `no`
  * is the default and what every import writes; `count` makes the bearer a
  * subject, read at its own turn start (a Judge's tick, or its owner's).
  */
-export const REACH_SELF = Object.freeze({
-  no: { label: "The bearer is not a subject" },
-  count: { label: "The bearer is a subject" },
-});
+export const REACH_SELF = Object.freeze(worded("ACKS-LIB.enum.reachSelf.", {
+  no: {},
+  count: {},
+}));
 
 /**
  * How an item the carrier runs is activated (`itemRun.activation.kind`): `once`
  * on a press, `toggle` raised and lowered, `fuse` lit and set to burst, and
  * `consume` spent as it is used.
  */
-export const ITEM_RUN_ACTIVATIONS = Object.freeze({
-  once: { label: "Once, on a press" },
-  toggle: { label: "Raised and lowered" },
-  fuse: { label: "Lit, then bursts" },
-  consume: { label: "Spent on use" },
-});
+export const ITEM_RUN_ACTIVATIONS = Object.freeze(worded("ACKS-LIB.enum.itemRunActivation.", {
+  once: {},
+  toggle: {},
+  fuse: {},
+  consume: {},
+}));

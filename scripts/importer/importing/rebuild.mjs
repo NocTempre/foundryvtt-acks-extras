@@ -10,6 +10,7 @@ import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { LANGUAGES_DOC_ID } from "../language-binding.mjs";
 import { answersFor, placePairs } from "../place-pair.mjs";
 import { repairCounts, mergedTally, countRepair, unrepaired } from "../refresh.mjs";
+import { linkForms, otherFormOf } from "../creature-forms.mjs";
 import { playStamp, pregenAnswer } from "../held-edits.mjs";
 import { mergedRepair, mergedStep, secondPass } from "../merged-repair.mjs";
 import { chooseHeldEditsDialog } from "../apps/held-edits-dialog.mjs";
@@ -23,10 +24,14 @@ import { isDomainRow } from "../domain-record-binding.mjs";
 import { reimportEverything } from "../everything.mjs";
 import { isSceneExtraction, isZoneRow, isLinkRow, isRegionOutput, isRegionInput } from "../scene-binding.mjs";
 import { BOOKS, bookIsJudges } from "../books.mjs";
-import { TABLE_EXTRACTIONS } from "../table-extractions.mjs";
+import { tableDocs } from "../table-press.mjs";
+import { ABILITY_VOCAB_DOC_ID } from "../ability-vocab-binding.mjs";
+import { WEAPON_LISTS_DOC_ID, WEAPON_PROSE_DOC_ID } from "../weapon-binding.mjs";
+import { SELECTION_VOCAB_DOC } from "../../lib/vocab.mjs";
 import { ownerOfClaim, rebuildVerdict } from "../rebuild-guard.mjs";
 import { ancestorsOf, claimerPasses, groupBookOf, runSetFor as deriveRunSet } from "../import-kinds.mjs";
-import { GM_STEPS } from "../getting-started.mjs";
+import { GM_STEPS, runRepairClosingSteps } from "../getting-started.mjs";
+import { progressBar } from "../progress.mjs";
 import { getLayer, present as tablesPresent, PRIORITY } from "../../lib/tables.mjs";
 import { WEAPON_TABLE } from "../weapon-tables.mjs";
 import { ARMOR_TABLE } from "../armor-tables.mjs";
@@ -36,11 +41,12 @@ import { escape as esc, unset } from "../../lib/util.mjs";
 import { isWorldCopy, rulesPack } from "../../lib/library.mjs";
 import { refreshImportedCalendar } from "../../lib/world-calendar.mjs";
 import {
-  FOLDER_NAME, lineOf, bookOfCookbookId, data, ctx, cookbookEntry, bookOf, bookLabel, api, claimedId, readableHere,
-  bookVerified, verifyBooks, verifyClaims, verifiedBook,
+  FOLDER_NAME, lineOf, bookOfCookbookId, data, ctx, cookbookEntry, bookOf, bookLabel, api, claimedId,
   offeredHere, claimsEntry, playersCharacter, ACTOR_KINDS, actorKindOf, characterEntry, isAbilityEntry, classEntries,
   vehicleEntries, entriesOfKind, merchandiseEntries, variationEntries, trapEntries, spellEntries, abilityEntries, cookbookEquipmentIds,
+  statLinePlace,
 } from "./state.mjs";
+import { bookVerified, readableHere, verifiedBook, verifyBooks, verifyClaims } from "../open-books.mjs";
 import {
   folderCache, packCache, packLabel, withRewrite, decisionOf, forgetImportedIndex, importedDocs, holdingLibrary,
   deleteImported, importedActor, importedIdsOfType, actorEntriesAcrossBooks, familyMemberIds, ITEM_SHELF, shelfKeyOf, isDeferral,
@@ -51,17 +57,21 @@ import { importClasses, cookbookUpdateClasses } from "./classes.mjs";
 import { cookbookUpdateCommunityClasses } from "./post-classes-run.mjs";
 import { COMMUNITY_EDITION } from "./post-classes.mjs";
 import { importEditionUpdates } from "./edition-updates-run.mjs";
+import { importStartingAge } from "./starting-age.mjs";
 import { importVehicles, importAllEquipment } from "./equipment.mjs";
 import { importMerchandise, importVariations, importTraps, importSpells } from "./variations.mjs";
 import { journalBound } from "./adventure-places.mjs";
 import { regionSiteClaim } from "./region-places.mjs";
 import { cookbookImportAdventureItems, bookCensus, bookDocuments } from "./adventure-maps.mjs";
 import { cookbookImportMagicItems, magicItemEntries } from "./magic-items.mjs";
+import { doorEntries, importBookDoors } from "./door-types.mjs";
 import { BOOK_ART_SOURCE } from "./book-art.mjs";
 import { importMany, importOne } from "./actor-import.mjs";
 import { cookbookImportAbilities, cookbookUpdateAbilities } from "./abilities-import.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { storedForm } from "../../lib/stored-form.mjs";
+import { notice } from "../notice.mjs";
 
 /* -------------------------------------------- */
 /*  Repair in place                             */
@@ -99,6 +109,8 @@ export const REPAIR_RUNS = {
     const made = await importClasses({ only });
     // The class repair writes awards whole, the official updates' award among them.
     await importEditionUpdates({ quiet: true });
+    // A class the import just made has no starting age; one that holds a formula keeps it.
+    await importStartingAge({ quiet: true });
     return made;
   },
   importAllEquipment: (only, tally) => importAllEquipment({ only, repair: tally }),
@@ -108,6 +120,7 @@ export const REPAIR_RUNS = {
   importVehicles: (only, tally) => importVehicles({ only, repair: tally }),
   importMerchandise: (only, tally) => importMerchandise({ only, repair: tally }),
   cookbookImportAdventureItems: (only, tally) => cookbookImportAdventureItems({ only, repair: tally }),
+  importBookDoors: (/** @type {Set<string>|null} */ only, /** @type {object|null} */ tally) => importBookDoors({ only, repair: tally }),
   cookbookImportMagicItems: (only, tally) => cookbookImportMagicItems({ only, repair: tally }),
 };
 
@@ -125,7 +138,7 @@ const TABLE_REPAIRS = {
 };
 
 /** The book a ruledata document's first table is read from. */
-const tableDocBook = (docId) => Object.values(TABLE_EXTRACTIONS[docId]?.tables ?? {}).find((t) => t.book)?.book ?? null;
+const tableDocBook = (docId) => tableDocs().find((t) => t.docId === docId)?.book ?? null;
 
 /**
  * The book that prints each table shelf (`priced` is the Equipment shelf's price
@@ -182,7 +195,7 @@ function confirmRepair(lines, titleKey = "reimportTitle", ask = null) {
   if (ask) return ask({ lines: lines.filter(Boolean), title: titleKey });
   return foundry.applications.api.DialogV2.confirm({
     window: { title: game.i18n.localize(`${LANG_PREFIX}.ui.${titleKey}`) },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-importer-dialog"],
     content: lines
       .filter(Boolean)
       .map((line) => `<p>${line}</p>`)
@@ -212,7 +225,7 @@ function repairKeepsLines(runs, { monsters = false } = {}) {
  */
 function repairPassTally(decision, copies = null) {
   const tally = mergedTally(decision);
-  tally.recreate = (doc, built) => retypeInPlace(tally, doc, built);
+  tally.recreate = (/** @type {foundry.abstract.Document} */ doc, /** @type {Parameters<typeof retypeInPlace>[2]} */ built) => retypeInPlace(tally, doc, built);
   tally.keepCopy = (doc) => keepUnderNewId(doc);
   if (copies) tally.snapshot = (doc) => copies.snapshot(doc);
   return tally;
@@ -287,7 +300,7 @@ export function sidebarCopies() {
 }
 
 /**
- * Change `doc` to the type of `built`, a build of another document type, where
+ * Change `doc` to the type of `build`, one of another document type, where
  * it stands (its pack, the sidebar, or the actor that holds it), in one update.
  * Core allows a type change only with the `system` field replaced whole
  * (`ForcedReplacement`), so no field of the old type survives and none of the
@@ -297,10 +310,14 @@ export function sidebarCopies() {
  * are the build's too (`built.items`, none for a shell the importer fills
  * after). A refused update leaves the document as it stood. Counted in
  * `tally.recreated`.
+ * @param {object|null} tally
+ * @param {foundry.abstract.Document} doc
+ * @param {{type: string, name?: string, img?: string, system?: object, flags?: Record<string, Record<string, unknown>>, items?: object[]}} build
  * @returns {Promise<{recreated: foundry.abstract.Document, update: object, keptProse: string[], retract: string[],
  *   replace: object}|{refused: "error"}>} a plan-shaped result `countRepair` reads
  */
-export async function retypeInPlace(tally, doc, built) {
+export async function retypeInPlace(tally, doc, build) {
+  const built = storedForm(build, doc);
   const { ForcedReplacement } = foundry.data.operators;
   const whole = (value) => ForcedReplacement.create(structuredClone(value));
   const update = { type: built.type, system: whole(built.system ?? {}) };
@@ -617,7 +634,11 @@ async function repairBook(bookId, label, { tally, quiet = false, ask = null }) {
  *   after the writes)
  */
 async function repairActors({ monsters = [], rewrites = [] }, actors, tally) {
-  const claimedBy = (id) => (doc) => !doc.flags?.[MODULE_ID]?.templatePart && claimsEntry(doc, id);
+  // A creature's leader template is filed beneath its id and is written with it (`mintLeaderTemplate`): it is no copy of the creature.
+  const claimedBy = (id) => (/** @type {{flags?: Record<string, {templatePart?: unknown, cookbook?: {leadersOf?: string}}>}} */ doc) => {
+    const own = doc.flags?.[MODULE_ID];
+    return !own?.templatePart && !own?.cookbook?.leadersOf && claimsEntry(doc, id);
+  };
   const missing = [];
   // Monsters first, as the rebuild runs them.
   for (const id of monsters) {
@@ -629,9 +650,17 @@ async function repairActors({ monsters = [], rewrites = [] }, actors, tally) {
         console.error(`${MODULE_ID} | repair ${actor.name}`, err);
         return null;
       });
-      countRepair(tally, done?.ok ? done : (done?.reason ?? "error"));
+      countRepair(tally, done?.ok ? done : (done?.reason ?? "error"), actor);
     }
   }
+  // Two held forms that lost their link are linked again.
+  for (const id of monsters) {
+    const [one, two] = [id, otherFormOf(cookbookEntry(id))].map((form) => actors.find(claimedBy(form)));
+    if (one && two) await linkForms(one, two);
+  }
+  // A held creature of two forms brings the sheet its page prints beside it, linked as an import links it.
+  const others = monsters.filter((id) => !missing.includes(id)).map((id) => otherFormOf(cookbookEntry(id)));
+  missing.push(...others.filter((id) => id !== undefined && !monsters.includes(id) && !actors.some(claimedBy(id))));
   // One pass per document a claim has, each holding one document per claim, so
   // every document under a claim is built over. A claimer another kind owns is
   // left. An entry is built only in a pass that holds its own claim: these
@@ -639,11 +668,11 @@ async function repairActors({ monsters = [], rewrites = [] }, actors, tally) {
   const living = actors.filter((doc) => !doc.flags?.[MODULE_ID]?.templatePart);
   const { passes, missing: unclaimed, foreign } = claimerPasses(rewrites, living, { claimOf: claimedId, kinds: IMPORT_KINDS });
   missing.push(...unclaimed);
-  tally.refused += foreign.length;
+  for (const doc of foreign) countRepair(tally, "claimed by another kind", doc);
   for (const held of passes) {
     await withRewrite({ held, tally, ...decisionOf(tally) }, async () => {
       for (const id of rewrites.filter((id) => held.has(id))) {
-        await importOne(bookOf(cookbookEntry(id)), id, null).catch((err) => isDeferral(err) || console.error(`${MODULE_ID} | repair ${id}`, err));
+        await importOne(bookOf(cookbookEntry(id)), id, null).catch((/** @type {unknown} */ err) => isDeferral(err) || console.error(`${MODULE_ID} | repair ${id}`, err));
       }
     });
   }
@@ -818,13 +847,13 @@ async function runMerged(pass, { decision = null, tally = null, finish = null, c
  */
 export async function cookbookReimportShelf(shelf = null, { mode, ask = null, decision = null, tally = null, choose = null } = {}) {
   ignoredMode(mode, "cookbookReimportShelf");
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes over imported documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmOverwrites"));
   if (!shelf) {
     const groups = rebuildOptions();
     const optionsOf = (rows) => rows.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
     return foundry.applications.api.DialogV2.prompt({
       window: { title: game.i18n.localize(`${LANG_PREFIX}.ui.reimportTitle`) },
-      classes: ["acks-ui", "acks-extras-importer-dialog"],
+      classes: ["acks-ui", "acks-extras", "acks-extras-importer-dialog"],
       content: `<p class="notes">${game.i18n.localize(`${LANG_PREFIX}.ui.repairMergedPickHint`)}</p>
         <div class="form-group"><label>${game.i18n.localize(`${LANG_PREFIX}.ui.reimportPick`)}</label>
         <select name="pick">
@@ -836,7 +865,7 @@ export async function cookbookReimportShelf(shelf = null, { mode, ask = null, de
       },
     });
   }
-  if (!SHELF_REFILL[shelf]) return notifyGuidance("warn", `${MODULE_ID} | "${shelf}" is not a shelf that can be rebuilt on its own.`);
+  if (!SHELF_REFILL[shelf]) return notifyGuidance("warn", notice("shelfNotAlone", { shelf }));
   return runMerged((t, at) => repairShelf(shelf, { tally: t, quiet: !at.first, ask }), { decision, tally, choose });
 }
 
@@ -858,7 +887,8 @@ export function rebuildOptions() {
   const books = reimportableBooks().map((b) => ({ value: `book:${b.id}`, label: b.label }));
   const tables = [
     { value: "tables:", label: t("reimportTablesAll") },
-    ...Object.keys(TABLE_EXTRACTIONS)
+    ...tableDocs()
+      .map(({ docId }) => docId)
       .sort()
       .map((docId) => ({ value: `tables:${docId}`, label: t("reimportTablesOne", { doc: docId }) })),
   ];
@@ -883,6 +913,9 @@ export function runRebuildPick(value, mode) {
   return kind === "book" ? cookbookReimportBook(picked) : cookbookReimportShelf(picked);
 }
 
+/** What a repair of everything runs after its parts: the tables applied, the closing steps, the Adventures. */
+const CLOSING_PARTS = 3;
+
 /**
  * GM: a merged repair (`mergedRepair`) over everything imported from the books
  * open on this seat, asked once (`everything.mjs`): every book's
@@ -892,7 +925,8 @@ export function runRebuildPick(value, mode) {
  * Judge has said Yes, before any part writes (`cookbookImportTables`, phase
  * "read"), and what that read found is applied once after the last pass, so a
  * class a pass rewrites whole is stamped last; each adventure book's Adventure
- * is written after that. Nothing of a book closed here is touched, as in each
+ * is written after that. The chain's steps no repair writes in place run between
+ * the two (`runRepairClosingSteps`). Nothing of a book closed here is touched, as in each
  * part alone.
  * @param {unknown} [mode] ignored (`ignoredMode`)
  * @param {{decision?: Parameters<typeof decides>[0], choose?: Function|null}} [opts] the caller's word on
@@ -900,10 +934,26 @@ export function runRebuildPick(value, mode) {
  */
 export async function cookbookReimportEverything(mode, { decision = null, choose = null } = {}) {
   ignoredMode(mode, "cookbookReimportEverything");
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes over imported documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmOverwrites"));
   const t = (key, data) => game.i18n.format(`${LANG_PREFIX}.ui.${key}`, data ?? {});
   const adventures = new Set();
   const adventureList = await adventureBooks();
+  // One bar over the parts, started by the Yes: the asking pass before it writes nothing and counts nothing.
+  let bar = /** @type {import("../progress.mjs").ProgressBar | null} */ (null);
+  /**
+   * @param {{label: string, run: (ask: unknown) => Promise<unknown>}} part
+   * @param {unknown} tally
+   * @returns {{label: string, run: (ask: unknown) => Promise<unknown>}}
+   */
+  const counting = (part, tally) => ({
+    ...part,
+    run: async (ask) => {
+      bar?.note(part.label);
+      const out = await part.run(ask);
+      if (!secondPass(tally)) bar?.step(part.label);
+      return out;
+    },
+  });
   const partsUnder = (tally) => [
     ...reimportableBooks().map((b) => ({ label: b.label, run: (ask) => cookbookReimportBook(b.id, { ask, tally }) })),
     ...adventureList.map((b) => ({
@@ -914,7 +964,7 @@ export async function cookbookReimportEverything(mode, { decision = null, choose
         return out;
       },
     })),
-  ];
+  ].map((part) => counting(part, tally));
   let asked = [];
   let tablesRead = null;
   const pass = async (tally, { first }) => {
@@ -931,7 +981,12 @@ export async function cookbookReimportEverything(mode, { decision = null, choose
           [t("repairMergedEverything", { n: rows.length }), ...rows.flatMap(({ label, lines }) => [`<strong>${esc(label)}</strong>`, ...lines]), t("everythingClosed")],
           "repairMergedTitle",
         ),
-      before: async () => (tablesRead = (await api().cookbookImportTables?.(null, { phase: "read" })) ?? null),
+      before: async (/** @type {number} */ n) => {
+        bar = progressBar(t("progressRepairAll"), n + CLOSING_PARTS);
+        bar.note(game.i18n.localize(`${LANG_PREFIX}.gs.stepTables`));
+        tablesRead = (await api().cookbookImportTables?.(null, { phase: "read" })) ?? null;
+        return tablesRead;
+      },
     });
     if (result?.asked === 0) {
       ui.notifications.info(`${MODULE_ID} | ${t("everythingNone")}`);
@@ -941,12 +996,22 @@ export async function cookbookReimportEverything(mode, { decision = null, choose
     return result;
   };
   // The tables read before the parts apply here, after the last pass has left every class as it will stand;
-  // then every adventure book a part repaired gets its Adventure written once, from what the last pass left.
+  // then the steps no part runs make what the world lacks, and every adventure book a part repaired gets its Adventure written once, from what the last pass left.
   const finish = async () => {
+    const step = (/** @type {string} */ key) => bar?.note(game.i18n.localize(`${LANG_PREFIX}.gs.${key}`));
+    step("stepTablesApply");
     if (tablesRead) await api().cookbookImportTables?.(null, { phase: "apply", read: tablesRead });
+    bar?.step();
+    await runRepairClosingSteps();
+    bar?.step();
+    step("stepAdventures");
     return adventures.size ? api().cookbookImportAdventures?.({ books: [...adventures], force: true }) : null;
   };
-  return runMerged(pass, { decision, finish, choose });
+  try {
+    return await runMerged(pass, { decision, finish, choose });
+  } finally {
+    bar?.finish();
+  }
 }
 
 /** The rebuildable shelf a cookbook id files onto, or null when its shelf has no refill run. */
@@ -990,7 +1055,7 @@ export const reimportableBooks = () => {
  */
 export async function cookbookReimportBook(bookId, { mode, ask = null, decision = null, tally = null, choose = null } = {}) {
   ignoredMode(mode, "cookbookReimportBook");
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes over imported documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmOverwrites"));
   const label = BOOKS[bookId]?.label ?? bookId;
   if (!(await verifiedBook(bookId))) {
     return notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.reimportNotConnected`, { book: label })}`);
@@ -1097,7 +1162,7 @@ async function forcedPlaceHold(bookId, placeIds) {
   const stems = new Set(held.keys());
   for (const doc of await importedDocs("Actor")) {
     const claim = claimedId(doc);
-    const stem = /^(.+)-o\d+$/.exec(claim)?.[1];
+    const stem = statLinePlace(claim);
     if (stem && stems.has(stem) && !held.has(claim) && !doc.flags?.[MODULE_ID]?.templatePart) held.set(claim, doc);
   }
   const blocks = new Map();
@@ -1145,13 +1210,30 @@ async function heldById(ids) {
  * @param {{force?: boolean, tally?: object|null, adventure?: boolean, items?: boolean}} [opts]
  * @returns {Promise<{steps: {key: string, result: unknown}[], errors: {key: string, message: string}[]}>}
  */
-async function runAdventureBookSteps(bookId, { force = false, tally = null, adventure = true, items = true } = {}) {
+async function runAdventureBookSteps(bookId, opts = {}) {
+  const bar = progressBar(game.i18n.format(`${LANG_PREFIX}.ui.progressBook`, { book: /** @type {Record<string, {label: string}>} */ (BOOKS)[bookId]?.label ?? bookId }));
+  try {
+    return await adventureBookSteps(bookId, opts, bar.note);
+  } finally {
+    bar.finish();
+  }
+}
+
+/**
+ * The body of `runAdventureBookSteps`; `note` names each step as it starts.
+ * @param {string} bookId
+ * @param {{force?: boolean, tally?: {steps?: Set<string>} | null, adventure?: boolean, items?: boolean}} opts
+ * @param {(detail: string) => void} note
+ * @returns {Promise<{steps: {key: string, result: unknown}[], errors: {key: string, message: string}[]}>}
+ */
+async function adventureBookSteps(bookId, { force = false, tally = null, adventure = true, items = true }, note) {
   const a = api();
   const steps = [];
   const errors = [];
   const second = secondPass(tally);
-  const run = async (key, fn) => {
+  const run = async (/** @type {string} */ key, /** @type {() => Promise<unknown>} */ fn) => {
     if (tally?.steps && !tally.steps.has(key)) return;
+    note(game.i18n.localize(`${LANG_PREFIX}.gs.${key}`));
     try {
       steps.push({ key, result: (await mergedStep(tally, key, fn)) ?? null });
     } catch (err) {
@@ -1306,7 +1388,7 @@ async function adventureForceCensus(bookId) {
  */
 export async function cookbookReimportAdventure(bookId, { mode, ask = null, decision = null, tally = null, choose = null } = {}) {
   ignoredMode(mode, "cookbookReimportAdventure");
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes over imported documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmOverwrites"));
   const label = bookLabel(bookId);
   const t = (key, data) => game.i18n.format(`${LANG_PREFIX}.ui.${key}`, data ?? {});
   if (!bookIsJudges(bookId) || !data.books.has(bookId)) return notifyGuidance("warn", `${MODULE_ID} | ${t("reimportAdventureNotJudges", { book: label })}`);
@@ -1487,6 +1569,17 @@ export const ENTRY_SOURCES = [
     chain: "stepMagicItems",
   },
   {
+    key: "Doors",
+    type: "Item",
+    refill: "importBookDoors",
+    entries: () => doorEntries(),
+    owns: ownsEntry(true, ofKinds("kind.door")),
+    book: entryBookOf,
+    make: { run: "importBookDoors", takes: ["only", "books"] },
+    own: true,
+    chain: "stepDoorTypes",
+  },
+  {
     key: "Spells",
     type: "Item",
     refill: "importSpells",
@@ -1540,18 +1633,14 @@ export const ENTRY_SOURCES = [
     key: "Tables",
     type: null,
     idsRefill: "cookbookImportTables",
-    owns: (claim) => Object.hasOwn(TABLE_EXTRACTIONS, claim),
+    owns: (claim) => tableDocs().some((t) => t.docId === claim),
     book: (claim) => tableDocBook(claim),
     make: { run: "cookbookImportTables", takes: ["ids"] },
     chain: "stepTables",
     // A ruledata document's row names the document and cites the pages its
     // extractions read; the store's unit is the document, so its tables are not
     // offered separately. Present means the world layer holds it.
-    entries: () =>
-      Object.entries(TABLE_EXTRACTIONS).map(([docId, rec]) => [
-        docId,
-        { name: docId, cite: rec.source?.pages ?? "" },
-      ]),
+    entries: () => tableDocs().map(({ docId, pages }) => [docId, { name: docId, cite: pages }]),
     present: (docId) => !!getLayer(docId, PRIORITY.WORLD),
   },
   // A book's art table, one claim per book with art, in the ruledata store as the rules tables are.
@@ -1586,8 +1675,8 @@ const isPageEntry = (e, id, entries) => journalBound(e, id, keySpacesOf(entries)
 const placeEntryOwned = ownsEntry(true, (e, found) => isPlaceEntry(e, found.id, found.cb.entries ?? {}));
 const pageEntryOwned = ownsEntry(true, (e, found) => isPageEntry(e, found.id, found.cb.entries ?? {}));
 
-/** A creature made from a room's own stat line is claimed `<place id>-o<i>` and stands under its place. */
-const placeStemOf = (claim) => String(claim).replace(/-o\d+$/, "");
+/** The place a claim of the places step stands under: its own, or a stat-line creature's (`statLinePlace`). */
+const placeStemOf = (/** @type {unknown} */ claim) => statLinePlace(String(claim)) || String(claim);
 
 /**
  * Whether a claim is a place the places step writes: a place entry, a
@@ -1873,7 +1962,7 @@ function claimedEntryIds(docs) {
  * "The entry picker runs each importer over the ticked entries only".
  */
 export async function cookbookReimportEntries() {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (deletes and creates documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmReimports"));
   const docs = { Actor: await importedDocs("Actor"), Item: await importedDocs("Item") };
   const have = claimedEntryIds([...docs.Actor, ...docs.Item]);
 
@@ -1885,8 +1974,13 @@ export async function cookbookReimportEntries() {
     const group = game.i18n.localize(`${LANG_PREFIX}.ui.reimportKind${src.key}`);
     // A source that is not documents answers for its own presence: the claim
     // index is built from document flags, not the ruledata store. A ruledata
-    // document whose tables sit unread in the rules compendium is present too.
-    const held = (id) => (src.present ? src.present(id) || tablesPresent(id) : have.has(id));
+    // document whose tables sit unread in the rules compendium is present too,
+    // and one that holds only page reads is asked about as the document it feeds.
+    const feeds = /** @type {Record<string, string>} */ ({ [WEAPON_PROSE_DOC_ID]: WEAPON_LISTS_DOC_ID, [ABILITY_VOCAB_DOC_ID]: SELECTION_VOCAB_DOC });
+    const held = (/** @type {string} */ id) => {
+      const at = feeds[id] ?? id;
+      return src.present ? src.present(at) || tablesPresent(at) : have.has(id);
+    };
     const rows = entries
       .map(([id, e]) => {
         const name = e?.name ?? id;
@@ -1906,7 +2000,7 @@ export async function cookbookReimportEntries() {
     return `<div class="acks-extras-importer-book-head">${esc(group)} (${entries.length})</div>${rows}`;
   }).join("");
 
-  if (!total) return notifyGuidance("warn", `${MODULE_ID} | nothing importable is compiled into this build.`);
+  if (!total) return notifyGuidance("warn", notice("nothingCompiled"));
 
   const content = `
     <p class="notes">${game.i18n.format(`${LANG_PREFIX}.ui.repairMergedEntriesHint`, { n: total })}</p>
@@ -1924,8 +2018,7 @@ export async function cookbookReimportEntries() {
 
   return foundry.applications.api.DialogV2.prompt({
     window: { title: game.i18n.localize(`${LANG_PREFIX}.ui.reimportEntriesTitle`), resizable: true },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
-    position: { width: 600, height: 720 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-importer-dialog", "acks-extras-win--form", "acks-extras-win--tall"],
     content,
     render: (event, dialog) => {
       const root = dialog.element ?? dialog;
@@ -1938,7 +2031,7 @@ export async function cookbookReimportEntries() {
           const [key, ...rest] = String(el.value).split("|");
           return { key, id: rest.join("|") };
         });
-        if (!picked.length) return notifyGuidance("warn", `${MODULE_ID} | nothing selected.`);
+        if (!picked.length) return notifyGuidance("warn", notice("nothingSelected"));
         return runEntryReimport(picked);
       },
     },
@@ -1967,19 +2060,17 @@ async function runEntryReimport(all, { mode, decision = null, choose = null } = 
 /**
  * GM: delete EVERY document this module imported — the packs it created, the
  * world documents it or its materializers made from them, the folders they
- * were filed in, and the rules-table documents the ruledata provider
- * materialized on import. The counterpart to "import all".
+ * were filed in, and the copies of rules tables an earlier release made. The counterpart to "import all".
  *
  * Three identities: this module's own cookbook flag; `flags[MODULE_ID]
  * .templatePart` on the class-template bundles, their gear descriptions and the
- * per-class 3d6 tables (world documents); and the ruledata provider's own
- * count, which it removes itself. A map stood up from a
+ * per-class 3d6 tables (world documents); and `ruledataDocs` / `tableKey` on
+ * the copies of rules tables an earlier release made in the sidebar. A map stood up from a
  * extraction is a world Scene carrying the first, and so are the places and
  * organisations brought into the world for it to stand on. A rules table that
  * has a codec lives in the rules compendium (`rulesPack`), which goes with
  * the packs: it is that table's only copy, so removing it removes the table's
- * data and the next import writes it again. The provider's count covers only
- * its older projections (documents flagged `tableKey` / `ruledataDocs`).
+ * data and the next import writes it again.
  *
  * A template part goes only with the class it was built for
  * (`partLeavesWithClass`): a class that lives in one of the packs removed
@@ -1994,7 +2085,7 @@ async function runEntryReimport(all, { mode, decision = null, choose = null } = 
  * re-import.
  */
 export async function cookbookRemoveImports() {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (deletes documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmDeletes"));
   // The packs themselves, found by label rather than through `packFor`, so a
   // pack this session never opened is reached too.
   const ourPacks = game.packs.filter(
@@ -2008,7 +2099,7 @@ export async function cookbookRemoveImports() {
     const found = fromUuidSync(uuid);
     return !!found?.getFlag?.(MODULE_ID, "cookbook") && !templatePartOf(found);
   };
-  const mine = (d) => (templatePartOf(d) ? partLeavesWithClass(d, classGone) : !!d.getFlag(MODULE_ID, "cookbook"));
+  const mine = (d) => (templatePartOf(d) ? partLeavesWithClass(d, classGone) : ["cookbook", "ruledataDocs", "tableKey"].some((flag) => d.getFlag(MODULE_ID, flag)));
   const groups = [
     ["Actor", game.actors.filter((d) => mine(d) && !playersCharacter(d))],
     ["Item", game.items.filter(mine)],
@@ -2024,26 +2115,18 @@ export async function cookbookRemoveImports() {
   const rules = rulesPack();
   const gone = [...ourPacks, ...(rules ? [rules] : [])];
   const packed = gone.reduce((n, p) => n + p.index.size, 0);
-  // The provider counts and removes the
-  // older projections that carry no cookbook flag (documents flagged
-  // `tableKey` / `ruledataDocs`), the sidebar ones only, since its shelf ones
-  // go with the packs above. The table data still held in the
-  // `importedTables` setting (tables with no codec yet) stays.
-  const ruledata = services.get("ruledata-import");
-  const materialized = ruledata?.countMaterializedDocs?.({ sidebar: true }) ?? 0;
-  const total = groups.reduce((n, [, docs]) => n + docs.length, 0) + packed + materialized;
-  if (!total) return ui.notifications.info(`${MODULE_ID} | nothing imported by this module to remove.`);
+  const total = groups.reduce((n, [, docs]) => n + docs.length, 0) + packed;
+  if (!total) return ui.notifications.info(notice("nothingToRemove"));
   const lines = [
     ...groups.filter(([, d]) => d.length).map(([type, d]) => `${d.length} ${type}(s)`),
     ...(packed ? [`${packed} in ${gone.length} compendium(s)`] : []),
-    ...(materialized ? [`${materialized} materialized rules-table document(s)`] : []),
   ].join(", ");
   const kept = game.actors.filter((d) => mine(d) && playersCharacter(d)).length;
+  const say = (part, words = {}) => game.i18n.format(`${LANG_PREFIX}.ui.removeImports${part}`, words);
   const ok = await confirmDelete({
-    title: "ACKS Extras — Remove Imports",
-    text: `Delete ${total} imported document(s): ${lines}?`,
-    html: `<p class="notes">Only documents this module imported are removed. Extracted art files stay on disk and are reused by the next import.</p>
-      ${kept ? `<p class="notes">${kept} imported character(s) a player owns stay.</p>` : ""}`,
+    title: say("Title"),
+    text: say("Text", { n: total, lines }),
+    html: `<p class="notes">${say("Note")}</p>${kept ? `<p class="notes">${say("Kept", { n: kept })}</p>` : ""}`,
     always: true,
   });
   if (!ok) return null;
@@ -2060,16 +2143,13 @@ export async function cookbookRemoveImports() {
   // What this seat decoded from the rules compendium goes with it, and the
   // world calendar cached from its table (a deleted pack raises no signal).
   if (rules) {
-    ruledata?.reload?.();
+    services.get("ruledata-import")?.reload?.();
     await refreshImportedCalendar().catch((err) => console.warn(`${MODULE_ID} | the imported calendar was not cleared`, err));
-  }
-  if (materialized) {
-    await ruledata.removeMaterializedDocs().catch((err) => console.warn(`${MODULE_ID} | remove materialized rules tables`, err));
   }
   packCache.clear();
   folderCache.clear();
   forgetImportedIndex(); // every id it remembers has just been deleted
-  ui.notifications.info(`${MODULE_ID} | removed ${total} imported document(s).`);
+  ui.notifications.info(notice("removed", { n: total }));
   return total;
 }
 

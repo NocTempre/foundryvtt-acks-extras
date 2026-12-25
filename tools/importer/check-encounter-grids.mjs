@@ -19,7 +19,7 @@
  *   - an assembled band that does not tile its die from 1 to the last face,
  *     with no gap and no overlap.
  *
- * Requires the LOCAL reference PDFs, so it SKIPS (exit 0) where they are
+ * Requires the LOCAL reference PDFs, so it says NOT RUN (exit 0) where they are
  * absent — CI included. Output names extraction keys, bands and columns, never
  * a cell's text.
  *
@@ -30,12 +30,9 @@ import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { findPage, extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { MONSTER_RAW_KEYS, assembleEncounterTables, repairName } from "../../scripts/importer/encounters-binding.mjs";
-import { FILES, referenceComplete } from "./reference-lib.mjs";
+import { FILES, booksMissing } from "./reference-lib.mjs";
 
-if (!referenceComplete()) {
-  console.log("encounter grids: SKIPPED — local reference PDFs not on this machine.");
-  process.exit(0);
-}
+if (booksMissing("encounter grids")) process.exit(0);
 
 /** The die each assembled table is thrown on: the engine's own (`encounters.mjs`). */
 const DIE = Object.freeze({ territory: 20, rarity: 20, civilized: 100, monsters: 100 });

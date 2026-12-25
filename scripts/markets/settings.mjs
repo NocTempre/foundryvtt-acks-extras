@@ -30,7 +30,7 @@ export function registerSettings() {
     name: `${LANG}.setting.enforceCaps`,
     hint: `${LANG}.setting.enforceCapsHint`,
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -39,9 +39,18 @@ export function registerSettings() {
     name: `${LANG}.setting.randomTariff`,
     hint: `${LANG}.setting.randomTariffHint`,
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: false,
+  });
+  // Read by the due-work sweep where a month has turned (engine/visits.mjs).
+  reg("marketsContinueVisits", {
+    name: `${LANG}.setting.continueVisits`,
+    hint: `${LANG}.setting.continueVisitsHint`,
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: true,
   });
   // Party registry: [{id, name, memberUuids: []}]. Empty = one implicit
   // party of all player-owned characters and their henchmen. Edited from the

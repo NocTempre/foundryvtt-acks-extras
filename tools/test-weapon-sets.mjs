@@ -19,28 +19,22 @@
  *
  * Run: npm test
  */
-import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { CountedApplication } from "./app-mock.mjs";
+import { echoWords } from "./foundry-mock.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { holds as check, passed as pass } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 const SETTINGS_STATE = { enforceMode: "resolve" };
 globalThis.game = {
   settings: { get: (_m, k) => (k === "defaultHandBudget" ? 2 : SETTINGS_STATE[k]) },
-  i18n: {
-    has: () => false,
-    localize: (x) => x,
-    format: (k, d = {}) => (Object.keys(d).length ? `${k} ${JSON.stringify(d)}` : k),
-  },
+  i18n: echoWords,
   modules: { get: () => ({ active: false }) },
   users: { activeGM: null },
   user: { isGM: false },
 };
-class StubApplicationV2 {
-  constructor(options = {}) { this.options = options; }
-  render() { return this; }
-  close() { return this; }
-}
 class ForcedDeletion {}
 globalThis.foundry = {
   utils: {
@@ -52,7 +46,7 @@ globalThis.foundry = {
     mergeObject: (a, b) => ({ ...a, ...b }),
   },
   data: { operators: { ForcedDeletion } },
-  applications: { api: { ApplicationV2: StubApplicationV2, HandlebarsApplicationMixin: (Base) => class extends Base {}, DialogV2: class {} }, handlebars: { loadTemplates: () => {} }, instances: new Map() },
+  applications: { api: { ApplicationV2: CountedApplication, HandlebarsApplicationMixin: (Base) => class extends Base {}, DialogV2: class {} }, handlebars: { loadTemplates: () => {} }, instances: new Map() },
 };
 globalThis.CONST = { ACTIVE_EFFECT_CHANGE_TYPES: { custom: 0, multiply: 10, add: 20, subtract: 20, downgrade: 30, upgrade: 40, override: 50 } };
 globalThis.ui = { notifications: { warn() {}, info() {} } };
@@ -69,11 +63,6 @@ const { buildApi } = await import("../scripts/equipment/api.mjs");
 const { recoverThrown } = await import("../scripts/equipment/ammo.mjs");
 useWeaponFixture();
 
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /* ------------------------------ the invented world ------------------------------ */
@@ -178,8 +167,6 @@ const costId = (table, step) => table[step] ?? null;
 const stepsOf = (plan) => plan.steps.map((s) => s.step).join();
 const ids = (xs) => xs.map((x) => x.item?.id ?? x.id).join();
 
-const SW = "acksSw";
-const SH = "acksSh";
 /** Sword and shield in hand; a bow and a two-handed sword resting; both sets saved. */
 const fighter = (extra = [], options = {}) => {
   const sword = weapon("sw", "Sword", { equipped: true, flags: { hand: "main" } });
@@ -383,7 +370,7 @@ for (const table of TABLES) {
 clearTable();
 
 // A Judge's override may carry the sheathe step, and it reads like any other.
-putTable({ sheatheDraw: "free", sheathe: "action", drop: "free", pickUp: "free", readyShield: "free" }, PRIORITY.OVERRIDE);
+judgeEdit({ id: RULEDATA_DOC, tables: { weaponSwitch: { sheatheDraw: "free", sheathe: "action", drop: "free", pickUp: "free", readyShield: "free" } } });
 {
   const a = world(
     [weapon("s1", "Sword", { equipped: true }), weapon("d1", "Dagger", { equipped: true, flags: { hand: "off" } }), weapon("bw", "Short Bow", { missile: true })],
@@ -594,7 +581,6 @@ putTable(COSTS);
 for (const table of TABLES) {
   putTable(table);
   const tag = JSON.stringify(table);
-  const cost = (step) => costId(table, step);
   const paralysed = ["cowering"];
 
   // Drop and draw: the drop's cost and the shield's decide; the drop carries the bow's draw.
@@ -731,7 +717,7 @@ clearTable();
 
   // A Judge's table has no page: the figure stands alone.
   clearTable();
-  putTable(COSTS, PRIORITY.OVERRIDE);
+  judgeEdit({ id: RULEDATA_DOC, tables: { weaponSwitch: COSTS } });
   check("a Judge's table gives the figure with no page", V.stepLine(planSwitch(a, "ranged", GESTURES.sheatheDraw).steps[0], t) === `Sheathe Sword, draw Short Bow: ${t("access.free")}` && V.sourceCite(a) === null);
 
   // Nothing imported: an empty total, and the page reference alone.

@@ -15,11 +15,11 @@
  * The world is a mocked Item shelf with a spy on every write, and the table
  * store is the lib registry. Every name and figure below is invented.
  */
-import assert from "node:assert";
 import * as services from "../../scripts/lib/services.mjs";
 import { PRIORITY, getDoc, hasDoc, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
 import * as binding from "../../scripts/importer/builder-binding.mjs";
-import { BUILDER_DOC_ID, assembleBuilderImport, applyBuilderImport } from "../../scripts/importer/builder-binding.mjs";
+import { BUILDER_DOC_ID, applyBuilderImport } from "../../scripts/importer/builder-binding.mjs";
+import { applyExtraRaces, assembleBuilderImport } from "../../scripts/importer/importing/builder-values.mjs";
 import { forgetImportedIndex } from "../../scripts/importer/importing.mjs";
 import { data as cookbookData } from "../../scripts/importer/importing/state.mjs";
 import { REPAIR, mergedTally, refreshPlan, repairTally } from "../../scripts/importer/refresh.mjs";
@@ -28,39 +28,22 @@ import { CLASS_TYPE } from "../../scripts/classes/constants.mjs";
 import { assembleReadTables, applyReadTables } from "../../scripts/importer/tables-phases.mjs";
 import { LANGUAGES_DOC_ID } from "../../scripts/importer/language-binding.mjs";
 import { GM_STEPS } from "../../scripts/importer/getting-started.mjs";
-
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
+import { Coll } from "./coll-mock.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
 /* --- the world: every write is counted ------------------------------------------------ */
 
 const writes = { create: 0, update: 0 };
-const imports = [];
-class Coll extends Map {
-  * [Symbol.iterator]() {
-    yield* this.values();
-  }
-
-  find(fn) {
-    for (const v of this.values()) if (fn(v)) return v;
-    return undefined;
-  }
-
-  filter(fn) {
-    return [...this.values()].filter(fn);
-  }
-
-  some(fn) {
-    return [...this.values()].some(fn);
-  }
-
-  map(fn) {
-    return [...this.values()].map(fn);
-  }
+/**
+ * Lay an update's `system` fields over the document's.
+ * @param {unknown} doc
+ * @param {unknown} [changes]
+ */
+function mergeSystem(doc, changes) {
+  const held = /** @type {{system?: object}} */ (doc);
+  held.system = { ...held.system, ...(/** @type {{system?: object} | undefined} */ (changes))?.system };
 }
+const imports = [];
 class MockItem {
   static documentName = "Item";
   static async create(data) {
@@ -73,8 +56,9 @@ class MockItem {
       getFlag(scope, key) {
         return this.flags?.[scope]?.[key];
       },
-      async update() {
+      async update(changes) {
         writes.update++;
+        mergeSystem(this, changes);
       },
     };
     game.items.set(doc.id, doc);
@@ -142,6 +126,40 @@ const report = await assembleBuilderImport();
 check("assembling names the engine tables it wrote", report.assembled.includes("budget"));
 check("assembling goes through importDoc", imports.length === 1 && imports[0] === BUILDER_DOC_ID);
 check("assembling creates and updates no document", writes.create === 0 && writes.update === 0);
+
+/* --- the parts beside the ladders, off invented raw rows ---------------------------------- */
+
+clearWorld();
+registerTable({ id: BUILDER_DOC_ID, tables: {
+  ...structuredClone(RAW),
+  categoryAccess: { itemsFrom: 3 },
+  powerTradesRaw: { a: { spend0: 1, spend3: null, gain0: 2, gain3: 4, gain5: 1, gain8: 9 }, b: { spend0: 2, spend3: 5, gain0: 1, gain3: 6, gain4: 7, gain6: 8 }, c: { spend0: 1 } },
+  strongholdsRaw: { tower: { label: "Tower", minimum: 40, followers: "a few", need1: "Arcane", from1: 9, need2: null, from2: null } },
+} }, { priority: PRIORITY.WORLD });
+await assembleBuilderImport();
+const parts = /** @type {{powerTrades?: object[], strongholds?: {needs: object[]}[], budget: Record<string, number>}} */ (getDoc(BUILDER_DOC_ID).tables);
+check("a trade's cells read by their places", JSON.stringify(parts.powerTrades) === JSON.stringify([
+  { key: "a", spend: { count: 1, atLevel: 1 }, gain: [{ count: 2, atLevel: 4 }, { count: 1, atLevel: 9 }] },
+  { key: "b", spend: { count: 2, atLevel: 5 }, gain: [{ count: 1, atLevel: 6 }, { count: 1, atLevel: 7 }, { count: 1, atLevel: 8 }] },
+]));
+check("a stronghold asks for the category its cell names", JSON.stringify(parts.strongholds?.[0]?.needs) === '[{"of":"arcane","from":9}]');
+check("the budget keeps its figures and takes the new one", parts.budget.basePoints === 7 && parts.budget.itemsFrom === 3);
+
+clearWorld();
+registerTable({ id: BUILDER_DOC_ID, tables: { ...structuredClone(RAW), halflingRaw: { 0: { label: "small folk 0", cost: 2 } }, halflingPowers: { powers: [{ label: "No Such Power" }] }, halflingLimits: { dex: 5, dieSmaller: 2, noPoints: "Arcane" }, people1Limits: { every: 4, standsFor: "Divine" } } }, { priority: PRIORITY.WORLD });
+await applyBuilderImport();
+await applyExtraRaces();
+/** @typedef {{system: import("../../scripts/classes/builder-powers.mjs").RaceSystem & {minimumAttributes?: {min: number}[]}}} RaceItem */
+/**
+ * The world's Items, read as races.
+ * @param {unknown} world
+ */
+const racesIn = (world) => [.../** @type {{items: Map<string, RaceItem>}} */ (world).items.values()];
+const raceItems = racesIn(game);
+const [small, folk] = ["halfling", "people1"].map((key) => raceItems.find(({ system }) => system.key === key)?.system);
+check("a people's page sets its floor, die and limits", small?.hitDieSteps === -2 && small.minimumAttributes?.[0]?.min === 5 && small.categoryLimits?.[0]?.category === "arcane");
+check("a power no entry answers to is named in the rung's note", JSON.stringify(small?.values?.[0]) === '{"value":0,"label":"small folk 0","xpCost":2,"maxLevel":null,"powers":[],"note":"No Such Power"}');
+check("a race the first writer made takes its limits", folk?.minimumAttributes?.length === 6 && folk.stacksWith === "divine");
 
 /* --- the goal: class pricing's input exists after the read phase alone ------------------ */
 

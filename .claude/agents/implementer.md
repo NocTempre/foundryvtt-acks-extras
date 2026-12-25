@@ -15,7 +15,7 @@ The caller gives you the change and its acceptance criteria; you make it land.
   `.claude/skills/<name>/SKILL.md` and follow it.
 - **Reuse before writing:** check `scripts/lib/README.md` (in acks-extras)
   for an existing helper before writing any utility; check what core
-  (`C:\Proj\foundryvtt-acks-core`, read-only) already provides before
+  (the `core` folder of `node tools/local-paths.mjs`, read-only) already provides before
   building on top.
 - `packs/_source` is generated (edit `tools/pack-data.mjs`); a change to
   `tools/validate.mjs` runs `tools/toolchain-tests/test-validate.mjs`.

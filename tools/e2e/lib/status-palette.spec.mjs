@@ -18,6 +18,9 @@ import { test, expect, live, blocked, label, opens, shut, sidebarTab, stored, st
 live(import.meta.url);
 
 const replaces = { annotation: { type: "replaces", description: "test-status-palette" } };
+/** @typedef {{ id: string, _id: string, name: string, img: string, hud?: boolean, statuses?: string[], system?: { changes?: Record<string, unknown>[] } }} Status a status the world registers */
+/** @typedef {{ registered: Status[], shipped: Status[] }} Registry */
+/** @type {(key: string, data?: Record<string, unknown>) => string} */
 const P = (key, data) => label(`ACKS-LIB.statusPalette.${key}`, data);
 const MENU = 'button[data-key="acks-extras.statusPaletteEditor"]';
 const AC = "system.ac.mod";
@@ -64,16 +67,23 @@ async function defaults(page) {
   await closeEditor(editor);
 }
 
-/** A character with a token on a scene the Judge views. */
+/**
+ * A character with a token on a scene the Judge views.
+ * @type {(judge: import("@playwright/test").Page, ledger: import("../guide.mjs").Seats["ledger"], tag: string) => Promise<{ actor: { id: string, uuid: string, name: string }, token: { id: string, uuid: string } }>}
+ */
 async function staged(judge, ledger, tag) {
-  const actor = await ledger.create("Actor", { name: `Palette hero ${tag}`, type: "character" });
+  const name = `Palette hero ${tag}`;
+  const actor = await ledger.create("Actor", { name, type: "character" });
   const scene = await ledger.create("Scene", { name: `Palette scene ${tag}`, width: 2000, height: 2000 });
-  const token = await ledger.create("Token", { name: actor.name, actorId: actor.id, x: 900, y: 900, actorLink: true }, { parent: scene.uuid });
+  const token = await ledger.create("Token", { name, actorId: actor.id, x: 900, y: 900, actorLink: true }, { parent: scene.uuid });
   await viewScene(judge, scene.id);
-  return { actor, token };
+  return { actor: { ...actor, name }, token };
 }
 
-/** The token's HUD (core's `#token-hud`), opened with the pointer (a press selects the token, a right press opens its HUD) unless it is open already. */
+/**
+ * The token's HUD (core's `#token-hud`), opened with the pointer (a press selects the token, a right press opens its HUD) unless it is open already.
+ * @type {(page: import("@playwright/test").Page, token: { id: string }) => Promise<import("@playwright/test").Locator>}
+ */
 async function openHud(page, token) {
   const hud = page.locator("#token-hud");
   if (!(await hud.isVisible())) {
@@ -103,6 +113,7 @@ async function toggle(hud, id) {
  * The character sheet's Effects tab, opened and closed again, lists the effect named `name` (`present`) or does not. A token's status icon animates when
  * its effect is made or removed, and the canvas throws if the token it belongs to is changed or deleted before that ends: a test reads the sheet
  * after each press, as a user checks what the press did, before the next one.
+ * @type {(page: import("@playwright/test").Page, actor: { uuid: string }, name: string, present: boolean) => Promise<void>}
  */
 async function effectListed(page, actor, name, present) {
   const win = await openSheet(page, actor.uuid);
@@ -118,6 +129,7 @@ const sumAc = (rows) => rows.filter((row) => row.key === AC).reduce((sum, row) =
 /**
  * The Armor Class the character's sheet shows, read from its Stats tab: the figure beside the "without the shield" caption, which is the whole Armor Class
  * of a character holding no shield. The sheet is opened for the read and closed again, so it never covers the HUD.
+ * @type {(page: import("@playwright/test").Page, actor: { uuid: string }) => Promise<number>}
  */
 async function armorClass(page, actor) {
   const win = await openSheet(page, actor.uuid);
@@ -153,8 +165,8 @@ test("the editor opens from the module's settings menu for a Judge and not a pla
   for (const id of ["done", "overnumbering"]) await expect(tracker.locator(`[data-status="${id}"]`)).toHaveCount(1);
   await expect(tracker.getByRole("button", { name: P("act.addAllOf", { source: P("source.system") }), exact: true })).toBeVisible();
   // On it by default: the marks the tracker uses, the module's own states and the conditions, each tile saying where it comes from.
-  for (const id of ["readied", "delayed"]) await expect(tileIn(win, "on", id)).toHaveAttribute("data-tooltip", new RegExp(`\\(${P("source.system")}\\)$`, "u"));
-  for (const source of ["state", "condition"]) await expect(win.locator(`[data-zone="on"] [data-tooltip$="(${P(`source.${source}`)})"]`).first()).toBeVisible();
+  for (const id of ["readied", "delayed"]) await expect(tileIn(win, "on", id)).toHaveAttribute("data-tooltip-text", new RegExp(`\\(${P("source.system")}\\)$`, "u"));
+  for (const source of ["state", "condition"]) await expect(win.locator(`[data-zone="on"] [data-tooltip-text$="(${P(`source.${source}`)})"]`).first()).toBeVisible();
   // A status is known once, and the ids earlier versions used are gone.
   for (const id of ["readied", "delayed", "done"]) await expect(win.locator(`[data-status="${id}"]`)).toHaveCount(1);
   for (const old of ["concentratingStationary", "covered", "coveredGreater"]) await expect(win.locator(`[data-status="${old}"]`)).toHaveCount(0);
@@ -187,7 +199,7 @@ test("a token's HUD lists the palette's statuses once each, the system's with it
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")));
 
   // Each status the system ships, where the palette has it, shows the system's image and name.
-  const registry = await statusRegistry(judge);
+  const registry = /** @type {Registry} */ (await statusRegistry(judge));
   const shipped = registry.shipped.filter((status) => on.includes(status.id));
   expect(shipped.length).toBeGreaterThan(0);
   for (const status of shipped) {
@@ -315,7 +327,7 @@ test("a status of the Judge's own is made in a dialog, refused an id that is res
 test("a status toggled from the HUD makes an effect holding the system's change rows, and a state that brings others holds its closure under its static id", replaces, async ({ judge, ledger }) => {
   const { actor, token } = await staged(judge, ledger, tagOf());
   await defaults(judge);
-  const registry = await statusRegistry(judge);
+  const registry = /** @type {Registry} */ (await statusRegistry(judge));
   const shown = registry.registered.filter((s) => s.hud !== false);
   const plainOne = shown.find((s) => s.statuses === undefined && s.system?.changes?.length);
   const bringing = shown.find((s) => s.statuses?.length && s._id);
@@ -344,7 +356,7 @@ test("a status toggled from the HUD makes an effect holding the system's change 
 test("a condition set by hand and the same condition brought by a state counts its Armor Class change once on the character sheet", replaces, async ({ judge, ledger }) => {
   const { actor, token } = await staged(judge, ledger, tagOf());
   await defaults(judge);
-  const registry = await statusRegistry(judge);
+  const registry = /** @type {Registry} */ (await statusRegistry(judge));
   const shown = new Map(registry.registered.filter((s) => s.hud !== false).map((s) => [s.id, s]));
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   let found = null;

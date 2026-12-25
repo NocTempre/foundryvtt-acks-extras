@@ -284,9 +284,8 @@ export async function promptUiPreset() {
   }));
   const content = await foundry.applications.handlebars.renderTemplate(PROMPT_TEMPLATE, { options });
   const choice = await foundry.applications.api.DialogV2.wait({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--form"],
     window: { title: loc("uiPreset.prompt.title"), icon: "fa-solid fa-palette" },
-    position: { width: 560 },
     content,
     buttons: [
       {

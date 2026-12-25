@@ -14,7 +14,7 @@ import { rebuildVerdict } from "../../scripts/importer/rebuild-guard.mjs";
 import { initCookbook, loadCookbook } from "../../scripts/importer/importing.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { readForImport, repairFromEntry, holdingReads } from "../../scripts/importer/importing/read.mjs";
-import { bookVerified, verifyBooks, verifiedBook } from "../../scripts/importer/importing/state.mjs";
+import { bookVerified, verifyBooks, verifiedBook } from "../../scripts/importer/open-books.mjs";
 
 let pass = 0;
 const ok = (label, cond, detail = "") => {
@@ -213,14 +213,14 @@ const quiet = console.warn;
   ok("a registered book is registered, and a delete on it is refused as closed", sessions.has("zz") && verdict() === "closed");
   await verifyBooks([]);
   ok("verifying no books fetches nothing", srv.log.fetches.length === 0 && verdict() === "closed");
-  ok("verifying the book opens the file and licenses the delete", (await verifiedBook("zz")) === true && verdict() === "rebuild" && srv.log.fetches.length === 1);
+  ok("verifying the book opens the file and licenses the delete", (await verifiedBook("zz")) && verdict() === "rebuild" && srv.log.fetches.length === 1);
 
   const gone = handleOn(server({}), { src: "books/missing.pdf" });
   sessions.set("zz", { doc: gone, title: "x" });
   console.warn = () => {};
-  ok("a book whose file is gone stays closed to deletes after verification", (await verifiedBook("zz")) === false && verdict() === "closed");
+  ok("a book whose file is gone stays closed to deletes after verification", !(await verifiedBook("zz")) && verdict() === "closed");
   console.warn = quiet;
-  ok("a book that is not on this seat is never verified", (await verifiedBook("absent")) === false && bookVerified("absent") === false);
+  ok("a book that is not on this seat is never verified", !(await verifiedBook("absent")) && !bookVerified("absent"));
   ok("a plain open document licenses a delete", (sessions.set("zz", { doc: fakeDoc(2) }), verdict() === "rebuild"));
   ok("verifyDoc of a plain document answers true and of nothing false", (await verifyDoc(fakeDoc(1))) === true && (await verifyDoc(undefined)) === false);
 }

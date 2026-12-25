@@ -10,9 +10,7 @@ import assert from "node:assert/strict";
 import { skyKey, dayOfKey, pruneSky, skyFrom, priorSky, SKY_CACHE_DAYS } from "../scripts/formation/sky.mjs";
 import { seasonKeyFor } from "../scripts/formation/weather.mjs";
 import { birthdaysBetweenOf, calendarDayOf, dateOfYearOf } from "../scripts/lib/world-time.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const sky = (label) => ({ ok: true, label });
 

@@ -14,6 +14,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { passed, test } from "./suite.mjs";
 
 const strings = {
   "ACKS-HENCHMEN.service.tip.shareRecord": "own",
@@ -40,13 +41,6 @@ globalThis.game = {
 };
 
 const { shareTip } = await import("../scripts/henchmen/service-view.mjs");
-
-let passed = 0;
-const test = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`  ok - ${name}`);
-};
 
 const from = (treasure, xp) => ({ shareFrom: { treasure, xp } });
 

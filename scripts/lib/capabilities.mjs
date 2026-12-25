@@ -12,7 +12,8 @@
  * reads; nothing here writes.
  */
 
-import { satisfies, slug, ITEM_TYPE, CAPABILITY_PREFIX } from "./vocab.mjs";
+import { ACTOR_TYPE, satisfies, slug, ITEM_TYPE, CAPABILITY_PREFIX } from "./vocab.mjs";
+import { classLevel } from "./actor-read.mjs";
 import { cookbookId } from "./library.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 
@@ -170,6 +171,15 @@ export function heldAbility(actor, token, test = null) {
 export const holdsAbility = (actor, token, test = null) => Boolean(heldAbility(actor, token, test));
 
 /**
+ * Whether an actor has the Adventuring proficiency: any character of a class has it, and a 0th level one only where it is held (RR p. 105).
+ * @param {AbilityHolder & {type?: string, system?: unknown}} actor
+ * @returns {boolean}
+ */
+export function hasAdventuring(actor) {
+  return (actor.type === ACTOR_TYPE.character && classLevel(actor) > 0) || holdsAbility(actor, null, /^\s*adventuring\s*$/iu);
+}
+
+/**
  * Every ability item of this actor that answers to `name` (`namedAs`) or to
  * `token`, which defaults to the capability the name spells. A proficiency
  * taken three times is three items.
@@ -183,17 +193,37 @@ export function abilitiesNamed(actor, name, token = `${CAPABILITY_PREFIX}${slug(
 }
 
 /**
- * How many ability items answer to `name` (`abilitiesNamed`): the actor's rank in the family.
+ * How many ranks of its proficiency one ability item counts as: the `amount` of
+ * a `capability` row, for a class power the page equates with several, else one.
+ * @param {AbilityItem} item
+ * @returns {number}
+ */
+function ranksWorth(item) {
+  const extras = item.getFlag?.(ABILITIES_ID, "extras");
+  const effects = isRecord(extras) && Array.isArray(extras["effects"]) ? extras["effects"] : [];
+  const stated = effects.filter(isRecord).find((row) => row["type"] === "capability" && Number(row["amount"]) > 0);
+  return stated ? Number(stated["amount"]) : 1;
+}
+
+/**
+ * The ranks a set of ability items comes to.
+ * @param {AbilityItem[]} items
+ * @returns {number}
+ */
+const ranksIn = (items) => items.reduce((sum, item) => sum + ranksWorth(item), 0);
+
+/**
+ * The actor's rank in the family `name`: the ranks of every item answering to it (`abilitiesNamed`).
  * @param {AbilityHolder} actor
  * @param {string} name
  * @param {string | null | undefined} [token]
  * @returns {number}
  */
-export const abilityRank = (actor, name, token) => abilitiesNamed(actor, name, token).length;
+export const abilityRank = (actor, name, token) => ranksIn(abilitiesNamed(actor, name, token));
 
 /**
- * An actor's rank in the one ability `item` is: the count of same-named
- * ability items it carries (rank N is N copies), at least 1.
+ * An actor's rank in the one ability `item` is: the ranks of the same-named
+ * ability items it carries (each copy adds its own), at least 1.
  * @param {AbilityHolder} actor
  * @param {AbilityItem | null | undefined} item
  * @returns {number}
@@ -201,5 +231,5 @@ export const abilityRank = (actor, name, token) => abilitiesNamed(actor, name, t
 export function rankOf(actor, item) {
   if (!actor || !item) return 1;
   const mine = slug(item.name);
-  return Math.max(1, [...(actor.items ?? [])].filter((i) => i.type === item.type && slug(i.name) === mine).length);
+  return Math.max(1, ranksIn([...(actor.items ?? [])].filter((i) => i.type === item.type && slug(i.name) === mine)));
 }

@@ -1,0 +1,2 @@
+- **A trap found in a scene search can be disarmed.** Trapbreaking listed only the traps the walking search had found. Party sheet → Dungeon → Trapbreaking.
+- **Search here asks which place to search** where the party stands in two rooms that share one area, instead of taking the first. Party sheet → Dungeon → Search here.

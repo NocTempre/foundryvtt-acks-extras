@@ -21,12 +21,13 @@ async function loadDeps() {
  * entries due. The clock moves first, as the Dungeon tab's press moves it, so
  * the round the checks take is the round just spent.
  * @param {object} formation
+ * @param {object|null} [edits] figures changed on the override board, by member
  * @param {object} [deps] `{resolvePlanRound(formation), spendRound(formation)}`; the real ones by default
  * @returns {Promise<{results: object[]}>}
  */
-export async function resolveSceneRound(formation, deps = null) {
+export async function resolveSceneRound(formation, edits = null, deps = null) {
   const { resolvePlanRound, spendRound } = deps ?? (await loadDeps());
   await spendRound(formation);
-  const answer = await resolvePlanRound(formation);
+  const answer = await resolvePlanRound(formation, { edits });
   return { results: answer?.results ?? [] };
 }

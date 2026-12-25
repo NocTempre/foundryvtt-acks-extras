@@ -19,11 +19,15 @@ import {
 } from "./constants.mjs";
 import { FactionData } from "./data/faction-data.mjs";
 import { FactionSheet, registerFactionSheet, districtRegionOptions } from "./apps/faction-sheet.mjs";
+import { hijinkIncome } from "./hijinks.mjs";
+import * as services from "../lib/services.mjs";
 import { installFactionInfluence } from "./influence-listener.mjs";
+import { addStanding, editStanding, removeStanding, turnStanding } from "./ledger.mjs";
+import { installHiddenStanding } from "./hidden-standing.mjs";
 import {
-  addHolding, addStanding, allFactions, authoritiesRostering, factionsAt, factionsControlling, factionsHolding,
-  factionsOfMember, huntersOf, isFaction, isWantedBy, marketClassShift, regardedByFactions, relationBetween,
-  removeHolding, removeRelation, removeStanding, setRelation, standingFor, standingRowsFor, subjectsOfActor,
+  addHolding, allFactions, authoritiesRostering, factionsAt, factionsControlling, factionsHolding,
+  factionsOfMember, groundHolder, huntersOf, isFaction, isWantedBy, marketClassShift, regardedByFactions, relationBetween,
+  removeHolding, removeRelation, setGroundHolder, setRelation, standingFor, standingRowsFor, subjectsOfActor,
   subjectsOfFormation,
 } from "./standing.mjs";
 import {
@@ -34,13 +38,14 @@ import {
 /** The picture a faction is made with when its maker names none: core's own hanging sign. */
 const FACTION_IMG = "icons/svg/hanging-sign.svg";
 
-const TEMPLATES = [`modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, "templates/generic/tab-navigation.hbs"];
+const TEMPLATES = [`modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, `modules/${MODULE_ID}/templates/factions/hijinks-tab.hbs`, `modules/${MODULE_ID}/templates/factions/senate-tab.hbs`, `modules/${MODULE_ID}/templates/factions/judge-only.hbs`, "templates/generic/tab-navigation.hbs"];
 
 Hooks.once("init", () => {
   // The one place the data model and the sheet register; this feature owns the
   // sub-type.
   CONFIG.Actor.dataModels[FACTION_TYPE] = FactionData;
   registerFactionSheet();
+  services.register("campaign-income.hijinks", { of: hijinkIncome });
 
   game.settings.register(MODULE_ID, SETTING_STANDING_STEP, {
     name: `${LANG_PREFIX}.settings.standingStep.name`,
@@ -52,6 +57,7 @@ Hooks.once("init", () => {
   });
 
   installFactionInfluence();
+  installHiddenStanding();
 
   foundry.applications.handlebars
     .loadTemplates(TEMPLATES)
@@ -101,6 +107,9 @@ Hooks.once("ready", () => {
     factionsControlling,
     factionsAt,
     factionsHolding,
+    // The one faction in a place's socket, and what puts it there.
+    groundHolder,
+    setGroundHolder,
     factionsOfMember,
     authoritiesRostering,
     districtRegionOptions,
@@ -129,6 +138,8 @@ Hooks.once("ready", () => {
     strengthRevenue,
     // The writers: a seat that owns the faction writes; the hidden marks are a Judge's.
     addStanding,
+    editStanding,
+    turnStanding,
     removeStanding,
     setRelation,
     removeRelation,

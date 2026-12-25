@@ -50,7 +50,7 @@ import { FRAME_CLASS } from "../lib/frame.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { fightOf, sizeKeyOf, sizeRank } from "../lib/actor-read.mjs";
 import { ESCAPE_CONDITIONS, ESCAPE_FLAG, breakParts, causesOf, cutFreeStep, cutsWeb, escapeFigures, escapeOptions, escapeOutcome, fireSchedule, holderOf, sizeShift, slipParts, websForGrabbed, websMove } from "../lib/escape.mjs";
-import { sizeStep, attackDie, attackHits, autoVerdict, explodesTwenties, naturalDecidedLine, naturalOf, rollThrow } from "../lib/throws.mjs";
+import { sizeStep, attackDie, attackHits, autoVerdict, explodesTwenties, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { attackThrowRowsOf, attackTypeOfRow, modifiedFormula, weaponThrowRowsOf } from "../lib/patches/attack-throw.mjs";
 import { rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
 import { delayedDamageEffectData } from "../lib/delayed-damage.mjs";
@@ -60,7 +60,7 @@ import { keyedLanes } from "../lib/lanes.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { PROFICIENCY_QUERIES, proficiencyTerm, proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { attackBarVerdict, withShift } from "../lib/status-effects.mjs";
-import { saveSpec } from "../lib/saves.mjs";
+import { readSave, saveSpec } from "../lib/saves.mjs";
 import { ATTACK_KINDS, conditionLabel } from "../lib/conditions.mjs";
 import { impliedStatuses } from "../lib/held-condition.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
@@ -553,8 +553,8 @@ async function postCard(entry, plan, { speaker, held, heldName, outsider, unwrit
 
 /**
  * Slip free: core's Paralysis save with the plan's figure held on what it rolls
- * against, so core's dialog and card carry it. The verdict is the roll against
- * the target the plan names; a cancelled dialog is no attempt.
+ * against, so core's dialog and card carry it. The verdict is the natural die's, else
+ * the total against the target the plan names; a cancelled dialog is no attempt.
  *
  * @returns {Promise<{total: number, target: number|null, face: number|null, success: boolean|null, rolled: object}|null>}
  */
@@ -562,10 +562,8 @@ async function throwSlip(actor, plan, event) {
   const cell = actor.system?.saves?.[SAVE];
   const rolled = await withShift(cell, "value", -plan.shift, () => actor.rollSave(SAVE, { event }));
   if (!rolled) return null;
-  const total = numOrNull(rolled.total);
-  const face = naturalOf(rolled);
-  const success = plan.target == null || total == null ? null : total >= plan.target;
-  return { total, target: plan.target, face, success, rolled: null };
+  const { natural, success, decided } = readSave(rolled, plan.target);
+  return { total: numOrNull(rolled.total), target: plan.target, face: natural, success, rolled: null, note: decided };
 }
 
 /**
@@ -579,7 +577,7 @@ async function throwBreak(actor, entry, plan, event) {
   const check = resolveCheck(actor, PARTY_CHECKS.dungeonbashing, { auto: true });
   if (check?.auto) return { total: null, target: null, face: null, success: true, rolled: null };
   let figure = check && !check.missing ? numOrNull(check.target) : null;
-  let proficient = Boolean(check?.skilled);
+  let proficient = Boolean(check?.proficient);
   const missing = figure == null;
   const asked = await askPress({
     title: loc("card.title", { option: optionName("break"), cause: entry.name }),
@@ -604,7 +602,8 @@ async function throwBreak(actor, entry, plan, event) {
     if (conditions) plan.parts.push({ key: "conditions", label: game.i18n.localize("ACKS-FORMATION.audit.part.conditions"), cite: "", pending: false, held: false, valueText: signed(conditions), value: conditions });
   }
   const target = figure - plan.shift - conditions;
-  const { roll, natural, total } = await rollThrow({ parts: [numOrNull(check?.bonus) ?? 0] });
+  // The typed modifier is in the plan already (`judge`), which lowers the target.
+  const { roll, natural, total } = await rollThrow({ parts: [numOrNull(check?.bonus) ?? 0], asked: null });
   const success = autoVerdict(natural, { proficient }) ?? total >= target;
   return { total, target, face: natural, success, rolled: roll, note: naturalDecidedLine({ natural, total, target, success }), mode: asked.messageMode };
 }
@@ -703,7 +702,7 @@ async function throwAttack(attacker, entry, plan, event, outside = null) {
   const judge = asked.bonus;
   const sheet = numOrNull(attacker.system?.attack?.throw);
   const target = sheet == null ? null : sheet + ac;
-  const { roll, natural, total } = await rollThrow({ formula: made.formula, parts: judge ? [{ value: judge, label: situationalLabel() }] : [], data: attacker.getRollData?.() ?? {} });
+  const { roll, natural, total } = await rollThrow({ formula: made.formula, asked: judge ? { value: judge, label: situationalLabel() } : null, data: attacker.getRollData?.() ?? {} });
   const success = target == null ? null : attackHits({ natural, total, target });
   const bonus = made.modifiers.reduce((sum, m) => sum + (Number(m.value) || 0), 0);
   const who = item ? loc("part.attackWith", { weapon: referredName(item) }) : loc("part.attackBare");
@@ -1272,7 +1271,7 @@ export function installEscape() {
     const free = freeChip(actor);
     if (free) ctx.bandChips.push(free);
     const entries = escapeEntries(actor);
-    if (!entries.length || !escapeMenuItems(actor).length) return;
+    if (!actor.isOwner || !entries.flatMap((entry) => entry.options).length) return;
     const held = [...new Set(entries.map((e) => conditionName(e.condition)))].join(", ");
     ctx.bandChips.push({
       id: "escape",

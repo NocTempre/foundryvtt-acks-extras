@@ -1,4 +1,4 @@
-/* global game, foundry, ChatMessage, Hooks */
+/* global game, ChatMessage, Hooks */
 /**
  * Dealing an adventure's experience, as the rewards window's Experience section
  * does it (`rewards-app.mjs`).
@@ -10,16 +10,20 @@
 import { MODULE_ID } from "./constants.mjs";
 import { divideXp, awardXp, reasonLabel } from "./xp-shares.mjs";
 import { importedShareCite } from "../henchmen/rules/wages.mjs";
+import { isFallen } from "../lib/fallen-xp.mjs";
 import { elementOf, gmIds } from "../lib/util.mjs";
+import { renderRollCard } from "../lib/roll-card.mjs";
 import { xpBonusForAsync } from "../classes/xp-bonus.mjs";
+import { classForActorAsync } from "../classes/registry.mjs";
+import { gainCell, readersOf } from "./xp-limit.mjs";
 import { henchmenSets } from "../henchmen/rules.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.xp";
 
-/** The key-attribute adjustment each actor takes, read once per window, after each actor's class has loaded. */
+/** The key-attribute adjustment each actor takes, with the class its experience is limited by, read once per window, after each actor's class has loaded. */
 export async function readBonuses(actors) {
   await henchmenSets.wages.load();
-  return new Map(await Promise.all(actors.map(async (a) => [a, await xpBonusForAsync(a)])));
+  return new Map(await Promise.all(actors.map(async (a) => [a, { ...await xpBonusForAsync(a), classItem: await classForActorAsync(a) }])));
 }
 
 /**
@@ -28,10 +32,11 @@ export async function readBonuses(actors) {
  * none with the reason.
  * @param {Actor[]} actors
  * @param {number} total
- * @param {Map<Actor, object>} bonuses `readBonuses`'s answer
+ * @param {Map<unknown, object>} bonuses `readBonuses`'s answer
+ * @param {Record<string, string>} [gains] what was typed over a member's gain, by the actor's uuid
  */
-export function xpSection(actors, total, bonuses) {
-  const division = divideXp(actors, total, { bonusOf: (a) => bonuses.get(a) });
+export function xpSection(actors, total, bonuses, gains = {}) {
+  const division = divideXp(actors, total, readersOf(bonuses, gains));
   return {
     division,
     rows: division.rows.map((r) => ({
@@ -40,41 +45,50 @@ export function xpSection(actors, total, bonuses) {
       shareTip: shareTip(r),
       bonus: bonusCell(bonuses.get(r.actor)),
       xp: r.xp,
+      ...gainCell(r, gains),
       gainTip: gainTip(r),
       onRecord: r.onRecord,
+      fallen: isFallen(r.actor),
     })),
     excluded: division.excluded.map((r) => ({ name: r.name, reason: reasonLabel(r.reason) })),
   };
 }
 
-/** The experience card's content: the section's table and the members taking none. */
-function cardContent(section) {
-  const esc = foundry.utils.escapeHTML;
-  const rows = section.rows
-    .map((r) => `<tr><td>${esc(r.name)}</td><td data-tooltip-text="${esc(r.shareTip)}">${r.share}</td><td${r.bonus.tip ? ` data-tooltip-text="${esc(r.bonus.tip)}"` : ""}>${r.bonus.text}${r.bonus.hint ? ` <span class="hint">${esc(r.bonus.hint)}</span>` : ""}</td>`
-      + `<td><strong>${r.xp}</strong>${r.onRecord ? `<br><span class="hint">${game.i18n.localize(`${LANG_PREFIX}.onRecord`)}</span>` : ""}</td></tr>`)
-    .join("");
-  const left = section.excluded.map((r) => `<li>${esc(r.name)} — ${esc(r.reason)}</li>`).join("");
-  return `<table class="acks-extras-xp-table">
-      <tr><th>${game.i18n.localize(`${LANG_PREFIX}.who`)}</th>
-          <th>${game.i18n.localize(`${LANG_PREFIX}.share`)}</th>
-          <th>${game.i18n.localize(`${LANG_PREFIX}.bonus`)}</th>
-          <th>${game.i18n.localize(`${LANG_PREFIX}.gets`)}</th></tr>${rows}</table>
-    ${left ? `<p class="hint">${game.i18n.localize(`${LANG_PREFIX}.excluded`)}</p><ul class="acks-extras-xp-excluded">${left}</ul>` : ""}`;
+/** The experience card: what the total is made of, the section's table and the members taking none, on the shared roll card. */
+function cardContent(/** @type {ReturnType<typeof xpSection>} */ section, /** @type {number} */ total, /** @type {string[]} */ sources) {
+  const say = (/** @type {string} */ key) => game.i18n.localize(`${LANG_PREFIX}.${key}`);
+  return renderRollCard({
+    title: game.i18n.format(`${LANG_PREFIX}.flavor`, { total }),
+    labels: { name: say("who"), aside: say("share"), total: say("bonus"), target: say("gets") },
+    sections: [{
+      rows: section.rows.map((r) => ({
+        name: r.name,
+        aside: String(r.share),
+        asideTooltip: r.shareTip,
+        total: [r.bonus.text, r.bonus.hint].filter(Boolean).join(" "),
+        tooltipText: r.bonus.tip,
+        targetText: String(r.xp),
+        targetTooltip: r.gainTip,
+        note: [r.note, r.onRecord ? say("onRecord") : "", r.fallen ? say("fallen") : ""].filter(Boolean).join(" "),
+      })),
+    }],
+    lines: [...sources, ...(section.excluded.length ? [say("excluded"), ...section.excluded.map((r) => `${r.name} — ${r.reason}`)] : [])],
+  });
 }
 
 /**
- * Award `total` among the actors and post the card to the Judges and the seat
- * that dealt. Nothing is dealt for a total that is not above zero.
+ * Award `total` among the actors and post the card, headed by the lines of
+ * `sources`, to the Judges and the seat that dealt. Nothing is dealt for a total that is not above zero.
  * @returns {Promise<object|null>} the division, or null where nothing was dealt
  */
-export async function dealXpTotal(actors, total, bonuses) {
+export async function dealXpTotal(actors, total, bonuses, /** @type {string[]} */ sources = [], gains = {}) {
   if (!(total > 0)) return null;
-  const section = xpSection(actors, total, bonuses);
+  const section = xpSection(actors, total, bonuses, gains);
   await awardXp(section.division);
+  // Loaded here: the engine defines data models, which this window can be opened without.
+  await (await import("../henchmen/engine/events.mjs")).endAdventure(actors);
   await ChatMessage.create({
-    flavor: game.i18n.format(`${LANG_PREFIX}.flavor`, { total }),
-    content: cardContent(section),
+    content: cardContent(section, total, sources),
     // The Judges, and the seat that dealt, so a seat dealing without the Judge's role keeps the record.
     whisper: [...new Set([...gmIds(), game.user.id])],
   });
@@ -96,9 +110,9 @@ function shareTip(row) {
   return reason;
 }
 
-/** A row's gain tooltip: the whole-number base its share comes to, the adjustment applied to it, and the gain. */
+/** A row's gain tooltip: the whole-number base its share comes to, the adjustment applied to it, and what that comes to. */
 function gainTip(row) {
-  return game.i18n.format(`${LANG_PREFIX}.gainTip`, { base: row.base, adjustment: row.bonus ? signed(row.bonus) : "—", xp: row.xp });
+  return game.i18n.format(`${LANG_PREFIX}.gainTip`, { base: row.base, adjustment: row.bonus ? signed(row.bonus) : "—", xp: row.worked });
 }
 
 /**

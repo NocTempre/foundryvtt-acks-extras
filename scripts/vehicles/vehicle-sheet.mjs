@@ -18,13 +18,14 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { VEHICLE_TYPE } from "./constants.mjs";
 import { VEHICLE_KINDS, DRAFT_KINDS, CARRIAGE } from "./vehicle-data.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
-import { seaSpeeds, landSpeed, draftEquivalent, masterMarinerRank, WIND, TERRAIN, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { stowedMastFeet, seaSpeeds, landSpeed, draftEquivalent, masterMarinerRank, WIND, TERRAIN, VOYAGES_DOC } from "./vehicle-speed.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { sourceBookOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { isSinking, hullValue, speedFactor, repairPlan, sinkFormula } from "./vessel-damage.mjs";
-import { SINKING_FLAG, openHazardDialog, openNavigationDialog, startSinkingClock, tickSinkingClock } from "./sea-throws.mjs";
-import { voyageDay } from "./voyage.mjs";
+import { SINKING_FLAG, SEA_FLAG, seaChoice, startSinkingClock, throwHazard, throwNavigation, tickSinkingClock } from "./sea-throws.mjs";
+import { sailedDay, sailingOptions } from "./sailing-view.mjs";
 import { complementMeans, COMPLEMENT_MEANS } from "./berths.mjs";
+import { COVER_KINDS, COVER_SIDES, coverFieldsOf, coverSides, printedCover } from "./aboard.mjs";
 import { holdFrom } from "./hold.mjs";
 import { deploymentOf, deploySite, deployVehicle, strikeVehicle } from "./deploy.mjs";
 import { borneWeight6, load6 } from "../lib/capacity.mjs";
@@ -32,7 +33,9 @@ import { attach, detach } from "../lib/attachment.mjs";
 import { handOver, isProvider, storesByOwner, storageFlagOf, quantityOf, offersCount } from "../lib/storage.mjs";
 import { isLocation, parentUuidOf, placeIndex, placePath, setParent } from "../lib/place.mjs";
 import { occupantsOf, draftPullOf, derivedSkills } from "./occupants.mjs";
-import { stationsFor, effectiveCrewRoles } from "./stations.mjs";
+import { ENGINE_CREW, isEngine } from "./engine.mjs";
+import { engineView } from "./engine-view.mjs";
+import { stationsFor, effectiveCrewRoles, keyCrewRows } from "./stations.mjs";
 import { routeActorDrop } from "./drop-dialog.mjs";
 import { fractionLabel } from "../lib/util.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
@@ -48,24 +51,45 @@ import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { vehicleSets } from "./rules.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../markets/constants.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { rollAction } from "../lib/throw-dialog.mjs";
+import { HAZARD_KINDS, WATERS } from "./navigation.mjs";
 
 const LANG_PREFIX = "ACKS-VEHICLES";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 const TEMPLATES = `modules/${MODULE_ID}/templates/vehicles`;
 
+/** The tabs only a piece of artillery has, and the ones it does without. */
+const ENGINE_TABS = Object.freeze(["engine"]);
+const CARRIER_TABS = Object.freeze(["travel", "aboard", "hold"]);
+
 /** The parent select's value for "wherever the party stands when it deploys". */
 const SITE_PARENT = "@site";
 
+/**
+ * The Seamanship controls of the Travel tab: the waters and the hazard this vessel's sea throws are made in.
+ * @param {import("./sea-throws.mjs").Vessel} vessel
+ * @returns {{name: string, label: string, hint: string, value: string, choices: Record<string, string>}[]}
+ */
+function seaFields(vessel) {
+  const chosen = seaChoice(vessel);
+  return Object.entries({ water: WATERS, hazard: HAZARD_KINDS }).map(([key, options]) => ({
+    name: `flags.${MODULE_ID}.${SEA_FLAG}.${key}`,
+    label: game.i18n.localize(`${LANG_PREFIX}.sea.${key}`),
+    hint: game.i18n.localize(`${LANG_PREFIX}.sea.${key}Field`),
+    value: chosen[/** @type {"water"|"hazard"} */ (key)],
+    choices: Object.fromEntries(Object.entries(options).map(([value, { label }]) => [value, label])),
+  }));
+}
+
 export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
   /** The sheet explains the vehicle's land speed, draft and voyage figures: their tables load when it opens, and it writes none of them. */
-  static RULE_SETS = [vehicleSets.travel, vehicleSets.sea];
+  static RULE_SETS = [vehicleSets.travel, vehicleSets.sea, vehicleSets.cover, vehicleSets.engine];
 
   static DEFAULT_OPTIONS = {
     // acks-extras-scroll is the family's scroll contract (lib.css); the tab
     // panels scroll inside it, so it is the backstop rather than the scroller.
-    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-vehicle"],
-    position: { width: 660, height: 720 },
+    classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-vehicle", "acks-extras-win--board", "acks-extras-win--tall"],
     window: { icon: "fa-solid fa-wagon-covered", resizable: true },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {
@@ -73,22 +97,24 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       removeRole: VehicleSheet.#removeRole,
       addTier: VehicleSheet.#addTier,
       removeTier: VehicleSheet.#removeTier,
+      addAnimal: VehicleSheet.#addAnimal,
       removeAnimal: VehicleSheet.#removeAnimal,
       togglePulling: VehicleSheet.#togglePulling,
       disembark: VehicleSheet.#disembark,
       stationChipOpen: VehicleSheet.#openUuid,
       stationChipDetach: VehicleSheet.#disembark,
-      boardBest: vehicleSets.travel.command(VehicleSheet.#boardBest),
+      boardBest: vehicleSets.both.command(VehicleSheet.#boardBest),
       reboard: VehicleSheet.#reboard,
       openCargo: VehicleSheet.#openCargo,
       unloadCargo: VehicleSheet.#unloadCargo,
-      seaNavigation: vehicleSets.sea.command(VehicleSheet.#seaNavigation),
-      seaHazard: vehicleSets.sea.command(VehicleSheet.#seaHazard),
+      ...vehicleSets.sea.actions({ seaNavigation: rollAction(VehicleSheet.#seaNavigation), seaHazard: rollAction(VehicleSheet.#seaHazard) }),
       sinkStart: vehicleSets.sea.command(VehicleSheet.#sinkStart),
       sinkTick: vehicleSets.sea.command(VehicleSheet.#sinkTick),
       deploy: VehicleSheet.#deploy,
       strike: VehicleSheet.#strike,
       openPlace: VehicleSheet.#openUuid,
+      clearJam: VehicleSheet.#clearJam,
+      shootEngine: rollAction(VehicleSheet.#shootEngine),
     },
   };
 
@@ -100,6 +126,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
   static PARTS = {
     header: { template: `${TEMPLATES}/vehicle-header.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
+    engine: { template: `${TEMPLATES}/vehicle-tab-engine.hbs`, scrollable: [""] },
     travel: { template: `${TEMPLATES}/vehicle-tab-travel.hbs`, scrollable: [""] },
     aboard: { template: `${TEMPLATES}/vehicle-tab-aboard.hbs`, scrollable: [""] },
     hold: { template: `${TEMPLATES}/vehicle-tab-hold.hbs`, scrollable: [""] },
@@ -110,6 +137,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
   static TABS = {
     primary: {
       tabs: [
+        { id: "engine", icon: "fa-solid fa-bullseye" },
         { id: "travel", icon: "fa-solid fa-route" },
         { id: "aboard", icon: "fa-solid fa-people-group" },
         { id: "hold", icon: "fa-solid fa-boxes-stacked" },
@@ -123,6 +151,8 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
 
   /** The wind the Judge is looking at; a view choice, not stored on the boat. */
   #wind = "moderate";
+  /** How she is sailed: by day, round the clock, or round the clock at one pace (RR p. 322); a view choice, like the wind. */
+  #sailing = "day";
 
   /** The ground the cart is on — likewise a view choice, not a property of it. */
   #ground = { terrain: "grassland", road: false, raining: false, pavedRoad: false };
@@ -137,6 +167,24 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
   async _onRender(context, options) {
     await super._onRender(context, options);
     keyboardTabs(this.element);
+  }
+
+  /**
+   * The tabs of this vehicle: a piece of artillery has its own and no travel, seats or hold,
+   * and any other vehicle has no artillery tab. The open tab falls back to one that is there.
+   * @override
+   * @param {string} group
+   */
+  _prepareTabs(group) {
+    const all = /** @type {Record<string, {id: string, active: boolean, cssClass: string}>} */ (super._prepareTabs(group));
+    const without = isEngine(this.actor) ? CARRIER_TABS : ENGINE_TABS;
+    const tabs = Object.fromEntries(Object.entries(all).filter(([id]) => !without.includes(id)));
+    const [first] = Object.keys(tabs);
+    if (first && !tabs[this.tabGroups[group] ?? ""]) {
+      this.tabGroups[group] = first;
+      for (const tab of Object.values(tabs)) Object.assign(tab, { active: tab.id === first, cssClass: tab.id === first ? "active" : "" });
+    }
+    return tabs;
   }
 
   async _prepareContext(options) {
@@ -177,7 +225,9 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       actor,
       system: sys,
       isSea,
-      isLand: !isSea,
+      isLand: sys.kind === "land",
+      engine: engineView(actor, occupants),
+      seaThrow: isSea ? seaFields(this.actor) : null,
       sourceLine: { book: sourceBookOf(actor), cite: sourcePageOf(actor) },
       editable: this.isEditable,
       header: {
@@ -197,6 +247,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       carriages: Object.entries(CARRIAGE).map(([value, c]) => ({
         value, label: game.i18n.localize(c.label), selected: (sys.carriage || "pulled") === value,
       })),
+      cover: isSea ? null : coverView(actor),
       hold: {
         ...hold,
         used: hold.used == null ? null : round2(hold.used),
@@ -209,8 +260,8 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       sinkingClock: actor.getFlag(MODULE_ID, SINKING_FLAG) ?? null,
       speed,
       reasons,
-      // The oar sprint and cruise a stowed mast changes say where its cost was read.
-      mastTip: voyagesCite("mast"),
+      speedTips: isSea ? seaTips(sys, speed) : { pace: landTip(speed) },
+      holdTip: holdTip(hold),
       winds: Object.entries(WIND).map(([value, w]) => ({
         value, label: game.i18n.localize(w.label), selected: value === this.#wind,
       })),
@@ -224,7 +275,8 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       expedition: isSea || speed.feetPerTurn == null ? null : { ...expeditionFrom(speed.feetPerTurn, { pace: this.#pace }), tip: expeditionTip({ pace: this.#pace }) },
       // A vessel's day and the wagon's day run on different clocks, so the
       // two are never shown as the same kind of number.
-      voyage: isSea ? { ...voyageDay(sys, { wind: this.#wind, underSail: true, roles: effRoles }), tip: voyagesCite("day") } : null,
+      voyage: isSea ? sailedDay(sys, { wind: this.#wind, roles: effRoles, sailing: this.#sailing, cite: voyagesCite("day") }) : null,
+      sailings: sailingOptions(this.#sailing),
       hull,
       stations,
       skills: this.#skillNotes(),
@@ -358,10 +410,27 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
    *
    * The crew, tier and animal rows submit as dotted index paths, and an array
    * field is replaced whole and each row cleaned as a complete value, so a
-   * field no input names (a team row's `pulling`) would reset. Core's own cast turns the index keys back into arrays.
+   * field no input names (a team row's `pulling`) would reset. Core's own cast turns the index keys
+   * back into arrays only after this returns.
    */
   _processFormData(event, form, formData) {
-    return keepUnrenderedFields(super._processFormData(event, form, formData), this.actor._source);
+    const data = keepUnrenderedFields(super._processFormData(event, form, formData), this.actor._source);
+    keyCrewRows(/** @type {{system?: import("./stations.mjs").CrewForm}} */ (data).system);
+    return data;
+  }
+
+  /**
+   * Take a changed field that is one of the sheet's view choices: the wind, how she is sailed, or the wagon's pace.
+   * @param {string} name
+   * @param {string} value
+   * @returns {boolean} whether it was one
+   */
+  #takesChoice(name, value) {
+    if (name === "wind") this.#wind = value;
+    else if (name === "sailing") this.#sailing = value;
+    else if (name === "pace") this.#pace = value;
+    else return false;
+    return true;
   }
 
   /** View choices re-render without touching the document. */
@@ -385,15 +454,8 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       else this.#deployParent = el.value;
       return this.render();
     }
-    if (el?.name === "wind") {
-      this.#wind = el.value;
-      return this.render();
-    }
+    if (this.#takesChoice(String(el?.name), String(el?.value))) return this.render();
     // The ground is a view choice too: where the cart is TODAY, not what it is.
-    if (el?.name === "pace") {
-      this.#pace = el.value;
-      return this.render();
-    }
     if (el?.name?.startsWith("ground.")) {
       const key = el.name.slice("ground.".length);
       this.#ground = { ...this.#ground, [key]: el.type === "checkbox" ? el.checked : el.value };
@@ -440,12 +502,13 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
     const seat = event.target?.closest?.("[data-station]")?.dataset.station ?? null;
     const preselect
       = seat
+        ?? (isEngine(this.actor) ? ENGINE_CREW : null)
         ?? (event.target?.closest?.(".acks-extras-vehicle-hold")
           ? "passengers"
           : event.target?.closest?.(".acks-extras-vehicle-team")
             ? "team"
             : null);
-    const pick = await routeActorDrop(this.actor, doc, { preselect, auto: Boolean(seat) });
+    const pick = await routeActorDrop(this.actor, doc, { preselect, auto: Boolean(seat) || isEngine(this.actor) });
     if (!pick) return null;
     const res = await attach(doc, this.actor, pick.role, { station: pick.station, kind: pick.kind });
     if (!res.ok) {
@@ -510,11 +573,12 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
         named,
         unnamed: g.unnamed,
         stepperName:
-          g.key === "passengers"
+          g.stepper
+          ?? (g.key === "passengers"
             ? "system.cargo.passengers"
             : g.index !== undefined
               ? `system.crew.roles.${g.index}.aboard`
-              : null,
+              : null),
         unnamedNote:
           g.key === "team" && g.unnamed ? game.i18n.localize(`${LANG_PREFIX}.station.abstractRows`) : null,
         empties: Array.from({ length: g.emptySlots ?? 0 }),
@@ -584,12 +648,14 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
     this.render();
   }
 
-  static async #seaNavigation() {
-    await openNavigationDialog(this.actor);
+  /** @this {{actor: import("./sea-throws.mjs").Vessel}} */
+  static async #seaNavigation(event) {
+    await throwNavigation(this.actor, event);
   }
 
-  static async #seaHazard() {
-    await openHazardDialog(this.actor);
+  /** @this {{actor: import("./sea-throws.mjs").Vessel}} */
+  static async #seaHazard(event) {
+    await throwHazard(this.actor, event);
   }
 
   static async #sinkStart() {
@@ -600,6 +666,24 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
   static async #sinkTick() {
     await tickSinkingClock(this.actor);
     this.render();
+  }
+
+  /**
+   * The engine's jam is cleared: it can shoot again.
+   * @this {{actor: {update: (changes: object) => Promise<unknown>}}}
+   */
+  static async #clearJam() {
+    await this.actor.update({ "system.engine.jammed": false });
+  }
+
+  /**
+   * The engine shoots: a click throws, a right click opens the window first.
+   * @this {{actor: Actor.Implementation}}
+   * @param {Event} event
+   */
+  static async #shootEngine(event) {
+    const { shootEngine } = await import("../equipment/engine-shot.mjs");
+    await shootEngine(this.actor, event);
   }
 
   static async #addRole() {
@@ -622,6 +706,14 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
     const tiers = [...(this.actor.system.speeds?.tiers ?? [])];
     tiers.splice(Number(target.dataset.index), 1);
     await this.actor.update({ "system.speeds.tiers": tiers });
+  }
+
+  /**
+   * A row of one unnamed animal, of the kind the schema starts at, for the Judge to set.
+   * @this {{actor: {system: {team: {animals: object[]}}, update: (changes: object) => Promise<unknown>}}}
+   */
+  static async #addAnimal() {
+    await this.actor.update({ "system.team.animals": [...this.actor.system.team.animals, {}] });
   }
 
   static async #removeAnimal(_e, target) {
@@ -674,6 +766,98 @@ const round2 = (n) => Math.round(n * 100) / 100;
  */
 function voyagesCite(table) {
   return citeOf(VOYAGES_DOC, table) ?? game.i18n.localize(`${LANG_PREFIX}.cite.${table}`);
+}
+
+/** @typedef {{key: string, factor?: number | null, appliesTo?: string, missing?: boolean}} SpeedReason a term `seaSpeeds` or `landSpeed` put on a figure */
+
+/** The page of a `voyages` table, the chapter where the import recorded none. */
+const seaPage = (/** @type {string} */ table) => citeOf(VOYAGES_DOC, table) ?? game.i18n.localize(`${LANG_PREFIX}.tip.seaChapter`);
+
+/**
+ * The options of a select, `picked` marked.
+ * @param {Record<string, {label: string}>} rows
+ * @param {string | undefined} picked
+ */
+const choicesOf = (rows, picked) => Object.entries(rows).map(([value, { label }]) => ({ value, label: game.i18n.localize(label), selected: value === picked }));
+
+/**
+ * The cover fieldset's lists and the imported figures its blank boxes stand for.
+ * @param {{system: unknown}} vehicle
+ */
+function coverView(vehicle) {
+  const cover = coverFieldsOf(vehicle);
+  return {
+    kinds: choicesOf(COVER_KINDS, cover?.kind),
+    sides: choicesOf(COVER_SIDES, cover?.sides),
+    sidesAuto: game.i18n.format(`${LANG_PREFIX}.cover.sides.auto`, { effective: game.i18n.localize(COVER_SIDES[coverSides({ kind: cover?.kind })].label) }),
+    printed: printedCover(cover),
+  };
+}
+
+/** One line per term, the words of `ACKS-VEHICLES.tip.*`. */
+const tipLine = (/** @type {string} */ key, /** @type {Record<string, unknown>} */ data) => game.i18n.format(`${LANG_PREFIX}.tip.${key}`, data);
+
+/**
+ * What each of a vessel's speeds is made of: the figure on the Details tab, then every term `seaSpeeds` put on that figure, with its page.
+ * @param {{speeds?: Record<string, number>, mastStowed?: boolean}} sys the vessel's `system`
+ * @param {{reasons: SpeedReason[]}} speed
+ * @returns {Record<string, string>}
+ */
+function seaTips(sys, speed) {
+  const term = (/** @type {SpeedReason} */ r) => {
+    if (r.factor == null) return voyagesCite("hunger");
+    const factor = fractionLabel(r.factor);
+    const label = game.i18n.localize(`${LANG_PREFIX}.reason.${r.key}`);
+    if (r.key === "shortCrew" || r.key === "shortSail") return tipLine("crew", { factor });
+    return r.appliesTo
+      ? tipLine("wind", { wind: label, factor, cite: seaPage("windStrength") })
+      : tipLine("hunger", { state: label, factor, cite: seaPage("hunger") });
+  };
+  const line = (/** @type {string} */ key, { oar = false, mast = false, wind = true } = {}) => [
+    tipLine("details", { figure: sys.speeds?.[key] ?? 0 }),
+    mast && sys.mastStowed ? tipLine("mast", { feet: stowedMastFeet() ?? "—", cite: seaPage("mast") }) : "",
+    ...speed.reasons
+      .filter((r) => !r.missing && (wind || !r.key.startsWith("wind.")) && (!r.appliesTo || r.appliesTo === (oar ? "oar" : "sail")))
+      .map(term),
+  ].filter(Boolean).join(" · ");
+  return {
+    oarSprint: line("oarSprint", { oar: true, mast: true }),
+    oarCruise: line("oarCruise", { oar: true, mast: true }),
+    oarSlow: line("oarSlow", { oar: true }),
+    voyageOar: line("voyageOar", { oar: true }),
+    sail: line("sail"),
+    voyageSail: line("voyageSail"),
+    tack: `${line("sail", { wind: false })} · ${tipLine("tack", { cite: seaPage("tacking") })}`,
+  };
+}
+
+/**
+ * What a land vehicle's pace is made of: its load row, then the ground's factors.
+ * @param {{feetPerTurn: number | null, tier: {feetPerTurn?: number} | null, reasons: SpeedReason[]}} speed
+ * @returns {string}
+ */
+function landTip(speed) {
+  if (speed.feetPerTurn == null) return "";
+  if (!speed.tier) return tipLine("stopped", {});
+  const ground = speed.reasons.filter((r) => r.factor != null && r.key !== "heavyLoad" && !r.missing);
+  return [
+    tipLine("tier", { feet: speed.tier.feetPerTurn }),
+    ...ground.map((r) => tipLine("reason", { label: game.i18n.localize(`${LANG_PREFIX}.reason.${r.key}`), factor: fractionLabel(r.factor ?? 1) })),
+  ].join(" · ");
+}
+
+/**
+ * The parts of the hold's used figure, then where its capacity is set.
+ * @param {ReturnType<typeof holdFrom>} hold
+ * @returns {string}
+ */
+function holdTip(hold) {
+  const parts = { freight: hold.aboardStone, passengers: hold.passengerStone, cargoActors: hold.cargoActorStone, marineGear: hold.marineGear };
+  return [
+    ...Object.entries(parts).filter(([, stone]) => stone).map(([key, stone]) => game.i18n.format(`${LANG_PREFIX}.cargo.part.${key}`, { stone: round2(stone) })),
+    tipLine("capacity", {}),
+    hold.trade?.stone ? tipLine("trade", { stone: round2(hold.trade.stone) }) : "",
+  ].filter(Boolean).join(" · ");
 }
 
 /**

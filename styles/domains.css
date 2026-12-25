@@ -17,37 +17,6 @@
 
 /* --- The frame: window chrome. The band IS the header. --------------------- */
 
-/* The header's shared chrome is lib-frame.css's (the class `moveBandIntoHeader`
-   puts on it); this sheet adds its own gap, padding and ground. */
-.acks-extras.acks-extras-domain-sheet.application > .window-header {
-  gap: var(--acks-sp-3);
-  min-height: 0;
-  padding: var(--acks-sp-2) var(--acks-sp-3);
-  border: none;
-  border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
-  background: var(--acks-paper-warm);
-  box-shadow: none;
-}
-
-/* The controls are em-sized here, not on the frame's ratio. */
-.acks-extras.acks-extras-domain-sheet.application > .window-header.acks-extras-band-header .header-control {
-  inline-size: 1.9em;
-  min-height: 1.9em;
-}
-
-.acks-extras.acks-extras-domain-sheet.application .window-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden auto;
-
-  /* Re-take the type from core, which pins a size on the content box that
-     every panel would otherwise inherit instead of the knob's. */
-  font-size: var(--acks-fs-body);
-}
-
 /* --- The frame: the band ----------------------------------------------------- */
 
 .acks-extras-domain-sheet__band {
@@ -57,6 +26,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-2) var(--acks-sp-4);
+  padding: var(--acks-sp-2) 0 var(--acks-sp-2) var(--acks-sp-3);
 }
 
 /* Core appends each render's fresh band to the content box, where it stays
@@ -153,7 +123,7 @@
 }
 
 .acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__morale input {
-  width: 3.6em;
+  width: 6em;
   height: auto;
   min-height: 0;
   padding: var(--acks-sp-1) var(--acks-sp-2);
@@ -208,7 +178,7 @@
 
 .acks-extras-domain-sheet__chip.is-empty {
   border-style: dashed;
-  border-color: var(--acks-ink-faint);
+  border-color: var(--acks-extras-empty-ink);
   color: var(--acks-ink-soft);
 }
 
@@ -253,8 +223,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 1.7em;
-  height: 1.7em;
+  width: calc(24px * var(--acks-extras-k));
+  height: calc(24px * var(--acks-extras-k));
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -290,7 +260,7 @@
 
 .acks-extras-domain-sheet__tag.is-unset {
   border-style: dashed;
-  border-color: var(--acks-ink-faint);
+  border-color: var(--acks-extras-empty-ink);
   color: var(--acks-ink-soft);
 }
 
@@ -347,7 +317,7 @@
    not whole. */
 .acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__cell.is-partial {
   border-style: dashed;
-  border-color: var(--acks-gold-deep);
+  border-color: var(--acks-extras-given-line);
 }
 
 .acks-extras-domain-sheet__cell-glyph {
@@ -369,8 +339,8 @@
 }
 
 .acks-extras-domain-sheet__cell-mark {
-  margin-inline-start: 0.3em;
-  font-size: 0.6em;
+  margin-inline-start: var(--acks-sp-2);
+  font-size: var(--acks-fs-micro);
   color: var(--acks-warning-ink);
   vertical-align: middle;
 }
@@ -378,9 +348,7 @@
 .acks-extras-domain-sheet__cell-name {
   grid-row: 2;
   grid-column: 1 / -1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }
@@ -429,8 +397,9 @@
 }
 
 .acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__pill.active {
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 /* --- The frame: the panels --------------------------------------------------- */
@@ -519,7 +488,7 @@
   min-width: 0;
 }
 
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-field > input,
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-field > input:not([type="checkbox"], [type="radio"]),
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-field > select {
   flex: 1 1 auto;
   min-width: 0;
@@ -536,13 +505,17 @@
   color: var(--acks-ink-soft);
 }
 
+.acks-extras.acks-extras-domain-sheet .acks-table .acks-extras-domain-hint {
+  font-size: inherit;
+}
+
 .acks-extras.acks-extras-domain-sheet .is-missing {
   text-decoration: line-through;
-  opacity: 0.7;
+  color: var(--acks-ink-faint);
 }
 
 .acks-extras.acks-extras-domain-sheet .is-hidden {
-  opacity: 0.7;
+  color: var(--acks-ink-faint);
   font-style: italic;
 }
 
@@ -576,6 +549,15 @@
   min-width: 3em;
 }
 
+/* A heading of two words takes two lines, so its column leaves the names their room. */
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-table th {
+  white-space: normal;
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-table td:first-child input[type="text"] {
+  min-width: 7em;
+}
+
 /* An auto-layout table squeezes a select to its floor; this one fits the longest role. */
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table select {
   min-width: 9em;
@@ -591,12 +573,6 @@
 }
 
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-lines .is-unset td:first-child {
-  color: var(--acks-ink-soft);
-  font-style: italic;
-}
-
-/* The treasury row holds a place for a figure the domain does not keep. */
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-treasury td {
   color: var(--acks-ink-soft);
   font-style: italic;
 }
@@ -637,6 +613,33 @@
   min-height: 6em;
 }
 
+/* --- The monsters that come -------------------------------------------------------- */
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-group {
+  padding: var(--acks-sp-2) 0;
+  border-top: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-group > header {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  margin-bottom: var(--acks-sp-1);
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-group > header h4 {
+  margin: 0;
+  border: 0;
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-group > header .acks-extras-ctl {
+  margin-left: auto;
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-group__next {
+  margin: var(--acks-sp-1) 0;
+}
+
 /* --- The pickers ------------------------------------------------------------------ */
 
 /* The ruler, liege and settlement dialogs: a caption over its control. */
@@ -645,4 +648,13 @@
   flex-direction: column;
   gap: var(--acks-sp-2);
   font-size: var(--acks-fs-label);
+}
+
+/* A project's workers: their name needs the room, their figures do not. */
+.acks-extras-site__crew select.acks-input {
+  text-align: start;
+}
+
+.acks-extras-site__crew td:first-child {
+  inline-size: 40%;
 }

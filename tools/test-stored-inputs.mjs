@@ -7,9 +7,7 @@
  * submits the stored figure is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const getProperty = (obj, path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
 const hooks = {};

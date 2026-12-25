@@ -70,15 +70,3 @@ export function rowsOf(row, key) {
   const list = Array.isArray(row[key]) ? row[key] : [];
   return list.map((entry) => (isRecord(entry) ? entry : {}));
 }
-
-/**
- * The words a field lists, the entries that are text.
- * @param {Row} row
- * @param {string} key
- * @returns {string[]}
- */
-export function wordsOf(row, key) {
-  /** @type {unknown[]} */
-  const list = Array.isArray(row[key]) ? row[key] : [];
-  return list.filter((entry) => typeof entry === "string");
-}

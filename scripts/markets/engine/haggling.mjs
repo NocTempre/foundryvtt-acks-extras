@@ -6,14 +6,14 @@
  * a row. The trade reads the row; this module only writes it.
  */
 import { LANG } from "../constants.mjs";
-import { abilityMod } from "../../lib/actor-read.mjs";
-import { abilityRank } from "../../lib/capabilities.mjs";
-import { registerHandler, judgeDeclares, senderOwns } from "../../lib/sockets.mjs";
+import { registerHandler, judgeDeclares, requesterOf, senderOwns } from "../../lib/sockets.mjs";
+import { mayEditThrows } from "../../lib/throw-dialog.mjs";
 import { actorAt, makeLoc } from "../../lib/util.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { marketSets, refuseAnswer } from "../rules.mjs";
 import { inVenture, negotiationOutcome } from "../rules/arbitrage.mjs";
 import { canHaggle, haggleOf, haggleResult } from "../rules/haggle.mjs";
+import { askHaggle, haggleCard, haggleParts, throwHaggle } from "./haggle-throw.mjs";
 import { merchandiseFor } from "./merchandise.mjs";
 import { negotiation, printedError } from "./printed.mjs";
 import { postCard } from "./receipt.mjs";
@@ -23,10 +23,10 @@ import { dispatchVenture, ventureFor } from "./ventures.mjs";
 
 /**
  * @typedef {import("../rules/haggle.mjs").Haggle} Haggle
- * @typedef {{actorUuid: string, category: string, direction?: string, answer?: "" | "accept" | "decline" | "clear", modifier?: number, requestUserId?: string | null}} HagglePayload
+ * @typedef {{actorUuid: string, category: string, direction?: string, answer?: "" | "accept" | "decline" | "clear", modifier?: number, by?: number | null, requestUserId?: string | null}} HagglePayload
  * @typedef {{error: string, [detail: string]: unknown} | {ok: true, state: string}} HaggleAnswer
  * @typedef {{cha: number, wil?: number | null, ranks: number}} Merchant
- * @typedef {{common: Merchant, precious: Merchant, extraRanks: number, rankStep: number, priceSteps: number, bands: Array<{min: number | null, max: number | null}>}} Printed
+ * @typedef {{common: Merchant, precious: Merchant, extraRankDie: string | null, extraRanks: number, rankStep: number, priceSteps: number, bands: Array<{min: number | null, max: number | null}>}} Printed
  * @typedef {{stones: number, partyId: string, entrantUuid: string, category: string, monthStartTime: number}} Solicitation
  * @typedef {{uuid: string, name: string, system: {marketClass: number | null, market: {goods: {haggles: Array<Haggle & {toObject?: () => Haggle}>, solicitations: Solicitation[]}}}, update: (changes: object) => Promise<unknown>}} Market
  * @typedef {{uuid: string, name: string} & NonNullable<import("../../lib/capabilities.mjs").AbilityHolder> & NonNullable<import("../../lib/sockets.mjs").OwnableDoc>} Trader
@@ -67,48 +67,64 @@ async function keepRow({ location, actor, category, monthStart }, next) {
 }
 
 /**
- * The reaction roll's modifier: each side's Charisma and Bargaining, each
- * side's Will beside them once the talks have gone on, and the Judge's own
- * adjustment. Null where the merchant's Will is needed and unread.
- * @param {Talks & {merchant: Merchant, printed: Printed, extraRank: boolean, modifier: number}} talks
- * @returns {number | null}
+ * What a reaction roll is made from as the talks stand: the good, the merchant met and the printed figures.
+ * @param {Market} location
+ * @param {string} category
+ * @returns {{error: HaggleAnswer} | {good: {tier: string, label: string}, merchant: Merchant, printed: Printed}}
  */
-function reactionModifier({ actor, merchant, printed, extraRank, modifier, row }) {
-  const ranks = abilityRank(actor, "Bargaining") - merchant.ranks - (extraRank ? printed.extraRanks : 0);
-  const open = abilityMod(actor, "cha") - merchant.cha + printed.rankStep * ranks + modifier;
-  if (row?.state !== "continue") return open;
-  const will = merchant.wil ?? null;
-  return will === null ? null : open + abilityMod(actor, "wil") - will;
+function dealtWith(location, category) {
+  /** @type {unknown} */
+  const read = negotiation();
+  const printed = /** @type {Printed | null} */ (read);
+  if (!printed) return { error: printedError("negotiationProse") };
+  if (location.system.marketClass === null) return { error: err("noCharacteristics") };
+  const good = /** @type {{tier: string, label: string} | null} */ (merchandiseFor(category));
+  if (!good) return { error: err("noCategory") };
+  return { good, merchant: good.tier === "precious" ? printed.precious : printed.common, printed };
+}
+
+/**
+ * The override board of a haggle about to be made. The die that finds a harder merchant is thrown
+ * with the talks, so a first board is worked out without it.
+ * @param {Market} location
+ * @param {Trader} actor
+ * @param {{category: string, modifier: number}} offer
+ * @param {unknown} event the press: a click asks nothing
+ * @returns {Promise<{by: number | null} | null>} null when nothing is to be rolled
+ */
+export async function askHaggling(location, actor, { category, modifier }, event) {
+  const dealt = dealtWith(location, category);
+  const row = haggleOf(location.system.market.goods.haggles, { actorUuid: actor.uuid, category, monthStart: marketMonthStart() });
+  const parts = "error" in dealt ? null : haggleParts({ actor, ...dealt, extraRank: row?.extraRank === true, again: row?.state === "continue", modifier });
+  // What cannot be worked out is refused by the haggle itself, which says why.
+  return "error" in dealt || parts === null ? { by: null } : askHaggle(actor, { label: dealt.good.label, parts }, event);
 }
 
 /**
  * Roll the merchant's reaction and keep what it leaves.
  * @param {Talks} talks
- * @param {{direction: string, modifier: number}} offer
+ * @param {{direction: string, modifier: number, by: number | null}} offer
  * @returns {Promise<HaggleAnswer>}
  */
-async function rollReaction(talks, { direction, modifier }) {
+async function rollReaction(talks, { direction, modifier, by }) {
   const { location, actor, category, monthStart, row } = talks;
-  /** @type {unknown} */
-  const read = negotiation();
-  const printed = /** @type {Printed | null} */ (read);
-  if (!printed) return printedError("negotiationProse");
-  const { marketClass } = location.system;
-  if (marketClass === null) return err("noCharacteristics");
+  const dealt = dealtWith(location, category);
+  if ("error" in dealt) return dealt.error;
   if (!canHaggle(row)) return err("haggleClosed");
-  const good = /** @type {{tier: string, label: string} | null} */ (merchandiseFor(category));
-  if (!good) return err("noCategory");
-  const merchant = good.tier === "precious" ? printed.precious : printed.common;
+  const { good, printed } = dealt;
   // The merchant met when the talks opened is the one who goes on with them.
-  const extraRank = row?.extraRank ?? await rolled("1d6") > marketClass;
-  const bonus = reactionModifier({ ...talks, merchant, printed, extraRank, modifier });
-  if (bonus === null) return printedError("negotiationProse");
-  const natural = await rolled("2d6");
-  const outcome = negotiationOutcome(natural + bonus, natural, printed.bands) ?? "continue";
+  if (row === null && !printed.extraRankDie) return printedError("negotiationProse");
+  const extraRank = row?.extraRank ?? await rolled(printed.extraRankDie ?? "") > Number(location.system.marketClass);
+  const parts = haggleParts({ actor, ...dealt, extraRank, again: row?.state === "continue", modifier });
+  if (parts === null) return printedError("negotiationProse");
+  const thrown = await throwHaggle(actor, parts, by);
+  const outcome = negotiationOutcome(thrown.total, thrown.natural, printed.bands) ?? "continue";
   const left = haggleResult(outcome, { direction, priceSteps: printed.priceSteps });
   await keepRow(talks, { actorUuid: actor.uuid, category, monthStartTime: monthStart, extraRank, ...left });
-  const title = loc("ventures.haggle.line", { name: foundry.utils.escapeHTML(actor.name), label: foundry.utils.escapeHTML(good.label) });
-  await postCard(location, actor, `<strong>${title}</strong><br>${loc(`ventures.negotiation.${outcome}`, { steps: printed.priceSteps })}`);
+  await postCard(location, actor, haggleCard(actor, {
+    label: good.label, parts, thrown,
+    outcome: loc(`ventures.haggle.state.${left.state}`), line: loc(`ventures.negotiation.${outcome}`, { steps: printed.priceSteps }),
+  }));
   return { ok: true, state: left.state };
 }
 
@@ -132,7 +148,7 @@ async function answerConcession(talks, accepted) {
  * @param {HagglePayload} payload
  * @returns {Promise<HaggleAnswer>}
  */
-async function writeHaggle(location, { actorUuid, category, direction = "buy", answer = "", modifier = 0, requestUserId = null }) {
+async function writeHaggle(location, { actorUuid, category, direction = "buy", answer = "", modifier = 0, by = null, requestUserId = null }) {
   await ensureMarketClass(/** @type {Actor} */ (/** @type {unknown} */ (location)));
   const actor = /** @type {Trader | null} */ (await actorAt(actorUuid));
   if (!actor) return err("noBuyer");
@@ -157,7 +173,7 @@ async function writeHaggle(location, { actorUuid, category, direction = "buy", a
   if (!venture?.entered) return err("notEntered");
   const open = goods.solicitations.find((s) => inVenture(s, venture) && s.category === category && s.monthStartTime === monthStart);
   if (Math.floor(open?.stones ?? 0) < 1) return err("notSolicited", { remaining: 0 });
-  return rollReaction(talks, { direction, modifier: judge ? Math.trunc(modifier) : 0 });
+  return rollReaction(talks, { direction, modifier: judge ? Math.trunc(modifier) : 0, by: Number.isInteger(by) && mayEditThrows(requesterOf(requestUserId)) ? by : null });
 }
 
 /** Haggle over a good, answer a concession (`answer`: accept or decline) or, for the Judge, clear what stands (`clear`). */

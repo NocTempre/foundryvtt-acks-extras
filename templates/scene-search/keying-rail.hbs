@@ -2,6 +2,92 @@
 <div class="acks-extras-keying" data-thing-id="{{id}}" role="group" aria-label="{{title}}">
   <h4 class="acks-extras-keying-cap">{{title}}</h4>
   {{#if keyable}}
+  <label data-tooltip="ACKS-LOCATION.sceneSearch.keying.name.tip">
+    <span>{{localize "ACKS-LOCATION.sceneSearch.keying.name.label"}}</span>
+    <input type="text" data-pick="key:{{id}}:name" data-key-field="name" value="{{ownName}}" placeholder="{{name}}">
+  </label>
+  {{#if room}}
+  <label data-tooltip="ACKS-LOCATION.sceneSearch.keying.modifier.tip">
+    <span>{{localize "ACKS-LOCATION.sceneSearch.keying.modifier.label"}}</span>
+    <input type="number" step="1" data-pick="key:{{id}}:searchModifier" data-key-field="searchModifier" value="{{room.modifier}}">
+  </label>
+  {{/if}}
+  {{#if trap}}
+  <label class="acks-extras-keying-inline" data-tooltip="ACKS-LOCATION.sceneSearch.keying.walkIn.tip">
+    <input type="checkbox" data-pick="key:{{id}}:walkIn" data-key-field="walkIn"{{#if trap.walkIn}} checked{{/if}}>
+    <span>{{localize "ACKS-LOCATION.sceneSearch.keying.walkIn.label"}}</span>
+  </label>
+  {{/if}}
+  {{#if lock}}
+  <fieldset class="acks-extras-keying-set">
+    <legend>{{localize "ACKS-LOCATION.sceneSearch.keying.lock.legend"}}</legend>
+    <label class="acks-extras-keying-inline" data-tooltip="ACKS-LOCATION.sceneSearch.keying.lock.lockedTip">
+      <input type="checkbox" data-pick="key:{{id}}:lockLocked" data-key-field="lockLocked"{{#if lock.locked}} checked{{/if}}>
+      <span>{{localize "ACKS-LOCATION.sceneSearch.keying.lock.locked"}}</span>
+    </label>
+    {{#if lock.locked}}
+    <label data-tooltip="ACKS-LOCATION.sceneSearch.keying.lock.modTip">
+      <span>{{localize "ACKS-LOCATION.sceneSearch.keying.lock.mod"}}</span>
+      <input type="number" step="1" data-pick="key:{{id}}:lockMod" data-key-field="lockMod" value="{{lock.mod}}" placeholder="0">
+    </label>
+    {{#each lock.keys}}
+    <div class="acks-extras-keying-hold"><span>{{name}}</span>
+      <button type="button" class="acks-extras-ctl" data-action="keyLockKeyRemove" data-uuid="{{uuid}}" aria-label="{{remove}}" data-tooltip-text="{{remove}}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+    {{/each}}
+    <p class="acks-extras-keying-dropzone" data-key-drop="keys" data-tooltip="ACKS-LOCATION.sceneSearch.keying.lock.keysTip">{{localize "ACKS-LOCATION.sceneSearch.keying.lock.keys"}}</p>
+    <label class="acks-extras-keying-inline" data-tooltip="ACKS-LOCATION.sceneSearch.keying.lock.jammedTip">
+      <input type="checkbox" data-pick="key:{{id}}:lockJammed" data-key-field="lockJammed"{{#if lock.jammed}} checked{{/if}}>
+      <span>{{localize "ACKS-LOCATION.sceneSearch.keying.lock.jammed"}}</span>
+    </label>
+    <div class="acks-extras-keying-hold"><span>{{lock.state}}</span>
+      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="keyLockToggle" data-tooltip="ACKS-LOCATION.sceneSearch.keying.lock.toggleTip">{{lock.toggle}}</button></div>
+    {{/if}}
+  </fieldset>
+  {{/if}}
+  {{#if use}}
+  <fieldset class="acks-extras-keying-set">
+    <legend>{{localize "ACKS-LOCATION.sceneSearch.keying.use.legend"}}</legend>
+    <label class="acks-extras-keying-inline" data-tooltip="ACKS-LOCATION.sceneSearch.keying.use.onTip">
+      <input type="checkbox" data-pick="key:{{id}}:useOn" data-key-field="useOn"{{#if use.on}} checked{{/if}}>
+      <span>{{localize "ACKS-LOCATION.sceneSearch.keying.use.on"}}</span>
+    </label>
+    {{#if use.on}}
+    <label data-tooltip="ACKS-LOCATION.sceneSearch.keying.use.textTip">
+      <span>{{localize "ACKS-LOCATION.sceneSearch.keying.use.text"}}</span>
+      <input type="text" data-pick="key:{{id}}:useText" data-key-field="useText" value="{{use.text}}">
+    </label>
+    {{#each use.effects}}
+    <div class="acks-extras-keying-hold"><span>{{label}}</span>
+      <button type="button" class="acks-extras-ctl" data-action="keyUseRemove" data-what="{{what}}" data-effect="{{id}}" aria-label="{{remove}}" data-tooltip-text="{{remove}}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+    {{/each}}
+    <p class="acks-extras-keying-dropzone" data-key-drop="uses" data-tooltip="ACKS-LOCATION.sceneSearch.keying.use.dropTip">{{localize "ACKS-LOCATION.sceneSearch.keying.use.drop"}}</p>
+    <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="keyUseDoor" data-tooltip="ACKS-LOCATION.sceneSearch.keying.use.doorTip">{{localize "ACKS-LOCATION.sceneSearch.keying.use.door"}}</button>
+    <label class="acks-extras-keying-inline" data-tooltip="ACKS-LOCATION.sceneSearch.keying.use.worksOnceTip">
+      <input type="checkbox" data-pick="key:{{id}}:useOnce" data-key-field="useOnce"{{#if use.once}} checked{{/if}}>
+      <span>{{localize "ACKS-LOCATION.sceneSearch.keying.use.worksOnce"}}</span>
+    </label>
+    {{#if use.state}}
+    <div class="acks-extras-keying-hold"><span class="acks-extras-keying-sum">{{use.state}}</span>{{#if use.spent}}
+      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="keyUseReady" data-tooltip="ACKS-LOCATION.sceneSearch.keying.use.readyTip">{{localize "ACKS-LOCATION.sceneSearch.keying.use.ready"}}</button>{{/if}}</div>
+    {{/if}}
+    {{/if}}
+  </fieldset>
+  {{/if}}
+  <fieldset class="acks-extras-keying-set">
+    <legend>{{localize "ACKS-LOCATION.sceneSearch.keying.holds.legend"}}</legend>
+    {{#each holds.rows}}
+    <div class="acks-extras-keying-hold"><span>{{name}}</span>{{#if counted}}<input type="number" min="1" step="1" data-pick="key:{{../id}}:{{id}}:holdCount" data-key-field="holdCount" data-hold="{{id}}" value="{{counted.value}}" placeholder="1" aria-label="{{counted.label}}" data-tooltip="ACKS-LOCATION.sceneSearch.keying.holds.countTip">{{/if}}<span class="acks-extras-keying-sum">{{note}}</span>
+      <button type="button" class="acks-extras-ctl" data-action="keyHoldRemove" data-hold="{{id}}" aria-label="{{remove}}" data-tooltip-text="{{remove}}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+    {{/each}}
+    <p class="acks-extras-keying-dropzone" data-key-drop="holds" data-tooltip="ACKS-LOCATION.sceneSearch.keying.holds.dropTip">{{localize "ACKS-LOCATION.sceneSearch.keying.holds.drop"}}</p>
+    {{#if holds.letters.length}}
+    <label data-tooltip="ACKS-LOCATION.sceneSearch.keying.holds.letterTip">
+      <span>{{localize "ACKS-LOCATION.sceneSearch.keying.holds.letterLabel"}}</span>
+      <select data-pick="key:{{id}}:holdLetter" data-key-field="holdLetter"><option value="">{{localize "ACKS-LOCATION.sceneSearch.keying.holds.letterPick"}}</option>{{#each holds.letters}}<option value="{{this}}">{{this}}</option>{{/each}}</select>
+    </label>
+    {{/if}}
+    {{#if holds.lair}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="keyHoldLair" data-tooltip="ACKS-LOCATION.sceneSearch.keying.holds.lairTip">{{localize "ACKS-LOCATION.sceneSearch.keying.holds.lairAdd"}}</button>{{/if}}
+  </fieldset>
   <fieldset class="acks-extras-keying-set">
     <legend>{{localize "ACKS-LOCATION.sceneSearch.keying.hidden.legend"}}</legend>
     <label class="acks-extras-keying-inline" data-tooltip="ACKS-LOCATION.sceneSearch.keying.hidden.tip">
@@ -104,6 +190,10 @@
   <div class="acks-extras-keying-buttons">
     <button type="button" class="acks-btn acks-btn--sm" data-action="keyShow"{{#unless canShow}} disabled{{/unless}}
             data-tooltip="ACKS-LOCATION.sceneSearch.keying.show.tip">{{localize "ACKS-LOCATION.sceneSearch.keying.show.label"}}</button>
+    {{#if trap}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary acks-btn--roll" data-action="keySpring"{{#unless trap.canSpring}} disabled{{/unless}}
+            data-tooltip="ACKS-LOCATION.sceneSearch.keying.spring.tip">{{localize "ACKS-LOCATION.sceneSearch.keying.spring.label"}}</button>{{/if}}
+    {{#if use.on}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary acks-btn--roll" data-action="keyUse"
+            data-tooltip="ACKS-LOCATION.sceneSearch.keying.use.tip">{{localize "ACKS-LOCATION.sceneSearch.keying.use.label"}}</button>{{/if}}
     <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="keyRemove"
             data-tooltip="ACKS-LOCATION.sceneSearch.keying.remove.tip">{{localize "ACKS-LOCATION.sceneSearch.keying.remove.label"}}</button>
   </div>

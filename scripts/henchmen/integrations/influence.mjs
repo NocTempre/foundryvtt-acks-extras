@@ -11,7 +11,7 @@
  * that fails to open throws to the caller; no other dialog stands in for it.
  *
  * Also consumed: the influence feature's `reaction` Active Effects feed
- * hiring throws (scripts/effects.mjs); influence rolls AGAINST managed
+ * hiring throws (scripts/henchmen/effects.mjs); influence rolls AGAINST managed
  * hirelings are logged into their HenchmanRecord.
  */
 import { MODULE_ID, EFFECT_DOMAINS, LOCATION_TYPE } from "../constants.mjs";
@@ -37,6 +37,7 @@ export function influenceApi() {
  * which the sheet alone does not know. The employer's obedience and
  * henchman-morale powers ride in as offered rows: the page reads the
  * hireling's own morale effects, and no change key of its own carries these.
+ * @param {{employer?: object|null, hireling?: {name: string, img: string}|null, effectiveMorale?: number, casualties?: boolean, context?: object}} o
  */
 export function openObedienceViaInfluence(o) {
   const employer = o.employer ?? null;
@@ -45,6 +46,7 @@ export function openObedienceViaInfluence(o) {
     targetActor: o.hireling ?? null,
     ctx: {
       effectiveMorale: o.effectiveMorale ?? 0,
+      casualties: o.casualties ? 1 : 0,
       targetName: o.hireling?.name ?? "",
       targetImg: o.hireling?.img ?? "",
       offeredModifiers: [
@@ -115,6 +117,7 @@ export function openLoyaltyViaInfluence(o) {
     ctx: {
       effectiveLoyalty: o.effectiveLoyalty,
       apparentLevelDiff: o.apparentLevelDiff ?? 0,
+      begrudging: o.begrudging ? 1 : 0,
       targetName: o.hireling?.name ?? "",
       targetImg: o.hireling?.img ?? "",
       offeredModifiers: offeredRows(o.employer ?? null, EFFECT_DOMAINS.LOYALTY_ROLL),

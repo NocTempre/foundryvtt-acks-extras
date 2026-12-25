@@ -25,7 +25,7 @@ import { listTraditions, spendsFromPool } from "./cast-capacity.mjs";
 import { VERDICT, castVerdicts, listGate } from "./cast-plan.mjs";
 import { castReading } from "./cast-spell.mjs";
 import { subjectOf } from "../lib/conditions.mjs";
-import { addSpellUseClaimant, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
+import { addSpellUseClaimant, refusesBoard, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The claimant's key on the cast seam. */
@@ -63,12 +63,13 @@ export function castGateClaims(item, classFor) {
  * a list's slots.
  *
  * @param {Item} item
- * @param {{tradition?: string}} [options]  the cast's options from the seam; `tradition` is the key of the list the cast was pressed under
+ * @param {{tradition?: string, event?: Event}} [options]  the cast's options from the seam; `tradition` is the key of the list the cast was pressed under
  * @param {() => Promise<boolean>} spend  the seam's once-only door to the system's cast
  * @param {{classFor: (actor: object) => object|null, pools: (actor: object) => object[]|Promise<object[]>, adjustPool: (actor: object, tradition: string, slotKey: string) => Promise<void>, isGM: () => boolean, notify: (level: string, key: string) => void}} [deps]  the world readers, `blocked.<key>` and `verdict.<key>` being the cast notices' keys
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
 export async function castGateRun(item, options, spend, deps = liveDeps()) {
+  if (refusesBoard(options)) return { ok: false, reason: "noBoard" };
   const actor = item.parent;
   const classItem = deps.classFor(actor);
   const pools = await deps.pools(actor);

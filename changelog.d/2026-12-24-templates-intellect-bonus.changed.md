@@ -1,0 +1,1 @@
+- **The Intellect bonus a class's starting templates assume is read from the Revised Rulebook, and the warlock now has it too** (RR 23, 75). It stands on the class (Items tab → a class → **Templates** tab), where it can be edited.

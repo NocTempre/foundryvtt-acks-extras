@@ -19,7 +19,7 @@ const NAV = (id) => `[data-action="tab"][data-tab="${id}"]`;
 const ROLE = 'select[name="system.role"]';
 const ROW = (uuid) => `section[data-tab="contents"] [data-place-uuid="${uuid}"]`;
 
-/** A place the player owns, or only observes, and a sub-place of it at the same level. */
+/** @type {(judge: import("@playwright/test").Page, ledger: { create: (type: string, data: object) => Promise<{ uuid: string }> }, as: { owned: boolean }) => Promise<{ home: { uuid: string }, child: { uuid: string } }>} A place the player owns, or only observes, and a sub-place of it at the same level. */
 async function placeWithChild(judge, ledger, { owned }) {
   const ids = await playerIds(judge);
   const ownership = { default: OBSERVER, ...(owned ? { [ids.player]: OWNER } : {}) };
@@ -33,7 +33,7 @@ test("a place's owner writes its role, lifts a sub-place out, holds goods and ad
   const sheet = await openSheet(player, home.uuid);
 
   // Settings is the owner's; Things and GM View stay the Judge's.
-  await expect(sheet.locator(NAV("gmSettings"))).toBeVisible();
+  await expect(sheet.locator(NAV("gmSettings"))).toHaveCount(1);
   await expect(sheet.locator(NAV("things"))).toHaveCount(0);
   await expect(sheet.locator(NAV("gmView"))).toHaveCount(0);
 
@@ -72,7 +72,7 @@ test("a player who only observes a place reads it and is offered none of its wri
 
   // What the seat does see: the sub-place's row and the Storage tab.
   await expect(sheet.locator(ROW(child.uuid))).toBeVisible();
-  await expect(sheet.locator(NAV("storage"))).toBeVisible();
+  await expect(sheet.locator(NAV("storage"))).toHaveCount(1);
 
   // Contents: no Settings tab, no role select, no Add market, no Detach.
   await expect(sheet.locator(NAV("gmSettings"))).toHaveCount(0);

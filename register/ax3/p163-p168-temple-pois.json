@@ -137,6 +137,17 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 165,
+          "x0": 322,
+          "x1": 580,
+          "y0": 425,
+          "y1": 600
+        }
+      ]
     }
   },
   {

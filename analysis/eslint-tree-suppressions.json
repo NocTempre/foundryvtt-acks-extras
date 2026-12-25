@@ -15,11 +15,6 @@
       "count": 3
     }
   },
-  ".claude/hooks/e2e-reporter-guard.mjs": {
-    "regexp/no-unused-capturing-group": {
-      "count": 3
-    }
-  },
   ".claude/hooks/edit-ledger.mjs": {
     "regexp/no-super-linear-backtracking": {
       "count": 1
@@ -132,14 +127,62 @@
       "count": 1
     }
   },
+  "scripts/abilities/companions.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
   "scripts/abilities/sheet-rolls.mjs": {
     "no-unsanitized/property": {
       "count": 1
     }
   },
+  "scripts/battlemap/map-modes.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
   "scripts/battlemap/module.mjs": {
     "no-unsanitized/property": {
+      "count": 1
+    },
+    "own/automations": {
       "count": 2
+    }
+  },
+  "scripts/battlemap/scale-mark.mjs": {
+    "own/automations": {
+      "count": 3
+    }
+  },
+  "scripts/battlemap/token-scale.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/character-sheet/age-effect.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/character-sheet/band-class-figure.mjs": {
+    "own/automations": {
+      "count": 2
+    }
+  },
+  "scripts/character-sheet/birthday-clock.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/character-sheet/homeland-figure.mjs": {
+    "own/automations": {
+      "count": 2
+    }
+  },
+  "scripts/character-sheet/old-age.mjs": {
+    "own/automations": {
+      "count": 3
     }
   },
   "scripts/character-sheet/pdf/entry.mjs": {
@@ -160,6 +203,21 @@
       "count": 5
     }
   },
+  "scripts/character-sheet/scarring-effect.mjs": {
+    "own/automations": {
+      "count": 3
+    }
+  },
+  "scripts/character-sheet/wound-death.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/character-sheet/wounds.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
   "scripts/classes/casting.mjs": {
     "import-x/no-cycle": {
       "count": 1
@@ -173,6 +231,16 @@
       "count": 1
     }
   },
+  "scripts/classes/levelup.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/classes/module.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
   "scripts/classes/power-chip.mjs": {
     "import-x/no-cycle": {
       "count": 1
@@ -183,9 +251,29 @@
       "count": 1
     }
   },
+  "scripts/classes/slot-use.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
   "scripts/classes/stat-page.mjs": {
     "no-unsanitized/property": {
       "count": 1
+    }
+  },
+  "scripts/classes/xp-figure.mjs": {
+    "own/automations": {
+      "count": 2
+    }
+  },
+  "scripts/domains/apps/domain-sheet.mjs": {
+    "own/automations": {
+      "count": 4
+    }
+  },
+  "scripts/domains/domain-map.mjs": {
+    "own/automations": {
+      "count": 3
     }
   },
   "scripts/equipment/abilities-bridge.mjs": {
@@ -198,14 +286,44 @@
       "count": 1
     }
   },
+  "scripts/equipment/bait.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/brawl.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
   "scripts/equipment/config.mjs": {
     "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/critical-hit.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
   "scripts/equipment/effects.mjs": {
     "import-x/no-cycle": {
       "count": 1
+    }
+  },
+  "scripts/equipment/engine-aim.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/engine-shot.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/escape.mjs": {
+    "own/automations": {
+      "count": 9
     }
   },
   "scripts/equipment/item-sheet/construction.mjs": {
@@ -215,6 +333,16 @@
   },
   "scripts/equipment/locks.mjs": {
     "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/equipment/module.mjs": {
+    "own/automations": {
+      "count": 7
+    }
+  },
+  "scripts/equipment/nonlethal.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
@@ -249,6 +377,11 @@
       "count": 1
     }
   },
+  "scripts/equipment/roll-wrap.mjs": {
+    "own/automations": {
+      "count": 2
+    }
+  },
   "scripts/equipment/sheet.mjs": {
     "no-unsanitized/property": {
       "count": 6
@@ -264,6 +397,11 @@
       "count": 2
     }
   },
+  "scripts/equipment/sweep.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
   "scripts/equipment/training-view.mjs": {
     "import-x/no-cycle": {
       "count": 1
@@ -271,6 +409,11 @@
   },
   "scripts/equipment/variation-items.mjs": {
     "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/factions/influence-listener.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
@@ -284,9 +427,19 @@
       "count": 1
     }
   },
+  "scripts/formation/column-view.mjs": {
+    "own/automations": {
+      "count": 6
+    }
+  },
   "scripts/formation/column.mjs": {
     "import-x/no-cycle": {
       "count": 1
+    }
+  },
+  "scripts/formation/company-reminders.mjs": {
+    "own/automations": {
+      "count": 2
     }
   },
   "scripts/formation/creature-link.mjs": {
@@ -314,6 +467,16 @@
       "count": 1
     }
   },
+  "scripts/formation/district-influence.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/formation/door-evil.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
   "scripts/formation/door-plan.mjs": {
     "import-x/no-cycle": {
       "count": 1
@@ -322,11 +485,6 @@
   "scripts/formation/doors.mjs": {
     "import-x/no-cycle": {
       "count": 2
-    }
-  },
-  "scripts/formation/encounters.mjs": {
-    "import-x/no-cycle": {
-      "count": 1
     }
   },
   "scripts/formation/formation-model.mjs": {
@@ -343,11 +501,6 @@
     }
   },
   "scripts/formation/hex-stock-run.mjs": {
-    "import-x/no-cycle": {
-      "count": 1
-    }
-  },
-  "scripts/formation/hex-stock.mjs": {
     "import-x/no-cycle": {
       "count": 1
     }
@@ -370,6 +523,9 @@
   "scripts/formation/module.mjs": {
     "no-unsanitized/property": {
       "count": 1
+    },
+    "own/automations": {
+      "count": 35
     }
   },
   "scripts/formation/monster-level-row.mjs": {
@@ -388,6 +544,9 @@
   "scripts/formation/poi.mjs": {
     "import-x/no-cycle": {
       "count": 2
+    },
+    "own/automations": {
+      "count": 1
     }
   },
   "scripts/formation/provision-day.mjs": {
@@ -403,6 +562,11 @@
   "scripts/formation/region-place-row.mjs": {
     "no-unsanitized/property": {
       "count": 1
+    }
+  },
+  "scripts/formation/rest-prompt.mjs": {
+    "own/automations": {
+      "count": 3
     }
   },
   "scripts/formation/settlement-turn.mjs": {
@@ -476,6 +640,9 @@
   "scripts/henchmen/engine/events.mjs": {
     "import-x/no-cycle": {
       "count": 1
+    },
+    "own/automations": {
+      "count": 3
     }
   },
   "scripts/henchmen/engine/hire-group.mjs": {
@@ -506,6 +673,19 @@
   "scripts/henchmen/integrations/influence.mjs": {
     "import-x/no-cycle": {
       "count": 1
+    },
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/module.mjs": {
+    "own/automations": {
+      "count": 2
+    }
+  },
+  "scripts/henchmen/repair.mjs": {
+    "own/automations": {
+      "count": 1
     }
   },
   "scripts/henchmen/rules/dice.mjs": {
@@ -518,13 +698,28 @@
       "count": 3
     }
   },
+  "scripts/henchmen/service-ledger.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/time.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/henchmen/unit-wage-figure.mjs": {
+    "own/automations": {
+      "count": 2
+    }
+  },
   "scripts/importer/adventure-item-binding.mjs": {
     "regexp/no-useless-non-capturing-group": {
       "count": 1
     }
   },
-  "scripts/importer/apps/import-manager.mjs": {
-    "regexp/no-unused-capturing-group": {
+  "scripts/importer/apps/region-picture.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
@@ -545,6 +740,9 @@
     }
   },
   "scripts/importer/builder-binding.mjs": {
+    "own/notice-words": {
+      "count": 2
+    },
     "regexp/no-contradiction-with-assertion": {
       "count": 2
     }
@@ -588,20 +786,6 @@
       "count": 1
     }
   },
-  "scripts/importer/ecology-recipe.mjs": {
-    "regexp/negation": {
-      "count": 1
-    },
-    "regexp/no-super-linear-backtracking": {
-      "count": 24
-    },
-    "regexp/no-unused-capturing-group": {
-      "count": 2
-    },
-    "regexp/no-useless-non-capturing-group": {
-      "count": 7
-    }
-  },
   "scripts/importer/encounters-binding.mjs": {
     "regexp/no-obscure-range": {
       "count": 2
@@ -618,7 +802,7 @@
       "count": 1
     },
     "regexp/no-contradiction-with-assertion": {
-      "count": 7
+      "count": 3
     },
     "regexp/no-dupe-characters-character-class": {
       "count": 10
@@ -627,10 +811,10 @@
       "count": 14
     },
     "regexp/no-super-linear-backtracking": {
-      "count": 35
+      "count": 33
     },
     "regexp/no-unused-capturing-group": {
-      "count": 8
+      "count": 6
     },
     "regexp/no-useless-lazy": {
       "count": 1
@@ -711,6 +895,12 @@
     },
     "no-restricted-syntax": {
       "count": 4
+    },
+    "own/automations": {
+      "count": 1
+    },
+    "own/notice-words": {
+      "count": 1
     }
   },
   "scripts/importer/importing/book-art.mjs": {
@@ -735,11 +925,17 @@
     },
     "no-restricted-syntax": {
       "count": 5
+    },
+    "own/notice-words": {
+      "count": 12
+    },
+    "own/window-class": {
+      "count": 2
     }
   },
   "scripts/importer/importing/monster.mjs": {
     "regexp/no-super-linear-backtracking": {
-      "count": 6
+      "count": 3
     },
     "regexp/use-ignore-case": {
       "count": 2
@@ -751,24 +947,16 @@
     }
   },
   "scripts/importer/leader-roles.mjs": {
-    "regexp/no-misleading-capturing-group": {
-      "count": 2
-    },
     "regexp/no-super-linear-backtracking": {
-      "count": 5
+      "count": 2
     },
     "regexp/use-ignore-case": {
       "count": 1
     }
   },
-  "scripts/importer/magic-item-binding.mjs": {
-    "regexp/no-super-linear-backtracking": {
-      "count": 1
-    }
-  },
   "scripts/importer/module.mjs": {
     "no-restricted-syntax": {
-      "count": 9
+      "count": 8
     },
     "no-unsanitized/method": {
       "count": 1
@@ -897,11 +1085,6 @@
       "count": 1
     }
   },
-  "scripts/importer/treasure-binding.mjs": {
-    "regexp/no-super-linear-backtracking": {
-      "count": 4
-    }
-  },
   "scripts/importer/wall-trace.mjs": {
     "no-restricted-syntax": {
       "count": 3
@@ -931,13 +1114,56 @@
       "count": 6
     }
   },
-  "scripts/influence/module.mjs": {
-    "no-unsanitized/property": {
+  "scripts/influence/influence-app.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
-  "scripts/lib/attack-side.mjs": {
-    "import-x/no-cycle": {
+  "scripts/influence/module.mjs": {
+    "no-unsanitized/property": {
+      "count": 1
+    },
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/judge-screen/picks.mjs": {
+    "own/automations": {
+      "count": 2
+    }
+  },
+  "scripts/lib/actor-disguise.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/lib/attachment.mjs": {
+    "own/automations": {
+      "count": 6
+    }
+  },
+  "scripts/lib/attack-board.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/lib/attack-retarget.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/lib/aura-reach.mjs": {
+    "own/automations": {
+      "count": 10
+    }
+  },
+  "scripts/lib/condition-figure-effects.mjs": {
+    "own/automations": {
+      "count": 4
+    }
+  },
+  "scripts/lib/deed-states.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
@@ -951,19 +1177,24 @@
       "count": 1
     }
   },
-  "scripts/lib/gear-effect-sheet.mjs": {
-    "no-unsanitized/property": {
+  "scripts/lib/group-encounter.mjs": {
+    "own/automations": {
+      "count": 4
+    }
+  },
+  "scripts/lib/group.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
-  "scripts/lib/item-run-card-logic.mjs": {
-    "import-x/no-cycle": {
-      "count": 1
+  "scripts/lib/item-run-card-index.mjs": {
+    "own/automations": {
+      "count": 3
     }
   },
-  "scripts/lib/item-run-logic.mjs": {
-    "import-x/no-cycle": {
-      "count": 1
+  "scripts/lib/item-run-hud.mjs": {
+    "own/automations": {
+      "count": 5
     }
   },
   "scripts/lib/item-run-presenter.mjs": {
@@ -974,11 +1205,34 @@
   "scripts/lib/item-run-strip.mjs": {
     "import-x/no-cycle": {
       "count": 1
+    },
+    "own/automations": {
+      "count": 7
+    }
+  },
+  "scripts/lib/item-run.mjs": {
+    "own/automations": {
+      "count": 7
+    }
+  },
+  "scripts/lib/ledger-page.mjs": {
+    "own/automations": {
+      "count": 3
+    }
+  },
+  "scripts/lib/module.mjs": {
+    "own/automations": {
+      "count": 7
     }
   },
   "scripts/lib/money.mjs": {
     "import-x/no-cycle": {
       "count": 1
+    }
+  },
+  "scripts/lib/org-host.mjs": {
+    "own/automations": {
+      "count": 3
     }
   },
   "scripts/lib/patches/attack-throw.mjs": {
@@ -991,6 +1245,21 @@
       "count": 1
     }
   },
+  "scripts/lib/players-only-tile.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/lib/polyglot.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/lib/power-place-live.mjs": {
+    "own/automations": {
+      "count": 3
+    }
+  },
   "scripts/lib/proficiency-strip.mjs": {
     "regexp/no-unused-capturing-group": {
       "count": 1
@@ -999,10 +1268,21 @@
   "scripts/lib/reach-glyph.mjs": {
     "import-x/no-cycle": {
       "count": 1
+    },
+    "own/automations": {
+      "count": 2
     }
   },
   "scripts/lib/roll-mods.mjs": {
     "import-x/no-cycle": {
+      "count": 1
+    },
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/lib/run-mark.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
@@ -1011,9 +1291,14 @@
       "count": 1
     }
   },
-  "scripts/lib/status-effects.mjs": {
-    "import-x/no-cycle": {
+  "scripts/lib/static-initiative.mjs": {
+    "own/automations": {
       "count": 1
+    }
+  },
+  "scripts/lib/status-effects.mjs": {
+    "own/automations": {
+      "count": 8
     }
   },
   "scripts/lib/status-palette.mjs": {
@@ -1027,11 +1312,34 @@
   "scripts/lib/storage.mjs": {
     "import-x/no-cycle": {
       "count": 2
+    },
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/lib/turn-path.mjs": {
+    "own/automations": {
+      "count": 1
     }
   },
   "scripts/lib/wall-layers.mjs": {
     "no-unsanitized/property": {
       "count": 1
+    }
+  },
+  "scripts/lib/world-time.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/lib/zero-hp.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/location/apps/occupants-window.mjs": {
+    "own/automations": {
+      "count": 4
     }
   },
   "scripts/location/apps/rule-table-sheet.mjs": {
@@ -1047,10 +1355,41 @@
   "scripts/location/apps/storage-tab.mjs": {
     "no-unsanitized/property": {
       "count": 4
+    },
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/location/ground.mjs": {
+    "own/automations": {
+      "count": 4
+    }
+  },
+  "scripts/location/market-class.mjs": {
+    "own/automations": {
+      "count": 2
     }
   },
   "scripts/location/scene-link.mjs": {
     "no-unsanitized/property": {
+      "count": 1
+    },
+    "own/automations": {
+      "count": 4
+    }
+  },
+  "scripts/location/table-source.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/location/table-validate.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/magic/apps/cast-dialog.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
@@ -1069,8 +1408,21 @@
       "count": 1
     }
   },
+  "scripts/magic/cast-declare.mjs": {
+    "own/automations": {
+      "count": 6
+    }
+  },
+  "scripts/magic/cast-expiry.mjs": {
+    "own/automations": {
+      "count": 3
+    }
+  },
   "scripts/magic/cast-held.mjs": {
     "import-x/no-cycle": {
+      "count": 1
+    },
+    "own/automations": {
       "count": 1
     }
   },
@@ -1082,11 +1434,22 @@
   "scripts/magic/cast-recur.mjs": {
     "import-x/no-cycle": {
       "count": 1
+    },
+    "own/automations": {
+      "count": 2
+    }
+  },
+  "scripts/magic/cast-seal-live.mjs": {
+    "own/automations": {
+      "count": 1
     }
   },
   "scripts/magic/cast-spell.mjs": {
     "import-x/no-cycle": {
       "count": 3
+    },
+    "own/automations": {
+      "count": 1
     },
     "regexp/no-unused-capturing-group": {
       "count": 1
@@ -1101,6 +1464,16 @@
     },
     "regexp/prefer-d": {
       "count": 1
+    }
+  },
+  "scripts/magic/item-power-use.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
+  "scripts/magic/item-power-worn.mjs": {
+    "own/automations": {
+      "count": 3
     }
   },
   "scripts/magic/power-ledger-live.mjs": {
@@ -1126,6 +1499,9 @@
   "scripts/magic/research-project-live.mjs": {
     "import-x/no-cycle": {
       "count": 1
+    },
+    "own/automations": {
+      "count": 1
     }
   },
   "scripts/magic/research-tables.mjs": {
@@ -1140,6 +1516,11 @@
   },
   "scripts/magic/sacrifice-record-live.mjs": {
     "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/magic/spell-die-prompt.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
@@ -1177,13 +1558,28 @@
       "count": 1
     }
   },
+  "scripts/markets/engine/class-shifts.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
   "scripts/markets/engine/gate.mjs": {
     "import-x/no-cycle": {
       "count": 1
     }
   },
+  "scripts/markets/engine/imports.mjs": {
+    "own/automations": {
+      "count": 1
+    }
+  },
   "scripts/markets/engine/manifest.mjs": {
     "import-x/no-cycle": {
+      "count": 1
+    }
+  },
+  "scripts/markets/engine/market-ledger.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
@@ -1262,26 +1658,20 @@
       "count": 1
     }
   },
+  "scripts/treasure/doorway.mjs": {
+    "own/automations": {
+      "count": 2
+    }
+  },
   "scripts/treasure/hoard-logic.mjs": {
-    "regexp/no-misleading-capturing-group": {
-      "count": 1
-    },
     "regexp/no-misleading-unicode-character": {
       "count": 1
     },
     "regexp/no-obscure-range": {
       "count": 1
     },
-    "regexp/no-super-linear-backtracking": {
-      "count": 5
-    },
     "regexp/no-unused-capturing-group": {
       "count": 3
-    }
-  },
-  "scripts/treasure/hoard-map.mjs": {
-    "regexp/no-super-linear-backtracking": {
-      "count": 4
     }
   },
   "scripts/treasure/search-deal.mjs": {
@@ -1291,6 +1681,11 @@
   },
   "scripts/treasure/search-logic.mjs": {
     "regexp/no-unused-capturing-group": {
+      "count": 1
+    }
+  },
+  "scripts/vehicles/module.mjs": {
+    "own/automations": {
       "count": 1
     }
   },
@@ -1387,11 +1782,6 @@
       "count": 2
     }
   },
-  "tools/importer/draft-hoard-spans.mjs": {
-    "regexp/no-super-linear-backtracking": {
-      "count": 1
-    }
-  },
   "tools/importer/harvest-conversions.mjs": {
     "regexp/no-unused-capturing-group": {
       "count": 1
@@ -1480,6 +1870,14 @@
       "count": 2
     }
   },
+  "tools/integration/world.mjs": {
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "no-unsanitized/method": {
+      "count": 1
+    }
+  },
   "tools/logs.mjs": {
     "regexp/no-super-linear-backtracking": {
       "count": 5
@@ -1501,11 +1899,6 @@
   "tools/test-merchandise.mjs": {
     "regexp/no-unused-capturing-group": {
       "count": 1
-    }
-  },
-  "tools/test-table-docs.mjs": {
-    "regexp/no-unused-capturing-group": {
-      "count": 2
     }
   },
   "tools/test-trade.mjs": {

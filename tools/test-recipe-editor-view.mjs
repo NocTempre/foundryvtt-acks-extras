@@ -13,14 +13,12 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { readEcologyRecipe } from "../scripts/importer/ecology-recipe.mjs";
+import { CELLS, COMBAT, ECOLOGY, invented } from "./importer/recipe-mock.mjs";
 import { bookText } from "../scripts/importer/prose.mjs";
 import { REGISTER_ORIGIN } from "../scripts/lib/magic-vocab.mjs";
-import { readStored, savePart, sentenceMarks } from "../scripts/monsters/recipe-editor-logic.mjs";
-import { MONSTERS_LANG, RECIPE_STATES, buildContext, changesFor, countEdit, doorOf, extrasAt } from "../scripts/monsters/recipe-editor-view.mjs";
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
+import { savePart, sentenceMarks } from "../scripts/monsters/recipe-editor-logic.mjs";
+import { MONSTERS_LANG, RECIPE_STATES, buildContext, changesFor, countEdit, doorOf, flagsAt } from "../scripts/monsters/recipe-editor-view.mjs";
+import { queue as t, runQueued } from "./suite.mjs";
 
 const LANG = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const format = (key, data = {}) => (LANG[key] ?? key).replaceAll(/\{(\w+)\}/g, (_, n) => String(data[n] ?? ""));
@@ -189,26 +187,23 @@ t("nothing opens where the subject, the option or the host's record is missing, 
   assert.equal(doorOf(host, { hostTemplate: { doc: TEMPLATE, variant: "zz" } }).reason, "noOption");
 });
 
-t("a target's extras are the actor's own or the variant option's", () => {
-  assert.equal(extrasAt(MONSTER, doorOf(MONSTER).target).description.combat, "<p>x</p>");
+t("a target's flags are the actor's own or the variant option's", () => {
+  assert.equal(flagsAt(MONSTER, doorOf(MONSTER).target).extras.description.combat, "<p>x</p>");
   const o = doorOf(TEMPLATE, { optionKey: "qa" });
-  assert.deepEqual(Object.keys(extrasAt(TEMPLATE, o.target)), ["encounter", "recipe"]);
+  assert.deepEqual(Object.keys(flagsAt(TEMPLATE, o.target).extras), ["encounter", "recipe"]);
 });
 
 /* -------------------------------------------- */
 /*  The reading pane                             */
 /* -------------------------------------------- */
 
-const COMBAT = ["35% of gangs or warbands encountered will be archers (round down), 65% will be warriors (round up).", "A QA sentence no locator reads."];
-const ECOLOGY = ["Each zorb gang will be led by two champions with 9 AC and 14 HD. A zorb lair or village will be led by a chieftain with 13 AC and 21 HD."];
 const stored = (paras) => bookText(paras, "XX p. 2", { id: "qa-1" });
 
 t("the pane's sentences are grouped by paragraph, read ones name their parts, and the unread are counted", () => {
-  const wrote = readEcologyRecipe({ combat: COMBAT, ecology: ECOLOGY, encounter: null, variant: "zorb", cite: "XX p. 2" });
-  const r = readStored({ combat: stored(COMBAT), ecology: stored(ECOLOGY), encounter: null, variant: "zorb", cite: "XX p. 2" });
-  const marks = sentenceMarks(r.paragraphs, wrote, r.sentences);
+  const wrote = invented({ encounter: null });
+  const marks = sentenceMarks({ combat: stored(COMBAT), ecology: stored(ECOLOGY) }, wrote, CELLS);
   const c = ctxOf({ recipe: wrote, readCopy: wrote, marks, editKey: "leader-chieftain" });
-  assert.equal(c.pane.paragraphs.length, 3);
+  assert.equal(c.pane.paragraphs.length, 5);
   const flat = c.pane.paragraphs.flatMap((p) => p.sentences);
   assert.ok(flat.some((s) => s.read && s.keys.includes("leader-chieftain")));
   assert.ok(flat.some((s) => s.unread));
@@ -235,15 +230,4 @@ t("every string the editor draws is a key of lang/en.json or a listed Foundry or
   for (const k of ["notice.noDoc", "notice.noOption", "notice.noRecord", "notice.noWrite", "notice.noPart", "title", "titleOption"]) assert.ok(K(k) in LANG, k);
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-recipe-editor-view: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-recipe-editor-view");

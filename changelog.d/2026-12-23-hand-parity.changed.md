@@ -1,0 +1,3 @@
+- Imported text is stored as the text editor saves it, so opening a description and saving it changes nothing. Repair everything brings a world's earlier imports over (Settings tab → Game Settings → ACKS II — Extras → Manage imports).
+- An imported animal, and a creature from an adventure, holds every field its sheet saves; a repair fills them in where a world holds none (Settings tab → Game Settings → ACKS II — Extras → Manage imports).
+- An imported domain names its liege as well as linking it, as choosing a liege by hand does (Actors sidebar tab → open a domain).

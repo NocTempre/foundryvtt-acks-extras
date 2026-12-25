@@ -1,0 +1,11 @@
+{{!-- What the character's proficiencies earn, under the purse: a row for each, and the button that works it. --}}
+<div class="acks-extras-frame__rule is-spaced">
+  <span class="acks-extras-frame__rule-title">{{localize "ACKS-HENCHMEN.earn.title"}}</span>
+  <span class="acks-extras-frame__rule-note">{{localize "ACKS-HENCHMEN.earn.note"}}</span>
+</div>
+{{#each rows as |row|}}
+<div class="acks-extras-frame__row" data-earner="{{row.id}}">
+  <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-label">{{row.name}}</span><span class="acks-extras-frame__row-line acks-nums">{{row.line}}</span></span>
+  {{#if ../editable}}<button type="button" class="acks-extras-frame__chip" data-action="earnKeep" data-tooltip="{{localize 'ACKS-HENCHMEN.earn.pressTip'}}"><i class="fa-solid fa-coins" inert></i>{{localize "ACKS-HENCHMEN.earn.press"}}</button>{{/if}}
+</div>
+{{/each}}

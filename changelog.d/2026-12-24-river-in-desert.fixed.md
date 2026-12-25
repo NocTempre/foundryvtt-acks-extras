@@ -1,0 +1,1 @@
+- A river through desert reads the desert column of the civilized encounters (JJ 43); it read the savanna and jungle one. Country lists and the map brush have it as **River (desert)**, and the pick that stood for both is now **River (jungle)**. A desert river painted by hand before this needs painting again.

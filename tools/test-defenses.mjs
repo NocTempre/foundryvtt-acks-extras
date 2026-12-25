@@ -23,15 +23,17 @@ import { amountAfter } from "../scripts/lib/hp-logic.mjs";
 import { actorReductions, reductionStage } from "../scripts/lib/defenses.mjs";
 import { registerGate } from "../scripts/lib/typed-modifiers.mjs";
 import { weaponGatesOf } from "../scripts/lib/patches/attack-throw.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { ENGLISH } from "./lang-mock.mjs";
+import { passed, testRound } from "./suite.mjs";
 
-let passed = 0;
-const t = async (name, fn) => {
+Object.assign(globalThis, { game: { i18n: { has: () => false, localize: (/** @type {string} */ key) => ENGLISH.get(key) ?? key } } });
+
+const t = testRound(() => {
   T.unregisterTable(DEFENSES_DOC);
-  await fn();
+}, () => {
   T.unregisterTable(DEFENSES_DOC);
-  passed++;
-  console.log(`ok - ${name}`);
-};
+});
 
 /** Invented figures, registered the way an import registers them. */
 const FRACTION = 0.7;
@@ -59,7 +61,7 @@ await t("imported figures read back with their page; the Judge's override answer
   importDefenses();
   assert.deepEqual(defenseFigures(holder()), { fraction: FRACTION, saveBonus: SAVE_BONUS, cite: "ZZ p. 4" });
   assert.equal(defenseCite(holder()), "ZZ p. 4");
-  importDefenses({ [RESISTANCE_TABLE]: { fraction: 0.4, saveBonus: -3 } }, T.PRIORITY.OVERRIDE);
+  judgeEdit({ id: DEFENSES_DOC, tables: { [RESISTANCE_TABLE]: { fraction: 0.4, saveBonus: -3 } } });
   assert.deepEqual(defenseFigures(holder()), { fraction: 0.4, saveBonus: -3, cite: null });
 });
 

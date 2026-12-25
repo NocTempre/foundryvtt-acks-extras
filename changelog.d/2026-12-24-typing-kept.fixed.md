@@ -1,0 +1,1 @@
+- **Typing quickly from field to field loses nothing.** Every window that saves as you type redrew when a save landed, and dropped what you were typing in the next field, or put back a field you had just left. The words and the cursor now stay where they were. The class builder showed it most: Items sidebar tab → open a class → Builder tab.

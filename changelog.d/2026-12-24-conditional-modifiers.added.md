@@ -1,0 +1,1 @@
+- **Modifiers that wait on a condition can be ticked for a throw**: climbing or sneaking at speed, healing an animal, and any other the ability's page prints (character sheet → **Abilities** → right-click the throw). Until now they were listed on the ability and never offered. Skulking's smaller penalties for speed stand in place of Sneaking's (RR 32, 119).

@@ -14,20 +14,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-
 import { nameKeys } from "../../scripts/lib/vocab.mjs";
 import { bareKey, spaceKeyed } from "./register-rules.mjs";
+import { isRoomRow } from "./reference-lib.mjs";
+import { passed as n, test as t } from "../suite.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const cb = JSON.parse(fs.readFileSync(path.join(here, "..", "..", "cookbook", "ax1.json"), "utf8"));
 const entries = cb.entries ?? {};
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 /** Each key space: its row id, the highest key it prints, and how many areas it keys. */
 const SPACES = [
@@ -36,7 +30,7 @@ const SPACES = [
   { id: "ax1.l2", last: 39, keyed: 39, sections: 0 },
 ];
 
-const inSpace = (id) => Object.entries(entries).filter(([, e]) => e.meta?.space === id);
+const inSpace = (id) => Object.entries(entries).filter(([, e]) => e.meta?.space === id && !isRoomRow(e));
 const numbered = (id) => inSpace(id).filter(([, e]) => e.fields?.name?.number != null);
 const sectioned = (id) => inSpace(id).filter(([, e]) => e.fields?.name?.hash != null);
 
@@ -140,22 +134,22 @@ t("the book's areas hold occupants", () => {
 
 t("an occupant is read by its quick-stat label: a creature, a count and its stats", () => {
   const wrong = [];
+  // A label is boxed by its origin; these four, set across several runs, are boxed whole.
+  const ACROSS = new Set(["ax1.fort19r.0", "ax1.fort20d.0", "ax1.fort20h-k.0", "ax1.l1-60.0"]);
   for (const [id, e] of occupied) {
     const f = e.fields;
     const at = Object.keys(f).filter((k) => /^occupants\.\d+\.stats$/.test(k)).map((k) => Number(k.split(".", 2)[1])).sort((a, b) => a - b);
     if (at.some((i, j) => i !== j)) wrong.push(`${id}: occupants not numbered from 0`);
     for (const i of at) {
-      const name = f[`occupants.${i}.name`];
-      const count = f[`occupants.${i}.count`];
-      const stats = f[`occupants.${i}.stats`];
+      const { [`occupants.${i}.name`]: name, [`occupants.${i}.count`]: count, [`occupants.${i}.stats`]: stats } = f;
       const creature = f[`creatures.${i}`];
       if (name?.table !== "creature" || name.op !== "value") wrong.push(`${id}.${i}: name`);
       if (count?.pattern !== "countParen") wrong.push(`${id}.${i}: count`);
       if (stats?.pattern !== "statline") wrong.push(`${id}.${i}: stats`);
-      // The name, the count and the creature lookup are one run: the label's.
+      // The name, the count and the creature lookup share one box: the label's.
       const same = (a, b) => JSON.stringify(a?.box) === JSON.stringify(b?.box) && a?.page === b?.page;
       if (!same(name, count) || !same(name, creature)) wrong.push(`${id}.${i}: label boxes differ`);
-      if (name && name.box.x1 - name.box.x0 > 5) wrong.push(`${id}.${i}: label box wider than an origin`);
+      if (name && (name.box.x1 - name.box.x0 > 5) !== ACROSS.has(`${id}.${i}`)) wrong.push(`${id}.${i}: label box is not its origin's, or not whole`);
     }
   }
   assert.deepEqual(wrong, []);
@@ -165,8 +159,8 @@ t("an occupant is read by its quick-stat label: a creature, a count and its stat
 
 const people = Object.entries(entries).filter(([, e]) => e.kind === "kind.npc");
 
-t("the book's 11 inhabitants are NPC 1 to NPC 11, read off the page by key", () => {
-  assert.deepEqual(people.map(([id]) => id).sort(), Array.from({ length: 11 }, (_, i) => `ax1.npc${i + 1}`).sort());
+t("the book's 16 people are NPC 1 to NPC 16, read off the page by key", () => {
+  assert.deepEqual(people.map(([id]) => id).sort(), Array.from({ length: 16 }, (_, i) => `ax1.npc${i + 1}`).sort());
   const wrong = people.filter(([id, e]) => {
     const name = e.fields?.name;
     return e.name !== `NPC ${id.slice(7)}` || name?.op !== "heading" || !/^[0-9a-z]+$/.test(name.hash ?? "")
@@ -175,20 +169,20 @@ t("the book's 11 inhabitants are NPC 1 to NPC 11, read off the page by key", () 
   assert.deepEqual(wrong.map(([id]) => id), []);
 });
 
-t("nine inhabitants are characters; the one whose block is a monster's is not", () => {
+t("fifteen people are characters; the one whose block is a monster's is not", () => {
   assert.deepEqual(people.filter(([, e]) => e.meta?.actor !== "character").map(([id]) => id), ["ax1.npc2"]);
 });
 
-t("every inhabitant has prose and one quick-stat block", () => {
-  const wrong = people.filter(([, e]) => {
+t("every person has one quick-stat block, and prose where the page prints a write-up; the five a room's text describes have none", () => {
+  const wrong = people.filter(([id, e]) => {
     const { description: d, statline: s } = e.fields;
-    return d?.op !== "text" || !d.paras?.length || s?.op !== "value" || s.pattern !== "statline" || !(s.box || s.boxes?.length);
+    return (Number(id.slice(7)) > 11 ? d !== undefined : d?.op !== "text" || !d.paras?.length) || s?.op !== "value" || s.pattern !== "statline" || !(s.box || s.boxes?.length);
   });
   assert.deepEqual(wrong.map(([id]) => id), []);
 });
 
 t("a block the column's foot cuts reads its run-on from the next column's top, after its first part", () => {
-  const runOn = people.filter(([, e]) => e.fields.statline.boxes);
+  const runOn = people.filter(([id, e]) => e.fields.statline.boxes && id !== "ax1.npc11"); // npc11's boxes are its lists
   assert.deepEqual(runOn.map(([id]) => id), ["ax1.npc4"]);
   const [first, more] = runOn[0][1].fields.statline.boxes;
   assert.ok(more.x0 > first.x1 && more.y1 < first.y0, "the second box is the next column's top");
@@ -271,7 +265,7 @@ t("the forest is a zone over part of the region map, reading its chance and its 
 
 /* ---------------- prose boxes ---------------- */
 
-t("no two areas' or inhabitants' boxes meet on a page", () => {
+t("no two areas' or inhabitants' boxes meet on a page, but for a person's line in the room that prints it", () => {
   const boxes = [];
   for (const space of SPACES) {
     for (const [id, e] of [[space.id, entries[space.id]], ...inSpace(space.id)]) {
@@ -281,7 +275,7 @@ t("no two areas' or inhabitants' boxes meet on a page", () => {
   }
   for (const [id, e] of people) {
     const { description: d, statline: s } = e.fields;
-    for (const p of d.paras) for (const b of p.boxes ?? [p.box]) boxes.push({ id, page: p.page ?? d.page, b });
+    for (const p of (d?.paras ?? [])) for (const b of p.boxes ?? [p.box]) boxes.push({ id, page: p.page ?? d.page, b });
     for (const b of s.boxes ?? [s.box]) boxes.push({ id, page: s.page, b });
   }
   const meet = [];
@@ -295,7 +289,7 @@ t("no two areas' or inhabitants' boxes meet on a page", () => {
       if (w > 0 && h > 0) meet.push(`${p.id} ~ ${q.id} p.${p.page}`);
     }
   }
-  assert.deepEqual(meet, []);
+  assert.deepEqual([...new Set(meet)], ["ax1.l1-17 ~ ax1.npc12 p.42", ...[13, 14, 15].map((nth) => `ax1.l1-71 ~ ax1.npc${nth} p.51`), "ax1.l2-22 ~ ax1.npc16 p.61"]);
 });
 
 t("the demand grid reads sideways, its goods under AX3's keys, its columns naming their places", () => {

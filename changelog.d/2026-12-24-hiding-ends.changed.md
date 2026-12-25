@@ -1,0 +1,1 @@
+- **Hidden, Sneaking and Slumbering end when the rules say** (a token's status palette, in a fight). Hidden ends with the creature's turn once it moves or attacks, Sneaking once it attacks, and an attack wakes a slumbering target even when it misses (RR 283-284). Set any of them again by hand from the same palette.

@@ -311,8 +311,9 @@
 
   /* -- Gilt accent: specialization / focus emphasis that must NOT read as
    *    alarm. Module-invented (follower-card build strips, henchmen search
-   *    stars); promoted 2026-08-01 from hardcoded hexes there. Fixed in both
-   *    themes like the banner lettering — 6.4:1 on dark paper. ---------- */
+   *    stars); promoted 2026-08-01 from hardcoded hexes there. The fill is
+   *    fixed in both themes; the deep tone letters on paper, so the dark
+   *    block lightens it. ------------------------------------------------ */
   --acks-gold: #c9a227;           /* fill / icon accent                      */
   --acks-gold-ink: #2b1c05;       /* text ON a gold fill                     */
   --acks-gold-deep: #8a6d13;      /* gold keyline / border                   */
@@ -391,6 +392,8 @@
   --acks-ink: #ede6df;
   --acks-ink-soft: #b3a79d;
   --acks-ink-faint: #8b7f76;
+
+  --acks-gold-deep: #d6b24a;      /* lighter here: it letters on dark paper */
 
   --acks-paper: #1b1416;
   --acks-paper-warm: #241a1d;

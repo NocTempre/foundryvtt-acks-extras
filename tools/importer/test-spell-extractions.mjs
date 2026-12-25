@@ -10,12 +10,16 @@
  * that owns the books (`tools/rules-tests/`, gitignored).
  */
 import assert from "node:assert/strict";
+import { listWord } from "../lang-mock.mjs";
 import { readFileSync } from "node:fs";
 import { materializeEffects } from "../../scripts/importer/executor.mjs";
 import { bindSpell, bindSpellNamed, summonNamesOf } from "../../scripts/importer/importing/variations.mjs";
 import { REPAIR, decidedPolicy, mergeRowsByOrigin, refreshPlan, rowTakeKey } from "../../scripts/importer/refresh.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
+import { VOCAB } from "../../scripts/importer/arb/terms.mjs";
 import { SPELL_NARROWING_WORDS, spellExtractionProblems, spellcastingModProblems } from "./spell-extraction-rules.mjs";
+
+Object.assign(globalThis, { game: { i18n: { localize: listWord } } });
 
 let n = 0;
 const t = (name, fn) => {
@@ -75,6 +79,11 @@ t("a values spec materializes a SpellExtras fragment, at any depth, without writ
   assert.deepEqual(frag.target.filters, ["living"]);
   assert.equal(spec.target.area.size, undefined, "the shared extraction object is copied, never written through");
   assert.equal(spec.save.category, undefined);
+});
+
+t("a plural whose singular is spelled otherwise still names its target, and a weapon category keeps its key's own word", () => {
+  assert.partialDeepStrictEqual(materializeEffects([{ ...VALUES, onMiss: "blank", from: [{ into: "target.filters", pattern: "affects\\s*(\\w+\\s*and\\s*\\w+)" }] }], paras("It affects allies and enemies.")), [{ target: { filters: ["ally", "enemy"] } }]);
+  assert.equal(VOCAB.weaponCategory.unarmed, "unarmed");
 });
 
 t("under onMiss blank a missed locator leaves its field unset, lists it as unread, and keeps the row", () => {

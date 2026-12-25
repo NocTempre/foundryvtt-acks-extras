@@ -34,7 +34,8 @@ import { FLAG_ITEM_RUN, FLAG_ROLL_MODS, FLAG_TURN_LIFE, LANG_PREFIX, MODULE_ID, 
 import { figureNumber, isEngagedActivation, readAuraConfig, readReach, reachAdmits } from "./aura-reach-logic.mjs";
 import { attachedToken, behaviorsUnder } from "./regions.mjs";
 import { itemCite, itemRunRowsOf, kindKeyOf, lastsRecordId } from "./item-run-logic.mjs";
-import { admittedWithCount, blankTip, cardSubjectUuids, importTip, openEngagedEntryFor, rowStateOf, safeKey, shownTokenName, stripModel, windowLeft } from "./item-run-card-logic.mjs";
+import { admittedWithCount, blankTip, cardSubjectUuids, importTip, openEngagedEntryFor, rowStateOf, safeKey, stripModel, windowLeft } from "./item-run-card-logic.mjs";
+import { shownTokenName } from "./engagement.mjs";
 import { cardOf, pressRoll } from "./item-run.mjs";
 import { messageIdFor, refusal, saveFigureOf } from "./item-run-presenter.mjs";
 import { tokenEdgeGapFeet } from "./distance-units.mjs";
@@ -498,8 +499,9 @@ export function reachStripFor(actor) {
 /**
  * The strip's Save press, from the sheet: the seat must own the body's token, and the carrier checks again on the relayed seat.
  * @param {{dataset?: DOMStringMap}|null|undefined} button
+ * @param {Event|null} [event] the press
  */
-export async function pressStripSave(button) {
+export async function pressStripSave(button, event = null) {
   const d = button?.dataset ?? {};
   /** @type {unknown} */
   const token = fromUuidSync(d["subject"] ?? "");
@@ -507,9 +509,9 @@ export async function pressStripSave(button) {
     refusal("notOwner");
     return undefined;
   }
-  const out = await pressRoll({ itemUuid: d["itemUuid"] ?? "", rowKey: d["rowKey"] ?? "", activationId: d["activationId"] ?? "", subject: d["subject"] ?? "", messageId: d["messageId"] ?? "", entryKey: d["entryKey"] ?? "" });
+  const out = await pressRoll({ itemUuid: d["itemUuid"] ?? "", rowKey: d["rowKey"] ?? "", activationId: d["activationId"] ?? "", subject: d["subject"] ?? "", messageId: d["messageId"] ?? "", entryKey: d["entryKey"] ?? "" }, { ask: true, event });
   if (!out.ok) {
-    refusal(out.reason);
+    if (out.reason !== "closed") refusal(out.reason);
     return undefined;
   }
   return out;

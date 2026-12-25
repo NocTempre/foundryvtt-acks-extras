@@ -15,8 +15,10 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { stackBodyWage } from "./engine/events.mjs";
+import { stackWage } from "./unit-wage-figure.mjs";
 import { TROOP_KINDS, kindOf, serviceFigures, serviceOfKind, troopTypes } from "./rules/troops.mjs";
 import { groupAncestors } from "../lib/group-logic.mjs";
+import { openWageDialog } from "./apps/wage-dialog.mjs";
 import { escape as esc, locOr, makeLoc } from "../lib/util.mjs";
 import { henchmenSets, refuseFalse } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -56,8 +58,10 @@ export function serviceRowControls(group, stack) {
   const line = service.elan === true ? loc("row.elanLine", { line: base }) : base;
   const read = serviceFigures(service);
   const type = service.type ? typeText(service.type) : "";
+  const worked = stackWage(group, stack)?.worked;
   let lineTip;
-  if (!read) lineTip = loc("row.tip.noType");
+  if (worked !== undefined) lineTip = loc("row.tip.typed", { worked: worked ?? "—" });
+  else if (!read) lineTip = loc("row.tip.noType");
   else if (!kind) lineTip = loc("row.tip.badKind");
   else if (each === null || each === undefined) lineTip = loc("row.tip.blank", { type, kind: loc(`kind.${kind}`), cite: loc(`row.page.${kind}`) });
   else if (read.extra !== null && read.extra !== undefined) lineTip = loc("row.tip.added", { type, kind: loc(`kind.${kind}`), base: read.base, extra: read.extra, cite: read.cite || loc("row.noCite"), extraCite: read.extraCite || loc("row.noCite") });
@@ -70,12 +74,13 @@ export function serviceRowControls(group, stack) {
       lineTip: service.elan === true ? `${lineTip} ${loc("row.tip.elan")}` : lineTip,
       label: judge ? loc("row.press") : "",
       tip: loc("row.pressTip"),
-      icon: "fa-solid fa-id-badge",
+      icon: "fa-solid fa-handshake acks-extras-gi--shaking-hands",
       variant: "",
       disabled: false,
       gate: "owner",
       press: () => openKindDialog(group, stack.key),
     },
+    ...(judge ? [{ key: "serviceWage", line: "", lineTip: "", label: loc("row.wagePress"), tip: loc("row.wagePressTip"), icon: "fa-solid fa-pen", variant: "", disabled: false, gate: "owner", press: () => openWageDialog(group, stack.key) }] : []),
   ];
 }
 
@@ -102,9 +107,8 @@ export const openKindDialog = henchmenSets.wages.command(async (group, stackKey)
         <select id="hsk-kind" name="kind" data-tooltip-text="${esc(loc("kindTipJudge"))}">${TROOP_KINDS.map((k) => option(k, loc(`kind.${k}`), k === kindOf(stack.service))).join("")}</select></div>
     </div>`;
   const picked = await foundry.applications.api.DialogV2.prompt({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-win--slim"],
     window: { title: loc("row.pressTitle"), resizable: true },
-    position: { width: 380 },
     content,
     ok: {
       label: loc("row.apply"),

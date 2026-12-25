@@ -37,7 +37,8 @@
   initial-value: 1;
 }
 
-.acks-extras {
+.acks-extras,
+body.acks-lib-sheet-theme .sheet.journal-entry {
   --acks-extras-k: calc(var(--acks-fs-base, 14px) / 14px);
 }
 
@@ -55,43 +56,17 @@
   --form-field-height: calc(28px * var(--acks-extras-k));
 }
 
-/* --- Window scroll contract -------------------------------------------------
- * Core caps every ApplicationV2 frame at the viewport
- * (`max-height: calc(100vh - 1.5 * var(--hotbar-height))`) and gives
- * `.application .window-content` `flex: 1; display: flex; flex-flow: column
- * nowrap; overflow: hidden` — no scroll region anywhere, so content past the
- * cap is amputated, footer first, with no scrollbar. Core's `.scrollable`
- * (0,1,0) cannot reach it either: `.application .window-content` is (0,2,0).
- *
- * Every window in this module carries `acks-extras-scroll` in its `classes`,
- * and the rules below are the whole contract:
- *   - the leading class keeps the selector namespaced (validate reads the FIRST
- *     class on the line) while `.application` lifts it to (0,3,0), which is what
- *     out-specifies core;
- *   - `min-height: 0` is load-bearing — a flex child in a column flex parent
- *     refuses to shrink below its content without it, so `overflow-y: auto`
- *     alone leaves the frame clipped exactly as before.
- * A window that wants its own inner scroller simply overflows less; this stays
- * the backstop.
- */
-.acks-extras-scroll.application .window-content {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden auto;
+/* A layer's row on core's wall sheet: a picker too narrow for its words takes a line of its own. */
+.acks-extras-wall-row .form-fields {
+  flex-wrap: wrap;
 }
 
-/* DialogV2 nests `form.dialog-form > (.dialog-content, footer.form-footer)`
-   inside window-content. Passing the shrink down to the content div keeps the
-   button footer on screen instead of scrolling it out of reach. */
-.acks-extras-scroll.application .window-content > form.dialog-form {
-  flex: 1 1 auto;
-  min-height: 0;
+.acks-extras-wall-row .form-fields > select {
+  flex: 1 1 11em;
 }
 
-.acks-extras-scroll.application .window-content > form.dialog-form > .dialog-content {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
+.acks-extras-wall-row .form-fields > input[type="text"] {
+  flex: 1 1 8em;
 }
 
 /* Core tunes `.standard-form fieldset` for a handful of form-groups
@@ -101,8 +76,8 @@
    spacing. `.dialog` keeps this off the module's own sheets, whose fieldsets
    are laid out by their feature stylesheet. */
 .acks-extras-scroll.dialog fieldset {
-  gap: 0.3rem;
-  padding: 0.5rem 0.75rem;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-4) var(--acks-sp-5);
 }
 
 /* A caption over something no `<label>` can name — a drop panel, or a group of
@@ -129,8 +104,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 0.3rem 0.6rem;
-  padding: 0.25rem 0;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  padding: var(--acks-sp-2) 0;
   min-width: 0;
 }
 
@@ -138,7 +113,7 @@
   display: flex;
   flex-direction: column;
   flex: 1 1 9rem;
-  gap: 0.1rem;
+  gap: var(--acks-sp-1);
   min-width: 0;
 }
 
@@ -161,7 +136,7 @@
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: var(--acks-sp-2);
   width: auto;
 }
 
@@ -175,7 +150,7 @@
 /* The block where the system's sheet lists coin: a line under that list's
    header, inset to the list's own gutter. */
 .acks-extras-coin-order-line {
-  padding: 0.1rem 0.5rem 0.25rem;
+  padding: var(--acks-sp-1) var(--acks-sp-4) var(--acks-sp-2);
 }
 
 /* --- UI preset prompt (lib/ui-preset.mjs) --- */
@@ -183,13 +158,13 @@
 .acks-extras-ui-preset {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-extras-ui-preset__option {
   display: grid;
   grid-template-columns: auto 1fr;
-  column-gap: 0.6rem;
+  column-gap: var(--acks-sp-4);
   align-items: start;
   cursor: pointer;
 }
@@ -211,7 +186,7 @@
 }
 
 .acks-extras-ui-preset__note {
-  margin: 0.5rem 0 0;
+  margin: var(--acks-sp-4) 0 0;
 }
 
 /* --- Group sheet --- */
@@ -219,8 +194,8 @@
 .acks-lib-group-sheet .acks-lib-group-content {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.4rem 0.6rem;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-3) var(--acks-sp-4);
 
   /* The content box is the sheet's scroller, shared by its parts: a group holds
      arbitrarily many stacks, each with its own roster. */
@@ -233,7 +208,7 @@
 .acks-lib-group-sheet .acks-lib-group-part {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-lib-group-sheet .acks-lib-group-part:not(:has(> *)) {
@@ -244,7 +219,7 @@
    paper (Rule 1 — the burgundy is a surface only under reversed text), ruled
    off from the body by the soft hairline. */
 .acks-lib-group-sheet section > header h3 {
-  margin: 0 0 0.2rem;
+  margin: 0 0 var(--acks-sp-2);
   font-family: var(--acks-font-banner);
   font-size: var(--acks-fs-banner);
   letter-spacing: var(--acks-tracking-caps);
@@ -261,12 +236,7 @@
   font-size: var(--acks-fs-label);
   font-style: italic;
   color: var(--acks-ink-soft);
-  margin: 0.2rem 0;
-}
-
-/* Core pins a button's size, so the type knob reaches one only from here. */
-.acks-ui.acks-lib-group-sheet button {
-  font-size: var(--acks-fs-body);
+  margin: var(--acks-sp-2) 0;
 }
 
 /* A stack is one inventory row: the grip with its art and name, then the count
@@ -276,7 +246,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.15rem 0.6rem;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
 }
 
 .acks-lib-group-sheet .stack-grab {
@@ -284,7 +254,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-lib-group-sheet .stack-grab.draggable {
@@ -313,7 +283,7 @@
 .acks-lib-group-sheet .stack-detail {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.5rem;
+  gap: 0 var(--acks-sp-4);
   font-size: var(--acks-fs-label);
 }
 
@@ -324,7 +294,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 0.2rem 0.3rem;
+  gap: var(--acks-sp-2) var(--acks-sp-2);
 }
 
 .acks-lib-group-sheet .stack-count {
@@ -333,7 +303,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
 }
 
 /* A chip that opens a creature: a button drawn as the tag beside it, at the tag's own size. */
@@ -343,7 +313,7 @@
   height: auto;
   min-height: 0;
   margin: 0;
-  font-size: 0.67em;
+  font-size: var(--acks-fs-fine);
   line-height: 1;
   cursor: pointer;
 }
@@ -362,8 +332,8 @@
 .acks-lib-group-sheet .stack-nest {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  padding-left: 3.1em;
+  gap: var(--acks-sp-2);
+  padding-left: var(--acks-sp-9);
 }
 
 /* The broken-invariant banner is the sheet's one alarm: a danger tint carrying
@@ -374,14 +344,14 @@
   border: var(--acks-rule-hair) solid var(--acks-danger);
   border-radius: var(--acks-radius);
   color: var(--acks-danger-ink);
-  padding: 0.3rem 0.5rem;
+  padding: var(--acks-sp-2) var(--acks-sp-4);
   margin: 0;
 }
 
 .acks-lib-group-sheet .proto-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-lib-group-sheet .proto-label {
@@ -396,7 +366,7 @@
 .acks-lib-group-sheet .size-figure {
   display: flex;
   align-items: baseline;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-lib-group-sheet .size-current {
@@ -422,13 +392,13 @@
 .acks-lib-group-sheet .unit-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  gap: 0.3rem 0.6rem;
-  margin-top: 0.35rem;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  margin-top: var(--acks-sp-3);
 }
 
 /* A hired unit's Inspect press sits above its Command lines. */
 .acks-lib-group-sheet .unit-inspect {
-  margin-bottom: 0.3rem;
+  margin-bottom: var(--acks-sp-2);
 }
 
 /* A hired unit's command: the label, then one line per leader; a line over its limit takes the danger ink. */
@@ -436,7 +406,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.2rem 0.6rem;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
   font-size: var(--acks-fs-label);
 }
 
@@ -447,7 +417,7 @@
 .acks-lib-group-sheet .unit-command__lines {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: var(--acks-sp-1);
 }
 
 .acks-lib-group-sheet .unit-command__line.is-over {
@@ -465,7 +435,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 0.3rem 0.6rem;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
 }
 
 .acks-lib-group-sheet .acks-lib-group-encounter__face {
@@ -474,7 +444,7 @@
 }
 
 .acks-lib-group-sheet .stack-roll-note {
-  margin: 0.15rem 0;
+  margin: var(--acks-sp-1) 0;
 }
 
 /* A control a feature puts on a stack's row: its line, then its press. */
@@ -482,7 +452,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--acks-sp-1, 0.25rem) var(--acks-sp-2, 0.5rem);
+  gap: var(--acks-sp-1) var(--acks-sp-2);
   font-size: var(--acks-fs-label);
 }
 
@@ -499,7 +469,9 @@
 }
 
 .acks-lib-group-sheet .stack-control-press[aria-disabled="true"] {
-  opacity: 0.55;
+  border-color: var(--acks-extras-off-line);
+  background: var(--acks-extras-off-fill);
+  color: var(--acks-extras-off-ink);
   cursor: not-allowed;
 }
 
@@ -522,14 +494,14 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: var(--acks-sp-1);
 }
 
 .acks-lib-group-sheet .member {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.15rem 0.3rem;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-1) var(--acks-sp-2);
   border-radius: var(--acks-radius);
 }
 
@@ -561,7 +533,7 @@
   font-size: var(--acks-fs-label);
   text-transform: var(--acks-caps);
   letter-spacing: var(--acks-tracking-caps);
-  padding: 0.05rem 0.3rem;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
   border-radius: var(--acks-radius);
   background: var(--acks-tint-2);
   color: var(--acks-ink);
@@ -570,8 +542,8 @@
 /* Deployed is the one live state — a body is on the canvas right now — so it
    takes the reversed band idiom rather than a hue of its own. */
 .acks-lib-group-sheet .member-state.state-deployed {
-  background: var(--acks-burgundy);
-  color: var(--acks-on-burgundy);
+  background: var(--acks-extras-badge-fill);
+  color: var(--acks-extras-badge-ink);
 }
 
 .acks-lib-group-sheet .member-hp {
@@ -586,7 +558,7 @@
 }
 
 .acks-lib-group-sheet .acks-lib-group-strip {
-  padding: var(--acks-sp-2, 0.5rem) 0;
+  padding: var(--acks-sp-2) 0;
 }
 
 .acks-lib-group-sheet .member-note {
@@ -613,8 +585,8 @@
 .acks-lib-template-sheet .acks-lib-template-content {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.5rem;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-4);
 
   /* `overflow-y` only bites once the body may shrink inside the column flex
      window-content. */
@@ -627,7 +599,7 @@
 .acks-lib-template-sheet .acks-lib-template-part {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-lib-template-sheet .acks-lib-template-part:not(:has(> *)) {
@@ -639,20 +611,20 @@
   font-size: var(--acks-fs-banner);
   letter-spacing: var(--acks-tracking-caps);
   color: var(--acks-spot);
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--acks-sp-2);
   border-bottom: var(--acks-border-soft);
 }
 
 .acks-lib-template-sheet .hint {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
-  margin: 0.15rem 0;
+  margin: var(--acks-sp-1) 0;
 }
 
 .acks-lib-template-sheet .base-row {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-lib-template-sheet .base-name {
@@ -662,8 +634,8 @@
 .acks-lib-template-sheet .axis-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0.2rem 0;
+  gap: var(--acks-sp-4);
+  margin: var(--acks-sp-2) 0;
 }
 
 .acks-lib-template-sheet .axis-label {
@@ -677,31 +649,30 @@
 
 .acks-lib-template-sheet .acks-lib-template-controls button {
   width: 100%;
-  font-size: var(--acks-fs-body);
 }
 
 .acks-lib-template-sheet .acks-lib-template-description {
   border-top: var(--acks-border-soft);
-  padding-top: 0.4rem;
+  padding-top: var(--acks-sp-3);
   font-size: var(--acks-fs-label);
 }
 
 .acks-lib-template-sheet .acks-lib-template-editor {
   border-top: var(--acks-rule-hair) dashed var(--acks-rule-color-soft);
-  padding-top: 0.4rem;
+  padding-top: var(--acks-sp-3);
 }
 
 .acks-lib-template-sheet .editor-axis header {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   align-items: center;
 }
 
 .acks-lib-template-sheet .editor-default {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   align-items: center;
-  margin-top: 0.2rem;
+  margin-top: var(--acks-sp-2);
 }
 
 .acks-lib-template-sheet .editor-default :is(select, input) {
@@ -711,7 +682,7 @@
 
 .acks-lib-template-sheet .editor-axis ul {
   list-style: none;
-  margin: 0.2rem 0 0.5rem;
+  margin: var(--acks-sp-2) 0 var(--acks-sp-4);
   padding: 0;
 }
 
@@ -719,9 +690,9 @@
    on hover cannot reflow the list. */
 .acks-lib-template-sheet .editor-option {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
   align-items: center;
-  padding: 0.15rem 0.3rem;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
   border: var(--acks-rule-hair) dashed transparent;
   border-radius: var(--acks-radius);
 }
@@ -750,13 +721,13 @@
 }
 
 .acks-lib-template-sheet .editor-option.is-empty span {
-  opacity: 0.7;
+  color: var(--acks-ink-faint);
 }
 
 .acks-lib-template-sheet .axis-multi-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2rem 0.8rem;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
   flex: 1;
 }
 
@@ -764,7 +735,7 @@
   font-size: var(--acks-fs-label);
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
 }
 
 /* --- Legibility repairs to markup the SYSTEM renders. ------------------------
@@ -815,6 +786,11 @@ body .sheet.acks.actor-v2 .encumbrance-label {
 
 .acks-extras-roll-card .acks-chat-body > .acks-extras-roll-section:first-child {
   margin-block-start: 0;
+}
+
+.acks-extras-roll-flavor {
+  font-style: italic;
+  margin: 0 0 var(--acks-sp-2);
 }
 
 .acks-extras-roll-note,
@@ -879,15 +855,20 @@ body .sheet.acks.actor-v2 .encumbrance-label {
 
 .acks-extras-roll-action {
   width: auto;
-  font-size: var(--acks-fs-fine);
+  font-size: var(--acks-extras-button-size-small);
   line-height: 1.4;
   white-space: nowrap;
 }
 
+/* A row's buttons, under its verdict. */
+.acks-extras-roll-presses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-1);
+}
+
 /* The number columns hold their own line and no more than they need; Name and
-   the words share the rest. A heading holds its line too, or it wraps mid-word
-   ("Tot / al") at chat width. */
-.acks-extras-roll-card .acks-table th:not(:first-child),
+   the words share the rest. */
 .acks-extras-roll-card .acks-table td.acks-nums {
   white-space: nowrap;
 }
@@ -896,19 +877,40 @@ body .sheet.acks.actor-v2 .encumbrance-label {
   width: 1%;
 }
 
-/* A name and a result are words, and wrap between them: held on one line they
-   run past the message's edge, which clips it. The system's `word-break` on a
-   message would split them inside a word. Each keeps room for an ordinary word
-   at chat width, and only a word longer than its column's share is broken. */
-.acks-extras-roll-card .acks-table td:is(:first-child, :not(.acks-nums)) {
-  min-width: 6em;
+/* Five headings side by side are most of a message's width, and wrap between
+   words. */
+:is(.acks-extras-roll-card, .message-content) .acks-table thead th {
+  font-size: var(--acks-fs-fine);
+  letter-spacing: normal;
   white-space: normal;
-  word-break: normal;
-  overflow-wrap: anywhere;
 }
 
-.acks-extras-roll-card .acks-table :is(th, td) {
+/* A row's note belongs to it, so it stands on the row's own stripe. */
+.acks-extras-roll-card .acks-table tbody tr:nth-child(odd) + .acks-extras-roll-under {
+  background: var(--acks-tint);
+}
+
+.acks-extras-roll-card .acks-table tbody tr:nth-child(even) + .acks-extras-roll-under {
+  background: var(--acks-paper-pure);
+}
+
+/* A name and a result are words, and wrap between them: held on one line they
+   run past the message's edge, which clips it. */
+.acks-extras-roll-card .acks-table td:is(:first-child, :not(.acks-nums)) {
+  white-space: normal;
+}
+
+/* The system's `word-break` on a message splits a word anywhere, so a table
+   there gives a column less room than its longest word. */
+:is(.acks-extras-roll-card, .message-content) .acks-table :is(th, td) {
   padding-inline: var(--acks-sp-2);
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+/* The words that together are wider than a message are scrolled to, not clipped. */
+.acks-extras-roll-card .acks-chat-body {
+  overflow-x: auto;
 }
 
 /* A verdict row takes the state TINT as its ground and the matching `-ink` for
@@ -941,7 +943,6 @@ body .sheet.acks.actor-v2 .encumbrance-label {
    inheriting the verdict colour, which would make the stack shout. */
 .acks-extras-roll-card .acks-table tbody tr > td .acks-extras-roll-detail {
   color: inherit;
-  opacity: 0.8;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1004,7 +1005,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 /* The faction line: the caption, the card's name and the presses, wrapping at a narrow width. */
@@ -1012,9 +1013,9 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.6rem;
-  margin-bottom: 0.4rem;
-  padding: 0.3rem 0.5rem;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  margin-bottom: var(--acks-sp-3);
+  padding: var(--acks-sp-2) var(--acks-sp-4);
   border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
@@ -1026,7 +1027,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 .acks-extras-group-faction__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: var(--acks-sp-2);
   margin-inline-start: auto;
 }
 
@@ -1035,24 +1036,24 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 .acks-lib-group-unit {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  margin-bottom: 0.4rem;
+  gap: var(--acks-sp-2);
+  margin-bottom: var(--acks-sp-3);
 }
 
 .acks-lib-group-stack {
-  padding-bottom: 0.3rem;
+  padding-bottom: var(--acks-sp-2);
   border-bottom: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
 /* The invitation to drop, dashed like every other drop target in the family. */
 .acks-lib-group-dropzone {
   border: var(--acks-rule-hair) dashed var(--acks-rule-color-soft);
-  padding: 0.3rem 0.5rem;
+  padding: var(--acks-sp-2) var(--acks-sp-4);
   text-align: center;
 }
 
 .acks-lib-group-biography {
-  margin-top: 0.4rem;
+  margin-top: var(--acks-sp-3);
 }
 
 /* --- template sheet --- */
@@ -1079,13 +1080,13 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 .acks-lib-template-picture.is-none {
   min-height: 6rem;
-  border: 2px dashed var(--acks-ink-soft, currentColor);
+  border: 2px dashed var(--acks-ink-soft);
   border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: var(--acks-fs-fine);
-  color: var(--acks-ink-soft, inherit);
+  color: var(--acks-ink-soft);
 }
 
 .acks-lib-template-picture.is-none .picture-img {
@@ -1098,13 +1099,13 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 .acks-lib-template-base {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-lib-template-axes {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: var(--acks-sp-2);
 }
 
 /* The axis a generated creature is pinned to, beside the box that says the
@@ -1115,11 +1116,11 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 }
 
 .acks-lib-template-multi {
-  margin-right: 0.25rem;
+  margin-right: var(--acks-sp-2);
 }
 
 .acks-lib-template-menu-note {
-  margin: 0.3rem 0 0;
+  margin: var(--acks-sp-2) 0 0;
 }
 
 .acks-lib-template-edit-toggle {
@@ -1131,7 +1132,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
    reflow — the only difference is that it does nothing and says why. */
 .acks-lib-effect-locked {
   cursor: default;
-  opacity: 0.55;
+  color: var(--acks-ink-faint);
 }
 
 /* The station chip (templates/lib/station-chip.hbs): one occupant as a compact
@@ -1140,9 +1141,9 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 .acks-extras-station-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: var(--acks-sp-2);
   max-width: 100%;
-  padding: 0.15rem 0.4rem 0.15rem 0.15rem;
+  padding: var(--acks-sp-1) var(--acks-sp-3) var(--acks-sp-1) var(--acks-sp-1);
   border: var(--acks-border-ink);
   background: var(--acks-field);
 }
@@ -1184,34 +1185,25 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 .acks-extras-station-chip-sub {
   font-size: var(--acks-fs-label);
-  opacity: 0.8;
   white-space: nowrap;
 }
 
 /* Unqualified for the seat: the whole chip dims a little and the badge says
    why — an unqualified hand still counts, for less, rather than being refused. */
-.acks-extras-station-chip.is-unqualified {
-  opacity: 0.85;
-}
 
 .acks-extras-station-chip-qual {
   font-weight: bold;
-  color: var(--acks-burgundy);
+  color: var(--acks-spot);
   flex: 0 0 auto;
 }
 
 .acks-extras-station-chip-detach {
   flex: 0 0 auto;
-  opacity: 0.7;
 }
 
 /* --- The repair window: a scrolling body over a pinned footer ---
    The body part is the scroller (it keeps its place across the re-render a
    scan triggers); the footer never shrinks, so the fix button stays in reach. */
-
-.acks-extras-repair.application .window-content {
-  padding: 0;
-}
 
 .acks-extras-repair .acks-extras-repair-body {
   flex: 1 1 auto;
@@ -1219,6 +1211,74 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   overflow: hidden auto;
   padding: var(--acks-sp-3);
   font-size: var(--acks-fs-body);
+}
+
+.acks-extras-automations .acks-extras-automations-find {
+  flex: 0 0 auto;
+  padding: var(--acks-sp-3);
+  border-bottom: var(--acks-border-soft);
+  font-size: var(--acks-fs-body);
+}
+
+.acks-extras-automations .acks-extras-automations-find label {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-automations .acks-extras-automations-find input {
+  flex: 1 1 auto;
+}
+
+.acks-extras-automations .acks-extras-automations-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: var(--acks-sp-3);
+  font-size: var(--acks-fs-body);
+}
+
+.acks-extras-automations .acks-extras-automations-list section + section {
+  margin-top: var(--acks-sp-4);
+}
+
+.acks-extras-automations .acks-extras-automations-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras-automations .acks-extras-automations-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-1) var(--acks-sp-2);
+  margin: 0;
+  padding: var(--acks-sp-2) 0;
+  border-bottom: var(--acks-border-soft);
+}
+
+.acks-extras-automations .acks-extras-automations-list label {
+  flex: 1 1 0;
+  min-height: 24px;
+  line-height: 24px;
+  font-weight: bold;
+}
+
+.acks-extras-automations .acks-extras-automations-list select {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.acks-extras-automations .acks-extras-automations-list li p {
+  flex: 1 0 100%;
+  margin: 0;
+  max-width: 75ch;
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-automations .acks-extras-automations-list [hidden] {
+  display: none;
 }
 
 .acks-extras-repair .acks-extras-repair-footer {
@@ -1239,14 +1299,6 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 .acks-extras-repair .acks-extras-repair-footer button {
   flex: 0 0 auto;
-}
-
-/* Core pins a button's type size, so the window's own buttons re-take it and
-   ride the knob with the text around them. */
-.acks-extras-repair .acks-extras-repair-bar button,
-.acks-extras-repair .acks-extras-repair-check > header button,
-.acks-extras-repair .acks-extras-repair-footer button {
-  font-size: var(--acks-fs-body);
 }
 
 .acks-extras-repair .acks-extras-repair-bar {
@@ -1295,7 +1347,6 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 .acks-extras-repair .acks-extras-repair-findings {
   width: 100%;
-  font-size: var(--acks-fs-label);
 }
 
 .acks-extras-repair .acks-extras-repair-findings th:first-child,
@@ -1337,10 +1388,6 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
    The body part is the scroller, so a re-render after each change keeps its
    place; the footer never shrinks, so Apply and Undo stay in reach. */
 
-.acks-extras-hp.application .window-content {
-  padding: 0;
-}
-
 .acks-extras-hp .acks-extras-hp-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -1369,9 +1416,8 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   flex: 0 0 auto;
 }
 
-/* Core pins the type size of buttons and form controls, so the window's own
-   re-take it and ride the knob with the text around them. */
-.acks-extras-hp button,
+/* Core pins a field's type size, so the window's own re-take it and ride the
+   knob with the text around them. */
 .acks-extras-hp select,
 .acks-extras-hp input[type="text"] {
   font-size: var(--acks-fs-body);
@@ -1485,7 +1531,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 .acks-extras-hp .is-unavailable .acks-extras-hp-name,
 .acks-extras-hp .is-unavailable img {
-  opacity: 0.6;
+  opacity: var(--acks-extras-off-mark);
 }
 
 .acks-extras-hp .is-down td:last-child {
@@ -1519,7 +1565,6 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   color: var(--acks-danger-ink);
 }
 
-
 /* The effect-row editor (lib/apps/effect-row-editor.mjs): its body is the
    window's scroller, so a kind with many fields still reaches its last one.
    `min-height: 0` is required — window-content is a column flex parent and a
@@ -1534,13 +1579,13 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 .acks-extras-effect-picks {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--acks-sp-1) 10px;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
 }
 
 .acks-extras-effect-pick {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--acks-sp-1);
   font-size: var(--acks-fs-label);
   white-space: nowrap;
 }
@@ -1601,7 +1646,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 .acks-extras-summon-from {
   font-size: var(--acks-fs-fine);
-  opacity: 0.8;
+  color: var(--acks-ink-soft);
 }
 
 .acks-extras-summon-ends {
@@ -1632,8 +1677,8 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
    A level value's kind switch (a button group) and, under it on the
    invocation scale, the drafted rungs with their Save and Cancel bar. The
    effect-row editor pins the bar in a footer part below its scrolling body; the
-   spell sheet draws it under each figure. Core pins a button's type size and
-   stretches it, so these buttons re-take both. */
+   spell sheet draws it under each figure. Core stretches a button, so these
+   take their width back. */
 
 .acks-extras-effect-value .acks-btn-group,
 .acks-magic-lv .acks-btn-group {
@@ -1646,7 +1691,6 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 .acks-extras-rung-actions .acks-btn {
   flex: 0 0 auto;
   width: auto;
-  font-size: var(--acks-fs-body);
 }
 
 .acks-extras-rung-inline,
@@ -1686,7 +1730,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 /* A rung a hand changed or added carries a gold edge. */
 .acks-extras-rung-grid input.is-edited {
-  border-inline-start: var(--acks-rule-heavy) solid var(--acks-gold, var(--acks-spot));
+  border-inline-start: var(--acks-rule-heavy) solid var(--acks-extras-given-solid);
 }
 
 .acks-extras-rung-grid input[aria-invalid="true"] {
@@ -1719,31 +1763,10 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   margin-inline-start: auto;
 }
 
-.acks-extras-rung-actions .acks-btn[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* The effect-row editor's pinned footer: the body above is the scroller, so the footer never shrinks and Save row stays in reach. */
-.acks-extras-effect-editor .acks-extras-rung-footer {
-  flex: 0 0 auto;
-  padding: var(--acks-sp-2) var(--acks-sp-3);
-  border-top: var(--acks-border-soft);
-  font-size: var(--acks-fs-body);
-}
-
-.acks-extras-effect-editor .acks-extras-rung-footer[hidden] {
-  display: none;
-}
-
 /* --- The palette editor: a scrolling body over a pinned footer ---
    The body part is the scroller, so the re-render after each move keeps its
    place; the footer never shrinks, so Save stays in reach. Tiles wrap, so a
    narrow window comes down to one column of them before anything clips. */
-
-.acks-extras-palette.application .window-content {
-  padding: 0;
-}
 
 .acks-extras-palette .acks-extras-palette-body {
   flex: 1 1 auto;
@@ -1770,14 +1793,12 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   color: var(--acks-ink-soft);
 }
 
-/* Core pins a button's type size and stretches it, so the window's own
-   buttons re-take both and ride the knob with the text around them. */
+/* Core stretches a button, so the window's own take their width back. */
 .acks-extras-palette .acks-extras-palette-bar button,
 .acks-extras-palette .acks-extras-palette-group > header button,
 .acks-extras-palette .acks-extras-palette-footer button {
   flex: 0 0 auto;
   width: auto;
-  font-size: var(--acks-fs-body);
 }
 
 .acks-extras-palette .acks-extras-palette-intro,
@@ -1851,6 +1872,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 .acks-extras-palette .acks-extras-palette-tile {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-1);
   min-width: 0;
@@ -1878,19 +1900,17 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   flex: 0 0 auto;
   width: 1.7em;
   height: 1.7em;
-  padding: 0.15em;
+  padding: var(--acks-sp-1);
   border: 0;
   border-radius: var(--acks-radius);
-  background: var(--acks-burgundy);
+  background: var(--acks-extras-badge-fill);
   object-fit: contain;
 }
 
 .acks-extras-palette .acks-extras-palette-name {
-  flex: 1 1 auto;
+  flex: 1 1 5em;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .acks-extras-palette .acks-extras-palette-carries {
@@ -1901,27 +1921,7 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 .acks-extras-palette .acks-extras-palette-acts {
   flex: 0 0 auto;
-  display: flex;
-  gap: 1px;
-}
-
-.acks-extras-palette .acks-extras-palette-acts button {
-  all: unset;
-  padding: 0 0.3em;
-  border-radius: var(--acks-radius);
-  font-size: var(--acks-fs-label);
-  color: var(--acks-ink-soft);
-  cursor: pointer;
-}
-
-.acks-extras-palette .acks-extras-palette-acts button:hover,
-.acks-extras-palette .acks-extras-palette-acts button:focus-visible {
-  color: var(--acks-ink);
-  background: var(--acks-tint);
-}
-
-.acks-extras-palette .acks-extras-palette-acts button:focus-visible {
-  outline: 2px solid var(--acks-focus-color);
+  margin-inline-start: auto;
 }
 
 /* Where a dragged tile lands: before the marked tile, at the end of the
@@ -1985,14 +1985,14 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.15rem 0.35rem;
+  gap: var(--acks-sp-1) var(--acks-sp-3);
   border-bottom: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
-  padding-bottom: 0.15rem;
-  margin-bottom: 0.25rem;
+  padding-bottom: var(--acks-sp-1);
+  margin-bottom: var(--acks-sp-2);
 }
 
 .acks-lib-group-roll-card__stack {
-  margin: 0.15rem 0;
+  margin: var(--acks-sp-1) 0;
 }
 
 /* The banner of a canvas pick (lib/door-pick.mjs): a status line over the board saying what to press. Its words wrap, so a narrow display reads all of them. */
@@ -2032,8 +2032,8 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4em 0.6em;
-  padding: 0.3em 0.5em;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   font-size: var(--acks-fs-body);
   border-bottom: var(--acks-rule-hair) solid var(--acks-rule-color);
 }
@@ -2100,9 +2100,8 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   width: 4em;
 }
 
-.acks-extras-run .is-off,
-.acks-extras-frame__ctl.is-off {
-  opacity: 0.5;
+.acks-extras-run .is-off {
+  color: var(--acks-ink-faint);
   cursor: not-allowed;
 }
 
@@ -2184,28 +2183,28 @@ body .attack-throw-dialog .acks-extras-attack-side {
   flex: 1 0 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--acks-sp-1, 0.2em);
+  gap: var(--acks-sp-1);
 }
 
 body .attack-throw-dialog p.acks-extras-attack-side__line {
   margin: 0;
-  font-size: var(--acks-fs-label, inherit);
-  color: var(--acks-ink, inherit);
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink);
 }
 
 /* The line at the top of the attack dialog's options naming a kind its conditions rule out (attack-bars.mjs). */
 body .attack-throw-dialog p.acks-extras-attack-bar-note {
   margin: 0;
-  font-size: var(--acks-fs-fine, inherit);
-  color: var(--acks-ink-soft, inherit);
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-ink-soft);
 }
 
 body .attack-throw-dialog label.acks-extras-attack-side__pick {
   display: flex;
   align-items: center;
-  gap: var(--acks-sp-1, 0.2em);
-  font-size: var(--acks-fs-label, inherit);
-  color: var(--acks-ink, inherit);
+  gap: var(--acks-sp-1);
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink);
 }
 
 /* The Tile HUD's eye button on a players-only tile (players-only-tile.mjs):
@@ -2222,15 +2221,15 @@ body .placeable-hud .control-icon.acks-extras-players-only {
   text-shadow: none;
 }
 
-/* The guide and bug-form links in core's Settings tab (help-links.mjs): core's
-   own link buttons, two equal columns. */
+/* The guide link and the report button in core's Settings tab (help-links.mjs):
+   core's own buttons, two equal columns. */
 body .acks-extras-help {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--acks-sp-1, 0.25em);
+  gap: var(--acks-sp-1);
 }
 
-body .acks-extras-help > a.button {
+body .acks-extras-help > :is(a.button, button) {
   min-width: 0;
   justify-content: center;
 }
@@ -2240,7 +2239,7 @@ body .acks-extras-help > a.button {
 .acks-extras-rules-pending {
   display: grid;
   gap: var(--acks-sp-4);
-  padding: 10px 12px;
+  padding: var(--acks-sp-4) var(--acks-sp-5);
   background: var(--acks-tint);
   border: var(--acks-border-hair);
 }
@@ -2262,7 +2261,7 @@ body .acks-extras-help > a.button {
 /* A window part whose build met a table that is not imported
    (rules-failed-part.hbs): the one line. */
 .acks-extras-rules-failed {
-  padding: 10px 12px;
+  padding: var(--acks-sp-4) var(--acks-sp-5);
 }
 
 /* An icon file takes the ink of the text beside it: the file is a mask over the text colour. */
@@ -2283,16 +2282,12 @@ body .acks-extras-help > a.button {
   display: none;
 }
 
-.acks-extras-tabs-compact nav.tabs {
-  justify-content: flex-start;
-}
-
 .acks-extras-tabs-compact .acks-extras-tab-added {
   display: inline-block;
 }
 
 .acks-extras-tabs-compact .acks-extras-tab-added + .acks-extras-tab-name {
-  margin-inline-start: 0.4em;
+  margin-inline-start: var(--acks-sp-3);
 }
 
 .acks-extras-tabs-compact nav.tabs [data-action="tab"]:not(.active) .acks-extras-tab-name {

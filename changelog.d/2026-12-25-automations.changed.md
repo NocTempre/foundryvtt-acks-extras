@@ -1,0 +1,1 @@
+- The settings that turn an automation, an optional rule or the errata on or off moved from the module's settings page into the new Automations window (Settings tab → Game Settings → ACKS II — Extras → **Turn automations on or off**). Each keeps the value your world has.

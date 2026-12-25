@@ -1,0 +1,83 @@
+[
+  {
+    "id": "ax2.sectionEMap",
+    "kind": "kind.scene",
+    "book": "ax2",
+    "name": "Section E Map",
+    "pages": [40],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; corrections name doors the paper does not show and follow walls drawn dashed. The upper storey is read off the same drawing.",
+      "crop": { "x": 85.07, "y": 346.36, "w": 480.23, "h": 418.64 },
+      "levels": [{ "x": 85.07, "y": 346.36 }],
+      "place": "ax2.loc",
+      "part": 8,
+      "travel": "delve",
+      "places": [
+        { "id": "ax2.locE1", "at": [357.9, 405.9] },
+        { "id": "ax2.locE2a", "at": [356.8, 447.6] },
+        { "id": "ax2.locE2b", "at": [349.5, 571.2] },
+        { "id": "ax2.locE2c", "at": [348.4, 637] },
+        { "id": "ax2.locE3", "at": [306.9, 467.6] },
+        { "id": "ax2.locE4a", "at": [355.8, 687.4] },
+        { "id": "ax2.locE4b", "at": [287.2, 697.1] },
+        { "id": "ax2.locE4c", "at": [414.3, 684] },
+        { "id": "ax2.locE5", "at": [136, 713.4] },
+        { "id": "ax2.locE6a", "at": [392.2, 541.3], "storey": 1 },
+        { "id": "ax2.locE6b", "at": [278.8, 513.2], "storey": 1 },
+        { "id": "ax2.locE7", "at": [402.2, 489.6], "storey": 1 },
+        { "id": "ax2.locE8", "at": [451.8, 472.8], "storey": 1 },
+        { "id": "ax2.locE9", "at": [252.6, 556.5], "storey": 1 }
+      ],
+      "grid": { "family": "square", "box": { "w": 21.0656, "h": 21.0551 }, "centre": [325.079, 606.151], "distance": 10, "units": "ft", "pixels": 140 },
+      "doors": [
+        { "type": "ax2.door2", "at": [334, 431], "double": true },
+        { "type": "ax2.door2", "at": [373, 435], "double": true },
+        { "type": "ax2.door1", "at": [267, 548], "storey": 1 },
+        { "type": "ax2.door2", "at": [395, 538], "storey": 1 },
+        { "type": "ax2.door2", "at": [180, 518], "storey": 1 },
+        { "type": "ax2.door1", "at": [437, 460], "storey": 1 },
+        { "type": "ax2.door1", "at": [321, 475] },
+        { "type": "ax2.door3", "at": [399, 575], "storey": 1 },
+        { "type": "ax2.door2", "at": [322, 383], "double": true }
+      ],
+      "walls": {
+        "mode": "hatch",
+        "threshold": 150,
+        "paper": 248,
+        "ink": 110,
+        "built": "straight",
+        "floor": "places",
+        "corrections": [
+          { "line": [338, 383, 367, 384], "is": "door" },
+          { "line": [197, 498, 194, 514], "is": "door" },
+          { "at": [402, 528.5], "is": "door" },
+          { "line": [334, 459, 335, 472], "is": "door" },
+          { "at": [424.5, 476], "is": "door" },
+          { "at": [349.7, 426.3], "is": "door" },
+          { "at": [366.2, 427.4], "is": "door" },
+          { "line": [248.1, 523.8, 258.7, 528.6], "is": "door" },
+          { "paint": [424, 677.8, 546, 656], "as": "floor", "wide": 0.95 },
+          { "at": [480, 652], "is": "dashes" },
+          { "at": [480, 679], "is": "dashes" },
+          { "at": [228, 692], "is": "dashes" },
+          { "at": [106, 685.5], "is": "dashes" },
+          { "paint": [356, 516, 354, 556], "as": "floor", "wide": 0.85, "storey": 0 },
+          { "at": [337, 520], "is": "dashes", "storey": 0 },
+          { "at": [366, 535], "is": "dashes", "storey": 0 },
+          { "paint": [294, 533, 316, 533], "as": "rock", "wide": 0.15, "storey": 0 },
+          { "paint": [338, 560, 338, 582], "as": "rock", "wide": 0.15, "storey": 1 },
+          { "paint": [190, 709, 266, 697], "as": "floor", "wide": 1 },
+          { "paint": [106, 692, 105, 712], "as": "floor", "wide": 0.45 },
+          { "paint": [343, 505, 343, 530], "as": "floor", "wide": 0.45, "storey": 0 },
+          { "paint": [100, 688.5, 128, 681.5], "as": "floor", "wide": 0.25 },
+          { "paint": [103.5, 695, 110.5, 722], "as": "floor", "wide": 0.35 },
+          { "paint": [96.5, 688, 104.5, 714, 111.5, 736], "as": "rock", "wide": 0.12 },
+          { "paint": [352.8, 383.5, 353.7, 357.7], "as": "floor", "wide": 1.05, "storey": 0 },
+          { "line": [417.3, 536.2, 412.9, 552.5], "is": "door", "storey": 1 },
+          { "paint": [415.1, 544.4, 440, 551.1], "as": "floor", "wide": 1.05, "storey": 1 },
+          { "paint": [195.5, 506.2, 170.1, 501.4], "as": "floor", "wide": 1.05, "storey": 1 }
+        ]
+      }
+    }
+  }
+]

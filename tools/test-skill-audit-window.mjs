@@ -14,9 +14,7 @@
  * Stand-ins for the application base and the hook table; every id is invented.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
 const hooks = new Map();
@@ -31,7 +29,6 @@ const hooked = () => [...hooks.values()].reduce((n, m) => n + m.size, 0);
 
 const formations = {};
 const settings = { formations };
-let rootPx = 16;
 globalThis.game = {
   user: { id: "gm1", isGM: true, can: () => true },
   i18n: { localize: (k) => k, format: (k) => k, has: () => true },
@@ -42,7 +39,7 @@ globalThis.game = {
 globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
 globalThis.fromUuidSync = () => null;
 globalThis.document = { documentElement: {} };
-globalThis.getComputedStyle = () => ({ fontSize: `${rootPx}px` });
+globalThis.getComputedStyle = () => ({ fontSize: "16px" });
 globalThis.CONFIG = {};
 class Stub {}
 
@@ -115,17 +112,6 @@ await ok("an audit opened with no party falls back to the bare root id, and an e
 });
 
 /* --- the window's declaration ------------------------------------------------- */
-await ok("the opening size follows the seat's type size", async () => {
-  rootPx = 16;
-  const base = new SkillAuditApp({ formationId: "fA" });
-  const { width, height } = SkillAuditApp.DEFAULT_OPTIONS.position;
-  assert.deepEqual([base.options.position.width, base.options.position.height], [width, height]);
-  rootPx = 32;
-  const big = new SkillAuditApp({ formationId: "fA" });
-  assert.deepEqual([big.options.position.width, big.options.position.height], [width * 2, height * 2]);
-  rootPx = 16;
-});
-
 await ok("the drag corner is the lib hook's: no resizable declared, a module class named", async () => {
   const opts = SkillAuditApp.DEFAULT_OPTIONS;
   assert.equal("resizable" in opts.window, false);

@@ -1,13 +1,13 @@
 <div class="acks-henchmen-card throw-card{{#if secret}} secret{{/if}}">
   <header class="card-header">
-    <h3>{{title}}{{#if secret}} <i class="fas fa-user-secret" data-tooltip="{{localize 'ACKS-HENCHMEN.throwUi.secret'}}"></i>{{/if}}</h3>
+    <h3>{{title}}{{#if secret}} <i class="fas fa-eye-slash acks-extras-gi--hooded-figure" data-tooltip="{{localize 'ACKS-HENCHMEN.throwUi.secret'}}"></i>{{/if}}</h3>
   </header>
   <div class="card-content">
     <div class="roll-line">
       <span class="formula">{{formula}} {{total}}</span>
       <span class="result">
         {{localize "ACKS-HENCHMEN.card.natural"}} <strong>{{natural}}</strong>
-        → <strong class="adjusted">{{adjusted}}</strong>
+        → <strong class="adjusted" data-tooltip="ACKS-HENCHMEN.tip.throwTotal">{{adjusted}}</strong>
       </span>
     </div>
     {{#if parts.length}}

@@ -144,7 +144,7 @@ const WRITTEN_ROWS = Object.freeze({ holdings: ["name", "note", "hidden"], relat
 
 /**
  * An actor's source without the holdings and relations rows the import writes
- * (`written`, by name, stance, note and whether hidden): a row equal to one is
+ * (`written`, by name, stance, note (or a test of it) and whether hidden): a row equal to one is
  * the import's, and a row a Judge changed no longer equals it.
  */
 function withoutWritten(data, written) {
@@ -152,8 +152,12 @@ function withoutWritten(data, written) {
   const system = { ...data.system };
   for (const [list, keys] of Object.entries(WRITTEN_ROWS)) {
     if (!written[list]?.length || !Array.isArray(system[list])) continue;
-    const read = (row, key) => row?.[key] ?? (key === "hidden" ? false : "");
-    system[list] = system[list].filter((row) => written[list].every((w) => keys.some((k) => !(read(row, k) === read(w, k)))));
+    const read = (/** @type {Record<string, unknown> | null} */ row, /** @type {string} */ key) => row?.[key] ?? (key === "hidden" ? false : "");
+    const same = (/** @type {Record<string, unknown> | null} */ row, /** @type {Record<string, unknown>} */ w, /** @type {string} */ key) => {
+      const told = w[key];
+      return typeof told === "function" ? /** @type {(said: unknown) => boolean} */ (told)(read(row, key)) : read(row, key) === read(w, key);
+    };
+    system[list] = /** @type {(Record<string, unknown> | null)[]} */ (system[list]).filter((row) => /** @type {Record<string, unknown>[]} */ (written[list]).every((w) => keys.some((k) => !same(row, w, k))));
   }
   return { ...data, system };
 }

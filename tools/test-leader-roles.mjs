@@ -26,9 +26,8 @@ import {
   saveValues,
   splitWeaponModifier,
   roleXp,
-  readRoleSentences,
   leaderCell,
-  proseLeaderRoles,
+  statedLeaderRoles,
   overviewIsLore,
   STANDARD_ROLE,
   MONSTERS_DOC,
@@ -40,13 +39,17 @@ import {
   roleAxis,
   keepHeldRoleDefault,
 } from "../scripts/importer/leader-roles.mjs";
+import { readLeaders, statedLeaders } from "../scripts/importer/transforms/leader-figures.mjs";
+import { placer } from "./importer/recipe-mock.mjs";
 import { monsterSaveRow } from "../scripts/monsters/save-progressions.mjs";
 import { chooseAxes, optionAvailable, resolveActor, rollDice, seededRng } from "../scripts/lib/template-logic.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { REFILL_STAT_PATHS, REPAIR, refreshPlan } from "../scripts/importer/refresh.mjs";
 import { derivationTips } from "../scripts/monsters/statblock.mjs";
 import { bindLegacyMonster, bindMonster, bindNpc, templateOption } from "../scripts/importer/importing.mjs";
-import { weaponsFromRoutine } from "../scripts/importer/importing/monster.mjs";
+import { attackItems } from "../scripts/importer/importing/monster.mjs";
+import { judgeEdit } from "./judge-edit-mock.mjs";
+import { passed, test as ok } from "./suite.mjs";
 
 const MID = "acks-extras";
 
@@ -62,12 +65,6 @@ const LADDER = {
   hd3: { throw: 22 }, hd4: { throw: 20 }, hd5: { throw: 18 },
 };
 const CITE = "XX p.9";
-let passed = 0;
-const ok = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
 
 /**
  * An invented fighter line, two levels a band and open above the last: not the
@@ -108,20 +105,15 @@ const member = (key, { hd, count, bonus = null, thr, save, xp, mod = 0 }) => ({
   flags: { [MID]: { extras: { hd: { count, bonus, asterisks: null, dieType: 8 }, saveAs: { class: "fighter", level: save } } } },
 });
 
-// Invented sentences, one per printed grammar.
-const WOBBLER = [
-  "Each wobbler gang will be led by a champion with 7 AC, 3+2 HD, 19 hp, and a +4 damage bonus.",
-  "Each wobbler warband will be led by a subchieftain with 8 AC, 5 HD, and 27 hp.",
-  "A wobbler lair or warren will be led by a chieftain with 9 AC, 6+1 HD, 33 hp, and a -1 damage bonus.",
-  "Wobbler drudges fight as gribbles, while wobbler whelps fight as snarks.",
-  "A shaman is equivalent to sub-chieftain statistically, but has Oracle abilities at level 2d3+1.",
-  "A witch doctor is equivalent to a champion statistically, but has Hexer abilities at level 1d2.",
-].join(" ");
-const GRIBBLE = [
-  "Each gribble gang will be led by one champion with 4 AC, 1-1 HD, and 3 hp.",
-  "Gribble drudges and whelps have Spd 15’, AC 1, 2 hp, ML -3, and do not fight.",
-].join(" ");
-const SNARK = "Each snark gang will be led by a champion with AC 6, 2 HD, 11 hp.";
+// Invented figures, as an entry's `leaderCells` read them.
+const WOBBLER = {
+  champion: { ac: 7, hd: "3+2", hp: 19, dmg: 4 }, subChieftain: { ac: 8, hd: "5", hp: 27 }, chieftain: { ac: 9, hd: "6+1", hp: 33, dmg: -1 },
+  shaman: { as: "subChieftain", cls: "Oracle", levelDie: "2d3+1" }, witchDoctor: { as: "champion", cls: "Hexer", levelDie: "1d2" },
+  drudge: { as: "gribble" }, whelp: { as: "snark" },
+};
+const IDLE = { speed: 15, ac: 1, hp: 2, morale: -3 };
+const GRIBBLE = { champion: { ac: 4, hd: "1-1", hp: 3 }, drudge: IDLE, whelp: IDLE };
+const SNARK = { champion: { ac: 6, hd: "2", hp: 11 } };
 
 const build = (ladder = LADDER, ladderCite = CITE) => {
   const options = [
@@ -129,12 +121,12 @@ const build = (ladder = LADDER, ladderCite = CITE) => {
     member("gribble", { hd: "1d4", count: 0.5, thr: 12, save: 0, xp: 3, mod: -1 }),
     member("snark", { hd: "1d8", count: 1, thr: 10, save: 1, xp: 8 }),
   ];
-  const memberText = new Map([["wobbler", WOBBLER], ["gribble", GRIBBLE], ["snark", SNARK]]);
+  const memberRoles = new Map([["wobbler", WOBBLER], ["gribble", GRIBBLE], ["snark", SNARK]]);
   const memberXp = new Map([["wobbler", "13 (warrior), 41 (champion), 77 (sub- chieftain), chieftain (305)"]]);
   const axes = [{ key: "variant", label: "Variant", roll: "", options }];
   const cells = [];
   const out = { nameFormat: "{variant}" };
-  proseLeaderRoles({ options, memberText, memberXp, axes, cells, out, ladder, ladderCite });
+  statedLeaderRoles({ options, memberRoles, memberXp, axes, cells, out, ladder, ladderCite });
   return { options, axes, cells, out, system: { axes, cells, output: { nameFormat: out.nameFormat } } };
 };
 const cellOf = (cells, key) => cells.find((c) => c.key === key);
@@ -192,7 +184,7 @@ ok("the ladder is read from the registry, the Judge's override over the import",
   );
   assert.equal(importedThrowLadder().rows.hd2.throw, 24);
   assert.equal(importedThrowLadder().cite, CITE);
-  registerTable({ id: MONSTERS_DOC, tables: { [THROW_LADDER_TABLE]: { ...LADDER, hd2: { throw: 99 } } } }, { priority: PRIORITY.OVERRIDE });
+  judgeEdit({ id: MONSTERS_DOC, tables: { [THROW_LADDER_TABLE]: { ...LADDER, hd2: { throw: 99 } } } });
   assert.equal(monsterThrowForHd("2", importedThrowLadder().rows), 99, "the override wins");
   assert.equal(importedThrowLadder().cite, null, "an override is not read off a page");
   resetWorld();
@@ -241,35 +233,26 @@ ok("XP per role, either order, a broken 'sub- chieftain' healed", () => {
   assert.deepEqual(roleXp("40"), {});
 });
 
-ok("every leader grammar reads: article, count word, no article, label first", () => {
-  const w = readRoleSentences(WOBBLER);
-  assert.deepEqual(w.champion, { ac: 7, hd: "3+2", hp: 19, dmg: 4 });
-  assert.deepEqual(w.subChieftain, { ac: 8, hd: "5", hp: 27, dmg: null });
-  assert.deepEqual(w.chieftain, { ac: 9, hd: "6+1", hp: 33, dmg: -1 });
-  assert.deepEqual(readRoleSentences(GRIBBLE).champion, { ac: 4, hd: "1-1", hp: 3, dmg: null });
-  assert.deepEqual(readRoleSentences(SNARK).champion, { ac: 6, hd: "2", hp: 11, dmg: null });
-});
-
-ok("casters read with or without an article, a level die with its modifier", () => {
-  const w = readRoleSentences(WOBBLER);
-  assert.deepEqual(w.shaman, { as: "subChieftain", cls: "Oracle", levelDie: "2d3+1" });
-  assert.deepEqual(w.witchDoctor, { as: "champion", cls: "Hexer", levelDie: "1d2" });
-});
-
-ok("dependants: one line for both, or each fighting as another member", () => {
-  const g = readRoleSentences(GRIBBLE);
-  assert.deepEqual(g.drudge, { speed: 15, ac: 1, hp: 2, morale: -3 });
-  assert.deepEqual(g.whelp, g.drudge);
-  const w = readRoleSentences(WOBBLER);
-  assert.deepEqual(w.drudge, { as: "gribbles" });
-  assert.deepEqual(w.whelp, { as: "snarks" });
+ok("a role reads whole from where its entry states it, or is left out and named", () => {
+  const text = "A wobbler shaman is as good as a sub-chieftain, but has Oracle gifts at level 2d3 +1; drudges fight as gribbles.";
+  const at = placer(text);
+  const cells = {
+    shaman: { as: at("role", "a [sub-chieftain],"), cls: at("printed", "[Oracle]"), levelDie: at("dice", "[2d3 +1]") },
+    drudge: { as: at("word", "as [gribble]s") },
+    champion: { ac: at("int", "[good]") },
+  };
+  assert.deepEqual(readLeaders(cells, text), {
+    leaders: { shaman: { as: "subChieftain", cls: "Oracle", levelDie: "2d3+1" }, drudge: { as: "gribble" } },
+    problems: ["champion does not read"],
+  });
+  assert.equal(statedLeaders(undefined, text, "x"), undefined);
 });
 
 ok("prose that prints nothing adds no axis and no cell", () => {
   const axes = [{ key: "variant", options: [member("plain", { hd: "1d8", count: 1, thr: 10, save: 1, xp: 5 })] }];
   const cells = [];
   const out = { nameFormat: "{variant}" };
-  proseLeaderRoles({ options: axes[0].options, memberText: new Map([["plain", "It lurks."]]), axes, cells, out });
+  statedLeaderRoles({ options: axes[0].options, memberRoles: new Map(), axes, cells, out });
   assert.equal(axes.length, 1);
   assert.equal(cells.length, 0);
   assert.equal(out.nameFormat, "{variant}");
@@ -498,7 +481,7 @@ ok("a ladder the Judge overrides moves a leader built from it, and names no page
   const champ = (sys) => resolveActor(sys, { variant: "wobbler", role: "champion" }, { templateName: "T" });
   assert.equal(champ(base.system).system.attack.throw, 4);
   assert.equal(champ(base.system).flags[MID].extras.derived.throw.cite, CITE);
-  registerTable({ id: MONSTERS_DOC, tables: { [THROW_LADDER_TABLE]: { ...LADDER, hd4: { throw: 12 } } } }, { priority: PRIORITY.OVERRIDE });
+  judgeEdit({ id: MONSTERS_DOC, tables: { [THROW_LADDER_TABLE]: { ...LADDER, hd4: { throw: 12 } } } });
   const over = importedThrowLadder();
   assert.equal(over.cite, null);
   const moved = champ(build(over.rows, over.cite).system);
@@ -512,7 +495,7 @@ ok("with no ladder imported a leader writes no throw and records why", () => {
   const options = [member("plain", { hd: "1d8", count: 1, thr: 10, save: 1, xp: 5 })];
   const axes = [{ key: "variant", options }];
   const cells = [];
-  proseLeaderRoles({ options, memberText: new Map([["plain", "led by a champion with 4 AC, 2 HD, 9 hp"]]), axes, cells, out: {} });
+  statedLeaderRoles({ options, memberRoles: new Map([["plain", { champion: { ac: 4, hd: "2", hp: 9 } }]]), axes, cells, out: {} });
   const c = cellOf(cells, "plain|champion");
   assert.equal(c.merge.attack, undefined, "the member's own throw is not overwritten by a guess");
   assert.deepEqual(c.flags[MID].extras.derived.throw, { missing: true });
@@ -620,21 +603,24 @@ ok("bindMonster: a die beside a by-weapon modifier nets to the die, whichever mo
   assert.equal(alone.items[0].system.bonus.damage, 0, "no modifier, nothing to take back");
 });
 
-ok("bindMonster: a segment printing another by-weapon modifier keeps its text and its bonus", () => {
+ok("bindMonster: a segment printing another by-weapon modifier carries the difference as its bonus", () => {
   const b = bindMonster(attacksOf([[{ name: "A", damage: "By weapon +2" }], [{ name: "B", damage: "By weapon +1" }]]));
   assert.deepEqual(b.system.damage, { mod: { melee: 2, missile: 2 } });
-  assert.deepEqual(b.items.map((i) => [i.system.damage.base.formula, i.system.bonus.damage]), [["By weapon", 0], ["By weapon +1", 0]]);
+  assert.deepEqual(b.items.map((i) => [i.system.damage.base.formula, i.system.bonus.damage]), [["By weapon", 0], ["By weapon", -1]]);
+  assert.equal(netOf(b.system, b.items[1]), 1, "the second attack nets to its printed modifier");
 });
 
 ok("a form cell's die beside a by-weapon modifier nets to the die", () => {
-  const w = weaponsFromRoutine("2 (bite, claw)", "1d6 or by weapon +2", null);
+  /** @type {(...damages: string[]) => {throw: null, segments: {name: string, naturalWeapon: string, damage: string}[]}[]} */
+  const strikes = (...damages) => [{ throw: null, segments: damages.map((damage) => ({ name: "Bite", naturalWeapon: "bite", damage })) }];
+  const w = attackItems(strikes("1d6", "By weapon +2"));
   assert.equal(w.mod, 2);
   const die = w.items.filter((i) => i.system.damage.base.formula === "1d6");
   const marker = w.items.filter((i) => i.system.damage.base.formula === "By weapon");
   assert.ok(die.length && marker.length);
   assert.ok(die.every((i) => i.system.bonus.damage === -2));
   assert.ok(marker.every((i) => i.system.bonus.damage === 0));
-  const plain = weaponsFromRoutine("1 (bite)", "1d6", null);
+  const plain = attackItems(strikes("1d6"));
   assert.equal(plain.mod, null);
   assert.equal(plain.items[0].system.bonus.damage, 0);
 });
@@ -665,7 +651,7 @@ ok("a person's by-weapon attack keeps a zero bonus beside its modifier", () => {
 ok("a person's built items carry the minted stamp, so a repair replaces them", () => {
   const p = bindNpc({ fields: { statline: { atk: { text: "spear", throw: 9 }, dmg: "1d6" } } });
   assert.equal(p.items.length, 1);
-  assert.ok(p.items.every((i) => i.flags["acks-extras"].minted === true));
+  assert.ok(p.items.every((i) => i.flags["acks-extras"].minted));
 });
 
 ok("roleAxis gives a Role axis its Standard option and default on every write, and never replaces a default already set", () => {

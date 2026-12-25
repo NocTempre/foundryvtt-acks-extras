@@ -14,10 +14,9 @@
  * being read: a session is any object. The world is the region suite's shape —
  * a world Item library on a mocked pack, a folder collection, a GM seat.
  */
-import assert from "node:assert";
+import { noticeWord } from "../lang-mock.mjs";
 import { readFileSync } from "node:fs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
-import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import {
   initCookbook,
   loadCookbook,
@@ -27,144 +26,19 @@ import {
   importedItemFor,
   forgetImportedIndex,
 } from "../../scripts/importer/importing.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { gameOver, itemClass, itemShelf, MockFolder, noticesTo } from "./world-mock.mjs";
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- the world -------------------------------------------------------------------------- */
 
-class Coll extends Map {
-  * [Symbol.iterator]() {
-    yield* this.values();
-  }
-
-  find(fn) {
-    for (const v of this.values()) if (fn(v)) return v;
-    return undefined;
-  }
-
-  filter(fn) {
-    return [...this.values()].filter(fn);
-  }
-
-  some(fn) {
-    return [...this.values()].some(fn);
-  }
-
-  map(fn) {
-    return [...this.values()].map(fn);
-  }
-}
-
-let serial = 0;
-const id16 = (tag) => `${tag}${String(++serial)}`.padEnd(16, "0").slice(0, 16);
-const getFlag = function (scope, key) {
-  return this.flags?.[scope]?.[key];
-};
-
-class MockPack {
-  constructor(collection, type, label) {
-    this.collection = collection;
-    this.documentName = type;
-    this.metadata = { packageType: "world", label, type };
-    this.docs = new Coll();
-    this.folders = new Coll();
-  }
-
-  get index() {
-    return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
-  }
-
-  async getIndex() {
-    return this.index;
-  }
-
-  async getDocument(id) {
-    return this.docs.get(id) ?? null;
-  }
-
-  async getDocuments({ _id__in: ids } = {}) {
-    return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
-  }
-
-  has(id) {
-    return this.docs.has(id);
-  }
-
-  get(id) {
-    return this.docs.get(id);
-  }
-}
-
-const ITEM_PACK = "world.acks-cookbook--item";
-const shelf = new MockPack(ITEM_PACK, "Item", libraryPackLabel("Item"));
-const packs = new Coll([[ITEM_PACK, shelf]]);
-
-/** The server's half of a write: a document on the pack it was written to. */
-class MockItem {
-  static documentName = "Item";
-  static async create(data, { pack } = {}) {
-    const _id = data._id ?? id16("it");
-    const doc = {
-      ...structuredClone(data),
-      id: _id,
-      _id,
-      pack: pack ?? null,
-      documentName: "Item",
-      uuid: pack ? `Compendium.${pack}.Item.${_id}` : `Item.${_id}`,
-      getFlag,
-      async update(patch) {
-        Object.assign(this, patch);
-        return this;
-      },
-    };
-    (pack ? packs.get(pack).docs : game.items).set(_id, doc);
-    return doc;
-  }
-
-  static async createDocuments(list, opts = {}) {
-    return Promise.all(list.map((d) => MockItem.create(d, opts)));
-  }
-
-  static async deleteDocuments(ids, { pack } = {}) {
-    const target = pack ? packs.get(pack).docs : game.items;
-    return ids.map((id) => {
-      const doc = target.get(id);
-      target.delete(id);
-      return doc;
-    }).filter(Boolean);
-  }
-}
+const { shelf, packs } = itemShelf();
 
 const notices = [];
-globalThis.ui = {
-  notifications: {
-    info: (m) => notices.push(["info", m]),
-    warn: (m) => notices.push(["warn", m]),
-    error: (m) => notices.push(["error", m]),
-  },
-};
-globalThis.game = {
-  user: { isGM: true },
-  i18n: { localize: (k) => k, format: (k, d) => `${k}|${JSON.stringify(d)}` },
-  settings: { get: () => undefined },
-  items: new Coll(),
-  actors: new Coll(),
-  folders: new Coll(),
-  collections: new Map([["Item", new Coll()]]),
-  packs,
-};
+globalThis.ui = noticesTo(notices);
+globalThis.game = gameOver(packs, (/** @type {string} */ k, /** @type {Record<string, unknown>} */ d) => noticeWord(k, d, (key, data) => `${key}|${JSON.stringify(data)}`));
+const MockItem = itemClass(packs);
+globalThis.Folder = MockFolder;
 globalThis.Item = MockItem;
-globalThis.Folder = {
-  async create(data, { pack } = {}) {
-    const folder = { ...data, id: id16("fo"), uuid: `Folder.${serial}`, folder: data.folder ? { id: data.folder } : null };
-    (pack ? packs.get(pack).folders : game.folders).set(folder.id, folder);
-    return folder;
-  },
-};
 globalThis.foundry = {
   utils: {
     fetchJsonWithTimeout: async (url) => fetched(url),
@@ -313,6 +187,7 @@ const CLOSED = /passed over — this world holds no text of their book and its P
   ok("a character's import reads its spells in before the sheet import places them",
     character.includes("importSpellsNamed(spellNamesOf(derived), matchers.matchSpell)")
     && character.indexOf("importSpellsNamed(") < character.indexOf("await importSheet("));
+  ok("the age effect is written before the gear brings the loadout's", /await writeAgeFirst\(target[\s\S]*await landGear\(target/u.test(readFileSync(new URL("../../scripts/character-sheet/pdf/apply.mjs", import.meta.url), "utf8")));
 }
 
 delete globalThis.foundry;

@@ -1,11 +1,14 @@
 /* global foundry, game, ChatMessage, CONST, Roll, fromUuid, ui, Hooks */
 import { executeAsGM, senderOwns } from "../lib/sockets.mjs";
+import { scaleOf } from "../lib/scale.mjs";
 import { postInChatMode, postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
 import {
   INFLUENCE_ATTITUDE_LABELS,
   BRIBE_CRIME_PAGE,
   INFLUENCE_BAND_LABELS,
   INFLUENCE_DOC,
+  ATTITUDE_TYPE,
+  INFLUENCE_FRIEND_INDEX,
   INFLUENCE_MODIFIERS,
   INFLUENCE_NEUTRAL_INDEX,
   INFLUENCE_RESULTS,
@@ -40,17 +43,20 @@ import {
 } from "./actor-data.mjs";
 import { collectModifiers } from "./modifier-hook.mjs";
 import { getAbilityReactionMods, itemsWithReactionEffects } from "./ability-effects.mjs";
-import { getRecordReactionMods, keptRecordRows, liveRecordIds, moraleWorkingLine } from "./record-effects.mjs";
+import { getRecordReactionMods, keptRecordRows, liveRecordIds, moraleWorkingLine, partOfRow } from "./record-effects.mjs";
 import { henchmanWageCite } from "../henchmen/rules/wages.mjs";
 import { influenceSets } from "./rules.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { hatredNotes, kindOf, optionalRuleEnabled, parseKindList, relationFor } from "./racial.mjs";
 import { attitudeFigure, modeRows, printedBands, printedResultText, toneBands, toneRows } from "./printed.mjs";
-import { bracketRow, optOrigin } from "../lib/tables.mjs";
+import { clampedAt, reactionReached } from "./reaction-result.mjs";
+import { bracketRow, optOrigin, peeking, readMark, readsSince } from "../lib/tables.mjs";
 import { hasScope, scopeApplies } from "../lib/vocab.mjs";
 import { abilityMod, actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { MORALE_ROLL_KEY } from "../lib/constants.mjs";
 import { signed } from "../lib/frame-model.mjs";
+import { hireOffer } from "./friendly-hire.mjs";
+import { timeOffer } from "./attempt-time.mjs";
 import { sinkCoin, spendableGp, transferCoin } from "../lib/money.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
@@ -62,7 +68,6 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 // Foundry-free, so the import carries no load-order risk.
 
 const ATTITUDE_COUNT = INFLUENCE_RESULTS.length; // one ladder rung per result
-const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
 // Modifier keys whose value depends on the (possibly hidden) target's stats.
 const TARGET_AUTO_SOURCES = new Set(["targetWill", "alignment", "levelGap", "age"]);
 const TARGET_KEYS = new Set(["targetMorale", "bribeFee"]);
@@ -153,9 +158,10 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     this.#ctx = options.ctx ?? {};
     this.#extContext = options.context ?? null;
 
-    this.#modConfig = this.#buildModConfig();
-    this.#defaults = computeDefaults(this.#actor, this.#targetActor, this.#modConfig, this.#ctx);
-    this.#modifiers = foundry.utils.deepClone(this.#defaults);
+    // A page opens before its tables are in hand; the first render detects again once they are.
+    peeking(() => {
+      this.#detect();
+    });
 
     // External modes: rebuild the auto-key map from the mode's own groups so
     // ctx-derived fields get the wand badge and override-highlight exactly
@@ -171,10 +177,13 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
       // attempt 0 = initial reaction (sets attitude, 0 time); 1+ = influence attempts.
       attempt: 0,
       currentAttitude: 2, // Neutral
+      cowed: false, // true where fear holds the attitude past Neutral (JJ 86)
       gmAdjustment: 0, // generic GM catch-all bucket
       // Two actors rolling against each other rather than one actor against a
       // situation. Off by default: the ordinary reaction roll is the rule.
       opposed: false,
+      // What a hand moved the target's own modifier by in an opposed roll.
+      opposedAdjustment: 0,
       bribeFeeOverridden: false, // true once the GM edits the bribe fee by hand
       // The influencer's name when this roll left an uncovered bribe off, else null.
       bribeUnpaid: null,
@@ -197,15 +206,17 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
         }),
     );
 
-    this.#loadAttitude();
-    this.#recalculate();
+    peeking(() => {
+      this.#loadAttitude();
+      this.#recalculate();
+    });
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-influence-dialog"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-influence-dialog", "acks-extras-win--form"],
     sheetConfig: false,
     window: { resizable: true, title: "ACKS-INFLUENCE.app.title" },
-    position: { width: 560, height: "auto" },
+    position: { height: "auto" },
     tag: "form",
     form: {
       submitOnChange: true,
@@ -488,7 +499,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     if (mod.disabled) return 0;
     switch (mod.type) {
       case "check":
-        if (value && mod.record && !this.#recordsKept().has(mod.key)) return 0;
+        if (value && partOfRow(mod) && !this.#recordsKept().has(/** @type {string} */ (mod.key))) return 0;
         return value ? mod.value : 0;
       case "select":
         // A printed ladder stores which option was chosen, never its figure.
@@ -608,7 +619,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
 
   /**
    * Where a tone row's figure came from: the page the import read it from, a
-   * Judge's override in the Ruledata Browser, or the page alone where nothing
+   * Judge's own figure in the rules tables, or the page alone where nothing
    * was imported.
    * @param {{docId: string, tableId: string, cite?: string}} from the table the row reads, and the page that prints it where it is not the tone's
    * @param {string} tone the page the row is on, which names the page to cite
@@ -641,28 +652,58 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     this.#attitudeItem = null;
     // A pair with no stored attitude starts from a fresh roll, not from the
     // previous target's attitude and attempt count.
-    this.#system.currentAttitude = INFLUENCE_NEUTRAL_INDEX;
+    this.#setAttitude(INFLUENCE_NEUTRAL_INDEX, false);
     this.#system.attempt = 0;
     if (!this.#actor || !this.#targetActor) return;
     const uuid = this.#targetActor.uuid;
     const item = this.#actor.items?.find((i) => i.type === ATTITUDE_TYPE && i.system?.targetUuid === uuid);
     if (!item) return;
     this.#attitudeItem = item;
-    this.#system.currentAttitude = item.system.attitude ?? this.#system.currentAttitude;
+    this.#readAttitude(item);
     this.#system.attempt = item.system.attempts?.[this.#system.tone] ?? this.#system.attempt;
   }
 
-  /** Persist the new attitude and this tone's attempt count (owner only). */
-  async #saveAttitude(newIndex, nextAttempt) {
+  /** Take the attitude a stored relationship holds. */
+  #readAttitude(item) {
+    const { attitude, cowed } = /** @type {{attitude?: number, cowed: boolean}} */ (item.system);
+    this.#setAttitude(attitude ?? /** @type {number} */ (this.#system.currentAttitude), cowed);
+  }
+
+  /**
+   * Set the attitude, and whether fear holds it: by default, a rung past Neutral on the intimidation page.
+   * @param {number} index the ladder rung
+   * @param {boolean} [byFear]
+   */
+  #setAttitude(index, byFear = this.#system.tone === INFLUENCE_TONE.INTIMIDATION) {
+    this.#system.currentAttitude = index;
+    this.#system.cowed = byFear && index > INFLUENCE_NEUTRAL_INDEX;
+  }
+
+  /**
+   * The rung the open tone reads: a cowed target counts as Neutral for diplomacy and seduction (JJ 86).
+   * @returns {number}
+   */
+  #standing() {
+    return this.#system.cowed && this.#system.tone !== INFLUENCE_TONE.INTIMIDATION ? INFLUENCE_NEUTRAL_INDEX : /** @type {number} */ (this.#system.currentAttitude);
+  }
+
+  /**
+   * Persist the new attitude and this tone's attempt count (owner only).
+   * @param {number} newIndex
+   * @param {number} nextAttempt
+   * @param {{near?: number, nearWhy?: string}} [near] the attitude in force while the character is by, where the roll earned one
+   */
+  async #saveAttitude(newIndex, nextAttempt, near = {}) {
     if (!this.#actor?.isOwner || !this.#targetActor) return;
     const tone = this.#system.tone;
     const actor = this.#actor;
     const target = this.#targetActor;
+    const { cowed } = this.#system;
     try {
       let item = this.#attitudeItem;
       if (!item && this.#attitudeCreate?.actor === actor && this.#attitudeCreate.uuid === target.uuid) item = await this.#attitudeCreate.promise;
       if (item) {
-        await item.update({ "system.attitude": newIndex, [`system.attempts.${tone}`]: nextAttempt });
+        await item.update({ "system.attitude": newIndex, "system.cowed": cowed, ...foundry.utils.flattenObject({ system: near }), [`system.attempts.${tone}`]: nextAttempt });
       } else {
         const promise = actor
           .createEmbeddedDocuments("Item", [
@@ -675,6 +716,8 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
                 targetName: target.name,
                 targetImg: target.img || "",
                 attitude: newIndex,
+                cowed,
+                ...near,
                 attempts: { [tone]: nextAttempt },
               },
             },
@@ -695,6 +738,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
         actor,
         target,
         attitude: newIndex,
+        cowed,
         tone,
         attempt: nextAttempt,
       });
@@ -710,7 +754,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
    */
   #relationshipModifier() {
     if (this.#mode) return 0; // external modes carry no attitude ladder
-    return this.#rungFigure(this.#system.tone, this.#system.currentAttitude) ?? 0;
+    return this.#rungFigure(this.#system.tone, this.#standing()) ?? 0;
   }
 
   /** The modifier a tone's page prints for one ladder rung, or null (see `attitudeFigure`). */
@@ -747,7 +791,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     const rel = this.#relationshipModifier();
     if (rel !== 0) {
       const attitude = game.i18n.localize(
-        INFLUENCE_ATTITUDE_LABELS[this.#system.tone][this.#system.currentAttitude],
+        INFLUENCE_ATTITUDE_LABELS[this.#system.tone][this.#standing()],
       );
       list.push({ label: game.i18n.format("ACKS-INFLUENCE.summary.relationship", { attitude }), value: rel });
     }
@@ -798,8 +842,8 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     if (!actor) return;
     if (!senderOwns(payload.requestUserId, actor)) return;
     const target = payload.targetUuid ? await fromUuid(payload.targetUuid) : null;
-    // The race a class names is read while the app is built, so its classes load first.
-    await racesReady();
+    // The race a class names and the tables are read while the app is built, so they load first.
+    await Promise.all([racesReady(), influenceSets.roller.load()]);
     const app = new InfluenceApp({ actor, targetActor: target, modifiers: payload.externalModifiers });
     app.#forceHidden = true;
     app.#applyExternalState(payload);
@@ -807,17 +851,17 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
   }
 
   /** Overlay a player's request onto GM-computed defaults (keeping target autos). */
-  #applyExternalState({ tone, attempt, currentAttitude, gmAdjustment, playerMods, bribeOffer }) {
+  #applyExternalState({ tone, attempt, currentAttitude, cowed = false, gmAdjustment, playerMods, bribeOffer }) {
     if (tone) this.#system.tone = tone;
     // The stored relationship on this seat is current; the requesting window's
     // copy of it is as old as its last render, so it counts only where nothing
     // is stored yet.
     if (this.#attitudeItem) {
-      this.#system.currentAttitude = this.#attitudeItem.system.attitude ?? this.#system.currentAttitude;
+      this.#readAttitude(this.#attitudeItem);
       this.#system.attempt = this.#attitudeItem.system.attempts?.[this.#system.tone] ?? 0;
     } else {
       if (attempt !== undefined) this.#system.attempt = Number(attempt);
-      if (currentAttitude !== undefined) this.#system.currentAttitude = Number(currentAttitude);
+      if (currentAttitude !== undefined) this.#setAttitude(Number(currentAttitude), cowed);
     }
     this.#system.gmAdjustment = Number(gmAdjustment) || 0;
     const t = this.#system.tone;
@@ -867,6 +911,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
       tone: this.#system.tone,
       attempt: this.#system.attempt,
       currentAttitude: this.#system.currentAttitude,
+      cowed: this.#system.cowed,
       gmAdjustment: this.#system.gmAdjustment,
       playerMods: foundry.utils.deepClone(this.#modifiers[this.#system.tone]),
       // The externally-injected modifiers this dialog is already showing,
@@ -907,7 +952,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     const table = TONE_PAGES[tone].attitude;
     const origin = optOrigin(INFLUENCE_DOC, table);
     const heading = game.i18n.localize("ACKS-INFLUENCE.tracker.relationship");
-    return labels.map((label, index) => {
+    const steps = labels.map((label, index) => {
       const modifier = this.#rungFigure(tone, index);
       // A rung's tooltip says where its figure came from; with no figure it is
       // the page alone when the table is not imported, or says the page prints
@@ -918,8 +963,9 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
           : origin.state === "missing"
             ? `${heading}: ${TONE_PAGES[tone].cite}`
             : `${heading}: ${game.i18n.format("ACKS-INFLUENCE.tracker.nonePrinted", { cite: TONE_PAGES[tone].cite })}`;
-      return { index, label: game.i18n.localize(label), modifier, tip, isActive: index === this.#system.currentAttitude };
+      return { value: index, label: game.i18n.localize(label), tip };
     });
+    return scaleOf({ label: heading, steps, on: this.#standing(), action: "setAttitude" });
   }
 
   #buildGroups() {
@@ -1012,25 +1058,31 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     }));
   }
 
-  /** Whether the first render has loaded the classes and races the actors' races read from. */
-  #racesRead = false;
+  /** Whether a render has detected the modifiers with the races and every table they read in hand. */
+  #detected = false;
 
-  /**
-   * On the first render, once the classes and races are loaded, detects again
-   * what the constructor read from them: a class a shelf had let go read as no
-   * race, so the party's kinds, the detected modifiers and the target's kind
-   * were taken as human. Nothing has been edited yet, so the detection stands
-   * in for the earlier one.
-   */
-  async #readRaces() {
-    if (this.#racesRead) return;
-    this.#racesRead = true;
-    await racesReady();
+  /** Build the page's rows and fill them with what they detect. */
+  #detect() {
     this.#modConfig = this.#buildModConfig();
     this.#defaults = computeDefaults(this.#actor, this.#targetActor, this.#modConfig, this.#ctx);
     this.#modifiers = foundry.utils.deepClone(this.#defaults);
+  }
+
+  /**
+   * Detects again what the constructor read, once the classes and races are
+   * loaded: a class a shelf had let go read as no race, and a table not yet in
+   * hand read as blank. A pass that meets a pending table is refused or logged,
+   * so its page draws as an outline nobody can edit, and the redraw that
+   * follows the load detects once more.
+   */
+  async #readRaces() {
+    if (this.#detected) return;
+    await racesReady();
+    const mark = readMark();
+    this.#detect();
     this.#system.targetKind = this.#autoTargetKind();
     this.#loadAttitude();
+    this.#detected = readsSince(mark).length === 0;
   }
 
   /** @override */
@@ -1069,7 +1121,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     context.externalModifiers = this.#externalModifiers
       .filter((m) => !(m.note && m.itemId && this.#heldItems.has(m.itemId)))
       .map((m) => ({ label: m.label, value: m.value, note: m.note, blank: m.blank === true, tip: m.tip ?? "" }));
-    const rungFigure = this.#mode ? null : this.#rungFigure(this.#system.tone, this.#system.currentAttitude);
+    const rungFigure = this.#mode ? null : this.#rungFigure(this.#system.tone, this.#standing());
     // The relationship line reads like a rung: its figure with where it came
     // from, "none" with the page that prints none, or blank with the page alone
     // where the tone's attitude table is not imported. The external-mode page
@@ -1091,6 +1143,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
       }
     }
     context.finalModifier = this.#finalModifier;
+    context.opposedModifier = context.hasTarget ? this.#opposedModifier() : null;
     context.targetHidden = this.#targetHidden();
     context.targetKindOverridden = this.#system.targetKindOverridden;
 
@@ -1152,11 +1205,13 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     // An edited target kind re-gates `vs`-scoped effects and the relations row.
     // Opposed is a plain toggle: no defaults to reconcile, no override state.
     if (data.opposed !== undefined) this.#system.opposed = Boolean(data.opposed);
+    if (data.opposedModifier !== undefined) this.#system.opposedAdjustment = (Number(data.opposedModifier) || 0) - this.#targetStack().modifier;
 
     if (data.targetKind !== undefined && String(data.targetKind) !== this.#system.targetKind) {
       this.#system.targetKind = String(data.targetKind);
       this.#system.targetKindOverridden = String(data.targetKind).trim() !== this.#autoTargetKind();
-      this.#regateForKind();
+      // The form still holds these rows as they were drawn for the old kind.
+      for (const key of this.#regateForKind()) delete data.mod?.[key];
     }
 
     // Persist the currently-displayed tone's modifier values before switching tone.
@@ -1177,7 +1232,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
 
     if (data.tone) this.#system.tone = data.tone;
     if (data.attempt !== undefined) this.#system.attempt = Number(data.attempt);
-    if (data.currentAttitude !== undefined) this.#system.currentAttitude = Number(data.currentAttitude);
+    if (data.currentAttitude !== undefined) this.#setAttitude(Number(data.currentAttitude));
     // Switching tone resumes that tone's stored attempt count.
     if (data.tone && data.tone !== previousTone && this.#attitudeItem) {
       this.#system.attempt = this.#attitudeItem.system.attempts?.[data.tone] ?? 0;
@@ -1197,9 +1252,9 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
    * @param {HTMLElement} target
    */
   static #onSetAttitude(_event, target) {
-    const index = Number(target.dataset.index);
+    const index = Number(target.dataset.step);
     if (Number.isNaN(index) || index < 0 || index >= ATTITUDE_COUNT) return;
-    this.#system.currentAttitude = index;
+    this.#setAttitude(index);
     this.#recalculate();
     this.render();
   }
@@ -1220,6 +1275,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     const tone = this.#system.tone;
     this.#modifiers[tone] = foundry.utils.deepClone(this.#defaults[tone]);
     this.#system.gmAdjustment = 0; // clear the GM bucket / total override
+    this.#system.opposedAdjustment = 0;
     this.#system.bribeFeeOverridden = false; // re-detect the bribe fee
     this.#loadAttitude();
     this.#recalculate();
@@ -1235,7 +1291,10 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     await super._onFirstRender?.(context, options);
     // A target of this user, changed anywhere (the canvas's T, a drop), is the dialog's target.
     this.#targetHook = Hooks.on("targetToken", (user) => {
-      if (user === game.user) this.#followTarget();
+      if (user !== game.user) return;
+      peeking(() => {
+        this.#followTarget();
+      });
     });
   }
 
@@ -1302,6 +1361,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
   /** Rebuild config + re-apply auto/effect values for the current actors, keeping manual edits. */
   #refreshFromActors() {
     this.#refreshModifierRows();
+    this.#system.opposedAdjustment = 0; // it was typed against the last target's figure
     // A new target invalidates any manual kind override.
     this.#system.targetKindOverridden = false;
     this.#system.targetKind = this.#autoTargetKind();
@@ -1331,6 +1391,8 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
    * every other manual edit intact.
    */
   #regateForKind() {
+    /** @type {Set<string>} */
+    const regated = new Set();
     this.#modConfig = this.#buildModConfig();
     const newDefaults = computeDefaults(this.#actor, this.#targetActor, this.#modConfig, this.#ctx);
     for (const tone of Object.keys(newDefaults)) {
@@ -1339,6 +1401,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
         for (const mod of group.mods) {
           if (mod.vsGated || mod.key === "raceRelation" || !(mod.key in merged)) {
             merged[mod.key] = newDefaults[tone][mod.key];
+            regated.add(mod.key);
           }
         }
       }
@@ -1346,6 +1409,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     }
     this.#defaults = newDefaults;
     this.#recalculate();
+    return regated;
   }
 
   /**
@@ -1359,20 +1423,6 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
   /*  Rolling                                     */
   /* -------------------------------------------- */
 
-  /**
-   * Where a continuing roll leaves the ladder: the page's own count of
-   * attitudes (`band.shift`) in the result's direction, or toward Neutral for
-   * the middle result, never past it.
-   */
-  #applyShift(baseIndex, band, result) {
-    const steps = band.shift;
-    if (result.towardNeutral) {
-      if (baseIndex < INFLUENCE_NEUTRAL_INDEX) return Math.min(INFLUENCE_NEUTRAL_INDEX, baseIndex + steps);
-      return Math.max(INFLUENCE_NEUTRAL_INDEX, baseIndex - steps);
-    }
-    return Math.min(ATTITUDE_COUNT - 1, Math.max(0, baseIndex + result.direction * steps));
-  }
-
   /** The chat line naming a continuing roll's shift: the page's count and the end of the ladder it moves toward. */
   #shiftDescription(band, result) {
     const labels = INFLUENCE_ATTITUDE_LABELS[this.#system.tone];
@@ -1381,20 +1431,16 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
   }
 
   /**
-   * The target's side of an opposed contest, or null when the page is not in
-   * opposed mode (the ordinary reaction roll, against a situation).
-   *
-   * The target's stack is THEIRS: their charisma, and the reaction effects
-   * whose subject is the target — read through the same `getEffectReactionMods`
-   * the roller's side uses, just pointed at the other actor.
+   * The target's own stack in an opposed contest: their charisma, and the
+   * reaction effects whose subject is the target, read through the same
+   * `getEffectReactionMods` the roller's side uses.
+   * @returns {{modifier: number, effects: object[]}}
    */
-  async #rollOpposed(actorRoll, actorTotal) {
-    if (!this.#system.opposed || !this.#targetActor) return null;
-    const cha = abilityMod(this.#targetActor, "cha");
+  #targetStack() {
     // One row per change across every roll family: only the reaction family
     // feeds this roll, and a situational or unaudited row is offered, never
     // asserted, so the target's side leaves it out.
-    const effectMods = effectRowsForPage(getEffectReactionMods(this.#targetActor), {
+    const effects = effectRowsForPage(getEffectReactionMods(this.#targetActor), {
       family: ROLL_FAMILY.REACTION,
       tone: this.#system.tone,
     }).filter(
@@ -1403,8 +1449,27 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
         && !m.unaudited
         && scopeApplies(m, { ...this.#ctx, tone: this.#system.tone, optionalRules: this.#optionalRules() }).applies,
     );
-    const effectTotal = effectMods.reduce((sum, m) => sum + (Number(m.value) || 0), 0);
-    const modifier = cha + effectTotal;
+    return { modifier: effects.reduce((sum, m) => sum + (Number(m.value) || 0), abilityMod(this.#targetActor, "cha")), effects };
+  }
+
+  /**
+   * What the target adds to their own roll: their stack, and what a hand moved it by.
+   * @returns {number}
+   */
+  #opposedModifier() {
+    return this.#targetStack().modifier + Number(this.#system.opposedAdjustment);
+  }
+
+  /**
+   * The target's side of an opposed contest, or null when the page is not in
+   * opposed mode (the ordinary reaction roll, against a situation): the
+   * target's stack and what a hand moved it by.
+   */
+  async #rollOpposed(actorRoll, actorTotal) {
+    if (!this.#system.opposed || !this.#targetActor) return null;
+    const effectMods = this.#targetStack().effects;
+    const adjustment = this.#system.opposedAdjustment;
+    const modifier = this.#opposedModifier();
     const roll = new Roll(`2d6 + (${modifier})`);
     await roll.evaluate();
     const total = roll.total;
@@ -1413,6 +1478,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
       name: this.#targetActor.name,
       dice: roll.dice[0]?.total ?? total - modifier,
       modifier,
+      adjustment,
       total,
       margin: Math.abs(margin),
       winner: margin === 0 ? null : margin > 0 ? this.#actor?.name : this.#targetActor.name,
@@ -1500,12 +1566,32 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
   }
 
   /**
-   * RAW consequence notes for the chat card (no attitude auto-shifts): the
-   * intimidation result, with the words its page prints for it where they are
-   * imported, and the bribery crime/failed-bribe rules. Purely informational.
+   * How a bribe was taken, or null where none was offered (RR 287): `soured`
+   * when it did not move the target toward friendly, which costs a further step
+   * toward hostile unless the briber has Bribery.
+   * @param {number} start the rung before the roll
+   * @param {number} reached the rung the result gave
+   * @param {{direction: number}} rung the result
+   * @returns {{soured: boolean}|null}
    */
-  #rawNotes(tone, newIndex, diceResult) {
+  #bribeAnswer(start, reached, rung) {
+    const offered = Number(this.#modifiers[INFLUENCE_TONE.DIPLOMACY].bribe) > 0;
+    if (this.#system.tone !== INFLUENCE_TONE.DIPLOMACY || !offered) return null;
+    return { soured: rung.direction <= 0 && reached <= start && !getProficiencies(this.#actor).bribery };
+  }
+
+  /**
+   * The card's notes on what the pages say of this roll: a result an unmodified
+   * 2 or 12 held (`held`), the intimidation result with its imported words, and
+   * what a failed bribe cost or may bring.
+   * @param {string} tone
+   * @param {number} newIndex
+   * @param {number} diceResult
+   * @param {{bribe?: {soured: boolean}|null, held?: boolean}} [how]
+   */
+  #rawNotes(tone, newIndex, diceResult, { bribe = null, held = false } = {}) {
     const notes = [];
+    if (held) notes.push(game.i18n.format("ACKS-INFLUENCE.note.naturalHeld", { dice: diceResult }));
     if (tone === INFLUENCE_TONE.INTIMIDATION) {
       const { cite, notes: table } = TONE_PAGES[tone];
       const result = newIndex === 3
@@ -1520,19 +1606,15 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     if (this.#system.bribeUnpaid) {
       notes.push(game.i18n.format("ACKS-INFLUENCE.note.bribeUnpaid", { name: this.#system.bribeUnpaid }));
     }
-    if (tone === INFLUENCE_TONE.DIPLOMACY && (Number(this.#modifiers[INFLUENCE_TONE.DIPLOMACY].bribe) || 0) > 0) {
-      const hasBribery = getProficiencies(this.#actor).bribery;
-      if (hasBribery) {
-        // The charge mark is the page's (RR 287); unread, no charge is named.
-        const mark = bribeCrimeMark();
-        if (mark !== null && diceResult === mark) {
-          const from = { docId: INFLUENCE_DOC, tableId: BRIBE_CRIME_PAGE.table, cite: BRIBE_CRIME_PAGE.cite };
-          notes.push(game.i18n.format("ACKS-INFLUENCE.note.bribeCrime", { origin: this.#figureTip(from, tone) }));
-        }
-      } else {
-        // Offered without the proficiency (RR 287): the note marks the risk and
-        // cites the page, and never words the rule or its figure.
-        notes.push(game.i18n.localize("ACKS-INFLUENCE.note.bribeRisk"));
+    if (bribe) {
+      if (bribe.soured) notes.push(game.i18n.localize("ACKS-INFLUENCE.note.bribeSoured"));
+      // The charge mark is the page's (RR 287); unread, no charge is named by it.
+      const mark = bribeCrimeMark();
+      if (mark !== null && diceResult === mark) {
+        const from = { docId: INFLUENCE_DOC, tableId: BRIBE_CRIME_PAGE.table, cite: BRIBE_CRIME_PAGE.cite };
+        notes.push(game.i18n.format("ACKS-INFLUENCE.note.bribeCrime", { origin: this.#figureTip(from, tone) }));
+      } else if (bribe.soured && newIndex < INFLUENCE_NEUTRAL_INDEX) {
+        notes.push(game.i18n.localize("ACKS-INFLUENCE.note.bribeCharge"));
       }
     }
     // RAW hard hatreds (MM): automatic-reaction pairs like dwarf↔goblin are
@@ -1546,22 +1628,16 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
   /**
    * The band a total falls in, by key, after the mode's natural clamps; null
    * when the page has no result column to read it off.
+   * @param {number} total
+   * @param {number} diceResult
    */
   #outcomeFor(total, diceResult) {
+    /** @type {Array<{key: string}>} */
     const bands = this.#modeBands();
     if (!bands.length) return null;
+    const { naturalClamps } = /** @type {{naturalClamps?: {natural2?: string, natural12?: string}}} */ (this.#mode);
     let idx = Math.max(0, bands.indexOf(bracketRow(bands, total)));
-    const clamps = this.#mode.naturalClamps;
-    if (clamps) {
-      if (diceResult === 2 && clamps.natural2) {
-        const cap = bands.findIndex((b) => b.key === clamps.natural2);
-        if (cap !== -1 && idx > cap) idx = cap;
-      }
-      if (diceResult === 12 && clamps.natural12) {
-        const floor = bands.findIndex((b) => b.key === clamps.natural12);
-        if (floor !== -1 && idx < floor) idx = floor;
-      }
-    }
+    idx = clampedAt(bands, idx, diceResult, naturalClamps);
     return bands[idx]?.key ?? bands[0].key;
   }
 
@@ -1637,6 +1713,11 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     if (this.rendered) this.render();
   }
 
+  /** Roll the page as it opened, with nobody at its controls: what each row was filled with stands. */
+  async rollAsFilled() {
+    await this.#rollInfluence();
+  }
+
   /** A roll, entered through the `roller` set: its tables load first and a roll whose tables did not load is refused once, so no result or attitude is written from a blank table. */
   async #rollInfluence() {
     await influenceSets.roller.command(() => this.#rollInfluenceNow())();
@@ -1680,13 +1761,8 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     // its count of attitudes. Whichever the import has not supplied leaves the
     // roll with no result named and the attitude where it was.
     const bands = this.#toneBands(tone);
-    const resultAt = bands ? bands.indexOf(bracketRow(bands, total)) : -1;
-    const found = resultAt >= 0 ? bands[resultAt] : null;
-    const band = found && (!isContinuing || found.shift !== null) ? found : null;
-    const rung = band ? INFLUENCE_RESULTS[resultAt] : null;
-
-    const startIndex = this.#system.currentAttitude;
-    const newIndex = !band ? startIndex : isContinuing ? this.#applyShift(startIndex, band, rung) : rung.initialIndex;
+    const startIndex = this.#standing();
+    const { band, rung, held, reached } = reactionReached(bands, { total, natural: diceResult, continuing: isContinuing, start: startIndex });
 
     const toneLabel = game.i18n.localize(
       INFLUENCE_TONE_CHOICES.find((t) => t.value === tone)?.label ?? tone,
@@ -1700,10 +1776,14 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     // resolver pointed at the other actor. See docs/influence/DECISIONS.md,
     // "An opposed contest has no printed band and moves no tracked attitude".
     const opposed = await this.#rollOpposed(roll, total);
+    const bribe = band && !opposed ? this.#bribeAnswer(startIndex, reached, rung) : null;
+    const newIndex = bribe?.soured ? Math.max(0, reached - 1) : reached;
 
     const result = {
       toneLabel,
       bribePaid,
+      // A genuinely friendly creature, never an overawed one, may be offered service (RR 286).
+      hireOffer: band && !opposed && tone !== INFLUENCE_TONE.INTIMIDATION && newIndex === labels.length - 1 ? hireOffer(this.#actor, this.#targetActor) : null,
       influencerName: this.#actor?.name ?? game.i18n.localize("ACKS-INFLUENCE.party.influencer"),
       targetName: this.#targetActor?.name ?? game.i18n.localize("ACKS-INFLUENCE.party.target"),
       isContinuing,
@@ -1722,9 +1802,10 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
       bewitched: bewitchedActive && bewitchAt !== null && total >= bewitchAt,
       attempt: this.#system.attempt,
       timeLabel: isContinuing && timeStep?.time ? timeStep.time : null,
+      timeOffer: isContinuing && !opposed ? timeOffer(this.#actor, timeStep?.span) : null,
       opposed,
       // No result named (nothing imported) or an opposed contest: no rung to note.
-      ...this.#rawNotes(tone, band && !opposed ? newIndex : null, diceResult),
+      ...this.#rawNotes(tone, band && !opposed ? newIndex : null, diceResult, { bribe, held: held && !opposed }),
     };
 
     const speaker = ChatMessage.getSpeaker({ actor: this.#actor });
@@ -1768,7 +1849,7 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
     // (the initial reaction rolls into the 1st attempt to influence). A roll
     // that named no result moves neither: it is not an attempt the page scored.
     if (band) {
-      this.#system.currentAttitude = newIndex;
+      this.#setAttitude(newIndex);
       // Capped only where a book said where the ladder ends; with nothing
       // imported the module does not invent a printed limit.
       const cap = influenceTimeLadder(this.#system.attempt).maxAttempt;
@@ -1776,7 +1857,9 @@ export default class InfluenceApp extends RulesMixin(HandlebarsApplicationMixin(
       const nextAttempt = cap == null ? raised : Math.min(cap, raised);
       this.#system.attempt = nextAttempt;
       // Persist the updated relationship (auto save/load).
-      void this.#saveAttitude(newIndex, nextAttempt);
+      // Someone bewitched acts as a friend while the character is by; a hidden target's is the Judge's to mark.
+      const near = result.bewitched && !hidden ? { near: INFLUENCE_FRIEND_INDEX, nearWhy: game.i18n.localize("ACKS-INFLUENCE.chat.bewitchedLabel") } : {};
+      void this.#saveAttitude(newIndex, nextAttempt, near);
     }
     this.#recalculate();
 

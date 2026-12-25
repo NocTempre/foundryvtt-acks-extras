@@ -43,6 +43,7 @@ const SILENT = new Set(["lairDeclined"]);
  * @param {(formation: object) => boolean} deps.hasSession
  * @param {(formation: object) => TokenDocument|null} deps.tokenOf the party's token
  * @param {(token: TokenDocument, scene: Scene) => Array<{place: Actor}>} deps.around `placesAround`
+ * @param {(places: Actor[]) => Promise<Actor|null>} [deps.choose] asks the Judge which of the places that hold the party equally closely to search
  * @param {(messageId: string) => object|null} deps.record the fight's record on a card
  * @param {(args: object) => Promise<{ok: boolean, reason?: string, detail?: string, potUuid?: string|null}>} deps.open the scene search api's `open`
  * @param {(partyId: string) => *} deps.openScreen
@@ -57,6 +58,14 @@ export function createWaysIn(deps) {
   const busy = new Set();
   const tell = (reason, detail) => {
     if (!SILENT.has(detail)) deps.warn(deps.reasonText(reason));
+  };
+
+  /** The closest place that holds the party: null for none, undefined where the Judge chose none of several as close. */
+  const placeHere = async (/** @type {TokenDocument|null} */ token) => {
+    const [first, ...others] = token?.parent ? deps.around(token, token.parent) : [];
+    const tied = others.filter((held) => held.area && held.area === first.area).map((held) => held.place);
+    if (!tied.length || !deps.choose) return first?.place?.uuid ?? null;
+    return (await deps.choose([first.place, ...tied]))?.uuid;
   };
 
   /**
@@ -87,7 +96,8 @@ export function createWaysIn(deps) {
       const scene = token?.parent ?? null;
       // A reopened search is at the place the first opening used, not wherever the party stands now.
       const stamped = reopen && record.placeUuid;
-      const placeUuid = stamped ? record.placeUuid : scene ? (deps.around(token, scene)[0]?.place?.uuid ?? null) : null;
+      const placeUuid = stamped ? record.placeUuid : await placeHere(token);
+      if (placeUuid === undefined) return refuse(WAYS_REFUSAL.NOT_CHOSEN);
       if (!placeUuid) {
         if (!fromSeat) tell(WAYS_REFUSAL.NO_PLACE_HERE);
         return refuse(WAYS_REFUSAL.NO_PLACE_HERE);

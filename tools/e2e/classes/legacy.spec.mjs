@@ -83,11 +83,13 @@ test("a player records the reserve fund from a character they own: the coin leav
   await expect(win.locator('select[name="player"] option')).toHaveCount(1);
   await expect(win.locator('select[name="player"] option').first()).toHaveAttribute("value", ids.player);
 
-  // The owner names the player from the window: the character's own flag holds it.
+  // The owner names the player from the window with a sum already typed: the character's own flag holds the player, and the sum stands.
+  await win.locator('input[name="gp"]').fill(String(GP));
   const drawn = await control(win, "setPlayer").elementHandle();
   await control(win, "setPlayer").click();
   await stored(judge, dead.uuid, "flags.acks-extras.legacyPlayer").toBe(ids.player);
-  await drawn?.waitForElementState("hidden"); // the window draws again, its fields blank
+  await drawn?.waitForElementState("hidden"); // its section draws again
+  await expect(win.locator('input[name="gp"]')).toHaveValue(String(GP));
 
   await record(win, dead, "reserve", { pay: true });
   await stored(judge, `User.${ids.player}`, ENTRIES).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "reserve", gp: GP, actorUuid: dead.uuid, actorName: dead.name })]));

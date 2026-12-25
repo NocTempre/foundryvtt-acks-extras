@@ -19,6 +19,13 @@
         "units": "ft",
         "pixels": 70
       },
+      "doors": [
+        { "type": "door.6" },
+        { "type": "door.6", "at": [489, 396], "double": true },
+        { "type": "door.6", "at": [473, 345], "double": true },
+        { "type": "door.6", "at": [441, 381], "double": true },
+        { "type": "door.6", "at": [438, 328], "double": true }
+      ],
       "walls": {
         "mode": "hatch",
         "threshold": 160,
@@ -52,6 +59,13 @@
         "units": "ft",
         "pixels": 70
       },
+      "doors": [
+        { "type": "door.6" },
+        { "type": "door.6", "at": [485, 332], "double": true },
+        { "type": "door.6", "at": [431, 399], "double": true },
+        { "type": "door.6", "at": [427, 335], "double": true },
+        { "type": "door.6", "at": [477, 377], "double": true }
+      ],
       "walls": {
         "mode": "hatch",
         "threshold": 160,
@@ -85,6 +99,9 @@
         "units": "ft",
         "pixels": 70
       },
+      "doors": [
+        { "type": "door.6" }
+      ],
       "walls": { "mode": "hatch", "threshold": 160 }
     }
   }

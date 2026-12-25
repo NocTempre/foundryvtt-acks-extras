@@ -15,12 +15,10 @@ Legend: 🟡 partial or assisted · 🔧 needs development
 
 | Rule | Status | What is missing |
 | --- | --- | --- |
-| Running fatigue, winded from running | 🔧 | Only the winded state from missed rest is automated. Per-round running fatigue (a Paralysis save after a CON-adjusted number of rounds, Endurance's allowance) is a combat-scale rule: it needs a combat-round hook and the save automation. Low priority; fights rarely last that long. |
-| Earshot and noise | 🟡 | Left to the Judge's adjudication; nothing automates it. |
-| Wandering monsters: number appearing and reaction adjusted by the dungeon and monster level difference | 🟡 | The Encounter Zone carries the dungeon level, a table carries a monster level (`encounter-scaling.mjs` `LEVEL_FLAG`), and a Judge-only card states the multiplier and rolls the reaction. Nothing scales unless both levels are set and the per-step share is imported. Not built: the importer half, the by-level tables and the dungeon-level matrix of the Judges Journal registered so the materializer stamps each level table with `LEVEL_FLAG` and a matrix shifts with no typing. |
+| Earshot on one listener's throw | 🟡 | The distances are on the party's listening card, not on a throw made from a character sheet. |
 | Surprise in the encounter procedure | 🔧 | The party's surprise roll against the monster, with light-source penalties and the noise interaction. The proficiency bonuses that modify it are read; the procedure they modify is not automated (core's Surprise Matrix stands, and detection states guide it). The reaction half belongs to the influence feature. |
-| Spelunking, squeezing, swimming, jumping | 🔧 | Obstacles, swimming and jumping are derivations published on `api.formation` (`obstacles`, `swimming`, `jumping`), each with a committed suite. Squeezing is `squeezing.mjs` and `crossing-logic.mjs`. Obstacles, jumping, swimming and squeezing have a surface, the Dungeon tab's crossing. |
 | Mountaineering's kit read from inventory | 🟡 | A crossing member's kit is a mark whoever owns the party (Foundry ownership) sets on the member (`crossingLead`, kept on the party), since party gear rides on the party and no sheet holds it. A hint could offer the toggle from the gear a member carries, and from the party's kit where it is held there. |
+| A foray settled by one roll | 🟡 | A dungeon stormed from several entrances at once is fought as one zone (RR p. 482). The Forays tab leaves monster parts and the modifiers for a key role to the Judge (JJ pp. 275-286). |
 | Sequence of play, steps 2 to 4 | 🟡 | Partly built as turn-plan activities (`door-plan.mjs` and the other `registerTurnActivity` callers); which parts stay open is not yet itemised. |
 | Strenuous ancillary activity per delve hour (RR p. 21) | 🟡 | The wilderness day board carries an ancillary budget; the delve does not model it. |
 
@@ -46,13 +44,8 @@ Still unbuilt, in likely order:
    them from the stash needs an actor built from it, and a write path that
    lands in the stash, as `adjustStashedHp` does for hit points (DECISIONS
    2026-09-23).
-12. **Experience from treasure.** The Rewards window divides a pot's treasure
-   and takes an experience total typed by hand.
-   Not built: the experience a party earns for the treasure it recovers (RR
-   ch. 6, "Experience from Treasure"), which would add a From treasure field to the
-   Experience section beside the typed total. The chapter prints a rate and a
-   minimum worth for it; no extraction imports either, so both would be imported and
-   Judge-editable first, and the field blank until then.
+12. **Experience from an unused magic item's sale** (RR p. 310). A sale records
+   no item as unused, so the extra is typed under Other experience.
 
 13. **A member identity of its own for every unlinked member.** Only a
    summon member takes a minted `actorId` (DECISIONS, 2026-11-16). Two
@@ -72,20 +65,16 @@ Still unbuilt, in likely order:
 
 | Rule | State | Note |
 | --- | --- | --- |
-| Hex-click tool and a Region overlay for the stock | not built | The Wilderness tab's Points of interest section is the surface, and a Region per hex was rejected (DECISIONS 2026-10-09, *A hex's stock lives on its map*). |
-| Climate by terrain | not built | The monster sub-tables stay a terrain pick (DECISIONS 2026-10-09, *Climate does not pick the monster sub-table*). |
 | `lost.mjs` `hexKey` is the same function as `battlemap/terrain-paint.mjs` `hexKeyOf` | refactor | Behaviour is identical; one key, one owner. |
 | Carrying the stock into a promoted place's notes | not built | |
 | Substituting only a share of the lairs | not built | `substitute` rolls every lair on the bands, which is the page's own worked example; a cap on the share is the Judge's by hand. |
-| Moonlight on the card; measuring along waypoints; two journeying parties on one clock; voyages | not built | Named out of scope by the movement ruling (DECISIONS 2026-10-09, *A drag on a journey spends miles*). |
-| The navigation throw at the halt after an evasion | not built | The rules price it apart from the day's throw. The Judge throws it by hand with the Judge tab's Throw now, which also counts as the day's throw (DECISIONS 2026-10-16). |
+| Measuring along waypoints; two journeying parties on one clock | not built | Named out of scope by the movement ruling (DECISIONS 2026-10-09, *A drag on a journey spends miles*). |
 | A calendar reminder that a hex's stock is old | not built | `hexStockView`'s `stockedAgo`, the age the Points of interest block says, is the reading it starts from. A restock stays the Judge's gesture, with its confirm (DECISIONS 2026-10-16). |
 | The day's claim across two GM clients | not built | `claimNavigationDay` locks on its own client, so two GM clients each stepping the party in one day can each throw once; one active GM is the premise. A claim written to the setting and compared on read-back is the shape. |
 | The plate's crop off a background that does not fill the scene | not built | `paintPlate` crops the scene's background as if it filled `sceneRect`; a background placed, scaled or tiled off it draws the wrong ground under the cell. The level's background placement is the input the crop lacks. |
 | The faked reveal when the active GM is viewing another scene | not built | A drag walks the truth from the active GM's client and paints the reveal only where that client has the scene's fog texture drawn (`canFake`); a drag made while it views another scene records the faked hexes and paints none until the next walk made with the scene viewed. A paint routed to a client viewing the scene, or deferred to its next view, is the fix. |
-| Sea encounters | not built | The sea voyage encounter tables (Judges Journal ch. 2, the sea civilized and sea monster grids and their nautical follow-ups) have no extraction, no binding and no pick: `ENCOUNTER_TERRAINS` holds no sea entry, so the chain cannot be stood at sea, and the treasure-by-terrain lookup's ocean row is read by nothing. Voyages themselves are out of scope above; the tables are the import half, which ships first (TOOLCHAIN §10e). |
+| Sea encounters | not built | The sea voyage encounter tables (Judges Journal ch. 2, the sea civilized and sea monster grids and their nautical follow-ups) have no extraction, no binding and no pick: `ENCOUNTER_TERRAINS` holds no sea entry, so the chain cannot be stood at sea, and the treasure-by-terrain lookup's ocean row is read by nothing. The tables are the import half, which ships first (TOOLCHAIN §10e). |
 | Encounters while asleep | not built | `slumbering` (`lib/conditions.mjs`) applied to a party met asleep and lifted by the insert's three endings (*Wilderness Expeditions I*). |
-| Who saw whom after dark | not built | The encounter card's sight lines read the daylight figure at every hour (`postEncounterCard`), because the three night lights need a moon that nothing in the world declares. A party met at night is told it saw, or was seen, by daylight. A lunar source, or a Judge's per-encounter light pick, is the missing input. |
 | A hazard's trap equivalent | printed, not placed | The card prints the row's `trap` beside the hazard; placing the equivalent trap on a battlemap is the Judge's (DECISIONS 2026-10-09, *The insert pages' rules ship with the major*). |
 | Visibility of terrain and of a fire | partial | `visibilityMax` scales the imported light figure by the formation-size ladder; the insert's two rows that are not formations have no consumer, and raising the distance by elevation is the Judge's (*Wilderness Expeditions I*). |
 
@@ -94,7 +83,7 @@ Still unbuilt, in likely order:
 | Not built | What it is |
 | --- | --- |
 | A city list routing several bands | The map states a single stretch and the district a single special list. A list with several routed bands, each to its own sub-table (JJ ch. 7 Step 7), wants the band to become a list of `{from, to, table}` on the map, and the world's own imported list to take one as well. Core RollTable nesting still covers static routing. |
-| The rest of JJ ch. 7 Step 5 | A settlement's dynamic buildings and the per-shop availability fractions are printed figures with no register yet; the place a point of interest is has the `market` subtree to receive them when they arrive. |
+| The rest of JJ ch. 7 Step 5 | The per-shop availability fractions are printed figures with no register yet. |
 | A quarter left and re-entered is asked again | `applyHunt` asks once per quarter (`huntRegion`), so a turn on a building's map with no district clears `huntedBy` and keeps `wanted`, and walking back out into the quarter asks it again: a hunter the Judge unticked marks the party hunted once more. A city's buildings are their own maps (DECISIONS 2026-10-28, "A city's buildings are the city"), so this happens at every door. It needs a ruling: the quarter's ask remembered across a building, or a building's map read as the quarter it stands in. |
 
 ## 5. Rulings taken 2026-08-29: what remains
@@ -103,35 +92,21 @@ Still unbuilt, in likely order:
 | --- | --- |
 | Route tax: a path's own encounter profile | not built. `routeCost` reports the tax apart from the speed multiplier; the path's encounter profile is not modelled. |
 
-## 6a. What else in formation still holds printed values
-
-A printed value here is imported or dropped under the trap-figures entry in
-DECISIONS. The structure/content line is a reviewer's call by design
-(`.claude/rules/ip-doctrine.md`). No row is open now.
-
-Ruled STRUCTURAL and not to be stripped: see DECISIONS, "Three printed figures
-leave the module; the rest are inventoried" (2026-09-02).
-
 ## Other open rows
 
 - **The night, and what a night restores.** Missing, cut into slices (T-0051,
   re-cut 2026-11-28):
   - *Camp rows left open*: a city camp's night restores nothing (only the
-    casting strip's bed does); slumbering's `lost` list lacks "attacked", so
-    noise ends it only by Wake all; the surprise roll does not skip a sleeper.
+    casting strip's bed does); noise wakes a sleeper only by Wake all.
     ACKS II has no watch
   procedure (standing watch is an activity, not a throw, and the Surprise
   Matrix takes no watch input), so a watch roster would be invention and is not
-  planned. Every hour count and healing die is a printed value: the importer
-  extractions ship first and this degrades by refusing to adjudicate, never by
-  defaulting. A day of rest heals on the journey's camp day only
+  planned. A day of rest heals on the journey's camp day only
   (`formation/rest-healing.mjs`): a party holed up in a city runs no night and
   marks no day as rest, so its days heal nothing.
-- **One owner for chat visibility.** The helper is lib's to build (lib
-  ROADMAP, "One owner for the open and secret split"); `postSecretThrow`
-  already posts a declared throw, a public line and a whispered result, and
-  formation's initiative and surprise cards are among the callers not on it
-  yet. What formation needs of it: **traps take `secret` explicitly**, stated
+- **One owner for chat visibility.** Formation's initiative and surprise cards do
+  not post through lib's `postSecretThrow` (`roll-audience.mjs`) yet.
+  What formation needs of it: **traps take `secret` explicitly**, stated
   in the helper's own docstring: a trap crossing has no declaration, and
   announcing that the party checked is the leak the 2026-08-18 secrecy ruling
   exists to prevent.
@@ -163,12 +138,9 @@ leave the module; the rest are inventoried" (2026-09-02).
 
 ## Scoped effects for ability matching
 
-The ability bridge does not yet wrap the lib's `scopeApplies` or
-`nonStackingGroups` (`ability-bridge.mjs`). `scopeApplies` answers when a
+The ability bridge does not yet wrap the lib's `scopeApplies` (`ability-bridge.mjs`). `scopeApplies` answers when a
 modifier applies. When the bridge wraps it, `undetermined` is not `false`: an unsettled scope
 surfaces as a manual toggle rather than silently dropping the bonus.
-`nonStackingGroups` stays unnecessary while every capability here is consumed
-as a boolean.
 
 ## The party sheet: what the frame leaves
 
@@ -208,12 +180,6 @@ a fight that is over").
 | --- | --- | --- |
 | The record read before the next move | Until that move, deploy or Form Up, the party still reads "in combat": the sheet's warning and its detach, a relayed leave-behind and the map session refuse. | a ruling: each reader asks whether the party is fighting, or reforms first. |
 
-## A copy of the party token on another scene
-
-| Not built | What it is | What it needs first |
-| --- | --- | --- |
-| The scene's travel system taken from the linked token only | The `createToken` hook adopts the scene's travel system for any flagged party token it creates, so a flagged copy pasted onto another scene can switch the party's travel mode from a scene the party is not on. The token the party is about to be linked to (a new party token, a teleport's replacement) is also created flagged before the record names it, which is why the hook is not gated on the linkage yet. | a test that tells a copy from a token about to be linked, such as a teleport's `replacements` option. |
-
 ## The turn plan
 
 Magic's cast, and location's harvest and identification, register later
@@ -242,4 +208,9 @@ options registers two keys (T-0487, re-cut 2026-11-28):
 | Swim and squeeze rounds, the time of a fall | A swim, a squeeze, a jump and a fall spend no rounds: the page prints no rate for them that the module reads | An import and a ruling for each, then the biller reading them |
 | A stalled member's re-throw | A miss that covers no ground stalls the member and nothing throws it again unless the Judge presses the row. That rested on no printed bound; with the miss's duration billed the stalled stretch has a cost | An owner ruling on whether a stalled member throws again, and the bound if so |
 | Pace on a hanging jumper's climb up | A climb up from a jump's edge reads the climb rows' figure and takes no pick | the climb up's row carrying the member's pace |
-| Running in the water, later effects | The Movement pick (Combat or Running) reads the member's pace and refuses a run to a member a condition bars from it. The crossing writes nothing for what running costs afterwards: no fatigue, no winded condition. | The running-fatigue row in §1 needs a combat-round hook and the save automation; the swim row then reads its result. |
+| Running in the water, later effects | The Movement pick (Combat or Running) reads the member's pace and refuses a run to a member a condition bars from it. The crossing writes nothing for what running costs afterwards: no fatigue, no winded condition. | `running.mjs` counts rounds from the token's running status; the crossing would set that status for a swimmer who runs. |
+| Mounts and picked classes for an NPC party | The card names the mounts; a member whose class is not imported is made without one | Mount actors added to the party, and a class picker on the NPC party's board |
+| A dungeon's own wandering table and type | Rooms are stocked from the book's lists for the level; the dungeon types and a table of the dungeon's own creatures (JJ 235, 237) are worked by hand | A table document per dungeon, picked on its place |
+| Trap items in stocked rooms | A trapped room names its trap in words | The room row holding a trap item, as it holds a creature |
+| The people of a building as actors | Who is in a building is a line of words, with no wages of its own and nothing said of who is out by day or night (JJ 223-227) | `npc-maker` given a calling, and the calling's wage read from the wages tables |
+| The rest of a settlement's construction | An amphitheater's dimensions (JJ 217), the coins a bank's deposits are made of and its sewers' hazards (JJ 219) are not worked out | The Buildings tab's settlement block |

@@ -212,7 +212,7 @@ function vocabContext(vocab) {
     return "RULES VOCABULARY CONTEXT: not extracted for this run (no cluster in it can carry a rules-vocabulary finding). Do not report rules-vocabulary-gap findings.";
   }
   return (
-    "RULES VOCABULARY CONTEXT — canonical ACKS II closed sets, extracted from the local wiki snapshot. Compare any enum/constant/string set in your cluster that models one of these domains, and report drift as rules-vocabulary-gap: a missing value, a wrong count, a renamed or invented term. Naming specific rule terms in a finding is explicitly allowed; only verbatim extended prose or a complete arranged stat block would be an IP concern.\n\n"
+    "RULES VOCABULARY CONTEXT — canonical ACKS II closed sets, extracted from the books. Compare any enum/constant/string set in your cluster that models one of these domains, and report drift as rules-vocabulary-gap: a missing value, a wrong count, a renamed or invented term. Naming specific rule terms in a finding is explicitly allowed; only verbatim extended prose or a complete arranged stat block would be an IP concern.\n\n"
     + vocab.domains
       .map((d) => `- ${d.domain} (${d.citation}): ${(d.canonicalTerms ?? []).join(", ")}${d.notes ? ` — ${d.notes}` : ""}`)
       .join("\n")
@@ -392,25 +392,24 @@ let vocab = PLAN.vocab ?? null;
 
 if (PLAN.extractVocab) {
   phase("WikiVocab");
-  const WIKI = "C:/Proj/acks-reference/WIKI-SNAPSHOT";
-  const vocabRules = `Extract canonical ACKS II closed-set vocabulary (the rules' own enumerated terms) from the local wiki snapshot, for use as a comparison oracle against module source code. READ-ONLY: never edit anything, and never copy extended prose — you are collecting TERM LISTS and section citations only, which is explicitly permitted.
+  const vocabRules = `Extract canonical ACKS II closed-set vocabulary (the rules' own enumerated terms) from the books, for use as a comparison oracle against module source code. READ-ONLY: never edit anything, and never copy extended prose — you are collecting TERM LISTS and section citations only, which is explicitly permitted.
 
-Read these markdown files (the pre-extracted mirror; tables survive as pipe tables, so prefer these over the html/ siblings):
-- ${WIKI}/rules/md/chapter-1-characters.md — alignment values
-- ${WIKI}/rules/md/chapter-3-proficiencies.md — proficiency categories (general vs class, ranked vs unranked)
-- ${WIKI}/rules/md/chapter-4-equipment.md — weapon types, armor type tiers, weapon special tags, market/standard-of-living classes
-- ${WIKI}/rules/md/chapter-5-spells.md — spell types
-- ${WIKI}/rules/md/chapter-6-adventures.md — saving throw categories, damage types (note the physical/energy split), terrain speed multipliers
-- ${WIKI}/rules/md/appendix-b-conditions.md — the named conditions/status effects
+Read these chapters:
+- RR "Characters" — alignment values
+- RR "Proficiencies" — proficiency categories (general vs class, ranked vs unranked)
+- RR "Equipment" — weapon types, armor type tiers, weapon special tags, market/standard-of-living classes
+- RR "Spells" — spell types
+- RR "Adventures" — saving throw categories, damage types (note the physical/energy split), terrain speed multipliers
+- RR "Conditions" — the named conditions/status effects
 
-For each closed set, return: a short kebab-case domain name, the complete list of canonical terms exactly as the rules spell them, a citation (book/chapter/section — never a filesystem path), and any grouping or validation rule worth knowing (e.g. "12 total, split physical vs energy"). Be exhaustive within these files; a missing term would make a later comparison wrongly report drift.`;
+For each closed set, return: a short kebab-case domain name, the complete list of canonical terms exactly as the rules spell them, a citation (book/chapter/section — never a filesystem path), and any grouping or validation rule worth knowing (e.g. "12 total, split physical vs energy"). Be exhaustive within these chapters; a missing term would make a later comparison wrongly report drift.`;
 
-  const vocabMonsters = `Extract the canonical ACKS II MONSTER taxonomy from the local wiki snapshot, for use as a comparison oracle against module source code. READ-ONLY: never edit anything, and never copy extended prose — term lists and citations only, which is explicitly permitted.
+  const vocabMonsters = `Extract the canonical ACKS II MONSTER taxonomy from the books, for use as a comparison oracle against module source code. READ-ONLY: never edit anything, and never copy extended prose — term lists and citations only, which is explicitly permitted.
 
-Read:
-- ${WIKI}/monsters/md/chapter-1-monster-overview.md — the top-level monster type list
-- ${WIKI}/monsters/md/chapter-4-monster-creation.md — the monster-type table plus the alignment-by-type rules
-- ${WIKI}/monsters/md/chapter-3-monster-rules.md — any further enumerated sets (vision/senses, encounter groupings, size categories)
+Read these chapters:
+- MM "Monster Overview" — the top-level monster type list
+- MM "Monster Creation" — the monster-type table plus the alignment-by-type rules
+- MM "Monster Rules" — any further enumerated sets (vision/senses, encounter groupings, size categories)
 
 Return one entry per closed set: kebab-case domain name, complete canonical term list, citation (book/chapter/section, never a path), and notes for validation rules that constrain combinations (for example which types are locked to a single alignment). Include the parenthesised subtype qualifiers that appear on real stat blocks (such as animal's wild/giant/domestic/prehistoric) as notes, since code may model those separately.`;
 
@@ -554,9 +553,9 @@ Return EXACTLY one row per input finding, in the same order, with file/line/cate
 
 ${DOCTRINE_CONTEXT}
 
-Read these two canon documents in full before judging:
-- C:/Proj/foundryvtt-acks-extras/docs/TOOLCHAIN.md
-- C:/Proj/foundryvtt-acks-extras/docs/DECISIONS.md
+Read these two canon documents of the foundryvtt-acks-extras checkout in full before judging:
+- docs/TOOLCHAIN.md
+- docs/DECISIONS.md
 
 FINDINGS FROM THE SWEEP (JSON):
 ${JSON.stringify(deduped, null, 2)}

@@ -27,7 +27,7 @@ export function insistPenalty() {
 
 /**
  * Whether the insistence penalty is the Judge's own figure and not the book's:
- * a Judge's override layer supplies it, or the table that holds it records no
+ * the Judge changed the table, or the table that holds it records no
  * page (an imported table always does, so a table typed in by hand into the
  * rules compendium has none). False where no penalty is read.
  */
@@ -176,11 +176,11 @@ export function outcomeLeavesService(outcome) {
 
 /**
  * The kinds of loyalty penalty the roster records (RR 166), in print order:
- * the three permanent wounds and the two tampering side effects. Each is a key
+ * the three permanent wounds, the two tampering side effects and a comrade left unrestored. Each is a key
  * of the imported `influence.loyaltyChanges` table (`LOYALTY_CHANGES`), which
  * holds its size; `penaltyDelta` reads it.
  */
-export const PENALTY_KINDS = Object.freeze(["critical", "grievous", "mortal", "tamperingModerate", "tamperingMajor"]);
+export const PENALTY_KINDS = Object.freeze(["critical", "grievous", "mortal", "tamperingModerate", "tamperingMajor", "comrade"]);
 
 /**
  * The penalty kinds a recorded wound can be, by its category (RR 166): a mortal
@@ -194,13 +194,18 @@ export function penaltyKindsOf(woundKind) {
   return kinds.filter((k) => PENALTY_KINDS.includes(k));
 }
 
-/** The signed permanent change a penalty kind records, or null where the kind is unknown or its size is not imported. */
+/**
+ * The signed permanent change a penalty kind records, or null where the kind is unknown or its size is not imported.
+ * @param {string} kind
+ * @returns {number|null}
+ */
 export function penaltyDelta(kind) {
   return PENALTY_KINDS.includes(kind) ? loyaltyChange(kind) : null;
 }
 
 /** Which ledger reason a `PENALTY_KINDS` key is recorded under. */
 export function penaltyReason(key) {
+  if (key === "comrade") return "comrade";
   return String(key).startsWith("tampering") ? "tampering" : "wound";
 }
 

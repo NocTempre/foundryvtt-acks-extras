@@ -1,0 +1,1 @@
+- **A good a market offers only at an extreme of demand is now refused at any other** (RR p. 374). The import marks which market classes that holds for, and each class has its own box on the good's sheet (Items tab → the merchandise item). Import the Revised Rulebook again to fill them.

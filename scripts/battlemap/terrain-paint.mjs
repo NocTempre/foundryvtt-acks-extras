@@ -22,7 +22,8 @@
  *
  * See docs/battlemap/DECISIONS.md, "Paint is a core grid shape per value."
  */
-import { MODULE_ID, LANG_PREFIX, CONTROL_GROUP, TOOL_OFF } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, CONTROL_GROUP, TOOL_OFF, MAP_MODES_ID, PALETTE_ID } from "./constants.mjs";
+import { openBeside } from "../lib/open-window.mjs";
 import { TERRAIN, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
 import { optTable, peeking } from "../lib/tables.mjs";
 import { ENCOUNTER_TERRAINS } from "../formation/encounter-terrains.mjs";
@@ -190,6 +191,7 @@ export const TERRAIN_COLORS = Object.freeze({
   mountainsSnowy: "#b8c2cb",
   mountainsVolcanic: "#6d4f4f",
   riverLand: "#3f7fb5",
+  riverDesert: "#5fa8a0",
   riverDesertJungle: "#3f9fb0",
   scrublandSparse: "#a8a84f",
   scrublandDense: "#8b8f3f",
@@ -501,9 +503,7 @@ export function rekeyGridCells(regions, { offsetOf, centreOf }) {
 
 /** Is this scene's grid one the painter works in? */
 export function isHexScene(scene) {
-  const type = scene?.grid?.type;
-  const T = CONST.GRID_TYPES;
-  return [T.HEXODDR, T.HEXEVENR, T.HEXODDQ, T.HEXEVENQ].includes(type);
+  return scene?.grid?.isHexagonal === true;
 }
 
 /**
@@ -1118,10 +1118,9 @@ const { ApplicationV2, HandlebarsApplicationMixin } = globalThis.foundry?.applic
  */
 export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
-    id: "acks-extras-terrain-palette",
-    classes: ["acks-ui", "acks-extras", "acks-extras-terrain-palette", "acks-extras-scroll"],
+    id: PALETTE_ID,
+    classes: ["acks-ui", "acks-extras", "acks-extras-terrain-palette", "acks-extras-scroll", "acks-extras-win--slim"],
     // Two columns of swatches: wide enough that a kind's full name shows.
-    position: { width: 380 },
     window: { title: "ACKS-BATTLEMAP.terrain.palette", icon: "fa-solid fa-paintbrush" },
     actions: {
       pickBrush: TerrainPaletteApp.#pickBrush,
@@ -1139,6 +1138,8 @@ export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2)
   #layerHook = null;
 
   async _prepareContext() {
+    // Before the first read, so a brush armed while the palette draws is drawn after.
+    this.#unsubscribe ??= terrainPaint.onChange(() => this.render());
     const layer = terrainPaint.layer;
     const swatch = (key) => ({
       key,
@@ -1180,7 +1181,6 @@ export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2)
 
   _onRender(context, options) {
     super._onRender?.(context, options);
-    this.#unsubscribe ??= terrainPaint.onChange(() => this.render());
     // A swatch names and colours a value as its layer does now: a domain renamed redraws it.
     this.#layerHook ??= Hooks.on(PAINT_LAYER_CHANGED_HOOK, () => {
       if (this.rendered) this.render();
@@ -1213,12 +1213,13 @@ export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2)
   }
 }
 
+/** @type {foundry.applications.api.ApplicationV2.Any | null} */
 let palette = null;
 
-/** Open (or front) the palette. */
+/** Open (or front) the palette, clear of the Map modes window. */
 export function openTerrainPalette() {
   palette ??= new TerrainPaletteApp();
-  palette.render({ force: true });
+  void openBeside(palette, MAP_MODES_ID);
   return palette;
 }
 

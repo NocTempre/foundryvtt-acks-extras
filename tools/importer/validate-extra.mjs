@@ -2,7 +2,8 @@
  * Importer-subsystem extra validation, delegated to by the repo's own
  * tools/validate-extra.mjs so `npm run validate` also enforces the checks
  * specific to the importer. Inline checks first, then the delegated tools.
- * Exit non-zero on failure.
+ * Exit non-zero on failure. A check below that needs the PDFs and finds none
+ * says NOT RUN and exits 0 (`book-checks.mjs`).
  *
  *   stale identity      Two ids name no module in this repo. Every acks-content
  *                       / acksContent / ACKS-CONTENT / acks-importer /
@@ -43,6 +44,8 @@
  *   check-market-classes  Does each domain record read the class of the grid
  *                       row it names, or declare the misprint it reads past?
  *                       Needs the PDFs and skips without them.
+ *   check-map-walls     Is every traced map light tight? Needs the PDFs and a
+ *                       browser, and skips without them.
  *   compile-posts --check  Is cookbook/posts/ what register/_posts/ compiles to,
  *                       and do the rows hold their shape? With the local copies of
  *                       the web posts it also reads each row's section against its
@@ -162,7 +165,7 @@ if (failed) {
 // the others read, so they run side by side, each to its end.
 const importerTool = ([tool, ...args]) => [path.join(ROOT, "tools", "importer", tool), ...args];
 execFileSync(process.execPath, importerTool(["lint-register.mjs"]), { stdio: "inherit" });
-const checks = await sideBySide([["icon-ledger.mjs", "--check"], ["audit-transcription.mjs"], ["check-prose-boxes.mjs"], ["check-prose-stops.mjs"], ["check-cookbook-drift.mjs"], ["check-encounter-grids.mjs"], ["check-treasure-tables.mjs"], ["check-book-art.mjs"], ["check-magic-item-tables.mjs"], ["check-market-classes.mjs"], ["compile-posts.mjs", "--check"]].map(importerTool));
+const checks = await sideBySide([["icon-ledger.mjs", "--check"], ["audit-transcription.mjs"], ["check-prose-boxes.mjs"], ["check-prose-stops.mjs"], ["check-cookbook-drift.mjs"], ["check-encounter-grids.mjs"], ["check-treasure-tables.mjs"], ["check-book-art.mjs"], ["check-magic-item-tables.mjs"], ["check-market-classes.mjs"], ["check-map-walls.mjs"], ["compile-posts.mjs", "--check"]].map(importerTool));
 if (checks.some((check) => check.status !== 0)) {
   console.error(`validate-extra: FAILED — ${checks.filter((check) => check.status !== 0).map((check) => path.basename(check.args[0])).join(", ")}`);
   process.exit(1);

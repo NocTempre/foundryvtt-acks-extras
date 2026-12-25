@@ -342,6 +342,37 @@
       "category": "proficiency",
       "general": false
     },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "gate": {
+          "kind": "ambush",
+          "ambush": true
+        },
+        "notStacksWith": [
+          "kw:ambushing"
+        ],
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*on\\s*his\\s*attack\\s*throws"
+        },
+        "note": "Stands in place of the ordinary bonus against a vulnerable target."
+      },
+      {
+        "type": "modifier",
+        "target": "extraDamageDice",
+        "mode": "add",
+        "gate": {
+          "kind": "ambush",
+          "ambush": true
+        },
+        "from": {
+          "articles": true,
+          "pattern": "deals\\s*(an?|\\w+)\\s*extra\\s*(?:die|dice)\\s*of\\s*damage"
+        }
+      }
+    ],
     "icon": "systems/acks/assets/icons/ambushing.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/hidden.svg"
   },
@@ -648,6 +679,27 @@
       "category": "proficiency",
       "general": false
     },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "initiative",
+        "mode": "add",
+        "gate": {
+          "kind": "status",
+          "status": "casting"
+        },
+        "notStacksWith": [
+          "kw:battlemagic"
+        ],
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*initiative\\s*bonus\\s*when\\s*casting"
+        }
+      },
+      {
+        "type": "capability",
+        "note": "The attack throw of a spell is changed by hand."
+      }
+    ],
     "icon": "systems/acks/assets/icons/battle-magic.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/magic-swirl.svg"
   },
@@ -715,9 +767,29 @@
         "type": "capability",
         "key": "reads.henchmen.recruitKinds",
         "note": "Read by recruiting."
+      },
+      {
+        "type": "modifier",
+        "target": "retainBonus",
+        "mode": "add",
+        "condition": "with a prerequisite",
+        "conditionFrom": {
+          "pattern": "(if\\s*the\\s*character\\s*has\\s*the[^,]*)[^.]*?(as\\s*long\\s*as\\s*at\\s*least[^.]*)",
+          "groups": [
+            1,
+            2
+          ]
+        },
+        "notStacksWith": [
+          "def.power.friendOfBirdsAndBeasts"
+        ],
+        "from": {
+          "pattern": "take\\s*(\\w+)\\s*more\\s*henchm[ae]n"
+        },
+        "note": "Left out of the limit: a hand adds it where both conditions hold."
       }
     ],
-    "audited": "2026-07-19"
+    "audited": "2026-12-24"
   },
   {
     "id": "def.prof.berserkergang",
@@ -735,6 +807,27 @@
       "general": false
     },
     "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "mode": "add",
+        "condition": "while enraged",
+        "conditionFrom": {
+          "pattern": "attack\\s*throws\\s*(in\\s*melee[^.]*?weapons)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "ac",
+        "mode": "add",
+        "condition": "while enraged",
+        "from": {
+          "pattern": "(-\\d+)\\s*penalty\\s*to\\s*AC"
+        }
+      },
       {
         "type": "immunity",
         "conditions": [
@@ -1031,7 +1124,18 @@
       "repeatable": true
     },
     "icon": "systems/acks/assets/icons/caving.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/cave-entrance.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/cave-entrance.svg",
+    "rolls": [
+      {
+        "key": "recallRoute",
+        "label": {
+          "pattern": "(know\\s*the\\s*route)"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      }
+    ]
   },
   {
     "id": "def.prof.climbing",
@@ -1082,6 +1186,17 @@
       "category": "proficiency",
       "general": true
     },
+    "rolls": [
+      {
+        "key": "recognizeOrders",
+        "label": {
+          "pattern": "(recognize\\s*those\\s*of\\s*other\\s*orders)"
+        },
+        "target": {
+          "pattern": "traditions\\s*with\\s*a\\s*proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      }
+    ],
     "icon": "systems/acks/assets/icons/collegiate-wizardry.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/spell-book.svg"
   },
@@ -1135,6 +1250,10 @@
         "type": "modifier",
         "target": "surprise",
         "mode": "add",
+        "gate": {
+          "kind": "noStatus",
+          "status": "casting"
+        },
         "from": {
           "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*surprise\\s*rolls\\s*and\\s*initiative"
         }
@@ -1143,6 +1262,10 @@
         "type": "modifier",
         "target": "initiative",
         "mode": "add",
+        "gate": {
+          "kind": "noStatus",
+          "status": "casting"
+        },
         "from": {
           "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*surprise\\s*rolls\\s*and\\s*initiative"
         }
@@ -1213,6 +1336,20 @@
       "category": "proficiency",
       "general": false
     },
+    "effects": [
+      {
+        "type": "resource",
+        "resource": "spellSlot",
+        "action": "gain",
+        "frequency": "perDay",
+        "from": {
+          "into": "amount",
+          "articles": true,
+          "pattern": "ability\\s*to\\s*cast\\s*(an?)\\s*spell"
+        },
+        "note": "Read by the casting strip, for each spell level apart."
+      }
+    ],
     "icon": "systems/acks/assets/icons/contemplation.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/meditation.svg"
   },
@@ -1272,6 +1409,45 @@
       "category": "proficiency",
       "general": false
     },
+    "effects": [
+      {
+        "type": "spellcastingMod",
+        "target": "casterLevel",
+        "spellRef": {
+          "cookbookId": "def.spell.dispelMagic",
+          "name": "Dispel Magic"
+        },
+        "notStacksWith": [
+          "kw:brightloreofaura"
+        ],
+        "onMiss": "blank",
+        "from": {
+          "pattern": "considered\\s*(\\w+)\\s*caster\\s*levels?\\s*higher"
+        }
+      },
+      {
+        "type": "spellcastingMod",
+        "target": "casterLevel",
+        "spellRef": {
+          "cookbookId": "def.spell.dispelMagic",
+          "name": "Dispel Magic"
+        },
+        "notStacksWith": [
+          "kw:brightloreofaura"
+        ],
+        "ifHas": [
+          "kw:brightloreofaura"
+        ],
+        "onMiss": "blank",
+        "from": {
+          "pattern": "considered\\s*(\\w+)\\s*levels?\\s*higher\\s*rather"
+        }
+      },
+      {
+        "type": "capability",
+        "note": "The caster level against magic resistance is added by hand."
+      }
+    ],
     "icon": "systems/acks/assets/icons/shield-reflect.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/magic-shield.svg"
   },
@@ -1407,6 +1583,7 @@
     "kind": "kind.proficiency",
     "book": "rr",
     "name": "Divine Health",
+    "defenseCells": {"immunities":{"effects":[[82,89]]}},
     "anchor": {
       "display": "Divine Health"
     },
@@ -1490,7 +1667,18 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/dwarven-brewing.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/barrel.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/barrel.svg",
+    "rolls": [
+      {
+        "key": "identifyPotion",
+        "label": {
+          "pattern": "(determine\\s*the\\s*magical\\s*properties\\s*of\\s*a\\s*potion\\s*or\\s*oil)"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      }
+    ]
   },
   {
     "id": "def.prof.eavesdropping",
@@ -1590,7 +1778,21 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/elven-bloodline.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/elf-ear.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/elf-ear.svg",
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "firstHitDie",
+        "mode": "add",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*his\\s*HD\\s*roll"
+        }
+      },
+      {
+        "type": "capability",
+        "note": "Ages by the elf's row. The immunity it shares with elves is ruled by hand."
+      }
+    ]
   },
   {
     "id": "def.prof.endurance",
@@ -1644,7 +1846,18 @@
       "repeatable": true
     },
     "icon": "systems/acks/assets/icons/engineering.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/gears.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/gears.svg",
+    "rolls": [
+      {
+        "key": "assessConstruction",
+        "label": {
+          "pattern": "(evaluate\\s*constructions)"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      }
+    ]
   },
   {
     "id": "def.prof.expandedRepertoire",
@@ -1661,6 +1874,16 @@
       "category": "proficiency",
       "general": false
     },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "repertoirePlaces",
+        "mode": "add",
+        "from": {
+          "pattern": "contain\\s*(\\w+)\\s*additional\\s*spell"
+        }
+      }
+    ],
     "icon": "systems/acks/assets/icons/spellbook.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/scroll-unfurled.svg"
   },
@@ -1705,6 +1928,18 @@
         "type": "companion",
         "amount": 1,
         "note": "Familiar"
+      },
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(While\\s*a\\s*familiar\\s*is\\s*within[^,]*)"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+        }
       }
     ],
     "icon": "systems/acks/assets/icons/familiar.webp",
@@ -1957,7 +2192,142 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/healing.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/healing.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/healing.svg",
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "forWhat": "Healing",
+        "condition": "by the subject",
+        "conditionFrom": {
+          "pattern": "can\\s*use\\s*it\\s*(on\\s*[^.]*?)\\s*at\\s*a\\s*-?\\s*\\d"
+        },
+        "from": {
+          "pattern": "vermin\\s*at\\s*a\\s*(-\\s*\\d+)\\s*penalty"
+        }
+      },
+      {
+        "type": "limitation",
+        "condition": "patients",
+        "from": {
+          "pattern": "(an)\\s*additional\\s*each\\s*time[\\s\\S]{0,60}?(\\w+)\\s*patients\\s*with\\s*(\\w+)\\s*rank",
+          "as": "perLevel",
+          "group": 2,
+          "atGroup": 3,
+          "stepGroup": 1,
+          "everyGroup": 3
+        },
+        "note": "How many patients he tends, by rank."
+      }
+    ],
+    "rolls": [
+      {
+        "key": "diagnose",
+        "label": {
+          "pattern": "(diagnose\\s*the\\s*disease\\s*or\\s*poison)"
+        },
+        "target": {
+          "on": "rank",
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+[\\s\\S]{0,1200}?diagnose\\s*illness\\s*on\\s*(\\d+)\\+[\\s\\S]{0,1200}?diagnose\\s*illness\\s*on\\s*(\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "Diagnosis\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        },
+        "note": "The module does not track when the throw may be retried."
+      },
+      {
+        "key": "neutralizePoison",
+        "label": {
+          "pattern": "(neutralize\\s*poison)"
+        },
+        "target": {
+          "on": "rank",
+          "steps": [
+            2,
+            3
+          ],
+          "pattern": "attempt\\s*requires[^.]{0,60}?proficiency\\s*throw\\s*of\\s*(\\d+)\\+[\\s\\S]{0,1200}?chirurgeon[\\s\\S]{0,300}?patient\\s*with\\s*a\\s*proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "attempting\\s*to\\s*cure\\s*it\\.\\s*Each\\s*attempt\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        },
+        "note": "The module does not track when the throw may be retried."
+      },
+      {
+        "key": "cureDisease",
+        "label": {
+          "pattern": "(cure\\s*disease)"
+        },
+        "target": {
+          "on": "rank",
+          "steps": [
+            2,
+            3
+          ],
+          "pattern": "attempt\\s*requires[^.]{0,60}?proficiency\\s*throw\\s*of\\s*(\\d+)\\+[\\s\\S]{0,1200}?chirurgeon[\\s\\S]{0,300}?patient\\s*with\\s*a\\s*proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "attempting\\s*to\\s*cure\\s*it\\.\\s*Each\\s*attempt\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        },
+        "note": "The module does not track when the throw may be retried."
+      },
+      {
+        "key": "cureLight",
+        "label": {
+          "pattern": "(cure\\s*light\\s*injury)"
+        },
+        "target": {
+          "on": "rank",
+          "steps": [
+            2
+          ],
+          "pattern": "attempt\\s*requires[^.]{0,60}?proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "attempting\\s*to\\s*cure\\s*it\\.\\s*Each\\s*attempt\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        },
+        "note": "The module does not track when the throw may be retried."
+      },
+      {
+        "key": "cureSerious",
+        "label": {
+          "pattern": "(cure\\s*serious\\s*injury)"
+        },
+        "target": {
+          "on": "rank",
+          "steps": [
+            3
+          ],
+          "pattern": "cure\\s*serious\\s*injury[^.]{0,90}?proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "attempting\\s*to\\s*cure\\s*it\\.\\s*Each\\s*attempt\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        },
+        "note": "The module does not track when the throw may be retried."
+      },
+      {
+        "key": "patientCare",
+        "label": {
+          "pattern": "(wounded\\s*patient)"
+        },
+        "rollType": "measure",
+        "formula": {
+          "pattern": "extra\\s*(\\d+d\\d+)\\s*hit\\s*points"
+        },
+        "note": "Rolled for each patient the healer tends."
+      }
+    ]
   },
   {
     "id": "def.prof.illusionResistance",
@@ -1975,7 +2345,21 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/illusion.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/magic-shield.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/magic-shield.svg",
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(if\\s*he\\s*deliberately\\s*attempts[^,.]*)"
+        },
+        "from": {
+          "pattern": "receives\\s*(?:a\\s*)?\\+\\s*(\\d+)\\s*bonus\\s*on\\s*his\\s*throw"
+        }
+      }
+    ]
   },
   {
     "id": "def.prof.intimidation",
@@ -2047,6 +2431,7 @@
           "human",
           "elf",
           "dwarf",
+          "halfling",
           "gnome"
         ],
         "from": {
@@ -2073,7 +2458,18 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/knowledge.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/book-pile.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/book-pile.svg",
+    "rolls": [
+      {
+        "key": "recall",
+        "label": {
+          "pattern": "(recall\\s*expert\\s*commentary)"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      }
+    ]
   },
   {
     "id": "def.prof.labor",
@@ -2206,7 +2602,7 @@
       {
         "type": "capability",
         "frequency": "perDay",
-        "note": "Uses per day do not scale with rank in the module; the page states how they do."
+        "note": "Each rank taken is its own copy and keeps its own count of uses."
       }
     ],
     "audited": "2026-07-28"
@@ -2274,7 +2670,42 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/lockpicks.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/lock-picking.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/lock-picking.svg",
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "forWhat": "Lockpicking",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*on\\s*Lockpicking"
+        }
+      },
+      {
+        "type": "outcome",
+        "trigger": "naturalBand",
+        "consequence": "a mishap",
+        "appliesToRoll": "hasty",
+        "condition": "by method",
+        "from": {
+          "into": "naturalMax",
+          "pattern": "only\\s*botches\\s*on\\s*an\\s*unmodified\\s*roll\\s*of\\s*(\\d+)"
+        },
+        "note": "Read by the lock pick in place of the skill's own band."
+      },
+      {
+        "type": "outcome",
+        "trigger": "naturalBand",
+        "consequence": "a mishap",
+        "appliesToRoll": "methodical",
+        "naturalMax": 0,
+        "condition": "by method",
+        "conditionFrom": {
+          "pattern": "(never\\s*botches\\s*when[^.]*)"
+        },
+        "note": "Read by the lock pick in place of the skill's own band."
+      }
+    ]
   },
   {
     "id": "def.prof.loremastery",
@@ -2323,30 +2754,36 @@
         "label": {
           "pattern": "(recognize\\s*conventional\\s*and\\s*usual\\s*magical\\s*items)"
         },
+        "scale": "rank",
         "target": {
-          "pattern": "examining\\s*them[^.]{0,60}?proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+          "as": "perLevel",
+          "perGroup": 2,
+          "perSign": -1,
+          "pattern": "examining\\s*them[^.]{0,60}?proficiency\\s*throw\\s*of\\s*(\\d+)\\+[\\s\\S]{0,900}?improving\\s*the\\s*throw[^.]{0,80}?components\\s*by\\s*(\\d+)"
         },
         "durationFrom": {
           "pattern": "examining\\s*them\\s*for\\s*(\\w+)\\s*(\\w+)[^.]*?proficiency\\s*throw",
           "amount": 1,
           "unit": 2
-        },
-        "note": "The improvement by rank the page prints is not modelled here."
+        }
       },
       {
         "key": "identifyComponents",
         "label": {
           "pattern": "magical\\s*items\\s*or\\s*(special\\s*components)"
         },
+        "scale": "rank",
         "target": {
-          "pattern": "examining\\s*them[^.]{0,60}?proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+          "as": "perLevel",
+          "perGroup": 2,
+          "perSign": -1,
+          "pattern": "examining\\s*them[^.]{0,60}?proficiency\\s*throw\\s*of\\s*(\\d+)\\+[\\s\\S]{0,900}?improving\\s*the\\s*throw[^.]{0,80}?components\\s*by\\s*(\\d+)"
         },
         "durationFrom": {
           "pattern": "examining\\s*them\\s*for\\s*(\\w+)\\s*(\\w+)[^.]*?proficiency\\s*throw",
           "amount": 1,
           "unit": 2
-        },
-        "note": "The improvement by rank the page prints is not modelled here."
+        }
       }
     ],
     "icon": "systems/acks/assets/icons/orbital.webp",
@@ -2376,7 +2813,41 @@
       "repeatable": true
     },
     "icon": "systems/acks/assets/icons/magical-music.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/music-spell.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/music-spell.svg",
+    "rolls": [
+      {
+        "key": "perform",
+        "label": {
+          "pattern": "(musical\\s*effect)"
+        },
+        "scale": "level",
+        "target": {
+          "as": "perLevel",
+          "perGroup": 2,
+          "perSign": -1,
+          "pattern": "target\\s*value\\s*of\\s*(\\d+)\\+[\\s\\S]{0,60}?reduces\\s*by\\s*(\\d+)\\s*per\\s*level"
+        }
+      }
+    ],
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(additional\\s*ranks\\s*of\\s*Performance)"
+        },
+        "from": {
+          "pattern": "gains\\s*a\\s*\\+\\s*(\\d+)\\s*bonus\\s*for\\s*each\\s*rank"
+        },
+        "note": "The figure for each further rank, to the page's limit, is set on the throw's board."
+      },
+      {
+        "type": "capability",
+        "note": "Each musical effect is cast as the spell of its name."
+      }
+    ]
   },
   {
     "id": "def.prof.manualOfArms",
@@ -2396,6 +2867,24 @@
     "icon": "systems/acks/assets/icons/manual-of-arms.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/swords-power.svg",
     "effects": [
+      {
+        "type": "modifier",
+        "target": "morale",
+        "mode": "add",
+        "appliesTo": "ally",
+        "condition": "for some followers",
+        "from": {
+          "pattern": "grants\\s*a\\s*\\+\\s*(\\d+)\\s*bonus\\s*to\\s*morale"
+        }
+      },
+      {
+        "type": "throw",
+        "roll": "1d20",
+        "rollType": "above",
+        "from": {
+          "pattern": "other\\s*realms\\s*with\\s*a\\s*proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      },
       {
         "type": "capability",
         "key": "reads.henchmen.troopTraining",
@@ -2607,7 +3096,22 @@
       "repeatable": true
     },
     "icon": "systems/acks/assets/icons/conqueror.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/chess-knight.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/chess-knight.svg",
+    "rolls": [
+      {
+        "key": "recognizeWar",
+        "label": {
+          "pattern": "(recognize\\s*famous\\s*historical\\s*battles)"
+        },
+        "target": {
+          "as": "perLevel",
+          "perGroup": 2,
+          "perSign": -1,
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+[\\s\\S]{0,400}?throw\\s*to\\s*recognize\\s*by\\s*(\\d+)"
+        },
+        "scale": "rank"
+      }
+    ]
   },
   {
     "id": "def.prof.mimicry",
@@ -2628,7 +3132,18 @@
     "audited": "2026-07-18",
     "auditor": "first-pass",
     "icon": "systems/acks/assets/icons/mimicry.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/talk.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/talk.svg",
+    "rolls": [
+      {
+        "key": "mimic",
+        "label": {
+          "pattern": "(imitate\\s*animal\\s*calls)"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      }
+    ]
   },
   {
     "id": "def.prof.mountaineering",
@@ -2787,34 +3302,58 @@
         "label": {
           "pattern": "can\\s*(appraise\\s*the\\s*value\\s*of\\s*a\\s*monster.s\\s*parts)"
         },
+        "scale": "rank",
         "target": {
-          "pattern": "successful\\s*proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+          "as": "perLevel",
+          "perGroup": 2,
+          "perSign": -1,
+          "pattern": "successful\\s*proficiency\\s*throw\\s*of\\s*(\\d+)\\+[\\s\\S]{0,900}?additional\\s*rank\\s*grants\\s*a\\s*\\+\\s*(\\d+)\\s*bonus"
         },
         "durationFrom": {
           "pattern": "by\\s*spending\\s*(\\w+)\\s*(\\w+)[^.]*?successful\\s*proficiency\\s*throw",
           "amount": 1,
           "unit": 2
-        },
-        "note": "The improvement by rank the page prints is not modelled here."
+        }
       },
       {
         "key": "identifyComponents",
         "label": {
           "pattern": "(identify\\s*special\\s*components)"
         },
+        "scale": "rank",
         "target": {
-          "pattern": "On\\s*(\\d+)\\+,\\s*the\\s*character\\s*can\\s*identify\\s*special\\s*components"
+          "as": "perLevel",
+          "perGroup": 2,
+          "perSign": -1,
+          "pattern": "On\\s*(\\d+)\\+,\\s*the\\s*character\\s*can\\s*identify\\s*special\\s*components[\\s\\S]{0,900}?additional\\s*rank\\s*grants\\s*a\\s*\\+\\s*(\\d+)\\s*bonus"
         },
         "durationFrom": {
           "pattern": "by\\s*spending\\s*(\\w+)\\s*(\\w+)[^.]*?successful\\s*proficiency\\s*throw",
           "amount": 1,
           "unit": 2
-        },
-        "note": "The improvement by rank the page prints is not modelled here."
+        }
       }
     ],
     "icon": "systems/acks/assets/icons/naturalism.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/herbs-bundle.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/herbs-bundle.svg",
+    "effects": [
+      {
+        "type": "outcome",
+        "trigger": "naturalBand",
+        "consequence": "a mishap",
+        "consequenceFrom": {
+          "pattern": "on\\s*an\\s*unmodified\\s*\\d+\\s*,\\s*(the\\s*character\\s*has\\s*accidentally[^.(]*)"
+        },
+        "condition": "on a failed throw",
+        "conditionFrom": {
+          "pattern": "(if\\s*a\\s*throw\\s*to\\s*forage\\s*for\\s*poisonous\\s*plants\\s*fails)"
+        },
+        "from": {
+          "into": "naturalMax",
+          "pattern": "poisonous\\s*plants\\s*fails\\s*on\\s*an\\s*unmodified\\s*(\\d+)"
+        }
+      }
+    ]
   },
   {
     "id": "def.prof.navigation",
@@ -2886,6 +3425,17 @@
         "type": "capability",
         "key": "reads.influence.reaction",
         "note": "Read by the reaction window."
+      }
+    ],
+    "rolls": [
+      {
+        "key": "identifyPerformers",
+        "label": {
+          "pattern": "(identify\\s*famous\\s*performers)"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
       }
     ]
   },
@@ -2988,6 +3538,17 @@
         "key": "reads.markets.ventures",
         "note": "Read by ventures."
       }
+    ],
+    "rolls": [
+      {
+        "key": "commentary",
+        "label": {
+          "pattern": "(expert\\s*commentary)"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        }
+      }
     ]
   },
   {
@@ -3026,7 +3587,39 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/mining.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/mining.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/mining.svg",
+    "effects": [
+      {
+        "type": "modifies",
+        "refs": [
+          "def.prof.prospecting"
+        ],
+        "ifHas": [
+          "def.prof.landSurveying"
+        ],
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "from": {
+          "pattern": "additional\\s*\\+\\s*(\\d+)\\s*bonus\\s*to\\s*prospecting"
+        }
+      }
+    ],
+    "rolls": [
+      {
+        "key": "prospect",
+        "label": {
+          "pattern": "(Prospecting)\\s*one"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "hex\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        }
+      }
+    ]
   },
   {
     "id": "def.prof.quietMagic",
@@ -3044,7 +3637,13 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/quiet-magic.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/magic-swirl.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/magic-swirl.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "note": "Named on the holder's cast card."
+      }
+    ]
   },
   {
     "id": "def.prof.reliquarianism",
@@ -3062,7 +3661,13 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/locked-chest.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/gem-chain.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/gem-chain.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "note": "Stored power is a gain marked Stays in the power ledger; its limit is kept by hand."
+      }
+    ]
   },
   {
     "id": "def.prof.revelry",
@@ -3138,6 +3743,36 @@
       "category": "proficiency",
       "general": false
     },
+    "effects": [
+      {
+        "type": "modifies",
+        "refs": [
+          "kw:rebukeundead"
+        ],
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "value": {
+          "kind": "scale",
+          "on": "willBonus"
+        },
+        "note": "Applies to every rebuking throw."
+      },
+      {
+        "type": "modifies",
+        "refs": [
+          "kw:rebukeundead"
+        ],
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "appliesToRoll": "effect",
+        "from": {
+          "as": "perLevel",
+          "round": "up",
+          "pattern": "(one-half)\\s*(?:of\\s*)?his\\s*divine\\s*caster\\s*level"
+        },
+        "note": "Adds to the Hit Dice rebuked."
+      }
+    ],
     "icon": "systems/acks/assets/icons/righteous_turning.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/holy-symbol.svg"
   },
@@ -3159,7 +3794,30 @@
     "audited": "2026-07-18",
     "auditor": "first-pass",
     "icon": "systems/acks/assets/icons/running.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/run.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/run.svg",
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "speed",
+        "mode": "add",
+        "gate": {
+          "kind": "lightlyEquipped"
+        },
+        "from": [
+          {
+            "pattern": "base\\s*speed\\s*is\\s*increased\\s*by\\s*(\\d+)"
+          },
+          {
+            "into": "gate.loadMax",
+            "pattern": "carrying\\s*(\\d+)\\s*stones?\\s*or\\s*less"
+          },
+          {
+            "into": "gate.armourMax",
+            "pattern": "wearing\\s*([^.]{0,80}?)\\s*,?\\s*and\\s*carrying"
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "def.prof.seafaring",
@@ -3290,6 +3948,14 @@
         "type": "capability",
         "key": "reads.sceneSearch.sensingPower",
         "note": "Read by a scene's lore layer."
+      },
+      {
+        "type": "modifier",
+        "target": "signatureHours",
+        "mode": "set",
+        "from": {
+          "pattern": "used\\s*within\\s*the\\s*last\\s*(\\d+)\\s*hours"
+        }
       }
     ]
   },
@@ -3346,6 +4012,35 @@
       "category": "proficiency",
       "general": false
     },
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "acWaiver",
+        "mode": "add",
+        "conditions": [
+          "charging",
+          "retreating",
+          "acks-extras.running"
+        ],
+        "gate": {
+          "kind": "lightlyEquipped"
+        },
+        "from": [
+          {
+            "into": "gate.armourMax",
+            "pattern": "wearing\\s*([^.]{0,80}?)\\s*,?\\s*and\\s*carrying"
+          },
+          {
+            "into": "gate.loadMax",
+            "pattern": "carrying\\s*(\\d+)\\s*stones?\\s*or\\s*less"
+          }
+        ]
+      },
+      {
+        "type": "capability",
+        "note": "Withdraws and retreats undeclared; nothing asks for the declaration."
+      }
+    ],
     "icon": "systems/acks/assets/icons/skirmishing.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/run.svg"
   },
@@ -3365,7 +4060,48 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/skulking.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/hidden.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/hidden.svg",
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "proficiencyThrow",
+        "mode": "add",
+        "forWhat": "Hiding and Sneaking",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*on\\s*Hiding\\s*and\\s*Sneaking"
+        }
+      },
+      {
+        "type": "modifier",
+        "key": "fast",
+        "target": "proficiencyThrow",
+        "mode": "replace",
+        "forWhat": "Sneaking",
+        "condition": "by speed",
+        "conditionFrom": {
+          "pattern": "(When\\s*sneaking\\s*at\\s*more[^,]*)"
+        },
+        "from": {
+          "pattern": "more\\s*than\\s*one-half[^.]*?reduced\\s*to\\s*(-\\s*\\d+)"
+        },
+        "note": "Stands in place of the skill's own penalty at this speed."
+      },
+      {
+        "type": "modifier",
+        "key": "running",
+        "target": "proficiencyThrow",
+        "mode": "replace",
+        "forWhat": "Sneaking",
+        "condition": "by speed",
+        "conditionFrom": {
+          "pattern": "(When\\s*sneaking\\s*while\\s*running)"
+        },
+        "from": {
+          "pattern": "while\\s*running[^.]*?reduced\\s*to\\s*(-\\s*\\d+)"
+        },
+        "note": "Stands in place of the skill's own penalty at this speed."
+      }
+    ]
   },
   {
     "id": "def.prof.sniping",
@@ -3382,6 +4118,13 @@
       "category": "proficiency",
       "general": false
     },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.lib.ambush",
+        "note": "Read by the ambush gate of an attack throw."
+      }
+    ],
     "icon": "systems/acks/assets/icons/sniping.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/crosshair.svg"
   },
@@ -3401,7 +4144,19 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/prophecy2.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/crystal-ball.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/crystal-ball.svg",
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "augury",
+        "frequency": "printedFreq2",
+        "waitUnit": "hours",
+        "from": {
+          "into": "wait",
+          "pattern": "every\\s*(\\d+)\\s*hours"
+        }
+      }
+    ]
   },
   {
     "id": "def.prof.streetwise",
@@ -3613,15 +4368,19 @@
         "label": {
           "pattern": "requires a (Tracking) proficiency throw"
         },
+        "scale": "rank",
         "target": {
-          "pattern": "Tracking proficiency throw of (\\d+)\\+"
+          "as": "perLevel",
+          "perGroup": 2,
+          "perSign": -1,
+          "pattern": "Tracking proficiency throw of (\\d+)\\+[\\s\\S]{0,2400}?improves\\s*the\\s*proficiency\\s*throw\\s*to\\s*track\\s*by\\s*(\\d+)"
         },
         "durationFrom": {
           "pattern": "requires\\s*(\\w+)\\s*(\\w+)[^.]*?search\\s*for\\s*tracks",
           "amount": 1,
           "unit": 2
         },
-        "note": "The retry limit, the improvement by rank and the circumstance modifiers the page prints are not modelled here."
+        "note": "The retry limit and the circumstance modifiers the page prints are not modelled here."
       }
     ],
     "icon": "systems/acks/assets/icons/tracking.webp",
@@ -3872,6 +4631,13 @@
       "category": "proficiency",
       "general": false
     },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.magic.declaration",
+        "note": "Read where a declared spell is lost."
+      }
+    ],
     "icon": "systems/acks/assets/icons/meditation.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/concentration-orb.svg"
   },
@@ -3934,6 +4700,7 @@
     "kind": "kind.proficiency",
     "book": "rr",
     "name": "Wakefulness",
+    "defenseCells": {"immunities":{"effects":[[87,92]]}},
     "anchor": {
       "display": "Wakefulness"
     },
@@ -3945,7 +4712,21 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/wakefulness.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/sleepy.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/sleepy.svg",
+    "effects": [
+      {
+        "type": "immunity",
+        "conditions": [
+          "slumbering"
+        ],
+        "note": "Read where a spell puts its targets to sleep."
+      },
+      {
+        "type": "capability",
+        "key": "reads.formation.wakefulness",
+        "note": "Read by the night's camp and the watch."
+      }
+    ]
   },
   {
     "id": "def.prof.weaponFinesse",

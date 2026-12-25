@@ -13,6 +13,7 @@
  * A dialog that asks for more than one field, or has more than one button,
  * keeps its own `DialogV2` call.
  */
+import { escape as esc } from "./util.mjs";
 
 /** The classes every dialog of the module names, so its window gets the shared frame and scroll contract. */
 export const DIALOG_CLASSES = Object.freeze(["acks-ui", "acks-extras", "acks-extras-scroll"]);
@@ -22,14 +23,6 @@ export const DIALOG_CLASSES = Object.freeze(["acks-ui", "acks-extras", "acks-ext
  *
  * @typedef {Record<string, string | number | boolean | null | undefined>} Attrs
  */
-
-/**
- * Text escaped for markup.
- *
- * @param {string | number | null | undefined} text
- * @returns {string}
- */
-const esc = (text) => foundry.utils.escapeHTML(String(text ?? ""));
 
 /**
  * Attributes as markup: `true` is a bare attribute, `null`, `undefined` and `false` are left out.

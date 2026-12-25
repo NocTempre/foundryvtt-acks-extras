@@ -390,12 +390,14 @@ function writeRolled(update, group, stack, plan, { context, found }) {
  * placed before the Roll gives nothing away.
  *
  * @param {Actor} source the creature, a saved actor; an unlinked token's actor gives its world actor
+ * @param {object} [options]
+ * @param {number} [options.count] living bodies to start with
  * @returns {Promise<GroupActor|null>} the new group
  */
-export async function makeEncounter(source) {
+export async function makeEncounter(source, { count = 0 } = {}) {
   const creature = /** @type {Actor.Stored} */ (source.isToken ? (source.token?.baseActor ?? source) : source);
   const group = await createEncounterGroup({ name: loc("encounterName", { name: creature.name }), img: artOf(creature) });
-  if (group) await addStack(group, creature);
+  if (group) await addStack(group, creature, { count });
   return group;
 }
 

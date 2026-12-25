@@ -53,7 +53,7 @@ const pendingScroll = new WeakMap();
 /**
  * @typedef {{troop?: string, label?: string, ac?: number | null, damage?: number | null, move?: number | null, morale?: number | null, note?: string}} KitStat
  * @typedef {{variants?: string[], roles?: string[], troops?: string[], notUnits?: string[]}} KitSuits
- * @typedef {{stat?: KitStat | null, suits?: KitSuits, cite?: string, mount?: string, row?: string}} Kit
+ * @typedef {{stat?: KitStat | null, suits?: KitSuits, cite?: string, unresolved?: string[], mount?: string, row?: string}} Kit
  */
 
 /**
@@ -140,6 +140,13 @@ function build(doc, item, app, mountName) {
   cite.dataset.field = "cite";
   cite.setAttribute("data-tooltip-text", say("kits.suit.citeHint"));
   section.append(labelled(doc, say("kits.suit.cite"), cite));
+  const waiting = make(doc, "input");
+  waiting.type = "text";
+  waiting.value = (kit.unresolved ?? []).join(", ");
+  waiting.disabled = !editable;
+  waiting.dataset.field = "unresolved";
+  waiting.setAttribute("data-tooltip-text", say("kits.suit.unresolvedHint"));
+  section.append(labelled(doc, say("kits.suit.unresolved"), waiting));
   section.append(...statFields(doc, kit.stat, editable));
   section.append(...givenFields(doc, item, kit, editable, mountName));
 
@@ -298,7 +305,7 @@ async function writeStat(item, flag, key, target) {
   else if (key === "note") stat.note = target.value.trim();
   else stat[key] = target.value === "" ? null : Number(target.value);
   const says = [stat.troop, stat.note].some(Boolean) || FIGURES.some((k) => Number.isFinite(stat[k]));
-  await item.update({ [`${flag}.stat`]: says ? { role: STANDARD_ROLE, ...stat } : null });
+  await item.update({ [`${flag}.stat`]: says ? { role: STANDARD_ROLE, cite: kitIn(item)?.cite ?? "", ...stat } : null });
 }
 
 /**
@@ -400,6 +407,13 @@ function bindDrop(zone, item) {
 }
 
 /**
+ * The names a comma-separated box holds.
+ * @param {string} typed
+ * @returns {string[]}
+ */
+const namesIn = (typed) => typed.split(",").map((s) => s.trim()).filter(Boolean);
+
+/**
  * Write one control's value onto the kit flag.
  * @param {Item} item
  * @param {string} field
@@ -408,15 +422,19 @@ function bindDrop(zone, item) {
 async function write(item, field, target) {
   const flag = `flags.${MODULE_ID}.${KIT_FLAG}`;
   if (field === "offer") {
-    if (target.checked) await item.update({ [flag]: { stat: null, suits: { variants: [], roles: [], troops: [], tags: [] }, cite: "" } });
+    if (target.checked) await item.update({ [flag]: { stat: null, suits: { variants: [], roles: [], troops: [], tags: [] }, cite: "", unresolved: [] } });
     else await item.update({ [flag]: unset() });
   } else if (field === "variantAdd") {
     if (target.value) await addVariant(item, target.value);
-  } else if (field === "notUnits") await item.update({ [`${flag}.suits.notUnits`]: target.value.split(",").map((s) => s.trim()).filter(Boolean) });
+  } else if (field === "notUnits") await item.update({ [`${flag}.suits.notUnits`]: namesIn(target.value) });
   else if (field === "mount") await item.update({ [`${flag}.mount`]: target.value.trim() || unset() });
   else if (field === "row") await item.update({ [`${flag}.row`]: target.checked ? HAND_ROW : unset() });
-  else if (field === "cite") await item.update({ [`${flag}.cite`]: target.value.trim() });
-  else if (field.startsWith(STAT_FIELD)) await writeStat(item, flag, field.slice(STAT_FIELD.length), target);
+  else if (field === "unresolved") await item.update({ [`${flag}.unresolved`]: namesIn(target.value) });
+  else if (field === "cite") {
+    // The stat side carries the reference too, onto the creature the kit is put on.
+    const cite = target.value.trim();
+    await item.update({ [`${flag}.cite`]: cite, ...(kitIn(item)?.stat ? { [`${flag}.stat.cite`]: cite } : {}) });
+  } else if (field.startsWith(STAT_FIELD)) await writeStat(item, flag, field.slice(STAT_FIELD.length), target);
   else if (field.startsWith("suits.")) {
     const ticked = [...target.closest("fieldset").querySelectorAll(`input[data-field="${field}"]`)].filter((box) => box.checked).map((box) => box.value);
     await item.update({ [`${flag}.${field}`]: ticked });

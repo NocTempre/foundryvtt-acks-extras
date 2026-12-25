@@ -24,8 +24,9 @@ import { conditionNameKey, rollMath, subjectOf } from "./conditions.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
 import { actorDefenses, defenseFigures, defenseSaveParts } from "./defenses.mjs";
 import { CONDITION_STEP_KEYS, conditionSteps, ownSaveParts, saveModParts, stepLabel, sumSteps } from "./roll-mods.mjs";
-import { attackDie, autoVerdict, naturalOf, rollThrow } from "./throws.mjs";
-import { locOr } from "./util.mjs";
+import { attackDie, autoVerdict, naturalDecidedLine, naturalOf, rollThrow } from "./throws.mjs";
+import { locOr, numOrNull } from "./util.mjs";
+import { wordOf } from "./words.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { abilityMod, enteredScore } from "./actor-read.mjs";
 
@@ -91,12 +92,11 @@ function termOf(value) {
 }
 
 /**
- * The wording of one part's label: the lang string, else the plain fallback.
+ * The wording of one part's label.
  * @param {string} key
- * @param {string} fallback
  * @returns {string}
  */
-const word = (key, fallback) => locOr(`${LANG_PREFIX}.saves.part.${key}`, fallback);
+const word = (key) => wordOf(`${LANG_PREFIX}.saves.part.${key}`);
 
 /**
  * An option's value, or the fallback where the option is not given (not where it is null).
@@ -120,12 +120,12 @@ function rollPartsOf(actor, character, steps, options) {
   /** @type {RollPart[]} */
   const rollParts = [];
   if (magical && character) {
-    rollParts.push({ key: "saveMod", label: word("saveMod", "Save modifier"), value: (actor.system?.save?.mod ?? 0) - sumSteps(steps), side: "roll" });
-    rollParts.push({ key: "wis", label: word("wis", "Wisdom"), value: actor.system?.scores?.wis?.mod ?? 0, side: "roll" });
+    rollParts.push({ key: "saveMod", label: word("saveMod"), value: (actor.system?.save?.mod ?? 0) - sumSteps(steps), side: "roll" });
+    rollParts.push({ key: "wis", label: word("wis"), value: actor.system?.scores?.wis?.mod ?? 0, side: "roll" });
   }
   // A monster's Wisdom joins a throw against magic only where a Judge entered the score; a blank is the default specimen, which has none.
   if (magical && !character && enteredScore(actor, "wis") !== null) {
-    rollParts.push({ key: "wis", label: word("wis", "Wisdom"), value: abilityMod(actor, "wis"), side: "roll" });
+    rollParts.push({ key: "wis", label: word("wis"), value: abilityMod(actor, "wis"), side: "roll" });
   }
   if (character) {
     for (const step of steps) rollParts.push({ key: step.condition, label: stepLabel(step.effect, step.condition, step.type), value: step.value, side: "roll" });
@@ -143,7 +143,7 @@ function callerParts(options) {
   /** @type {RollPart[]} */
   const out = [];
   if (situational !== null && String(situational).trim() !== "") {
-    out.push({ key: "situational", label: word("situational", "Situational"), value: situational, side: "roll" });
+    out.push({ key: "situational", label: word("situational"), value: situational, side: "roll" });
   }
   for (const part of options.parts ?? []) {
     if (part && part.value !== null && part.value !== undefined) out.push({ side: "roll", ...part, value: part.value });
@@ -290,6 +290,26 @@ export function saveSucceeds({ natural = null, total, target } = {}) {
   return autoVerdict(natural, { proficient: true }) ?? Number(total) >= Number(target);
 }
 
+/** @typedef {{total?: unknown, dice?: Array<{results?: Array<{result?: number}>}>}} RolledSave the Roll a save answers with */
+
+/**
+ * A saving throw the system rolled, read against the figure it was made on: the
+ * natural die, the verdict (null where the roll or the figure is missing) and
+ * the card line for a die that decided it (`naturalDecidedLine`).
+ * @param {unknown} roll
+ * @param {unknown} target
+ * @returns {{natural: number|null, success: boolean|null, decided: string|null}}
+ */
+export function readSave(roll, target) {
+  const rolled = /** @type {RolledSave|null|undefined} */ (roll) ?? null;
+  const natural = naturalOf(rolled);
+  const total = numOrNull(rolled?.total);
+  const wanted = numOrNull(target);
+  if (total === null || wanted === null) return { natural, success: null, decided: null };
+  const success = saveSucceeds({ natural, total, target: wanted });
+  return { natural, success, decided: naturalDecidedLine({ natural, total, target: wanted, success }) };
+}
+
 /**
  * Make the throw `saveSpec` describes, through the one roller (`rollThrow`).
  * With no target the creature has no throw to make: nothing is rolled and
@@ -314,7 +334,8 @@ export async function saveThrow(actor, save, { roll = null, ...options } = {}) {
     const made = await roll(spec.formula);
     thrown = { roll: made ?? null, natural: naturalOf(made ?? null), total: Number(made?.total) };
   } else {
-    thrown = await rollThrow({ formula: spec.formula });
+    // The typed modifier (`situational`) is a term of the formula already.
+    thrown = await rollThrow({ formula: spec.formula, asked: null });
   }
   return { ...spec, ...thrown, success: saveSucceeds({ natural: thrown.natural, total: thrown.total, target: spec.target }) };
 }

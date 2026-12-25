@@ -5,7 +5,7 @@
       episode's controls), What the party is shown (with a player's seat
       previewed), Navigation, quietly (when the throw is owed, and the throws
       made), and The Judge's hand (the Judge's word on the country over the
-      map's). In every mode, Ruler: the Judge's word on the scene's measurement. --}}
+      map's). In every mode, Disease (expose the party to one), Other adventurers (make a party of NPCs met) and Ruler: the Judge's word on the scene's measurement. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.judge.active}} active{{/if}}" data-group="primary" data-tab="judge">
   {{#if formation}}
   <header class="acks-extras-party-sheet__head">
@@ -66,11 +66,11 @@
     <div class="acks-extras-formation-lost">
       {{#if travel.lost.active}}
         <p class="acks-extras-formation-lost-astray">
-          {{localize "ACKS-FORMATION.lost.astraySince" days=travel.lost.days hexes=travel.lost.fakedHexes}}
+          <span data-tooltip="ACKS-FORMATION.tip.lost">{{localize "ACKS-FORMATION.lost.astraySince" days=travel.lost.days hexes=travel.lost.fakedHexes}}</span>
         </p>
       {{else if travel.lost.aware}}
         <p class="acks-extras-formation-lost-astray">
-          {{localize "ACKS-FORMATION.lost.awareSince" days=travel.lost.days}}
+          <span data-tooltip="ACKS-FORMATION.tip.lost">{{localize "ACKS-FORMATION.lost.awareSince" days=travel.lost.days}}</span>
         </p>
       {{else if travel.lost.leftover}}
         <p class="hint">{{localize "ACKS-FORMATION.lost.leftover"}}</p>
@@ -149,7 +149,7 @@
     <div class="acks-extras-navigation">
       <div class="acks-extras-navigation__owed">
         <p class="acks-extras-navigation__line" data-state="{{nav.state}}">{{nav.line}}</p>
-        <button type="button" data-action="navigationThrowNow" {{#unless nav.canThrow}}disabled{{/unless}}
+        <button type="button" class="acks-btn--roll" data-action="navigationThrowNow" {{#unless nav.canThrow}}disabled{{/unless}}
                 data-tooltip="{{localize 'ACKS-FORMATION.navigation.throwNowHint'}}">
           <i class="fa-solid fa-compass" inert></i> {{localize "ACKS-FORMATION.navigation.throwNow"}}
         </button>
@@ -203,6 +203,24 @@
   {{else}}
   <p class="hint">{{localize "ACKS-FORMATION.frame.judge.offJourney"}}</p>
   {{/if}}
+
+  <section class="acks-extras-party-sheet__section" data-section="disease">
+    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.disease.title"}}</h2>
+    <div class="acks-extras-sightings__bar">
+      <button type="button" class="acks-btn--roll" data-action="exposeDisease" data-tooltip="{{localize 'ACKS-FORMATION.disease.pressTip'}}">
+        <i class="fa-solid fa-mosquito acks-extras-gi--rat" inert></i> {{localize "ACKS-FORMATION.disease.press"}}
+      </button>
+    </div>
+  </section>
+
+  <section class="acks-extras-party-sheet__section" data-section="npcs">
+    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.npcs.title"}}</h2>
+    <div class="acks-extras-sightings__bar">
+      <button type="button" class="acks-btn--roll" data-action="makeNpcParty" data-tooltip="{{localize 'ACKS-FORMATION.npcs.pressTip'}}">
+        <i class="fa-solid fa-users" inert></i> {{localize "ACKS-FORMATION.npcs.press"}}
+      </button>
+    </div>
+  </section>
 
   {{! The Judge's word on the party scene's ruler, on every mode. The select is a
       staging pick (no name, no form submit); the Kit tab shows the word as a chip

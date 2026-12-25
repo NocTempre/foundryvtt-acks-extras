@@ -12,16 +12,20 @@
  * rows; a class is bound by the picker's Apply, and every document is swept at
  * the test's end.
  */
-import { test, expect, live, label, opens, tab, shut, sidebarTab, stored, playerIds, tagOf, rig, rejoin, card, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, opens, tab, shut, sidebarTab, stored, playerIds, tagOf, rig, rejoin, card, OWNER, tipWords } from "../fixtures.mjs";
 
 live(import.meta.url);
 
+/** @typedef {{ id: string, uuid: string, name: string }} Doc a document as the ledger answers it */
+/** @typedef {{ create: (kind: string, data: object, options?: { parent?: string }) => Promise<Doc>, track: (uuid: string, kind: string) => void }} Ledger */
 const replaces = { annotation: { type: "replaces", description: "classes-hp-record" } };
 const CLASS = "acks-extras.class";
 const FLAG = "flags.acks-extras.classes";
+/** @type {(key: string, data?: Record<string, unknown>) => string} */
 const WIZARD = (key, data) => label(`ACKS-CLASSES.levelup.${key}`, data);
+/** @type {(key: string, data?: Record<string, unknown>) => string} */
 const AUDIT = (key, data) => label(`ACKS-CLASSES.hpAudit.${key}`, data);
-/** What a template says before its first filled part, so a line is found whatever figures it holds. */
+/** @type {(text: string) => string} What a template says before its first filled part, so a line is found whatever figures it holds. */
 const lead = (text) => text.split("\u{1}", 1)[0].trim();
 
 /** Invented progression rows: a figure of experience a level and the dice given, none of them a book's. */
@@ -31,7 +35,11 @@ const field = (win, name) => win.locator(`[name="${name}"]`);
 /** A class of the test's own, in the Items directory's world. */
 const classOf = (tag, dice, extra = {}) => ({ name: `Hp record class ${tag}`, type: CLASS, system: { key: `hprec${tag}`, levels: levels(dice), ...extra } });
 
-/** A character's Class tab, opened from the Actors directory by name. */
+/**
+ * A character's Class tab, opened from the Actors directory by name.
+ * @param {import("@playwright/test").Page} page
+ * @param {Doc} actor
+ */
 async function classTab(page, actor) {
   const directory = await sidebarTab(page, "actors");
   const search = directory.getByRole("searchbox");
@@ -44,7 +52,13 @@ async function classTab(page, actor) {
   return sheet;
 }
 
-/** Bind `actor` to `cls` at `level` through the class picker, then type the experience that earns the next level. */
+/**
+ * Bind `actor` to `cls` at `level` through the class picker, then type the experience that earns the next level.
+ * @param {import("@playwright/test").Page} judge
+ * @param {Doc} actor
+ * @param {Doc} cls
+ * @param {number} level
+ */
 async function standAt(judge, actor, cls, level) {
   const sheet = await classTab(judge, actor);
   const picker = await opens(sheet.locator('[data-action="classPick"]'));
@@ -63,10 +77,18 @@ async function standAt(judge, actor, cls, level) {
   await shut(sheet);
 }
 
-/** The wizard the Class tab's Level up opens, and the line it states the hit points on. */
+/** @type {(wizard: import("@playwright/test").Locator) => Promise<string>} The wizard the Class tab's Level up opens, and the line it states the hit points on. */
 const hpLine = (wizard) => wizard.locator("p").filter({ hasText: WIZARD("hp") }).innerText();
 
-/** Two seats' worth of setup: a class of `dice`, and a character the Player owns, bound at `level` with the experience for the next. */
+/**
+ * Two seats' worth of setup: a class of `dice`, and a character the Player owns, bound at `level` with the experience for the next.
+ * @param {import("@playwright/test").Page} judge
+ * @param {Ledger} ledger
+ * @param {string} tag
+ * @param {string[]} dice
+ * @param {number} level
+ * @param {object} [extra]
+ */
 async function character(judge, ledger, tag, dice, level, extra) {
   const ids = await playerIds(judge);
   const cls = await ledger.create("Item", classOf(tag, dice, extra));
@@ -80,6 +102,7 @@ test("the level-up wizard's roll is made once, survives a closed wizard, a page 
   const tag = tagOf();
   const { cls, actor } = await character(judge, ledger, tag, ["1d6", "2d6", "3d6", "4d6"], 3, { hitDie: "1d6" });
   const kept = { level: 4, mode: "full", hd: "4d6", faces: [6, 6, 6, 6] };
+  /** @type {(sheet: import("@playwright/test").Locator) => import("@playwright/test").Locator} */
   const levelUp = (sheet) => sheet.locator('[data-action="levelUp"]');
 
   // The first open rolls, every die at its top face, and keeps the roll on the character.
@@ -136,7 +159,7 @@ test("the level-up wizard's roll is made once, survives a closed wizard, a page 
   const max = field(sheet, "system.hp.max");
   await expect(max).toHaveValue(String(applied));
   const tip = await max.getAttribute("data-tooltip-text");
-  expect(tip).toContain(AUDIT("head", { max: applied }));
+  expect(tip).toContain(tipWords(AUDIT("head", { max: applied })));
   expect(tip).toContain(lead(AUDIT("stepRoll", { level: 4, formula: "4d6", faces: "6, 6, 6, 6", parts: "\u{1}", total: "\u{1}", max: "\u{1}" })));
   await expect(sheet.getByText(AUDIT("short", { level: 4, faces: "6, 6, 6, 6", max: applied }))).toBeVisible();
 });

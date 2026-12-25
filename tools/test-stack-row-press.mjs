@@ -9,9 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { CARRY_LANG_PREFIX, RUN_LANG_PREFIX, carryControls, chooseCarrier, shareOf } from "../scripts/monsters/carry-press-logic.mjs";
 import { press } from "../scripts/lib/item-run-row.mjs";
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
+import { queue as t, runQueued } from "./suite.mjs";
 
 t("every press label and tooltip the row asks for is a word the lang file holds under the prefix the caller localizes with", () => {
   const en = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
@@ -196,15 +194,4 @@ t("every word `carryControls` and the Foundry half ask for through `say` and `tr
   assert.deepEqual(missing, [], "a missing key is drawn on the row as the raw key");
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    await fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-stack-row-press: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-stack-row-press");

@@ -1,0 +1,1 @@
+- A creature kept to its bed by a mortal wound that falls to 0 hit points again is marked slain, with the skull Foundry puts on a defeated token (RR 301). Raising its hit points by hand (token controls → Adjust hit points) takes the mark off again.

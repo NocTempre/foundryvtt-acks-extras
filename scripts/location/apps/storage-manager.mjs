@@ -60,8 +60,7 @@ export async function stopHoldingGoods(place) {
 export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     id: "acks-location-storage-manager",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-location-manager"],
-    position: { width: 780, height: 700 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-location-manager", "acks-extras-win--board", "acks-extras-win--tall"],
     window: { title: `${LANG_PREFIX}.manager.title`, resizable: true, icon: "fas fa-warehouse" },
     actions: {
       selectPlace: StorageManager.#onSelectPlace,
@@ -84,7 +83,14 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
   #placeUuid = null;
 
   /** itemId → quantity (null = whole stack). Survives re-renders; pruned each time. */
-  #selection = new Map();
+  /** @type {Set<string>} */
+  #selection = new Set();
+
+  /**
+   * How many of a stack to take, by item id, kept as it is typed whether or not the row is ticked yet.
+   * @type {Map<string, number>}
+   */
+  #takes = new Map();
 
   constructor(options = {}) {
     super(options);
@@ -106,8 +112,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
 
     // A selection can outlive the item it names (another client retrieved it).
     if (place) {
-      const live = new Set(place.items.map((i) => i.id));
-      for (const id of [...this.#selection.keys()]) if (!live.has(id)) this.#selection.delete(id);
+      this.#forgetGone(new Set(place.items.map((/** @type {{id: string}} */ i) => i.id)));
     }
 
     const groups = [];
@@ -126,16 +131,17 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
             const qty = api.quantityOf(item)?.value ?? null;
             // The count draws on `stack`; the take-how-many field on `stackable`.
             const { stack, countTip } = countView(item);
+            const id = String(item._id);
             return {
-              id: item._id,
+              id,
               name: item.name,
               img: item.img,
               quantity: qty,
               stack,
               countTip,
               stackable: api.offersCount(item),
-              checked: this.#selection.has(item._id),
-              take: this.#selection.get(item._id) ?? "",
+              checked: this.#selection.has(id),
+              take: this.#takes.get(id) ?? "",
             };
           }),
         });
@@ -162,35 +168,50 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     };
   }
 
-  /** @override */
-  _onRender(context, options) {
-    super._onRender(context, options);
-    const root = this.element;
+  /**
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
     // The selection lives on the instance, not the DOM, so re-renders keep it.
-    for (const box of root.querySelectorAll(".acks-location-manager-goods input[type=checkbox][data-item-id]")) {
+    for (const box of element.querySelectorAll(".acks-location-manager-goods input[type=checkbox][data-item-id]")) {
       box.addEventListener("change", (event) => {
-        const id = event.currentTarget.dataset.itemId;
-        if (event.currentTarget.checked) this.#selection.set(id, this.#selection.get(id) ?? null);
+        const { checked, dataset } = /** @type {HTMLInputElement} */ (event.currentTarget);
+        const id = String(dataset.itemId);
+        if (checked) this.#selection.add(id);
         else this.#selection.delete(id);
         this.#updateCount();
       });
     }
-    for (const input of root.querySelectorAll(".acks-location-manager-goods input[data-quantity-for]")) {
-      input.addEventListener("change", (event) => {
-        const id = event.currentTarget.dataset.quantityFor;
-        if (!this.#selection.has(id)) return;
-        const raw = event.currentTarget.value;
-        this.#selection.set(id, raw === "" ? null : Number(raw));
+    for (const input of element.querySelectorAll(".acks-location-manager-goods input[data-quantity-for]")) {
+      input.addEventListener("input", (event) => {
+        const { value, dataset } = /** @type {HTMLInputElement} */ (event.currentTarget);
+        const id = dataset.quantityFor ?? "";
+        if (value === "") this.#takes.delete(id);
+        else this.#takes.set(id, Number(value));
       });
     }
-    // The name box shows while the target is a new place; a restored target
-    // fires no change, so it is set from the select's value here as well.
-    const target = root.querySelector("select[data-pick=target]");
-    const showName = () => root.querySelector(".acks-location-manager-newname")?.classList.toggle("hidden", target.value !== "__new__");
-    if (target) {
-      showName();
-      target.addEventListener("change", showName);
-    }
+    element.querySelector("select[data-pick=target]")?.addEventListener("change", () => {
+      this.#showNewName();
+    });
+  }
+
+  /**
+   * A restored target fires no change, so the name box is set here as well.
+   * @override
+   */
+  _onRender(context, options) {
+    super._onRender(context, options);
+    this.#showNewName();
+  }
+
+  /** The name box shows while the target is a new place. */
+  #showNewName() {
+    const target = this.element.querySelector("select[data-pick=target]");
+    if (target) this.element.querySelector(".acks-location-manager-newname")?.classList.toggle("hidden", target.value !== "__new__");
   }
 
   #updateCount() {
@@ -198,15 +219,31 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     if (el) el.textContent = String(this.#selection.size);
   }
 
+  /**
+   * Drop what is ticked or typed for goods no longer here.
+   * @param {Set<string>} live
+   */
+  #forgetGone(live) {
+    for (const held of [this.#selection, this.#takes]) {
+      for (const id of [...held.keys()]) if (!live.has(id)) held.delete(id);
+    }
+  }
+
+  /** Untick every row and forget the quantities typed. */
+  #dropSelection() {
+    this.#selection.clear();
+    this.#takes.clear();
+  }
+
   /** The picked rows as a transfer spec. */
   #spec() {
-    return [...this.#selection.entries()].map(([id, quantity]) => ({ id, quantity }));
+    return [...this.#selection].map((id) => ({ id, quantity: this.#takes.get(id) ?? null }));
   }
 
   /** Turn to another place, dropping the selection made on the one before. */
   showPlace(uuid) {
     this.#placeUuid = uuid ?? this.#placeUuid;
-    this.#selection.clear();
+    this.#dropSelection();
     this.render();
   }
 
@@ -224,7 +261,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     const allPicked = rows.every((i) => this.#selection.has(i.id));
     for (const item of rows) {
       if (allPicked) this.#selection.delete(item.id);
-      else this.#selection.set(item.id, this.#selection.get(item.id) ?? null);
+      else this.#selection.add(item.id);
     }
     this.render();
   }
@@ -275,7 +312,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     const result = await storage().moveStored(source, target, spec);
     if (result?.ok) {
       ui.notifications.info(loc("manager.moved", { count: result.manifest.length, place: target.name }));
-      this.#selection.clear();
+      this.#dropSelection();
     }
     this.render();
   }
@@ -313,7 +350,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     // Reassigning can leave the same character holding two rows of one coin.
     await storage().consolidateMoney(place, owner.uuid);
     ui.notifications.info(loc("manager.reassigned", { count: spec.length, name: owner.name }));
-    this.#selection.clear();
+    this.#dropSelection();
     this.render();
   }
 
@@ -343,7 +380,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     for (const { owner, spec: theirs } of byOwner.values()) if ((await api.retrieve(place, owner, theirs))?.ok) returned++;
     if (returned) {
       ui.notifications.info(loc("manager.returned", { count: returned }));
-      this.#selection.clear();
+      this.#dropSelection();
     }
     this.render();
   }
@@ -373,7 +410,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     await api.setProvider(actor, true);
     ui.notifications.info(loc("manager.enabledOn", { name: actor.name }));
     this.#placeUuid = actor.uuid;
-    this.#selection.clear();
+    this.#dropSelection();
     this.render();
   }
 

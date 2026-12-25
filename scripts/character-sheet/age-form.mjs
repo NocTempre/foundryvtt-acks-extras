@@ -86,7 +86,7 @@ function spanText([first, last]) {
 }
 
 /** The icon the age tag wears while an old-age Death save is owed. */
-const OWED_ICON = "fa-solid fa-hourglass-half";
+const OWED_ICON = "fa-solid fa-hourglass-half acks-extras-gi--hourglass";
 
 /**
  * The lines the age tag's tooltip adds for the old-age schedule: the save owed

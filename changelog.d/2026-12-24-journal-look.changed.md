@@ -1,0 +1,1 @@
+- Foundry's journal window (open an entry from the Journal sidebar tab) wears the look of the module's sheets: its list of pages matches the grouped tabs, open and folded.

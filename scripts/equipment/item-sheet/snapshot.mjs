@@ -30,6 +30,7 @@ import { trainingProvenance, trainingClassItem } from "../../classes/training.mj
 import { classForActor } from "../../classes/registry.mjs";
 import { abilityGrants } from "../../lib/proficiency-strip.mjs";
 import { isSilvered, platingOf } from "../silver.mjs";
+import { shaftFact } from "../long-weapon.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
 import {
   isWearable, isWorn, wornSlotOf, sheathedSlotOf, capacityOf, contentsIn, contentsWeight6, siblingsOf, weight6Of, bundleSizeOf, isClothing, isAmmoItem, STONE,
@@ -49,6 +50,7 @@ import { splitFromOf, canSplit } from "./stack.mjs";
 import { ACCEPT_KINDS, kindsOf, cleanAccepts } from "./accept-kinds.mjs";
 import { priceViews } from "./price-ledger.mjs";
 import { provisionView } from "./provision-fields.mjs";
+import { poisonView, strikeView } from "./poison-fields.mjs";
 import { chargesView } from "./charges-fields.mjs";
 import { weatherView } from "./weather-fields.mjs";
 import { implementSnapshot } from "./implement-set.mjs";
@@ -81,7 +83,7 @@ function typeIconOf(item, baseType) {
     const glyph = damageGlyphOf(item);
     return glyph ? { kind: "dmg", value: glyph } : svg("sword");
   }
-  if (item.type === ITEM_TYPE.armor) return isShield(item) ? svg("shield") : isHelmet(item) ? fa("fa-helmet-safety") : fa("fa-vest");
+  if (item.type === ITEM_TYPE.armor) return isShield(item) ? svg("shield") : isHelmet(item) ? fa("fa-helmet-battle acks-extras-gi--crested-helmet") : fa("fa-vest acks-extras-gi--breastplate");
   if (item.type === ITEM_TYPE.money) return svg("coins");
   if (isSpellbook(item)) return svg("book");
   if (isChart(item)) return fa("fa-map");
@@ -436,6 +438,7 @@ export function conditionOf(item, container) {
     acTip: acNow === null ? null : acTipOf({ full: acFull, scavenged: Number(sc?.ac ?? 0), lost }),
     itemLossAc: lost,
     breaks: Boolean(sc?.breaks),
+    shaft: shaftFact(item),
     notes: [...(sc?.notes ?? []), ...(sc?.cannotSneak ? [loc("itemSheet.condition.cannotSneak")] : [])],
     // Present only while the item-loss overlay is on, the way the spells tab is
     // present only on a caster.
@@ -651,6 +654,7 @@ export function snapshotItem(item, { gm = false, previewAsPlayer = false, descri
     typeShort: typeShortOf(item, baseType),
     typeTitle: loc("itemSheet.type.title", { type: game.i18n.localize(`TYPES.Item.${item.type}`), base: baseType ? game.i18n.localize(`ACKS-EQUIPMENT.baseType.${baseType}`) : DASH_LABEL(weaponProfile) }),
     magic: magicSnapshotOf(item, markets),
+    luck: item.getFlag(MODULE_ID, SHEET_FLAGS.LUCK) === true,
     disguise: {
       enabled: Boolean(item.getFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE)),
       active: isDisguised(item),
@@ -674,6 +678,8 @@ export function snapshotItem(item, { gm = false, previewAsPlayer = false, descri
       && (item.type === ITEM_TYPE.weapon || item.type === ITEM_TYPE.armor),
     container,
     provision: provisionView(item, loc),
+    poison: poisonView(item, loc, game.time.worldTime),
+    strike: strikeView(item),
     charges: chargesView(item, loc),
     weather: weatherView(item, loc),
     spellbook: spellbookSnapshot(item),

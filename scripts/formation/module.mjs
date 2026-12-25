@@ -9,6 +9,7 @@ import {
   DELVE_ENCOUNTER_DOC,
   FLAG_FORMATION_ID,
   FORMATION_DOC,
+  DOOR_ITEM_TYPE,
   HAZARD_ITEM_TYPE,
   MODULE_ID,
   PARTY_TOKEN_SHAPES,
@@ -17,6 +18,7 @@ import {
   SETTING_REST_REQUIRED,
   TRAP_ITEM_TYPE,
 } from "./constants.mjs";
+import { countFight, countLeaver, countToken } from "./foes.mjs";
 import { onCombatEnd, onCombatRoundChange, onPartyCombatantCreated } from "./combat-bridge.mjs";
 import { HELD_CONDITION_FLAG } from "../lib/held-condition.mjs";
 import { registerManagedEffect } from "../lib/managed-effects.mjs";
@@ -26,6 +28,7 @@ import { kitStatusChange, stashOnTurn } from "./mapper-kit.mjs";
 import { STATUS_SURPRISED } from "./mapper-kit-logic.mjs";
 import { SETTING_ABILITY_OVERRIDES, initLadders } from "./ability-bridge.mjs";
 import { journeyZones, registerEncounterZone } from "./encounter-zone.mjs";
+import { installZoneTableSocket } from "./zone-table-socket.mjs";
 import { installMonsterLevelRow } from "./monster-level-row.mjs";
 import { registerDistrictZone, findDistrict, DISTRICT_TYPE } from "./district-zone.mjs";
 import { districtReaction } from "./settlement.mjs";
@@ -79,6 +82,8 @@ import { openTrapbreakApp } from "./trapbreak-app.mjs";
 import { trapRules, xpShares, doors, obstacles, swimming, jumping, encounterScaling, journey, travel, weather, settlement, lost, shadow, lostEpisode, encounters, provisions, foraging, searching, sky, flight } from "./published.mjs";
 import TrapData from "./data/trap-data.mjs";
 import TrapSheet from "./trap-sheet.mjs";
+import DoorData from "./data/door-data.mjs";
+import DoorSheet from "./door-sheet.mjs";
 import HazardData from "./data/hazard-data.mjs";
 import HazardSheet from "./hazard-sheet.mjs";
 import {
@@ -118,6 +123,7 @@ import { registerFuzzyRulers } from "./measure-fuzz.mjs";
 import { PARTY_TYPE, PartyData, PartySheet } from "./party-actor.mjs";
 import { PARTY_CHECKS, rollPartyCheck } from "./party-rolls.mjs";
 import { installDoorControl, openDoorApp } from "./door-app.mjs";
+import { installDoorSwing } from "./door-evil.mjs";
 import { installCoreXpSuppression } from "./xp-app.mjs";
 import { henchmenSets } from "../henchmen/rules.mjs";
 import { registerRequestSocket, requestBringIn, requestPartyAction } from "./player-requests.mjs";
@@ -133,14 +139,16 @@ import { atRestChanged, dissolvingDeleted } from "./at-rest.mjs";
 // Registers the figure the keeper stores on each party actor for the column and the day.
 import "./party-at-rest-figure.mjs";
 import { SHADOW_FLAG, TRUTH_MOVE_OPTION, clearOrphanShadows } from "./shadow.mjs";
-import { addLight, advanceRounds, advanceTurns, removeLight, storedPosition, toggleLight, toggleShield, walkedFeet } from "./turn-engine.mjs";
+import { addLight, advanceRounds, advanceTurns, removeLight, toggleLight, toggleShield, walkedFeet } from "./turn-engine.mjs";
 import { onPartyTokenMoved } from "./journey.mjs";
 import { PAINT_LAYER_CHANGED_HOOK } from "../battlemap/terrain-paint.mjs";
 import { primaryGMSettled } from "../lib/util.mjs";
 import { SETTLEMENT_DOC } from "./settlement.mjs";
 import { ENCOUNTERS_DOC, ENCOUNTER_TABLE_IDS } from "./encounters.mjs";
+import { installMetActions } from "./encounter-lines-run.mjs";
 import { SETTING_TRAVEL_ENCOUNTERS, installEncounterCardActions, maybeHexThrow, postEncounterThrow, resolveCreature, rollDayEncounters } from "./encounter-card.mjs";
-import { SETTING_TRAVEL_LOG_CAP, settleAllOnDayChange } from "./travel.mjs";
+import "./travel-ledger.mjs";
+import { settleAllOnDayChange } from "./travel.mjs";
 import { SETTING_SEASON_MAP } from "./weather.mjs";
 import { SETTING_STRAGGLING } from "./settlement.mjs";
 import { creditHoledUpDays } from "./settlement-turn.mjs";
@@ -167,6 +175,8 @@ import { endFallenSummon, registerPartyRoster } from "./party-roster.mjs";
 import { registerFormationActivities } from "./turn-plan.mjs";
 import { registerThrowActivities, registerThrowSocket } from "./turn-throw.mjs";
 import { installRestPrompt } from "./rest-prompt.mjs";
+import { installCompanyReminders } from "./company-reminders.mjs";
+import { installDonkeyFear } from "./burden-beasts.mjs";
 
 import { registerDoorActivities } from "./door-plan.mjs";
 import {
@@ -175,12 +185,21 @@ import {
 import {
   creditSearch, falseCount, hexStockKey, markFound, recordAssessment, stockHex, stockSummary, unfoundPoints,
 } from "./hex-stock.mjs";
+import { installEvasionActions } from "./evasion-card.mjs";
+import { installForayActions } from "./foray.mjs";
+import { installDisease } from "./disease.mjs";
+import { installTerrainFinds } from "./terrain-finds.mjs";
+import { installShiftedReaction } from "./shifted-reaction.mjs";
 import { installNavigationCardActions } from "./navigation-card.mjs";
+import { installAskCard } from "./ask-card.mjs";
+import { installSeaStoresCard } from "./sea-stores-card.mjs";
 import { registerCrossingDriver } from "./crossing-driver.mjs";
+import { registerRunning } from "./running.mjs";
 import { registerHazardEntry, runEntryStep } from "./hazard-entry.mjs";
 import { enterWhereStanding as enterWhereStandingNow, readZoneMove, runZoneEntry, zoneEntryDue } from "./zone-entry.mjs";
 import { refuseQuiet } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { storedPosition } from "../lib/token-centre.mjs";
 
 /** The zone entry of an arrival, run through the party's rules set. */
 const enterZones = formationSets.party.command(enterWhereStandingNow, { refuse: refuseQuiet });
@@ -204,6 +223,8 @@ function openPartySheet() {
 }
 
 Hooks.once("init", () => {
+  // Before lib's own hook at `ready` stores a condition's figures, so they are the changed condition's.
+  installDonkeyFear();
   registerFormationRepairChecks();
   registerPartyRoster();
   // Lib's stack reader asks the stores that hold a partial stack; formation owns the rations' and the vessels'.
@@ -219,7 +240,7 @@ Hooks.once("init", () => {
     name: "ACKS-FORMATION.xp.settingName",
     hint: "ACKS-FORMATION.xp.settingHint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -227,19 +248,30 @@ Hooks.once("init", () => {
   // The Walls layer gets a door tool: a door IS a wall, so that is where a
   // Judge already is when a stuck one stops the party.
   installDoorControl();
+  installDoorSwing();
   installTrapControls();
   installDistrictControls();
   installDistrictInfluence();
   installDistrictPlaceRow();
+  installZoneTableSocket();
   registerHazardThingKinds();
   installRegionPlaceRow();
   installMonsterLevelRow();
   installIncidentCardActions();
   installEncounterCardActions();
+  installMetActions();
+  installEvasionActions();
+  installForayActions();
+  installTerrainFinds();
+  installShiftedReaction();
+  installDisease().catch((/** @type {unknown} */ error) => console.error(`${MODULE_ID} | failed to register the disease outcome`, error));
   installHiddenPlaceReveal();
   installHexStockCardActions();
   installNavigationCardActions();
+  installSeaStoresCard();
+  installAskCard((formationId, messageId, actorIds, edits) => requestPartyAction(formationId, "askedThrow", { messageId, actorIds, edits }, { sent: false }));
   registerCrossingDriver();
+  registerRunning();
   registerHazardEntry();
   installTrapDrop();
   installTrapMarkers();
@@ -315,7 +347,7 @@ Hooks.once("init", () => {
     name: "ACKS-FORMATION.settings.lightItemEnforcement.name",
     hint: "ACKS-FORMATION.settings.lightItemEnforcement.hint",
     scope: "world",
-    config: true,
+    config: false,
     type: String,
     choices: {
       require: "ACKS-FORMATION.settings.lightItemEnforcement.require",
@@ -352,7 +384,7 @@ Hooks.once("init", () => {
     name: "ACKS-FORMATION.settings.restRequired.name",
     hint: "ACKS-FORMATION.settings.restRequired.hint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -373,7 +405,7 @@ Hooks.once("init", () => {
     name: "ACKS-FORMATION.settings.manageFog.name",
     hint: "ACKS-FORMATION.settings.manageFog.hint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -382,7 +414,7 @@ Hooks.once("init", () => {
     name: "ACKS-FORMATION.settings.mapperNeedsLight.name",
     hint: "ACKS-FORMATION.settings.mapperNeedsLight.hint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -391,7 +423,7 @@ Hooks.once("init", () => {
     name: "ACKS-FORMATION.settings.syncTokenLight.name",
     hint: "ACKS-FORMATION.settings.syncTokenLight.hint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -400,7 +432,7 @@ Hooks.once("init", () => {
     name: "ACKS-FORMATION.settings.fuzzMeasurement.name",
     hint: "ACKS-FORMATION.settings.fuzzMeasurement.hint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -410,8 +442,12 @@ Hooks.once("init", () => {
   expectTables(FORMATION_DOC, [
     "restInterval", "carriedBodyStone", "carriedGearShare",
     "swimWaterPenaltySteps", "swimSpeedShare", "sinkFeetPerStone", "breathRounds",
+    // The rounds a character may run before the save against being winded (`running.mjs`).
+    "runRounds",
+    // How far a sound carries, and what lessens it (`earshot.mjs`).
+    "earshot", "earshotLess",
     // Jumping and the Spelunking tables (`jumping.mjs`, `obstacles.mjs`).
-    "jumping", "fall", "spelunking", "spelunkingOutcomes",
+    "jumping", "fall", "spelunking", "spelunkingOutcomes", "climbFallProse",
     // The column's spacing on the battlemap, in feet.
     "marchFrontageFeet", "wideFrontageFeet", "rankIntervalFeet",
     // The traps' figures (`trap-rules.mjs` `trapFigures`, `pitFigures`).
@@ -439,11 +475,12 @@ Hooks.once("init", () => {
   ]);
   // The delve's wandering throw (`getEncounterParams`): with no die and target
   // no throw is made, and with no dice no distance is rolled; with no
-  // `levelRate` a wrong-floor table's number appearing is not scaled.
-  expectTables(DELVE_ENCOUNTER_DOC, ["die", "every", "target", "distance", "levelRate"]);
+  // `levelRate` a wrong-floor table's number appearing is not scaled; with no
+  // `monsterLevels` and `wandering` a zone's dungeon level alone draws nothing.
+  expectTables(DELVE_ENCOUNTER_DOC, ["die", "every", "target", "distance", "levelRate", "monsterLevels", "wandering"]);
   // The journey's registry tables: getting lost, encounter frequency and the
   // navigation bonus.
-  expectTables(TRAVEL_DOC, ["gettingLost", "encounterFrequency", "navigationBonus"]);
+  expectTables(TRAVEL_DOC, ["gettingLost", "encounterFrequency", "navigationBonus", "wideMarch", "sureFoot"]);
   // The sky's generator, speed factors and condition effects (`weather-effects.mjs`).
   expectTables(WEATHER_DOC, [
     "climateModifiers",
@@ -491,16 +528,6 @@ Hooks.once("init", () => {
     "surveyTarget", "surveyPerSearch", "surveyMisread", "trackingBonus",
   ]);
 
-  // How many finished days a formation's travel log keeps, oldest trimmed first.
-  game.settings.register(MODULE_ID, SETTING_TRAVEL_LOG_CAP, {
-    name: "ACKS-FORMATION.settings.travelLogCap.name",
-    hint: "ACKS-FORMATION.settings.travelLogCap.hint",
-    scope: "world",
-    config: true,
-    type: Number,
-    default: 120,
-  });
-
   // Journeys throw their own encounters: each cadence unit walked and the end
   // of the day roll the owed throws and whisper the chain to the Judge. Off,
   // the panel's own button is the only trigger.
@@ -508,7 +535,7 @@ Hooks.once("init", () => {
     name: "ACKS-FORMATION.settings.travelEncounters.name",
     hint: "ACKS-FORMATION.settings.travelEncounters.hint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -551,7 +578,7 @@ Hooks.once("init", () => {
     name: "ACKS-FORMATION.settings.straggling.name",
     hint: "ACKS-FORMATION.settings.straggling.hint",
     scope: "world",
-    config: true,
+    config: false,
     type: Boolean,
     default: true,
   });
@@ -599,6 +626,18 @@ Hooks.once("init", () => {
     console.error(`${MODULE_ID} | hazard registration failed`, error);
   }
 
+  /* --- Door Item sub-type + sheet --- */
+  try {
+    CONFIG.Item.dataModels[DOOR_ITEM_TYPE] = DoorData;
+    foundry.documents.collections.Items.registerSheet(MODULE_ID, DoorSheet, {
+      types: [DOOR_ITEM_TYPE],
+      makeDefault: true,
+      label: "ACKS-FORMATION.DOOR.sheet",
+    });
+  } catch (error) {
+    console.error(`${MODULE_ID} | door type registration failed`, error);
+  }
+
   /* --- Party-roll flag editor on ability item sheets --- */
   registerSkillFlagEditor();
 
@@ -644,8 +683,7 @@ Hooks.once("init", () => {
     },
     poi: {
       TRAVEL_OPTION,
-      travelToPlace,
-      pickAndTravel,
+      ...formationSets.party.api({ travelToPlace, pickAndTravel }),
       poiTargets,
       dropIncidentNote,
       expireTransientNotes,
@@ -775,16 +813,29 @@ Hooks.once("init", () => {
         "formation-cell",
         "formation-tabs",
         "formation-tab-wilderness",
+        "formation-tab-sea",
+        "formation-sky",
+        "formation-day",
+        "formation-camp-stores",
         "formation-tab-dungeon",
         "formation-tab-city",
         "formation-strip",
+        "formation-base",
         "formation-plate",
         "formation-country",
         "formation-tab-order",
         "formation-tab-kit",
         "formation-tab-sightings",
+        "formation-tab-skills",
+        "formation-tab-standing",
         "formation-tab-camp",
         "formation-tab-judge",
+        "foray-tab",
+        "rooms-part",
+        "buildings-tab",
+        "battle-tab",
+        "siege-tab",
+        "town-block",
         "skill-audit",
       ].map((name) => `modules/${MODULE_ID}/templates/formation/${name}.hbs`),
     );
@@ -810,6 +861,7 @@ Hooks.once("ready", () => {
   registerTrapZoneSocket();
   registerThrowSocket();
   installRestPrompt();
+  installCompanyReminders();
   // A sheet reads its tables when it draws, so an import or an override made
   // while one is open repaints the open party sheets, once for a burst.
   onTablesChanged(foundry.utils.debounce(() => PartySheet.refreshAll(), 150));
@@ -1017,6 +1069,7 @@ Hooks.on("deleteToken", (tokenDoc, options) => {
     // The clock measures from where the party now stands.
     if (next) record.clock = { ...record.clock, lastPosition: { x: next.x, y: next.y } };
   })
+    .then(() => (next && isLinkedPartyToken(getFormation(formationId), next) ? partyArrived(formationId, next) : null))
     .then(() => PartySheet.refreshAll())
     .catch((error) => console.error(`${MODULE_ID} | a deleted party token's linkage could not be updated`, error));
 });
@@ -1189,6 +1242,18 @@ Hooks.on("updateWorldTime", () => {
 Hooks.on("createCombatant", (combatant) => {
   if (!isPrimaryGM()) return;
   onPartyCombatantCreated(combatant).catch((error) => console.error(`${MODULE_ID} | combat deploy failed`, error));
+});
+
+/* What the party overcame, for the Rewards window: read before the reform below gathers any token. */
+const foesFault = (error) => console.error(`${MODULE_ID} | counting the defeated failed`, error);
+Hooks.on("deleteCombat", (combat) => {
+  if (isPrimaryGM()) countFight(combat).catch(foesFault);
+});
+Hooks.on("deleteCombatant", (combatant) => {
+  if (isPrimaryGM()) countLeaver(combatant, combatant.parent).catch(foesFault);
+});
+Hooks.on("deleteToken", (token) => {
+  if (isPrimaryGM()) countToken(token).catch(foesFault);
 });
 
 Hooks.on("deleteCombat", (combat) => {
@@ -1504,19 +1569,17 @@ Hooks.on("createToken", (tokenDoc) => {
   // A lost party's true-position marker is a token of the party actor too,
   // and is never the party token.
   if (tokenDoc.getFlag(MODULE_ID, SHADOW_FLAG)) return;
-  // Arriving counts as entering the zones the token stands in, as it does for a lair.
-  // A token deleted with its scene meanwhile has arrived nowhere.
-  const arrived = (formationId) => {
-    if (!tokenStands(tokenDoc)) return;
-    requestCountryRefresh(tokenDoc.parent?.id);
-    enterLair(tokenDoc.parent);
-    enterWhereStanding(formationId, tokenDoc).catch((error) => console.error(`${MODULE_ID} | the zone entry step failed`, error));
-  };
   // Module-created tokens carry the formation flag and `ensurePartyToken`
   // records their linkage itself; adopting them here too would write back a
   // stale copy read mid-`addMember`. Only a manual placement needs adoption.
   const owned = tokenDoc.getFlag(MODULE_ID, FLAG_FORMATION_ID);
-  if (owned) return void adoptSceneSystem(owned, tokenDoc.parent).then(() => arrived(owned));
+  if (owned) {
+    // While another token stands for the party this one is a copy, or a move's
+    // replacement, which arrives once the linkage is handed to it (`deleteToken`).
+    const elsewhere = Object.values(getFormations()).some((f) => f.id === owned && (getPartyToken(f) ?? tokenDoc) !== tokenDoc);
+    if (!elsewhere) void partyArrived(owned, tokenDoc);
+    return;
+  }
   const formation = Object.values(getFormations()).find((f) => f.actorId === tokenDoc.actor.id);
   if (!formation) return;
   const existing = getPartyToken(formation);
@@ -1525,10 +1588,25 @@ Hooks.on("createToken", (tokenDoc) => {
     return;
   }
   adoptPartyToken(formation.id, tokenDoc)
-    .then(() => tokenStands(tokenDoc) && adoptSceneSystem(formation.id, tokenDoc.parent))
-    .then(() => arrived(formation.id))
+    .then(() => partyArrived(formation.id, tokenDoc))
     .catch((error) => console.error(`${MODULE_ID} | party token adoption failed`, error));
 });
+
+/**
+ * A party's token has come to stand on a scene: the party takes the scene's
+ * travel system, then enters the lair and the zones the token stands in. A
+ * token deleted with its scene meanwhile has arrived nowhere.
+ * @param {string} formationId
+ * @param {TokenDocument} tokenDoc
+ */
+async function partyArrived(formationId, tokenDoc) {
+  if (!tokenStands(tokenDoc)) return;
+  await adoptSceneSystem(formationId, tokenDoc.parent);
+  if (!tokenStands(tokenDoc)) return;
+  requestCountryRefresh(tokenDoc.parent?.id);
+  enterLair(tokenDoc.parent);
+  enterWhereStanding(formationId, tokenDoc).catch((error) => console.error(`${MODULE_ID} | the zone entry step failed`, error));
+}
 
 /**
  * The scene says what a party does on it (the battlemap setup tool writes the

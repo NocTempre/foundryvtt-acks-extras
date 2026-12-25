@@ -64,9 +64,22 @@ export function planAttackCommit(attacks, hasItem) {
 const VIEW_ACTIONS = new Set(["fcOpenFull", "fcShowItem"]);
 
 /**
- * Open the full sheet for an actor's type — never the Follower Card. Prefers
- * the registry's `default` for the type, then this module's own full sheet,
- * then registration order. Raises an already-open window rather than
+ * The full sheet registered for an actor's type, never the Follower Card: the
+ * registry's `default` for the type, then this module's own full sheet, then
+ * registration order.
+ *
+ * @param {Actor} actor
+ * @returns {{id: string, cls: new (options: {document: Actor}) => ApplicationV2, default?: boolean}|null} null when the type has no full sheet
+ */
+export function fullSheetOf(actor) {
+  const entries = Object.entries(CONFIG.Actor?.sheetClasses?.[actor.type] ?? {})
+    .map(([id, e]) => ({ id, ...e }))
+    .filter((e) => e.cls && e.cls !== FollowerCardSheet);
+  return entries.find((e) => e.default) ?? entries.find((e) => e.id.startsWith(`${MODULE_ID}.`)) ?? entries[0] ?? null;
+}
+
+/**
+ * Open the full sheet for an actor's type (`fullSheetOf`). Raises an already-open window rather than
  * rendering a second one. See docs/lib/DECISIONS.md, '2026-09-22 — "Full
  * sheet" opens the sheet the world chose' and '2026-09-19 — "Full sheet"
  * raises the window it already opened'.
@@ -75,14 +88,7 @@ const VIEW_ACTIONS = new Set(["fcOpenFull", "fcShowItem"]);
  * @returns {Promise<ApplicationV2|null>} the sheet once it has rendered, or null when the type has no full sheet
  */
 export async function openFullSheet(actor) {
-  const entries = Object.entries(CONFIG.Actor?.sheetClasses?.[actor.type] ?? {})
-    .map(([id, e]) => ({ id, ...e }))
-    .filter((e) => e.cls && e.cls !== FollowerCardSheet);
-  const full
-    = entries.find((e) => e.default)?.cls
-      ?? entries.find((e) => e.id.startsWith(`${MODULE_ID}.`))?.cls
-      ?? entries[0]?.cls
-      ?? null;
+  const full = fullSheetOf(actor)?.cls ?? null;
   if (!full) {
     notifyGuidance("warn", game.i18n.localize("ACKS-LIB.followerCard.noFullSheet"));
     return null;
@@ -108,11 +114,11 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     // intrinsic width. The frame's root class draws the band in the window
     // header; the card's own class narrows the frame's floor
     // (styles/lib-follower-card.css).
-    classes: ["acks-ui", "acks", "acks-extras", "acks-lib-follower-card-sheet", "acks-extras-scroll", FRAME_CLASS],
+    classes: ["acks-ui", "acks", "acks-extras", "acks-lib-follower-card-sheet", "acks-extras-scroll", FRAME_CLASS, "acks-extras-win--board"],
     // Size to content (grow with the card), not a fixed height that leaves an
     // empty window-content bar below a short card. The card part scrolls if it
     // outgrows the viewport.
-    position: { width: 720, height: "auto" },
+    position: { height: "auto" },
     window: { resizable: true },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {
@@ -220,7 +226,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
       ? [
           { action: "fcAddAttack", icon: "fa-solid fa-plus", label: L("addAttackShort"), title: L("addAttack") },
           { action: "fcAddSkill", icon: "fa-solid fa-plus", label: L("addSkillShort"), title: L("addSkill") },
-          { action: "fcCommit", icon: "fa-solid fa-check-double", label: L("commitShort"), title: L("commit"), tone: card.hasOverrides ? "gold" : null, attrs: card.hasOverrides ? "" : "disabled" },
+          { action: "fcCommit", icon: "fa-solid fa-check", label: L("commitShort"), title: L("commit"), tone: card.hasOverrides ? "gold" : null, attrs: card.hasOverrides ? "" : "disabled" },
           { action: "fcResetSheet", icon: "fa-solid fa-rotate-left", label: L("resetShort"), title: L("resetSheet"), attrs: card.hasOverrides ? "" : "disabled" },
         ]
       : [];
@@ -266,24 +272,33 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
       }
     }
 
-    // Roll-target inputs write CARD-ONLY overrides (a flag the main sheet ignores),
-    // not the base fields. They carry no name=, so they don't ride the form submit.
-    this.element?.querySelector("input[data-fc-ac]")?.addEventListener("change", (ev) => this.#onAcInput(ev));
-    this.element?.querySelector("input[data-fc-speed]")?.addEventListener("change", (ev) => this.#onSpeedInput(ev));
-    this.element?.querySelector("input[data-fc-enc]")?.addEventListener("change", (ev) => this.#onEncInput(ev));
-    for (const inp of this.element?.querySelectorAll("input[data-fc-adv]") ?? []) {
-      inp.addEventListener("change", (ev) => this.#onAdvInput(ev));
-    }
-    for (const inp of this.element?.querySelectorAll("input[data-fc-atk]") ?? []) {
-      inp.addEventListener("change", (ev) => this.#onAttackInput(ev));
-    }
-
     // `position.height: "auto"` only applies to the first render; a resize
     // pins a pixel height, so ask for auto again on every render.
     try {
       this.setPosition({ height: "auto" });
     } catch {
       /* position not settable yet — harmless */
+    }
+  }
+
+  /**
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    // Roll-target inputs write CARD-ONLY overrides (a flag the main sheet ignores),
+    // not the base fields. They carry no name=, so they don't ride the form submit.
+    element.querySelector("input[data-fc-ac]")?.addEventListener("change", (ev) => this.#onAcInput(ev));
+    element.querySelector("input[data-fc-speed]")?.addEventListener("change", (ev) => this.#onSpeedInput(ev));
+    element.querySelector("input[data-fc-enc]")?.addEventListener("change", (ev) => this.#onEncInput(ev));
+    for (const inp of element.querySelectorAll("input[data-fc-adv]")) {
+      inp.addEventListener("change", (ev) => this.#onAdvInput(ev));
+    }
+    for (const inp of element.querySelectorAll("input[data-fc-atk]")) {
+      inp.addEventListener("change", (ev) => this.#onAttackInput(ev));
     }
   }
 

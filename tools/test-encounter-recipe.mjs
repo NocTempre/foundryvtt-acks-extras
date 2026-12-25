@@ -14,9 +14,7 @@
  */
 import assert from "node:assert/strict";
 import { DEFAULT_CHOICES, apportion, evaluateRecipe, rollFormula, sidesOf, unitWord, walk } from "../scripts/monsters/encounter-recipe.mjs";
-
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
+import { queue as t, runQueued } from "./suite.mjs";
 
 /** An rng that yields the listed values and then 0.5 for ever. */
 const rngOf = (...values) => {
@@ -245,6 +243,22 @@ t("a base named for the warriors counts every body where the recipe has no split
   assert.equal(partsOf(split.top, "dep")[0].count, Math.round(bodiesUnder(split.top) / 2), "the bodies word spans both kinds");
 });
 
+t("a dependant read as a share of the bodies counts every fighting body of a lair and of a village, whatever the split calls them", () => {
+  const dependant = part("dep", "dependant", { count: { ratioOf: "bodies", percent: 200 }, when: { units: ["den", "hold"] } });
+  const recipe = [...RECIPE.slice(0, 2), dependant];
+  /** @typedef {{parts: {part: string, role: string, count: number}[], children: Unit[]}} Unit */
+  /** @type {(unit: Unit) => Unit["parts"]} */
+  const under = (unit) => [...unit.parts, ...unit.children.flatMap(under)];
+  /** @type {(counts: {count: number}[]) => number} */
+  const sum = (counts) => counts.reduce((all, { count }) => all + count, 0);
+  for (const context of ["dungeon", "wilderness"]) {
+    const { top } = /** @type {{top: Unit}} */ (evaluateRecipe({ recipe, encounter: ENCOUNTER, context, state: "lair", rng: steady }));
+    const parts = under(top);
+    assert.ok(sum(parts.filter((p) => p.part === "archers")) > 0, `${context}: some of the bodies are archers`);
+    assert.equal(sum(parts.filter((p) => p.part === "dep")), 2 * sum(parts.filter((p) => p.role === "body")), context);
+  }
+});
+
 t("the lair chance chooses the side before anything is sized", () => {
   const throwDie = (die, enc = ENCOUNTER) => evaluateRecipe({ recipe: RECIPE, encounter: enc, context: "wilderness", state: "chance", rng: rngOf(face(die, 100)) });
   const inLair = throwDie(30);
@@ -297,15 +311,4 @@ t("a unit word folds its plural and case", () => {
   assert.equal(unitWord(""), "");
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-encounter-recipe: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-encounter-recipe");

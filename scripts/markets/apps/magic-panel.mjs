@@ -12,7 +12,8 @@
  */
 import { MODULE_ID, LANG, ITEM_FLAG } from "../constants.mjs";
 import { RARITIES, MAGIC_KINDS, ID_STATES } from "../config.mjs";
-import { availableMethods, methodGaps, identifyAttempt, candidateIdentifiers } from "../engine/identify.mjs";
+import { bindCardButton } from "../../lib/card-buttons.mjs";
+import { availableMethods, methodGaps, askIdentify, identifyAttempt, candidateIdentifiers } from "../engine/identify.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import { makeLoc, el } from "../../lib/util.mjs";
 import { priceInputsOf, setListedPrice } from "../../equipment/properties.mjs";
@@ -41,6 +42,28 @@ function numberInput(value, onChange) {
   const node = foundry.applications.fields.createNumberInput({ value: value ?? 0, min: 0, step: 1 });
   node.addEventListener("change", () => onChange(Number(node.value) || 0));
   return node;
+}
+
+/**
+ * Attempt identification: a click tries the picked method, a right click opens its throw's board first.
+ * @param {unknown} item
+ * @param {() => {identifier: unknown, method: string}} picked  who tries, and how, at the press
+ * @returns {HTMLButtonElement}
+ */
+function attemptButton(item, picked) {
+  const btn = /** @type {HTMLButtonElement} */ (el("button", "acks-location-btn", loc("identify.attempt")));
+  btn.type = "button";
+  btn.dataset.tooltip = game.i18n.localize("ACKS-LIB.throwDialog.boardTip");
+  bindCardButton(btn, async (_button, event) => {
+    const press = /** @type {{identifier: Actor, method: string}} */ (picked());
+    const edit = press.method ? await askIdentify({ ...press, event }) : null;
+    if (!edit) return;
+    /** @type {{error?: string}|null} */
+    const result = await identifyAttempt(item, { ...press, edit });
+    const text = result?.error ? refusalText(result.error, result, "identify.error") : "";
+    if (text) notifyGuidance("warn", text);
+  }, { board: true, failed: "an identification attempt failed" });
+  return btn;
 }
 
 /** @returns {HTMLElement} the panel root */
@@ -144,14 +167,7 @@ export function buildMagicPanel(item) {
       box.appendChild(labeled("identify.who", who));
       box.appendChild(labeled("identify.methodLabel", methodSelect));
       box.appendChild(gapNote);
-      const btn = el("button", "acks-location-btn", loc("identify.attempt"));
-      btn.type = "button";
-      btn.addEventListener("click", async () => {
-        if (!methodSelect.value) return;
-        const result = await identifyAttempt(item, { identifier: chosen, method: methodSelect.value });
-        const text = result?.error ? refusalText(result.error, result, "identify.error") : "";
-        if (text) notifyGuidance("warn", text);
-      });
+      const btn = attemptButton(item, () => ({ identifier: chosen, method: methodSelect.value }));
       box.appendChild(btn);
       root.appendChild(box);
     }

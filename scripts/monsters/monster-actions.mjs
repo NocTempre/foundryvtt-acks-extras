@@ -7,6 +7,7 @@
  *
  * Each is invoked by ApplicationV2 with `this` bound to the sheet instance.
  */
+import { dealGroup } from "../treasure/printed-hoards.mjs";
 import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 import MonsterExtras from "./monster-extras.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -23,11 +24,13 @@ import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 function defaultRow(path) {
   switch (path) {
     case "speeds":
-      return { type: "land", combat: null, run: null, hover: false };
+      return { type: "land", combat: null, run: null, expedition: null, hover: false };
     case "otherSenses":
       return { type: "acuteHearing", range: null, note: "" };
     case "secondary.trainedValue":
       return { role: "guard", value: null, note: "" };
+    case "treasure.others":
+      return { type: "", hoards: 1, per: "", note: "" };
     case "variants":
       return { label: "", uuid: null };
     default:
@@ -156,9 +159,7 @@ async function rollHitPoints() {
  */
 async function dealTreasure() {
   try {
-    await acksExtras.treasure?.newDealPot([
-      { actorId: this.actor.id, name: this.actor.name, count: 1, letter: this.actor.system?.details?.treasure?.type ?? null },
-    ]);
+    await acksExtras.treasure?.newDealPot([dealGroup(this.actor)]);
   } catch (error) {
     console.error("acks-extras | treasure pot failed", error);
     notifyFault("error", game.i18n.localize("ACKS-TREASURE.control.failed"));

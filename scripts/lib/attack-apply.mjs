@@ -24,11 +24,12 @@
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { holdOnce } from "./hold-once.mjs";
-import { amountAfter, HP_MODE } from "./hp-logic.mjs";
+import { amountAfter, HP_MODE, HP_REASON, hpEligibility, roundHalfEven } from "./hp-logic.mjs";
 import { actorDefenses, actorReductions, defenseFigures, defenseStage, reductionStage } from "./defenses.mjs";
 import { ATTACK_APPLY_FLAG } from "./patches/attack-throw.mjs";
 import { bindCardButtons } from "./card-buttons.mjs";
-import { docOf, el, elementOf, locOr } from "./util.mjs";
+import { docOf, el, elementOf, fractionLabel, locOr } from "./util.mjs";
+import { wordOf } from "./words.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 
@@ -46,12 +47,18 @@ import { isRecord } from "./sheet-rows.mjs";
  * @property {boolean} [silver]
  * @property {number} [dice]
  * @property {Record<string, boolean | null>} [gates]
+ * @property {boolean} [nonlethal]
+ * @property {import("./delayed-damage.mjs").AfterHit | null} [after]  what the hit deals again a round later, owed once it is applied
+ * @property {boolean} [turned]  the hit lands on its maker, whom `targetUuid` then names
+ * @property {boolean} [slay]  the hit slays: its damage takes all the target has, unless none of it gets through
+ * @property {number | null} [structure]  the share of the figure a vehicle's structure takes; null where the import gave none
+ * @property {boolean} [harmless]  the hit deals no damage, so nothing is offered
  * @property {AttackResult} [result]
  */
 
-/** @typedef {{state: string, applied: number | null, steps: AmountStep[], before: number | null, after: number | null, by: string | null}} AttackResult  a stored result */
+/** @typedef {{state: string, applied: number | null, steps: AmountStep[], before: number | null, after: number | null, by: string | null, nonlethal?: import("./hp.mjs").NonlethalChange, temporary?: import("./hp.mjs").TemporaryChange, afterId?: string | null, slain?: boolean, structure?: boolean}} AttackResult  a stored result; `afterId` is the effect the hit put on the target, what it owes or its death */
 
-/** @typedef {{actor: Actor.Implementation, hpTarget: HpTarget | null}} FoundTarget  a target as `lib/hp.mjs` `resolveTargets` reads it */
+/** @typedef {{actor: Actor.Implementation, token?: TokenDocument.Implementation | null, hpTarget: HpTarget | null}} FoundTarget  a target as `lib/hp.mjs` `resolveTargets` reads it */
 
 /** @typedef {import("./hp.mjs").HpResult} HpResult */
 
@@ -71,11 +78,11 @@ import { isRecord } from "./sheet-rows.mjs";
 
 /** @typedef {{sources?: DefenseSources, figures?: ReturnType<typeof defenseFigures>, reductions?: ReturnType<typeof actorReductions>}} PlanRead */
 
-/** @typedef {(entries: Array<{target: HpTarget, amount: number, multiplier?: number}>, opts: {mode: string}) => Promise<HpResult[]>} AdjustHp */
+/** @typedef {(entries: Array<{target: HpTarget, amount: number, multiplier?: number}>, opts: {mode: string, nonlethal: boolean}) => Promise<HpResult[]>} AdjustHp */
 
-/** @typedef {(results: Array<Pick<HpResult, "target" | "ok" | "before" | "after">>) => Promise<unknown>} RestoreHp */
+/** @typedef {(results: Array<Pick<HpResult, "target" | "ok" | "before" | "after" | "nonlethal" | "temporary">>) => Promise<unknown>} RestoreHp */
 
-/** @typedef {{resolve: (uuid: string | null | undefined) => Promise<FoundTarget | null>, adjustHp: AdjustHp, restoreHp: RestoreHp}} PressDeps */
+/** @typedef {{resolve: (uuid: string | null | undefined) => Promise<FoundTarget | null>, adjustHp: AdjustHp, restoreHp: RestoreHp, owe?: (found: FoundTarget, flag: AttackStamp) => Promise<string | null>, forgive?: (found: FoundTarget, id: string) => Promise<void>}} PressDeps  `owe` puts on the target its death or what the hit deals later, `forgive` takes it off */
 
 /** The relay handler a target's owner presses through. */
 export const ATTACK_APPLY_HANDLER = "libAttackApplyPress";
@@ -85,9 +92,6 @@ export const ATTACK_APPLY_ACTIONS = Object.freeze({ apply: "libAttackApply", und
 
 /** What a stored result's `state` says. */
 export const ATTACK_APPLY_STATE = Object.freeze({ applied: "applied", undone: "undone" });
-
-/** The page a defense's line cites when no import supplied one. */
-const FALLBACK_CITE = "RR ch. 6, Damage Type Immunity and Resistance";
 
 /**
  * The strings of this file, the `attackApply` branch of lib's lang root, localized with their `{name}` placeholders filled.
@@ -115,13 +119,13 @@ export function defenseWord(step, named, loc = text) {
  * @param {{cite?: string | null} | null | undefined} step
  * @returns {string}
  */
-export const defenseCiteOf = (step) => (typeof step?.cite === "string" && step.cite !== "" ? step.cite : locOr(`${LANG_PREFIX}.defense.cite`, FALLBACK_CITE));
+export const defenseCiteOf = (step) => (typeof step?.cite === "string" && step.cite !== "" ? step.cite : wordOf(`${LANG_PREFIX}.defense.cite`));
 
 /**
  * The damage a stamp holds, in the shape `defenseStage` reads.
  * @param {AttackStamp} flag
  */
-const damageOfFlag = (flag) => ({ types: flag.types ?? [], extraordinary: flag.extraordinary ?? null, silver: flag.silver === true });
+const damageOfFlag = (flag) => ({ types: flag.types ?? [], extraordinary: flag.extraordinary ?? null, silver: flag.silver === true, mundaneWeapon: flag.gates?.["weaponMagical"] === false });
 
 /**
  * What a press would apply to `actor` now: `amountAfter` over the stamp's
@@ -175,12 +179,55 @@ export function stepsTip(rolled, steps, named, loc = text) {
 export const namesDefense = ({ isGM = false, ownsTarget = false } = {}) => isGM || ownsTarget;
 
 /**
+ * Whether a hit slays its target: stamped to, and some of its damage gets through.
+ * @param {AttackStamp} flag
+ * @param {{applied?: number | null}} plan
+ * @returns {boolean}
+ */
+const slays = (flag, plan) => flag.slay === true && (plan.applied ?? 0) > 0;
+
+/**
+ * What a hit takes off its target's structure: null where the target is no vehicle or the hit names no share of one.
+ * @param {AttackStamp} flag
+ * @param {string | null | undefined} reason  why the target's hit points are not adjusted (`HP_REASON`)
+ * @returns {number | null}
+ */
+const structuralAmount = (flag, reason) => (reason === HP_REASON.vehicle && typeof flag.structure === "number" ? roundHalfEven(flag.rolled * flag.structure) : null);
+
+/**
+ * Write what a vehicle's structure takes, or put it back.
+ * @param {{vehicleUuid: string, total?: number, value?: number | null}} change
+ * @returns {Promise<{ok: true, before: number, value: number} | {ok: false, reason: string}>}
+ */
+async function writeStructure(change) {
+  const { structureWriter } = await import("./item-run.mjs");
+  /** @type {unknown} */
+  const held = structureWriter();
+  const write = /** @type {((change: object) => Promise<{ok: true, before: number, value: number} | {ok: false, reason: string}>) | null} */ (held);
+  return write ? write(change) : { ok: false, reason: HP_REASON.vehicle };
+}
+
+/**
+ * Apply a hit to a vehicle's structure.
+ * @param {AttackStamp} flag
+ * @param {number} amount
+ * @param {string | null} by
+ * @returns {Promise<ApplyOutcome>}
+ */
+async function applyToStructure(flag, amount, by) {
+  const made = await writeStructure({ vehicleUuid: flag.targetUuid, total: amount });
+  if (!made.ok) return { state: "refused", why: made.reason };
+  return { state: "applied", result: { state: ATTACK_APPLY_STATE.applied, applied: amount, steps: [], before: made.before, after: made.value, by, structure: true } };
+}
+
+/**
  * Apply one stamped hit. Computes the amount from the target's
  * defenses now, and writes it through `adjustHp` at multiplier 1.
  *
  * - a judge stage: nothing is written, `{state: "judge", judge}`;
  * - a target whose hit points are not adjusted, or a write that did not land:
  *   `{state: "refused", why}`, and nothing is stored;
+ * - a nonlethal hit is written as nonlethal damage (`planHpChange`);
  * - an amount of 0 stores a result and writes nothing;
  * - otherwise `{state: "applied", result: {state, applied, steps, before, after, by}}`.
  *
@@ -191,20 +238,36 @@ export const namesDefense = ({ isGM = false, ownsTarget = false } = {}) => isGM 
  */
 export async function applyAttackHit(flag, found, deps) {
   if (!found?.actor || !found.hpTarget) return { state: "refused", why: "gone" };
+  const structural = structuralAmount(flag, found.hpTarget.reason);
+  if (structural !== null) return applyToStructure(flag, structural, deps.by ?? null);
   if (found.hpTarget.reason) return { state: "refused", why: found.hpTarget.reason };
   const plan = planAttackApply(flag, found.actor, deps);
   if (plan.judge) return { state: "judge", judge: plan.judge };
   const hp = found.hpTarget.hp?.value ?? null;
-  let before = hp;
-  let after = hp;
-  const applied = plan.applied ?? 0;
-  if (applied > 0) {
-    const [written] = await deps.adjustHp([{ target: found.hpTarget, amount: applied, multiplier: 1 }], { mode: HP_MODE.damage });
-    if (!written?.ok) return { state: "refused", why: written?.why ?? "failed" };
-    before = written.before ?? null;
-    after = written.after ?? null;
+  const slain = slays(flag, plan);
+  const applied = slain ? Math.max(0, hp ?? 0) : plan.applied;
+  /** @type {Pick<AttackResult, "before" | "after" | "nonlethal" | "temporary">} */
+  let written = { before: hp, after: hp };
+  if (applied !== null && applied > 0) {
+    const made = await writeHit(found.hpTarget, slain ? 0 : applied, slain ? { mode: HP_MODE.set, nonlethal: false } : { mode: HP_MODE.damage, nonlethal: flag.nonlethal === true }, deps.adjustHp);
+    if (typeof made === "string") return { state: "refused", why: made };
+    written = made;
   }
-  return { state: "applied", result: { state: ATTACK_APPLY_STATE.applied, applied: plan.applied, steps: plan.steps, before, after, by: deps.by ?? null } };
+  return { state: "applied", result: { state: ATTACK_APPLY_STATE.applied, applied, steps: slain ? [] : plan.steps, by: deps.by ?? null, ...written, ...(slain && { slain }) } };
+}
+
+/**
+ * Write an amount to a target, and answer what it left, or why it did not land.
+ * @param {HpTarget} target
+ * @param {number} amount
+ * @param {{mode: string, nonlethal: boolean}} how  a slaying sets the hit points, past any temporary ones
+ * @param {AdjustHp} adjustHp
+ * @returns {Promise<Pick<AttackResult, "before" | "after" | "nonlethal" | "temporary"> | string>}
+ */
+async function writeHit(target, amount, how, adjustHp) {
+  const [made] = await adjustHp([{ target, amount, multiplier: 1 }], how);
+  if (!made?.ok) return made?.why ?? "failed";
+  return { before: made.before ?? null, after: made.after ?? null, ...(made.nonlethal ? { nonlethal: made.nonlethal } : {}), ...(made.temporary ? { temporary: made.temporary } : {}) };
 }
 
 /**
@@ -218,9 +281,9 @@ export async function applyAttackHit(flag, found, deps) {
  */
 export async function undoAttackHit(result, found, deps) {
   if (result.state !== ATTACK_APPLY_STATE.applied) return result;
-  const { before, after } = result;
-  if (found?.hpTarget && typeof before === "number" && typeof after === "number" && Number.isFinite(before) && Number.isFinite(after) && before !== after) {
-    await deps.restoreHp([{ target: found.hpTarget, ok: true, before, after }]);
+  const { before, after, nonlethal, temporary } = result;
+  if (found?.hpTarget && typeof before === "number" && typeof after === "number" && Number.isFinite(before) && Number.isFinite(after) && (before !== after || nonlethal || temporary)) {
+    await deps.restoreHp([{ target: found.hpTarget, ok: true, before, after, ...(nonlethal ? { nonlethal } : {}), ...(temporary ? { temporary } : {}) }]);
   }
   return { ...result, state: ATTACK_APPLY_STATE.undone };
 }
@@ -279,6 +342,47 @@ function isPressAnswer(answer) {
 }
 
 /**
+ * Mark a slain creature dead, and answer the id of the effect that says so, or null where it was already.
+ * @param {Actor.Implementation} actor
+ * @returns {Promise<string | null>}
+ */
+async function markSlain(actor) {
+  const { STATUS_DEAD } = await import("./status-effects.mjs");
+  if (actor.statuses.has(STATUS_DEAD)) return null;
+  const made = await actor.toggleStatusEffect(STATUS_DEAD, { active: true, overlay: true });
+  return typeof made === "object" ? made.id : null;
+}
+
+/**
+ * An applied hit's result with what it leaves put on the target: its death, or what it deals again a round later.
+ * @param {AttackResult} result
+ * @param {AttackStamp} flag
+ * @param {FoundTarget | null} found
+ * @param {PressDeps} deps
+ * @returns {Promise<AttackResult>}
+ */
+async function oweAfter(result, flag, found, deps) {
+  if (!found || !(result.slain || (flag.after && result.applied))) return result;
+  return { ...result, afterId: (await deps.owe?.(found, flag)) ?? null };
+}
+
+/**
+ * Take an applied hit back, with what it still owed the target.
+ * @param {AttackResult} applied
+ * @param {FoundTarget | null} found
+ * @param {PressDeps} deps
+ * @returns {Promise<AttackResult>}
+ */
+async function takeBack(applied, found, deps) {
+  if (applied.structure && found) {
+    await writeStructure({ vehicleUuid: (found.token ?? found.actor).uuid ?? "", value: applied.before });
+    return { ...applied, state: ATTACK_APPLY_STATE.undone };
+  }
+  if (found && applied.afterId) await deps.forgive?.(found, applied.afterId);
+  return undoAttackHit(applied, found, { restoreHp: deps.restoreHp });
+}
+
+/**
  * Settle one claimed press: read the stamp, check the sender, write the hit or take it back, store the result.
  * @param {{message: Card, action: string, sender: User.Stored | null, by: string | null}} press
  * @param {PressDeps} deps
@@ -299,10 +403,10 @@ async function settlePress({ message, action, sender, by }, deps) {
     const done = await applyAttackHit(flag, found, { adjustHp: deps.adjustHp, by });
     if (done.state === "refused") return { ok: false, reason: done.why };
     if (done.state === "judge") return { ok: false, reason: "judge", judge: done.judge };
-    result = done.result;
+    result = await oweAfter(done.result, flag, found, deps);
   } else {
     if (!applied) return { ok: false, reason: "done" };
-    result = await undoAttackHit(applied, found, { restoreHp: deps.restoreHp });
+    result = await takeBack(applied, found, deps);
   }
   /** @type {Record<string, unknown>} */
   const update = { [`flags.${MODULE_ID}.${ATTACK_APPLY_FLAG}.result`]: result };
@@ -343,6 +447,13 @@ const liveDeps = {
   resolve: (uuid) => resolveTarget(uuid),
   adjustHp: async (...args) => (await import("./hp.mjs")).adjustHp(...args),
   restoreHp: async (...args) => (await import("./hp.mjs")).restoreHp(...args),
+  owe: async ({ actor, token }, { after, types, slay }) => {
+    if (slay) return markSlain(actor);
+    return after ? (await import("./delayed-damage.mjs")).owedAfterHit(actor, token ?? null, after, types ?? []) : null;
+  },
+  forgive: async ({ actor }, id) => {
+    if (actor.effects.get(id)) await actor.deleteEmbeddedDocuments("ActiveEffect", [id]);
+  },
 };
 
 /**
@@ -371,7 +482,7 @@ async function resolveTarget(uuid) {
   const actor = token?.actor ?? (isActorDoc(doc) ? doc : null);
   if (!actor) return null;
   const [hpTarget] = resolveTargets(token ? { tokens: [token] } : { actors: [actor] });
-  return { actor, hpTarget: hpTarget ?? null };
+  return { actor, token, hpTarget: hpTarget ?? null };
 }
 
 /**
@@ -439,6 +550,16 @@ function targetActorOf(uuid) {
 }
 
 /**
+ * The word for where a hit went.
+ * @param {AttackStamp} flag
+ * @param {AttackResult} result
+ */
+function appliedWord(flag, result) {
+  if (result.structure) return "appliedStructure";
+  return flag.nonlethal ? "appliedNonlethal" : "applied";
+}
+
+/**
  * The block of a card whose hit is applied: the amount, and Undo where `may`.
  * The target's hit points are a Judge's and its owners' to read; the card shows every other seat the amount alone.
  * @param {AttackStamp} flag
@@ -448,11 +569,11 @@ function targetActorOf(uuid) {
  * @returns {HTMLElement}
  */
 function appliedBlock(flag, result, { named, may }, block) {
-  const line = named
-    ? el("span", "acks-extras-roll-detail", text("applied", { amount: result.applied, before: result.before ?? "", after: result.after ?? "" }))
-    : el("span", "acks-extras-roll-detail", text("appliedAmount", { amount: result.applied }));
+  if (result.slain) block.append(el("strong", undefined, text("slain")));
+  const line = el("span", "acks-extras-roll-detail", named ? text(appliedWord(flag, result), { amount: result.applied, before: result.before ?? "", after: result.after ?? "" }) + (result.temporary ? text("temporary", { before: result.temporary.before, after: result.temporary.after }) : "") : text("appliedAmount", { amount: result.applied }));
   line.dataset["tooltipText"] = stepsTip(flag.rolled, result.steps, named);
   block.append(line);
+  if (result.afterId && flag.after) block.append(el("span", "acks-extras-roll-detail", text("after", { formula: flag.after.formula, cite: flag.after.cite })));
   if (may) block.append(button(ATTACK_APPLY_ACTIONS.undo, text("undo"), "fa-solid fa-rotate-left", text("undoTip")));
   return block;
 }
@@ -466,6 +587,13 @@ function appliedBlock(flag, result, { named, may }, block) {
  * @returns {HTMLElement}
  */
 function pendingBlock(flag, actor, named, block) {
+  const reason = hpEligibility(actor);
+  const structural = structuralAmount(flag, reason);
+  if (reason === HP_REASON.vehicle && flag.structure !== undefined) {
+    if (!structural) block.append(el("span", "acks-extras-roll-detail", text(structural === null ? "blankStructure" : "noStructure")));
+    else block.append(button(ATTACK_APPLY_ACTIONS.apply, text("applyStructure", { amount: structural }), "fa-solid fa-house-crack", text("structureTip", { rolled: flag.rolled, share: fractionLabel(flag.structure ?? 0) })));
+    return block;
+  }
   const plan = planAttackApply(flag, actor);
   if (plan.judge) {
     const cite = defenseCiteOf(plan.judge);
@@ -474,7 +602,11 @@ function pendingBlock(flag, actor, named, block) {
     block.append(line);
     return block;
   }
-  const label = text("apply", { amount: plan.applied });
+  if (slays(flag, plan)) {
+    block.append(button(ATTACK_APPLY_ACTIONS.apply, text("slay"), "fa-solid fa-crow acks-extras-gi--raven", text("slayTip")));
+    return block;
+  }
+  const label = text(flag.nonlethal ? "applyNonlethal" : "apply", { amount: plan.applied });
   block.append(button(ATTACK_APPLY_ACTIONS.apply, label, "fa-solid fa-droplet", stepsTip(flag.rolled, plan.steps, named)));
   return block;
 }
@@ -491,8 +623,9 @@ function blockFor(flag) {
   const named = namesDefense({ isGM, ownsTarget });
   const may = isGM || ownsTarget;
   const block = el("div", "acks-extras-roll-actions acks-extras-attack-apply");
+  if (flag.turned) block.append(el("span", "acks-extras-roll-detail", text("turned")));
   if (flag.result?.state === ATTACK_APPLY_STATE.applied) return appliedBlock(flag, flag.result, { named, may }, block);
-  if (!may || !actor) return null;
+  if (!may || !actor || flag.harmless) return null;
   return pendingBlock(flag, actor, named, block);
 }
 

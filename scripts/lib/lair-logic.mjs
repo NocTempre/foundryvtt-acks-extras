@@ -13,9 +13,6 @@ export const LAIR_KEY = "lair";
 /** The reason a lair gives when its monster is not imported; it has no words. */
 export const NOT_IMPORTED = "notImported";
 
-/** Every reason a lair gives for making no group; each but `NOT_IMPORTED` has words under the lair lang root's `why` block. `noted` holds the last one a roll met. */
-export const LAIR_REASONS = Object.freeze([NOT_IMPORTED, "template", "units", "none", "invalid", "failed", "rolled", "shelved"]);
-
 /** @typedef {{pack?: unknown, flags?: Record<string, unknown> | null, getFlag?: (scope: string, key: string) => unknown}} LairPlace A place document, or the plain object standing for one. */
 
 /**
@@ -59,6 +56,17 @@ export function lairOf(place) {
   const flag = place?.getFlag?.(MODULE_ID, LAIR_KEY) ?? (isRecord(scope) ? scope[LAIR_KEY] : null) ?? null;
   if (!isRecord(flag) || !flag["of"]) return null;
   return { of: textOf(flag["of"]), group: textOf(flag["group"]), noted: textOf(flag["noted"]) };
+}
+
+/**
+ * Is this roster row the lair's residents? A row marked so, or the group an earlier release's roll made and named on the flag.
+ * @param {unknown} place
+ * @param {unknown} row
+ * @returns {boolean}
+ */
+export function isLairRow(place, row) {
+  const { uuid, lair } = /** @type {{uuid?: unknown, lair?: unknown} | null} */ (row) ?? {};
+  return Boolean(lair) || (Boolean(uuid) && uuid === lairOf(/** @type {LairPlace | null} */ (place))?.group);
 }
 
 /**

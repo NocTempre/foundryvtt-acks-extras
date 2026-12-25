@@ -16,23 +16,15 @@
  *
  * Every name below is invented; the keys are computed from them in the test.
  */
-import assert from "node:assert";
 import { findHeading, headingGroups, holdsKey, printKey } from "../../scripts/importer/printed-name.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { pageItems } from "../../scripts/importer/extract.mjs";
-import { importTables, locatePageNumber, extractionLocates } from "../../scripts/importer/tables-binding.mjs";
+import { importTables } from "../../scripts/importer/tables-binding.mjs";
+import { locatePageNumber, extractionLocates } from "../../scripts/importer/table-press.mjs";
+import { initCookbook } from "../../scripts/importer/importing/state.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import * as services from "../../scripts/lib/services.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
+import { holds as ok, passed as pass, same as eq } from "../suite.mjs";
 
 const BODY = 9;
 const HEAD = 14;
@@ -217,7 +209,8 @@ const PAGES = [
       },
     };
     const sessions = new Map([["rr", { doc: await bookOf(PAGES) }]]);
-    const report = await importTables(sessions, { only: ["people"] });
+    initCookbook({ sessionDocs: sessions });
+    const report = await importTables({ only: ["people"] });
     const list = imported?.tables?.cultures?.list;
     ok("the import wrote the cultures", Boolean(list), JSON.stringify(report.missingTables));
     eq("a heading read off the page is the label", list.culture1.label, "Tarnic");
@@ -294,7 +287,8 @@ const PAGES = [
       },
     };
     const sessions = new Map([["rr", { doc: await bookOf([[], pageA, pageB]) }]]);
-    await importTables(sessions, { only: ["people"] });
+    initCookbook({ sessionDocs: sessions });
+    await importTables({ only: ["people"] });
     eq("the import reads the paragraph across the page break, and a block on the last page reads its own", imported.tables.cultureAppearance.cultures, {
       culture1: { hair: ["red", "grey", "black"], patronym: { male: "{parent}vik", female: "{parent}vika" } },
       culture2: { patronym: { male: "Vek {parent}", female: "Vel {parent}" } },
@@ -320,7 +314,7 @@ const PAGES = [
     const at = `culture ${b.cultureId}`;
     ok(`${at}: no printed anchor`, !("anchor" in b));
     ok(`${at}: no printed locate`, !("locate" in b));
-    ok(`${at}: a name key`, /^[0-9a-z]{1,8}$/.test(b.anchorKey ?? ""));
+    ok(`${at}: a name key`, /^[0-9a-z]{1,8}$/.test(b.anchorKey));
     ok(`${at}: a heading key and a page`, /^[0-9a-z]{1,8}$/.test(b.heading?.key ?? "") && b.heading.printedPage > 0);
     const neutral = /^culture\d+$/.test(b.cultureId) ? `Culture ${b.cultureId.slice("culture".length)}` : null;
     ok(`${at}: a neutral label`, neutral ? b.meta.label === neutral : /^(Dwarven|Elven|Lizardman|People \d+)$/.test(b.meta.label), b.meta.label);

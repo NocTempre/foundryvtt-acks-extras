@@ -12,18 +12,20 @@
  */
 import { languages, builder, registry, casting } from "./published.mjs";
 import { acksExtras } from "../namespace.mjs";
-import { MODULE_ID, LANG_PREFIX, CLASS_TYPE, RACE_TYPE, FLAG_CLASSES, CASTING_KINDS, REPERTOIRE_KINDS, FLAG_FROM_CLASS, ACKS1_SETTING } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, CLASS_TYPE, MAGIC_TYPE, RACE_TYPE, FLAG_CLASSES, CASTING_KINDS, REPERTOIRE_KINDS, FLAG_FROM_CLASS, ACKS1_SETTING } from "./constants.mjs";
 import ClassData, { AWARD_KINDS } from "./class-data.mjs";
 import ClassSheet from "./class-sheet.mjs";
 import RaceData from "./race-data.mjs";
 import RaceSheet from "./race-sheet.mjs";
+import MagicTypeData from "./magic-type-data.mjs";
+import { registerMagicTypeSheet } from "./magic-type-sheet.mjs";
 import { registerCharacterRace } from "../lib/actor-read.mjs";
 import { BUILDER_DOC_ID, derivePlan, xpSchedule } from "./builder-logic.mjs";
 import { applyClass, classUpdateData, normalizeHd, syncClassTraining } from "./apply.mjs";
 import { pathGroups, pathOptions, chosenOption, pathTrainingChanges, unansweredGroups, actorPaths, setActorPath, templateSelection } from "./paths.mjs";
 import { openClassPicker, registerAssignUi } from "./assign.mjs";
 import { openLevelUp, registerLevelUp, parseHd } from "./levelup.mjs";
-import { registerHitPointExpectations, firstLevelDieMinimum, HITPOINTS_DOC } from "./hitpoints.mjs";
+import { registerHitPointExpectations, firstLevelDieMinimum, FIRST_LEVEL_RULES, FIRST_LEVEL_SETTING, HITPOINTS_DOC, settleFirstDie } from "./hitpoints.mjs";
 import { registerXpBonusExpectations, xpBonusFor } from "./xp-bonus.mjs";
 import { registerXpFigure } from "./xp-figure.mjs";
 import { classesSets } from "./rules.mjs";
@@ -44,6 +46,7 @@ import {
 import { registerChargenPage, redrawChargenPages, METHOD_SETTING, methodOptions, fillMethodChoices } from "./stat-page.mjs";
 import { redrawClassPickers } from "./assign-app.mjs";
 import { registerChargenExpectations } from "./chargen-values.mjs";
+import { SCORE_RULES } from "./score-adjust.mjs";
 import {
   materializeTemplates,
   detachTemplatePackages,
@@ -57,6 +60,7 @@ import {
   TEMPLATE_PART,
 } from "./template-packages.mjs";
 import { registerSheetTabs } from "./sheet-tabs.mjs";
+import { installSlotUses } from "./slot-use.mjs";
 import { registerManagedEffect } from "../lib/managed-effects.mjs";
 import { registerClassModifiers } from "./class-modifiers.mjs";
 import { savesUpdateData, BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
@@ -70,6 +74,7 @@ Hooks.once("init", () => {
 
   CONFIG.Item.dataModels[CLASS_TYPE] = ClassData;
   CONFIG.Item.dataModels[RACE_TYPE] = RaceData;
+  CONFIG.Item.dataModels[MAGIC_TYPE] = MagicTypeData;
   builder.registerBuilderExpectations();
   // Lib's creature-kind reader asks for a character's race through this.
   registerCharacterRace(builder.raceOfCharacterClass, builder.classRacesReady);
@@ -88,6 +93,31 @@ Hooks.once("init", () => {
     config: true,
     type: String,
     choices: Object.fromEntries(methodOptions().map((o) => [o.key, o.label])),
+    default: "standard",
+  });
+  // What a campaign lets a player do at generation (RR 13, JJ 387), each off until the Judge allows it.
+  const offByDefault = (key) =>
+    game.settings.register(MODULE_ID, key, {
+      name: `${LANG_PREFIX}.settings.${key}.name`,
+      hint: `${LANG_PREFIX}.settings.${key}.hint`,
+      scope: "world",
+      config: false,
+      type: Boolean,
+      default: false,
+      onChange: redrawChargenPages,
+    });
+  offByDefault(SCORE_RULES.bonus);
+  offByDefault(SCORE_RULES.arrange);
+  offByDefault(SCORE_RULES.trade);
+  offByDefault(SCORE_RULES.noPackage);
+  // How a 1st-level character's hit points are made (RR 16, JJ 388).
+  game.settings.register(MODULE_ID, FIRST_LEVEL_SETTING, {
+    name: `${LANG_PREFIX}.settings.${FIRST_LEVEL_SETTING}.name`,
+    hint: `${LANG_PREFIX}.settings.${FIRST_LEVEL_SETTING}.hint`,
+    scope: "world",
+    config: false,
+    type: String,
+    choices: Object.fromEntries(FIRST_LEVEL_RULES.map((key) => [key, `${LANG_PREFIX}.settings.${FIRST_LEVEL_SETTING}.${key}`])),
     default: "standard",
   });
   // Which version of an ACKS I class a printed name binds to. Later binds only: a
@@ -123,6 +153,7 @@ Hooks.once("init", () => {
       makeDefault: true,
       label: "ACKS-CLASSES.race.sheetName",
     });
+    registerMagicTypeSheet();
   } catch (error) {
     console.warn(`${MODULE_ID} | class sheet registration failed`, error);
   }
@@ -133,6 +164,7 @@ Hooks.once("init", () => {
       `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`,
       `modules/${MODULE_ID}/templates/classes/class-sheet-builder.hbs`,
       `modules/${MODULE_ID}/templates/classes/race-sheet.hbs`,
+      `modules/${MODULE_ID}/templates/classes/magic-type-sheet.hbs`,
       `modules/${MODULE_ID}/templates/classes/assign.hbs`,
     ])
     .catch((error) => console.warn(`${MODULE_ID} | template preload skipped`, error));
@@ -255,6 +287,7 @@ Hooks.once("init", () => {
 
 registerAssignUi();
 casting.registerCastingUi();
+installSlotUses();
 registerLevelUp();
 // A character's experience adjustment is stored when its scores or class are written, and drawn from there.
 registerXpFigure();
@@ -262,4 +295,13 @@ registerReopenChargen();
 registerChargenPage();
 // A ledger written to a player's User redraws the open sheets of their characters.
 Hooks.on("updateUser", legacy.rerenderLegacySheets);
+for (const hook of ["createItem", "deleteItem"]) {
+  Hooks.on(hook, (/** @type {Item.Implementation} */ item, /** @type {unknown} */ _options, /** @type {string} */ userId) => {
+    const { actor } = item;
+    if (userId !== game.userId || actor?.type !== "character" || item.type !== "ability") return;
+    settleFirstDie(actor).catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | the 1st level's hit die could not be settled`, error);
+    });
+  });
+}
 registerSheetTabs();

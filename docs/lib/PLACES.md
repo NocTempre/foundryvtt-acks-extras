@@ -78,8 +78,8 @@ linked scene:
 
 Promoting a derived row to a stored one is an explicit act (the sheet's pin
 button), because a party crossing a map should not silently take up residence in
-it. Dedup is by actor uuid and **stored wins**, so a row placed by hand keeps its
-notes and attribution when its token also shows up.
+it. A derived row a stored one names is dropped (**stored wins**), so a row placed
+by hand keeps its notes. A creature with no life of its own may hold two stored rows.
 
 `visibleOccupants` then filters. That order is load-bearing: filter last or a
 hidden row leaks; merge first or a stored row loses its notes to its own derived

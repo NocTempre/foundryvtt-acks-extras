@@ -8,7 +8,7 @@
  * writes register/<book>/p<start>-p<end>.json. Re-running reconciles status
  * against files already on disk (authored) so it is safe to re-run mid-project.
  *
- * Usage: node tools/ledger-init.mjs <book> <pageStart> <pageEnd> [batchSize=10]
+ * Usage: node tools/importer/ledger-init.mjs <book> <pageStart> <pageEnd> [batchSize=10]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -19,7 +19,7 @@ const LEDGER = path.join(HERE, "..", "..", "register", "_ledger.json");
 
 const [book, s, e, bs] = process.argv.slice(2);
 if (!book || !s || !e) {
-  console.error("usage: node tools/ledger-init.mjs <book> <pageStart> <pageEnd> [batchSize=10]");
+  console.error("usage: node tools/importer/ledger-init.mjs <book> <pageStart> <pageEnd> [batchSize=10]");
   process.exit(2);
 }
 const start = parseInt(s, 10);

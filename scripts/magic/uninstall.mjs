@@ -72,7 +72,7 @@ async function stripCasts(actor, counts) {
  */
 export async function stripModuleData() {
   if (!game.user?.isGM) {
-    notifyGuidance("warn", `${MODULE_ID} | only a GM can strip module data.`);
+    notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.localize("ACKS-LIB.notify.gmStrips")}`);
     return null;
   }
   const counts = { actors: 0, items: 0, effects: 0, failed: 0 };

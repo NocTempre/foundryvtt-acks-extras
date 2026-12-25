@@ -5,17 +5,12 @@
  * doc and table ids, so no book's printed names or values stand in a fixture.
  * The shipped seam is held to its own contract at the end.
  */
-import assert from "node:assert";
 import { mergeBookTableExtractions } from "../../scripts/importer/books/merge.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { REGISTRY } from "../../scripts/importer/books.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
+import { holds as check, passed as pass } from "../suite.mjs";
 
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
 const throwsWith = (fn, ...parts) => {
   try {
     fn();

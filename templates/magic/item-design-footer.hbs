@@ -1,0 +1,17 @@
+{{!-- The item design window's pinned footer: what the design comes to and what it is past, then its two acts: keep the design
+      alone, or write its cost and level on the project too. A total left blank shows what the design works out, and a typed one is gold. --}}
+<footer class="acks-extras-itemdesign__foot">
+  <div class="acks-extras-itemdesign__boxes">
+    {{#each result.boxes}}<label class="acks-extras-research__figure" data-tooltip-text="{{tip}}"><b>{{label}}</b> <input type="number" class="acks-input acks-input--num is-result{{#if typed}} is-overridden{{/if}}" name="{{key}}" min="0" step="any" value="{{value}}" placeholder="{{worked}}"{{#unless @root.editable}} disabled{{/unless}}></label>{{/each}}
+    {{#if result.sum}}<span class="acks-nums" data-tooltip="ACKS-MAGIC.itemDesign.sumTip">{{result.sum}}</span>{{/if}}
+    {{#each warnings}}<span class="acks-tag is-warn" tabindex="0" data-tooltip-text="{{tip}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{text}}</span>{{/each}}
+  </div>
+  <div class="form-footer">
+  {{#if editable}}
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="keep" data-tooltip="ACKS-MAGIC.itemDesign.keepTip"><i class="fa-solid fa-floppy-disk" inert></i> {{localize "ACKS-MAGIC.itemDesign.keep"}}</button>
+  <button type="button" class="acks-btn" data-action="use" data-tooltip="ACKS-MAGIC.itemDesign.useTip"{{#unless usable}} disabled{{/unless}}><i class="fa-solid fa-check" inert></i> {{localize "ACKS-MAGIC.itemDesign.use"}}</button>
+  {{else}}
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="close">{{localize "APPLICATION.ACTIONS.Close"}}</button>
+  {{/if}}
+  </div>
+</footer>

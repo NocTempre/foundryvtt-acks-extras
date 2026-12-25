@@ -1,0 +1,1 @@
+- **Every building plan of AX1's fort is reached from the fort map** (Scenes tab → **Fort Map**). A token that steps onto a drawn building is asked which outside door to go in by; the ground outside each door on the plan leads back. A way can be moved or removed under scene controls → **Regions**.

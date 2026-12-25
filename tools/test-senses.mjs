@@ -15,6 +15,7 @@ import {
   canSeeInDark, lightlessDefaultRange, nightLightFactor, senseCite, senseProfile, shadowySenseRange,
 } from "../scripts/lib/senses.mjs";
 import { lightCell } from "../scripts/character-sheet/view-model.mjs";
+import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
 
 let passed = 0;
 const t = (name, fn) => {
@@ -28,7 +29,7 @@ const t = (name, fn) => {
 const mockActor = (extras = null, itemNames = [], statuses = []) => ({
   getFlag: (scope, key) => (scope === "acks-extras" && key === "extras" ? extras : undefined),
   items: itemNames.map((name) => ({ type: "ability", name, getFlag: () => undefined })),
-  effects: [],
+  allApplicableEffects: () => [],
   statuses: new Set(statuses),
 });
 
@@ -134,11 +135,11 @@ t("imported: the page it came from names itself, and a Judge's override is no pa
   importSenses();
   assert.equal(senseCite("shadowy"), "ZZ p. 9");
   assert.equal(senseCite("night"), "ZZ p. 9");
-  importSenses({ [SHADOWY_SENSES_TABLE]: { shadowyReach: SHADOWY + 5 } }, T.PRIORITY.OVERRIDE, "");
+  judgeEdit({ id: SENSES_DOC, tables: { [SHADOWY_SENSES_TABLE]: { shadowyReach: SHADOWY + 5 } } });
   assert.equal(shadowySenseRange(), SHADOWY + 5, "the Judge's figure wins");
   assert.equal(senseCite("shadowy"), null, "and says it is the Judge's");
   assert.equal(nightLightFactor(), FACTOR, "the other table still reads the import");
-  T.unregisterTable(SENSES_DOC, { priority: T.PRIORITY.OVERRIDE });
+  undoJudgeEdit(SENSES_DOC);
   assert.equal(shadowySenseRange(), SHADOWY, "reverting the override restores the import");
 });
 

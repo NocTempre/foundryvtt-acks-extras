@@ -149,6 +149,7 @@
   },
   {
     "id": "ax2.locE3",
+    "lines": {"0": {"perDay": [{"count": [431, 432], "level": [433, 434]}, {"count": [438, 439], "level": [440, 441]}], "repertoire": [{"level": [457, 458], "names": [[463, 472], [474, 483], [485, 498], [500, 511], [513, 527]]}, {"level": [529, 530], "names": [[535, 545], [547, 558], [560, 572], [574, 584], [586, 597]]}]}, "1": {"attacks": [{"name": [36, 40], "throw": [41, 42], "dmg": [58, 61]}, {"name": [44, 48], "throw": [49, 50], "dmg": [76, 79]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location E3",
@@ -324,6 +325,7 @@
   },
   {
     "id": "ax2.locE8",
+    "lines": {"0": {"perDay": [{"count": [369, 370], "level": [371, 372]}], "repertoire": [{"level": [371, 372], "names": [[388, 404], [406, 421]]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location E8",
@@ -340,6 +342,7 @@
   },
   {
     "id": "ax2.locE9",
+    "lines": {"0": {"attacks": [{"name": [39, 44], "throw": [45, 46], "dmg": [68, 72]}, {"name": [51, 58], "throw": [59, 60], "dmg": [88, 93]}], "perDay": [{"count": [460, 461], "level": [462, 463]}], "repertoire": [{"level": [479, 480], "names": [[485, 494], [496, 508]]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location E9",
@@ -448,6 +451,7 @@
   },
   {
     "id": "ax2.locF5",
+    "lines": {"1": {"perDay": [{"count": [426, 427], "level": [428, 429]}, {"count": [433, 434], "level": [435, 436]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location F5",
@@ -501,6 +505,7 @@
   },
   {
     "id": "ax2.locF8",
+    "lines": {"0": {"perDay": [{"count": [312, 313], "level": [314, 315]}, {"count": [319, 320], "level": [321, 322]}], "repertoire": [{"level": [338, 339], "names": [[344, 357], [359, 379]]}, {"level": [381, 382], "names": [[387, 399], [401, 411]]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location F8",
@@ -618,6 +623,7 @@
   },
   {
     "id": "ax2.locF12",
+    "lines": {"0": {"perDay": [{"count": [432, 433], "level": [434, 435]}, {"count": [439, 440], "level": [441, 442]}, {"count": [446, 447], "level": [448, 449]}, {"count": [453, 454], "level": [455, 456]}]}},
     "kind": "kind.location",
     "book": "ax2",
     "name": "Location F12",

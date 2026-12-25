@@ -13,7 +13,7 @@ keeps in `aia-tmp/live/running/` while it runs; a marker whose pid is gone is
 ignored, never deleted), the seats joined and the last use of each node (the
 e2e seats' records in `<git common dir>/acks-seats/`, which name a
 session and a user and are read the same way), the test nodes (LOCAL-ONLY list, `ACKS_TEST_NODES`
-else `acks-rules/test-servers/instances.json` beside the repository, read where
+else `test-servers/instances.json` on the machine's rules shelf, read where
 it exists; each node's `/api/status` is asked at most once per REFRESH_S, and
 no node address reaches the page, only its host name), the bug-intake ledger
 (LOCAL-ONLY, read where it exists; its titles reach the page served on
@@ -341,9 +341,19 @@ def iso_ts(text: str | None) -> float | None:
         return None
 
 
+def rules_shelf() -> Path:
+    """The machine's local-only shelf, named as `tools/local-paths.mjs` reads it; a folder that does not exist where none is named."""
+    home = Path.home() / ".acks-extras"
+    try:
+        named = json.loads((home / "paths.json").read_text(encoding="utf-8-sig")).get("rules")
+    except (OSError, ValueError, AttributeError):
+        named = None
+    return Path(os.environ.get("ACKS_RULES") or named or home / "rules-is-not-set")
+
+
 def bug_ledger_path(p: dict) -> Path:
     env = os.environ.get("ACKS_BUG_LEDGER")
-    return Path(env) if env else p["root"].parent / "acks-rules" / "bug-intake" / "ledger.csv"
+    return Path(env) if env else rules_shelf() / "bug-intake" / "ledger.csv"
 
 
 def read_bug_ledger(path: Path, today: str) -> dict | None:
@@ -544,9 +554,9 @@ def read_node_use(common: Path, walks: list[dict], since: float) -> list[dict]:
 
 
 def test_nodes_path(p: dict) -> Path:
-    """The LOCAL-ONLY node list: `ACKS_TEST_NODES`, else the machine's rules shelf beside the repository."""
+    """The LOCAL-ONLY node list: `ACKS_TEST_NODES`, else the machine's rules shelf."""
     env = os.environ.get("ACKS_TEST_NODES")
-    return Path(env) if env else p["root"].parent / "acks-rules" / "test-servers" / "instances.json"
+    return Path(env) if env else rules_shelf() / "test-servers" / "instances.json"
 
 
 def read_test_nodes(path: Path) -> list[dict]:

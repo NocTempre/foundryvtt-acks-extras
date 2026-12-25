@@ -6,35 +6,28 @@
     "name": "Plate 1",
     "pages": [24],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the map inside its frame, below the header; the grid block is one drawn square of its lattice, centred on a square near the middle, fitted from the drawn lines; the distance is the map's scale bar. Each key stands on its circle, the first plate of its place.",
-      "crop": { "x": 129.96, "y": 120.24, "w": 387.72, "h": 550.8 },
+      "note": "Geometry in page points, top-left origin: the crop is the map inside its frame, below the header; the grid block is one drawn square of its lattice, centred on a square near the middle, fitted from the drawn lines; the distance is the map's scale bar. Each key stands on its circle, the first plate of its place. Each key's region is the drawn squares its circle covers a fifth of or more.",
+      "crop": {"x": 129.96, "y": 120.24, "w": 387.72, "h": 550.8},
       "place": "ax4.part1",
       "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": { "w": 22.56, "h": 22.57 },
-        "centre": [324.0, 404.77],
-        "distance": 60,
-        "units": "ft",
-        "pixels": 70
-      },
+      "grid": {"family": "square", "box": {"w": 22.56, "h": 22.57}, "centre": [324.0, 404.77], "distance": 60, "units": "ft", "pixels": 70},
       "places": [
-        { "id": "ax4.part1-1", "at": [290.9, 541.1] },
-        { "id": "ax4.part1-2", "at": [242.17, 567.3] },
-        { "id": "ax4.part1-3", "at": [383.1, 488.41] },
-        { "id": "ax4.part1-4", "at": [343.41, 503.28] },
-        { "id": "ax4.part1-5", "at": [433.66, 627.34] },
-        { "id": "ax4.part1-6", "at": [439.89, 415.5] },
-        { "id": "ax4.part1-7", "at": [224.58, 458.89] },
-        { "id": "ax4.part1-8", "at": [377.53, 531.3] },
-        { "id": "ax4.part1-9", "at": [383.07, 434.16] },
-        { "id": "ax4.part1-10", "at": [214.56, 337.02] },
-        { "id": "ax4.part1-11", "at": [198.72, 199.66] },
-        { "id": "ax4.part1-12", "at": [228.6, 207.35] },
-        { "id": "ax4.part1-13", "at": [187.14, 182.19] },
-        { "id": "ax4.part1-14", "at": [304.12, 206.7] },
-        { "id": "ax4.part1-15", "at": [479.55, 224.26] },
-        { "id": "ax4.part1-16", "at": [319.52, 240.67] }
+        {"id": "ax4.part1-1", "at": [290.9, 541.1], "outline": [[267.8, 551.27, 312.52, 551.27, 312.52, 529.11, 267.8, 529.11]]},
+        {"id": "ax4.part1-2", "at": [242.17, 567.3], "outline": [[222.68, 573.85, 267.4, 573.85, 267.4, 551.68, 222.68, 551.68]]},
+        {"id": "ax4.part1-3", "at": [383.1, 488.41], "outline": [[358.04, 506.13, 402.76, 506.13, 402.76, 483.96, 358.04, 483.96]]},
+        {"id": "ax4.part1-4", "at": [343.41, 503.28], "outline": [[335.48, 528.7, 357.64, 528.7, 357.64, 483.96, 335.48, 483.96]]},
+        {"id": "ax4.part1-5", "at": [433.66, 627.34], "outline": [[425.72, 619.38, 425.72, 641.55, 447.88, 641.55, 447.88, 619.38]]},
+        {"id": "ax4.part1-6", "at": [439.89, 415.5], "outline": [[425.72, 438.43, 447.88, 438.43, 447.88, 393.68, 425.72, 393.68]]},
+        {"id": "ax4.part1-7", "at": [224.58, 458.89], "outline": [[200.12, 461.0, 222.68, 461.0, 222.68, 483.56, 244.84, 483.56, 244.84, 438.82, 200.12, 438.82]]},
+        {"id": "ax4.part1-8", "at": [377.53, 531.3], "outline": [[358.04, 551.27, 380.2, 551.27, 380.2, 506.53, 358.04, 506.53]]},
+        {"id": "ax4.part1-9", "at": [383.07, 434.16], "outline": [[358.04, 438.43, 402.76, 438.43, 402.76, 416.25, 358.04, 416.25]]},
+        {"id": "ax4.part1-10", "at": [214.56, 337.02], "outline": [[200.12, 325.97, 200.12, 348.14, 222.28, 348.14, 222.28, 325.97]]},
+        {"id": "ax4.part1-11", "at": [198.72, 199.66], "outline": [[177.56, 212.72, 222.28, 212.72, 222.28, 190.55, 177.56, 190.55]]},
+        {"id": "ax4.part1-12", "at": [228.6, 207.35], "outline": [[222.68, 190.55, 222.68, 212.72, 244.84, 212.72, 244.84, 190.55]]},
+        {"id": "ax4.part1-13", "at": [187.14, 182.19], "outline": [[177.56, 167.98, 177.56, 190.15, 199.72, 190.15, 199.72, 167.98]]},
+        {"id": "ax4.part1-14", "at": [304.12, 206.7], "outline": [[290.36, 190.55, 290.36, 212.72, 312.52, 212.72, 312.52, 190.55]]},
+        {"id": "ax4.part1-15", "at": [479.55, 224.26], "outline": [[470.84, 213.12, 470.84, 235.29, 493.0, 235.29, 493.0, 213.12]]},
+        {"id": "ax4.part1-16", "at": [319.52, 240.67], "outline": [[312.92, 235.69, 312.92, 257.87, 335.08, 257.87, 335.08, 235.69]]}
       ]
     }
   },
@@ -45,36 +38,29 @@
     "name": "Plate 2",
     "pages": [25],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the map inside its frame, below the header; the grid block is one drawn square of its lattice, fitted from the drawn lines; the distance is the map's scale bar. The same map as the place's first plate at another size, with the passages drawn over it, so it is the place's second map and carries the same keys on the same circles.",
-      "crop": { "x": 146.16, "y": 199.08, "w": 305.64, "h": 434.16 },
+      "note": "Geometry in page points, top-left origin: the crop is the map inside its frame; the grid block is one drawn square of its lattice; the distance is the scale bar's. The first plate's map at another size with the passages drawn over it, so it is the place's second map with the same keys. Each key's region is the drawn squares its circle covers a fifth of or more.",
+      "crop": {"x": 146.16, "y": 199.08, "w": 305.64, "h": 434.16},
       "place": "ax4.part1",
       "part": 2,
       "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": { "w": 17.815, "h": 17.81 },
-        "centre": [298.87, 422.74],
-        "distance": 60,
-        "units": "ft",
-        "pixels": 70
-      },
+      "grid": {"family": "square", "box": {"w": 17.815, "h": 17.81}, "centre": [298.87, 422.74], "distance": 60, "units": "ft", "pixels": 70},
       "places": [
-        { "id": "ax4.part1-1", "at": [272.51, 530.14] },
-        { "id": "ax4.part1-2", "at": [234.34, 551.04] },
-        { "id": "ax4.part1-3", "at": [346.2, 488.35] },
-        { "id": "ax4.part1-4", "at": [314.16, 500.82] },
-        { "id": "ax4.part1-5", "at": [385.07, 598.38] },
-        { "id": "ax4.part1-6", "at": [390.23, 431.11] },
-        { "id": "ax4.part1-7", "at": [220.23, 465.82] },
-        { "id": "ax4.part1-8", "at": [343.81, 519.91] },
-        { "id": "ax4.part1-9", "at": [345.18, 446.07] },
-        { "id": "ax4.part1-10", "at": [212.33, 369.24] },
-        { "id": "ax4.part1-11", "at": [200.09, 261.19] },
-        { "id": "ax4.part1-12", "at": [222.15, 265.51] },
-        { "id": "ax4.part1-13", "at": [190.71, 247.17] },
-        { "id": "ax4.part1-14", "at": [282.94, 266.75] },
-        { "id": "ax4.part1-15", "at": [420.75, 280.09] },
-        { "id": "ax4.part1-16", "at": [295.08, 293.78] }
+        {"id": "ax4.part1-1", "at": [272.51, 530.14], "outline": [[254.53, 538.3, 289.76, 538.3, 289.76, 520.9, 254.53, 520.9]]},
+        {"id": "ax4.part1-2", "at": [234.34, 551.04], "outline": [[218.9, 556.11, 254.13, 556.11, 254.13, 538.71, 218.9, 538.71]]},
+        {"id": "ax4.part1-3", "at": [346.2, 488.35], "outline": [[343.61, 485.27, 343.61, 502.69, 361.02, 502.69, 361.02, 485.27]]},
+        {"id": "ax4.part1-4", "at": [314.16, 500.82], "outline": [[307.98, 520.49, 325.39, 520.49, 325.39, 485.27, 307.98, 485.27]]},
+        {"id": "ax4.part1-5", "at": [385.07, 598.38], "outline": [[379.24, 592.13, 379.24, 609.54, 396.65, 609.54, 396.65, 592.13]]},
+        {"id": "ax4.part1-6", "at": [390.23, 431.11], "outline": [[379.24, 449.25, 396.65, 449.25, 396.65, 414.04, 379.24, 414.04]]},
+        {"id": "ax4.part1-7", "at": [220.23, 465.82], "outline": [[201.09, 467.06, 218.9, 467.06, 218.9, 484.88, 236.32, 484.88, 236.32, 449.65, 201.09, 449.65]]},
+        {"id": "ax4.part1-8", "at": [343.81, 519.91], "outline": [[325.79, 520.49, 343.61, 520.49, 343.61, 538.3, 361.02, 538.3, 361.02, 503.08, 325.79, 503.08]]},
+        {"id": "ax4.part1-9", "at": [345.18, 446.07], "outline": [[325.79, 449.25, 361.02, 449.25, 361.02, 431.84, 325.79, 431.84]]},
+        {"id": "ax4.part1-10", "at": [212.33, 369.24], "outline": [[201.09, 360.61, 201.09, 378.02, 218.5, 378.02, 218.5, 360.61]]},
+        {"id": "ax4.part1-11", "at": [200.09, 261.19], "outline": [[183.27, 271.16, 218.5, 271.16, 218.5, 253.75, 183.27, 253.75]]},
+        {"id": "ax4.part1-12", "at": [222.15, 265.51], "outline": [[218.9, 253.75, 218.9, 271.16, 236.32, 271.16, 236.32, 253.75]]},
+        {"id": "ax4.part1-13", "at": [190.71, 247.17], "outline": [[183.27, 235.94, 183.27, 253.35, 200.69, 253.35, 200.69, 235.94]]},
+        {"id": "ax4.part1-14", "at": [282.94, 266.75], "outline": [[272.35, 253.75, 272.35, 271.16, 289.76, 271.16, 289.76, 253.75]]},
+        {"id": "ax4.part1-15", "at": [420.75, 280.09], "outline": [[414.87, 271.56, 414.87, 288.97, 432.28, 288.97, 432.28, 271.56]]},
+        {"id": "ax4.part1-16", "at": [295.08, 293.78], "outline": [[290.16, 289.37, 290.16, 306.78, 307.58, 306.78, 307.58, 289.37]]}
       ]
     }
   },
@@ -85,25 +71,30 @@
     "name": "Plate 3",
     "pages": [26],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the picture's drawn extent, header included; the grid block is one drawn square of its lattice, fitted from the drawn lines; the distance is the map's scale bar. A key the plate marks on several dots stands once, on its first dot in reading order, top to bottom and left to right.",
-      "crop": { "x": 61.92, "y": 104.4, "w": 474.84, "h": 559.44 },
+      "note": "Geometry in page points, top-left origin: the crop is the picture, header included; the grid block is one drawn square; the distance is the scale bar's. A key on several dots stands once, on its first. Each lair, clutch and building is its drawn outline, the inn's three storeys one place. A lair is the gang its drawn counters add up to; of two that count alike, the one nearer its warband.",
+      "crop": {"x": 61.92, "y": 104.4, "w": 474.84, "h": 559.44},
       "place": "ax4.part2",
       "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": { "w": 16.94, "h": 16.92 },
-        "centre": [307.35, 384.06],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 70
-      },
+      "grid": {"family": "square", "box": {"w": 16.94, "h": 16.92}, "centre": [307.35, 384.06], "distance": 10, "units": "ft", "pixels": 70},
       "places": [
-        { "id": "ax4.part2-17", "at": [317.76, 115.21] },
-        { "id": "ax4.part2-18", "at": [508.6, 570.76] },
-        { "id": "ax4.part2-19", "at": [148.85, 384.17] },
-        { "id": "ax4.part2-20", "at": [149.0, 627.75] },
-        { "id": "ax4.part2-21", "at": [292.04, 342.09] },
-        { "id": "ax4.part2-22", "at": [520.96, 156.77] }
+        {"id": "ax4.part2-17", "at": [317.76, 115.21]},
+        {"id": "ax4.part2-18", "at": [508.6, 570.76], "outline": [[277.8, 499.8, 319.2, 485.2, 347.0, 572.8, 302.2, 590.2, 292.1, 566.4, 299.9, 561.4], [377.5, 610.6, 411.9, 597.8, 415.3, 609.0, 473.0, 587.1, 483.9, 620.2, 392.3, 652.4], [469.3, 549.6, 515.5, 530.6, 526.2, 560.2, 485.3, 576.2, 475.8, 563.6]]},
+        {"id": "ax4.part2-19", "at": [148.85, 384.17], "outline": [[133.9, 321.4, 216.8, 318.0, 216.8, 462.8, 135.3, 460.0]]},
+        {"id": "ax4.part2-20", "at": [149.0, 627.75], "outline": [[117.9, 530.0, 187.9, 521.6, 216.5, 523.8, 222.9, 535.6, 240.0, 588.2, 232.7, 595.0, 220.1, 597.2, 222.1, 630.8, 180.9, 654.6, 75.9, 654.6, 75.4, 607.0, 82.9, 597.2, 103.9, 555.2]]},
+        {"id": "ax4.part2-21", "at": [292.04, 342.09]},
+        {"id": "ax4.part2-22", "at": [520.96, 156.77], "outline": [[460.9, 108.6, 522.5, 107.8, 527.8, 114.2, 526.7, 171.6, 521.1, 178.9, 462.3, 179.4, 455.3, 173.0, 454.8, 115.6]]},
+        {"id": "ax4.part2-17-r8", "at": [317.8, 142.6], "outline": [[287.3, 117.0, 349.8, 117.0, 347.5, 168.8, 286.8, 168.2]]},
+        {"id": "ax4.part2-17-r4", "at": [314.1, 229.4], "outline": [[312.0, 190.1, 345.8, 250.8, 316.4, 269.0, 282.3, 208.0]]},
+        {"id": "ax4.part2-17-r9", "at": [270.2, 295.2], "outline": [[285.4, 271.8, 297.1, 292.8, 252.6, 319.7, 243.4, 297.6]]},
+        {"id": "ax4.part2-17-r2", "at": [444.5, 231.8], "outline": [[432.9, 203.2, 457.3, 204.4, 456.2, 259.8, 431.8, 259.2]]},
+        {"id": "ax4.part2-17-r7", "at": [444.5, 290.9], "outline": [[432.1, 273.5, 457.8, 273.2, 456.2, 309.1, 431.8, 308.2]]},
+        {"id": "ax4.part2-17-r1", "at": [509.2, 261.9], "outline": [[492.6, 214.4, 529.2, 215.3, 525.6, 309.4, 489.5, 308.5]]},
+        {"id": "ax4.part2-17-r3", "at": [474.4, 356.8], "outline": [[432.4, 331.8, 518.0, 334.0, 515.2, 380.5, 431.8, 379.6]]},
+        {"id": "ax4.part2-17-r5", "at": [414.0, 407.1], "outline": [[424.8, 390.0, 433.5, 405.4, 403.0, 423.0, 394.8, 408.8]]},
+        {"id": "ax4.part2-17-r6", "at": [388.5, 503.0], "outline": [[393.2, 444.9, 429.0, 543.2, 383.6, 562.2, 348.4, 462.8]]},
+        {"id": "ax4.part2-21-r1", "at": [318.3, 349.7], "outline": [[347.2, 319.2, 360.1, 348.6, 287.9, 381.3, 276.4, 350.8]]},
+        {"id": "ax4.part2-21-r2", "at": [284.3, 442.5], "outline": [[263.8, 414.9, 312.8, 415.2, 309.7, 434.8, 301.3, 450.2, 285.9, 459.4, 262.4, 462.5]]},
+        {"id": "ax4.part2-21-r3", "at": [262.1, 613.2], "outline": [[270.8, 591.0, 283.1, 623.0, 252.3, 634.4, 241.4, 603.4]]}
       ]
     }
   },
@@ -114,21 +105,18 @@
     "name": "Plate 4",
     "pages": [27],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the drawn hall with the round rooms beside it, the legend left out; the grid block is one drawn square of its lattice, fitted from the scale bar and the drawn lines, which a sketch draws unevenly; the distance is the scale bar's. The pins stand where the plate prints no circle: the hall's key in its middle, the lettered key on the round rooms.",
-      "crop": { "x": 100, "y": 222, "w": 310, "h": 440 },
+      "note": "Geometry in page points, top-left origin: the crop is the drawn hall with the round rooms, the legend left out; the grid block is one square fitted from the scale bar, for the sketch draws it unevenly; the distance is the scale bar's. The hall is its drawn outline with the dragon's plaza cut out as its own place; the tower's three storeys, drawn apart, are a room each.",
+      "crop": {"x": 100, "y": 222, "w": 310, "h": 440},
       "place": "ax4.part3",
       "travel": "delve",
-      "grid": {
-        "family": "square",
-        "box": { "w": 21.6, "h": 21.6 },
-        "centre": [279.12, 435.12],
-        "distance": 10,
-        "units": "ft",
-        "pixels": 100
-      },
+      "grid": {"family": "square", "box": {"w": 21.6, "h": 21.6}, "centre": [279.12, 435.12], "distance": 10, "units": "ft", "pixels": 100},
       "places": [
-        { "id": "ax4.part3-23", "at": [313.0, 440.0] },
-        { "id": "ax4.part3-23a", "at": [183.6, 542.0] }
+        {"id": "ax4.part3-23", "at": [297.5, 472.0], "outline": [[245.8, 580.2, 388.8, 578.8, 387.5, 422.0, 384.5, 307.0, 377.5, 284.5, 365.0, 264.5, 345.0, 244.5, 320.0, 232.0, 295.0, 228.2, 270.0, 232.0, 245.0, 242.5, 225.0, 259.5, 210.0, 284.5, 203.2, 305.8, 206.2, 397.0, 208.0, 539.0, 245.8, 539.5, 245.8, 557.3, 246.1, 559.5, 245.8, 561.7]], "holes": [[238.8, 304.5, 247.5, 287.0, 265.0, 275.8, 295.0, 272.0, 325.0, 275.8, 342.5, 288.2, 350.0, 304.5, 350.0, 380.8, 340.0, 397.0, 325.0, 419.5, 300.0, 423.2, 275.0, 417.0, 255.0, 394.5, 240.0, 379.5]]},
+        {"id": "ax4.part3-23a", "at": [183.6, 542.0]},
+        {"id": "ax4.part3-23b", "at": [295.0, 342.0], "outline": [[238.8, 304.5, 247.5, 287.0, 265.0, 275.8, 295.0, 272.0, 325.0, 275.8, 342.5, 288.2, 350.0, 304.5, 350.0, 380.8, 340.0, 397.0, 325.0, 419.5, 300.0, 423.2, 275.0, 417.0, 255.0, 394.5, 240.0, 379.5]]},
+        {"id": "ax4.part3-23a-r1", "at": [227.5, 559.5], "outline": [[245.5, 559.5, 244.6, 553.9, 242.1, 548.9, 238.1, 544.9, 233.1, 542.4, 227.5, 541.5, 221.9, 542.4, 216.9, 544.9, 212.9, 548.9, 210.4, 553.9, 209.5, 559.5, 210.4, 565.1, 212.9, 570.1, 216.9, 574.1, 221.9, 576.6, 227.5, 577.5, 233.1, 576.6, 238.1, 574.1, 242.1, 570.1, 244.6, 565.1]]},
+        {"id": "ax4.part3-23a-r2", "at": [164.3, 560.8], "outline": [[182.2, 560.8, 181.4, 555.2, 178.8, 550.2, 174.8, 546.2, 169.8, 543.6, 164.2, 542.8, 158.7, 543.6, 153.7, 546.2, 149.7, 550.2, 147.1, 555.2, 146.2, 560.8, 147.1, 566.3, 149.7, 571.3, 153.7, 575.3, 158.7, 577.9, 164.2, 578.8, 169.8, 577.9, 174.8, 575.3, 178.8, 571.3, 181.4, 566.3]]},
+        {"id": "ax4.part3-23a-r3", "at": [162.5, 504.5], "outline": [[180.5, 504.5, 179.6, 498.9, 177.1, 493.9, 173.1, 489.9, 168.1, 487.4, 162.5, 486.5, 156.9, 487.4, 151.9, 489.9, 147.9, 493.9, 145.4, 498.9, 144.5, 504.5, 145.4, 510.1, 147.9, 515.1, 151.9, 519.1, 156.9, 521.6, 162.5, 522.5, 168.1, 521.6, 173.1, 519.1, 177.1, 515.1, 179.6, 510.1]]}
       ]
     }
   }

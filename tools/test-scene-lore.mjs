@@ -17,27 +17,12 @@
  * What it does not reach: the screen's picker and the Judges' card.
  */
 import assert from "node:assert/strict";
-import fs from "node:fs";
-
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
+import { langText } from "./lang-mock.mjs";
+import { holdsThat as ok, passed as checks, sameAs as eq } from "./suite.mjs";
 
 /* --- the real strings, so a key that does not exist fails here ------------- */
-const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-const lookup = (key) => {
-  if (key in LANG) return LANG[key];
-  const [root, ...rest] = key.split(".");
-  return rest.reduce((at, part) => at?.[part], LANG[root]);
-};
 const format = (key, data = {}) => {
-  const text = lookup(key);
+  const text = langText(key);
   assert.equal(typeof text, "string", `lang key ${key} exists`);
   return text.replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 };
@@ -48,7 +33,7 @@ const dice = [];
 globalThis.game = {
   user: { id: "gm1", isGM: true },
   users: [],
-  i18n: { localize: (k) => (typeof lookup(k) === "string" ? lookup(k) : k), format, has: (k) => typeof lookup(k) === "string" },
+  i18n: { localize: (k) => (typeof langText(k) === "string" ? langText(k) : k), format, has: (k) => typeof langText(k) === "string" },
   settings: { get: () => ({}) },
   actors: new Map(),
   items: [],

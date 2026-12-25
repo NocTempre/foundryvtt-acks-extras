@@ -25,7 +25,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-06 — [The weapon table is searched longest-key-first (2026-08-06)](DECISIONS-through-v11.14.5.md#the-weapon-table-is-searched-longest-key-first-2026-08-06) — superseded in part by "The weapon table is gone: rows come from the import, and only the procedure stays (2026-11-11)" and, for its armour-training paragraph, "Armour Training's step is imported, and its name grants nothing (2026-11-04)"
 - 2026-08-15 — [Base type is a flag on the item, and it refines the document type rather than replacing it (2026-08-15)](DECISIONS-through-v11.14.5.md#base-type-is-a-flag-on-the-item-and-it-refines-the-document-type-rather-than-replacing-it-2026-08-15) — superseded in part by "2026-12-03 — Clothing and a weapon's size are the system's own fields" (clothing)
 - 2026-08-23 — [One item sheet, this module's own markup (2026-08-23)](DECISIONS-through-v11.14.5.md#one-item-sheet-this-modules-own-markup-2026-08-23)
-- 2026-08-28 — [The mounted overlay ships its structure; the numbers wait](DECISIONS-through-v11.14.5.md#2026-08-28--the-mounted-overlay-ships-its-structure-the-numbers-wait) — superseded in part by "2026-10-17 — One automation client per seat, chosen by the last relayed claim"; "2026-10-22 — An imported weapon is written in the system's own fields, and a quiver is its arrows"; "2026-11-11 — A held weapon shows and rolls one die"
+- 2026-08-28 — [The mounted overlay ships its structure; the numbers wait](DECISIONS-through-v11.14.5.md#2026-08-28--the-mounted-overlay-ships-its-structure-the-numbers-wait) — superseded in part by "2026-10-17 — One automation client per seat, chosen by the last relayed claim"; "2026-10-22 — An imported weapon is written in the system's own fields, and a quiver is its arrows"; "2026-11-11 — A held weapon shows and rolls one die"; "2026-12-24 — The seat save is rolled from its card, and mounted fights are on by default"
 - 2026-10-21 — [The non-proficient package's figures are imported](DECISIONS-through-v11.14.5.md#2026-10-21--the-non-proficient-packages-figures-are-imported) — superseded in part by "2026-11-11 — A throwable needs no tag"; "2026-11-13 — Only what the module and the current system write is served"
 - 2026-11-11 — [Capacities, finesse sizes and the unarmed die are read, not shipped](DECISIONS-through-v11.14.5.md#2026-11-11--capacities-finesse-sizes-and-the-unarmed-die-are-read-not-shipped) — superseded in part by "2026-11-25 — An unarmed strike with no die asks, and a Judge can keep the answer" and "2026-11-25 — An unarmed strike's die is kept on the character or the world, and the Judge is offered it" (a blank unarmed die no longer means a throw with no damage roll)
 - 2026-11-11 — [The Holds toggle shows the gear declaration, not containerhood](DECISIONS-through-v11.14.5.md#2026-11-11--the-holds-toggle-shows-the-gear-declaration-not-containerhood)
@@ -1002,3 +1002,47 @@ Supersedes the switch-off reading of 30efec203, whose `unarmoured` gate dropped 
 ## 2026-12-17 — The loadout's tables are stored, loaded at the writers' entry, and no sweep rebuilds it at `ready` (R9)
 
 Supersedes in part 2026-12-10 T4c ("`settleHold` computes nothing while a table the loadout reads is pending", "The `ready` sweep moves to the tables", and the sheets' `ensureEquipmentTables`) and 2026-12-11 "A write of a loadout table is the figure keeper's pass" (its "`sweepLoadouts` stays"). The ruling and its evidence are `docs/lib/DECISIONS.md`, 2026-12-17. Here: the shield forms, the dual style, the heavy helm, the unarmed die, the switch costs, the finesse sizes and the non-proficient figures are `gearRules`; `settleHold` and the veto wait on `gearRulesKnown`, and the writers (`onUpdateItem`, `refreshLoadout`) are `loadout` entries. A character's loadout is rebuilt where something changes it, and a config change rebuilds it through `onChange` on the setting. T4c's Rejected (a), a profile copied onto each shield, stands.
+
+## 2026-12-23 — A cleave is offered on the attack card, and a charge is a row in the attack window (T-1285, T-1365)
+
+**Ruled.** The owner, shown three places for the offer, chose the attack card over the combat tracker and a window at every kill.
+
+**Built around it, the team's.** The round's count is on the combatant and outside a fight on the cards of the chain. A map move never picks Charge by itself, since an ordinary advance looks the same; the row states the move and the marks pick. A click on Cleave attacks from the front, as every throw made without its window does.
+
+**Rejected.** A wrap of the attack throw of its own: the lib's seam stays the one owner, and gained the `cardFlags` question.
+
+## 2026-12-24 — The seat save is rolled from its card, and mounted fights are on by default
+
+Supersedes in part 2026-08-28 "The mounted overlay ships its structure; the numbers wait": its whispered prompt, and "The save is prompted, never rolled".
+
+**Ruled, the session's; the owner may overrule.** The save to stay in the saddle (RR p.308) is an outcome card: the press rolls it, a failure unseats the rider with Prone and the imported fall damage, and Undo puts them back. `overlayMounted` starts on.
+
+**New evidence.** The owner's click rule, that a normal click runs the automation and posts its result, came after that entry, and the fall's damage is now imported.
+
+**Rejected.** Refusing an attack by the wrong one of the pair: it rolls and its card is marked, as a shot the rules forbid is.
+
+## 2026-12-24 — A healing herb is used from its Rolls tab
+
+**Built** (RR p. 143). One imported table, a row for each herb, matched to an item by the herb's name in the item's. An herb that heals writes the patient's hit points; an herb that helps goes through the Healing proficiency's own throw and its own board.
+
+**Chosen in the building, not by the owner.** A patient the user does not own is healed by hand from the card. Where the healer may make both injury throws the user is asked which.
+
+**Left.** How often a patient may be treated, and the harm an herb is limited to, which the user judges. The herbs that change something other than hit points or a throw: rest, mortal wounds, an emetic, lasting wounds and lycanthropy.
+
+## 2026-12-24 — Gear that helps a throw is one imported table, and a mirror is a toggled effect
+
+A holy book, a fine instrument and a surgical saw are rows of `gearAids`: which gear, which throw, what it adds (RR pp. 143-145). A new aid is a row there. **Chosen in the building, not by the owner.** An aid counts while carried, the best of several counts, and whether a holy book bears on the question is left to the throw's board. Fighting by a mirror is an effect the user turns on, never read off the hands.
+
+## 2026-12-24 — The optional rules of a fight are switches, and their figures are imported
+
+**Built** (RR 302, JJ 391-392, 395, 401-402). Large attackers and cleaving in formation are world settings, off by default. A critical hit's save, a Fate Point spent on a roll and healing in proportion follow the ACKS system's own Critical Hits, Heroic Fate and Base Healing Rate settings, so no rule has two switches.
+
+**Chosen in the building, not by the owner.** The critical effect is posted with its whole column and put on the target by hand, since a player may swap it. The formation switch counts everybody in the fight. A creature that wears no armor has none to pierce. The heaviest colossal creatures read the first colossal row. Patients of different healing rates in one cast keep the spell's own dice.
+
+**Left.** The proficiency that widens a critical hit: the system settles the margin inside its own throw. The other uses of a Fate Point, which the sheet's own buttons count.
+
+## 2026-12-24 — Wolfsbane's save is read from the Revised Rulebook
+
+**Ruled.** RR p. 143 and MM p. 209 name different saves (`rr-p143-wolfsbane`). The owner: "Almost certainly death, but you'll need to locate the RAW since it will be via import". The import reads the save from RR p. 143; with none imported the Judge calls it.
+
+**Chosen in the building, not by the owner.** Garlic's figure is told and not added, since nothing on a creature says it is a vampire. A treatise below the reader's rank does not throw, because an ability's throw is made at the rank it is held at.

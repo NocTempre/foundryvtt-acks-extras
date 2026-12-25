@@ -11,7 +11,8 @@ import { registryBands, registryCarry } from "./template-bands.mjs";
 import { hitDiceOrLevel } from "./actor-read.mjs";
 import { getPath } from "./dotted-path.mjs";
 import { isRecord } from "./sheet-rows.mjs";
-import { actorFolder, locOr } from "./util.mjs";
+import { actorFolder } from "./util.mjs";
+import { wordOf } from "./words.mjs";
 import { cookbookId } from "./library.mjs";
 import { namesakeAbility } from "../importer/stats-map.mjs";
 
@@ -21,7 +22,7 @@ import { namesakeAbility } from "../importer/stats-map.mjs";
 /** @typedef {import("./template-logic.mjs").LogEntry} LogEntry */
 /** @typedef {ReturnType<typeof resolveActor>} Resolved */
 /** @typedef {ReturnType<typeof rollMenu>["picks"]} MenuPicks */
-/** @typedef {{resolved: Resolved, template: Actor.Stored, type: string, choices: Choices}} GenerateContext the resolved hook's own payload */
+/** @typedef {{resolved: Resolved, template: Actor.Stored, type: string, choices: Choices, menuPicks: MenuPicks}} GenerateContext the resolved hook's own payload */
 /** @typedef {(ctx: GenerateContext) => Promise<void> | void} GenerateRead */
 
 /**
@@ -33,7 +34,7 @@ import { namesakeAbility } from "../importer/stats-map.mjs";
  */
 async function generatedFolder() {
   try {
-    return await actorFolder(locOr(`${LANG_PREFIX}.template.folder`, "Generated"));
+    return await actorFolder(wordOf(`${LANG_PREFIX}.template.folder`));
   } catch (error) {
     console.warn(`${MODULE_ID} | the generated folder could not be made; the creature is filed at the top level`, error);
     return null;
@@ -150,7 +151,7 @@ function seedFromBase(resolved, base) {
 }
 
 /**
- * The rolled ability menu: the budget printed on the budget axis's chosen row.
+ * The ability menu: the rows the chosen options have, then those rolled on the budget printed on the budget axis's chosen row.
  * @param {TemplateSystem} sys
  * @param {Choices} choices
  * @returns {MenuPicks}
@@ -160,7 +161,8 @@ function menuPicksOf(sys, choices) {
   const budgetAxis = getPath(sys.menu, "budgetAxis");
   const axis = (sys.axes ?? []).find((a) => a.key === budgetAxis);
   const option = axis?.options?.find((o) => o.key === choices[axis.key]);
-  return rollMenu(sys.menu, option?.menuBudget ?? 0).picks;
+  const innate = (sys.axes ?? []).flatMap((each) => each.options?.find((o) => o.key === choices[each.key])?.innate ?? []);
+  return rollMenu(sys.menu, option?.menuBudget ?? 0, Math.random, innate).picks;
 }
 
 /**
@@ -328,7 +330,7 @@ export async function generateFromTemplate(template, { pins = {}, base = null, n
 
   // What a generated creature carries beyond its patches is a listener's
   // to add before the write — a repertoire drawn onto its slot block.
-  const hook = { resolved, template, type, choices };
+  const hook = { resolved, template, type, choices, menuPicks };
   await generateReady(hook);
   Hooks.callAll(TEMPLATE_HOOKS.RESOLVED, hook);
   if (!isActorType(type)) return null;

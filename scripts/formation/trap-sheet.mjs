@@ -11,7 +11,6 @@ import {
   trapFigures,
 } from "./trap-rules.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { atTypeScale } from "../lib/util.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 
@@ -146,9 +145,8 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
     // frame the scroller, which is not a part, and ApplicationV2 restores
     // scroll per part, so the part's `scrollable: [""]` below would stop
     // working. The scroller lives in styles/formation.css, in the trap sheet's block.
-    classes: ["acks-ui", "acks-extras", "acks-extras-trap-sheet"],
-    // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
-    position: { width: 460, height: "auto" },
+    classes: ["acks-ui", "acks-extras", "acks-extras-trap-sheet", "acks-extras-panes", "acks-extras-win--prompt"],
+    position: { height: "auto" },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
   };
@@ -157,17 +155,6 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
     form: { template: `modules/${MODULE_ID}/templates/formation/trap-item.hbs`, scrollable: [""] },
     figures: { template: `modules/${MODULE_ID}/templates/formation/trap-figures.hbs` },
   };
-
-  /**
-   * Open at the canvas width for the seat's type size. `DEFAULT_OPTIONS` is
-   * evaluated before settings exist, so the scale is applied here at
-   * construction; the height stays `auto`.
-   */
-  _initializeApplicationOptions(options) {
-    const opts = super._initializeApplicationOptions(options);
-    if (opts.position?.width) opts.position.width = atTypeScale(opts.position.width);
-    return opts;
-  }
 
   /** @override */
   async _prepareContext(options) {

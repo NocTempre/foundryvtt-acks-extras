@@ -1,6 +1,6 @@
 /**
  * Cookbook acceptance gate: execute the compiled cookbook through the
- * SHIPPING dumb executor (scripts/executor.mjs) against the LOCAL reference
+ * SHIPPING dumb executor (scripts/importer/executor.mjs) against the LOCAL reference
  * PDFs, and check:
  *   - expect integrity per entry (anchor found where instructed);
  *   - every `heading` with a `hash` reads back to it on the reference copy
@@ -22,7 +22,7 @@
  * Failures (exit 1): expect mismatch, empty description, zero stats fields.
  * Warnings: stubs, misses, residue.
  *
- * Usage: node tools/verify-cookbook.mjs [book] [pageStart] [pageEnd]
+ * Usage: node tools/importer/verify-cookbook.mjs [book] [pageStart] [pageEnd]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -31,10 +31,11 @@ import { openBook, pageArtPlacements, pageItems } from "../../scripts/importer/e
 import { placementMatches, extractionContext, extractionProblems, isRegionOutput, outputProblems } from "../../scripts/importer/scene-binding.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
-import { statCellProblems, statedFiguresProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
+import { cutText } from "../../scripts/importer/faction-binding.mjs";
+import { statCellProblems, statedFiguresProblems, figureTexts, probeOf, FIGURE_FIELDS, descriptionText } from "../../scripts/importer/text-spans.mjs";
 import { closePictureReads, pictureReadFor } from "../../scripts/importer/picture-text.mjs";
 import { RASTERS, fingerprintWarning } from "../../scripts/importer/books.mjs";
-import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
+import { FILES, COMMUNITY_FILES, isRoomRow } from "./reference-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const COOKBOOK = path.join(HERE, "..", "..", "cookbook");
@@ -181,7 +182,7 @@ for (const file of bookFiles) {
       }
     }
 
-    const kind = cb.entries[id].kind;
+    const { kind, organisation } = cb.entries[id];
     const words = wordsOf(f.description);
     const statCount = Object.values(f.stats ?? {}).filter(
       (v) => v === 0 || (Boolean(v) && (typeof v !== "object" || Object.keys(v).length) && v !== ""),
@@ -210,8 +211,9 @@ for (const file of bookFiles) {
     }
     if (kind === "kind.location") {
       // A key space may print no prose of its own: its heading is followed at once by its first key.
-      const isSpace = Object.values(cb.entries).some((e) => e.meta?.space === id);
-      if (!nameOk || (!words && !isSpace)) {
+      // One room of a shared entry prints none either: the text is the entry's.
+      const isBare = Object.entries(cb.entries).some(([at, e]) => (at === id ? isRoomRow(e) : e.meta?.space === id));
+      if (!nameOk || (!words && !isBare)) {
         fail(`descWords=${words}`);
         continue;
       }
@@ -226,14 +228,19 @@ for (const file of bookFiles) {
     if (kind === "kind.organisation") {
       // An organisation is a name read off the page and the paragraph that
       // introduces it; who it seats, holds and rosters is ids, checked by lint.
-      if (!nameOk || !f.name?.title || f.anchor?.ok === false || !words) {
-        fail(`descWords=${words} anchor=${f.anchor ? (f.anchor.ok ? "ok" : "MISMATCH") : "none"}`);
+      /** @typedef {{field: string, at: [number, number], key: string}} Cut */
+      const { leader, members = [], relations = [], aims = [], senators = [] } = /** @type {{leader?: {title?: Cut}, members?: {title?: Cut, count?: string}[], relations?: {source?: Cut}[], aims?: {text: Cut, when?: Cut}[], senators?: {name: Cut, party: Cut}[]}} */ (organisation);
+      const read = /** @type {Record<string, unknown>} */ (f);
+      const cuts = [leader?.title, ...members.map((m) => m.title), ...relations.map((r) => r.source), ...aims.flatMap((a) => [a.text, a.when]), ...senators.flatMap((s) => [s.name, s.party])].filter(Boolean);
+      const lost = cuts.filter((cut) => !cutText({ fields: read }, cut)).length + members.filter((m) => m.count && !Number.isInteger(read[m.count])).length;
+      if (!nameOk || !f.name?.title || f.anchor?.ok === false || !words || lost) {
+        fail(`descWords=${words} anchor=${f.anchor ? (f.anchor.ok ? "ok" : "MISMATCH") : "none"} cutsLost=${lost}`);
         continue;
       }
       console.log(`OK   ${id}: ${f.description.length} paras/${words}w`);
       continue;
     }
-    if (kind === "kind.prose" || kind === "kind.adventureItem" || kind === "kind.magicItem") {
+    if (kind === "kind.prose" || kind === "kind.adventureItem" || kind === "kind.door" || kind === "kind.magicItem") {
       // A passage and a book's item are a name and the paragraphs under it;
       // neither carries stats. A magic item also reports which of its header
       // figures its locators found, by field name; a missing one is not a
@@ -451,9 +458,9 @@ for (const file of bookFiles) {
         continue;
       }
       if (!open.has(entry.book)) open.set(entry.book, (await openBook(fs.readFileSync(pdf), { book: entry.book })).doc);
-      const probe = { schema: cb.schema, entries: { [id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields: { description: entry.fields.description } } } };
+      const probe = probeOf(id, entry, entry.fields, FIGURE_FIELDS);
       const read = (await executeEntry(open.get(entry.book), probe, registers, id, { skipOps: ["art"] })).fields;
-      const problems = statedFiguresProblems(entry.statedFigures, descriptionText(read.description));
+      const problems = statedFiguresProblems(entry.statedFigures, ...figureTexts(read));
       for (const problem of problems) console.log(`FAIL ${id}: ${problem}`);
       if (problems.length) failures++;
       else figuresProved++;

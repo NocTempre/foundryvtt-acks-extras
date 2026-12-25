@@ -1,11 +1,13 @@
 /* global game, Roll, ui */
 import { ladderLevel } from "../lib/actor-read.mjs";
+import { hasAdventuring } from "../lib/capabilities.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { itemHasCapability, overrideFor } from "./ability-bridge.mjs";
-import { getMemberActor, isDown, isHurried, updateFormation } from "./formation-model.mjs";
+import { isDown, isHurried, updateFormation } from "./formation-model.mjs";
+import { bodiesOf, isParty } from "./party-record.mjs";
 import { bashStrPart } from "./doors.mjs";
 import { mappersOf } from "./mapping.mjs";
 import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
@@ -15,6 +17,10 @@ import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { measures, rollsOf, autoText, warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
 import { adventuringThrow, skillThrow } from "../abilities/adventuring-throw.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { traceLine } from "../lib/roll-dialog.mjs";
+import { askThrows, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
+import { TRAP_ICON } from "../lib/icons.mjs";
+import { earshotSections, listenerGear } from "./earshot.mjs";
 
 /**
  * Party rolls pulled from the character sheets, not generic dice.
@@ -50,6 +56,7 @@ export const PARTY_CHECKS = Object.freeze({
     pattern: /listen|hear\s*noise|eavesdrop/i,
     note: "ACKS-FORMATION.rolls.listenNote",
     oncePerTurn: true,
+    earshot: true, // the card says how far a sound carries (`earshot.mjs`)
   },
   searchHasty: {
     flagKey: "search",
@@ -95,7 +102,7 @@ export const PARTY_CHECKS = Object.freeze({
     solo: true,
     consumesRound: true, // 1 round
     label: "ACKS-FORMATION.rolls.trapbreakHasty",
-    icon: "fa-screwdriver-wrench",
+    icon: TRAP_ICON,
     advKey: null, // not permitted via Adventuring (RR p. 267)
     pattern: /trap\s*break|trapbreaking|remove\s*traps?|disarm\s*traps?/i,
     rollKey: "hasty",
@@ -106,7 +113,7 @@ export const PARTY_CHECKS = Object.freeze({
     capability: "kw:trapbreaking",
     solo: true,
     label: "ACKS-FORMATION.rolls.trapbreakMethodical",
-    icon: "fa-screwdriver-wrench",
+    icon: TRAP_ICON,
     advKey: "trapbreaking", // a non-thief may try methodically, on the sheet's Adventuring target
     pattern: /trap\s*break|trapbreaking|remove\s*traps?|disarm\s*traps?/i,
     rollKey: "methodical",
@@ -274,8 +281,9 @@ function bestSkill(actor, cfg, { auto = false } = {}) {
 }
 
 /**
- * Resolve one member's throw: `{target, source, cite?, bonus, parts, skilled, itemId?, rollKey?}` or null;
+ * Resolve one member's throw: `{target, source, cite?, bonus, parts, skilled, proficient, itemId?, rollKey?}` or null;
  * `cite` is the page of the throw that supplied the figure, absent for a stored one;
+ * `proficient` is whether a natural die can succeed by itself (RR p. 10): a held skill, or the Adventuring proficiency;
  * `itemId` and `rollKey` name the held ability and the throw of it that supplied the
  * figure, absent where an Adventuring figure did.
  *
@@ -301,7 +309,7 @@ export function resolveCheck(actor, cfg, { auto = false, strength = true } = {})
 
   const best = bestSkill(actor, cfg, { auto });
   if (best?.auto) {
-    return { target: null, auto: best.auto, source: best.item.name, parts: [], skilled: true, bonus: 0, record: best.found.record };
+    return { target: null, auto: best.auto, source: best.item.name, parts: [], skilled: true, proficient: true, bonus: 0, record: best.found.record };
   }
   if (best) {
     const parts = abilityParts(best.found.parts);
@@ -315,12 +323,12 @@ export function resolveCheck(actor, cfg, { auto = false, strength = true } = {})
       source: (best.found.scaled ? `${best.item.name} (${game.i18n.format("ACKS-FORMATION.audit.levelTag", { level })})` : best.item.name) + modTag,
       ...(best.found.cite ? { cite: best.found.cite } : {}),
       parts,
-      skilled: true,
+      skilled: true, proficient: true,
     };
     // The thrower's Strength, as the Adventuring figure takes it (`bashStrPart`).
     if (cfg.strScaled && strength) {
       const str = bashStrPart(actor);
-      if (str?.missing) return { target: null, missing: [str.missing], source: found.source, parts: [], skilled: true, bonus: 0 };
+      if (str?.missing) return { target: null, missing: [str.missing], source: found.source, parts: [], skilled: true, proficient: true, bonus: 0 };
       if (str) {
         found.parts.push({ label: str.label, value: str.value, cite: str.cite });
         found.target -= str.value;
@@ -332,12 +340,13 @@ export function resolveCheck(actor, cfg, { auto = false, strength = true } = {})
     const by = adv.source === "standIn" ? adv.standIn.name : adv.source === "skill" ? adv.skillName : "";
     // A figure a held skill supplied is a skill's throw whoever resolved it; a stored or stand-in figure is not.
     const heldSkill = adv.source === "skill";
-    if (adv.auto) return { target: null, auto: adv.auto, source: by ? `${via} (${by})` : via, parts: [], skilled: heldSkill, bonus: 0, record: adv.record };
-    if (adv.missing) return { target: null, missing: adv.missing, source: by ? `${via} (${by})` : via, parts: [], skilled: heldSkill, bonus: 0 };
+    const proficient = heldSkill || hasAdventuring(actor);
+    if (adv.auto) return { target: null, auto: adv.auto, source: by ? `${via} (${by})` : via, parts: [], skilled: heldSkill, proficient, bonus: 0, record: adv.record };
+    if (adv.missing) return { target: null, missing: adv.missing, source: by ? `${via} (${by})` : via, parts: [], skilled: heldSkill, proficient, bonus: 0 };
     if (adv.target == null) return null;
     // The page is the throw's that supplied the figure; a stored figure is read off the sheet and names none.
     const cite = adv.source === "standIn" ? adv.standIn?.cite : heldSkill ? adv.cite : undefined;
-    found = { target: adv.target, source: by ? `${via} (${by})` : via, ...(cite ? { cite } : {}), parts: abilityParts(adv.parts), skilled: heldSkill };
+    found = { target: adv.target, source: by ? `${via} (${by})` : via, ...(cite ? { cite } : {}), parts: abilityParts(adv.parts), skilled: heldSkill, proficient };
   }
   if (!found) return null;
 
@@ -370,6 +379,109 @@ export function boundChecks(item) {
   return out;
 }
 
+/** @typedef {{label: string, value: number, cite?: string}} CheckPart */
+
+/** @typedef {{source: string, cite?: string, parts?: CheckPart[], target: number|null, bonus: number, skilled: boolean, proficient: boolean, auto?: unknown, missing?: string[], record?: unknown}} Check `resolveCheck`'s answer. */
+
+/** @typedef {{name: string, total: number|string, target: number|null, figured?: number, source: string, sourceTip: string, trace?: string, success: boolean, auto?: boolean, decided?: string|null, changed?: string, gear?: string}} CheckRow A member's throw as a card prints it (`rollCheckFor`). */
+
+/** @typedef {{label: string, note?: string, solo?: boolean, mappersOnly?: boolean, judgeOnly?: boolean, blockedWhenHurried?: boolean, oncePerTurn?: boolean, earshot?: boolean, consumesTurn?: boolean, consumesRound?: boolean}} CheckConfig What the roll reads of a `PARTY_CHECKS` entry. */
+
+/** @type {Readonly<Record<string, CheckConfig>>} */
+const CHECKS = PARTY_CHECKS;
+
+/**
+ * A resolved check's source and its parts, as the card and the override board print them.
+ * @param {Check} check
+ * @returns {string}
+ */
+function sourceLine(check) {
+  const breakdown = (check.parts ?? []).map(partText).join(", ");
+  return breakdown ? `${check.source}; ${breakdown}` : check.source;
+}
+
+/**
+ * The id a member's saved change to a party check is kept under on their actor; "" for a caller's own config, which keeps none.
+ * @param {CheckConfig} cfg
+ * @returns {string}
+ */
+export function savedIdOf(cfg) {
+  const key = Object.keys(CHECKS).find((k) => CHECKS[k] === cfg);
+  return key ? `check-${key}` : "";
+}
+
+/**
+ * The row a member's check shows on the override board (`askThrows`), or
+ * null where nothing is rolled for them: no throw, an automatic one, or a figure
+ * not imported.
+ * @param {string} key the row's key, the member's row id
+ * @param {import("./party-record.mjs").MemberActor} actor
+ * @param {CheckConfig} cfg
+ * @returns {import("../lib/throw-dialog.mjs").ThrowRow|null}
+ */
+export function checkThrowRow(key, actor, cfg) {
+  /** @type {Check|null} */
+  const check = resolveCheck(actor, cfg, { auto: true });
+  if (!check || check.auto || check.missing) return null;
+  return { key, name: actor.name, source: sourceLine(check), modifier: check.bonus, target: check.target, holder: actor, id: savedIdOf(cfg) };
+}
+
+/**
+ * The members a party check rolls for, each with its actor.
+ * @param {unknown} formation
+ * @param {CheckConfig} cfg
+ * @param {string[]|null} only
+ * @returns {import("./party-record.mjs").Body[]}
+ */
+function checkThrowers(formation, cfg, only) {
+  // A mappers-only check is the working mappers' alone, whoever else the caller names.
+  /** @type {{actorId: string, working: boolean}[]|null} */
+  const mappers = cfg.mappersOnly ? mappersOf(formation) : null;
+  const workers = mappers?.filter((m) => m.working).map((m) => m.actorId);
+  return bodiesOf(formation).filter(({ member, actor }) =>
+    (!only || only.includes(member.actorId)) && (!workers || workers.includes(member.actorId)) && !isDown(actor, member));
+}
+
+/**
+ * Say why the party may not make this check now, answering whether it may not.
+ * @param {import("./party-record.mjs").PartyRecord} formation
+ * @param {CheckConfig} cfg
+ * @returns {boolean}
+ */
+function checkRefused(formation, cfg) {
+  if (cfg.blockedWhenHurried && isHurried(formation)) {
+    notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.rolls.noHastyHurried"));
+    return true;
+  }
+  // While the party is moving it listens once per turn (RR p. 265); a stationary party may listen repeatedly.
+  if (cfg.oncePerTurn && formation.clock.movedThisTurn && formation.clock.lastListenTurn === formation.clock.turnsTotal) {
+    notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.rolls.alreadyListened"));
+    return true;
+  }
+  return false;
+}
+
+/**
+ * The override board of a party check, on the seat that pressed: a row for each
+ * member `may` lets this seat change. A refused check asks nothing.
+ * @param {unknown} formation
+ * @param {string} checkKey a `PARTY_CHECKS` key
+ * @param {{event?: unknown, may?: (actorId: string) => boolean}} [opts]
+ * @returns {Promise<import("../lib/throw-dialog.mjs").ThrowEdits|null>} null when the board was closed or saved, or the check refused
+ */
+export async function askPartyCheck(formation, checkKey, { event = null, may = () => true } = {}) {
+  const cfg = CHECKS[checkKey];
+  if (!cfg || cfg.solo || !isParty(formation) || checkRefused(formation, cfg)) return null;
+  const rows = [];
+  for (const { member, actor } of checkThrowers(formation, cfg, null)) {
+    if (!may(member.actorId)) continue;
+    await warmBorrowedClasses(actor);
+    const row = checkThrowRow(member.actorId, actor, cfg);
+    if (row) rows.push(row);
+  }
+  return askThrows({ title: game.i18n.localize(cfg.label), rows, event });
+}
+
 /**
  * Roll one member's party check without posting: the throw `resolveCheck`
  * resolves, the die, and the row a card prints for it.
@@ -384,13 +496,16 @@ export function boundChecks(item) {
  * @param {object} cfg a `PARTY_CHECKS` entry, or a caller's own config of the same shape
  * @param {object} [opts]
  * @param {number} [opts.extra] a bonus the caller adds to the die, beyond the check's own
- * @returns {Promise<{roll: Roll, natural: number|null, check: object, row: {name: string, total: number, target: number, source: string, sourceTip: string, success: boolean, decided: string|null}}|{roll: null, check: object, row: null, missing: string[]}|null>}
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdit|null} [opts.edit] the figures a hand changed before the roll
+ * @returns {Promise<{roll: Roll, natural: number|null, check: object, row: {name: string, total: number, target: number, figured: number, source: string, sourceTip: string, trace: string, success: boolean, decided: string|null, changed: string}}|{roll: null, check: object, row: null, missing: string[]}|null>}
  *   `natural` is the die's first face. The answer is null when the member cannot attempt the check; `missing` names the imported
  *   figure a bash needs and does not have, and nothing is rolled; `source` is the
- *   card's detail line and `sourceTip` the same with the page each part cites
+ *   card's detail line and `sourceTip` the same with the page each part cites, and they name what
+ *   `figured`, the target before any change, is made of
  */
-export async function rollCheckFor(actor, cfg, { extra = 0 } = {}) {
+export async function rollCheckFor(actor, cfg, { extra = 0, edit = null } = {}) {
   await warmBorrowedClasses(actor);
+  /** @type {Check|null} */
   const check = resolveCheck(actor, cfg, { auto: true });
   if (!check) return null;
   if (check.auto) {
@@ -403,9 +518,9 @@ export async function rollCheckFor(actor, cfg, { extra = 0 } = {}) {
   }
   // A figure the throw needs is not imported: nothing is rolled.
   if (check.missing) return { roll: null, check, row: null, missing: check.missing };
-  const { roll, natural } = await rollThrow({ parts: [check.bonus + (Number(extra) || 0)] });
-  const breakdown = (check.parts ?? []).map(partText).join(", ");
-  const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
+  const { asked, target, changed } = editedThrow({ modifier: check.bonus, target: check.target }, edit, savedChange(actor, savedIdOf(cfg)));
+  const { roll, natural } = await rollThrow({ parts: [check.bonus, Number(extra) || 0], asked });
+  const success = autoVerdict(natural, { proficient: check.proficient }) ?? roll.total >= target;
   return {
     roll,
     natural,
@@ -413,11 +528,14 @@ export async function rollCheckFor(actor, cfg, { extra = 0 } = {}) {
     row: {
       name: actor.name,
       total: roll.total,
-      target: check.target,
-      source: breakdown ? `${check.source}; ${breakdown}` : check.source,
+      target,
+      figured: check.target,
+      source: sourceLine(check),
       sourceTip: citedSource(check),
+      trace: traceLine(roll),
       success,
-      decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
+      decided: naturalDecidedLine({ natural, total: roll.total, target, success }),
+      changed,
     },
   };
 }
@@ -444,52 +562,38 @@ export function autoCardRow(row) {
 /**
  * Roll a party check for every capable member and whisper one summary card to
  * the GMs. Returns the number of members who rolled.
- * @param {object} formation
+ * @param {unknown} formation
  * @param {string} checkKey A `PARTY_CHECKS` key.
  * @param {object} [opts]
  * @param {string[]|null} [opts.only] Roll for these members alone (the turn
  *   plan's searchers or listeners); null rolls for the whole party.
  * @param {boolean} [opts.spend] Spend the check's time on the clock. The turn
  *   plan passes false: its turn is spent once, before anything resolves.
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [opts.edits] the figures changed before the roll, by member (`askPartyCheck`)
  * @returns {Promise<number>}
  */
-export async function rollPartyCheck(formation, checkKey, { only = null, spend = true } = {}) {
-  const cfg = PARTY_CHECKS[checkKey];
-  if (!cfg) return 0;
+export async function rollPartyCheck(formation, checkKey, { only = null, spend = true, edits = {} } = {}) {
+  const cfg = CHECKS[checkKey];
+  if (!cfg || !isParty(formation)) return 0;
   // A solo check belongs to one character; refused here, not at each caller.
   if (cfg.solo) return 0;
 
-  if (cfg.blockedWhenHurried && isHurried(formation)) {
-    notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.rolls.noHastyHurried"));
-    return 0;
-  }
+  if (checkRefused(formation, cfg)) return 0;
 
   const preNotes = [];
 
   if (cfg.oncePerTurn) {
-    // While the party is moving it listens once per turn (RR p. 265).
-    // Enforced; a stationary party may listen repeatedly.
-    if (formation.clock.movedThisTurn && formation.clock.lastListenTurn === formation.clock.turnsTotal) {
-      notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.rolls.alreadyListened"));
-      return 0;
-    }
     formation.clock.lastListenTurn = formation.clock.turnsTotal;
     await updateFormation(formation);
   }
 
-  // A mappers-only check is the working mappers' alone, whoever else the caller names.
-  const workers = cfg.mappersOnly ? mappersOf(formation).filter((m) => m.working).map((m) => m.actorId) : null;
-
+  /** @type {CheckRow[]} */
   const rows = [];
   const rolls = [];
   const incapable = [];
   const unthrown = [];
-  for (const member of formation.members) {
-    if (only && !only.includes(member?.actorId)) continue;
-    if (workers && !workers.includes(member?.actorId)) continue;
-    const actor = getMemberActor(member);
-    if (!actor || isDown(actor, member)) continue;
-    const rolled = await rollCheckFor(actor, cfg);
+  for (const { member, actor } of checkThrowers(formation, cfg, only)) {
+    const rolled = await rollCheckFor(actor, cfg, { edit: edits[member.actorId] ?? null });
     if (!rolled) {
       incapable.push(actor.name);
       continue;
@@ -500,7 +604,7 @@ export async function rollPartyCheck(formation, checkKey, { only = null, spend =
       continue;
     }
     if (rolled.roll) rolls.push(rolled.roll);
-    rows.push(rolled.row);
+    rows.push(cfg.earshot ? { ...rolled.row, gear: listenerGear(actor) } : rolled.row);
   }
 
   if (!rows.length) {
@@ -521,12 +625,16 @@ export async function rollPartyCheck(formation, checkKey, { only = null, spend =
           detail: row.source,
           total: row.total,
           target: row.target,
-          targetTooltip: game.i18n.format("ACKS-FORMATION.audit.checkTip", { target: `${row.target}+`, source: row.sourceTip }),
+          targetTooltip: game.i18n.format("ACKS-FORMATION.audit.checkTip", { target: `${row.figured}+`, source: row.sourceTip }),
+          trace: row.trace,
           decided: row.decided,
+          changed: row.changed,
+          note: row.gear,
           outcome: game.i18n.localize(`ACKS-FORMATION.rolls.${row.success ? "success" : "failure"}`),
           emphasis: row.success ? "success" : "failure",
         })),
       },
+      ...(cfg.earshot ? earshotSections() : []),
     ],
     footnote: [
       incapable.length ? loc("rolls.notCapable", { names: incapable.join(", ") }) : null,

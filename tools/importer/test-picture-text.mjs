@@ -9,13 +9,7 @@ import { OPS } from "../../vendor/pdfjs/pdf.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { SCALE, BOX_PAD, sampleBox, pictureRuns, seedPictureRead, pictureReadFor, readBoxReads, pictureScaled, closePictureReads } from "../../scripts/importer/picture-text.mjs";
-
-let n = 0;
-const t = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, testAsync as t } from "../suite.mjs";
 
 /** A line of an invented read: its words and its box in the crop's pixels. */
 const line = (text, x0, y0, x1, y1) => ({ bbox: { x0, y0, x1, y1 }, words: text.split(" ") });

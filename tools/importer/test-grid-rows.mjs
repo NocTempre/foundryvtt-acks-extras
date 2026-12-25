@@ -7,14 +7,12 @@
  * list cell patterns, on invented cells, and the shipped Range of Trade
  * extraction on a page of invented figures laid out as the book sets it.
  */
-import assert from "node:assert";
-import { applyCellPattern, extractTable } from "../../scripts/importer/table-extract.mjs";
+import { applyCellPattern, extractTable, numbersIn } from "../../scripts/importer/table-extract.mjs";
+import { plainGrid } from "../../scripts/importer/plain-grids.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { parseMiles } from "../../scripts/markets/rules/routes.mjs";
 import { assembleBuilderTables } from "../../scripts/importer/builder-binding.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 const run = (str, x, y, w = str.length * 5) => ({ str, x, y, w, h: 9 });
 const BAND = "^\\d+(\\s*[-–]\\s*\\d+)?$";
@@ -259,7 +257,7 @@ check("the other print column never joins a cell", ranges.every((r) => !/across/
   // A cell's characters arrive as runs set flush against each other.
   const cell = (str, x, y) => [...str].map((ch, i) => run(ch, x + i * 5, y, 5));
   check("the group is optional, tied to the supplement and cites its pages",
-    Object.values(g.tables).every((t) => t.book === "bta" && t.optional === true) && g.source.pages === "BTA 120-123, 128");
+    Object.values(g.tables).every((t) => t.book === "bta" && t.optional === true) && g.source.pages === "BTA 120-124, 126, 128");
 
   // Invocation level by invoker level: a header row of column numbers, then ordinal rows.
   const starts = [146, 191, 235, 280, 324, 369, 413, 458, 502, 546];
@@ -334,6 +332,8 @@ check("the other print column never joins a cell", ranges.every((r) => !/across/
   const nearest = extractTable(mishapRuns, { ...four, wrapRows: { tol: 30 } });
   check("nearest-label joining hands the same page's first-row line to the row below, which is why the extraction asks for centred rows",
     nearest.r2.c1.includes("r1c1l5"));
+  const topped = JSON.stringify(extractTable([run("1", 59, 144, 5), run("aa", 90, 144, 9), run("bb", 90, 153, 9), run("cc", 90, 162, 9), run("dd", 90, 171, 9), run("2", 59, 182, 5), run("ee", 90, 182, 9)], { ...four, wrapRows: { tol: 12, below: true } }));
+  check("a label on its row's first line keeps every line down to the next label", topped.includes('"c1":"aa bb cc dd"') && topped.includes('"c1":"ee"'));
 
   // A figure the page sets after a line's words, though the sentence's sense puts it earlier, is
   // read where the page sets it: cells follow the print's own run order, never a reading of the sense.
@@ -440,6 +440,13 @@ check("the other print column never joins a cell", ranges.every((r) => !/across/
   check("a three-line cell reads whole under its column", JSON.stringify(leaders.hostler.alba) === '{"ac":13,"armour":"felt & hide","hd":"9","hp":41,"die":"1d3","dmg":null}'
   && leaders.warden.brex.hp === 61 && leaders.warden.brex.dmg === 7 && leaders.hostler.brex.hd === "10+1");
   check("the second block's column reads on the rank it shares, and is null where the rank is absent", leaders.hostler.delt.hp === 70 && leaders.warden.delt === null);
+}
+
+{
+  check("a label's numbers are read in its order, dice whole and words of number as figures", numbersIn("Slow by half, 3d8 + 2 to 1,500 in 20’ or 4d6 – 1, 5+/3+, 3/4 mile, 2d4 + 1/2") === "0.5, 3d8+2, 1500, 20, 4d6-1, 5, 3, 0.75, 2d4, 0.5");
+  check("a label with no number keeps none, and one word inside another is no number", numbersIn("Halved doubletree") === "");
+  const [first, second] = plainGrid({ page: 1, locate: "Q", column: { xMin: 0, xMax: 9, yMin: 0, yMax: 9 }, label: 5, rows: 2, cells: {}, pieces: ["conditionHeld:prone, dazed", ""] }).rows;
+  check("a row's piece and what it names are set on it, and a heading has none", JSON.stringify([first?.set, second?.set]) === '[{"piece":"conditionHeld","kind":"prone, dazed"},{"piece":"","kind":""}]');
 }
 
 console.log(`test-grid-rows: all ${pass} checks passed`);

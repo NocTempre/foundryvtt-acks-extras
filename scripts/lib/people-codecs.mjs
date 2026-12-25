@@ -26,6 +26,8 @@ import { isRecord } from "./sheet-rows.mjs";
 import { rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
 import { bandDie } from "./tables.mjs";
 import {
+  KEYED,
+  LISTED,
   assertUniqueParts,
   bandResults,
   bySub,
@@ -49,6 +51,9 @@ import {
   tableData,
   tableName,
   uuidOf,
+  withBand,
+  withKey,
+  withMember,
 } from "./table-shapes.mjs";
 
 /** @typedef {import("./table-codecs.mjs").TableCodec} TableCodec */
@@ -174,6 +179,13 @@ const classRarityTablesCodec = {
     }
     return { variants };
   },
+  grows: (sub) => (sub === null ? KEYED : { keyed: true, keys: [...RARITY_KEYS] }),
+  grow(table, key, sub) {
+    const variants = recordIn(recordIn(table)["variants"]);
+    if (sub === null) return withMember(table, "variants", withKey(variants, key, { tiers: {} }));
+    const variant = recordIn(variants[sub]);
+    return withMember(table, "variants", withMember(variants, sub, withMember(variant, "tiers", withKey(variant["tiers"], key, []))));
+  },
 };
 
 /**
@@ -192,6 +204,11 @@ const rarityAvailabilityCodec = {
   fromDocs(docs, read) {
     const main = mainOf(docs);
     return { rows: stampedIn(main).map(({ result }) => readCols(main, result, read, ["rarity", "byMarketClass"])) };
+  },
+  grows: () => ({ keyed: true, keys: [...RARITY_KEYS] }),
+  grow(table, key) {
+    const rows = rowsIn(recordIn(table)["rows"]);
+    return !RARITY_KEYS.includes(key) || rows.some((r) => r["rarity"] === key) ? null : withMember(table, "rows", [...rows, { rarity: key }]);
   },
 };
 
@@ -213,10 +230,20 @@ const specificQualificationModsCodec = {
     for (const { part, result } of stampedIn(main)) out[part] = read.cell(main, result, "text") ?? read.cell(main, result, "value");
     return out;
   },
+  grows: () => KEYED,
+  grow: (table, key) => withKey(table, key, null),
 };
 
 /** @type {BandSpec} */
 const HENCHMAN_LEVEL = { cols: ["level"] };
+
+/** @param {unknown} level a band's level, unset on a blank row */
+function levelText(level) {
+  if (level === undefined) return "";
+  const n = /** @type {number | string} */ (level);
+  return say(`${TABLE_TEXT_PREFIX}.henchmanLevel`, { n: String(n) });
+}
+
 /**
  * `randomHenchmanLevel`: a rolled band list, the level each band gives; a band open below stays open (no `min`).
  * @type {TableCodec}
@@ -228,13 +255,15 @@ const randomHenchmanLevelCodec = {
     const rows = rowsIn(recordIn(table)["rows"]);
     const results = rows.map((r, i) => resultData({
       part: i + 1,
-      text: say(`${TABLE_TEXT_PREFIX}.henchmanLevel`, { n: String(r["level"]) }),
+      text: levelText(r["level"]),
       range: rangeFor(edgeOf(r["min"]), edgeOf(r["max"])),
       row: { level: r["level"] },
     }));
     return [{ subKey: null, data: tableData({ name: tableName("randomHenchmanLevel"), formula: bandDie(rows) ?? dieOf(1), results }) }];
   },
   fromDocs: (docs, read) => ({ rows: readBands(mainOf(docs), read, HENCHMAN_LEVEL) }),
+  grows: () => LISTED,
+  grow: (table) => withMember(table, "rows", withBand(recordIn(table)["rows"])),
 };
 
 /** @type {BandSpec} */
@@ -268,6 +297,12 @@ const classDistributionCodec = {
         return bucket;
       }),
     };
+  },
+  grows: (sub) => (sub === null ? KEYED : LISTED),
+  grow(table, key, sub) {
+    const buckets = rowsIn(recordIn(table)["buckets"]);
+    if (sub !== null) return withMember(table, "buckets", buckets.map((b) => (String(b["id"]) === sub ? { ...b, rows: withBand(b["rows"]) } : b)));
+    return buckets.some((b) => String(b["id"]) === key) ? null : withMember(table, "buckets", withBand(buckets, { id: key, rows: [] }));
   },
 };
 
@@ -303,6 +338,17 @@ const classPercentagesCodec = {
         return { weights, ...readCols(main, result, read, ["minLevel", "maxLevel"]) };
       }),
     };
+  },
+  grows: () => KEYED,
+  grow(table, key, sub) {
+    const rows = rowsIn(recordIn(table)["rows"]);
+    if (sub === null) {
+      const level = Number(key);
+      return !Number.isInteger(level) || rows.some((r) => r["minLevel"] === level) ? null : withMember(table, "rows", [...rows, { minLevel: level, weights: {} }]);
+    }
+    const at = rows.findIndex((r) => `level.${String(r["minLevel"])}` === sub);
+    const weights = withKey(rows[at]?.["weights"], key, 0);
+    return at === -1 || weights === null ? null : withMember(table, "rows", rows.map((r, i) => (i === at ? { ...r, weights } : r)));
   },
 };
 
@@ -359,6 +405,8 @@ const occupationTypesCodec = {
     }
     return { rows };
   },
+  grows: (sub) => (sub === null ? LISTED : null),
+  grow: (table) => withMember(table, "rows", [...rowsIn(recordIn(table)["rows"]), { bands: {} }]),
 };
 
 /** @type {BandSpec} */
@@ -392,6 +440,12 @@ const occupationSubTablesCodec = {
     for (const { part, sub } of readIndex(docs)) categories[part] = { rows: readBands(sub, read, { cols: ["occupation", "special"] }) };
     return { categories };
   },
+  grows: (sub) => (sub === null ? KEYED : LISTED),
+  grow(table, key, sub) {
+    const categories = recordIn(recordIn(table)["categories"]);
+    if (sub === null) return withMember(table, "categories", withKey(categories, key, { rows: [] }));
+    return withMember(table, "categories", withMember(categories, sub, { rows: withBand(recordIn(categories[sub])["rows"]) }));
+  },
 };
 
 /**
@@ -416,6 +470,8 @@ const occupationPackagesCodec = {
     }
     return out;
   },
+  grows: () => KEYED,
+  grow: (table, key) => withKey(table, key, []),
 };
 
 /** `cultureAppearance`: a keyed row per culture holding the lists it has and its patronym words. */
@@ -482,6 +538,16 @@ const culturesCodec = {
     }
     return { list };
   },
+  grows: (sub) => (sub === null ? KEYED : LISTED),
+  grow(table, key, sub) {
+    const list = recordIn(recordIn(table)["list"]);
+    if (sub === null) return withMember(table, "list", withKey(list, key, Object.fromEntries(NAME_LISTS.map((field) => [field, []]))));
+    const field = NAME_LISTS.find((name) => sub.endsWith(`.${name}`));
+    if (!field) return null;
+    const id = sub.slice(0, -field.length - 1);
+    const culture = recordIn(list[id]);
+    return withMember(table, "list", withMember(list, id, { ...culture, [field]: [...listIn(culture[field]), ""] }));
+  },
 };
 
 /**
@@ -518,6 +584,12 @@ const dwarvenCastesCodec = {
       out[`${part}Label`] = read.text(result);
     }
     return out;
+  },
+  grows: () => KEYED,
+  grow(table, key) {
+    const caste = recordIn(table);
+    const order = listIn(caste["order"]).map((id) => String(id));
+    return order.includes(key) ? null : { ...caste, order: [...order, key] };
   },
 };
 

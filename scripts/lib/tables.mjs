@@ -9,17 +9,16 @@
  *
  *   0  SAMPLE   — module-shipped automation config, never a book value
  *   10 CATALOG  — premium/companion content module
- *   20 WORLD    — per-world imported tables (the `ruledata-import` service)
- *   30 OVERRIDE — GM tweaks parsed from world documents; usually a partial
- *                 doc carrying only the tweaked tables
+ *   20 WORLD    — the world's rules tables, a Judge's changes in them included
+ *                 (the `ruledata-import` service)
  *
  * Re-registering at the same layer replaces that layer; unregistering a layer
  * falls back to the next-highest.
  *
  * Reads are layered per table: `getDoc` merges the `tables`/`throws` maps
  * ascending by priority (higher layers win per key; scalar fields come from
- * the highest layer that defines them), so a partial override never hides the
- * rest of the world doc beneath it.
+ * the highest layer that defines them), so a layer that holds some of a
+ * document's tables never hides the rest beneath it.
  *
  * A table the registry does not hold may be supplied by a source
  * (`setTableSource`), which loads it into a layer. A table is `held`, `pending`
@@ -37,7 +36,7 @@ import { isNotImported, TableNotImported } from "./table-not-imported.mjs";
 export { isNotImported, TableNotImported };
 
 /** The registry's priority layers, lowest first; a read takes the highest layer that holds the table. */
-export const PRIORITY = Object.freeze({ SAMPLE: 0, CATALOG: 10, WORLD: 20, OVERRIDE: 30 });
+export const PRIORITY = Object.freeze({ SAMPLE: 0, CATALOG: 10, WORLD: 20 });
 
 /**
  * One layer of a rules document, plain JSON.
@@ -92,7 +91,7 @@ const _listeners = new Set();
  * `docId` is registered or removed, on every client: a layer decoded from the
  * rules compendium is re-registered on each client when its documents change. A
  * surface that draws from a table repaints from it, since a read at draw time
- * sees an override or an import only when something redraws. A throwing
+ * sees an edit or an import only when something redraws. A throwing
  * listener is logged and never blocks the registration or the other listeners.
  * `resetTables` is silent. Returns the function that unsubscribes.
  * @param {(docId: string) => void} listener
@@ -110,9 +109,7 @@ export function onTablesChanged(listener) {
 const _writeListeners = new Set();
 
 /**
- * Subscribe to writes of the rules compendium's table documents and of a
- * Judge's table overrides (`setOverride`, `clearOverride`, raised on the
- * writing seat alone, once the setting has stored it):
+ * Subscribe to writes of the rules compendium's table documents:
  * `listener({docId, tableIds, userId})` runs on every client, once per document
  * for a burst of writes (a table with its results is one edit), after this
  * client has re-decoded what it already held. It fires for a table this client
@@ -262,7 +259,7 @@ const loadKey = (docId, tableId) => `${docId}\0${tableId ?? "*"}`;
 const _failed = new Set();
 
 /**
- * Whether a layer the source supplies (WORLD, or the OVERRIDE above it) holds
+ * Whether the layer the source supplies (WORLD) holds
  * `tableId` right now. A sample or catalog layer beneath does not count: a read
  * would answer from it while the imported table is still unloaded.
  * @param {string} docId
@@ -942,7 +939,7 @@ function mergedDoc(docId) {
 /**
  * One layer of a document exactly as registered, or null; never merged. An
  * import that merges into what it imported before reads its own layer this
- * way, since `getDoc` would carry a GM's override or a shipped sample down into
+ * way, since `getDoc` would carry a shipped sample down into
  * the import.
  * @param {string} docId
  * @param {number} priority
@@ -966,15 +963,14 @@ function markedEdited(layer, tableId, part = null) {
 }
 
 /**
- * Whether the figure is the Judge's: the override layer holds the table, or
- * the WORLD layer marks it edited. `part` narrows the ask to one stamped row.
+ * Whether the figure is the Judge's: the WORLD layer marks its table edited. `part` narrows the ask to one stamped row.
  * @param {string} docId
  * @param {string} tableId
  * @param {string | null} [part]
  * @returns {boolean}
  */
 export function isOverridden(docId, tableId, part = null) {
-  return getLayer(docId, PRIORITY.OVERRIDE)?.tables?.[tableId] != null || markedEdited(getLayer(docId, PRIORITY.WORLD), tableId, part);
+  return markedEdited(getLayer(docId, PRIORITY.WORLD), tableId, part);
 }
 
 /**
@@ -1039,11 +1035,10 @@ export function optTable(docId, tableId) {
 }
 
 /**
- * Where a table's figures come from right now: `override` when a Judge's
- * layer holds the table or the Judge changed what the import wrote
- * (`isOverridden`), `imported` with the page it was read from, else
- * `missing`. `citeOf` answers null for both an override and an absent table,
- * so the layer is asked first. A caller whose figure is narrower than the
+ * Where a table's figures come from right now: `override` when the Judge
+ * changed what the import wrote (`isOverridden`), `imported` with the page it was read from, else
+ * `missing`. `citeOf` answers null for both an edited and an absent table,
+ * so the mark is asked first. A caller whose figure is narrower than the
  * table (a table that holds the rest of its page but not this figure) passes
  * `read` false for `missing`.
  * @param {string} docId
@@ -1054,7 +1049,7 @@ export function optTable(docId, tableId) {
 export function optOrigin(docId, tableId, read = true) {
   if (!read || !optTable(docId, tableId)) return { state: "missing", cite: null };
   const reg = registry();
-  if (reg.PRIORITY && (reg.getLayer?.(docId, reg.PRIORITY.OVERRIDE)?.tables?.[tableId] != null || markedEdited(reg.getLayer?.(docId, reg.PRIORITY.WORLD), tableId))) return { state: "override", cite: null };
+  if (reg.PRIORITY && markedEdited(reg.getLayer?.(docId, reg.PRIORITY.WORLD), tableId)) return { state: "override", cite: null };
   return { state: "imported", cite: reg.citeOf?.(docId, tableId) ?? null };
 }
 
@@ -1190,8 +1185,8 @@ export function incompleteRows(docId, tableId) {
  * `source.pages`; with `subKey`, the page of that sub-table (or keyed row) from
  * `subCites` (`{tableId: {subKey: cite}}`) first. Answers for the layer a read
  * takes the table from, and null
- * when that layer is a Judge's override or a module's sample: neither holds a
- * page's rows, so neither has a page to point at. A table no layer holds starts
+ * when that layer is a module's sample, or the Judge changed the table (the row
+ * `subKey` names, where one is asked): neither has a page to point at. A table no layer holds starts
  * its load where the provider can supply it, and answers null meanwhile.
  * @param {string} docId
  * @param {string} tableId
@@ -1202,8 +1197,9 @@ export function citeOf(docId, tableId, subKey = null) {
   const layers = _layers.get(docId);
   const top = layers?.size ? [...layers.keys()].sort((a, b) => b - a).find((p) => layers.get(p)?.tables?.[tableId] != null) : null;
   if (top == null) askSource(registry(), docId, tableId);
-  if (!layers || top == null || top === PRIORITY.OVERRIDE || top === PRIORITY.SAMPLE) return null;
+  if (!layers || top == null || top === PRIORITY.SAMPLE) return null;
   const doc = layers.get(top);
+  if (markedEdited(doc, tableId, subKey)) return null;
   return (subKey == null ? null : doc?.subCites?.[tableId]?.[subKey]) ?? doc?.cites?.[tableId] ?? doc?.source?.pages ?? null;
 }
 

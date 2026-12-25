@@ -28,22 +28,7 @@ import { readCountWord } from "../../scripts/importer/executor.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { SCENE_PART_FLAG } from "../../scripts/location/constants.mjs";
 import { importingSource } from "./importing-source.mjs";
-
-let failed = 0;
-const check = (name, got, want) => {
-  const g = JSON.stringify(got);
-  const w = JSON.stringify(want);
-  if (g !== w) {
-    console.error(`FAIL ${name}\n  got:  ${g}\n  want: ${w}`);
-    failed++;
-  }
-};
-const ok = (name, cond, detail = "") => {
-  if (!cond) {
-    console.error(`FAIL ${name}${detail ? ` — ${detail}` : ""}`);
-    failed++;
-  }
-};
+import { failed, softHolds as ok, softSame as check } from "../suite.mjs";
 
 /* ---------------- the frame ---------------- */
 
@@ -157,7 +142,7 @@ const broken = (change) => {
   change(r);
   return extractionProblems(r, known);
 };
-const says = (name, problems, fragment) => ok(name, problems.length === 1 && problems[0].includes(fragment), JSON.stringify(problems));
+const says = (/** @type {string} */ name, problems, fragment) => ok(name, problems.length === 1 && problems[0].includes(fragment), JSON.stringify(problems));
 
 says("a crop with no width", broken((r) => { r.crop.w = 0; }), "crop needs");
 says("a scale of nothing", broken((r) => { r.feetPerPoint = 0; }), "feetPerPoint");
@@ -295,6 +280,7 @@ const stamped = { flags: { [MODULE_ID]: { cookbook: { id: "zz.faction.one" } } }
 ok("a scene's copy is a copy", isWorldCopy(copy));
 ok("a drag out of a world compendium is a copy", isWorldCopy({ ...stamped, _stats: { compendiumSource: lib(C) } }));
 ok("a sidebar duplicate is a copy", isWorldCopy({ ...stamped, _stats: { duplicateSource: `Item.${C}` } }));
+ok("a creature made from a template is a copy", isWorldCopy({ flags: { [MODULE_ID]: { ...stamped.flags[MODULE_ID], generated: {} } } }));
 ok("an import made in the sidebar is not", !isWorldCopy({ ...stamped, _stats: { compendiumSource: null, duplicateSource: null } }));
 ok("an import built from the system's own compendium is not", !isWorldCopy({ ...stamped, _stats: { compendiumSource: `Compendium.acks.acks-all-equipment.Item.${C}` } }));
 
@@ -316,7 +302,7 @@ ok("an import built from the system's own compendium is not", !isWorldCopy({ ...
   ok("the links an organisation carries still find a copy", orgs.includes("importedActor(placeId)") && orgs.includes("importedActor(r.to)"));
   ok("a roll table's forced repair writes onto the library's table", body("cookbookImportRollTables").includes("rewriteTable(await importedTable(id, { copies: false })"));
   // A book's Rebuild runs the step narrowed to a book that may print no table.
-  ok("a narrowed roll-table run with nothing to write returns before the warning", /if \(books\) return \{ made, skipped \};[\s\S]*no roll-table entries/.test(body("cookbookImportRollTables")));
+  ok("a narrowed roll-table run with nothing to write returns before the warning", /if \(books\) return \{ made, skipped \};[\s\S]*notice\("noTables"/.test(body("cookbookImportRollTables")));
   ok("the table lookup leaves a copy out when asked", body("importedTable").includes("(copies || !isWorldCopy(t))"));
   // The picker's one delete is a held character restored as the Judge answered.
   const restore = body("repairPregens");
@@ -521,7 +507,8 @@ check("each storey is another picture", new Set([storeyed(), ...storeyCrops(stor
 check("a storey's level id is core's sixteen characters", [storeyLevelId(1).length, storeyLevelId(12)], [16, "storey0000000012"]);
 check("storeys a whole number of cells apart stand", extractionProblems(storeyed(), spaceBook), []);
 says("a storey off the lattice", extractionProblems(storeyed({ levels: [{ x: 10, y: 125 }] }), spaceBook), "not a whole number of cells");
-says("the first storey listed again", extractionProblems(storeyed({ levels: [{ x: 10, y: 200 }] }), spaceBook), "is the first storey's crop");
+check("a storey read off the first one's drawing stands", extractionProblems(storeyed({ levels: [{ x: 10, y: 200 }] }), spaceBook), []);
+says("a place on a storey the map has not", extractionProblems(storeyed({ places: [{ id: "zz.up-1", at: [20, 210], storey: 3 }] }), spaceBook), "must name a storey of this map");
 says("a storey with half a corner", extractionProblems(storeyed({ levels: [{ x: 10 }] }), spaceBook), "levels[0] needs numeric x and y");
 says("no storey above the first", extractionProblems(storeyed({ levels: [] }), spaceBook), "at least one storey");
 says("storeys on a hex lattice", extractionProblems({ ...hexExtraction(), levels: [{ x: 0, y: 0 }] }, regionBook), "only on a square grid");

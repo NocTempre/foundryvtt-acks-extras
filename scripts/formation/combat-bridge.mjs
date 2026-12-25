@@ -22,11 +22,12 @@ import {
   standsAs,
   standsElsewhere,
 } from "./deployment.mjs";
-import { advanceRounds, storedPosition } from "./turn-engine.mjs";
+import { advanceRounds } from "./turn-engine.mjs";
 import { countRounds, spendsRounds } from "./fight-rounds.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
 import { campActors, sleepBody } from "./camp-sleep.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
+import { storedPosition } from "../lib/token-centre.mjs";
 
 /**
  * Combat integration (runs on the primary GM client): adding the party token
@@ -194,10 +195,9 @@ export async function onPartyCombatantCreated(combatant) {
  * party that has something due: the party's rules tables load first, and a
  * pass they did not load for does nothing and says so on the console.
  */
-const entry = (pass) => formationSets.party.command(pass, { refuse: refuseQuiet });
-const deployEntry = entry((...args) => deployFor(...args));
-const advanceEntry = entry((...args) => advanceRounds(...args));
-const reformEntry = entry((...args) => reform(...args));
+const deployEntry = formationSets.party.command((...args) => deployFor(...args), { refuse: refuseQuiet });
+const advanceEntry = formationSets.party.command((...args) => advanceRounds(...args), { refuse: refuseQuiet });
+const reformEntry = formationSets.party.command((...args) => reform(...args), { refuse: refuseQuiet });
 
 /**
  * The party token added again to the combat the party is fighting in gathers

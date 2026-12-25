@@ -1,0 +1,38 @@
+{{!-- The settlement itself, above its buildings (scripts/formation/town-tab.mjs
+      `prepareTown`), drawn for a Judge alone. A field writes by its own listener
+      (`data-town`, `data-town-figure`), so the sheet's submit-on-change never
+      sees it. A placeholder is what a blank stands for. --}}
+<div class="acks-extras-foray">
+  <header class="acks-extras-foray__head">
+    <h3>{{localize "ACKS-FORMATION.town.heading"}}</h3>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="townWork" data-tooltip="ACKS-FORMATION.town.workTip">{{localize "ACKS-FORMATION.town.work"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="townLevel" data-tooltip="ACKS-FORMATION.town.levelTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.town.addLevel"}}</button>
+  </header>
+  {{#if town.blank}}<p class="hint">{{town.blank}}</p>{{/if}}
+
+  <div class="acks-extras-foray__fields">
+    {{#each town.plan}}
+    <label data-tooltip="{{tip}}">{{label}}<input type="number" class="acks-input" min="1" step="1" data-town="{{key}}" value="{{value}}" placeholder="{{placeholder}}"></label>
+    {{/each}}
+    <label>{{localize "ACKS-FORMATION.town.field.shape"}}<select class="acks-input" data-town="shape">{{#each town.shapes}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+  </div>
+  {{#if town.reach}}<p class="hint">{{town.reach}}</p>{{/if}}
+
+  {{#if town.levels.length}}
+  <table class="acks-table acks-table--compact acks-extras-town__people" aria-label="{{localize 'ACKS-FORMATION.town.people'}}">
+    <thead><tr><th scope="col">{{localize "ACKS-FORMATION.town.level"}}</th>{{#each town.heads}}<th scope="col">{{this}}</th>{{/each}}</tr></thead>
+    <tbody>
+      {{#each town.levels}}
+      <tr><th scope="row"><input type="number" class="acks-input" min="0" step="1" data-town="level" data-town-at="{{at}}" value="{{level}}" aria-label="{{localize 'ACKS-FORMATION.town.level'}} {{level}}"></th>{{#each cells}}<td><input type="number" class="acks-input" min="0" step="1" data-town="{{key}}" data-town-at="{{../at}}" value="{{count}}" aria-label="{{label}}"></td>{{/each}}</tr>
+      {{/each}}
+      <tr><th scope="row">{{localize "ACKS-FORMATION.town.total"}}</th>{{#each town.totals}}<td>{{this}}</td>{{/each}}</tr>
+    </tbody>
+  </table>
+  {{/if}}
+
+  <div class="acks-extras-foray__fields acks-extras-town__figures">
+    {{#each town.figures}}
+    <label data-tooltip="{{tip}}">{{label}}<input type="number" class="acks-input" min="0" step="1" data-town-figure="{{key}}" value="{{value}}" placeholder="—"></label>
+    {{/each}}
+  </div>
+</div>

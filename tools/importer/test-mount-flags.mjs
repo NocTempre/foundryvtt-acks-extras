@@ -3,11 +3,8 @@
  * Invented names shaped like the printed ones — the roster of animals a book
  * prices is the reader's, never ours.
  */
-import assert from "node:assert";
 import { loadsFromText, speedFromText } from "../../scripts/importer/importing.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 /* --- what it carries, read from its own printed description ------------- */
 const prose = "Qadar, Medium: bred for war. They have a speed of 60' / 180', a normal "

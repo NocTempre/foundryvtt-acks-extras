@@ -30,7 +30,7 @@ globalThis.ui = {
   controls: { control: { name: "acksBattlemap" }, activate: (arg) => activated.push(arg) },
 };
 globalThis.foundry = {
-  applications: {
+  applications: { instances: new Map(),
     api: {
       ApplicationV2: class {
         render() { return this; }
@@ -103,10 +103,9 @@ for (const by of ["sheet", "palette"]) {
 // One predicate names why the Country brush is refused a scene, and the toolbar
 // is left alone where it holds no brush button.
 const paint = await import("../scripts/battlemap/terrain-paint.mjs");
-Object.assign(CONST.GRID_TYPES, { GRIDLESS: 0, HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 });
-const square = { grid: { type: CONST.GRID_TYPES.SQUARE } };
-const hex = { grid: { type: CONST.GRID_TYPES.HEXODDQ } };
-const gridless = { grid: { type: CONST.GRID_TYPES.GRIDLESS } };
+const square = { grid: { isHexagonal: false } };
+const hex = { grid: { isHexagonal: true } };
+const gridless = { grid: { isHexagonal: false } };
 assert.equal(paint.brushRefusalKey(hex), null, "a hex grid refuses nothing");
 for (const scene of [square, gridless, null]) {
   assert.equal(paint.brushRefusalKey(scene), "ACKS-BATTLEMAP.terrain.hexOnly", "any other grid refuses with the key the click speaks");

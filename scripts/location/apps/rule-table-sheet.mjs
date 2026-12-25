@@ -15,7 +15,11 @@
  *    refused: a column set that cannot be stored (`columnProblems`) stops that
  *    one save and is named on the tab;
  *  - "Not rolled" where the formula stands, with no Draw and no Reset, for a
- *    table whose `rolled` switch is off.
+ *    table whose `rolled` switch is off;
+ *  - for a table of the rules compendium whose codec can grow: an "Add entry"
+ *    strip under the rows (a key box for a keyed one), which core's add button
+ *    in the table head shares. It saves the form first, then writes through
+ *    `addEntry`.
  *
  * A cell's value is checked against its column as it is typed and marked where
  * it does not fit; the refusal itself, and the warning that follows turning
@@ -23,11 +27,15 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { stampOf } from "../../lib/source-stamp.mjs";
-import { codecFor, columnProblems, columnsOf, fits, parseTableId, rowOf, unfitRows, COLUMN_TYPES } from "../../lib/table-codecs.mjs";
+import { codecFor, columnProblems, columnsOf, fits, parseTableId, rowOf, tableDocId, unfitRows, COLUMN_TYPES } from "../../lib/table-codecs.mjs";
+import { rulesPack } from "../../lib/library.mjs";
+import { notifyFault } from "../../lib/notify.mjs";
+import { addEntry, mayWriteTables, readTable } from "../table-import.mjs";
+import { membersOf } from "../table-source.mjs";
 import { keyboardTabs } from "../../lib/tab-keys.mjs";
 import { setColumns, setTableSwitches } from "../table-columns.mjs";
 import {
-  blankFields, cellFits, cellText, cellValue, choicesText, columnWords, columnsFromDrafts, itemColumns, itemFields, labelDraft, listShown, listValue, moveOrder, plainItems, rangeParts, rowEdited, sameCell, sameColumns,
+  blankFields, cellFits, cellText, cellValue, choicesText, columnWords, columnsFromDrafts, itemColumns, itemFields, labelDraft, listValue, moveOrder, plainItems, rangeParts, rowEdited, sameCell, sameColumns, shownText,
 } from "../rule-table-cells.mjs";
 
 /** @typedef {import("../../lib/table-codecs.mjs").Column} Column */
@@ -43,6 +51,8 @@ import {
 /** @typedef {{rolled: boolean, validate: boolean, columns: Column[], codecColumns: Column[] | null, codecKeys: Set<string>, unfit: Set<string>, unfitCount: number, stampLine: {cite: string, id: string, written: string} | null}} TableState */
 
 const { RollTableSheet } = foundry.applications.sheets;
+/** Core's own add-row action, kept for a table that cannot grow. */
+const coreCreateResult = /** @type {(this: object, event: Event, target: HTMLElement) => Promise<void>} */ (/** @type {unknown} */ (RollTableSheet.DEFAULT_OPTIONS.actions.createResult));
 
 const TPL = `modules/${MODULE_ID}/templates/location/rule-table`;
 const CORE_TPL = "templates/sheets/roll-table";
@@ -156,18 +166,6 @@ function listView(column, value) {
 }
 
 /**
- * A value as a view cell reads it.
- * @param {Column} column
- * @param {unknown} value
- * @returns {string}
- */
-function shownText(column, value) {
-  if (isBlank(value)) return "—";
-  if (typeof value === "boolean") return loc(value ? "yes" : "no");
-  return column.type === "list" ? listShown(column, value) : cellText(column, value);
-}
-
-/**
  * What a control holds, as `cellValue` reads it: a box's state, else its text.
  * @param {Field} el
  * @returns {string | boolean}
@@ -240,8 +238,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
   // frame's own scroll is the backstop; the footer stays pinned because the Results, Columns and Summary sections
   // each scroll inside the window (core's own layout for Results), never the frame.
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-rule-table"],
-    position: { width: 760, height: 720 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-rule-table", "acks-extras-win--board", "acks-extras-win--tall"],
     actions: {
       addColumn: AcksRuleTableSheet.#onAddColumn,
       removeColumn: AcksRuleTableSheet.#onRemoveColumn,
@@ -249,6 +246,8 @@ export class AcksRuleTableSheet extends RollTableSheet {
       addListItem: AcksRuleTableSheet.#onAddListItem,
       removeListItem: AcksRuleTableSheet.#onRemoveListItem,
       moveListItem: AcksRuleTableSheet.#onMoveListItem,
+      addEntry: AcksRuleTableSheet.#onAddEntry,
+      createResult: AcksRuleTableSheet.#onCreateResult,
     },
   };
 
@@ -330,6 +329,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
     context.validate = s.validate;
     context.stampLine = s.stampLine;
     context.columns = s.columns.map((c) => ({ ...c, label: columnWords(c) }));
+    if (partId === "results") Object.assign(context, { growth: await this.#growthContext() });
     if (partId === "columns") {
       context.tab = context.tabs.columns;
       context.columnRows = s.columns.map((c) => columnRow(c, { read: s.codecKeys.has(c.key) }));
@@ -396,6 +396,13 @@ export class AcksRuleTableSheet extends RollTableSheet {
     // One delegated listener per kind, for the life of the window: the parts under it are replaced on a render.
     root.addEventListener("input", (event) => this.#onInput(event));
     root.addEventListener("change", (event) => this.#onInput(event));
+    // Enter in the key box adds the entry; left alone it would submit the sheet.
+    root.addEventListener("keydown", (event) => {
+      const el = /** @type {Element | null} */ (event.target);
+      if (event.key !== "Enter" || !el?.matches("[data-grow-key]")) return;
+      event.preventDefault();
+      void this.#addEntry();
+    });
   }
 
   /** @inheritDoc Core's href-less tab anchors take no focus, so each draw puts the tab bar in the keyboard's reach. */
@@ -420,7 +427,8 @@ export class AcksRuleTableSheet extends RollTableSheet {
   #onInput(event) {
     const el = /** @type {Element | null} */ (event.target);
     if (el?.nodeType !== 1) return;
-    if (isField(el) && el.matches("[data-rt-cell]")) this.#checkCell(el);
+    if (el.matches("[data-grow-key]")) this.#growMessage(null);
+    else if (isField(el) && el.matches("[data-rt-cell]")) this.#checkCell(el);
     else if (el.closest("[data-column-list]")) {
       if (isField(el) && el.matches('[data-col="type"]')) this.#onTypeChange(el);
       this.#refreshProblems();
@@ -604,6 +612,109 @@ export class AcksRuleTableSheet extends RollTableSheet {
   }
 
   /* -------------------------------------------- */
+  /*  Adding an entry                              */
+  /* -------------------------------------------- */
+
+  /**
+   * What this document can gain, or null: only the rules compendium's own copy of a table whose codec grows it.
+   * @returns {{docId: string, tableId: string, sub: string | null, codec: import("../../lib/table-codecs.mjs").TableCodec, keyed: boolean, keys: string[]} | null}
+   */
+  #growth() {
+    const table = this.document;
+    const id = stampOf(table)?.id;
+    const parsed = id ? parseTableId(id) : null;
+    const pack = rulesPack();
+    if (!parsed || table.pack !== (pack?.collection ?? "") || table.id !== tableDocId(id)) return null;
+    const codec = codecFor(parsed.key);
+    const grows = codec?.grow ? codec.grows?.(parsed.subKey) : null;
+    if (!codec || !grows) return null;
+    return { docId: parsed.docId, tableId: parsed.tableId, sub: parsed.subKey, codec, keyed: grows.keyed, keys: grows.keys ?? [] };
+  }
+
+  /**
+   * What the strip under the rows draws: the known keys the table does not hold yet.
+   * @returns {Promise<{keyed: boolean, keys: string[]} | null>}
+   */
+  async #growthContext() {
+    const growth = this.#growth();
+    if (!growth) return null;
+    const { docId, tableId, sub, codec, keyed, keys } = growth;
+    const current = keys.length ? await readTable(docId, tableId) : null;
+    return { keyed, keys: keys.filter((key) => codec.grow?.(current, key, sub) !== null) };
+  }
+
+  /**
+   * Shows one line beside the key box, or hides it.
+   * @param {"empty" | "taken" | "full" | null} key
+   */
+  #growMessage(key) {
+    const line = this.element.querySelector("[data-grow-msg]");
+    if (!line) return;
+    line.textContent = key ? loc(`grow.${key}`) : "";
+    line.toggleAttribute("hidden", !key);
+  }
+
+  /** Saves what is typed, adds one blank entry and puts the keyboard in its first field. A refused key writes nothing. */
+  async #addEntry() {
+    const growth = this.#growth();
+    if (!growth) return;
+    const { docId, tableId, sub, codec, keyed } = growth;
+    const field = this.element.querySelector("[data-grow-key]");
+    const key = isField(field) ? field.value.trim() : "";
+    if (keyed && !key) {
+      this.#growMessage("empty");
+      if (isField(field)) field.focus();
+      return;
+    }
+    if (!mayWriteTables()) {
+      notifyFault("error", game.i18n.format("ACKS-LOCATION.tables.packLocked", { doc: docId }));
+      return;
+    }
+    try {
+      if (codec.grow?.(await readTable(docId, tableId), key, sub) === null) {
+        this.#growMessage(keyed ? "taken" : "full");
+        return;
+      }
+      await this.submit();
+      if (this.#refreshProblems().length) return;
+      const had = new Set(this.document.results.contents.map((r) => r.id));
+      const before = new Set((await membersOf(rulesPack(), `${docId}.${tableId}`)).map((m) => m.doc.id));
+      if (!(await addEntry(docId, tableId, { key, sub }))) return;
+      await this.render();
+      // New sub-tables no row links can only be reached by opening them, the first on top.
+      const members = await membersOf(rulesPack(), `${docId}.${tableId}`);
+      const linked = new Set(members.flatMap((m) => m.doc.results.contents.map((r) => r.documentUuid)));
+      const unlinked = members.filter((m) => m.subKey !== null && !before.has(m.doc.id) && !linked.has(m.doc.uuid));
+      for (const member of unlinked.toReversed()) await openTableSheet(member.doc);
+      if (unlinked.length) return;
+      const added = [...this.element.querySelectorAll("tr[data-result-id]")].find((row) => !had.has(row.getAttribute("data-result-id")));
+      focusIn(added, "input:not([type=hidden]), select, textarea");
+    } catch (error) {
+      console.error(`${MODULE_ID} | adding an entry to ${docId}.${tableId} failed`, error);
+      notifyFault("error", game.i18n.format("ACKS-LOCATION.tables.writeFailed", { table: `${docId}.${tableId}`, reason: error instanceof Error ? error.message : String(error) }));
+    }
+  }
+
+  /**
+   * The strip's button.
+   * @this {AcksRuleTableSheet}
+   */
+  static async #onAddEntry() {
+    await this.#addEntry();
+  }
+
+  /**
+   * Core's add button: the same entry where the table can grow, core's own row where it cannot.
+   * @this {AcksRuleTableSheet}
+   * @param {Event} event
+   * @param {HTMLElement} target
+   */
+  static async #onCreateResult(event, target) {
+    if (this.#growth()) await this.#addEntry();
+    else await coreCreateResult.call(this, event, target);
+  }
+
+  /* -------------------------------------------- */
   /*  Submit                                       */
   /* -------------------------------------------- */
 
@@ -727,6 +838,15 @@ export class AcksRuleTableSheet extends RollTableSheet {
     }
     return super._processSubmitData(event, form, submitData, options);
   }
+}
+
+/**
+ * Opens a table's sheet in edit mode.
+ * @param {Pick<import("../table-source.mjs").PackTable, "sheet">} table a RollTable document
+ */
+export async function openTableSheet(table) {
+  table.sheet.mode = "edit";
+  await table.sheet.render({ force: true });
 }
 
 /** Registers the sheet for RollTables, not the default: core's own stays one click away in the sheet configuration. Call once at `init`. */

@@ -21,6 +21,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import url from "node:url";
+import { collecting } from "../suite.mjs";
 
 const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const option = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);
@@ -68,7 +69,7 @@ const ONE_AT_A_TIME = `export function scanPaths(root, paths) {
 `;
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-ip-quarantine-test-"));
-const results = [];
+const results = /** @type {boolean[]} */ ([]);
 const run = (cwd, args, input) => spawnSync("git", args, { cwd, encoding: "utf8", env: ENV, input, maxBuffer: GIT_OUTPUT_BYTES });
 const sorted = (text) => text.split("\0").filter(Boolean).sort();
 
@@ -158,19 +159,7 @@ function fixture(name, { before = () => {}, base = true } = {}) {
   };
 }
 
-function test(name, body) {
-  const problems = [];
-  const check = (what, ok, detail = "") => {
-    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
-  };
-  try {
-    body(check);
-  } catch (error) {
-    problems.push(`threw: ${error.stack ?? error}`);
-  }
-  results.push(problems.length === 0);
-  console.log(problems.length ? `FAIL ${name}\n  ${problems.join("\n  ")}` : `ok   ${name}`);
-}
+const test = collecting(results);
 
 /**
  * Banned names with a mark in them that an error line or an ignore-list line
@@ -511,7 +500,11 @@ try {
       check("the commit writes the clean file alone, and nothing is left staged", f.written().join(", ") === "keep.txt" && f.staged().length === 0, `${f.written().join(", ")}\n${f.staged().join(", ")}`);
       check("the ignore list gains no line for it", f.exclude() === before, JSON.stringify(f.exclude()));
     });
-  } else test("a name with a line break in it is one git holds an index entry for off Windows", (check) => check("this run is on Windows", WINDOWS));
+  } else {
+    test("a name with a line break in it is one git holds an index entry for off Windows", (check) => {
+      check("this run is on Windows", WINDOWS);
+    });
+  }
 
   test("a leak the scanner names no staged path for stops the commit, with nothing taken out", (check) => {
     const f = fixture("nameless");

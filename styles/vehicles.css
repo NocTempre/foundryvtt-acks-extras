@@ -9,7 +9,7 @@
 }
 
 .acks-extras-vehicle-voyage {
-  margin: 0.4rem 0 0.1rem;
+  margin: var(--acks-sp-3) 0 var(--acks-sp-1);
 }
 
 /* A hull reads as a bar first and a number second: "how much is left" is the
@@ -17,7 +17,7 @@
 .acks-extras-vehicle-hull-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-extras-vehicle-hull-row .acks-extras-vehicle-hull-bar {
@@ -35,7 +35,8 @@
 .acks-extras-vehicle-hull-bar > span {
   display: block;
   height: 100%;
-  background: var(--acks-burgundy);
+  background: var(--acks-extras-bar-fill);
+  box-shadow: inset -2px 0 var(--acks-extras-bar-edge);
 }
 
 .acks-extras-vehicle-hull-figure {
@@ -51,22 +52,13 @@
    scrolls. The panel is the part root `scrollable: [""]` retains, sized to
    what is left of the frame, so the frame's own scroller (lib.css) stays the
    backstop and never engages. `min-height: 0` is what lets it shrink. */
-.acks-extras-vehicle.application .window-content {
-  display: flex;
-  flex-direction: column;
-}
-
-.acks-extras-vehicle-head,
-.acks-extras-vehicle.application nav.tabs {
-  flex: 0 0 auto;
-}
 
 .acks-extras-vehicle-tab {
   display: none;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden auto;
-  padding: 0.35rem 0.25rem;
+  padding: var(--acks-sp-3) var(--acks-sp-2);
 }
 
 .acks-extras-vehicle-tab.active {
@@ -75,7 +67,7 @@
 
 /* Each tab is a column of fieldsets; the design layer dresses the boxes. */
 .acks-extras-vehicle-tab > fieldset {
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--acks-sp-4);
   min-inline-size: 0; /* a fieldset will not shrink below its content otherwise */
 }
 
@@ -88,10 +80,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
-.acks-extras-vehicle .form-fields > :is(select, input:not([type="checkbox"])) {
+.acks-extras-vehicle .form-fields > :is(select, input:not([type="checkbox"], [type="radio"])) {
   flex: 1 1 8em;
   min-width: 0;
 }
@@ -103,10 +95,11 @@
 /* The header: portrait, the name as the window's title field, the tags that
    say what state it is in, and the two figures asked of it most. */
 .acks-extras-vehicle-head {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.25rem 0.25rem 0.4rem;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-2) var(--acks-sp-2) var(--acks-sp-3);
   border-bottom: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
@@ -127,7 +120,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-vehicle .acks-extras-vehicle-head .acks-extras-vehicle-name {
@@ -139,37 +132,14 @@
 .acks-extras-vehicle-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
-}
-
-/* Icon-only controls are buttons so the keyboard reaches them; drawn as a bare
-   glyph sized to the line rather than to core's input height. */
-.acks-extras-vehicle .acks-extras-vehicle-icon {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  height: auto;
-  min-height: 0;
-  margin: 0 0.1em;
-  padding: 0.1em 0.3em;
-  line-height: 1;
-  color: inherit;
-  background: none;
-  border: none;
-  box-shadow: none;
-}
-
-.acks-extras-vehicle .acks-extras-vehicle-icon:hover {
-  color: var(--acks-burgundy);
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-vehicle-tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0 0.35rem;
+  gap: var(--acks-sp-2);
+  padding: 0 var(--acks-sp-3);
   border: var(--acks-border-ink);
   font-size: var(--acks-fs-fine);
   white-space: nowrap;
@@ -180,7 +150,7 @@
 }
 
 .acks-extras-vehicle-tag.is-warn {
-  color: var(--acks-burgundy);
+  color: var(--acks-spot);
 }
 
 .acks-extras-vehicle-tag.is-alarm {
@@ -192,14 +162,14 @@
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: var(--acks-sp-1);
   margin: 0;
   text-align: right;
 }
 
 .acks-extras-vehicle-glance dt {
   font-size: var(--acks-fs-fine);
-  opacity: 0.8;
+  color: var(--acks-ink-soft);
 }
 
 .acks-extras-vehicle-glance dd {
@@ -216,12 +186,12 @@
 .acks-extras-vehicle-hold-parts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.8rem;
+  gap: 0 var(--acks-sp-5);
   list-style: none;
-  margin: 0.1rem 0 0;
+  margin: var(--acks-sp-1) 0 0;
   padding: 0;
   font-size: var(--acks-fs-label);
-  opacity: 0.85;
+  color: var(--acks-ink-soft);
 }
 
 /* The design layer hangs each item's lozenge in the space before it; a part
@@ -233,18 +203,18 @@
 
 /* Deployed or on the move: the one line the Place tab exists to answer. */
 .acks-extras-vehicle-place-status {
-  margin: 0.2rem 0;
+  margin: var(--acks-sp-2) 0;
   font-weight: bold;
 }
 
 .acks-extras-vehicle-place-status.is-deployed {
-  color: var(--acks-burgundy);
+  color: var(--acks-spot);
 }
 
 .acks-extras-vehicle-place-actions {
   display: flex;
-  gap: 0.3rem;
-  margin-top: 0.4rem;
+  gap: var(--acks-sp-2);
+  margin-top: var(--acks-sp-3);
 }
 
 .acks-extras-vehicle-place-actions button {
@@ -252,7 +222,7 @@
 }
 
 .acks-extras-vehicle-goods-owner {
-  margin-bottom: 0.35rem;
+  margin-bottom: var(--acks-sp-3);
 }
 
 .acks-extras-vehicle-goods-name {
@@ -260,19 +230,19 @@
 }
 
 .acks-extras-vehicle-goods-owner ul {
-  margin: 0.1rem 0 0;
-  padding-left: 1.1rem;
+  margin: var(--acks-sp-1) 0 0;
+  padding-left: var(--acks-sp-6);
 }
 
 .acks-extras-vehicle-landspeed {
-  margin: 0.4rem 0 0.1rem;
+  margin: var(--acks-sp-3) 0 var(--acks-sp-1);
 }
 
 /* Why the speed is what it is: one line per factor, marked rather than bulleted
    so a list of three reads as a stack of reasons and not as prose. */
 .acks-extras-vehicle-reasons {
   list-style: none;
-  margin: 0.3rem 0 0;
+  margin: var(--acks-sp-2) 0 0;
   padding: 0;
   font-size: var(--acks-fs-label);
 }
@@ -280,7 +250,7 @@
 .acks-extras-vehicle-reasons > li::before {
   content: "◆";
   color: var(--acks-spot);
-  margin-right: 0.35rem;
+  margin-right: var(--acks-sp-3);
 }
 
 /* The hold, as a bar. Same shape as the hull bar above, because they answer
@@ -296,7 +266,8 @@
 .acks-extras-vehicle-bar > span {
   display: block;
   height: 100%;
-  background: var(--acks-burgundy);
+  background: var(--acks-extras-bar-fill);
+  box-shadow: inset -2px 0 var(--acks-extras-bar-edge);
 }
 
 /* Who and what is aboard: name on the left, what it costs or contributes hard
@@ -304,7 +275,7 @@
 .acks-extras-vehicle-riders,
 .acks-extras-vehicle-animals {
   list-style: none;
-  margin: 0.3rem 0 0;
+  margin: var(--acks-sp-2) 0 0;
   padding: 0;
 }
 
@@ -312,8 +283,8 @@
 .acks-extras-vehicle-animals > li {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.1rem 0;
+  gap: var(--acks-sp-3);
+  padding: var(--acks-sp-1) 0;
 }
 
 .acks-extras-vehicle-riders > li:nth-child(odd),
@@ -329,15 +300,15 @@
    with every other figure on the sheet. */
 .acks-extras-vehicle-cargo {
   list-style: none;
-  margin: 0.25rem 0 0;
+  margin: var(--acks-sp-2) 0 0;
   padding: 0;
 }
 
 .acks-extras-vehicle-cargo > li {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.25rem;
+  gap: var(--acks-sp-3);
+  padding: var(--acks-sp-1) var(--acks-sp-2);
 }
 
 .acks-extras-vehicle-cargo > li:nth-child(odd) {
@@ -379,47 +350,45 @@
 .acks-extras-vehicle-crew,
 .acks-extras-vehicle-tiers {
   width: 100%;
-  border-collapse: collapse;
 }
 
-.acks-extras-vehicle-crew th,
-.acks-extras-vehicle-tiers th {
-  text-align: left;
-  font-size: var(--acks-fs-label);
+.acks-extras-vehicle-crew input[type="number"],
+.acks-extras-vehicle-tiers input[type="number"] {
+  width: 6em;
 }
 
 /* A vessel's printed speeds: label over input, as many columns as fit. */
 .acks-extras-vehicle-speed-inputs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
-  gap: 0.4rem 0.6rem;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
 }
 
 .acks-extras-vehicle-speed-inputs label {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: var(--acks-sp-1);
   font-size: var(--acks-fs-label);
 }
 
 .acks-extras-vehicle-boarding {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
-  margin-top: 0.4rem;
+  gap: var(--acks-sp-2);
+  margin-top: var(--acks-sp-3);
 }
 
 /* Stations: the seat-by-seat panel. One block per group — a header carrying
    the filled/required counter, then a wrapping row of chips, empty dashed
    seats and the unnamed stack. */
 .acks-extras-vehicle-station {
-  margin-bottom: 0.45rem;
+  margin-bottom: var(--acks-sp-4);
 }
 
 .acks-extras-vehicle-station-head {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: var(--acks-sp-4);
 }
 
 .acks-extras-vehicle-station-label {
@@ -432,7 +401,7 @@
 
 /* A short motive complement is the number that is slowing the vessel. */
 .acks-extras-vehicle-station.is-short .acks-extras-vehicle-station-count {
-  color: var(--acks-burgundy);
+  color: var(--acks-spot);
   font-weight: bold;
 }
 
@@ -440,8 +409,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem;
-  margin-top: 0.15rem;
+  gap: var(--acks-sp-2);
+  margin-top: var(--acks-sp-1);
 }
 
 /* An empty seat: a dashed outline the width of a chip, and a drop target. */
@@ -449,7 +418,7 @@
   min-width: 5.5rem;
   min-height: 1.9rem;
   border: 1px dashed var(--acks-ink-soft);
-  opacity: 0.55;
+  color: var(--acks-ink-faint);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -461,8 +430,8 @@
 .acks-extras-vehicle-station-unnamed {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.15rem 0.35rem;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) var(--acks-sp-3);
   border: var(--acks-border-ink);
 }
 
@@ -473,21 +442,21 @@
 
 .acks-extras-vehicle-station-note {
   font-size: var(--acks-fs-label);
-  opacity: 0.85;
-  margin: 0.1rem 0 0;
+  color: var(--acks-ink-soft);
+  margin: var(--acks-sp-1) 0 0;
 }
 
 /* The drop-routing dialog: one radio row per station, its cost beside it. */
 .acks-extras-vehicle-drop {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--acks-sp-2);
 }
 
 .acks-extras-vehicle-drop-option {
   display: flex;
   align-items: baseline;
-  gap: 0.4rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras-vehicle-drop-label {
@@ -496,14 +465,19 @@
 
 .acks-extras-vehicle-drop-note {
   font-size: var(--acks-fs-label);
-  opacity: 0.8;
+  color: var(--acks-ink-soft);
 }
 
 /* --- Seamanship: the sea's throws and the sinking clock --- */
 
 .acks-extras-vehicle-seamanship {
   display: flex;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-vehicle-seamanship label {
+  flex: 1 1 45%;
 }
 
 .acks-extras-vehicle-seamanship button {
@@ -512,14 +486,14 @@
 }
 
 .acks-extras-vehicle-trade {
-  margin: 0.15rem 0 0;
+  margin: var(--acks-sp-1) 0 0;
 }
 
 .acks-extras-vehicle-sinkclock {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.25rem;
+  gap: var(--acks-sp-3);
+  margin-top: var(--acks-sp-2);
 }
 
 .acks-extras-vehicle-sinkclock button {
@@ -534,21 +508,21 @@
 .acks-extras-sea-throw-dialog {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras-sea-throw-card header {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--acks-sp-3);
   border-bottom: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
-  padding-bottom: 0.15rem;
-  margin-bottom: 0.25rem;
+  padding-bottom: var(--acks-sp-1);
+  margin-bottom: var(--acks-sp-2);
 }
 
 .acks-extras-sea-throw-parts {
-  margin: 0.15rem 0;
-  padding-left: 1.1rem;
+  margin: var(--acks-sp-1) 0;
+  padding-left: var(--acks-sp-6);
 }
 
 .acks-extras-sea-throw-result.success {
@@ -562,5 +536,5 @@
 }
 
 .acks-extras-sea-throw-hazard {
-  margin: 0.15rem 0;
+  margin: var(--acks-sp-1) 0;
 }

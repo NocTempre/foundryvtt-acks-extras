@@ -8,14 +8,14 @@
  * the shipped extractions are held to the anchor rule (no printed figure in one).
  * `check-treasure-tables.mjs` reads the real page.
  */
-import assert from "node:assert";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
-import { citeIsFrom, readPlainTable, extractionLocates, tableExtractionBooks } from "../../scripts/importer/tables-binding.mjs";
+import { citeIsFrom, readPlainTable, extractionLocates, tableExtractionBooks } from "../../scripts/importer/table-press.mjs";
+import { BOOKS as TABLE_BOOKS } from "../../scripts/importer/transforms/rules-tables.mjs";
 import { extractionCite } from "../../scripts/importer/produces.mjs";
-import { rawTablesFrom, rawTablesOf } from "../../scripts/importer/raw-tables.mjs";
+import { RAW_TABLES } from "../../scripts/importer/raw-tables.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { TREASURE_EXTRACTIONS, TYPE_LETTERS, bandGrid, typeGrid } from "../../scripts/importer/table-extractions-treasure.mjs";
-import { draftCell } from "./draft-hoard-spans.mjs";
+import { captionKinds, draftCell, draftLots, keepCandidates, kindFormsOf, legendListOf, numberForms } from "./draft-hoard-spans.mjs";
 import {
   LEGEND_LISTS,
   PRODUCES,
@@ -27,22 +27,14 @@ import {
   assembleLegend,
   assembleTreasureTables,
   assembleTypes,
-  captionKinds,
-  keepCandidates,
-  kindFormsOf,
-  legendListOf,
-  numberForms,
-  splitTypeHead,
 } from "../../scripts/importer/treasure-binding.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
-const eq = (label, got, want) => { assert.deepStrictEqual(got, want, label); pass++; };
+import { holds as check, passed as pass, same as eq } from "../suite.mjs";
 
 const run = (str, x, y, w = str.length * 5) => ({ str, x, y, w, h: 9 });
 
 /* --- the shipped extractions ----------------------------------------------------- */
 eq("the doc is joined into the extractions under its id", TABLE_EXTRACTIONS[TREASURE_DOC_ID], TREASURE_EXTRACTIONS);
+/** @type {Record<string, import("../../scripts/importer/table-extractions.mjs").Extraction>} */
 const tables = TREASURE_EXTRACTIONS.tables;
 for (const [id, extraction] of Object.entries(tables)) {
   const anchors = [extraction.locate, extraction.startAfter, extraction.stopAt, extraction.locateKey, extraction.locateHeadingKey].filter((a) => a != null);
@@ -83,12 +75,12 @@ const typePage = [
 ];
 let out = extractTable(typePage, lettersAB(typeGrid(GRID)));
 eq("a tall row keeps its first lines when the letters are centred", [out.A.magic, out.B.magic], ["m-a1 m-a2 m-a3", "m-b1 m-b2 m-b3 m-b4 m-b5"]);
-eq("the stacked first cell reads in line order", [out.A.head, out.B.head], ["H-a V-a", "H-b"]);
+eq("the stacked first cell reads in line order", [out.A.category, out.B.category], ["H-a V-a", "H-b"]);
 const nearest = typeGrid(GRID);
 out = extractTable(typePage, lettersAB({ ...nearest, wrapRows: { tol: 22 } }));
 check("nearest-letter joining hands the tall row's first line to the row above", out.A.magic.includes("m-b1"));
 out = extractTable(typePage, lettersAB(typeGrid({ ...GRID, yMin: 0 })));
-check("without the header bound, the wrap reach takes the header line for the first row", out.A.head === "H-hdr H-a V-a");
+check("without the header bound, the wrap reach takes the header line for the first row", out.A.category === "H-hdr H-a V-a");
 
 /* --- a band list: wrapped results, a label mid-row ---------------------------- */
 const LIST = { page: 1, locate: "Qq", column: { xMin: 0, xMax: 300, yMin: 0 }, labelMaxX: 40, cells: [["text", 44, 200]] };
@@ -115,33 +107,38 @@ eq("a list that does not start at one is no table", assembleBands([right], read)
 eq("a row the reader refuses is dropped, and the gap refuses the table", assembleBands([left, right], (r) => (r.min === 3 ? null : read(r))), null);
 eq("an overlap is refused", assembleBands([left, { b0: { min: 2, max: 3, text: "x" } }], read), null);
 
+/** `[category, average value]` as a type grid reads from a first cell set in one run. */
+const headCells = (text) => {
+  const { A } = assembleTypes(extractTable([run("a", 50, 100), run(text, 92, 100, 30)], lettersAB(typeGrid(GRID))));
+  return [A.category, A.avgValue];
+};
 /* --- the type rows --------------------------------------------------------------- */
-eq("a head splits into its category and its average value", [splitTypeHead("Qq 1,234gp"), splitTypeHead("Zz 5 gp"), splitTypeHead("Qq"), splitTypeHead("")], [
-  { category: "Qq", avgValue: "1,234gp" },
-  { category: "Zz", avgValue: "5gp" },
-  { category: "Qq", avgValue: null },
-  { category: null, avgValue: null },
+eq("a head splits into its category and its average value", [headCells("Qq 1,234gp"), headCells("Zz 5 gp"), headCells("Qq"), headCells("")], [
+  ["Qq", "1,234gp"],
+  ["Zz", "5gp"],
+  ["Qq", null],
+  [null, null],
 ]);
-const types = assembleTypes({ A: { head: "Qq 5gp", cp: " 13%  1d9 ", magic: "x (3gp)" }, B: { __missing: true }, Z: { head: "Qq 7gp" } });
+const types = assembleTypes({ A: { category: "Qq", avgValue: "5gp", cp: " 13%  1d9 ", magic: "x (3gp)" }, B: { __missing: true }, Z: { category: "Qq", avgValue: "7gp" } });
 eq("a type row keeps its cells, a missing row is left out, and a letter is whatever row the grid holds", types, {
   A: { category: "Qq", avgValue: "5gp", cp: "13% 1d9", magic: "x (3gp)", terms: {} },
   Z: { category: "Qq", avgValue: "7gp", terms: {} },
 });
 {
   // The terms come from the spans a raw row carries: a cell they do not read has none.
-  const raw = { A: { head: "Qq 5gp", cp: " 13%  1d9 ", magic: "x (3gp)", sp: "20% 3 stuff", spans: { cp: draftCell("13% 1d9"), magic: draftCell("x (3gp)"), sp: { read: [{ chance: [0, 1], count: [2, 3] }] } } } };
+  const raw = { A: { category: "Qq", avgValue: "5gp", cp: " 13%  1d9 ", magic: "x (3gp)", sp: "20% 3 stuff", spans: { cp: draftCell("13% 1d9"), magic: draftCell("x (3gp)"), sp: { read: [{ chance: [0, 1], count: [2, 3] }] } } } };
   const assembled = assembleTypes(raw);
   eq("the spans are not a cell of the assembled row", assembled.A.spans, undefined);
   eq("a row's terms are read through its spans, and a cell they do not read has none", assembled.A.terms, { cp: [{ chance: 13, count: "1d9", noun: null }], magic: [{ chance: null, count: null, noun: "x" }] });
-  eq("a cell with nothing in it has empty terms", assembleTypes({ A: { head: "Qq", cp: "-", gp: null } }).A.terms, { cp: [], gp: [] });
-  eq("the assembled tables carry terms by letter", assembleTreasureTables({ typeClassicRaw: { A: { head: "Qq 5gp", cp: "13% 1d9", spans: { cp: draftCell("13% 1d9") } } } }).typeClassic.A.terms, { cp: [{ chance: 13, count: "1d9", noun: null }] });
+  eq("a cell with nothing in it has empty terms", assembleTypes({ A: { category: "Qq", cp: "-", gp: null } }).A.terms, { cp: [], gp: [] });
+  eq("the assembled tables carry terms by letter", assembleTreasureTables({ typeClassicRaw: { A: { category: "Qq", avgValue: "5gp", cp: "13% 1d9", spans: { cp: draftCell("13% 1d9") } } } }).typeClassic.A.terms, { cp: [{ chance: 13, count: "1d9", noun: null }] });
 }
 eq("no row at all assembles nothing", assembleTypes({ A: { __missing: true } }), null);
 
 /* --- the whole assembly ------------------------------------------------------------ */
 const band = (min, max, cells) => ({ min, max, ...cells });
 const raw = {
-  typeClassicRaw: { A: { head: "Qq 5gp", cp: "0% none" } },
+  typeClassicRaw: { A: { category: "Qq", avgValue: "5gp", cp: "0% none" } },
   gemValueRaw: { b0: band(1, 5, { value: "3", type: "qq stone" }), b1: band(6, 9, { value: "8", type: "zz stone" }) },
   jewelryValueRaw: { b0: band(2, 9, { value: "3", type: "qq" }) },
   specialCpRaw: { b0: band(1, 2, { text: "qq sacks" }) },
@@ -153,13 +150,19 @@ eq("a type table is assembled by its letters", Object.keys(engine.typeClassic), 
 eq("a value list keeps its value and a risen type", engine.gemValue.bands, [band(1, 5, { value: "3", type: "Qq stone" }), band(6, 9, { value: "8", type: "Zz stone" })]);
 check("a value list that does not start at one is not assembled", !("jewelryValue" in engine));
 eq("a special list joins its segments", engine.special.cp, [band(1, 2, { result: "Qq sacks" }), band(3, 3, { result: "Zz sacks" })]);
+/** @type {(text: string, spans: object) => object | undefined} */
+const special = (text, spans) => /** @type {{special: {cp: {terms?: object}[]}}} */ (assembleTreasureTables({ specialCpRaw: { b0: { min: 1, max: 1, text, spans } } })).special.cp[0]?.terms;
+const LOT = { n: 14, count: { at: 0, by: 1 }, noun: { from: 2, to: 4 }, worth: { at: 5, plus: { at: 6 } }, coin: 7, weight: { whole: 8, part: 9, over: 10 }, per: 13 };
+eq("a special result is read where its places say", special("2d4×10 zz sacks, worth 70 + 5d6gp (3 3/6 stone per 5)", { ...LOT }), { count: "2d4 × 10", noun: "zz sacks", worth: "70 + 5d6", coin: "gp", weight6: 21, per: "5" });
+eq("a result of more coin names its kind, and a bonus stays with its die", [special("1d6+1×100 zz (1 q)", { n: 5, count: { at: 0, by: 1 }, kind: "sp", cover: { from: 3, to: 4 } }), special("9 zz", { n: 2, count: { at: 0 }, noun: { from: 1, to: 2 }, weight: { whole: 0 }, items: true })], [{ count: "(1d6+1) × 100", kind: "sp" }, { count: "9", noun: "zz", weight6: 9 }]);
+eq("places cut for another printing read nothing", [special("2d4 zz (9 q)", { n: 4, count: { at: 0 }, noun: { from: 1, to: 2 } }), special("2d4 zz", { n: 3, count: { at: 0 }, noun: { from: 1, to: 2 } }), special("zz 2d4", { n: 2, count: { at: 0 }, noun: { from: 1, to: 2 } })], [undefined, undefined, undefined]);
 check("a list with an empty result is not assembled", !("ornamental" in engine.special));
 check("the heroic grid, never read, is not assembled", !("typeHeroic" in engine));
 eq("nothing read assembles nothing", assembleTreasureTables({}), {});
 
 /* --- a legend row names its special list; one band of a gem or jewelry list keeps the lot ----- */
 // Invented kinds and captions throughout: a caption reads "<lead> per <kind> (<figure>)".
-const capt = (kind) => ({ caption: { label: `Qq lots per ${kind} (9)` } });
+const capt = (kind) => ({ caption: { label: `Qq lots per ${kind} (9)`, lotAt: 3 } });
 const listRaw = (kind, texts) => ({ ...(kind ? capt(kind) : {}), ...Object.fromEntries(texts.map((t, i) => [`b${i}`, band(i + 1, i + 1, { text: t })])) });
 const legendRaw = (kinds) => Object.fromEntries(kinds.map((k, i) => [`d${i}`, { label: `${i + 1}d9`, avg: `avg. ${i + 5}`, type: k }]));
 const lotRaw = {
@@ -172,7 +175,9 @@ const lotRaw = {
   gemDiceRaw: legendRaw(["Zorbs", "Qux", "Plims"]),
   jewelryDiceRaw: legendRaw(["Frobs", "Wug", "Snarfs"]),
 };
-const tagged = assembleTreasureTables(lotRaw);
+/** The assembled tables, each legend row and band stated as its words draft it. */
+const drafted = (lots) => assembleTreasureTables(draftLots(lots));
+const tagged = drafted(lotRaw);
 eq("a legend row names its list by the caption, in either number", [tagged.gemDice.legend.map((r) => r.list), tagged.jewelryDice.legend.map((r) => r.list)], [LEGEND_LISTS.gemDice, LEGEND_LISTS.jewelryDice]);
 eq("a legend row keeps its printed fields beside the list", tagged.gemDice.legend[0], { dice: "1d9", avg: "avg. 5", kind: "Zorbs", list: "ornamental" });
 eq("the band that is a lot of the list's own kind is marked, in either number, with a note or words between aside",
@@ -183,10 +188,10 @@ eq("a bare count is not a lot of one: dice, a larger count and another list's ki
   [band(1, 1, { result: "1d4 zorbs" }), band(2, 2, { result: "2 zorbs" }), band(3, 3, { result: "1,000 zorbs" }), band(4, 4, { result: "1 qux" })], numberForms("Zorb")), []);
 eq("a kind known to neither number marks nothing", keepCandidates([band(1, 1, { result: "1 zorb" })], []), []);
 
-const swapped = assembleTreasureTables({ ...lotRaw, gemDiceRaw: legendRaw(["Qux", "Zorbs", "Plims"]) });
+const swapped = drafted({ ...lotRaw, gemDiceRaw: legendRaw(["Qux", "Zorbs", "Plims"]) });
 eq("a legend row whose caption is the list of another place is left untagged, never guessed", swapped.gemDice.legend.map((r) => r.list), [undefined, undefined, "brilliant"]);
 eq("and a list with no tagged row has no keep", swapped.special.ornamental.some((b) => b.keep) || swapped.special.gem.some((b) => b.keep), false);
-const unmatched = assembleTreasureTables({ ...lotRaw, jewelryDiceRaw: legendRaw(["Frobs", "Zig", "Snarfs"]) });
+const unmatched = drafted({ ...lotRaw, jewelryDiceRaw: legendRaw(["Frobs", "Zig", "Snarfs"]) });
 eq("a kind no caption names leaves its row untagged and its list without keep", [unmatched.jewelryDice.legend.map((r) => r.list), unmatched.special.jewelry.some((b) => b.keep)], [["trinket", undefined, "regalia"], false]);
 eq("why a row is untagged is told by place and caption", [
   legendListOf("Zorbs", LEGEND_LISTS.gemDice, 0, captionKinds(lotRaw)),
@@ -194,13 +199,13 @@ eq("why a row is untagged is told by place and caption", [
   legendListOf("Zig", LEGEND_LISTS.gemDice, 0, captionKinds(lotRaw)),
   legendListOf("Zorbs", LEGEND_LISTS.gemDice, 0, { ornamental: "Zorb", gem: "Zorbs" }),
 ], [{ list: "ornamental" }, { why: "position" }, { why: "no-caption" }, { why: "ambiguous" }]);
-const noCaption = assembleLegend(legendRaw(["Zorbs"]), { group: LEGEND_LISTS.gemDice, captions: {} });
-eq("with no caption read a row is untagged; with no group the legend is as it was", [noCaption[0].list, assembleLegend(legendRaw(["Zorbs"]))[0]], [undefined, { dice: "1d9", avg: "avg. 5", kind: "Zorbs" }]);
+const noCaption = assembleLegend(draftLots({ gemDiceRaw: legendRaw(["Zorbs"]) }).gemDiceRaw);
+eq("with no caption read a row is untagged; with none stated the legend is as it was", [noCaption[0].list, assembleLegend(legendRaw(["Zorbs"]))[0]], [undefined, { dice: "1d9", avg: "avg. 5", kind: "Zorbs" }]);
 
-const twice = assembleTreasureTables({ ...lotRaw, specialGemRaw: listRaw("Qux", ["1 qux", "1 piece of qux"]) });
+const twice = drafted({ ...lotRaw, specialGemRaw: listRaw("Qux", ["1 qux", "1 piece of qux"]) });
 eq("two bands naming the kind mark none", twice.special.gem.some((b) => b.keep), false);
-eq("a list with none marks none", assembleTreasureTables({ ...lotRaw, specialRegaliaRaw: listRaw("Snarf", ["4d8 wugs", "5 snarf"]) }).special.regalia.some((b) => b.keep), false);
-eq("a partial import never throws: no legend, no tag, no keep", assembleTreasureTables({ specialGemRaw: listRaw("Qux", ["1 qux"]) }).special.gem, [band(1, 1, { result: "1 qux" })]);
+eq("a list with none marks none", drafted({ ...lotRaw, specialRegaliaRaw: listRaw("Snarf", ["4d8 wugs", "5 snarf"]) }).special.regalia.some((b) => b.keep), false);
+eq("a partial import never throws: no legend, no tag, no keep", drafted({ specialGemRaw: listRaw("Qux", ["1 qux"]) }).special.gem, [band(1, 1, { result: "1 qux" })]);
 eq("a kind has both numbers, whichever the page prints", [numberForms("Zorb"), numberForms("Zorbs"), numberForms("Frobbery"), numberForms("Boxes").sort()], [["zorb", "zorbs"], ["zorbs", "zorb"], ["frobbery", "frobberies"], ["box", "boxes"].sort()]);
 eq("a caption's kind is what follows per, less the bracketed figure", captionKinds(lotRaw), { ornamental: "Zorb", gem: "Qux", brilliant: "Plim", trinket: "Frob", jewelry: "Wug", regalia: "Snarf" });
 eq("the kind forms of a list are its tagged row's and its caption's", kindFormsOf("gem", tagged.gemDice.legend, captionKinds(lotRaw)).sort(), ["qux", "quxes"].sort());
@@ -209,16 +214,17 @@ eq("the kind forms of a list are its tagged row's and its caption's", kindFormsO
 check("every raw key the binding names has an extraction", [...Object.keys(TYPE_RAW_KEYS), ...Object.keys(VALUE_RAW_KEYS), ...Object.values(SPECIAL_RAW_KEYS).flat()].every((k) => k in tables));
 
 /* --- a table the Treasure Tome replaces ------------------------------------------- */
-eq("a bracketed average value is split off without its brackets", [splitTypeHead("Qq (1,234gp)"), splitTypeHead("qq (5 gp)")], [
-  { category: "Qq", avgValue: "1,234gp" },
-  { category: "Qq", avgValue: "5gp" },
+eq("a bracketed average value is split off without its brackets", [headCells("Qq (1,234gp)"), headCells("qq (5 gp)")], [
+  ["Qq", "1,234gp"],
+  ["Qq", "5gp"],
 ]);
-const gritty = assembleTreasureTables({ typeGrittyRaw: { A: { head: "Qq (5gp)", cp: "0% none" } }, typeGrittyUnitsRaw: { units: { cp: "9zz" } } });
+const gritty = assembleTreasureTables({ typeGrittyRaw: { A: { category: "Qq", avgValue: "5gp", cp: "0% none" } }, typeGrittyUnitsRaw: { units: { cp: "9zz" } } });
 eq("the Tome's own grid is assembled beside the other two, with its unit", [Object.keys(gritty.typeGritty), gritty.typeUnits], [["A"], { gritty: { cp: "9zz" } }]);
 const grittyExtraction = tables.typeGrittyRaw;
 check("the Tome-only grid is optional, reads the Tome and has no overlay", grittyExtraction.optional === true && grittyExtraction.book === "tt" && !grittyExtraction.over);
 check("its siblings' shapes are unchanged: Classic and Heroic still read the Journal first", tables.typeClassicRaw.book === "jj" && tables.typeHeroicRaw.book === "jj");
 check("the Tome is a book the table extractions read", tableExtractionBooks().has("tt"));
+check("the transform serves every book the table extractions read", [...tableExtractionBooks()].every((book) => TABLE_BOOKS[book]));
 eq("an extraction with an overlay searches both pages", extractionLocates(tables.gemValueRaw).map((l) => [l.id, l.args.book]), [[null, "jj"], ["over", "tt"]]);
 eq("an extraction without one searches its own", extractionLocates(grittyExtraction).map((l) => l.id), [null]);
 check("a citation is told by its book", citeIsFrom("TT p.19", "tt") && citeIsFrom("JJ p.125; TT p.19-20", "tt") && !citeIsFrom("JJ p.125", "tt") && !citeIsFrom(null, "tt"));
@@ -266,12 +272,8 @@ const jjTail = extractTable([run("Qq jj title", 40, 60), run("3", 20, 100), run(
 check("the Tome's whole list beside a Journal tail overlaps, and the binding refuses it", assembleBands([whole, jjTail], read) === null);
 check("beside an emptied tail it assembles", assembleBands([whole, {}], read)?.length === 1);
 
-// The page reads the browser sets apart: every table an extraction reads, and no table the engine reads.
-const pageReads = rawTablesOf(TREASURE_DOC_ID);
-check("every raw table the treasure extractions read is a page read", Object.keys(TREASURE_EXTRACTIONS.tables).every((id) => id in pageReads) && Object.keys(pageReads).length === Object.keys(TREASURE_EXTRACTIONS.tables).length);
-check("no table the engine reads is a page read", Object.keys(PRODUCES[TREASURE_DOC_ID]).every((id) => !(id in pageReads)));
-check("a page read names every engine table it feeds", JSON.stringify([pageReads.typeClassicRaw, pageReads.specialCpRaw, pageReads.specialCpMoreRaw, pageReads.typeGrittyUnitsRaw]) === JSON.stringify([["typeClassic"], ["special", "specialPer"], ["special"], ["typeUnits"]]));
-check("an arms grid's page read is a magic-item page read, and a document no binding names has none", rawTablesOf("magicItemTables").armorTypeRaw?.[0] === "armsArmor" && Object.keys(rawTablesOf("noSuchDocument")).length === 0);
-check("a null source names no page read, and an engine table is never one", Object.keys(rawTablesFrom({ d: { a: null, b: "a", c: ["x", "b"] } }, "d")).join() === "x");
+// The page reads that are never stored: every table an extraction reads, and no table the engine reads.
+check("every raw table the treasure extractions read is a page read", Object.keys(TREASURE_EXTRACTIONS.tables).every((id) => RAW_TABLES.has(`${TREASURE_DOC_ID}.${id}`)));
+check("no table the engine reads is a page read", Object.keys(PRODUCES[TREASURE_DOC_ID]).every((id) => !RAW_TABLES.has(`${TREASURE_DOC_ID}.${id}`)));
 
 console.log(`test-treasure-binding: ${pass} checks passed.`);

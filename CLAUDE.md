@@ -18,7 +18,7 @@ When something worth keeping is learned, walk down and stop at the first match:
    or a `.claude/rules/` file.
 3. True of one feature → a comment at the code it governs, or
    `docs/<feature>/DECISIONS.md` where something was ruled.
-4. True only of this machine → `C:\Proj\acks-rules\TEST_ENVIRONMENT.md`.
+4. True only of this machine → the rules shelf's `TEST_ENVIRONMENT.md` (`node tools/local-paths.mjs` prints the shelf).
 5. Tentative or unconfirmed → auto-memory, until it earns a tier above.
 
 Never state it in a second place — write a pointer. Promoting a lesson means
@@ -40,7 +40,10 @@ chores).
   the enumeration is the review.
 - Runtime-surface change → implement; the kept Playwright specs that reach it
   run once over the batch. A walk for one change needs the owner's ask (`walk-guard.mjs`).
-- Any change a user can see → read `.claude/rules/ui-layout.md`, "Design before build", first.
+- Any change a user can see → read `.claude/rules/ui-style.md`, then
+  `.claude/rules/design-language.md` and `.claude/rules/ui-layout.md`, first.
+- A change to what the module does at the table → read
+  `.claude/rules/judge-surfaces.md` first; to the importer → `.claude/rules/importer.md`.
 - Offloading work to a script or a local model → read `.claude/rules/delegation.md` first.
 - **Published tools measure, ours present.** The owner: "I want the content to use
   tools, consuming/presenting/dispatching can be new scripts/llm work". Code is
@@ -54,8 +57,9 @@ chores).
   and not require agent supervision", and that check is a Playwright spec
   (`tools/e2e`): it stands in for a live walk, is written with the fix or slice
   that touches its surface, names what it `replaces`, is red once on the code
-  before the fix, and is deleted when `results.mjs worth` marks it. What a
-  change makes false, a test case or a sentence, is corrected or deleted.
+  before the fix, and is never deleted for its record: `results.mjs worth` lists
+  what it needs, a run or a fix. What a change makes false, a test case or a
+  sentence, is corrected or deleted.
 - **Finished work leaves the tree.** The owner: "Git can manage remembering
   history." A plan holds what is not built: a landed slice's text leaves it in
   the landing change, nothing is appended as results, and a finished plan is
@@ -104,7 +108,7 @@ How much one agent and one session carry:
 ## Layout
 
 - `scripts/` — ESM runtime, entry `scripts/module.mjs`; `templates/` — .hbs;
-  `styles/`; `lang/en.json` — flat i18n keys under root(s) `ACKS-CLASSES, ACKS-LIB, ACKS-ABILITIES, ACKS-EQUIPMENT, ACKS-FORMATION, ACKS-HENCHMEN, ACKS-INFLUENCE, ACKS-DOMAINS, ACKS-FACTIONS, ACKS-LOCATION, ACKS-MONSTERS, ACKS-MARKETS, ACKS-BATTLEMAP, ACKS-VEHICLES, ACKS-IMPORTER, ACKS-CHARACTER, ACKS-MAGIC, ACKS-TREASURE, ACKS-MAGICITEMS`
+  `styles/`; `lang/en.json` — flat i18n keys under root(s) `ACKS-CLASSES, ACKS-LIB, ACKS-ABILITIES, ACKS-EQUIPMENT, ACKS-FORMATION, ACKS-HENCHMEN, ACKS-INFLUENCE, ACKS-DOMAINS, ACKS-FACTIONS, ACKS-LOCATION, ACKS-MONSTERS, ACKS-MARKETS, ACKS-BATTLEMAP, ACKS-VEHICLES, ACKS-IMPORTER, ACKS-CHARACTER, ACKS-MAGIC, ACKS-TREASURE, ACKS-MAGICITEMS, ACKS-JUDGESCREEN`
 - **Finding code:** `node tools/index.mjs` prints one line per feature,
   `node tools/index.mjs <feature or path>` each file's size, header and
   exports, and `--find <word>` every file that names the word. It reads the
@@ -125,9 +129,9 @@ How much one agent and one session carry:
   pack content.
 - `.claude/skills|rules|hooks|agents/` — this repo's own. A change to a hook
   or to the commit and branch tools runs its suite in `tools/toolchain-tests/`.
-- Canonical ACKS II rules extracts: `C:\Proj\acks-rules\<feature>\RULES.md` —
+- Canonical ACKS II rules extracts: `<feature>/RULES.md` on the machine's rules shelf —
   **LOCAL-ONLY, never committed or shipped** (licensed book text). Cite it
-  instead of re-deriving rules; lookup order: `.claude/rules/rules-lookup.md`.
+  instead of re-deriving rules.
 - **No `ruledata/`, no rules WORDS, no page VALUES.** The procedure ships;
   every number read off a page, every table of options, and every sentence of
   the book's prose arrives through the importer (acks-extras'
@@ -143,19 +147,25 @@ How much one agent and one session carry:
 
 ## Commands
 
-- `npm install` once, then `npm run build:packs` and `npm run validate`
-  (`npm test` where the repo defines one).
+- `npm ci` and `npm ci --prefix analysis` once, then `npm run build:packs`. The
+  first arms the git hooks, which hold a commit and a push to the IP and
+  local-details checks.
+- **A cloud session does not run `.claude/hooks/`**, so what a guard there
+  refuses is refused by nobody: read their headers before a commit, a branch or a
+  full gate. After committing, run the full gate on the commit:
+  `node .claude/skills/acks-commit/commit-own-hunks.mjs postgate <sha> --change <dir>`,
+  where `<dir>` is a scratch folder whose `change.json` holds `{}`.
 - Run `build:packs` after cloning, or compendiums are empty. Commit
   `packs/_source` when it changes; compiled dirs are ignored.
 - Foundry dev install (junction, not copy):
-  `New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\FoundryVTT\Data\modules\acks-extras" -Target "C:\Proj\foundryvtt-acks-extras"`
+  `New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\FoundryVTT\Data\modules\acks-extras" -Target (Get-Location).Path`
 
 ## Live testing
 
 The go-live gate. Read `.claude/rules/live-testing.md` before any live test —
 it is the canonical procedure (fixtures built once and kept, real player
 seats, world-shutdown-before-build, what to report). The machine's servers are
-defined in `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` (LOCAL-ONLY — no port,
+defined in the rules shelf's `TEST_ENVIRONMENT.md` (LOCAL-ONLY — no port,
 world id, user name or password ever enters a repo). Where that file reserves
 the main server for the owner, live work runs on a test node
 (`live-testing.md`, "Test nodes"). If the file is absent, this machine has no
@@ -203,12 +213,12 @@ renders and hides exactly this.
 - Declare a pack in `module.json` only once it has content.
 - Namespacing (validate-enforced): globals/custom hooks/HB helpers start with
   the camelCased module id; top-level pack `_id`s start with the
-  `flags["acks-extras"].idPrefix` key; lang keys under root(s)
-  `ACKS-CLASSES, ACKS-LIB, ACKS-ABILITIES, ACKS-EQUIPMENT, ACKS-FORMATION, ACKS-HENCHMEN, ACKS-INFLUENCE, ACKS-DOMAINS, ACKS-FACTIONS, ACKS-LOCATION, ACKS-MONSTERS, ACKS-MARKETS, ACKS-BATTLEMAP, ACKS-VEHICLES, ACKS-IMPORTER, ACKS-CHARACTER, ACKS-MAGIC, ACKS-TREASURE, ACKS-MAGICITEMS`; CSS classes with `acks-extras-`.
+  `flags["acks-extras"].idPrefix` key; lang keys under the roots
+  listed under "Layout"; CSS classes with `acks-extras-`.
 - Design doctrine: **reuse → extend → enhance → invent** — reuse core system
   documents; extend only via `flags["acks-extras"]`; enhance with alternate
   sheets/wrappers; invent nothing the system provides.
-- **The `acks` system repo (`C:\Proj\foundryvtt-acks-core`) is an unmodifiable
+- **The `acks` system repo (the `core` folder of `node tools/local-paths.mjs`) is an unmodifiable
   reference.** Read it to learn what core already does; a module task never
   edits system source. **Overrides or extensions of core logic default to the
   shared `lib` subsystem** (`acks-extras/scripts/lib/` — its `README.md` is

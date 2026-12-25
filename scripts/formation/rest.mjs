@@ -13,9 +13,11 @@
  * actor, like its hunger.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { getMemberActor, hasEndurance, memberOwnToken, realMembers } from "./formation-model.mjs";
+import { getMemberActor, hasEndurance, memberOwnToken, realMembers, restsAwake } from "./formation-model.mjs";
 import { holdsCastings, restCastings } from "../classes/casting.mjs";
-import { healRestDay, stashReader } from "./rest-healing.mjs";
+import { healRestDay } from "./rest-healing.mjs";
+import { careNote, restCare } from "./healers.mjs";
+import { nightEdits, sleepInArmour } from "./night-throws.mjs";
 import { restDieCite } from "../lib/heal-rate.mjs";
 import { sheltered } from "./provision-day.mjs";
 import { headOf } from "./camp-head.mjs";
@@ -25,15 +27,12 @@ import { weatherEffects } from "./weather-effects.mjs";
 import {
   armourSleepThrow, donRounds, enduranceAllowance, fatigueOf, fatigueStep, restfulNight,
 } from "../lib/fatigue.mjs";
-import { borneWeight6 } from "../lib/capacity.mjs";
 import { holdsAbility } from "../lib/capabilities.mjs";
-import { STONE } from "../lib/item-model.mjs";
 import { conditionStacksOf, setConditionStacks } from "../lib/status-effects.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToTable } from "../lib/roll-audience.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { makeLoc, tenths } from "../lib/util.mjs";
-import { autoVerdict, rollThrow } from "../lib/throws.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -49,10 +48,19 @@ const nightReason = (key) => loc(`rest.reason.${key}`);
 const fatigueReason = (key) => loc(`rest.fatigue.${key}`);
 
 /**
+ * What `healRestDay` answers for one body.
+ * @typedef {{status: string, why?: string, source?: string, roll?: number, die?: string, before?: number, after?: number,
+ *   care?: {roll: number, die: string, name: string, cite: string}|null,
+ *   comfort?: {by: string, name: string, times: number, cite: string, points: number}|null, changed?: string}} RestHealing
+ */
+
+/**
  * What a day of rest did for one body's hit points, as the card's words: the
  * die rolled and where it came from: a rate typed on the character, the page the
  * imported die was read from (a Judge's own die names none), or the system's own
  * base healing rate.
+ * @param {RestHealing} healing  `healRestDay`'s result
+ * @returns {string}
  */
 function healingNote(healing) {
   if (healing.status === "barred") return loc("rest.healing.barred", { why: loc(`rest.healing.why.${healing.why}`) });
@@ -61,18 +69,22 @@ function healingNote(healing) {
   const key = healing.source === "typed" ? "healedTyped" : healing.source === "system" ? "healedSystem" : cite ? "healed" : "healedSet";
   return loc(`rest.healing.${key}`, {
     roll: healing.roll, die: healing.die, before: healing.before, after: healing.after, cite,
-  });
+  }) + careNote(healing) + (healing.changed ? `; ${healing.changed}` : "");
 }
 
 /**
  * One card row for one body's night; the detail cell joins the armour throw, why
  * the night was not restful, and why the fatigue stacks moved.
+ * @param {{name: string, restful: boolean, meditated: boolean, nightReasons: string[], reasons: string[], stacks: number,
+ *   armour: {roll: number, stone: number|null, changed?: string}|null, castings: string|null, healing: RestHealing|null}} result
  */
 function rowOf(result) {
   const detail = [];
   if (result.armour) {
     detail.push(loc("rest.armourThrow", { roll: result.armour.roll, stone: tenths(Number(result.armour.stone) || 0) }));
+    if (result.armour.changed) detail.push(result.armour.changed);
   }
+  if (result.meditated) detail.push(loc("rest.meditated"));
   if (!result.restful) detail.push(result.nightReasons.map(nightReason).join(", "));
   if (result.reasons.length) detail.push(result.reasons.map(fatigueReason).join(", "));
   if (result.castings) detail.push(loc(`rest.castings.${result.castings}`));
@@ -118,13 +130,14 @@ async function nightCastings(member, actor, restful, seen) {
  * @param {object} today
  * @param {object} today.weather   the day's weather (`travelOf(...).weather`)
  * @param {string} today.ground    the terrain the camp stood on
- * @param {{kind?: string}} today.day  the day's kind
+ * @param {{kind?: string, strenuous?: boolean}} today.day  the day's kind, and `strenuous` false for one that tires nobody
  * @param {number|null} [today.dayNo]  the closing day's number, which the feed files the night under (the record has already left it)
  * @param {Record<string, object>} today.heads  the night's answers by `member.actorId`
  *   (`camp-head.mjs`): each body reads its own fire, armour and going without sleep
+ * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [today.edits]  what a hand changed on the night's board (`askNight`)
  * @returns {Promise<Array<object>|null>} one result per body, or null when nothing ran
  */
-export async function runRestNight(formation, { weather = {}, ground = "", day = {}, heads = {}, dayNo = null } = {}) {
+export async function runRestNight(formation, { weather = {}, ground = "", day = {}, heads = {}, dayNo = null, edits = {} } = {}) {
   if (!game.user?.isGM) return null;
   const bodies = realMembers(formation ?? {}).map((member) => ({ member, actor: getMemberActor(member) })).filter((b) => b.actor);
   if (!bodies.length) return null;
@@ -134,18 +147,16 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
   const seen = new Set();
   const healed = new Set();
   const rolls = [];
-  const stash = stashReader(formation?.id);
-  for (const { member, actor } of bodies) {
-    const warm = sheltered(actor);
+  // Read before the first body heals, so a patient healed on the way frees no healer.
+  const careFor = restCare(formation, heads, day);
+  for (const { member, actor } of /** @type {{member: {actorId: string}, actor: Actor}[]} */ (bodies)) {
+    const warm = sheltered(actor, formation);
     const head = headOf(heads?.[member.actorId]);
-    let armour = null;
-    if (head.armour) {
-      const { total: roll, natural } = await rollThrow();
-      // No proficiency governs the sleeper's throw, so only the failing edge can speak.
-      armour = { stone: borneWeight6(actor) / STONE, roll, auto: autoVerdict(natural, { proficient: false }) };
-    }
+    const edit = nightEdits(edits, member.actorId);
+    const armour = head.armour ? await sleepInArmour(actor, edit.sleep) : null;
+    const meditated = head.noSleep && restsAwake(actor);
     const night = restfulNight({
-      noSleep: head.noSleep, rest: fx.rest, atHeatSource: head.fire, sheltered: warm, armour,
+      noSleep: head.noSleep && !meditated, rest: fx.rest, atHeatSource: head.fire, sheltered: warm, armour,
     });
 
     const labor = holdsAbility(actor, "kw:labor", LABOR);
@@ -159,6 +170,7 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
       dayKind: day?.kind ?? "march",
       restful: night.restful,
       forcedMarch: day?.kind === "forced",
+      strenuous: day.strenuous !== false,
       labor,
       allowance,
       stacks: before,
@@ -177,7 +189,7 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
     let healing = null;
     if (day?.kind === "camp") {
       try {
-        healing = await healRestDay({ formation, member, actor, seen: healed, stash });
+        healing = await healRestDay({ formation, member, actor, seen: healed, edit: edit.heal, ...careFor(member) });
         if (healing?.rolls) rolls.push(...healing.rolls);
       } catch (error) {
         console.error(`${MODULE_ID} | ${actor.name}'s day of rest could not heal; the night goes on`, error);
@@ -190,8 +202,9 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
       actorId: actor.id,
       name: actor.name,
       restful: night.restful,
+      meditated,
       nightReasons: night.reasons,
-      armour: armour ? { ...armourSleepThrow(armour), donRounds: donRounds(armour.stone) } : null,
+      armour: armour ? { ...armourSleepThrow(armour), changed: armour.changed, donRounds: donRounds(armour.worn) } : null,
       sheltered: warm,
       before,
       stacks: step.stacks,

@@ -11,18 +11,12 @@
  * Every paragraph and number here is invented; the build's allocation is the
  * shipped register row's, read from `register/cat/`.
  */
-import assert from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bindClass, buildXp } from "../../scripts/importer/importing.mjs";
 import { REPAIR, refreshPlan } from "../../scripts/importer/refresh.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const rows = JSON.parse(fs.readFileSync(path.join(HERE, "..", "..", "register", "cat", "p13-p23-classes.json"), "utf8"));
@@ -34,7 +28,7 @@ const spec = rows[0].class;
 // Invented: a weapon narrowing charges from this fighting value (the fixture's is higher).
 const MIN_FIGHTING = 1;
 const TABLES = {
-  budget: { smoothing: { level: 7, nearest: 1000 }, postEight: { fighter: 7000, crusaderThief: 5000, mage: 9000 }, xpFlatAfter: 6 },
+  budget: { smoothing: { level: 7, nearest: 1000 }, postEight: { fighter: 7000, crusaderThief: 5000, mage: 9000 }, xpFlatAfter: 6, xpGrowth: 2 },
   hd: [{ value: 0, cost: 10 }, { value: 1, cost: 20 }],
   fighting: [{ value: 2, sub: "", cost: 200 }],
   thievery: [{ value: 0, cost: 0 }],

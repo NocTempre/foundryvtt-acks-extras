@@ -11,6 +11,7 @@
  * decisions; this file reads the world and writes it.
  * See docs/importer/DECISIONS.md, "A domain record is a register row read into a domain actor".
  */
+import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { entryText } from "../prose.mjs";
 import { printedNameOf } from "../printed-name.mjs";
@@ -82,7 +83,7 @@ function keptEdits(held, built, cite) {
   const system = { ...built.system };
   for (const key of Object.keys(system)) {
     const kept = key === "gmNotes"
-      ? keepsJudgeProse(held, "system.gmNotes", stored.gmNotes ?? "", system.gmNotes, cite)
+      ? keepsJudgeProse(/** @type {Parameters<typeof keepsJudgeProse>[0]} */ (/** @type {unknown} */ (held)), "system.gmNotes", stored.gmNotes ?? "", system.gmNotes, cite)
       : keepsJudgeFigure(held, `system.${key}`, stored[key], system[key], cite);
     if (kept) delete system[key];
   }
@@ -116,6 +117,7 @@ export async function cookbookImportDomains({ books = null } = {}) {
     const rows = Object.entries(entries).filter(([id, e]) => {
       if (!isDomainRow(e)) return false;
       if (ENTRIES.has(id)) return true;
+      noteLost(id);
       if (!warnedUnlisted.has(id)) {
         warnedUnlisted.add(id);
         console.warn(`${MODULE_ID} | ${id}: a domain row not listed in transforms/domain-records.mjs, not imported`);
@@ -182,7 +184,7 @@ async function importBook({ bookId, entries, rows }, counts, bar) {
       entryId: id, book: bookId, name: placeName(printedNameOf(node, e.name)), placeLabel: placeName(printedNameOf(node, "")),
       read, gmNotes: entryText(node, id, e.cite), place, rulerUuid: ruler?.uuid ?? "",
       // A repair never writes the link: the reconcile owns it.
-      parentUuid: rewriting ? "" : liege?.uuid ?? "", folderId: existing ? null : await folderId(), linked, taken,
+      liege: rewriting ? null : liege, folderId: existing ? null : await folderId(), linked, taken,
     });
     if (existing) built = keptEdits(existing, built, e.cite ?? "");
     const doc = await claimActorImport(id, () => createDoc(Actor, built));
@@ -231,7 +233,7 @@ async function reconcileLinks({ rows, reads, docs, held, counts }) {
     for (const { key, id: vassalId } of plan.vassals) {
       const vassal = await held(vassalId);
       if (vassal && !vassal.system?.parentUuid) {
-        await vassal.update({ "system.parentUuid": liege.uuid });
+        await vassal.update({ "system.parentUuid": liege.uuid, "system.liegeName": liege.name });
         counts.parented++;
       }
       const seeded = seededRowId(id, "vassalRows", key);

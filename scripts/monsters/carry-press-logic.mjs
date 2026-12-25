@@ -110,7 +110,7 @@ function pressFor(kind, live, say) {
  * @param {(kind: string) => boolean} p.runnable whether a runner is registered for an activation kind
  * @param {(key: string, data?: object) => string} p.say the localizer under `ACKS-LIB.itemRun.`
  * @param {(key: string, data?: object) => string} p.tr the localizer under `ACKS-LIB.group.carry.`
- * @returns {{key: string, rowKey: string, img: string, mode: string, line: string, lineTip: string, label: string, tip: string, icon: string, variant: string, disabled: boolean}[]}
+ * @returns {{key: string, rowKey: string, img: string, mode: string, line: string, lineTip: string, label: string, tip: string, icon: string, variant: string, disabled: boolean, board: boolean}[]}
  */
 export function carryControls({ stack, pristine = 0, resolve, where, live = () => null, owns = () => true, runnable, say, tr }) {
   const out = [];
@@ -123,13 +123,13 @@ export function carryControls({ stack, pristine = 0, resolve, where, live = () =
     const chosen = chooseCarrier({ roster, rowKey, share, pristine, where });
     const cite = row.cite || stack.gen.cite || "";
     const lineTip = generated ? `${tr("generated", { item: row.label })}${cite ? ` (${cite})` : ""}` : tr("chosen");
-    const base = { key: rowKey, rowKey, img: pictureOf(row.img), mode: chosen.mode, line: tr("line", { n: share, item: row.label }), lineTip, label: "", tip: "", icon: "", variant: "", disabled: false };
+    const base = { key: rowKey, rowKey, img: pictureOf(row.img), mode: chosen.mode, line: tr("line", { n: share, item: row.label }), lineTip, label: "", tip: "", icon: "", variant: "", disabled: false, board: false };
     if (chosen.mode === "none" || !owns(chosen)) {
       out.push(base);
       continue;
     }
     const pressed = pressFor(row.kind, chosen.mode === "out" ? live(chosen.record, rowKey) : null, say);
-    out.push({ ...base, label: pressed.label, tip: pressed.tip, icon: pressed.icon, variant: pressed.variant, disabled: pressed.disabled });
+    out.push({ ...base, label: pressed.label, tip: pressed.tip, icon: pressed.icon, variant: pressed.variant, disabled: pressed.disabled, board: row.kind === FUSE && !pressed.disabled });
   }
   return out;
 }

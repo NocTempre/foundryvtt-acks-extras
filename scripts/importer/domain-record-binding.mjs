@@ -17,6 +17,7 @@
  * See docs/importer/DECISIONS.md, "A domain record is a register row read into a domain actor".
  */
 import { MODULE_ID } from "./constants.mjs";
+import { stampedHtml } from "./prose.mjs";
 import { DOMAIN_TYPE } from "../domains/constants.mjs";
 import { normalizeDomain, promoteVassalRow } from "../domains/domain-logic.mjs";
 import { coversFigure } from "./held-edits.mjs";
@@ -401,18 +402,20 @@ export function promotedFrom(entryId, key, read, label) {
  * `seededRowId`.
  * @param {object} p
  * @param {string} p.entryId the domain row's cookbook id
+ * @param {string} p.book the register book the row was read from
  * @param {string} p.name as read off the page
  * @param {string} [p.placeLabel] the settlement's heading, which names an unplaced holding
  * @param {object} p.read `readDomain`'s answer
  * @param {string} [p.gmNotes] materialized book text
  * @param {{uuid: string}|null} [p.place] the market's place, where it stands in the library
  * @param {string} [p.rulerUuid]
- * @param {string} [p.parentUuid] the liege's uuid; never written on a rewrite
+ * @param {{uuid: string, name: string}|null} [p.liege] the liege's domain; never written on a rewrite
+ * @param {string|null} [p.folderId] the folder a new actor is made in
  * @param {Set<string>} [p.linked] the bands whose vassal has an actor of its own, left off the summary rows
  * @param {ReturnType<typeof promotedFrom>} [p.taken] the liege's row for this domain, which it takes the hexes and notes from
  */
 export function domainRecordData({
-  entryId, book, name, placeLabel = "", read, gmNotes = "", place = null, rulerUuid = "", parentUuid = "",
+  entryId, book, name, placeLabel = "", read, gmNotes = "", place = null, rulerUuid = "", liege = null,
   folderId = null, linked = new Set(), taken = null,
 }) {
   const seed = (list, key) => seededRowId(entryId, list, key);
@@ -425,8 +428,8 @@ export function domainRecordData({
     : [];
   const bands = [...read.vassals.keys()].filter((key) => !linked.has(key));
   const raw = {
-    rulerUuid, rulerName: read.rulerName, parentUuid, classification: read.classification, alignment: read.alignment,
-    gmNotes: `${gmNotes}${taken?.notes ?? ""}`,
+    rulerUuid, rulerName: read.rulerName, parentUuid: liege?.uuid ?? "", liegeName: liege?.name ?? "", classification: read.classification, alignment: read.alignment,
+    gmNotes: `${gmNotes}${stampedHtml(taken?.notes ?? "", entryId)}`,
     territory: tract, holdings,
     // A count the page did not read is left out, for the model to give one unit.
     structures: read.structures.map(({ count, ...s }) => ({ ...s, ...(count === null ? {} : { count }), id: seed("structures", s.key) })),

@@ -15,7 +15,6 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-22 — [A promoted vassal row keeps every figure it held (2026-10-22)](DECISIONS-through-v11.14.5.md#a-promoted-vassal-row-keeps-every-figure-it-held-2026-10-22)
 - 2026-10-22 — [The pickers offer the system's people and the realm's domains (2026-10-22)](DECISIONS-through-v11.14.5.md#the-pickers-offer-the-systems-people-and-the-realms-domains-2026-10-22) — qualified by 2026-11-29 "A domain's sheet and writers follow the seat's ownership": each picker lists only what the seat can see (limited or better)
 - 2026-10-22 — [A place and an organisation refuse a dropped domain, through the api (2026-10-22)](DECISIONS-through-v11.14.5.md#a-place-and-an-organisation-refuse-a-dropped-domain-through-the-api-2026-10-22)
-- 2026-10-22 — [The treasury row stands empty until the month writes it (2026-10-22)](DECISIONS-through-v11.14.5.md#the-treasury-row-stands-empty-until-the-month-writes-it-2026-10-22)
 - 2026-10-25 — [Territory on the map: a hex is painted into a domain (2026-10-25)](DECISIONS-through-v11.14.5.md#territory-on-the-map-a-hex-is-painted-into-a-domain-2026-10-25) — qualified by "2026-11-16 — Paint is a core grid shape per value" (docs/battlemap/DECISIONS.md): the layer is the same, but the painted cells are the region's core grid shape and no `domainHexes` flag
 - 2026-10-25 — [Territory rows from the map (2026-10-25)](DECISIONS-through-v11.14.5.md#territory-rows-from-the-map-2026-10-25)
 
@@ -59,3 +58,100 @@ ruler is): while an actor is linked as ruler, or a domain as liege, the Overview
 and is not typed in; clearing the link blanks the stored name (`setLiege(domain, null)` does it for every unlink, a vassal's
 release included, since a name left behind still made `hasLiege` and the tribute owed true). The Realm tab and the PDF export read
 one answer, `rulerNameOf` (the linked actor's name, else the record's word), where they read the two in opposite orders.
+
+## 2026-12-24 — The month is worked out from the imported tables and run from the Ledger
+
+**The owner:** "Build out the infrastructure for the missing procedures and then make them work too", and on every
+automated figure, "the user should always have the option to edit the inputs and the final result". The rest is the
+session's.
+
+**Ruled.** A ledger line with nothing typed is worked out from the `domain` tables; a typed one stands. **Run the
+month** follows RR 338-352: revenue, expenses, treasury, growth, morale. A click runs it; a right click opens every
+figure. The month's inputs are fields of the record, and each run leaves a row.
+
+- **Settlements grow apart from the peasants**: each population rolls its own dice, and an investment in settlement
+  goes to the largest.
+- **Growth stops at the limit.** Families over it already are not expelled.
+- **Tribute is reckoned by the formula, not the nearest row of the table** (RR 343), and tribute in is this month's.
+- **Bandits' take is a line of its own**, so a Judge can clear it.
+- **The prestige shift for elven and dwarven domains** follows the land's People field; a typed one stands (RR 340).
+- **Running a month twice asks first** and is not refused.
+
+**Rejected:** a claim and a resume by month index. One update writes the row and the coin together, so a month cannot
+have one and lack the other; the settlements' families are written after it.
+
+**Supersedes** "The treasury row stands empty until the month writes it" (2026-10-22, archived), as it foresaw.
+
+## 2026-12-24 — Favors and duties are rolled by their own press on the Realm tab
+
+**The session's**, under the owner's words quoted in the entry above.
+
+**Ruled.** **Roll a favor or duty** rolls the imported chart (RR 345-347) and adds a row to the domain's favors or
+duties. Everything the row does is a field of it: its gold, how it is paid, whether it counts as garrison, whether it
+lasts, where it ends. A hand-made row works the same, and the month's run reads only the rows.
+
+- **It is a press of its own**, not a step of **Run the month**: the roll opens a month (JJ 97-99) and the ledger closes
+  it, so a duty laid now is paid in that month's run.
+- **A revocation ends the latest** favor or duty; a revoked loan comes back to the treasury.
+- **Loyalty rolls are told, not rolled.** The card counts the duties free of a roll and names the modifiers; its button
+  opens the henchman loyalty roll where the ruler is one.
+- **A favor of a kind the rules count once is counted by its label.**
+- **A loan is tested in the month's run** against the ruler's Charisma, and its die is a figure on the board.
+
+## 2026-12-24 — Monsters that come to a domain have a tab of their own
+
+**The session's**, under the owner's "Build out the infrastructure for the missing procedures and then make them work too".
+
+**Ruled.** The **Encounters** tab throws for the monsters that enter a domain (JJ 101-105) and keeps a row for each group.
+Every figure of a row is a field, and a group added by hand works the same.
+
+- **The tab is the Judge's**, and its cards go to the Judge: a ruler learns of monsters by reconnaissance.
+- **One press goes through to the creature**: the days since the last throw, the rarity, the terrain's draw, the number and
+  the purpose, by the tables the wilderness encounters already read.
+- **An undermanned domain counts as worse land by its own ledger**: garrison spending or stronghold value under what the
+  tables ask. The Judge's own word stands over it.
+- **The ruler knows the ground.** The reconnaissance board opens with that modifier for the ruler and against the monsters.
+- **Pillage writes the domain at once** and rolls the morale the page calls for, instead of leaving a mark for the month.
+  The families the reduced stronghold no longer secures leave in the same press.
+- **What a group does next is said, not done.** The line names the act; the Judge presses **Pillage** or fights the battle.
+
+## 2026-12-24 — The campaign month is a block on the Realm tab
+
+**The session's**, under the same ask as the entry above.
+
+**Ruled.** The sequence of a campaign month (JJ 97-99) is a table on the Realm tab: a row for each domain of the realm, a
+column for each stage, and the presses the domains already had. No window was made for it.
+
+- **The order is shown, never held.** Any press may be made at any time.
+- **A realm's months are counted before any is written**, so a lord's tribute reads what the vassals paid before the run.
+- **A vagary of recruitment is rolled and dated**, and its effect is left to the Judge: most of the entries ask for a choice.
+- **Hijinks, wages, investments and markets stay in their own windows**, which already keep their months.
+
+## 2026-12-24 — A ruler's entourage is worked out from the Overview tab
+
+**Built** (JJ pp. 249-251), for the same order as the NPC party (`docs/formation/DECISIONS.md`): the press posts a card with the court the ruler's level calls for, and the card's button makes its people.
+
+**Chosen in the building, not by the owner.**
+
+- The income is the domain ledger's, and the page's for that level where the ledger has none.
+- Nobody is enrolled as a henchman by the button: a person is dropped on the ruler's roster by hand.
+- Where the page gives two courts for one level, the lesser is the default and the other is a pick on the board.
+
+## 2026-12-24 — A realm is planned from its ruler's Realm tab, one tier at a time
+
+**Built** (JJ pp. 197-209), for the owner's words "Build out the infrastructure for the missing procedures and then make them work too": the press fills in what the domain has not recorded and lists the vassals it lacks as summary rows.
+
+**Chosen in the building, not by the owner.**
+
+- One throw at most: how many vassals, where neither families nor hexes say. The rest follows from where the realm lies in the page's ranges, and the vassals share evenly what their lord does not hold.
+- What is recorded is never changed, so a second press adds only what is missing.
+- One tier to a press. The board can make each new vassal a domain with rows of its own.
+- A principality or larger has the capital's families to a hex on its ruler's own land; the rest of the realm has the top of the frontier's range.
+
+## 2026-12-24 — A construction project is kept on its place
+
+**Built** (RR pp. 174-177) on the place's sheet: a ship or an engine is built where no domain is. **Chosen in the building, not by the owner:** a limit the project is past is a warning, never a block; a press works the days since the last one; wages are counted and taken from nobody's purse.
+
+## 2026-12-24 — The land says its kind and people, and a better classification is offered
+
+**The session's.** A classification earned (RR 340, 354) is offered by a button on the Judge's card, since the road to a town is only what a hand ticked. A clanhold counts as outlands whatever is typed (RR 353).

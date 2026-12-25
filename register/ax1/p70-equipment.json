@@ -5,29 +5,33 @@
     "kind": "kind.equipment",
     "book": "ax1",
     "name": "Ballista, Repeating",
+    "statedFigures": {"cost":{"gp":[0,3]}},
     "anchor": { "runin": "Ballista, Repeating:" },
+    "assists": { "priceCell": { "x0": 226, "x1": 256, "y0": 127, "y1": 131 } },
     "pages": [70],
     "meta": { "category": "equipment", "group": "weapon" }
   },
   {
     "id": "def.equip.craftsmansTools",
-    "statedFigures": {"weight":{"at":[220,221],"unit":[222,227]}},
+    "statedFigures": {"cost":{"gp":[0,2]},"weight":{"at":[220,221],"unit":[222,227]}},
     "icon": "icons/tools/hand/chisel-steel-brown.webp",
     "kind": "kind.equipment",
     "book": "ax1",
     "name": "Craftsman’s Tools",
     "anchor": { "runin": "Craftsman’s Tools:" },
+    "assists": { "priceCell": { "x0": 226, "x1": 256, "y0": 164, "y1": 168 } },
     "pages": [70],
     "meta": { "category": "equipment", "group": "gear" }
   },
   {
     "id": "def.equip.portableMedicineChest",
-    "statedFigures": {"weight":{"at":[697,698],"unit":[699,704]}},
+    "statedFigures": {"cost":{"gp":[0,2]},"weight":{"at":[697,698],"unit":[699,704]}},
     "icon": "icons/containers/chest/chest-simple-box-steel-brown.webp",
     "kind": "kind.equipment",
     "book": "ax1",
     "name": "Portable Medicine Chest",
     "anchor": { "runin": "Portable Medicine Chest:" },
+    "assists": { "priceCell": { "x0": 226, "x1": 256, "y0": 276, "y1": 280 } },
     "pages": [70],
     "meta": { "category": "equipment", "group": "gear" }
   }

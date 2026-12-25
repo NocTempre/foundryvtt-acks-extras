@@ -1,0 +1,1 @@
+- **AX3's factions import with their people, titles and ties.** Every named member, the reasons behind each relation, the quarters held and the city council's seats arrive on the faction (Actors tab → a faction → **People → Members**, **Ties → Relations**, **Schemes → Senate**). Import AX3 again to get them.

@@ -6,12 +6,12 @@
       "entry": ["scripts/module.mjs", "scripts/*/published.mjs", "tools/**/*.mjs", "!tools/pack-data/**", ".claude/**/*.mjs"],
       "project": ["scripts/**/*.mjs", "tools/**/*.mjs", ".claude/**/*.mjs"],
       "paths": { "/modules/acks-extras/*": ["./*"], "/scripts/*": ["./scripts/*"] },
-      "ignoreDependencies": ["classic-level", "pdfjs-dist"]
+      "ignoreDependencies": ["@fortawesome/fontawesome-free", "classic-level", "pdfjs-dist"]
     },
     "analysis": {
       "entry": ["*.mjs"],
       "project": ["*.mjs"],
-      "ignoreDependencies": ["@biomejs/biome", "markdownlint-cli2", "typescript-native"]
+      "ignoreDependencies": ["@biomejs/biome", "@secretlint/secretlint-rule-pattern", "markdownlint", "markdownlint-cli2", "secretlint", "typescript-native"]
     }
   }
 }

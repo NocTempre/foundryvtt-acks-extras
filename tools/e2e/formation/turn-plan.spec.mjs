@@ -6,7 +6,9 @@
  * entries, the Judge's Turn press spends one turn and rolls the searcher on one
  * card to the Judges whose target is the member's Rolls-tab figure, and a fight
  * begun at the party token's HUD cancels the entries on one public card and is
- * left by the same press again. Every write is read back as the stored party on
+ * left by the same press again. The rail's Search is also where the window before
+ * a throw is walked: what a hand changes there is what the card rolls and says,
+ * from the Judge's seat and from a player's. Every write is read back as the stored party on
  * the Judge's seat. The searcher's ability, its throw and every actor, scene,
  * combat and card are the test's own and are swept at its end.
  */
@@ -14,15 +16,27 @@ import { test, expect, live, label, openSheet, opens, shut, tab, sidebarTab, vie
 
 live(import.meta.url);
 
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{uuid: string, id: string, name: string}} Made A document the test made. */
+/** @typedef {{create: (type: string, data: object, options?: object) => Promise<Made>, track: (uuid: string, type: string) => void, sweepTracked: (opts?: object) => Promise<{failed: unknown[]}>}} Ledger */
+/** @typedef {{tag: string, ids: Record<string, string>, party: Made, thief: Made, fighter: Made, cleric: Made, fid: string, scene: Made|null, token: Made|null}} Ground */
+
 const OBSERVER = 2;
 const replaces = { annotation: { type: "replaces", description: "formation-turn-plan" } };
 const SEARCH = "searchMethodical";
 const LISTEN = "listen";
+/** What reads as a natural 10: short of the figure as worked out, and past it as the test changes it. */
+const TEN = 0.525;
 /** The throw the test gives its searcher: a figure of its own. */
 const FIGURE = 14;
+/** The Adventuring figure every member is made with: a party check rolls each member who can try. */
+const PLAIN = 17;
 /** Where the party token stands on its scene, in pixels. */
 const START = 300;
+/** @type {(key: string, data?: object) => string} */
 const P = (key, data) => label(`ACKS-FORMATION.plan.${key}`, data);
+/** @type {(key: string) => string} */
 const R = (key) => label(`ACKS-FORMATION.rolls.${key}`);
 
 /** The stored plan of a party, asked until it holds. */
@@ -31,7 +45,7 @@ const planOf = (judge, party) => stored(judge, party.uuid, "flags.acks-extras.tu
 const clockOf = (judge, fid, clock) => storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { clock } });
 
 /** The record id the world made for a party actor, once its create hook has made one. */
-async function formationOf(judge, party) {
+async function formationOf(/** @type {Page} */ judge, party) {
   let fid = null;
   await expect(async () => {
     const rows = await actorRows(judge, "acks-extras.party", ["flags.acks-extras.formationId"]);
@@ -42,7 +56,7 @@ async function formationOf(judge, party) {
 }
 
 /** The Judge drops each actor from the Actors directory onto the party's Order tab, then closes the sheet. */
-async function enrol(judge, party, actors) {
+async function enrol(/** @type {Page} */ judge, /** @type {Made} */ party, actors) {
   const sheet = await openSheet(judge, party.uuid);
   await tab(sheet, "order");
   const directory = await sidebarTab(judge, "actors");
@@ -57,11 +71,14 @@ async function enrol(judge, party, actors) {
  * A party of three, built as a Judge builds one: the Player seat's thief, a
  * fighter and a cleric the Player seat may see and does not own. With `onScene`
  * the party's token stands on a scene of the test's own.
+ * @param {Page} judge
+ * @param {Ledger} ledger
+ * @returns {Promise<Ground>}
  */
 async function ground(judge, ledger, { onScene = false } = {}) {
   const tag = tagOf();
   const ids = await playerIds(judge);
-  const person = (name, ownership) => ledger.create("Actor", { name: `${name} ${tag}`, type: "character", system: {}, ownership });
+  const person = (name, ownership) => ledger.create("Actor", { name: `${name} ${tag}`, type: "character", system: { adventuring: { searching: PLAIN } }, ownership });
   const party = await ledger.create("Actor", { name: `Plan party ${tag}`, type: "acks-extras.party", ownership: { default: OBSERVER } });
   const thief = await person("Plan thief", { default: OBSERVER, [ids.player]: OWNER });
   const fighter = await person("Plan fighter", { default: OBSERVER });
@@ -80,7 +97,12 @@ async function ground(judge, ledger, { onScene = false } = {}) {
   return { tag, ids, party, thief, fighter, cleric, fid, scene, token };
 }
 
-/** A seat's own party sheet, on the Dungeon tab. */
+/**
+ * A seat's own party sheet, on the Dungeon tab.
+ * @param {Page} page
+ * @param {Made} party
+ * @returns {Promise<Locator>}
+ */
 async function dungeonOf(page, party) {
   const sheet = await openSheet(page, party.uuid);
   await tab(sheet, "mode");
@@ -98,18 +120,53 @@ async function lock(sheet, actor, key) {
   await lockOf(sheet, actor).click();
 }
 
-/** The cards of a seat's chat that show `text`, in the chat tab this opens. */
+/**
+ * The cards of a seat's chat that show `text`, in the chat tab this opens.
+ * @param {Page} page
+ * @param {string} text
+ */
 async function lines(page, text) {
   await card(page, text);
   return page.locator("#chat li[data-message-id]").filter({ hasText: text });
 }
 
-/** The roll cards of a seat's chat headed `title` for the party `name`: the cards that hold a table. */
+/**
+ * The roll cards of a seat's chat headed `title` for the party `name`: the cards that hold a table.
+ * @param {Page} page
+ * @param {string} title
+ * @param {string} name
+ */
 async function tables(page, title, name) {
   return (await lines(page, title)).filter({ hasText: name }).filter({ has: page.getByRole("table") });
 }
 
-/** Every card the test's names are in goes at the test's end, whichever way the test ended. */
+/**
+ * An ability of the member's own with a throw of the test's, bound to Search
+ * through the audit window's Used-for select. The sheet is left on the Dungeon tab.
+ * @param {Page} judge
+ * @param {Ledger} ledger
+ * @param {Locator} base
+ * @param {Made} actor
+ * @returns {Promise<Made>}
+ */
+async function bindSearch(judge, ledger, base, actor) {
+  const knack = await ledger.create("Item", { name: `Knack of ${actor.name}`, type: "ability", system: { rollTarget: FIGURE, rollType: "above" } }, { parent: actor.uuid });
+  await tab(base, "skills");
+  /** @type {Locator} */
+  const audit = await opens(base.locator('[data-action="openSkillAudit"]'));
+  await audit.getByRole("combobox", { name: label("ACKS-FORMATION.audit.usedForLabel", { name: knack.name }), exact: true }).selectOption("search");
+  await stored(judge, knack.uuid, "flags.acks-extras.checkKey").toBe("search");
+  await shut(audit);
+  await tab(base, "mode");
+  return knack;
+}
+
+/**
+ * Every card the test's names are in goes at the test's end, whichever way the test ended.
+ * @param {Page} page
+ * @param {Ledger} ledger
+ * @param {string} tag
+ */
 async function tidy(page, ledger, tag) {
   const shown = await lines(page, tag);
   for (const one of await shown.all()) ledger.track(`ChatMessage.${await one.getAttribute("data-message-id")}`, "ChatMessage");
@@ -123,6 +180,9 @@ const REACH = 60;
  * member goes first: its going changes the owners the party actor mirrors, and
  * the sweep goes on once that write has landed, so no write of the party's
  * rights reaches the party actor after the actor is deleted.
+ * @param {Page} judge
+ * @param {Ledger} ledger
+ * @param {Ground} world
  */
 async function finish(judge, ledger, { tag, party, thief }) {
   await tidy(judge, ledger, tag);
@@ -131,7 +191,7 @@ async function finish(judge, ledger, { tag, party, thief }) {
 }
 
 /** The party token is dragged to the right with the pointer from the Judge's canvas, as a hand does, and the move is read back once the stored token has left its spot. */
-async function drag(judge, scene, token) {
+async function drag(/** @type {Page} */ judge, /** @type {Made} */ scene, token) {
   await viewScene(judge, scene.id);
   const from = await tokenPoint(judge, token.id);
   await judge.mouse.move(from.x, from.y);
@@ -212,6 +272,7 @@ test("a move of the party token cancels the open entries and the Player seat's r
 
     // One public line names both, and the Player's row shows the reason in place of the choices.
     const names = (first, second) => P("moved", { names: `${first.name}, ${second.name}` });
+    /** @type {(page: Page) => Promise<Locator>} */
     const said = (page) => lines(page, names(thief, cleric)).then((own) => own.or(page.locator("#chat li[data-message-id]").filter({ hasText: names(cleric, thief) })));
     await expect(await said(judge)).toHaveCount(1);
     await expect(await said(player)).toHaveCount(1);
@@ -226,17 +287,11 @@ test("a move of the party token cancels the open entries and the Player seat's r
 
 test("Turn spends one turn and rolls the searcher on one card to the Judges, at the member's Rolls-tab figure", replaces, async ({ judge, player, ledger }) => {
   const world = await ground(judge, ledger);
-  const { tag, ids, party, thief, fid } = world;
+  const { ids, party, thief, fid } = world;
   try {
-    // The searcher's own ability, bound to Search through the audit window's Used-for select, with a throw of the test's own.
-    const knack = await ledger.create("Item", { name: `Knack ${tag}`, type: "ability", system: { rollTarget: FIGURE, rollType: "above" } }, { parent: thief.uuid });
+    // The searcher's own ability, with a throw of the test's own.
     const base = await dungeonOf(judge, party);
-    await tab(base, "order");
-    const audit = await opens(base.locator('[data-action="openSkillAudit"]'));
-    await audit.getByRole("combobox", { name: label("ACKS-FORMATION.audit.usedForLabel", { name: knack.name }), exact: true }).selectOption("search");
-    await stored(judge, knack.uuid, "flags.acks-extras.checkKey").toBe("search");
-    await shut(audit);
-    await tab(base, "mode");
+    const knack = await bindSearch(judge, ledger, base, thief);
 
     const mine = await dungeonOf(player, party);
     await lock(mine, thief, SEARCH);
@@ -254,12 +309,13 @@ test("Turn spends one turn and rolls the searcher on one card to the Judges, at 
     await expect(cards).toHaveCount(1);
     await expect(cards.locator("tbody tr")).toHaveCount(1);
     await expect(cards.locator("tbody tr").getByText(thief.name)).toBeVisible();
-    await expect(cards.locator("tbody td[data-tooltip-text]")).toHaveText(`${FIGURE}+`);
+    await expect(cards.locator("tbody td:is([data-tooltip-text], [data-pages])")).toHaveText(`${FIGURE}+`);
     await expect(cards.getByText(R("success"), { exact: true })).toBeVisible();
     const sheet = await openSheet(judge, thief.uuid);
+    /** @type {Locator} */
     const shown = sheet.locator(`[data-roll^="abl:${knack.id}:"]`).getByText(/^\d+\+$/u);
     await expect(shown).toHaveText(`${FIGURE}+`);
-    await expect(cards.locator("tbody td[data-tooltip-text]")).toHaveText((await shown.textContent()).trim());
+    await expect(cards.locator("tbody td:is([data-tooltip-text], [data-pages])")).toHaveText((await shown.textContent()).trim());
 
     // The Player's seat never saw the card, and no second one followed the first.
     await expect(await tables(player, title, party.name)).toHaveCount(0);
@@ -282,6 +338,7 @@ test("a fight begun at the party token cancels the open entries on one public ca
 
     // The Judge presses the combat toggle of the party token's HUD: the party deploys and the plan ends.
     await viewScene(judge, scene.id);
+    /** @type {{x: number, y: number}} */
     const at = await tokenPoint(judge, token.id);
     await judge.mouse.click(at.x, at.y, { button: "right" });
     await judge.locator('#token-hud [data-action="combat"]').click();
@@ -311,6 +368,7 @@ test("a fight begun at the party token cancels the open entries on one public ca
     // The HUD the first press used stays open on its token, and a second right-click on that token closes it.
     const toggle = judge.locator('#token-hud [data-action="combat"]');
     if (!(await toggle.isVisible())) {
+      /** @type {{x: number, y: number}} */
       const again = await tokenPoint(judge, token.id);
       await judge.mouse.click(again.x, again.y, { button: "right" });
     }
@@ -320,6 +378,95 @@ test("a fight begun at the party token cancels the open entries on one public ca
     await stored(judge, token.uuid, "hidden").toBe(false);
     await expect(await lines(judge, label("ACKS-FORMATION.chat.combatReformed", { rounds: 0 }))).toHaveCount(1);
     await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { combat: null } });
+  } finally {
+    await finish(judge, ledger, world);
+  }
+});
+
+/** @type {(sheet: Locator) => Locator} */
+const searchOf = (sheet) => sheet.locator('[data-action="partyCheck"][data-check="searchMethodical"]');
+
+/** @type {(cards: Locator, actor: Made) => Locator} A member's row of a roll card. */
+const throwOf = (cards, actor) => cards.locator("tbody tr").filter({ hasText: actor.name });
+
+/** @type {(win: Locator, actor: Made, head: string) => Locator} */
+const figureOf = (win, actor, head) => win.getByRole("spinbutton", { name: `${actor.name}: ${label(`ACKS-LIB.throwDialog.${head}`)}`, exact: true });
+
+/** @type {(...changes: string[]) => string} */
+const changedLine = (...changes) => label("ACKS-LIB.throwDialog.changed", { changes: changes.join(", ") });
+
+test("a click rolls at once and the card shows its working; the right-click board rolls once or saves, and closed it does neither", { annotation: { type: "replaces", description: "a hand walk of the throw board" } }, async ({ judge, ledger }) => {
+  const world = await ground(judge, ledger);
+  const { party, thief, fighter, cleric } = world;
+  try {
+    const sheet = await dungeonOf(judge, party);
+    await bindSearch(judge, ledger, sheet, thief);
+    const title = R("searchMethodical");
+    await rig(judge, TEN);
+
+    await searchOf(sheet).click();
+    const cards = await tables(judge, title, party.name);
+    await expect(cards).toHaveCount(1);
+    // The whole party searches: the thief on the bound figure, the others on their Adventuring one.
+    await expect(cards.locator("tbody tr")).toHaveCount(3);
+    for (const [actor, target] of /** @type {[Made, number][]} */ ([[thief, FIGURE], [fighter, PLAIN], [cleric, PLAIN]])) {
+      const rolled = throwOf(cards, actor);
+      await expect(rolled.locator("td:is([data-tooltip-text], [data-pages])")).toHaveText(`${target}+`);
+      await expect(rolled.getByText(R("failure"), { exact: true })).toBeVisible();
+      await expect(rolled.getByText(label("ACKS-LIB.rollDialog.bare", { natural: 10, total: 10 }))).toBeVisible();
+    }
+
+    await shut(await opens(searchOf(sheet), "right"));
+
+    /** @type {Locator} */
+    const win = await opens(searchOf(sheet), "right");
+    await expect(figureOf(win, thief, "modifier")).toHaveValue("0");
+    await expect(figureOf(win, thief, "target")).toHaveValue(String(FIGURE));
+    await figureOf(win, thief, "modifier").fill("3");
+    await figureOf(win, thief, "target").fill("12");
+    await win.getByRole("button", { name: label("ACKS-LIB.throwDialog.once"), exact: true }).click();
+    await expect(cards).toHaveCount(2);
+    await expect(cards.last().getByText(changedLine(label("ACKS-LIB.throwDialog.changedModifier", { from: "+0", to: "+3" }), label("ACKS-LIB.throwDialog.changedTarget", { from: FIGURE, to: 12 })), { exact: true })).toBeVisible();
+    await expect(throwOf(cards.last(), thief).locator("td:is([data-tooltip-text], [data-pages])")).toHaveText("12+");
+    await expect(throwOf(cards.last(), thief).getByText(R("success"), { exact: true })).toBeVisible();
+    for (const actor of [fighter, cleric]) await expect(throwOf(cards.last(), actor).locator("td:is([data-tooltip-text], [data-pages])")).toHaveText(`${PLAIN}+`);
+
+    // Roll once stored nothing, so the board opens on the worked-out figures; Save changes rolls nothing.
+    /** @type {Locator} */
+    const again = await opens(searchOf(sheet), "right");
+    await expect(figureOf(again, thief, "modifier")).toHaveValue("0");
+    await figureOf(again, thief, "modifier").fill("2");
+    await again.getByRole("button", { name: label("ACKS-LIB.throwDialog.save"), exact: true }).click();
+    await stored(judge, thief.uuid, "flags.acks-extras.throwEdits.check-searchMethodical").toEqual({ modifier: 2, target: 0 });
+    await expect(cards).toHaveCount(2);
+    await searchOf(sheet).click();
+    await expect(cards).toHaveCount(3);
+    await expect(cards.last().getByText(label("ACKS-LIB.throwDialog.savedLine", { changes: label("ACKS-LIB.throwDialog.changedModifier", { from: "+0", to: "+2" }) }))).toBeVisible();
+  } finally {
+    await finish(judge, ledger, world);
+  }
+});
+
+test("a player's change to its own member's throw is rolled on the Judge's card, and no other member is on its board", { annotation: { type: "replaces", description: "a hand walk of the throw board" } }, async ({ judge, player, ledger }) => {
+  const world = await ground(judge, ledger);
+  const { party, thief, fighter } = world;
+  try {
+    const base = await dungeonOf(judge, party);
+    await bindSearch(judge, ledger, base, thief);
+    await bindSearch(judge, ledger, base, fighter);
+    await rig(judge, TEN);
+    /** @type {Locator} */
+    const win = await opens(searchOf(await dungeonOf(player, party)), "right");
+    await expect(win.getByRole("spinbutton")).toHaveCount(2);
+    await figureOf(win, thief, "modifier").fill("4");
+    await win.getByRole("button", { name: label("ACKS-LIB.throwDialog.once"), exact: true }).click();
+    const cards = await tables(judge, R("searchMethodical"), party.name);
+    await expect(cards).toHaveCount(1);
+    // The cleric, whom the Player seat does not own, rolls on its Adventuring figure too.
+    await expect(cards.locator("tbody tr")).toHaveCount(3);
+    const changed = changedLine(label("ACKS-LIB.throwDialog.changedModifier", { from: "+0", to: "+4" }));
+    await expect(cards.locator("tbody tr").filter({ hasText: thief.name }).getByText(changed, { exact: true })).toBeVisible();
+    await expect(cards.getByText(changed, { exact: true })).toHaveCount(1);
   } finally {
     await finish(judge, ledger, world);
   }

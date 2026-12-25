@@ -1,0 +1,115 @@
+{{!-- The Battles tab of a place (scripts/formation/battle-tab.mjs `prepareBattles`),
+      drawn for a Judge alone: a card for each battle, its two armies one above the
+      other, and the press that fights the phase that is due. A field writes by its
+      own listener (`data-battle-field`), so the sheet's submit-on-change never
+      sees it. --}}
+<div class="acks-extras-foray">
+  <header class="acks-extras-foray__head">
+    <h3>{{localize "ACKS-FORMATION.battle.heading"}}</h3>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleAdd" data-tooltip="ACKS-FORMATION.battle.addTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.battle.add"}}</button>
+  </header>
+  {{#if battles.blank}}<p class="hint">{{battles.blank}}</p>{{/if}}
+  {{#unless battles.rows.length}}<p class="hint">{{localize "ACKS-FORMATION.battle.empty"}}</p>{{/unless}}
+
+  {{#each battles.rows}}
+  <article class="acks-extras-foray__row" data-battle-id="{{id}}" aria-label="{{title}}">
+    <header>
+      <i class="fa-solid fa-flag" inert></i>
+      <input type="text" class="acks-input" data-battle-field="name" value="{{name}}" placeholder="{{localize 'ACKS-FORMATION.battle.one'}}" aria-label="{{localize 'ACKS-FORMATION.battle.field.name'}}">
+      <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="battleDelete" data-tooltip="ACKS-FORMATION.battle.delete" aria-label="{{localize 'ACKS-FORMATION.battle.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+    </header>
+
+    <div class="acks-extras-foray__fields acks-extras-battle__fields">
+      {{#if assault}}<label data-tooltip="ACKS-FORMATION.battle.field.capacityTip">{{localize "ACKS-FORMATION.battle.field.capacity"}}<input type="number" class="acks-input" min="0" step="1" data-battle-field="capacity" value="{{capacity}}" placeholder="—"></label>
+      <label data-tooltip="ACKS-FORMATION.battle.field.breachesTip">{{localize "ACKS-FORMATION.battle.field.breaches"}}<input type="number" class="acks-input" min="0" step="1" data-battle-field="breaches" value="{{breaches}}"></label>
+      {{else}}
+      <label data-tooltip="ACKS-FORMATION.battle.field.awarenessTip">{{localize "ACKS-FORMATION.battle.field.awareness"}}<select class="acks-input" data-battle-field="awareness">{{#each awarenesses}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label data-tooltip="ACKS-FORMATION.battle.field.situationTip">{{localize "ACKS-FORMATION.battle.field.situation"}}<select class="acks-input" data-battle-field="situation">{{#each situations}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      {{/if}}
+      <label data-tooltip="ACKS-FORMATION.battle.field.terrainTip">{{localize "ACKS-FORMATION.battle.field.terrain"}}<select class="acks-input" data-battle-field="terrain">{{#each terrains}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label data-tooltip="ACKS-FORMATION.battle.field.stageTip">{{localize "ACKS-FORMATION.battle.field.stage"}}<select class="acks-input" data-battle-field="stage">{{#each stages}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label>{{localize "ACKS-FORMATION.battle.field.turn"}}<input type="number" class="acks-input" min="1" step="1" data-battle-field="turn" value="{{turn}}"></label>
+      <label data-tooltip="ACKS-FORMATION.battle.field.stepTip">{{localize "ACKS-FORMATION.battle.field.step"}}<select class="acks-input" data-battle-field="step">{{#each steps}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label data-tooltip="ACKS-FORMATION.battle.field.loserTip">{{localize "ACKS-FORMATION.battle.field.loser"}}<select class="acks-input" data-battle-field="loser">{{#each losers}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    </div>
+
+    <div class="acks-extras-foray__marks">
+      <label data-tooltip="ACKS-FORMATION.battle.field.assaultTip"><input type="checkbox" data-battle-field="assault"{{#if assault}} checked{{/if}}> {{localize "ACKS-FORMATION.battle.field.assault"}}</label>
+      {{#if assault}}<label data-tooltip="ACKS-FORMATION.battle.field.dungeonTip"><input type="checkbox" data-battle-field="dungeon"{{#if dungeon}} checked{{/if}}> {{localize "ACKS-FORMATION.battle.field.dungeon"}}</label>{{/if}}
+    </div>
+
+    <div class="acks-extras-foray__acts">
+      {{#if fights}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="battleNext" data-tooltip="ACKS-FORMATION.battle.nextTip">{{next}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="battleForay" data-tooltip="ACKS-FORMATION.battle.forayTip">{{localize "ACKS-FORMATION.battle.foray"}}</button>{{/if}}
+      {{#if pursues}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="battlePursue" data-tooltip="ACKS-FORMATION.battle.pursueTip">{{localize "ACKS-FORMATION.battle.pursue"}}</button>{{/if}}
+      {{#if counts}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleCount" data-tooltip="ACKS-FORMATION.battle.countTip">{{localize "ACKS-FORMATION.battle.count"}}</button>{{/if}}
+      {{#unless assault}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleMeet" data-tooltip="ACKS-FORMATION.battle.meetTip">{{localize "ACKS-FORMATION.battle.meet"}}</button>{{/unless}}
+    </div>
+
+    {{#each armies}}
+    <section class="acks-extras-battle__army" data-side="{{key}}" aria-label="{{title}}">
+      <header>
+        <h4>{{heading}}</h4>
+        <input type="text" class="acks-input" data-battle-field="name" value="{{name}}" placeholder="{{localize 'ACKS-FORMATION.battle.field.army'}}" aria-label="{{localize 'ACKS-FORMATION.battle.field.army'}}">
+      </header>
+      <div class="acks-extras-foray__fields">
+        {{#unless assault}}<label>{{localize "ACKS-FORMATION.battle.field.stance"}}<select class="acks-input" data-battle-field="stance">{{#each stances}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/unless}}
+        <label data-tooltip="ACKS-FORMATION.battle.field.strategicTip">{{localize "ACKS-FORMATION.battle.field.strategic"}}<input type="number" class="acks-input" step="1" data-battle-field="strategic" value="{{strategic}}"></label>
+        <label data-tooltip="ACKS-FORMATION.battle.field.leaderMoraleTip">{{localize "ACKS-FORMATION.battle.field.leaderMorale"}}<input type="number" class="acks-input" step="1" data-battle-field="morale" value="{{morale}}"></label>
+        {{#each zones}}<label data-tooltip="ACKS-FORMATION.battle.field.mostTip"><span{{#if over}} class="is-warn"{{/if}}>{{label}} ({{held}})</span><input type="number" class="acks-input" min="0" step="1" data-battle-field="{{zone}}" value="{{most}}" placeholder="{{room}}"></label>{{/each}}
+        <label data-tooltip="ACKS-FORMATION.battle.field.attackTip">{{localize "ACKS-FORMATION.battle.field.attack"}}<input type="number" class="acks-input" step="1" data-battle-field="attack" value="{{attack}}"></label>
+        <label data-tooltip="ACKS-FORMATION.battle.field.homelandTip">{{localize "ACKS-FORMATION.battle.field.homeland"}}<input type="number" class="acks-input" step="1" data-battle-field="homeland" value="{{homeland}}"></label>
+        {{#unless assault}}<label data-tooltip="ACKS-FORMATION.battle.field.reliefTip">{{localize "ACKS-FORMATION.battle.field.relief"}}<input type="number" class="acks-input" step="1" data-battle-field="relief" value="{{relief}}"></label>{{/unless}}
+        <label data-tooltip="ACKS-FORMATION.battle.field.freshTip">{{localize "ACKS-FORMATION.battle.field.fresh"}}<input type="number" class="acks-input" min="0" step="1" data-battle-field="fresh" value="{{fresh}}"></label>
+      </div>
+      <div class="acks-extras-foray__marks">
+        <label data-tooltip="ACKS-FORMATION.battle.field.leaderTip"><input type="checkbox" data-battle-field="leader"{{#if leader}} checked{{/if}}> {{localize "ACKS-FORMATION.battle.field.leader"}}</label>
+        <label><input type="checkbox" data-battle-field="surprised"{{#if surprised}} checked{{/if}}> {{localize "ACKS-FORMATION.battle.field.surprised"}}</label>
+        <label data-tooltip="ACKS-FORMATION.battle.field.groundTip"><input type="checkbox" data-battle-field="ground"{{#if ground}} checked{{/if}}> {{localize "ACKS-FORMATION.battle.field.ground"}}</label>
+        <label><input type="checkbox" data-battle-field="trapped"{{#if trapped}} checked{{/if}}> {{localize "ACKS-FORMATION.battle.field.trapped"}}</label>
+      </div>
+      <p class="acks-extras-foray__basis">{{tally}}</p>
+
+      {{#if units.length}}
+      <table class="acks-table acks-table--compact">
+        <thead><tr>
+          <th scope="col">{{localize "ACKS-FORMATION.battle.unit"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.battle.field.br"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.battle.field.troops"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.battle.field.unitMorale"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.battle.field.zone"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.battle.field.state"}}</th>
+          <th scope="col"></th>
+        </tr></thead>
+        <tbody>
+          {{#each units}}
+          <tr data-unit-id="{{id}}">
+            <td class="acks-extras-battle__name"><input type="text" class="acks-input" data-battle-field="name" value="{{name}}" placeholder="{{kindName}}" aria-label="{{localize 'ACKS-FORMATION.battle.unit'}}"></td>
+            <td><input type="number" class="acks-input" min="0" step="any" data-battle-field="br" value="{{br}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.battle.field.br'}}"></td>
+            <td><input type="number" class="acks-input" min="0" step="1" data-battle-field="troops" value="{{troops}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.battle.field.troops'}}"></td>
+            <td><input type="number" class="acks-input" step="1" data-battle-field="morale" value="{{morale}}" aria-label="{{localize 'ACKS-FORMATION.battle.field.unitMorale'}}"></td>
+            <td><select class="acks-input acks-extras-battle__pick" data-battle-field="zone" aria-label="{{localize 'ACKS-FORMATION.battle.field.zone'}}">{{#each zones}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+            <td><select class="acks-input acks-extras-battle__pick" data-battle-field="state" aria-label="{{localize 'ACKS-FORMATION.battle.field.state'}}">{{#each states}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+            <td><span class="acks-extras-ctls">
+              <button type="button" class="acks-extras-ctl{{#if missile}} is-on{{/if}}" data-action="battleMissile" aria-pressed="{{#if missile}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-FORMATION.battle.field.missile'}}" data-tooltip="ACKS-FORMATION.battle.field.missileTip"><i class="fa-solid fa-bullseye-arrow acks-extras-gi--archery-target" inert></i></button>
+              <button type="button" class="acks-extras-ctl{{#if loose}} is-on{{/if}}" data-action="battleLoose" aria-pressed="{{#if loose}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-FORMATION.battle.field.loose'}}" data-tooltip="ACKS-FORMATION.battle.field.looseTip"><i class="fa-solid fa-person-running" inert></i></button>
+              {{#if ../outside}}<button type="button" class="acks-extras-ctl{{#if breach}} is-on{{/if}}" data-action="battleBreach" aria-pressed="{{#if breach}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-FORMATION.battle.field.breach'}}" data-tooltip="ACKS-FORMATION.battle.field.breachTip"><i class="fa-solid fa-door-open" inert></i></button>{{/if}}
+              <button type="button" class="acks-extras-ctl" data-action="battleEditUnit" aria-label="{{localize 'ACKS-FORMATION.battle.editUnit'}}" data-tooltip="ACKS-FORMATION.battle.editUnitTip"><i class="fa-solid fa-pen" inert></i></button>
+              <button type="button" class="acks-extras-ctl" data-action="battleDropUnit" aria-label="{{localize 'ACKS-FORMATION.battle.dropUnit'}}" data-tooltip="ACKS-FORMATION.battle.dropUnit"><i class="fa-solid fa-xmark" inert></i></button>
+            </span></td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{/if}}
+      <div class="acks-extras-foray__acts">
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleAddUnits" data-tooltip="ACKS-FORMATION.battle.addUnitsTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.battle.addUnits"}}</button>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleAddHero" data-tooltip="ACKS-FORMATION.battle.addHeroTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.battle.addHero"}}</button>
+        {{#if assault}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleAddEngine" data-tooltip="ACKS-FORMATION.battle.addEngineTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.battle.addEngine"}}</button>{{/if}}
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleAddBlank"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.battle.addBlank"}}</button>
+      </div>
+    </section>
+    {{/each}}
+  </article>
+  {{/each}}
+</div>

@@ -1,19 +1,35 @@
-{{!-- A list of favors or duties: a label and a note per row.
+{{!-- A list of favors or duties: a label, its gold and how it is paid, whether it counts as garrison and whether it lasts, and a note per row.
       Context: {array, title, rows, lock, canEdit}. --}}
 <div class="acks-extras-domain-sheet__block">
   <h3 class="acks-extras-domain-sheet__block-title">{{localize title}} ({{rows.length}})</h3>
   {{#if rows.length}}
   <table class="acks-table acks-extras-domain-table">
+    <thead>
+      <tr>
+        <th>{{localize "ACKS-DOMAINS.field.label"}}</th><th>{{localize "ACKS-LIB.unit.gp"}}</th><th>{{localize "ACKS-DOMAINS.favor.field.pays"}}</th>
+        <th data-tooltip="ACKS-DOMAINS.favor.tip.garrison">{{localize "ACKS-DOMAINS.favor.field.garrison"}}</th><th data-tooltip="ACKS-DOMAINS.favor.tip.lasts">{{localize "ACKS-DOMAINS.favor.field.lasts"}}</th>
+        <th data-tooltip="ACKS-DOMAINS.favor.tip.capGp">{{localize "ACKS-DOMAINS.favor.field.capGp"}}</th><th>{{localize "ACKS-DOMAINS.field.note"}}</th><th></th>
+      </tr>
+    </thead>
     <tbody>
       {{#each rows}}
       <tr>
         <td><input type="hidden" name="system.{{../array}}.{{index}}.id" value="{{id}}" />
             <input type="text" name="system.{{../array}}.{{index}}.label" value="{{label}}" {{@root.lock}}
                    aria-label="{{localize 'ACKS-DOMAINS.field.label'}}" /></td>
+        <td><input type="number" name="system.{{../array}}.{{index}}.gp" min="0" step="any" value="{{gp}}" {{@root.lock}} aria-label="{{localize 'ACKS-LIB.unit.gp'}}"></td>
+        <td><select name="system.{{../array}}.{{index}}.pays" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.favor.field.pays'}}">{{#each payOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+            <select name="system.{{../array}}.{{index}}.arrives" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.favor.field.arrives'}}" data-tooltip="ACKS-DOMAINS.favor.tip.arrives">{{#each arriveOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+        <td><input type="checkbox" name="system.{{../array}}.{{index}}.garrison" {{checked garrison}} {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.favor.field.garrison'}}"></td>
+        <td><input type="checkbox" name="system.{{../array}}.{{index}}.lasts" {{checked lasts}} {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.favor.field.lasts'}}"></td>
+        <td><input type="number" name="system.{{../array}}.{{index}}.capGp" min="0" step="any" value="{{capGp}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.favor.field.capGp'}}">
+            {{#if limited}}<input type="number" name="system.{{../array}}.{{index}}.paidGp" min="0" step="any" value="{{paidGp}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.favor.field.paidGp'}}" data-tooltip="ACKS-DOMAINS.favor.field.paidGp">
+            {{else}}<input type="hidden" name="system.{{../array}}.{{index}}.paidGp" value="{{paidGp}}">{{/if}}
+            <input type="hidden" name="system.{{../array}}.{{index}}.at" value="{{at}}"></td>
         <td><input type="text" name="system.{{../array}}.{{index}}.note" value="{{note}}" {{@root.lock}}
                    aria-label="{{localize 'ACKS-DOMAINS.field.note'}}" placeholder="{{localize 'ACKS-DOMAINS.field.note'}}" /></td>
         <td class="row-actions">
-          {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="{{../array}}" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+          {{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="{{../array}}" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
         </td>
       </tr>
       {{/each}}

@@ -5,12 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { executeEntry, parseStatline, parseWriteup } from "../../scripts/importer/executor.mjs";
-
-let n = 0;
-const t = (name, fn) => Promise.resolve(fn()).then(() => {
-  n++;
-  console.log(`ok - ${name}`);
-});
+import { passed as n, testAsync as t } from "../suite.mjs";
 
 /* ---------------- damage ---------------- */
 

@@ -4,15 +4,9 @@
  * invented source package, invented monsters and invented paths. Nothing here
  * is a real package's art, name or layout.
  */
-import assert from "node:assert";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { foldName, indexSource, isPackageArt, planApply, planRestore, planPlaced, ART_FIT } from "../../scripts/importer/token-art-logic.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 const PKG = "zz-art-pack";
 const art = (stem) => `modules/${PKG}/tokens/${stem}.png`;

@@ -21,20 +21,14 @@
  * Run: node tools/test-trap-thing-placement.mjs
  */
 import assert from "node:assert/strict";
+import { trapDocuments } from "./foundry-mock.mjs";
 import { mockRegion, rect, standOnRegions } from "./region-fixture.mjs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {}
 globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class { static defineSchema() { return {}; } } },
-  data: {
-    regionBehaviors: { RegionBehaviorType: class { static defineSchema() { return {}; } } },
-    fields: new Proxy({}, { get: () => class { constructor(options = {}) { this.options = options; } } }),
-    operators: { ForcedReplacement: { create: (value) => value }, ForcedDeletion: class {} },
-  },
+  ...trapDocuments,
   utils: { deepClone: (v) => JSON.parse(JSON.stringify(v)), randomID: () => "id" },
   applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, sheets: { ItemSheetV2: Stub }, handlebars: {} },
 };

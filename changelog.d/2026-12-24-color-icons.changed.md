@@ -1,0 +1,1 @@
+- **Every color with a meaning has its own icon.** On a sheet, a window or a chat card, a gold tag carries two open hands, a careful one a warning triangle, a harmful one a burst, and a chat card's Success a double check. Words on a filled button turn dark by themselves where its color is light.

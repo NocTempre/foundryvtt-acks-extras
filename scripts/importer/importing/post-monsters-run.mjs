@@ -23,6 +23,7 @@ import { bindMonster, hasDefaultArtwork, monsterProseChannels, warmCasterReads }
 import { communityMonster } from "./post-monsters.mjs";
 import { cookbookPostRows, ctx, lineOfClaim } from "./state.mjs";
 import { claimActorImport, createDoc, ensureFolderPath, importedActor } from "./target.mjs";
+import { importNotice, notice, said, tallied } from "../notice.mjs";
 
 /** The root of the picture credits' words. */
 const PICTURES_PREFIX = `${LANG_PREFIX}.pictures`;
@@ -125,7 +126,7 @@ async function pictureCreatures(wanted) {
  * @returns {Promise<object[]>} the actors made
  */
 export async function importCommunityMonsters({ quiet = false } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmActors"));
   const store = worldStagingStore();
   const made = [];
   const wanted = [];
@@ -169,12 +170,12 @@ export async function importCommunityMonsters({ quiet = false } = {}) {
   if (blanks.length) console.info(`${MODULE_ID} | community monsters: figures their posts do not print`, blanks);
   const pictures = await pictureCreatures(wanted);
   ui.notifications?.info(
-    `${MODULE_ID} | community monsters: ${made.length} imported, ${present} already present${
-      unheld ? `; ${unheld} post(s) not fetched` : ""
-    }${pictures.set ? `; ${pictures.set} pictured from Wikimedia Commons` : ""
-    }${uncredited ? `; ${uncredited} imported before their pictures, delete and import them again to picture them` : ""
-    }${pictures.noUpload ? `; their pictures need an account that may upload files` : pictures.failed ? `; ${pictures.failed} picture(s) not retrieved, run it again` : ""
-    }.`,
+    importNotice("communityMonsters", made.length, present, [
+      tallied("postsUnfetched", unheld),
+      tallied("picturesSet", pictures.set),
+      tallied("picturesOlder", uncredited),
+      pictures.noUpload ? said("picturesNoUpload") : tallied("picturesFailed", pictures.failed),
+    ]),
   );
   return made;
 }

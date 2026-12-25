@@ -45,7 +45,7 @@ import { blankRow, copyRows, nodesOf, planAdd, subtreeKeys } from "./org-tree-lo
 /** @typedef {import("./org-tree-logic.mjs").UnitRow} UnitRow */
 /** @typedef {import("./org-tree-logic.mjs").UnitRowSource} UnitRowSource */
 
-/** @typedef {{proto: string, role?: string, troop?: string, moraleBonus?: number | null, gear?: string[], mount?: {proto: string}, speaksCommon?: boolean | null}} TreeOfficer  A leader of a rolled unit. */
+/** @typedef {{proto: string, role?: string, troop?: string, moraleBonus?: number | null, fixedHp?: number, gear?: string[], mount?: {proto: string}, speaksCommon?: boolean | null}} TreeOfficer  A leader of a rolled unit. */
 
 /** @typedef {{proto: string, count: number, label?: string, gen?: UnitGen, fixedHp?: number | null, mount?: {proto: string, perBody?: number}, carry?: Record<string, unknown>, speakers?: unknown}} TreeStack  One stack of bodies a rolled unit holds. */
 
@@ -75,7 +75,7 @@ import { blankRow, copyRows, nodesOf, planAdd, subtreeKeys } from "./org-tree-lo
 /** @typedef {{op: "createGroup", ref: string, name: string}} CreateGroupOp */
 /** @typedef {{op: "addStack", group: string, prototype: string | null, count: number, gen: UnitGen, fixedHp?: number, mount?: {prototype: string | null, perBody: number}, carry?: Record<string, unknown>, speakers?: unknown}} AddStackOp */
 /** @typedef {{op: "addLabelledStack", group: string, label: string, count: number, gen: UnitGen, fixedHp?: number}} AddLabelledStackOp */
-/** @typedef {{op: "makeActor", ref: string, spec: string | null, role: string | undefined, troop: string, trait: string, group?: string, gear?: string[], mount?: {prototype: string | null}, speaksCommon?: boolean}} MakeActorOp */
+/** @typedef {{op: "makeActor", ref: string, spec: string | null, role: string | undefined, troop: string, trait: string, group?: string, fixedHp?: number, gear?: string[], mount?: {prototype: string | null}, speaksCommon?: boolean}} MakeActorOp */
 /** @typedef {{op: "setOfficer", group: string, officer: string, moraleBonus: number | null, level?: number}} SetOfficerOp */
 /** @typedef {{op: "setStack", group: string, stack: string, count?: number, prototype?: string, thrown?: number[]}} SetStackOp */
 /** @typedef {OrgOp | PrototypeOp | CreateGroupOp | AddStackOp | AddLabelledStackOp | MakeActorOp | SetOfficerOp | SetStackOp} RollOp  One write of a plan. */
@@ -444,6 +444,7 @@ function makeOfficer(ctx, o, node, group) {
   ctx.actorOf.set(o, a);
   /** @type {MakeActorOp} */
   const made = { op: "makeActor", ref: a, spec: refOfProto(ctx, o.proto), role: o.role, troop: o.troop ?? "", trait: node.trait ?? "", ...(group ? { group } : {}) };
+  if (o.fixedHp != null) made.fixedHp = o.fixedHp;
   if (o.gear?.length) made.gear = [...o.gear];
   if (o.mount) made.mount = { prototype: refOfProto(ctx, o.mount.proto) };
   if (o.speaksCommon != null) made.speaksCommon = o.speaksCommon;

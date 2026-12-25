@@ -1,0 +1,2 @@
+- **A research mishap throws the dice it names.** The buttons on a failed experiment's card now roll the dice its own sentence gives, and only the tables it sends to are offered; those who assisted get a button of their own. Import the Revised Rulebook again to read them. In a location's sheet, Research tab, Finish on a project with a method of experiment (RR pp. 412-419).
+- **Scouting a dungeon tells one thing.** The card says the party learns the level or how many are there, not both. In a location's sheet, Forays tab, Scout (JJ p. 279).

@@ -85,12 +85,12 @@ assert.equal(hexStockKey({ label: " .- " }), null, "a label with nothing to fold
 assert.equal(hexStockKey({}), null);
 assert.equal(hexStockKey(), null);
 
-/* --- the settled share, ties down ----------------------------------------- */
-assert.equal(settledCount(3, 0.5), 1, "1.5 rounds DOWN");
-assert.equal(settledCount(5, 0.5), 2, "2.5 rounds DOWN");
+/* --- the settled share, ties to even -------------------------------------- */
+assert.equal(settledCount(3, 0.5), 2, "1.5 goes to the even lair, up");
+assert.equal(settledCount(5, 0.5), 2, "2.5 goes to the even lair, down");
 assert.equal(settledCount(4, 0.5), 2);
-assert.equal(settledCount(10, 0.35), 3, "3.5 rounds DOWN");
-assert.equal(settledCount(15, 0.1), 1, "a tie that floats just over still rounds down");
+assert.equal(settledCount(10, 0.35), 4, "3.5 goes to the even lair, up");
+assert.equal(settledCount(25, 0.1), 2, "a tie that floats off its half is still a tie");
 assert.equal(settledCount(7, 0.25), 2, "1.75 rounds up");
 assert.equal(settledCount(5, 0.25), 1, "1.25 rounds down");
 assert.equal(settledCount(0, 0.5), 0);
@@ -155,12 +155,12 @@ assert.equal(res.record.points[0].name, null);
 assert.equal(res.record.points[0].creature.missing, "monsters.jungle", "the missing sub-table is named, not guessed");
 
 /* --- a settled territory scales the roll ---------------------------------- */
-res = stockHex({ row: "grassland", terrain: "grassland", territory: "civilized", rng: rig(face(3, 4), face(5, 20), face(5, 100)) });
+res = stockHex({ row: "grassland", terrain: "grassland", territory: "civilized", rng: rig(face(3, 4), face(5, 20), face(5, 100), face(5, 20), face(5, 100)) });
 assert.ok(res.ok);
 assert.equal(res.record.rolled, 3, "the roll is kept as it fell");
 assert.equal(res.record.share, 0.5);
-assert.equal(res.record.count, 1, "3 × 0.5 is a tie and rounds down");
-assert.equal(res.record.points.length, 1);
+assert.equal(res.record.count, 2, "3 × 0.5 is a tie and goes to the even lair");
+assert.equal(res.record.points.length, 2);
 res = stockHex({ row: "grassland", terrain: "grassland", territory: "civilized", rng: rig(face(4, 4), face(5, 20), face(5, 100), face(5, 20), face(5, 100)) });
 assert.equal(res.record.count, 2, "4 × 0.5 is whole");
 res = stockHex({ row: "grassland", terrain: "grassland", territory: "outlands", rng: rig(face(4, 4), face(5, 20), face(5, 100)) });
@@ -272,8 +272,8 @@ assert.deepEqual(recordAssessment(told, "B", { told: 3, trustworthy: true, at: 8
 const diceRecord = { dice: "1d4", share: null };
 let fc = falseCount({ record: diceRecord, truth: 2, rng: rig(face(2, 4), face(2, 4), face(3, 4)) });
 assert.deepEqual(fc, { n: 3 }, "a roll equal to the truth is rolled again");
-fc = falseCount({ record: { dice: "1d4", share: 0.5 }, truth: 2, rng: rig(face(3, 4)) });
-assert.deepEqual(fc, { n: 1 }, "the share is applied to the false roll, ties down");
+fc = falseCount({ record: { dice: "1d4", share: 0.5 }, truth: 1, rng: rig(face(3, 4)) });
+assert.deepEqual(fc, { n: 2 }, "the share is applied to the false roll, ties to even");
 let seed = 7;
 const lcg = () => { seed = (seed * 48_271) % 2_147_483_647; return seed / 2_147_483_647; };
 for (let i = 0; i < 200; i++) {

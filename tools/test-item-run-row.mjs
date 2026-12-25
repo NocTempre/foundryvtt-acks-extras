@@ -12,6 +12,8 @@
  * Usage: node tools/test-item-run-row.mjs
  */
 import assert from "node:assert/strict";
+import { listWord } from "./lang-mock.mjs";
+import { passed, testAsync as t } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 class ForcedDeletion {}
@@ -19,7 +21,7 @@ globalThis.foundry = { utils: { randomID: () => "rid", escapeHTML: (s) => String
 const messages = [];
 messages.get = (id) => messages.find((m) => m.id === id);
 const me = { id: "me", isGM: false };
-globalThis.game = { i18n: { format: (key) => key, localize: (key) => key }, users: [], messages, time: { worldTime: 0 }, get user() { return me; } };
+globalThis.game = { i18n: { format: (key) => key, localize: listWord }, users: [], messages, time: { worldTime: 0 }, get user() { return me; } };
 const notes = [];
 globalThis.ui = { notifications: { warn: (text) => notes.push(["warn", text]), error: (text) => notes.push(["error", text]) } };
 
@@ -28,13 +30,6 @@ const run = await import("../scripts/lib/item-run.mjs");
 const view = await import("../scripts/lib/item-run-row-view.mjs");
 const { engagedActivationId } = await import("../scripts/lib/aura-reach-logic.mjs");
 const { engagedStateOf } = await import("../scripts/lib/aura-reach.mjs");
-
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
 
 /** The localizer a test hands in: the key and its data, so a line is checked by what it was built from. */
 const say = (key, data) => (data ? `${key}${JSON.stringify(data)}` : key);

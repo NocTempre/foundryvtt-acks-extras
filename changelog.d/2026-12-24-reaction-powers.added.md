@@ -1,0 +1,1 @@
+- **Friend of Birds and Beasts and Ancient Pacts reach the reaction roll** (character sheet → **Influence** → **Proficiencies & Powers**), once the powers are imported again. The first does not add to Beast Friendship (JJ 317; RR 98).

@@ -21,6 +21,7 @@ const catalog = {
     beastmenByType: { shape: "lines", columns: ["naturalAc:number", "kind:string"] },
     damageDieConversion: { shape: "lines", columns: ["col1:string", "col2:string", "col3:string", "col4:string", "col5:string", "die:string"] },
     loadRule: { shape: "record", columns: ["maxMultiple:number", "speedShare:number"] },
+    humanoidLoad: { shape: "record", columns: ["step1Extra:number", "step1Speed:number", "step2Multiple:number", "step2Speed:number", "step3Multiple:number", "step3Speed:number"] },
     defaultScore: { shape: "record", columns: ["score:number"] },
     naturalWeaponDamage: { shape: "lines", columns: ["weapons:json"] },
     bodyForms: { shape: "lines", columns: ["example:string", "label:string"] },

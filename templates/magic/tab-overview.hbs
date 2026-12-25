@@ -47,7 +47,7 @@
           <input type="text" name="{{@root.x}}.lists.{{i}}.note" value="{{row.note}}"
                  aria-label="{{localize 'ACKS-MAGIC.overview.listNote'}}">
           {{#if @root.editable}}
-            <button type="button" class="acks-magic-ctl acks-magic-ctl--danger" data-action="listDelete" data-index="{{i}}"
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="listDelete" data-index="{{i}}"
                     aria-label="{{localize 'ACKS-MAGIC.overview.removeList'}}" data-tooltip="{{localize 'ACKS-MAGIC.overview.removeList'}}">
               <i class="fa-solid fa-trash" inert></i>
             </button>
@@ -129,7 +129,7 @@
         <input type="text" name="{{x}}.reverseOf.uuid" value="{{extras.reverseOf.uuid}}"
                placeholder="{{localize 'ACKS-MAGIC.overview.reverseOfUuid'}}">
         {{#if reverse.resolved}}
-          <button type="button" class="acks-magic-ctl" data-action="openReverse"
+          <button type="button" class="acks-extras-ctl" data-action="openReverse"
                   aria-label="{{localize 'ACKS-MAGIC.overview.openReverse'}}" data-tooltip="{{localize 'ACKS-MAGIC.overview.openReverse'}}">
             <i class="fa-solid fa-arrow-up-right-from-square" inert></i>
           </button>

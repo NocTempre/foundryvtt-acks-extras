@@ -12,6 +12,7 @@
  * Usage: node tools/test-item-use.mjs
  */
 import assert from "node:assert/strict";
+import { passed, testAsync as t } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 globalThis.foundry = { utils: { randomID: () => "rid" }, data: {} };
@@ -21,13 +22,6 @@ globalThis.ui = { notifications: { warn() {}, error() {} } };
 const seam = await import("../scripts/lib/patches/item-use.mjs");
 const spellSeam = await import("../scripts/lib/patches/spell-use.mjs");
 const itemRun = await import("../scripts/lib/item-run.mjs");
-
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
 
 const wrapCalls = [];
 /** libWrapper's MIXED shape: the wrapper gets the wrapped method first, then the call's arguments. */

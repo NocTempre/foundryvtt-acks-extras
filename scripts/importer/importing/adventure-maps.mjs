@@ -2,21 +2,24 @@
  * Importing runtime: roll tables, adventure items, scenes, zones and links, the Adventure document.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
+import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
-import { editedInBlocks, entryText, sumsUpdate } from "../prose.mjs";
-import { handWrittenProse, REPAIR, countRepair, unrepaired } from "../refresh.mjs";
+import { editedInBlocks, entryText, linkedText, sumsUpdate } from "../prose.mjs";
+import { handWrittenProse, writeRows, REPAIR, countRepair, unrepaired } from "../refresh.mjs";
 import { decides, heldEdit } from "../held-edits.mjs";
 import {
   isRegionSite, regionPlaceId, keySpacesOf, isKeyedPlace, keyedParentId, adventurePlaceId,
 } from "../poi-binding.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import {
-  GRID_SCENE_PADDING, zoneMovedBy, isSceneExtraction, sceneFrame, sceneData, districtRegionData, placeTokenAt,
+  GRID_SCENE_PADDING, zoneMovedBy, isSceneExtraction, sceneFrame, sceneData, districtRegionData, placeRegionData, placeTokenAt,
   worldCopySource, afterDarkShift, OPEN_REACH, bandOfSection, isZoneRow, gridScale,
   wallSources, isRegionExtraction, storeyCrops, storeyLevelId, isLinkRow,
   linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion, lightSources,
   isRegionOutput, regionCarriers, outputExtraction,
 } from "../scene-binding.mjs";
+import { onFirstDrawing } from "../wall-storeys.mjs";
+import { regionColors } from "../region-colors.mjs";
 import { LIGHT_DOC, lightTableFigures, LIGHT_SOURCES } from "../../lib/light.mjs";
 import { ensure } from "../../lib/tables.mjs";
 import { lightBorrow } from "../../lib/light-kinds.mjs";
@@ -41,8 +44,10 @@ import {
   standInsByClaim, mapRows, placeMapRow,
 } from "../adventure-binding.mjs";
 import { adventureItemShape, adventureItemEffects } from "../adventure-item-binding.mjs";
+import { statedItemShape } from "../transforms/item-shape.mjs";
 import { importFill } from "../book-adventure.mjs";
 import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel, stampForEntry } from "./state.mjs";
+import { wallsWithDoors } from "./door-types.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { repairFromEntry, noticingOwed, owePictures } from "./read.mjs";
 import { listed as listsEntry, pressedNode } from "./entry-import.mjs";
@@ -51,6 +56,10 @@ import {
   packLabel, ourPacksOfType, createDoc, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
 } from "./target.mjs";
 import { heldMapOf, heldMapsOf, quarterPlaceIds, claimHeldMaps } from "./adventure-places.mjs";
+import { carousingRows, fillCarousing } from "./carousing.mjs";
+import { fillGames } from "./games.mjs";
+import { fillSchools } from "./schools.mjs";
+import { fillPools } from "./place-pools.mjs";
 import { regionSiteClaim } from "./region-places.mjs";
 import {
   regionRoute, regionZone, outputFacts, pictureQueue, regionPins, regionLinkPlace, servesMap, pictureOf, wallsOf,
@@ -60,6 +69,7 @@ import {
 } from "../region-press.mjs";
 import { outputTerrain } from "./region-terrain.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
+import { importNotice, notice, said, tallied } from "../notice.mjs";
 
 /** The roll table entries' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
 const ROLLTABLE_SPEC = Object.freeze({ label: "roll tables", noun: "roll table", serves: rolltableRecords.serves, node: rolltableRecords.nodeOf });
@@ -77,9 +87,9 @@ const ROLLTABLE_SPEC = Object.freeze({ label: "roll tables", noun: "roll table",
  * bound lands on it and the die is still the printed one.
  */
 export async function cookbookImportRollTables({ books = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates roll tables).`);
+  if (!game.user.isGM) return ui.notifications.warn(notice("gmTables"));
   const wanted = books ? new Set(books) : null;
-  const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)));
+  const openBooks = /** @type {string[]} */ ([...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!wanted || wanted.has(b))));
   const present = await importedIdsOfType("RollTable", game.tables);
   let made = 0;
   let skipped = 0;
@@ -91,7 +101,6 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
     for (const bookId of openBooks) {
       const cb = data.books.get(bookId);
       const tables = Object.entries(cb.entries).filter(([, e]) => e.kind === "kind.rolltable");
-      if (!tables.length) continue;
       for (const [id, e] of tables) {
         // Stepped before any branch, so every outcome counts toward the bar.
         bar.step(e.name);
@@ -104,7 +113,7 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
         if (!listsEntry(ROLLTABLE_SPEC, id)) continue;
         const { node } = await pressedNode(id, ROLLTABLE_SPEC);
         if (!node) {
-          ui.notifications.warn(`${MODULE_ID} | ${e.name}: page did not match the cookbook — skipped.`);
+          ui.notifications.warn(notice("pageMismatch", { name: e.name }));
           continue;
         }
         const folder = held ? null : await targetFolder("RollTable", bookId, e.meta?.group);
@@ -124,9 +133,11 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
         const openSide = new Map((e.fields?.rows?.paras ?? []).filter((p) => p.open).map((p) => [p.section, p.open]));
         const results = [];
         const opened = new Map();
-        for (const [sec, text] of rowText) {
+        for (const [sec, printed] of rowText) {
           const m = /^r([\d,-]+)$/.exec(sec);
           if (!m) continue;
+          // The row is HTML already, so its words are linked and not escaped again.
+          const text = linkedText(String(printed), bookId, { escape: String });
           // A section may carry several ranges ("r<a>,<b>,<c>"); each becomes its own result row.
           for (const part of m[1].split(",")) {
             const g = /^(\d+)(?:-(\d+))?$/.exec(part);
@@ -148,10 +159,11 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
         for (const [result, side] of opened) result.range = openRange(result.range, side);
         const entry = /** @type {{cite: string, book?: string}} */ (e);
         const description = entryText(node, id, entry.cite);
+        const rows = await carousingRows(bookId, id, entry, results);
         if (held) {
           skipped++;
           // The library's own table, never a copy a Judge dragged out of it.
-          await rewriteTable(await importedTable(id, { copies: false }), { formula, description, results }, repair);
+          await rewriteTable(await importedTable(id, { copies: false }), { formula, description, results: rows }, repair);
           continue;
         }
         await createDoc(RollTable, {
@@ -161,11 +173,16 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
           folder: folder?.id ?? null,
           formula,
           description,
-          results,
+          results: rows,
           flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id, cite: entry.cite, book: bookId }) } },
         });
         made++;
       }
+      // The menus and lists of deeds name the tables, so they follow them.
+      await fillCarousing(bookId, (id) => importedTable(id));
+      await fillPools(bookId, (id) => importedTable(id, { copies: false }));
+      await fillGames(bookId, (id) => importedTable(id, { copies: false }));
+      await fillSchools(bookId);
     }
   } finally {
     bar.finish();
@@ -178,10 +195,10 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
       .filter((b) => Object.values(data.books.get(b).entries).some((e) => e.kind === "kind.rolltable"))
       .map((b) => BOOKS[b]?.label ?? b.toUpperCase());
     return ui.notifications.warn(
-      `${MODULE_ID} | no roll-table entries in any open book — connect ${carriers.join(" or ")} first.`,
+      notice("noTables", { books: carriers.join(said("or")) }),
     );
   }
-  ui.notifications.info(`${MODULE_ID} | roll tables: ${made} created, ${skipped} already present, in "${packLabel("RollTable")}".`);
+  ui.notifications.info(notice("tablesMade", { n: made, present: skipped, pack: packLabel("RollTable") }));
   return { made, skipped };
 }
 
@@ -208,11 +225,10 @@ function listAfterDark(list) {
 /**
  * Write a fresh read of a roll table over the one this world holds: its formula,
  * its description (unless a Judge wrote one and the tally is not forced), and its
- * rows, which are replaced whole. The table's id, folder, owners and name stay.
+ * rows, a row of the same range in place, so a link to it stands. The table's id, folder, owners and name stay.
  * A tally carrying a `decision` keeps a description a Judge wrote unless the
  * decision takes it, and lists it in `edits`. Counted into `repair`; a failed
- * write counts as refused and leaves the rows as they were where the delete had
- * not yet run.
+ * write counts as refused.
  */
 export async function rewriteTable(table, built, repair) {
   if (!table || !unrepaired(repair, table)) return;
@@ -226,9 +242,7 @@ export async function rewriteTable(table, built, repair) {
   }
   try {
     await table.update({ formula: built.formula, ...(keepProse ? {} : { description: built.description, ...sumsUpdate(built.description, "description") }) });
-    const old = [...table.results].map((r) => r.id);
-    if (old.length) await table.deleteEmbeddedDocuments("TableResult", old);
-    await table.createEmbeddedDocuments("TableResult", built.results);
+    await writeRows(table, built.results);
     countRepair(repair, { keptProse: keepProse ? ["description"] : [] });
   } catch (error) {
     console.error(`${MODULE_ID} | repair of ${table.name} failed`, error);
@@ -269,7 +283,7 @@ async function importedTable(id, { copies = true } = {}) {
  * @returns {Promise<{made: number, already: number, refused: number, created: {items: string[]}}>}
  */
 export async function cookbookImportAdventureItems({ books = null, only = null, repair = null } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmOnly"));
   const wanted = books ? new Set(books) : null;
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)));
   const jobs = [];
@@ -293,6 +307,7 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
         continue;
       }
       const doc = await claimImport(id, () => importAdventureItem(bookId, id, entry)).catch((error) => {
+        noteLost(id);
         console.error(`${MODULE_ID} | item ${id} failed`, error);
         return null;
       });
@@ -305,7 +320,7 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
     bar.finish();
   }
   notifyFault(counts.refused ? "warn" : "info",
-    `${MODULE_ID} | items: ${counts.made} imported, ${counts.already} already present${repair ? ", repaired in place" : ""}${counts.refused ? `, ${counts.refused} refused (the page did not match the cookbook)` : ""}.`,
+    importNotice("items", counts.made, counts.already, [repair ? said("repaired") : "", tallied("refused", counts.refused)]),
   );
   return counts;
 }
@@ -323,7 +338,7 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
  * Exported for the offline suite; Foundry-free.
  */
 export function adventureItemData(bookId, id, entry, node, folder = null) {
-  const shape = adventureItemShape((node.fields?.description ?? []).map((p) => p.text ?? "").join(" "), { slot: entry.meta?.slot });
+  const shape = statedItemShape(id, entry, node) ?? adventureItemShape((node.fields?.description ?? []).map((p) => p.text ?? "").join(" "), { slot: entry.meta?.slot });
   const flags = { cookbook: sourceStamp({ id, book: bookId, kind: entry.kind, cite: entry.cite }, { run: false }) };
   if (shape.slot) flags.gear = { slots: [shape.slot] };
   if (shape.magic) flags.markets = { magic: true };
@@ -362,7 +377,7 @@ async function importAdventureItem(bookId, id, entry) {
  * open book, a map the world holds under the extraction's id has its links
  * repaired (`repairHeldMap`) and nothing else of it is read, and a map it
  * does not hold is counted as on the shelf. See docs/importer/DECISIONS.md,
- * "A printed map is an extraction of geometry over its page" and "A map comes into
+ * "A printed map is a recipe of geometry over its page" and "A map comes into
  * the world on a press, and an import makes none".
  *
  * A region's output (`repairOutput`) is repaired once per run whatever books
@@ -376,7 +391,7 @@ async function importAdventureItem(bookId, id, entry) {
  * null with no notice. The notice is an info whatever was counted.
  */
 export async function cookbookImportScenes({ books = null, quiet = false } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes scenes).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmScenes"));
   const wanted = books ? new Set(books) : null;
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)));
   const jobs = [];
@@ -397,7 +412,7 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
     const carriers = [...data.books.keys()]
       .filter((b) => Object.keys(data.books.get(b).scenes ?? {}).length)
       .map((b) => BOOKS[b]?.label ?? b.toUpperCase());
-    return notifyGuidance("warn", `${MODULE_ID} | no map in any open book — connect ${carriers.join(" or ") || "a book that has one"} first.`);
+    return notifyGuidance("warn", notice("noMaps", { books: carriers.length ? carriers.join(said("or")) : said("bookWithMap") }));
   }
   // `created` names every world document the run made, by uuid.
   const counts = {
@@ -411,7 +426,7 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
       bar.step(job.row.name);
       await importScene(job, counts).catch((error) => {
         counts.refused++;
-        console.error(`${MODULE_ID} | map ${job.id} failed`, error);
+        sayLost("map", job.id, error);
       });
     }
     // A region's output is held once however many books carry it: its pins, zones and links are repaired once per run.
@@ -419,14 +434,14 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
       bar.step(job.row.name);
       await repairOutput(job, counts).catch((error) => {
         counts.refused++;
-        console.error(`${MODULE_ID} | map ${job.id} failed`, error);
+        sayLost("map", job.id, error);
       });
     }
     for (const job of zoneJobs) {
       bar.step(job.row.name);
       await ensureZone(job, counts).catch((error) => {
         counts.zonesRefused++;
-        console.error(`${MODULE_ID} | zone ${job.id} failed`, error);
+        sayLost("zone", job.id, error);
       });
     }
     // Every map this run can reach exists now, so every link can be joined.
@@ -434,17 +449,28 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
   } finally {
     bar.finish();
   }
-  const said = (key, n) => (n ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n }) : "");
+  const phrase = (key, n) => (n ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n }) : "");
   const summary = game.i18n.format(`${LANG_PREFIX}.ui.scenesSummary`, { held: counts.held, repaired: counts.repaired, shelved: counts.shelved });
   const more = [
-    said("scenesZonesMade", counts.zones),
-    said("scenesZonesHeld", counts.zonesHeld),
-    said("scenesZonesRefused", counts.zonesRefused),
+    phrase("scenesZonesMade", counts.zones),
+    phrase("scenesZonesHeld", counts.zonesHeld),
+    phrase("scenesZonesRefused", counts.zonesRefused),
     ...linkParts(counts),
-    said("scenesRepairFailed", counts.refused),
+    phrase("scenesRepairFailed", counts.refused),
   ].filter(Boolean);
   ui.notifications.info(`${MODULE_ID} | ${summary}${more.length ? `; ${more.join(", ")}` : ""}.`);
   return counts;
+}
+
+/**
+ * Counts a row whose write threw among the entries the run lost, and logs why.
+ * @param {"map"|"zone"} what
+ * @param {unknown} id
+ * @param {unknown} error
+ */
+function sayLost(what, id, error) {
+  noteLost(id);
+  console.error(`${MODULE_ID} | ${what} ${String(id)} failed`, error);
 }
 
 /** The ids whose book the transform does not list, already named in the console. */
@@ -459,6 +485,7 @@ const unservedSaid = new Set();
  */
 function unserved(id, what) {
   if (servesMap(id)) return false;
+  noteLost(id);
   if (!unservedSaid.has(id)) {
     unservedSaid.add(id);
     console.warn(`${MODULE_ID} | ${what} ${id}: its book is not one the importer builds maps from; it is left out.`);
@@ -573,6 +600,21 @@ export function gridScenePlan(extraction, scene) {
 }
 
 /**
+ * The Region of one keyed place's rooms (`placeRegionData`), linked to the place `actor` is, on the level the row's storey names.
+ * @param {unknown} row
+ * @param {unknown} drawn `placedFrame`
+ * @param {{name: string, uuid: string}} actor
+ * @param {number} above how many storeys stand above the first
+ * @param {string|null} [color] its colour on this map (`regionColors`)
+ */
+function roomRegion(row, drawn, actor, above, color = null) {
+  const spot = /** @type {Parameters<typeof placeRegionData>[0]} */ (row);
+  const frame = /** @type {Parameters<typeof placeRegionData>[1]} */ (drawn);
+  const level = spot.storey ? storeyLevelId(spot.storey) : Scene.metadata.defaultLevelId;
+  return placeRegionData(spot, frame, { name: actor.name, locationUuid: actor.uuid, levels: above ? [level] : [], color });
+}
+
+/**
  * One map's creation data (`sceneData`) over whatever stands for its actors
  * and lists: the world's own documents when the map is stood up, stand-ins
  * built from an Adventure's sources when the Adventure is. Each region is
@@ -580,7 +622,7 @@ export function gridScenePlan(extraction, scene) {
  * hidden at its point, and the city's list rides in the battlemap flag. The
  * list's after-dark shift and deferred band, and each quarter's special
  * list's own shift, are read from the imported lists here, so no figure
- * ships (docs/importer/DECISIONS.md, "A printed map is an extraction of geometry
+ * ships (docs/importer/DECISIONS.md, "A printed map is a recipe of geometry
  * over its page").
  *
  * A grid extraction is handed its `gridScenePlan`: the picture is framed at the
@@ -626,10 +668,11 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
   const name = given ?? (extraction.part && city ? game.i18n.format(`${LANG_PREFIX}.ui.scenePart`, { place: city.name, n: extraction.part }) : (city?.name ?? fallbackName));
   const frame = placedFrame(grid ? sceneFrame(extraction, { pixelsPerPoint: grid.pixelsPerPoint }) : sceneFrame(extraction), grid?.origin);
   const regions = [];
+  const colors = regionColors(extraction);
   for (const [i, district] of (extraction.districts ?? []).entries()) {
     const place = actors.get(ids.districtIds[i]) ?? null;
     const special = district.special ? await tableOf(district.special) : null;
-    regions.push(districtRegionData(district, frame, {
+    regions.push(districtRegionData({ ...district, color: colors.of(district) }, frame, {
       name: place?.name ?? game.i18n.format(`${LANG_PREFIX}.ui.sceneQuarter`, { n: i + 1 }),
       districtType: DISTRICT_TYPE,
       specialTableUuid: special?.uuid ?? "",
@@ -641,14 +684,16 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
   for (const [k, spot] of (extraction.places ?? []).entries()) {
     const actor = actors.get(ids.placeIds?.[k] ?? spot.id);
     if (!actor) continue;
-    tokens.push((await actor.getTokenDocument({ ...placeTokenAt(spot.at, frame), hidden: true })).toObject());
+    tokens.push({ ...(await actor.getTokenDocument({ ...placeTokenAt(spot.at, frame), hidden: true })).toObject(), storey: Number(spot.storey ?? 0) });
+    if (spot.outline) regions.push(roomRegion(spot, frame, actor, storeys.length, colors.of(spot)));
   }
   const storeyName = (n) => game.i18n.format(`${LANG_PREFIX}.ui.sceneStorey`, { n });
   const level = {
     id: Scene.metadata.defaultLevelId,
     name: storeys.length ? storeyName(1) : game.i18n.localize(foundry.documents.Level.metadata.label),
   };
-  const wallData = wallSources(walls, frame, storeys.length ? [level.id, ...storeys.map((_, i) => storeyLevelId(i + 1))] : null);
+  const typed = await wallsWithDoors(walls, extraction);
+  const wallData = wallSources(typed, frame, storeys.length ? [level.id, ...storeys.map((_, i) => storeyLevelId(i + 1))] : null);
   const mapSystem = extraction.travel ?? null;
   const indoorName = game.i18n.localize(`${LANG_PREFIX}.ui.sceneIndoors`);
   const sceneArgs = {
@@ -1070,12 +1115,12 @@ const linkCounts = () => ({ links: 0, linksHeld: 0, linksRepaired: 0, linksWaiti
 
 /** The link pass's phrases for a maps notification, empty ones left out. */
 function linkParts(counts) {
-  const said = (key, n, extra = {}) => (n ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, ...extra }) : "");
+  const phrase = (key, n, extra = {}) => (n ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, ...extra }) : "");
   return [
-    said("scenesLinksMade", counts.links),
-    said("scenesLinksHeld", counts.linksHeld),
-    said("scenesLinksRepaired", counts.linksRepaired),
-    said("scenesLinksRefused", counts.linksRefused),
+    phrase("scenesLinksMade", counts.links),
+    phrase("scenesLinksHeld", counts.linksHeld),
+    phrase("scenesLinksRepaired", counts.linksRepaired),
+    phrase("scenesLinksRefused", counts.linksRefused),
   ];
 }
 
@@ -1151,7 +1196,7 @@ function outputLinks() {
  * many rows name it, each on the map `mapOf` gives for its scene id. A
  * `teleport` end leads to every other end of each row naming it (from the
  * first end only where the row says `both: false`) and asks where a row says
- * `confirm`; a `level` row is one end over its storeys. A row with an end
+ * `confirm`; an end marked `secret` is made switched off; a `level` row is one end over its storeys. A row with an end
  * `mapOf` has no map for waits, and one naming a map no cookbook carries is
  * refused, each counted into `counts` when it is given. A row with an end on a
  * picture of a region's output is read as the output carries it: that end is
@@ -1171,6 +1216,7 @@ function linkSlots(mapOf, counts = null) {
     for (const [id, own] of Object.entries(cb.scenes ?? {})) {
       if (!isLinkRow(own)) continue;
       const row = onOutput.get(id) ?? own;
+      /** @type {{mode: string, both?: boolean, confirm?: boolean, ends: {scene: string, box: object, level?: number, place?: string, secret?: boolean}[]}} */
       const link = row.link;
       const resolved = link.ends.map((end) => {
         const extraction = extractionById(end.scene);
@@ -1189,6 +1235,7 @@ function linkSlots(mapOf, counts = null) {
         const slot = slotFor(key, { mode, sceneId: r.end.scene, scene: r.scene, extraction: r.extraction, box: r.box, level: r.level, book: bookId });
         slot.links.add(id);
         slot.place ??= r.end.place;
+        if (r.end.secret) slot.secret = true;
         return slot;
       };
       if (link.mode === "level") {
@@ -1227,7 +1274,7 @@ function placeLinkEnds(ends, placeName) {
  */
 const linkEndRegion = (slot, name) => linkRegionData({
   name, rect: slot.rect, levels: linkEndLevels(slot), mode: slot.mode,
-  choice: slot.asks || slot.dests.size > 1 || isRegionExtraction(slot.extraction), end: slot.key, links: [...slot.links], book: slot.book,
+  choice: slot.asks || slot.dests.size > 1 || isRegionExtraction(slot.extraction), secret: slot.secret, end: slot.key, links: [...slot.links], book: slot.book,
 });
 
 /**
@@ -1307,12 +1354,12 @@ async function joinEnds(ends, counts) {
  *   naming each Region it made
  */
 export async function cookbookImportLinks({ quiet = false } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates regions).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmRegions"));
   const counts = { ...linkCounts(), created: { regions: [] } };
   await joinLinks(counts);
   if (quiet && !counts.links && !counts.linksRepaired && !counts.linksRefused) return counts;
-  const parts = linkParts(counts).filter(Boolean);
-  notifyFault(counts.linksRefused ? "warn" : "info", `${MODULE_ID} | maps: ${parts.join(", ") || game.i18n.format(`${LANG_PREFIX}.ui.scenesLinksMade`, { n: 0 })}.`);
+  const list = linkParts(counts).filter(Boolean).join(", ") || game.i18n.format(`${LANG_PREFIX}.ui.scenesLinksMade`, { n: 0 });
+  notifyFault(counts.linksRefused ? "warn" : "info", notice("maps", { list }));
   return counts;
 }
 
@@ -1335,7 +1382,7 @@ export function cookbookImportAdventures(options = {}) {
 
 /** The body of `cookbookImportAdventures`, inside its scope for what is owed. */
 async function importAdventures({ books: only = null, force = false } = {}) {
-  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes the library).`);
+  if (!game.user.isGM) return notifyGuidance("warn", notice("gmLibrary"));
   const wanted = only ? new Set(only) : null;
   const books = Object.keys(BOOKS).filter((b) => bookIsJudges(b) && ctx.sessionDocs.has(b) && data.books.has(b) && (!wanted || wanted.has(b)));
   const counts = {
@@ -1352,21 +1399,21 @@ async function importAdventures({ books: only = null, force = false } = {}) {
   } finally {
     bar.finish();
   }
-  const said = (key, n, extra = {}) => (n ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, ...extra }) : "");
+  const phrase = (key, n, extra = {}) => (n ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, ...extra }) : "");
   const parts = [
-    said("adventuresWritten", counts.written),
-    said("adventuresRebuilt", counts.rebuilt),
-    said("adventuresKept", counts.kept),
-    said("adventuresHeld", counts.held),
-    said("adventuresEmpty", counts.empty),
-    said("adventuresFailed", counts.failed),
-    said("adventuresMapsRefused", counts.mapsRefused),
-    said("scenesWallsFailed", counts.wallsFailed),
-    said("scenesWallsNeedPdf", counts.wallsNeedPdf),
+    phrase("adventuresWritten", counts.written),
+    phrase("adventuresRebuilt", counts.rebuilt),
+    phrase("adventuresKept", counts.kept),
+    phrase("adventuresHeld", counts.held),
+    phrase("adventuresEmpty", counts.empty),
+    phrase("adventuresFailed", counts.failed),
+    phrase("adventuresMapsRefused", counts.mapsRefused),
+    phrase("scenesWallsFailed", counts.wallsFailed),
+    phrase("scenesWallsNeedPdf", counts.wallsNeedPdf),
   ].filter(Boolean);
   // Walls owed for want of a PDF are guidance the Judge acts on; every other count is a fault.
-  if (counts.failed || counts.mapsRefused || counts.wallsFailed) notifyFault("warn", `${MODULE_ID} | adventures: ${parts.join(", ")}.`);
-  else notifyGuidance(counts.wallsNeedPdf ? "warn" : "info", `${MODULE_ID} | adventures: ${parts.join(", ")}.`);
+  if (counts.failed || counts.mapsRefused || counts.wallsFailed) notifyFault("warn", notice("adventures", { list: parts.join(", ") }));
+  else notifyGuidance(counts.wallsNeedPdf ? "warn" : "info", notice("adventures", { list: parts.join(", ") }));
   return counts;
 }
 
@@ -1391,7 +1438,7 @@ const EMPTY_FILL = Object.freeze({ added: 0, held: 0, shelved: 0, skipped: 0, sc
  */
 async function fillFromShelf(bookId, fill) {
   if (!game.user.isGM) {
-    notifyGuidance("warn", `${MODULE_ID} | GM only (creates documents).`);
+    notifyGuidance("warn", notice("gmDocuments"));
     return { ...EMPTY_FILL, refused: [], reason: "gmOnly" };
   }
   const stored = await storedBookAdventure(bookId);
@@ -1834,13 +1881,13 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
         bookId, id, extraction: crop ? { ...extraction, crop } : extraction, pixelsPerPoint: grid?.pixelsPerPoint, field, listing: artListing(),
       });
       pictures.push(...(await press(null, "picture")));
-      for (const [i, crop] of storeyCrops(extraction).entries()) pictures.push(...(await press(crop, `storey${i + 1}`)));
+      for (const [i, crop] of storeyCrops(extraction).entries()) if (!onFirstDrawing(extraction, i + 1)) pictures.push(...(await press(crop, `storey${i + 1}`)));
     }
     const picture = shown ? shown.path : pictureOf(pictures, id);
     if (!picture) throw new Error(`map ${id}: its picture could not be made`);
     cover ??= picture;
     const storeys = [];
-    for (const i of output ? [] : storeyCrops(extraction).keys()) storeys.push(pictureOf(pictures, id, `storey${i + 1}`));
+    for (const i of output ? [] : storeyCrops(extraction).keys()) storeys.push(onFirstDrawing(extraction, i + 1) ? picture : pictureOf(pictures, id, `storey${i + 1}`));
     const held = heldMapOf(id);
     const needsPdfBefore = trace.needsPdf;
     const walls = extraction.walls ? wallsOf(await pressSceneWalls({ bookId, id, extraction, onNeedsPdf: () => trace.needsPdf++ }), id) : null;

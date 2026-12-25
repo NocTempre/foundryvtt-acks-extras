@@ -6,11 +6,11 @@
  * discovering blind, and completeness becomes a ledger diff (every manifest
  * entry ends resolved or explicitly skipped).
  *
- * Requires the LOCAL-ONLY reference PDFs at C:\Proj\acks-reference.
+ * Requires the LOCAL-ONLY reference PDFs (`reference-lib.mjs`).
  *
  * Usage:
- *   node tools/harvest-index.mjs mm            # summary + manifest to stdout
- *   node tools/harvest-index.mjs mm --write    # write recipedata/_index/_manifest/mm.json
+ *   node tools/importer/harvest-index.mjs mm            # summary + manifest to stdout
+ *   node tools/importer/harvest-index.mjs mm --write    # write recipedata/_index/_manifest/mm.json
  */
 import fs from "node:fs";
 import path from "node:path";

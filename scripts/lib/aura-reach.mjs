@@ -640,6 +640,38 @@ async function settleBearer(actor) {
 /* -------------------------------------------- */
 
 /**
+ * The unsaved Region of an area, or why there is none; `centre` as `reachSnapshot` takes it.
+ * @param {Scene.Implementation | null} scene
+ * @param {{token?: TokenDocument.Implementation, point?: object}} centre
+ * @param {number} rangeFeet
+ * @returns {{ok: boolean, reason?: string, region?: RegionDocument.Implementation}}
+ */
+function areaOf(scene, centre, rangeFeet) {
+  const shape = snapshotRegionData(centre?.token ? { token: centre.token._source ?? centre.token } : centre, feetToUnits(rangeFeet, scene?.grid?.units), scene?.dimensions);
+  return shape.ok ? { ok: true, region: new CONFIG.Region.documentClass({ name: "reach", ...shape.data }, { parent: scene }) } : shape;
+}
+
+/**
+ * Whether a token that goes by these places comes within a range of the bearer's
+ * token at one of them. Never throws.
+ *
+ * @param {TokenDocument.Implementation} bearer
+ * @param {TokenDocument.Implementation} token
+ * @param {TokenDocument.MovementOperation["passed"]["waypoints"]} places the waypoints passed
+ * @param {number} rangeFeet
+ * @returns {boolean}
+ */
+export function passesWithin(bearer, token, places, rangeFeet) {
+  try {
+    const { region } = areaOf(bearer.parent, { token: bearer }, rangeFeet);
+    return region !== undefined && places.some((place) => token.testInsideRegion(region, place));
+  } catch (error) {
+    console.error(`${MODULE_ID} | a way past a reach could not be read`, error);
+    return false;
+  }
+}
+
+/**
  * Which tokens of a scene an area contains now, by core's own containment
  * against an unsaved Region (nothing is written). `centre` is `{token}` (the
  * bearer's token: its footprint grown by the range) or `{point: {x, y,
@@ -653,9 +685,8 @@ async function settleBearer(actor) {
  */
 export function reachSnapshot(scene, centre, rangeFeet) {
   try {
-    const shape = snapshotRegionData(centre?.token ? { token: centre.token._source ?? centre.token } : centre, feetToUnits(rangeFeet, scene?.grid?.units), scene?.dimensions);
-    if (!shape.ok) return shape;
-    const region = new CONFIG.Region.documentClass({ name: "reach", ...shape.data }, { parent: scene });
+    const { ok, reason, region } = areaOf(scene, centre, rangeFeet);
+    if (!ok) return { ok, reason };
     const tokens = [...(scene.tokens ?? [])].filter((token) => token !== centre?.token && !isMarkerActor(token.actor) && token.testInsideRegion(region));
     return { ok: true, tokens };
   } catch (error) {

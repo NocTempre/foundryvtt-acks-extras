@@ -40,13 +40,15 @@
 import { MODULE_ID, LANG_PREFIX, FLAG_SPELL_EFFECT } from "./constants.mjs";
 import { spellEffectOf } from "./spell-effect.mjs";
 import { turnGoverns, clockAfterTurns } from "./cast-life.mjs";
+import { noticeCard } from "../lib/roll-card.mjs";
 import { roundSeconds } from "../lib/time-unit.mjs";
 import { onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.mjs";
 import { castSummons } from "../lib/summons.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
-import { docOf, escape as esc, isPrimaryGM, judgesAndOwners, makeLoc } from "../lib/util.mjs";
+import { escape as esc, isPrimaryGM, judgesAndOwners, makeLoc } from "../lib/util.mjs";
 import { bindControlSelect, controlLoc, CONTROL_LINE_ATTR } from "./cast-control-hand.mjs";
+import { spellOfUuid } from "./item-spell.mjs";
 
 /** The chat-message flag a cast-ended card carries: `{casterUuid, castId}`. */
 export const CAST_ENDED_FLAG = "castEnded";
@@ -252,7 +254,7 @@ const stampEnded = (effect, worldTime) => effect.update({ [`flags.${MODULE_ID}.$
 export async function postEnded({ effect, record, tokens, held = [], outcome = null, left = [], kept = [] }) {
   const caster = effect.parent;
   // A spell since deleted reads by the name its record was made with.
-  const spellName = docOf(record.spellUuid)?.name ?? effect.name;
+  const spellName = spellOfUuid(record.spellUuid)?.name ?? effect.name;
   const flag = {
     casterUuid: record.casterUuid || caster?.uuid,
     castId: record.castId,
@@ -286,14 +288,15 @@ export function endedContent(flag) {
   const left = flag.left ?? [];
   const kept = flag.outcome === "control" ? [] : (flag.kept ?? []);
   const line = { stays: "stays", hostile: "hostile", control: "underControl", gone: "gone" }[flag.outcome];
-  return (
+  return noticeCard(
+    "spellEnds",
     `<div class="acks-extras-cast-ended"><p>${esc(loc("text", { spell: flag.spellName ?? "", name: flag.casterName ?? "", n: flag.n ?? 0 }))}</p>${
       line ? `<p ${CONTROL_LINE_ATTR}>${esc(loc(line))}</p>` : ""
     }${line && flag.setBy ? `<p>${esc(controlLoc("setBy", { name: flag.setBy }))}</p>` : ""
     }${left.length ? `<p>${esc(loc("leftParty", { names: left.map((l) => l.name).join(", ") }))}</p>` : ""
     }${kept.length ? `<p>${esc(loc("keptInParty", { names: kept.map((k) => k.name).join(", ") }))}</p>` : ""
     }${flag.outcome === "gone" ? "" : `<button type="button" ${DISMISS_ATTR}><i class="fa-solid fa-ghost" inert></i> ${esc(loc("dismiss"))}</button>`
-    }</div>`
+    }</div>`,
   );
 }
 

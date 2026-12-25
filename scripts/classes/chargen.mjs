@@ -20,9 +20,11 @@ import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { findByRefAsync } from "./registry.mjs";
 import { applyClass, readyToApply, syncClassTraining } from "./apply.mjs";
 import { templateSelection, setActorPath, actorPaths } from "./paths.mjs";
-import { awardKey, choiceLists, grantAbility, grantAdventuring, offeredProficiencyType, rankedCopies, refOf } from "./grants.mjs";
+import { awardKey, choiceLists, grantAbility, grantAdventuring, grantDependents, offeredProficiencyType, rankedCopies, refOf } from "./grants.mjs";
 import { isOffer, mintPendingChoices } from "./pending-choices.mjs";
 import { grantLanguages } from "./languages.mjs";
+import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
+import { noticeCard } from "../lib/roll-card.mjs";
 import { ACTOR_TYPE, ITEM_TYPE, SELECTION_VOCAB_SET, slug } from "../lib/vocab.mjs";
 import { coinTemplate, creditCoin, ownCoin } from "../lib/money.mjs";
 import { bundleSizeOf, unitsOfCount, stackCountOf } from "../lib/item-model.mjs";
@@ -468,7 +470,7 @@ export async function applyChargen(
   // Adventuring is free with every class (RR Ch. 3 §III.4), so it is granted
   // rather than offered as a pick.
   await grantAdventuring(actor, startingGrants);
-  const firstFixed = (cls.system.awards ?? []).filter((x) => x.atLevel === 1 && x.kind === "fixed" && x.ref);
+  const firstFixed = (cls.system.awards ?? []).filter((x) => x.atLevel === 1 && x.kind === "fixed" && x.ref && !x.needs);
   for (const [index, a] of firstFixed.entries()) {
     const copies = firstFixed.slice(0, index + 1).filter((x) => x.ref === a.ref).length;
     await grantAbility(actor, a.ref, startingGrants, { upTo: copies });
@@ -479,6 +481,7 @@ export async function applyChargen(
   for (const ref of awardPicks ?? []) {
     await grantAbility(actor, ref, startingGrants, { proficiencyType: offeredProficiencyType(cls, 1, ref, pickLists) });
   }
+  await grantDependents(actor, cls, 1, startingGrants);
   // Tongues are owed at 1st level like everything else here, and a generated
   // character was getting none: the granting rides `applyClass`'s grantAwards
   // flag, which only the paths that SET a level pass — and chargen sets its own
@@ -487,18 +490,20 @@ export async function applyChargen(
   // what a 1st-level build is asking for. Runs after the template so the
   // Intellect the slots are counted from is the one the character ended with.
   await grantLanguages(actor, cls, startingGrants);
+  const repertoire = await owedRepertoire(actor, cls, 1);
+  await grantRepertoire(actor, repertoire);
   report.granted.push(...startingGrants.filter((g) => !g.missing).map((g) => g.name));
   report.unresolved.push(...startingGrants.filter((g) => g.missing).map((g) => g.name));
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    content: `<p>${game.i18n.format(`${LANG_PREFIX}.chargen.chat`, {
+    content: noticeCard("begins", `<p>${game.i18n.format(`${LANG_PREFIX}.chargen.chat`, {
       name: actor.name,
       class: cls.name,
       template: template?.name ?? game.i18n.localize(`${LANG_PREFIX}.chargen.manualPackage`),
       roll: roll ?? "—",
     })}</p><p>${[...report.granted, ...report.items].map((n) => foundry.utils.escapeHTML(n)).join(", ")}${
       coinLine(report) ? ` — ${coinLine(report)}` : ""
-    }</p>${
+    }</p>${repertoireHtml(repertoire)}${
       // What the template printed but this character may not hold is said out
       // loud — a silently shorter starting package reads as a missing import.
       report.dropped.length
@@ -524,7 +529,7 @@ export async function applyChargen(
           .map((n) => foundry.utils.escapeHTML(n))
           .join(", ")}</p>`
         : ""
-    }${report.unresolved.length ? `<p><em>?</em> ${report.unresolved.map((n) => foundry.utils.escapeHTML(n)).join(", ")}</p>` : ""}`,
+    }${report.unresolved.length ? `<p><em>?</em> ${report.unresolved.map((n) => foundry.utils.escapeHTML(n)).join(", ")}</p>` : ""}`),
   });
   return report;
 }

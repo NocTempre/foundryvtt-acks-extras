@@ -9,6 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
+import { queue as t, runQueued } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -159,9 +160,6 @@ registerGroupCleanup();
 /*  Scenarios                                   */
 /* -------------------------------------------- */
 
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
-
 t("a body core moved to another scene stays deployed, under the token it arrived as", async () => {
   const keep = scene("Keep");
   const cellar = scene("Cellar");
@@ -258,15 +256,4 @@ t("a body deleted by hand keeps the size a hand gave it, and an auto-sized one k
   assert.deepEqual(record(held.group, "m1").tokenSize, { width: 3, height: 3, scaleX: null, scaleY: null }, "a locked body stays remembered");
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    await fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-group-lifecycle: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-group-lifecycle");

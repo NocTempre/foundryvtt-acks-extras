@@ -10,25 +10,22 @@
  * only: it opens no book, matches no word and names no book. A cell that holds
  * no figure leaves its field out, so no word reaches a numeric field.
  */
-import { AGE_CATEGORIES } from "../../monsters/config.mjs";
+import { alignmentOf } from "../alignment-cell.mjs";
 import { hdFormula } from "../../lib/actor-read.mjs";
 import { parseEncounterLine, appearingFormula } from "../../lib/encounter-line.mjs";
 import { parseHitDice } from "../stats.mjs";
-import { firstInt, capitalize, cookbookEntry } from "../importing/state.mjs";
+import { hitDiceMax } from "../stat-ranges.mjs";
+import { firstInt, cookbookEntry } from "../importing/state.mjs";
+import { expeditionOf } from "./expedition-speeds.mjs";
+import { lifespanOf } from "../lifespan-cell.mjs";
+import { SPECIAL_ABILITIES } from "../../monsters/config.mjs";
+import { letters } from "./stat-block-figures.mjs";
 import { statBlockCells } from "./stat-block-cells.mjs";
-
-/**
- * The first figure of a lifespan slot, thousands commas read through and its
- * decimal kept; null where the slot holds no figure.
- */
-const slotFigure = (v) => {
-  const m = /\d[\d,]*(?:\.\d+)?/.exec(String(v ?? ""));
-  return m ? Number(m[0].replaceAll(",", "")) : null;
-};
+import { STOCK_HIT_DICE } from "../../lib/stock-dice.mjs";
 
 /**
  * The system paths a stat block's figures give: `ac`, `hp` (the Hit Dice
- * formula and the average of the dice, at least one), `details.xp` and
+ * formula, or the hit points the cell prints beside its rating, and their average, at least one), `details.xp` and
  * `movement.base` (the last figure of the land speed). `moraleNA` is true where
  * the morale cell is not applicable: it is no zero, so a binder leaves morale
  * unset and flags it.
@@ -56,6 +53,26 @@ export function statScalars(s) {
 }
 
 /**
+ * The rating a parsed quick-stat line gives: its Hit Dice, else its class level, else null.
+ * @param {unknown} sl
+ * @returns {string|number|null}
+ */
+export function ratingOfLine(sl) {
+  const { hd, class: held } = /** @type {{hd?: string|number|null, class?: {level?: number}|null}} */ (sl);
+  return hd ?? held?.level ?? null;
+}
+
+/**
+ * That rating as the sheet's dice, one die where the line prints none.
+ * @param {unknown} sl
+ * @returns {string}
+ */
+export function diceOfLine(sl) {
+  const { system } = /** @type {{system: {hp?: {hd?: string}}}} */ (statScalars({ hitDice: ratingOfLine(sl) }));
+  return system.hp?.hd ?? STOCK_HIT_DICE;
+}
+
+/**
  * The extras a stat block's figures give: `hd` (the Hit Dice record), the
  * encounter `lairChance`, and under `secondary` the `expeditionSpeed` and the
  * `lifespan` slots. A key whose cell gives no figure is absent, and the
@@ -66,23 +83,18 @@ export function statExtras(s) {
   const extras = {};
 
   const hd = parseHitDice(s.hitDice);
-  if (hd) extras.hd = { ...hd, dieType: 8 };
+  const max = hd ? hitDiceMax(s.hitDice) : null;
+  if (hd) extras.hd = { ...hd, dieType: 8, ...(max ? { countMax: max.count, asterisks: max.asterisks } : {}) };
 
-  const lairChance = firstInt(s.lairChance);
+  // "None" is never in a lair, "Always" is always in one.
+  const lairWord = { none: 0, always: 100 }[String(s.lairChance?.text ?? s.lairChance ?? "").trim().toLowerCase()];
+  const lairChance = lairWord ?? firstInt(s.lairChance);
   if (lairChance != null) extras.encounter = { lairChance };
 
   const secondary = {};
-  const exp = firstInt(raw("expeditionSpeed"));
-  if (exp != null) secondary.expeditionSpeed = exp;
-  const life = raw("lifespan");
-  if (life && /\d+\s*\/\s*\d+/.test(life)) {
-    const vals = life.split("/").map(slotFigure);
-    const lifespan = {};
-    Object.keys(AGE_CATEGORIES).forEach((k, i) => {
-      if (vals[i] != null) lifespan[k] = vals[i];
-    });
-    secondary.lifespan = lifespan;
-  }
+  const { overland } = expeditionOf(s);
+  if (overland !== null) secondary.expeditionSpeed = overland;
+  Object.assign(secondary, lifespanOf(raw("lifespan")));
   if (Object.keys(secondary).length) extras.secondary = secondary;
 
   return extras;
@@ -125,7 +137,7 @@ export function statBlockScalars(s) {
   const system = {};
   system.details = {
     ...(typeof s.morale === "number" ? { morale: s.morale } : {}),
-    ...(s.alignment ? { alignment: capitalize(s.alignment.key ?? s.alignment.text ?? "") } : {}),
+    ...(s.alignment ? { alignment: alignmentOf(s.alignment).alignment } : {}),
     ...(s.treasureType ? { treasure: { type: s.treasureType } } : {}),
   };
   if (s.dungeonEnc || s.wildernessEnc) {
@@ -135,6 +147,21 @@ export function statBlockScalars(s) {
     };
   }
   return { system };
+}
+
+/** @type {(text: string|undefined) => string|undefined} The special ability of the sheet's own list a cell's bracketed note names. */
+const abilityNamed = (text) => Object.keys(SPECIAL_ABILITIES).find((key) => key.toLowerCase() === letters(text));
+
+/**
+ * The bands with the immunity marked `incorporeal` where the size cell's bracketed note says the creature has no body.
+ * @param {{immunities?: object}} bands
+ * @param {unknown} stats
+ * @returns {{immunities?: object}}
+ */
+function withBodiless(bands, stats) {
+  const { size } = /** @type {{size?: {paren?: {text?: string}[]}}} */ (stats);
+  const bodiless = (size?.paren ?? []).some((note) => abilityNamed(note.text) === "incorporeal");
+  return bodiless && bands.immunities ? { ...bands, immunities: { ...bands.immunities, incorporeal: true } } : bands;
 }
 
 /**
@@ -150,6 +177,8 @@ export function statBlockExtras(node) {
   const extras = {};
 
   if (s.type) extras.types = s.type.keys ?? (s.type.key ? [s.type.key] : []);
+  const alignmentNote = s.alignment ? alignmentOf(s.alignment).note : "";
+  if (alignmentNote) extras.alignmentNote = alignmentNote;
   const sub = s.type?.paren?.[0];
   if (sub) extras.subtype = sub.key ?? sub.text;
 
@@ -168,7 +197,7 @@ export function statBlockExtras(node) {
       const p = packDefenseBand(node.fields.defenses[side], side === "susceptibilities");
       if (p) def[side] = p;
     }
-    if (Object.keys(def).length) extras.defenses = def;
+    if (Object.keys(def).length) extras.defenses = withBodiless(def, s);
   }
 
   return extras;
@@ -187,7 +216,7 @@ const cellsOf = (node) => statBlockCells({ entry: cookbookEntry(node?.id)?.entry
 export function templateBaseScalars(node) {
   const { system } = statBlockScalars(node.fields.stats ?? {});
   const read = cellsOf(node).system;
-  return { system: { ...system, details: { ...system.details, ...read.details } } };
+  return { system: { ...system, ...(read.hp ? { hp: read.hp } : {}), details: { ...system.details, ...read.details } } };
 }
 
 /**

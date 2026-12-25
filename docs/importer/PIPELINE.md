@@ -38,8 +38,8 @@ that has not moved.
   another's. Both exist in an extraction map; the row ships refs only.
 - **Materialize**: write world documents from records. A missing record leaves
   its field blank and is reported.
-- **Ratchet**: `tools/importer/ratchet.jsonl` and its check, the list of what
-  still reads a source outside an adapter. It only shrinks.
+- **Ratchet**: `tools/importer/ratchet.jsonl` and its check, the shrinking list of
+  what reads a source outside an adapter, or (a word row) a text by its words.
 
 Map and transform authors judge with the whole book in hand; nothing judges at import.
 
@@ -77,7 +77,7 @@ Map and transform authors judge with the whole book in hand; nothing judges at i
 ## The audit gate — scans locate, extractions interpret
 
 The ability pipeline carries two seat-side prose scans (`effectScan`,
-`rollScan` in `scripts/executor.mjs`) that classify mechanics out of the
+`rollScan` in `scripts/importer/executor.mjs`) that classify mechanics out of the
 reader's own extracted text. They exist to draft classifications while the
 register matures, and they are in open tension with principle 1:
 classification is inference, and inference in the runtime is exactly what
@@ -143,7 +143,7 @@ this design forbids. The doctrine that contains them:
    the local authoring docs) read an entry, decide what it means, and write
    the extraction — structure and locators only, never a value off the page.
    They propose; they never touch the register and never set `audited`.
-   `tools/merge-extractions.mjs` re-executes every proposed extraction against the
+   `tools/importer/merge-extractions.mjs` re-executes every proposed extraction against the
    reference PDFs with the shipping executor and REJECTS any that does not
    materialize what it claims. A chef saying its locators work is not
    evidence; the gate re-derives it. Merging makes an entry correct —
@@ -151,7 +151,7 @@ this design forbids. The doctrine that contains them:
 8. **The audit is tiered.** A first-pass worker (a smaller model, per the
    established authoring split) compares each entry's full materialized
    output against the printed page under a fixed checklist
-   (`tools/audit-dump.mjs` builds the per-entry package; the checklist lives
+   (`tools/importer/audit-dump.mjs` builds the per-entry package; the checklist lives
    with the local authoring docs). The worker may confirm only clean
    mechanical matches — anything involving interpretation (replace/set
    modes, conditionals, multi-roll entries, tables, progressions, aliases,
@@ -159,7 +159,9 @@ this design forbids. The doctrine that contains them:
    samples the worker's passes. Escalation triggers ratchet: only the senior
    reviewer may relax one, one written rule at a time. Worker-confirmed
    entries record `auditor: "first-pass"` in the register beside `audited`;
-   senior sign-offs record none.
+   senior sign-offs record none. Fable gives the senior review (the owner,
+   2026-12-24, asked who may: "Ask fable"). Whoever wrote or changed a row does
+   not sign it, and the reviewer is not shown their verdict (the session's rule).
 9. **Pilot checks sample around a fixed canon.** A recurring verification
    (extractor smoke tests, audit spot-checks) keeps a canonical example list
    that runs every time, plus a few randomly-drawn entries per run. A new
@@ -248,7 +250,7 @@ the ability vocabulary.
 
 ## Seeding and coverage
 
-`tools/harvest-index.mjs <book> --write` walks the book's own page-accurate
+`tools/importer/harvest-index.mjs <book> --write` walks the book's own page-accurate
 outline into `register/_manifest/<book>.json` (local, regenerable): the
 must-define list and coarse coverage denominator. The MM yields 281 monster
 entries with exact pages, the descriptor enums pre-located (Monster Types →
@@ -279,14 +281,14 @@ segmentation is heuristic — calibrated against the 974 outline blocks. The
    prose (harvest snippets are diagnostics).
 3. **Promote/merge** — workers write register proposals; the orchestrator (with
    the resolver agent) merges into `register/_refs/**` between waves.
-4. **Compile** — `tools/compile-cookbook.mjs` resolves every entry against the
+4. **Compile** — `tools/importer/compile-cookbook.mjs` resolves every entry against the
    reference PDFs into explicit geometry-addressed instructions and emits the
    cookbook.
-5. **Verify** — `tools/verify-cookbook.mjs` executes the compiled cookbook
+5. **Verify** — `tools/importer/verify-cookbook.mjs` executes the compiled cookbook
    through the **shipping dumb executor** against the reference PDFs: expect
    checks, value materialization, ref FK integrity, per-page residue. Warnings
    for unfilled descriptor stubs; failures for broken instructions.
-6. **Gate** — lint (`tools/lint-register.mjs`, inside `npm run validate`)
+6. **Gate** — lint (`tools/importer/lint-register.mjs`, inside `npm run validate`)
    enforces the IP caps and schema on everything that ships.
 
 ## Layout

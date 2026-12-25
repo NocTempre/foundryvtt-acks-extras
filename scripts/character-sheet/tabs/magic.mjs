@@ -16,14 +16,16 @@
  * caster's turn (`declaredRowOf`).
  */
 import { LANG } from "../constants.mjs";
-import { makeLoc, toNum as num } from "../../lib/util.mjs";
+import { countKey, makeLoc, toNum as num } from "../../lib/util.mjs";
 import { sourcePageOf } from "../../lib/source-stamp.mjs";
 import { poolState } from "../../classes/casting.mjs";
 import { slotsOfClass } from "../../magic/repertoire.mjs";
+import { repertoireParts } from "../../magic/repertoire-parts.mjs";
 import { classForActor } from "../../classes/registry.mjs";
 import { LANG_PREFIX as CLASSES_LANG } from "../../classes/constants.mjs";
 import { MODULE_ID, FLAG_SPELL, LANG_PREFIX as MAGIC_LANG } from "../../magic/constants.mjs";
-import { spellStanding, spellCapacity, isBookOnly } from "../../magic/cast-capacity.mjs";
+import { repertoireMods, spellStanding, spellCapacity, isBookOnly } from "../../magic/cast-capacity.mjs";
+import { signatureKept } from "../../magic/signature.mjs";
 import { cookbookId } from "../../lib/library.mjs";
 import { listGate } from "../../magic/cast-plan.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -77,12 +79,12 @@ export function summonRowOf(entries, { scene }) {
   const n = entries.length;
   const held = entries.filter((e) => e.party);
   const party = [...new Set(held.map((e) => e.party.name).filter(Boolean))].join(", ");
-  const tip = held.length === n && n > 0 ? loc("magic.standingTipParty", { n, party }) : loc("magic.standingTip", { n, scene: scene?.name ?? "—" });
+  const tip = held.length === n && n > 0 ? game.i18n.format(countKey(`${LANG}.magic.standingTipParty`, n), { n: String(n), party }) : game.i18n.format(countKey(`${LANG}.magic.standingTip`, n), { n: String(n), scene: scene?.name ?? "—" });
   return {
     standing: n,
     label: loc("magic.standing", { n }),
     tip,
-    joined: held.length ? { n: held.length, label: loc("magic.joined", { n: held.length, party }), tip: loc("magic.standingTipParty", { n: held.length, party }) } : null,
+    joined: held.length ? { n: held.length, label: loc("magic.joined", { n: held.length, party }), tip: game.i18n.format(countKey(`${LANG}.magic.standingTipParty`, held.length), { n: String(held.length), party }) } : null,
   };
 }
 
@@ -151,6 +153,7 @@ export function magicStanding(actor, { isGM = false } = {}) {
   const classLevel = Math.max(1, Number(sys.details?.level) || 1);
   const cite = classItem ? sourcePageOf(classItem) : "";
   const pools = poolState(actor);
+  const places = repertoireParts(actor);
   const stands = spellStanding({
     casting: classItem?.system?.casting ?? [],
     pools,
@@ -165,7 +168,8 @@ export function magicStanding(actor, { isGM = false } = {}) {
       bookOnly: isBookOnly(spell),
     })),
     coreSpells: stored.spells,
-    intMod: sys.scores?.int?.mod,
+    ...repertoireMods(sys.scores),
+    extraPlaces: places.reduce((sum, part) => sum + part.value, 0),
   });
   const casting = classItem?.system?.casting ?? [];
   const castsAt = (level) => spells.filter((s) => Number(s.system?.lvl) === level).reduce((sum, s) => sum + (Number(s.system?.cast) || 0), 0);
@@ -214,6 +218,7 @@ export function magicStanding(actor, { isGM = false } = {}) {
     classLevel,
     className,
     pools,
+    places,
     stands,
     gateOf,
     gateFor,
@@ -243,9 +248,21 @@ export function standingLineOf(standing, entry, { level, slot }) {
   return { list, slots };
 }
 
+/**
+ * A spell's look: its own, else the caster's, and the pen's name for whichever it is.
+ * @param {unknown} doc  the spell item
+ * @param {string} inherited  the caster's look
+ * @returns {{look: string, shown: string, own: boolean, label: string}}
+ */
+function signatureRow(doc, inherited) {
+  const spell = /** @type {{name: string}} */ (doc);
+  const { look } = signatureKept(spell);
+  return { look, shown: look || inherited, own: look !== "", label: loc(look ? "magic.signatureOwn" : "magic.signatureInherited", { spell: spell.name }) };
+}
+
 /** Build the tab's data. */
 export function buildMagicTab(actor) {
-  const { sys, spells, classItem, classLevel, className, pools, stands, gateFor, declaredOf, provenance, slotTip } = magicStanding(actor, { isGM: game.user?.isGM === true });
+  const { sys, spells, classItem, classLevel, className, pools, places, stands, gateFor, declaredOf, provenance, slotTip } = magicStanding(actor, { isGM: game.user?.isGM === true });
   // In levels mode the stored maximum is read against the figure the bound class's slot row gives that level.
   const classSlots = stands.mode === "levels" ? slotsOfClass(classItem, classLevel) : null;
   /**
@@ -261,10 +278,8 @@ export function buildMagicTab(actor) {
   };
   const scene = currentScene();
   const standing = standingBySpell(summonsOnScene(actor, scene));
-  const summonOf = (spell) => {
-    if (!isSummonSpell(spell)) return null;
-    return summonRowOf(standing.get(spell.id) ?? [], { scene });
-  };
+  const summonOf = (spell) => (isSummonSpell(spell) ? summonRowOf(standing.get(spell.id) ?? [], { scene }) : null);
+  const signature = signatureKept(actor);
   /**
    * One spell row, for either mode: `entry` is what `spellStanding` gave for its
    * appearance, `tradition` the key of the list it stands under (none under
@@ -294,6 +309,7 @@ export function buildMagicTab(actor) {
       book: chooses && entry.bookOnly ? { tag: loc("magic.bookTag"), tip: loc("magic.bookTagTip", { spell: spell.name }) } : null,
       repertoire: chooses ? { pressed: !entry.bookOnly, label: loc(entry.bookOnly ? "magic.repertoireOut" : "magic.repertoireIn", { spell: spell.name }) } : null,
       countTip: loc("magic.castTip", { spell: spell.name }),
+      signature: signatureRow(spell, signature.look),
     };
   };
   /**
@@ -310,7 +326,7 @@ export function buildMagicTab(actor) {
       max: r.max,
       over,
       text: loc(over ? "magic.repertoireOver" : "magic.repertoire", { used: r.used, max: r.max, over }),
-      tip: loc("magic.repertoireTip", { used: r.used, max: r.max, slots: r.slots, intellect: r.intellect, class: className, level: classLevel }),
+      tip: loc(r.inherited ? "magic.inheritedTip" : "magic.repertoireTip", { used: r.used, max: r.max, slots: r.slots, intellect: r.intellect, class: className, level: classLevel }) + places.map((part) => ` · ${loc("magic.repertoirePart", { value: part.value, name: part.label, cite: part.cite })}`).join(""),
     };
   };
   return {
@@ -357,6 +373,7 @@ export function buildMagicTab(actor) {
     })),
     other: stands.other.map((l) => ({ n: l.level, rows: l.spells.map((entry) => rowOf(entry)) })),
     hasSpells: spells.length > 0,
+    signature,
     pools: pools.length,
     editable: actor.isOwner,
     emptyHint: loc("magic.empty"),

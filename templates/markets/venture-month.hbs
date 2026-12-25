@@ -1,0 +1,54 @@
+{{!-- One month of a trading venture (`apps/venture-month.mjs`): its account by kind, who shares in it, and the Judge's close. The context is `ventureMonthContext`'s. --}}
+<div class="acks-extras-frame__rule acks-extras-markets-venture-head">
+  <span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.venture.month"}}</span>
+  <span class="acks-extras-frame__rule-note">{{name}}</span>
+  <span class="acks-extras-ctls"><button type="button" class="acks-extras-ctl" data-venture-act="before" data-tooltip="ACKS-MARKETS.venture.before" aria-label="{{localize 'ACKS-MARKETS.venture.before'}}"><i class="fa-solid fa-chevron-left" inert></i></button></span>
+  <span class="acks-tag">{{month.label}}</span>
+  <span class="acks-extras-ctls"><button type="button" class="acks-extras-ctl" data-venture-act="after" data-tooltip="ACKS-MARKETS.venture.after" aria-label="{{localize 'ACKS-MARKETS.venture.after'}}" {{#if month.last}}disabled{{/if}}><i class="fa-solid fa-chevron-right" inert></i></button></span>
+  {{#if judge}}<span class="acks-extras-ctls">{{#unless ownSheet}}<button type="button" class="acks-extras-ctl" data-venture-act="open" data-tooltip="ACKS-MARKETS.venture.open" aria-label="{{localize 'ACKS-MARKETS.venture.open'}}"><i class="fa-solid fa-pen" inert></i></button>{{/unless}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-venture-act="end" data-tooltip="ACKS-MARKETS.venture.end" aria-label="{{localize 'ACKS-MARKETS.venture.end'}}"><i class="fa-solid fa-trash" inert></i></button></span>{{/if}}
+</div>
+<div class="acks-table-scroll"><table class="acks-table acks-table--compact acks-extras-markets-trader-table">
+  <thead><tr><th scope="col">{{localize "ACKS-MARKETS.history.what"}}</th><th scope="col">{{localize "ACKS-MARKETS.venture.from"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-LIB.unit.gp"}}</th></tr></thead>
+  <tbody>
+    {{#each lines}}
+    <tr><td data-tooltip-text="{{tip}}">{{label}}</td><td>{{from}}{{#if unknown}} <span class="acks-extras-frame__chip is-warn" data-tooltip="ACKS-MARKETS.venture.noCostTip">{{unknown}}</span>{{/if}}</td><td class="acks-nums" data-tooltip="ACKS-MARKETS.venture.lineSum">{{gp}}</td></tr>
+    {{/each}}
+    {{#each typed}}
+    <tr data-venture-line>
+      {{#if ../mayType}}
+      <td><input type="text" value="{{label}}" data-line-label data-venture-field="line" aria-label="{{localize 'ACKS-MARKETS.venture.lineName'}}"></td>
+      <td><span class="acks-extras-frame__chip is-gold">{{localize "ACKS-MARKETS.venture.byHand"}}</span> <button type="button" class="acks-extras-ctl" data-venture-act="lineOff" data-index="{{index}}" data-tooltip="ACKS-MARKETS.venture.lineOff" aria-label="{{localize 'ACKS-MARKETS.venture.lineOff'}}"><i class="fa-solid fa-xmark" inert></i></button></td>
+      <td class="acks-nums"><input type="number" step="any" value="{{gp}}" data-line-gp data-venture-field="line" data-tooltip="ACKS-MARKETS.venture.lineGpTip" aria-label="{{label}}"></td>
+      {{else}}
+      <td>{{label}}</td><td><span class="acks-extras-frame__chip is-gold">{{localize "ACKS-MARKETS.venture.byHand"}}</span></td><td class="acks-nums" data-tooltip="ACKS-MARKETS.venture.lineGpTip">{{shown}}</td>
+      {{/if}}
+    </tr>
+    {{/each}}
+  </tbody>
+  <tfoot><tr><th scope="row" colspan="2">{{localize "ACKS-MARKETS.venture.earned"}}</th><td class="acks-nums" data-tooltip="ACKS-MARKETS.venture.earnedTip">{{earned}}</td></tr></tfoot>
+</table></div>
+<div class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.venture.leftOut"}}</div>
+{{#if mayType}}<div class="acks-extras-markets-toolbar"><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-venture-act="line"><i class="fas fa-plus" aria-hidden="true"></i> {{localize "ACKS-MARKETS.venture.addLine"}}</button></div>{{/if}}
+
+<div class="acks-extras-frame__rule is-spaced"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.venture.shares"}}</span><span class="acks-extras-frame__rule-note" data-tooltip-text="{{sharesTip}}">{{localize "ACKS-MARKETS.venture.sharesNote"}}</span>{{#if mayType}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-venture-act="add"><i class="fas fa-plus" aria-hidden="true"></i> {{localize "ACKS-MARKETS.venture.add"}}</button>{{/if}}</div>
+<div class="acks-table-scroll"><table class="acks-table acks-table--compact acks-extras-markets-trader-table">
+  <thead><tr><th scope="col">{{localize "ACKS-MARKETS.venture.who"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.venture.owns"}}</th><th scope="col">{{localize "ACKS-MARKETS.venture.ran"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.venture.share"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.venture.threshold"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.venture.xp"}}</th>{{#if mayType}}<th scope="col"><span class="acks-extras-markets-report-sr">{{localize "ACKS-MARKETS.now.act"}}</span></th>{{/if}}</tr></thead>
+  <tbody>
+    {{#each rows}}
+    <tr>
+      <td>{{name}}</td>
+      <td class="acks-nums">{{#if ../mayType}}<input type="number" min="0" max="100" step="any" value="{{ownsPct}}" data-venture-field="owns" data-uuid="{{uuid}}" data-tooltip="ACKS-MARKETS.venture.ownsTip" aria-label="{{localize 'ACKS-MARKETS.venture.ownsLabel' name=name}}">{{else}}<span data-tooltip="ACKS-MARKETS.venture.ownsTip">{{ownsPct}}</span>{{/if}} %</td>
+      <td><input type="checkbox" data-venture-field="runs" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-MARKETS.venture.ranLabel' name=name}}" {{#if runs}}checked{{/if}} {{#unless ../mayType}}disabled{{/unless}}> <span data-tooltip="ACKS-MARKETS.venture.shareOfTip">{{note}}</span></td>
+      <td class="acks-nums" data-tooltip-text="{{../sharesTip}}">{{shareText}}</td>
+      <td class="acks-nums" data-tooltip-text="{{../thresholdTip}}">{{thresholdText}}</td>
+      <td class="acks-nums">{{#if ../mayType}}<input type="number" min="0" value="{{xp}}" data-venture-field="xp" data-uuid="{{uuid}}" data-tooltip="ACKS-MARKETS.venture.xpTip" aria-label="{{localize 'ACKS-MARKETS.venture.xpLabel' name=name}}">{{else}}<span data-tooltip="ACKS-MARKETS.venture.xpTip">{{xp}}</span>{{/if}}{{#if byHand}} <span class="acks-extras-frame__chip is-gold">{{localize "ACKS-MARKETS.venture.byHand"}}</span>{{/if}}</td>
+      {{#if ../mayType}}<td class="acks-extras-markets-acts"><button type="button" class="acks-extras-ctl" data-venture-act="off" data-uuid="{{uuid}}" data-tooltip="ACKS-MARKETS.venture.off" aria-label="{{localize 'ACKS-MARKETS.venture.off'}}"><i class="fa-solid fa-xmark" inert></i></button></td>{{/if}}
+    </tr>
+    {{/each}}
+  </tbody>
+</table></div>
+{{#if closed}}
+<div class="acks-extras-frame__hint"><span class="acks-tag">{{localize "ACKS-MARKETS.venture.closed"}}</span> {{localize "ACKS-MARKETS.venture.closedHint"}}</div>
+{{else if mayType}}
+<div class="acks-extras-markets-toolbar"><button type="button" class="acks-btn" data-venture-act="close"><i class="fas fa-check" aria-hidden="true"></i> {{localize "ACKS-MARKETS.venture.close"}}</button><span class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.venture.closeHint"}}</span></div>
+{{/if}}

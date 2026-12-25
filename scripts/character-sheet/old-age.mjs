@@ -31,6 +31,8 @@
  */
 import { LANG, MODULE_ID } from "./constants.mjs";
 import { classForActorAsync } from "../classes/registry.mjs";
+import { classMinimums } from "../classes/attributes.mjs";
+import { keyAttributeFloor } from "../classes/xp-bonus.mjs";
 import {
   AGE_CATEGORIES, AGING_DOC, agingFloor, agingRaceOf, agingRow, agingWindowDice, cumulativeAdjustment, progressiveAdjustments,
 } from "../lib/aging.mjs";
@@ -72,14 +74,14 @@ async function writeState(actor, prev, next) {
 /**
  * The reader of the CON on entering a category: the stored CON plus the
  * category's running total of the imported adjustments, kept above the class's
- * requirement and the imported floor as the age effect keeps it. Null where the
+ * minimum and the imported floor as the age effect keeps it. Null where the
  * stored CON is not a number.
  */
 async function conReader(actor) {
   const cls = await classForActorAsync(actor);
   const progressive = progressiveAdjustments();
   const stored = Number(actor._source?.system?.scores?.con?.value ?? actor.system?.scores?.con?.value);
-  const requirements = cls?.system?.requirements ?? null;
+  const requirements = classMinimums(cls, keyAttributeFloor());
   const floor = agingFloor();
   return (key) => {
     if (!Number.isFinite(stored)) return null;
@@ -341,7 +343,7 @@ const VIEW = Object.freeze({
   },
   closed: (card) => (card.markedDead ? { text: card.woundId ? loc("wounds.death.card.dead", { name: card.woundName ?? "", date: dateLabel(card.markedDead.at) }) : loc("oldAge.card.dead", { date: dateLabel(card.markedDead.at) }), tip: card.cite } : null),
   extras: (card, { state, entry }) => (state === "open" || (state === "applied" && entry?.saved === false)
-    ? [{ action: "itemRun.kind", label: loc("oldAge.markDead.label"), icon: "fa-solid fa-skull", data: { press: "markDead" }, tooltip: loc(card.woundId ? "wounds.death.markDead.tip" : "oldAge.markDead.tip"), ariaLabel: loc(card.woundId ? "wounds.death.markDead.aria" : "oldAge.markDead.aria", { name: card.subtitle ?? "" }) }]
+    ? [{ action: "itemRun.kind", label: loc("oldAge.markDead.label"), icon: "fa-solid fa-crow acks-extras-gi--raven", data: { press: "markDead" }, tooltip: loc(card.woundId ? "wounds.death.markDead.tip" : "oldAge.markDead.tip"), ariaLabel: loc(card.woundId ? "wounds.death.markDead.aria" : "oldAge.markDead.aria", { name: card.subtitle ?? "" }) }]
     : []),
   press: (message, name) => (name === "markDead" ? markDead(message) : null),
 });

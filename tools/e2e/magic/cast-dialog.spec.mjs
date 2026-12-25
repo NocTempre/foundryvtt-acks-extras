@@ -7,12 +7,12 @@
  * viewed from the Scenes tab. Every document here is the test's own and is
  * swept at its end.
  */
-import { test, expect, live, label, openSheet, opens, tab, shut, stored, rig, sidebarTab, viewScene } from "../fixtures.mjs";
+import { test, expect, live, label, frames, openSheet, opens, tab, shut, stored, rig, sidebarTab, viewScene, tagOf } from "../fixtures.mjs";
 
 live(import.meta.url);
 
 /** A spell on a character, its one effect row made in the spell sheet's editor: a damage row rolling `roll`, or a row of `kind`. `owned` makes the character a Player's too. */
-async function caster(judge, ledger, tag, { roll, kind = "damage", owned }) {
+async function caster(/** @type {import("@playwright/test").Page} */ judge, /** @type {{create: (type: string, data: object, opts?: object) => Promise<{id: string, uuid: string, name: string}>}} */ ledger, /** @type {string} */ tag, /** @type {{roll?: string, kind?: string, owned?: boolean}} */ { roll, kind = "damage", owned }) {
   const hero = await ledger.create("Actor", { name: `Cast dialog caster ${tag}`, type: "character", system: { spells: { enabled: true } }, ownership: owned ? { default: 3 } : {} });
   const spell = await ledger.create("Item", { name: `Cast dialog spell ${tag}`, type: "spell", system: { lvl: 1 } }, { parent: hero.uuid });
   const sheet = await openSheet(judge, spell.uuid);
@@ -32,28 +32,28 @@ async function caster(judge, ledger, tag, { roll, kind = "damage", owned }) {
 }
 
 /** A scene holding a token of each actor, viewed on the Judge's seat. */
-async function stage(judge, ledger, tag, actors) {
+async function stage(/** @type {import("@playwright/test").Page} */ judge, /** @type {{create: (type: string, data: object, opts?: object) => Promise<{id: string, uuid: string, name: string}>}} */ ledger, /** @type {string} */ tag, /** @type {{id: string, name: string}[]} */ actors) {
   const scene = await ledger.create("Scene", { name: `Cast dialog scene ${tag}`, width: 2000, height: 2000 });
   for (const [i, actor] of actors.entries()) await ledger.create("Token", { name: actor.name, actorId: actor.id, x: 300 + 300 * i, y: 300, actorLink: true }, { parent: scene.uuid });
   await viewScene(judge, scene.id);
 }
 
-/** Press Cast on the spell's row on the character's Magic tab, and answer the dialog it opens and the sheet beneath it. */
-async function openCast(page, hero, spell) {
+/** Right-click Cast on the spell's row on the character's Magic tab, and answer the dialog it opens and the sheet beneath it. */
+async function openCast(/** @type {import("@playwright/test").Page} */ page, /** @type {{uuid: string}} */ hero, /** @type {{id: string}} */ spell) {
   const sheet = await openSheet(page, hero.uuid);
   await tab(sheet, "magic");
-  const dialog = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`));
+  const dialog = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`), "right");
   return { sheet, dialog };
 }
 
 /** The cast cards of the spell named `name` on a seat's chat: the system's own card for the cast has no table, the module's has one. */
-async function castCard(page, name) {
+async function castCard(/** @type {import("@playwright/test").Page} */ page, /** @type {string} */ name) {
   await sidebarTab(page, "chat");
   return page.locator("#chat [data-message-id]").filter({ hasText: name }).filter({ has: page.locator("table") });
 }
 
 /** Drop the Actors directory's entry for `actor` on the dialog's targets. */
-async function dropOn(dialog, actor) {
+async function dropOn(/** @type {import("@playwright/test").Locator} */ dialog, /** @type {{id: string}} */ actor) {
   const actors = await sidebarTab(dialog.page(), "actors");
   await actors.locator(`[data-entry-id="${actor.id}"]`).dragTo(dialog.getByText(label("ACKS-MAGIC.cast.dialog.drop")));
 }
@@ -62,7 +62,7 @@ test("Cancel on the cast dialog spends nothing and Cast posts one card to both s
   const tag = Math.random().toString(36).slice(2, 8);
   const { hero, spell } = await caster(judge, ledger, tag, { roll: "1d6", owned: true });
 
-  // The Player's own cast asks first: the spell and its caster are named, and Cancel leaves no card and no spend.
+  // The Player's right click opens the board first: the spell and its caster are named, and Cancel leaves no card and no spend.
   const { sheet, dialog } = await openCast(player, hero, spell);
   await expect(dialog.getByRole("heading", { name: spell.name, level: 2 })).toBeVisible();
   await expect(dialog.getByText(hero.name)).toBeVisible();
@@ -72,13 +72,13 @@ test("Cancel on the cast dialog spends nothing and Cast posts one card to both s
   await expect(await castCard(player, spell.name)).toHaveCount(0);
 
   // Closing the window by its header is a cancel too.
-  const closed = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`));
+  const closed = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`), "right");
   await shut(closed);
   await stored(judge, spell.uuid, "system.cast").toBe(0);
   await expect(await castCard(player, spell.name)).toHaveCount(0);
 
   // Cast closes it, spends once, and the card is on both seats with its message holding the spell.
-  const again = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`));
+  const again = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`), "right");
   await again.locator('[data-action="cast"]').click();
   await expect(again).toHaveCount(0);
   const posted = await castCard(player, spell.name);
@@ -96,10 +96,10 @@ test("targets are the seat's own: a drop adds one, X releases it, Add my token a
   // Hit points of the test's own, kept under the maximum a new character starts with (a value above it is brought down to it by the damage).
   const hp = 1 + Math.floor(Math.random() * 3);
   const { hero, spell } = await caster(judge, ledger, tag, { roll: `1d${sides}`, owned: false });
-  const foe = await ledger.create("Actor", { name: `Cast dialog foe ${tag}`, type: "character", system: { hp: { value: hp } } });
+  const foe = /** @type {{id: string, uuid: string, name: string}} */ (await ledger.create("Actor", { name: `Cast dialog foe ${tag}`, type: "character", system: { hp: { value: hp } } }));
   await stage(judge, ledger, tag, [hero, foe]);
 
-  const { dialog } = await openCast(judge, hero, spell);
+  const { sheet, dialog } = await openCast(judge, hero, spell);
   const rows = dialog.locator('[data-action="untarget"]');
   await expect(rows).toHaveCount(0);
   await dropOn(dialog, foe);
@@ -130,6 +130,20 @@ test("targets are the seat's own: a drop adds one, X releases it, Add my token a
 
   await foeRow.locator('[data-action="magicCastUndo"]').click();
   await stored(judge, foe.uuid, "system.hp.value").toBe(hp);
+
+  // A click casts at the targets the seat holds, with no window.
+  const windows = /** @type {number} */ (await frames(judge).count());
+  await sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`).click();
+  await expect(posted).toHaveCount(2);
+  await expect(frames(judge)).toHaveCount(windows);
+  await stored(judge, foe.uuid, "system.hp.value").toBe(hp - sides);
+
+  // The amount typed over stands in place of the one rolled, and the card says what it was.
+  const typed = await opens(posted.last().locator("tr").filter({ hasText: foe.name }).locator('[data-action="magicCastAmount"]'));
+  await typed.locator('input[name="amount"]').fill("1");
+  await typed.locator('[data-action="once"]').click();
+  await stored(judge, foe.uuid, "system.hp.value").toBe(hp - 1);
+  await expect(posted.last().getByText(label("ACKS-MAGIC.cast.changed.typed", { from: sides, to: 1 }))).toBeVisible();
 });
 
 test("a weapon is picked for each holder in the dialog, the pick survives the bucket changing, and the card destroys the one picked", { annotation: { type: "replaces", description: "test-cast-dialog" } }, async ({ judge, ledger }) => {
@@ -175,4 +189,32 @@ test("a weapon is picked for each holder in the dialog, the pick survives the bu
   await expect(heroRow.getByText(label("ACKS-MAGIC.cast.detail.destroyed", { name: spare.name }))).toBeVisible();
   await stored(judge, spare.uuid, "flags.acks-extras.destroyed").toBe(true);
   await stored(judge, guard.uuid, "flags.acks-extras.destroyed").toBe(null);
+});
+
+test("targets holding more Hit Dice than the spell's pool are warned of on the Judge's board, and the warning goes with the extra target", { annotation: { type: "replaces", description: "a hand walk of a Hit Dice pool" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const { hero, spell } = await caster(judge, ledger, tag, { roll: "1d6" });
+  const [first, second] = [await ledger.create("Actor", { name: `Pool first ${tag}`, type: "character", system: { details: { level: 2 } } }), await ledger.create("Actor", { name: `Pool second ${tag}`, type: "character", system: { details: { level: 2 } } })];
+  await stage(judge, ledger, tag, [hero, first, second]);
+
+  // The spell affects a pool of three Hit Dice, set on its own sheet.
+  const sheet = await openSheet(judge, spell.uuid);
+  await tab(sheet, "overview");
+  await sheet.locator('select[name="flags.acks-extras.spell.target.model"]').selectOption("hdPool");
+  const pool = sheet.locator('[data-figure="target.hdPool"]');
+  await pool.locator('[data-kind="flat"]').click();
+  await pool.locator('input[type="number"]').fill("3");
+  await pool.locator('input[type="number"]').blur();
+  await stored(judge, spell.uuid, "flags.acks-extras.spell.target.hdPool.flat").toBe(3);
+  await shut(sheet);
+
+  const { dialog } = await openCast(judge, hero, spell);
+  const warned = dialog.getByText(label("ACKS-MAGIC.cast.notice.verdict.overPool", { over: 1, max: 3 }));
+  await dropOn(dialog, first);
+  await expect(dialog.locator('[data-action="untarget"]')).toHaveCount(1);
+  await expect(warned).toHaveCount(0);
+  await dropOn(dialog, second);
+  await expect(warned).toBeVisible();
+  await dialog.locator('[data-action="untarget"]').first().click();
+  await expect(warned).toHaveCount(0);
 });

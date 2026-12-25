@@ -508,14 +508,19 @@ export function unfitRows(columns, results) {
  * @property {Column[]} columns
  * @property {(table: object) => Column[]} [columnsFor] the columns of a table whose page names them, where `columns` cannot
  * @property {boolean} [rolled] true where the codec names none
+ * @property {boolean} [statesDie] true where the table holds its own die, which its rows do not give
  * @property {(table: object, ctx: CodecContext) => CodecDoc[] | undefined} toDocs
  * @property {(docs: {subKey: string | null, doc: {name?: string, flags?: unknown}}[], read: Reader) => unknown} fromDocs
  * @property {string[]} [later]
+ * @property {(sub: string | null) => Growth | null} [grows] what `grow` adds to the document `sub` names (null the main), or null
+ * @property {(table: unknown, key: string, sub: string | null) => unknown} [grow] the table with one more blank entry; null where it takes none under `key`
  */
+
+/** @typedef {{keyed: boolean, keys?: string[]}} Growth an entry under a key (`keys` the ones known), or one more of a list */
 
 /**
  * What `toDocs` is given besides the table: the id and uuid of a sub-table, and whatever the codec reads.
- * @typedef {{idFor?: (subKey: string) => string, uuidFor?: (subKey: string) => string} & Record<string, unknown>} CodecContext
+ * @typedef {{idFor?: (subKey: string) => string, uuidFor?: (subKey: string) => string, leadFor?: (tableId: string, subKey: string) => string} & Record<string, unknown>} CodecContext
  */
 
 /**
@@ -585,36 +590,108 @@ export function registerDerivedCodec(key, codec, docId) {
 export const isDerivedCodec = (key) => derived.has(key);
 
 /**
- * docId → the ids of the tables only an importer reads: loaded by name, never with their document.
- * @type {Map<string, Set<string>>}
+ * `<docId>.<tableId>` of every raw table: a page read only an importer reads, held for the session and never stored.
+ * @type {Set<string>}
  */
-const pageReads = new Map();
+const rawKeys = new Set();
 
 /**
- * Marks tables of `docId` as page reads: a whole-document load leaves them out, and a load that names one still reads it.
- * @param {string} docId
- * @param {Iterable<string>} ids
+ * Adds to the raw tables.
+ * @param {Iterable<string>} keys each `<docId>.<tableId>`
  */
-export function markPageReads(docId, ids) {
-  const held = pageReads.get(docId) ?? new Set();
-  for (const id of ids) held.add(id);
-  if (held.size) pageReads.set(docId, held);
+export function declareRawTables(keys) {
+  for (const key of keys) rawKeys.add(key);
 }
 
 /**
- * Whether a table is marked a page read.
+ * Whether a table is a raw table.
  * @param {string} docId
  * @param {string} tableId
  * @returns {boolean}
  */
-export const isPageRead = (docId, tableId) => pageReads.get(docId)?.has(tableId) === true;
+export const isRawTable = (docId, tableId) => rawKeys.has(`${docId}.${tableId}`);
 
 /**
- * The ids of the page reads of `docId` the registry has a codec for.
+ * One raw table a finished table is assembled from, and the book it owes it: the overlaying book where one reads it.
+ * @typedef {{docId: string, tableId: string, book: string}} TableSource
+ */
+
+/**
+ * `<docId>.<tableId>` of a finished table → its sources.
+ * @type {Map<string, TableSource[]>}
+ */
+const tableSources = new Map();
+
+/**
+ * Adds to the sources the finished table `docId.tableId` is assembled from, each once.
  * @param {string} docId
+ * @param {string} tableId
+ * @param {Iterable<TableSource>} sources
+ */
+export function declareSources(docId, tableId, sources) {
+  const key = `${docId}.${tableId}`;
+  const held = tableSources.get(key) ?? [];
+  for (const source of sources) {
+    if (held.every((h) => h.docId !== source.docId || h.tableId !== source.tableId || h.book !== source.book)) held.push(source);
+  }
+  if (held.length) tableSources.set(key, held);
+}
+
+/**
+ * The declared sources of a finished table; empty where none is declared.
+ * @param {string} docId
+ * @param {string} tableId
+ * @returns {readonly TableSource[]}
+ */
+export const sourcesOf = (docId, tableId) => tableSources.get(`${docId}.${tableId}`) ?? [];
+
+/**
+ * The names of the tables a write left standing, until `takeStanding` reads them.
+ * @type {Set<string>}
+ */
+const standing = new Set();
+
+/**
+ * Records that a write left the stored table `name` as it was.
+ * @param {string} name
+ */
+export function noteStanding(name) {
+  standing.add(name);
+}
+
+/**
+ * The names recorded since the last call, each once; the record is emptied.
  * @returns {string[]}
  */
-export const pageReadsOf = (docId) => [...(pageReads.get(docId) ?? [])].filter((id) => codecFor(`${docId}.${id}`));
+export function takeStanding() {
+  const names = [...standing];
+  standing.clear();
+  return names;
+}
+
+/**
+ * The keys of the tables a write failed on, until `takeUnwritten` reads them.
+ * @type {Set<string>}
+ */
+const unwritten = new Set();
+
+/**
+ * Records that writing the table `key` failed.
+ * @param {string} key
+ */
+export function noteUnwritten(key) {
+  unwritten.add(key);
+}
+
+/**
+ * The keys recorded since the last call; the record is emptied.
+ * @returns {string[]}
+ */
+export function takeUnwritten() {
+  const keys = [...unwritten];
+  unwritten.clear();
+  return keys;
+}
 
 /**
  * codec key → the document id it belongs to.
@@ -715,10 +792,9 @@ export const tableDocId = (stampId) => `${blockSum(`a|${stampId}`)}${blockSum(`b
 
 /**
  * Whether the rules compendium holds one table, by its stamped id in the pack's
- * startup index: the test the table source's `present` makes. A table an older
- * import left in the `importedTables` setting does not count, so a writer of a
- * figure derived from the table asks this beside `held` before it writes or
- * strips.
+ * startup index: the test the table source's `present` makes. A
+ * writer of a figure derived from the table asks this beside `held` before it
+ * writes or strips.
  * @param {string} docId
  * @param {string} tableId
  * @returns {boolean}
@@ -898,14 +974,14 @@ function editedOf(codec, table, docs) {
 }
 
 /**
- * A registry document's WORLD layer from its two sources: what the
- * `importedTables` setting still holds for it (tables with no codec) and the
- * tables decoded from documents. A decoded table wins a tie; `cites`,
+ * A registry document's WORLD layer from its two sources: this
+ * session's page reads of it (its raw tables) and the tables decoded from
+ * documents. A decoded table wins a tie; `cites`,
  * `subCites` (`{tableId: {subKey: cite}}`) and `source` are filled from the
  * documents' stamps so `citeOf` still answers, and `edited` names the tables
  * the Judge changed (`decodeTable`).
  * @param {string} docId
- * @param {TableDoc | null} stored the setting's document
+ * @param {TableDoc | null} stored the page reads' document
  * @param {{tables: Record<string, unknown>, cites?: Record<string, string>, subCites?: Record<string, Record<string, string>>, edited?: Record<string, Edited>, book?: string|null}|null} decoded
  * @returns {TableDoc | null} null where neither source has the document
  */
@@ -1175,4 +1251,32 @@ export function planColumns({ stored, sum, columns, uuid, name = "", cite = "", 
   if (sum && have === sum) return { write: true, held: null };
   const edit = heldEdit({ uuid, name, path: "columns", current: stored, page: columns, cite, unstamped: !sum });
   return decides(decision, edit.key) === "take" ? { write: true, held: null } : { write: false, held: edit };
+}
+
+/**
+ * What a re-import does with a table's die and words, which its stamp keeps no
+ * record of: one that differs from the import's is held, and `take` writes the
+ * import's. A die nobody changed (`dieFollows`) is rewritten without a question.
+ * @param {object} args
+ * @param {{formula?: string, description?: string}} args.stored
+ * @param {{formula?: string, description?: string}} args.data the document the import builds
+ * @param {() => boolean} args.dieFollows
+ * @param {string} args.uuid
+ * @param {string} args.name
+ * @param {string} args.cite
+ * @param {Decision} args.decision
+ * @returns {{patch: {formula?: string | undefined, description?: string | undefined}, held: HeldEdit[]}}
+ */
+export function planHead({ stored, data, dieFollows, uuid, name, cite, decision }) {
+  /** @type {{patch: {formula?: string | undefined, description?: string | undefined}, held: HeldEdit[]}} */
+  const plan = { patch: {}, held: [] };
+  /** @type {(path: "formula" | "description", follows: () => boolean) => void} */
+  const settle = (path, follows) => {
+    const edit = heldEdit({ uuid, name, path, current: stored[path], page: data[path], cite, unstamped: true });
+    if (decides(decision, edit.key) === "take" || follows()) plan.patch[path] = data[path];
+    else plan.held.push(edit);
+  };
+  if (stored.formula !== data.formula) settle("formula", dieFollows);
+  if (htmlText(stored.description) !== htmlText(data.description)) settle("description", () => false);
+  return plan;
 }

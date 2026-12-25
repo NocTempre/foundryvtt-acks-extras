@@ -71,8 +71,7 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
     id: "acks-extras-repair",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-repair"],
-    position: { width: 720, height: 640 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-repair", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--tall"],
     window: { title: `${LANG_PREFIX}.repair.title`, icon: "fa-solid fa-screwdriver-wrench", resizable: true },
     actions: {
       scanAll: RepairApp.#onScanAll,

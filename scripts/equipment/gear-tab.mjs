@@ -16,12 +16,13 @@
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { LANG } from "../character-sheet/constants.mjs";
 import { loadBar, bridgeHands, slotBadge } from "../lib/frame-model.mjs";
-import { makeLoc } from "../lib/util.mjs";
+import { countKey, makeLoc } from "../lib/util.mjs";
 import { getPath } from "../lib/dotted-path.mjs";
 import { companionSlots } from "../abilities/companions.mjs";
 import { carriedWeight6, capacity6, creatureLoad, load6, riderBodyTip, seatLacksDerived } from "../lib/capacity.mjs";
 import { loadRule, loadRuleCite } from "../lib/load-rule.mjs";
 import { mountOf } from "../lib/mount.mjs";
+import { canScatter } from "./caltrops-scatter.mjs";
 import { getLoadout, heldHandsClause } from "./loadout.mjs";
 import { attackTypeOfRow, heldGrip } from "./attack-mods.mjs";
 import { heldDieTip } from "./weapon-figures.mjs";
@@ -246,7 +247,7 @@ function lightControls(item, lights) {
   const held = lit || lights.find((l) => l.type === lightType && l.shielded);
   if (!held) return [ctl("lightAction", "fa-solid fa-fire-flame-curved", game.i18n.localize("ACKS-EQUIPMENT.light.light"), { light: "light", lightType })];
   const out = [ctl("lightAction", "fa-solid fa-fire", game.i18n.localize("ACKS-EQUIPMENT.light.douse"), { light: "lightToggle", lightId: held.id })];
-  if (lightType === "lantern") out.push(ctl("lightAction", "fa-solid fa-lightbulb", game.i18n.localize("ACKS-EQUIPMENT.light.shutter"), { light: "lightShield", lightId: held.id }));
+  if (lightType === "lantern") out.push(ctl("lightAction", "fa-solid fa-fire-flame-simple acks-extras-gi--old-lantern", game.i18n.localize("ACKS-EQUIPMENT.light.shutter"), { light: "lightShield", lightId: held.id }));
   return out;
 }
 
@@ -307,11 +308,12 @@ function rowControls(actor, item, loadout, lights, run = null) {
   // stack divides, a count of the owner's choosing into a row of its own.
   if (canSplit(item)) state.push(ctl("splitStack", "fa-solid fa-scissors", loc("equipment.split")));
   else if (offersCount(item) && (stackCountOf(item) ?? 0) > 1) state.push(ctl("divideStack", "fa-solid fa-scissors", game.i18n.localize("ACKS-LIB.stack.divide")));
+  if (canScatter(actor, item)) state.push(ctl("caltropsScatter", "fa-solid fa-arrow-down-to-line", game.i18n.localize("ACKS-EQUIPMENT.caltrops.scatter.tip")));
   if (!isCreature(actor) && "favorite" in item.system) {
     const on = getPath(item, "system.favorite");
     state.push(ctl("itemFavorite", on ? "fa-solid fa-star" : "fa-regular fa-star", game.i18n.localize(on ? "ACKS.items.RemoveFromFavorites" : "ACKS.items.AddToFavorites"), {}, on ? "is-on" : ""));
   }
-  keep.push(ctl("itemEdit", "fa-solid fa-pen-to-square", game.i18n.localize("ACKS.Edit")));
+  keep.push(ctl("itemEdit", "fa-solid fa-pen", game.i18n.localize("ACKS.Edit")));
   keep.push(ctl("itemDelete", "fa-solid fa-trash", game.i18n.localize("ACKS.Delete")));
   return { roll, state, keep };
 }
@@ -347,7 +349,7 @@ export function containerControls(actor, report) {
   if (mayBypass) out.push(ctl("containerLock", report.locked ? "fa-solid fa-unlock" : "fa-solid fa-lock", game.i18n.localize(report.locked ? "ACKS-EQUIPMENT.container.unlock" : "ACKS-EQUIPMENT.container.lock")));
   if (report.locked) {
     if (canPick(actor)) out.push(ctl("containerPick", "fa-solid fa-key", game.i18n.localize("ACKS-EQUIPMENT.container.pick")));
-    if (canBash(actor)) out.push(ctl("containerBash", "fa-solid fa-hammer", game.i18n.localize("ACKS-EQUIPMENT.container.bash")));
+    if (canBash(actor)) out.push(ctl("containerBash", "fa-solid fa-hammer", `${game.i18n.localize("ACKS-EQUIPMENT.container.bash")}. ${game.i18n.localize("ACKS-LIB.throwDialog.boardTip")}`));
   }
   if (mayBypass) out.push(ctl("containerEmpty", "fa-solid fa-box-open", game.i18n.localize("ACKS-EQUIPMENT.container.empty")));
   // A locked container goes down whole, its lock in its flags: storage never refuses a shut one.
@@ -569,12 +571,13 @@ function placeRow(actor, provider, items, coinGC, pinned, scan, { bystander = fa
   const ground = isGroundPile(provider)
     ? groundRowOf(actor, provider, items, { stored: api.storedItems(provider).filter(isGoods), bystander, reaches: reach.can })
     : null;
+  const count = ground && bystander ? ground.count : items.length;
   return {
     uuid: provider.uuid,
     name: provider.name,
     img: provider.img,
     isVault: Boolean(api.vaultOwnerUuid(provider)),
-    count: ground && bystander ? ground.count : items.length,
+    line: game.i18n.format(bystander && ground ? countKey(`${LANG}.equipment.groundLine`, count) : countKey(`${LANG}.equipment.placeLine`, count), { n: String(count), gp: String(coinGC) }),
     coinGC,
     canReach: reach.can,
     // Storage refuses to stamp a token's own actor as an owner.

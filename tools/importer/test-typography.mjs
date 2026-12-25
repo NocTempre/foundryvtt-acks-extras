@@ -17,13 +17,7 @@
  */
 import assert from "node:assert/strict";
 import { pageItems, useTypography } from "../../scripts/importer/extract.mjs";
-
-let n = 0;
-const t = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, testAsync as t } from "../suite.mjs";
 
 const HEIGHT = 792;
 /** A text-layer item the way pdf.js hands one over, set on baseline `y` from the top. */
@@ -40,8 +34,8 @@ const strs = (pd) => pd.items.map((i) => i.str);
 const LIG = { Ɵ: "ti", Ʃ: "tt" };
 
 await t("an untagged document reads as before: heights and strings untouched, runs apart", async () => {
-  const pd = await pageItems(docOf([run("A", 36, 100, 7), run("Ʃ", 43, 100, 8), run("acks", 51, 100, 21), run(": 3", 72, 100, 15)]), 1);
-  assert.deepEqual(strs(pd), ["A", "Ʃ", "acks", ": 3"]);
+  const pd = await pageItems(docOf([run("A", 36, 100, 7), run("Ʃ", 43, 100, 8), run("acks", 51, 100, 21), run(": 3", 72, 100, 15), run("\u{8D} \u{F074}\u{8}", 36, 120, 9)]), 1);
+  assert.deepEqual(strs(pd), ["A", "Ʃ", "acks", ": 3", "• • "], "a symbol font's list marks are bullets, any other control a space");
   assert.ok(pd.items.every((i) => i.h === 12));
   assert.equal(pd.typography, undefined);
 });

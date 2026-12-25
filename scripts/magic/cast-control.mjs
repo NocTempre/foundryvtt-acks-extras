@@ -18,6 +18,8 @@ import { summonRecordOf } from "../lib/summons-logic.mjs";
 import { castSummons } from "../lib/summons.mjs";
 import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { summonRowsOf, controlEndFor } from "./cast-summon.mjs";
+import { actorSpell } from "../lib/actor-spells.mjs";
+import { holdsAbility } from "../lib/capabilities.mjs";
 
 /** The world lookups the rows and the twin need. */
 const worldLookups = () => ({ byCookbookId, fromUuidSync: (uuid) => fromUuidSync(uuid) });
@@ -36,7 +38,7 @@ function creatureOf(record, lookups) {
 /** The cast's creature record and the summoner's own spell item it names (null where either is gone). */
 function controlSpellOf(caster, found) {
   const record = summonRecordOf(found?.tokens?.[0]?.actor) ?? found?.held?.[0]?.record ?? null;
-  const spell = record?.spellId ? (caster?.items?.get?.(record.spellId) ?? null) : null;
+  const spell = actorSpell(caster, record?.spellId);
   return { record, spell };
 }
 
@@ -44,7 +46,8 @@ function controlSpellOf(caster, found) {
  * The outcome a cast's control ends with: the `controlEnd` the summoner's spell
  * row states for the cast's creature. The spell is the summoner's own item the
  * creatures' record names; a cast with no creature standing, a spell that is
- * gone and a spell with no row all read `stays`. Pure over the objects passed.
+ * gone and a spell with no row all read `stays`. Creatures that would turn on a
+ * caster with Words of Command and Obedience (RR p. 73) leave instead. Pure over the objects passed.
  * @param {object} caster  the summoner's actor
  * @param {{tokens: object[], held: object[]}} found  `castSummons`' answer
  * @param {{byCookbookId: Function, fromUuidSync: Function}} lookups
@@ -53,7 +56,8 @@ function controlSpellOf(caster, found) {
 export function castControlOutcome(caster, found, lookups) {
   const { record, spell } = controlSpellOf(caster, found);
   if (!spell) return "stays";
-  return controlEndFor(summonRowsOf(spell, lookups), creatureOf(record, lookups));
+  const outcome = controlEndFor(summonRowsOf(spell, lookups), creatureOf(record, lookups));
+  return outcome === "hostile" && holdsAbility(caster, "kw:wordsofcommandandobedience", /^words of command and obedience$/iu) ? "gone" : outcome;
 }
 
 /**

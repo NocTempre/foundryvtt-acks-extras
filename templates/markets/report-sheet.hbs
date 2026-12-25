@@ -20,7 +20,7 @@
 
   <h3 class="acks-extras-markets-report-subhead">{{localize "ACKS-MARKETS.report.field.beliefs"}}</h3>
   {{#if beliefs.length}}
-  <table class="acks-extras-markets-report-table">
+  <table class="acks-table acks-table--compact acks-extras-markets-report-table">
     <thead>
       <tr>
         <th scope="col">{{localize "ACKS-MARKETS.report.field.good"}}</th>
@@ -63,7 +63,7 @@
     <ul class="acks-extras-markets-report-choices">
       {{#each chooseOptions}}
       <li>
-        <label><input type="checkbox" value="{{key}}" data-report-choose> {{label}}</label>
+        <label><input type="checkbox" value="{{key}}" data-report-choose {{checked ticked}}> {{label}}</label>
       </li>
       {{/each}}
     </ul>
@@ -77,12 +77,12 @@
   {{#if canEditNotes}}
   <label class="acks-extras-markets-report-notes">
     <span class="acks-extras-markets-report-sr">{{localize "ACKS-MARKETS.report.field.notes"}}</span>
-    <textarea data-report-notes rows="6">{{notesText}}</textarea>
+    <textarea data-pick="notes" data-report-notes rows="6">{{notesText}}</textarea>
   </label>
   <button type="button" class="acks-extras-markets-report-save" data-action="saveNotes">
     <i class="fa-solid fa-floppy-disk" inert></i> {{localize "ACKS-MARKETS.report.saveNotes"}}
   </button>
   {{else}}
-  <div class="acks-extras-markets-report-prose">{{{notesHTML}}}</div>
+  <div class="acks-extras-markets-report-prose" data-prose>{{{notesHTML}}}</div>
   {{/if}}
 </div>

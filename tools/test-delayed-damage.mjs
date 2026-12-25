@@ -18,9 +18,7 @@ import assert from "node:assert/strict";
 import { MODULE_ID, FLAG_DELAYED_DAMAGE, FLAG_TURN_LIFE, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "../scripts/lib/constants.mjs";
 import { turnEdges } from "../scripts/lib/turn-life.mjs";
 import { ROUND_SECONDS } from "./time-unit-fixture.mjs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const hooks = {};
 globalThis.Hooks = { on: (name, fn) => { (hooks[name] ??= []).push(fn); }, off() {} };

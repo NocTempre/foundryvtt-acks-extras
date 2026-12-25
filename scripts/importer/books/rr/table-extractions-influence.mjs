@@ -12,6 +12,14 @@
  * `table-extractions.mjs`.
  */
 
+/** The two printed fractions of each of the morale page's loss ladders (RR p. 307), a top and a bottom figure apiece. */
+const LOSS_RUNGS = [["hpLost", "reature\\s*has\\s*lost"], ["groupLost", "roup\\s*has\\s*lost"]].flatMap(([ladder, words]) =>
+  [1, 2].flatMap((occurrence) => [
+    { key: `${ladder}${occurrence}Top`, findRe: words, occurrence, take: "int", span: 6 },
+    { key: `${ladder}${occurrence}Of`, findRe: `${words}\\s*\\d+\\s*/`, occurrence, take: "int", span: 4 },
+  ]),
+);
+
 /**
  * The Revised Rulebook's contribution for `influence` and `morale`, `{docId: {pages?, tables}}`.
  * `hiringOfferText`, `hirelingLoyaltyText` and `hirelingObedienceText` store
@@ -22,8 +30,10 @@
  * between the two halves of a paragraph, which `exclude` keeps out of the flow,
  * and the hiring page sets its table above its paragraphs, in the column they
  * read from, where no anchor reaches it.
- * `attemptTime` stores `{rows: [{time}]}`, one row per printed attempt in the
- * book's order; the time is the cell's own words. `bribeCost` stores one
+ * `moraleChecks` stores the shares the morale page counts by: when a group's and
+ * a lone creature's roll is due, and the fraction of each loss rung.
+ * `attemptTime` stores `{rows: [{count, unit, time}]}`, one row per printed
+ * attempt in the book's order; `time` is the cell's bracketed second reading. `bribeCost` stores one
  * `{<tier>: period}` map per side, `proficient` and `nonProficient`, each tier
  * the pay period the page names under that bonus column, the same shape as
  * `wages.signingBonus`.
@@ -38,7 +48,12 @@ export const influenceExtractions = {
         locate: "Attempt to Influence",
         column: { xMin: 330, xMax: 575, yMin: 462, yMax: 525 },
         labelMaxX: 425,
-        cellColumns: [{ key: "time", x: 429, w: 150, row: true, pattern: "raw" }],
+        cellColumns: [
+          {
+            key: "time", x: 429, w: 150, row: true,
+            split: { at: String.raw`(?<=^\d+)(?!\d)\s*|\s*\(|\)`, parts: [{ key: "count", pattern: "int" }, { key: "unit" }, { key: "time" }] },
+          },
+        ],
         rows: [
           { key: "attempt1", labelRe: "^1" },
           { key: "attempt2", labelRe: "^2" },
@@ -135,6 +150,18 @@ export const influenceExtractions = {
   },
   morale: {
     tables: {
+      moraleChecks: {
+        shape: "proseValues",
+        printedPage: 307,
+        locate: "Monster Morale Table",
+        column: { xMin: 20, xMax: 590 },
+        values: [
+          { key: "groupDue", findRe: "end\\s*of\\s*each\\s*round\\s*for\\s*a\\s*group\\s*when", take: "fractionWord", span: 14 },
+          { key: "creatureDue", findRe: "solitary\\s*creature\\s*when\\s*it\\s*loses", take: "fractionWord", span: 14 },
+          ...LOSS_RUNGS,
+          { key: "outnumber2", findRe: "outnumbers\\s*opponents\\s*by", take: "int", span: 8 },
+        ],
+      },
       hirelingObedienceText: {
         shape: "proseValues",
         printedPage: 167,

@@ -11,13 +11,7 @@
  * reading what it is handed.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const MID = "acks-extras";
 const { CLASS_TYPE } = await import("../scripts/classes/constants.mjs");

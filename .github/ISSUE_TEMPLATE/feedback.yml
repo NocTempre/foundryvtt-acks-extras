@@ -1,0 +1,18 @@
+# MODULE-OWNED. One form per kind of report; the kinds, their reminders and these
+# file names match the site's "Report a bug" page. Reports are triaged through the
+# acks-bug-triage pipeline.
+name: Feedback or an idea
+description: Something is awkward, missing or good
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No versions, errors or steps needed. One idea per form is easiest to act on.
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your feedback
+      description: "What were you trying to do at the table, and what would have made it easier?"
+    validations:
+      required: true

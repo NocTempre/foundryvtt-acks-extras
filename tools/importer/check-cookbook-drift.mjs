@@ -14,15 +14,15 @@
  * determinism test — the compiler is deterministic, which is what makes an
  * inequality mean "stale" rather than "noisy".
  *
- * Requires the LOCAL reference PDFs, so it SKIPS (exit 0) wherever they are
+ * Requires the LOCAL reference PDFs, so it says NOT RUN (exit 0) wherever they are
  * absent — CI included. It is a pre-push gate for the machines that can author,
- * not a CI gate; tools/lint-register.mjs remains the PDF-free check that runs
+ * not a CI gate; tools/importer/lint-register.mjs remains the PDF-free check that runs
  * everywhere.
  *
  * The recompile is the cost (minutes), so it runs only when something it reads
  * differs from the commit the work is built on, where the tree meets `main`
- * (cookbook-inputs.mjs says what counts and how the base is found). With
- * nothing differing, the check prints one line and exits 0 without compiling.
+ * (cookbook-inputs.mjs says what counts and how the base is found), or where no
+ * gate on this machine ran this check on that commit. With neither, the check prints one line and exits 0 without compiling.
  * `ACKS_COOKBOOK_DRIFT_FULL=1` always runs the full check.
  *
  * Usage: node tools/importer/check-cookbook-drift.mjs   (also runs via `npm run validate`)
@@ -32,19 +32,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { referenceComplete } from "./reference-lib.mjs";
+import { notRun } from "./book-checks.mjs";
+import { booksMissing } from "./reference-lib.mjs";
 import { compileInputsMoved } from "./cookbook-inputs.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..", "..");
 const COOKBOOK = path.join(ROOT, "cookbook");
 
-if (!referenceComplete()) {
-  console.log("cookbook drift: SKIPPED — local reference PDFs not on this machine.");
-  process.exit(0);
-}
+if (booksMissing("cookbook drift")) process.exit(0);
 if (!fs.existsSync(COOKBOOK)) {
-  console.log("cookbook drift: SKIPPED — no cookbook/ to compare against.");
+  notRun("cookbook drift", "no cookbook/ to compare against");
   process.exit(0);
 }
 

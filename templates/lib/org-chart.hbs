@@ -8,11 +8,11 @@
       {{#if (eq undo.kind "start")}}
         <span>{{localize "ACKS-LIB.org.undo.started"}}.</span>
         {{#if undo.canUndo}}<button type="button" data-action="orgUndo" aria-label="{{localize 'ACKS-LIB.org.undo.startedPressLabel'}}" data-tooltip="ACKS-LIB.org.undo.startedPressTip"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{localize "ACKS-LIB.org.undo.press"}}</button>{{/if}}
-        <button type="button" data-action="orgDismissUndo" aria-label="{{localize 'ACKS-LIB.org.undo.dismiss'}}" data-tooltip="ACKS-LIB.org.undo.startedDismissTip"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <button type="button" class="acks-extras-ctl" data-action="orgDismissUndo" aria-label="{{localize 'ACKS-LIB.org.undo.dismiss'}}" data-tooltip="ACKS-LIB.org.undo.startedDismissTip"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       {{else}}
         <span>{{localize "ACKS-LIB.org.undo.deleted" name=undo.label}}{{#if undo.n}} <span data-tooltip="ACKS-LIB.org.undo.rowsTip">{{localize "ACKS-LIB.org.undo.beneath" n=undo.n}}</span>{{/if}}.</span>
         {{#if undo.canUndo}}<button type="button" data-action="orgUndo" aria-label="{{localize 'ACKS-LIB.org.undo.pressLabel'}}" data-tooltip="ACKS-LIB.org.undo.pressTip"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{localize "ACKS-LIB.org.undo.press"}}</button>{{/if}}
-        <button type="button" data-action="orgDismissUndo" aria-label="{{localize 'ACKS-LIB.org.undo.dismiss'}}" data-tooltip="ACKS-LIB.org.undo.dismissTip"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <button type="button" class="acks-extras-ctl" data-action="orgDismissUndo" aria-label="{{localize 'ACKS-LIB.org.undo.dismiss'}}" data-tooltip="ACKS-LIB.org.undo.dismissTip"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       {{/if}}
     </div>
   {{/if}}
@@ -41,7 +41,7 @@
     <div class="acks-extras-org__unlisted" role="status">
       <span data-tooltip="ACKS-LIB.org.unlisted.tip">{{#if unlisted.under}}{{localize "ACKS-LIB.org.unlisted.under" removed=unlisted.removed under=unlisted.under}}{{else}}{{localize "ACKS-LIB.org.unlisted.title" removed=unlisted.removed}}{{/if}}</span>
       <span class="acks-extras-org__unlisted-row">{{unlisted.names}}</span>
-      <button type="button" data-action="orgDismissUnlisted" aria-label="{{localize 'ACKS-LIB.org.unlisted.dismiss'}}" data-tooltip="ACKS-LIB.org.unlisted.dismiss"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+      <button type="button" class="acks-extras-ctl" data-action="orgDismissUnlisted" aria-label="{{localize 'ACKS-LIB.org.unlisted.dismiss'}}" data-tooltip="ACKS-LIB.org.unlisted.dismiss"><i class="fas fa-xmark" aria-hidden="true"></i></button>
     </div>
   {{/if}}
   {{#if cards.length}}

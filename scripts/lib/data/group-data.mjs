@@ -18,6 +18,7 @@ import { attackThrowModifiersFor, damageModifiersFor } from "../patches/attack-t
 import { commandStatus, inspectionBonus, wouldCycleGroup } from "../group-logic.mjs";
 import { boundOptions, clampScore, loyaltyBounds, moraleBounds } from "../score-bounds.mjs";
 import { ACTOR_TYPE } from "../vocab.mjs";
+import { STOCK_HEALING_DIE, STOCK_HIT_DICE } from "../stock-dice.mjs";
 
 /** A roster member's lifecycle. Records only ever exist for non-pristine bodies. */
 export const GROUP_STATE = Object.freeze({
@@ -234,10 +235,10 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
       ...acksCompatStubs(),
       ...savingThrowFields(),
       hp: new SchemaField({
-        hd: new StringField({ required: true, initial: "1d8", blank: false }),
+        hd: new StringField({ required: true, initial: STOCK_HIT_DICE, blank: false }),
         value: new NumberField({ required: true, initial: 4 }),
         max: new NumberField({ required: true, initial: 4 }),
-        bhr: new StringField({ required: true, initial: "1d3", blank: false }),
+        bhr: new StringField({ required: true, initial: STOCK_HEALING_DIE, blank: false }),
       }),
       damage: new SchemaField({
         mod: new SchemaField({

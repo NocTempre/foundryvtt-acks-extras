@@ -14,6 +14,7 @@ import { ensure, optTable } from "../../lib/tables.mjs";
 import { planStartingAge } from "../transforms/starting-age.mjs";
 import { importedDocs } from "./target.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { notice } from "../notice.mjs";
 
 /** The ruledata document and table the starting ages are read from. */
 const TABLE = ["chargen", "startingAge"];
@@ -29,21 +30,21 @@ const TABLE = ["chargen", "startingAge"];
  */
 export async function importStartingAge({ quiet = false } = {}) {
   if (!game.user.isGM) {
-    if (!quiet) notifyGuidance("warn", `${MODULE_ID} | GM only (starting age).`);
+    if (!quiet) notifyGuidance("warn", notice("gmStartingAge"));
     return 0;
   }
-  const say = (line, show) => (show ? ui.notifications.info(`${MODULE_ID} | ${line}`) : console.info(`${MODULE_ID} | ${line}`));
+  const say = (/** @type {string} */ message, /** @type {boolean} */ show) => (show ? ui.notifications.info(message) : console.info(message));
   await ensure(TABLE[0], [TABLE[1]]);
   const table = optTable(...TABLE);
   if (!table) {
-    say("starting age: the table is not imported, nothing was added.", !quiet);
+    say(notice("ageNoTable"), !quiet);
     return 0;
   }
   const items = (await importedDocs("Item", { type: CLASS_TYPE })).filter((i) => !i.flags?.[MODULE_ID]?.cookbook?.edition);
   const classes = items.map((i) => ({ id: i.uuid, name: i.name, startingAge: String(i.system?.startingAge ?? "") }));
   const { patches, held, unmatched, read } = planStartingAge({ table, classes });
   for (const { id, startingAge } of patches) await items.find((i) => i.uuid === id).update({ "system.startingAge": startingAge });
-  say(`starting age: ${patches.length} class(es) written, ${held} already held one, ${unmatched.length} of ${read} table label(s) matched no class.`, patches.length > 0 || !quiet);
+  say(notice("ageWritten", { n: patches.length, held, unmatched: unmatched.length, read }), patches.length > 0 || !quiet);
   if (unmatched.length) console.info(`${MODULE_ID} | starting age: no class document is named ${unmatched.join(", ")}`);
   return patches.length;
 }

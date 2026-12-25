@@ -18,6 +18,7 @@ import { conditionEffectId } from "./status-effects.mjs";
 import { numOrNull } from "./util.mjs";
 import { stackCountOf } from "./item-model.mjs";
 import { namesFigure, readReach, resolveFigure } from "./aura-reach-logic.mjs";
+import { traceOf } from "./roll-dialog.mjs";
 import { isAutoFail, isAutoSucceed, naturalDecidedLine } from "./throws.mjs";
 import { saveSucceeds } from "./saves.mjs";
 import { amountAfter } from "./hp-logic.mjs";
@@ -92,6 +93,9 @@ export function readItemRun(raw) {
 
 /** The item's `itemRun` read, or null for an item with none (a spell never has one read). */
 export const itemRunOf = (item) => (item?.type === ITEM_TYPE.spell ? null : readItemRun(flagsOf(item, FLAG_ITEM_RUN)));
+
+/** Whether an item's use makes a throw a right click opens the override board on: a fuse's light. */
+export const useHasBoard = (item) => itemRunOf(item)?.activation.kind === "fuse";
 
 /**
  * The one row list an item's kind has: an ability's `extras.effects`, any other
@@ -219,6 +223,7 @@ export function conditionRecordData({ statusData, source, activationId, rowKey, 
  * fixed `_id` (`immuneRecordId`), with the `cardId` and `entryKey` that wrote it.
  * `turnLife` (the flag `fightTurnLife` builds) puts the window on a combatant's
  * turns as well, as `conditionRecordData`'s `life.turnLife` does.
+ * @param {{name: string, spellKey: string, source: string, activationId: string, rowKey?: string, dueAt?: number|null, cite?: string, id?: string, cardId?: string, entryKey?: string, turnLife?: object|null}} window
  */
 export function immunityRecordData({ name, spellKey, source, activationId, rowKey, dueAt = null, cite = "", id = "", cardId = "", entryKey = "", turnLife = null }) {
   return {
@@ -492,11 +497,12 @@ export const entryStateOf = (card, subject) => card?.entries?.[subject]?.state ?
  * Whether a relayed press is written, and its verdict. The seat rolled the
  * throw; the primary GM checks the figure against the item's OWN row resolved
  * live, never the request's: `world.target` is what the GM read now, and a
- * request naming another target is refused. A press from a seat that does not
+ * request naming another target is refused. A target the presser changed before the
+ * throw rides apart, as `req.edit`, and the verdict is read against it. A press from a seat that does not
  * own the subject, for an item or row that is gone, or for an entry already
  * applied is refused. A Judge's own press carries no `requestUserId`.
  *
- * @param {{requestUserId?: string|null, total?: *, natural?: *, target?: *, declared?: boolean}} req
+ * @param {{requestUserId?: string|null, total?: *, natural?: *, target?: *, declared?: boolean, edit?: {target?: number}|null}} req
  * The verdict is the save reader's (`saveSucceeds`) on the request's `natural`, the die's first face the
  * seat rolled; a request with none lets the total decide. A subject that is `waiting` (listed, its moment not come) is pressed only where
  * `world.judge` (`judgeDeclares(requestUserId)`) holds, and it goes through as an
@@ -512,7 +518,7 @@ export const entryStateOf = (card, subject) => card?.entries?.[subject]?.state ?
  * null, `saved` the declared verdict and `declared: true`. Every check above stands
  * for it, ownership and the entry's state included.
  *
- * @param {{item: object|null, row: object|null, subjectOwnerIds?: string[], target: *, entryState?: string, waiting?: boolean, judge?: boolean, struck?: boolean, blankLasts?: boolean}} world
+ * @param {{item: object|null, row: object|null, subjectOwnerIds?: string[], target: *, entryState?: string, waiting?: boolean, judge?: boolean, struck?: boolean, blankLasts?: boolean, savedTarget?: number|null}} world `savedTarget` is the change the saver keeps to the target
  * @returns {{ok: true, total: number|null, target: number|null, natural?: number|null, saved: boolean, early: boolean, declared?: true}|{ok: false, reason: string}}
  */
 export function checkPressRequest(req, world) {
@@ -534,21 +540,28 @@ export function checkPressRequest(req, world) {
   const total = numOrNull(req?.total);
   if (total === null) return { ok: false, reason: "noRoll" };
   const natural = numOrNull(req?.natural);
-  return { ok: true, total, target, natural, saved: saveSucceeds({ natural, total, target }), early: world.waiting === true };
+  const against = numOrNull(req.edit?.target) ?? target + (numOrNull(world.savedTarget) ?? 0);
+  return { ok: true, total, target: against, natural, saved: saveSucceeds({ natural, total, target: against }), early: world.waiting === true };
 }
 
 /**
- * The card-row field that names the natural die where it decided a stored save
- * entry's verdict (`naturalDecidedLine`): `{decided}`, or nothing for an entry
- * that rolled no die (a declared verdict, an entry stored before the die was
- * kept) or whose total decided.
+ * The card-row fields a stored save entry's verdict adds: `decided`, the natural
+ * die where it decided (`naturalDecidedLine`; none where the total did or no die
+ * is kept), `trace`, what the save was worked out from (`source`) and its die, and
+ * for a throw a hand changed (`changed`) that line and the target it was read
+ * against, in place of the subject's own.
  *
- * @param {{natural?: number|null, total?: number|null, target?: number|null, saved?: boolean}|null} entry
- * @returns {{decided?: string}}
+ * @param {{natural?: number|null, total?: number|null, target?: number|null, saved?: boolean, source?: string, changed?: string}|null} entry
+ * @returns {{trace?: string, decided?: string, changed?: string, target?: number}}
  */
 export function decidedRow(entry) {
   const decided = naturalDecidedLine({ natural: entry?.natural, total: entry?.total, target: entry?.target, success: entry?.saved });
-  return decided ? { decided } : {};
+  const target = numOrNull(entry?.target);
+  const natural = numOrNull(entry?.natural);
+  const total = numOrNull(entry?.total);
+  const die = natural === null || total === null ? "" : traceOf({ natural, parts: [{ value: total - natural }], total });
+  const trace = [entry?.source, die].filter(Boolean).join("; ");
+  return { ...(trace ? { trace } : {}), ...(decided ? { decided } : {}), ...(entry?.changed ? { changed: entry.changed, ...(target === null ? {} : { target }) } : {}) };
 }
 
 /* -------------------------------------------- */

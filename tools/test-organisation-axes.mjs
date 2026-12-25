@@ -9,7 +9,6 @@
  * figure and page reference below is invented. What this pins is procedure.
  * Run: node tools/test-organisation-axes.mjs
  */
-import assert from "node:assert/strict";
 import { AXIS_ORDER, orderAxes, organisationAxes, unionOrganisationAxes } from "../scripts/importer/organisation-axes.mjs";
 import { CONDITIONS, CONDITION_IDS } from "../scripts/lib/conditions.mjs";
 import { applyGeneratedLeaderGrade, applyGeneratedOrganisation, gearCarryOf, matchCondition, naturalAttackItems, GEAR_AXIS, NO_TRAIT, NO_TROOP, TRAIT_AXIS, TROOP_AXIS } from "../scripts/monsters/organisation.mjs";
@@ -19,17 +18,9 @@ import { SOURCE_AXIS } from "../scripts/importer/leader-roles.mjs";
 import { chooseAxes, optionAvailable, ROLL_PIN } from "../scripts/lib/template-logic.mjs";
 import { registryBands } from "../scripts/lib/template-bands.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
+import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 const MID = "acks-extras";
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, a, b) => {
-  assert.deepEqual(a, b, label);
-  pass++;
-};
 
 /* --- invented tables, in the shape importedOrganisation() returns ------------------- */
 const band = (min, max) => ({ min, max });

@@ -22,17 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Handlebars from "handlebars";
-
-let pass = 0;
-const test = async (name, fn) => {
-  try {
-    await fn();
-    pass++;
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-};
+import { passed as pass, testAsync as test } from "./suite.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LANG = JSON.parse(fs.readFileSync(path.join(ROOT, "lang", "en.json"), "utf8"));
@@ -76,7 +66,7 @@ globalThis.foundry = {
   applications: {
     api: { HandlebarsApplicationMixin: (Base) => class extends Base {} },
     sheets: { ItemSheetV2 },
-    ux: { TextEditor: { implementation: { enrichHTML: async (html) => html } } },
+    ux: { DragDrop: { implementation: class { bind() { return null; } } }, TextEditor: { implementation: { enrichHTML: async (html) => html } } },
   },
 };
 
@@ -111,7 +101,7 @@ const fields = { hitDie: "1d10", maximumLevel: 9 };
 // Invented: a weapon narrowing charges from this fighting value (the fixture's is higher).
 const MIN_FIGHTING = 1;
 const TABLES = {
-  budget: { smoothing: { level: 7, nearest: 1000 }, postEight: { fighter: 7000, crusaderThief: 5000, mage: 9000 }, xpFlatAfter: 6 },
+  budget: { smoothing: { level: 7, nearest: 1000 }, postEight: { fighter: 7000, crusaderThief: 5000, mage: 9000 }, xpFlatAfter: 6, xpGrowth: 2 },
   hd: [{ value: 0, cost: 10 }, { value: 1, cost: 20 }],
   fighting: [{ value: 2, sub: "", cost: 200 }],
   thievery: [{ value: 0, cost: 0 }],

@@ -8,14 +8,17 @@
  * treasure to the pot and whispers the Judges' card. Never throws for a refusal:
  * every answer is `{ok, reason?}`, with every id made in `created`.
  */
+import { dealRows } from "../treasure/printed-hoards.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { generateFromTemplate } from "../lib/template-generate.mjs";
 import { axesOf, variantOptionOf } from "../lib/template-logic.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { libraryRows } from "../lib/library.mjs";
+import { loadVariantCreatures, variantCreatures } from "../lib/template-variants.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { ORG_PROTOTYPE_FLAG, hostGenOf, makeFaction, nodesOf, orgHostOf, planRoll, rostersHolding, rowAncestors, runPlan, unitsOf } from "../lib/org.mjs";
 import { setParentGroup } from "../lib/group.mjs";
+import { isLairRow } from "../lib/lair-logic.mjs";
 import { addOccupant, removeOccupant } from "../lib/place.mjs";
 import { holdsUnitsOfUnits, isGenerateRoot, listedElsewhere, needsFactionCard } from "./generate-host.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -92,7 +95,7 @@ export function leaderPinsOf(spec, op, family = null) {
  * It marks nothing as a minted prototype, so no Delete treats a leader as one.
  * @param {Actor} family the family template
  * @param {object} spec as for `leaderPinsOf`
- * @param {object} op as for `leaderPinsOf`, with `speaksCommon` where the roll threw it
+ * @param {object} op as for `leaderPinsOf`, with `speaksCommon` where the roll threw it and `fixedHp` where the recipe fixes the leader's hit points
  * @param {object|null} [mount] the mount a leader rides, as a stack records it
  * @returns {Promise<Actor|null>}
  */
@@ -100,12 +103,33 @@ export async function makeLeaderActor(family, spec, op, mount = null) {
   const actor = await generateFromTemplate(family, { pins: leaderPinsOf(spec, op, family) });
   if (!actor) return null;
   const figures = { ...(mount ? { mount } : {}), ...(op.speaksCommon != null ? { speaksCommon: Boolean(op.speaksCommon) } : {}) };
-  if (Object.keys(figures).length) await actor.update({ [`flags.${MODULE_ID}.${LEADER_FLAG}`]: figures });
+  const hp = Number(op.fixedHp) || 0;
+  const update = {
+    ...(Object.keys(figures).length ? { [`flags.${MODULE_ID}.${LEADER_FLAG}`]: figures } : {}),
+    ...(hp ? { "system.hp.value": hp, "system.hp.max": hp } : {}),
+  };
+  if (Object.keys(update).length) await actor.update(update);
   return actor;
 }
 
+/** The creatures an outside reference may name: the library's own, and the variants its held templates stand for. */
+export const outsideLibrary = () => [
+  ...libraryRows("Actor", isMonsterChassis).map(({ name, uuid }) => ({ name, uuid })),
+  ...variantCreatures().map(({ name, uuid, label, variant }) => ({ name, uuid, label, variant })),
+];
+
 /** The world actor already minted for a prototype key, or null. A stack's own copy under a kit carries the key too and is never the one handed to another stack. */
 const mintedFor = (key) => [...game.actors].find((a) => a.flags?.[MODULE_ID]?.[ORG_PROTOTYPE_FLAG] === key && !a.flags[MODULE_ID][KIT_BASE_FLAG]) ?? null;
+
+/**
+ * The template a prototype is made from: the one it names, else the roll's own family.
+ * @param {unknown} spec
+ * @param {unknown} family
+ */
+const templateOf = async (spec, family) => {
+  const { template } = /** @type {{template?: string}} */ (spec);
+  return /** @type {Actor.Stored} */ (template ? await fromUuid(/** @type {never} */ (template)) : family);
+};
 
 /**
  * The world actor of one prototype spec: the one already minted for its key, else a new one
@@ -121,7 +145,8 @@ export async function mintPrototype(family, spec, protoKey, { mayMake = true } =
   const held = mintedFor(protoKey);
   if (held) return { actor: held, made: false };
   if (!mayMake) return null;
-  const actor = await generateFromTemplate(family, { pins: pinsOf(spec, {}, family), noRoll: ROLE_NO_ROLL });
+  const source = await templateOf(spec, family);
+  const actor = await generateFromTemplate(source, { pins: pinsOf(spec, {}, /** @type {never} */ (source)), noRoll: ROLE_NO_ROLL });
   if (!actor) return null;
   await actor.update({ [`flags.${MODULE_ID}.${ORG_PROTOTYPE_FLAG}`]: protoKey });
   return { actor, made: true };
@@ -170,7 +195,10 @@ async function rollRun({ host = null, rowKey = "", template = null, variant = ""
   const encounter = option?.flags?.[MODULE_ID]?.extras?.encounter ?? null;
   if (!encounter) return refused("noRecipe");
 
-  const library = libraryRows("Actor", isMonsterChassis).map((a) => ({ name: a.name, uuid: a.uuid }));
+  // A shelf not yet indexed answers with no rows.
+  await libraryRows("Actor", isMonsterChassis).pending;
+  await loadVariantCreatures();
+  const library = outsideLibrary();
   const org = importedOrganisation();
   const hdOf = (role) => Number(cellOf(family, key, role)?.flags?.[MODULE_ID]?.extras?.hd?.count) || null;
   const printedHp = (spec) => (spec.kind === "cell" && spec.role ? Number(cellOf(family, key, spec.role)?.merge?.hp?.max) || null : null);
@@ -281,7 +309,7 @@ export async function retireRoot(root, groups) {
   for (const placeUuid of rostersHolding(root.uuid)) {
     const place = await fromUuid(placeUuid).catch(() => null);
     const held = (place?.system?.roster ?? []).map((r) => r?.toObject?.() ?? r).find((r) => r.uuid === root.uuid) ?? {};
-    for (const g of docs) await addOccupant(place, g, { ownerUuid: held.ownerUuid ?? "", notes: held.notes ?? "", hidden: Boolean(held.hidden) });
+    for (const g of docs) await addOccupant(place, g, { ownerUuid: held.ownerUuid ?? "", notes: held.notes ?? "", hidden: Boolean(held.hidden), lair: isLairRow(place, held) });
     await removeOccupant(place, root.uuid);
   }
   const holds = [...(game.actors ?? [])].some((a) => a.system?.unit?.parentGroupUuid === root.uuid);
@@ -316,13 +344,14 @@ async function handOffTreasure({ run, hoards, pot }) {
   const makers = await Promise.all([...run.made.prototypes, ...run.reused, ...run.made.leaders].map((u) => fromUuid(u).catch(() => null)));
   const creature = makers.find((a) => letterOf(a?.system?.details?.treasure?.type));
   if (!creature) return null;
-  const row = { actorId: creature.id, name: creature.name, letter: letterOf(creature.system.details.treasure.type) };
+  /** @type {(rows: object[]) => object[]} */
+  const onto = (rows) => dealRows(creature).reduce((all, row) => withHoards(all, row, row.hoards * hoards), rows);
   const held = typeof pot === "string" ? await fromUuid(pot).catch(() => null) : pot;
   if (held) {
-    await setDealMonsters(held, withHoards(potOf(held).deal.monsters, row, hoards));
+    await setDealMonsters(held, onto(potOf(held).deal.monsters));
     return { pot: held.uuid, made: false };
   }
-  const made = await newPot({ render: false, deal: { monsters: withHoards([], row, hoards) } });
+  const made = await newPot({ render: false, deal: { monsters: onto([]) } });
   return made ? { pot: made.uuid, made: true } : null;
 }
 

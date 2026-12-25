@@ -80,10 +80,32 @@ const TEXT_LINK = /@UUID\[([^\]\s]+)\]|data-uuid="([^"\s]+)"/g;
 /** The part of a journal page's uuid that follows its entry's. */
 const PAGE_SUFFIX = /^(.+)(\.JournalEntryPage\.[A-Za-z0-9]{16})$/;
 
+/** @typedef {{notes?: string, parentUuid?: string}} Nested a place's system, as far as its notes embed its parent's */
+
+/** @type {(system: unknown) => unknown[][]} The slot of a nested place's notes, which may embed its parent's. */
+function parentSlot(system) {
+  const { notes, parentUuid } = /** @type {Nested} */ (system);
+  return parentUuid && notes ? [[system, "notes", "parent", "notes"]] : [];
+}
+
+/** @type {(system: unknown) => unknown[][]} The slot of the table a place's draw pool is read from. */
+function poolSlot(system) {
+  const { pool } = /** @type {{pool?: {tableUuid?: string}}} */ (system);
+  return pool?.tableUuid ? [[pool, "tableUuid", "uuid", "pool"]] : [];
+}
+
+/** @type {(system: unknown, to: (uuid: string) => string) => void} Points what a place's notes embed of its parent at what `to` answers. */
+function swapParent(system, to) {
+  const place = /** @type {Nested} */ (system);
+  const { notes = "", parentUuid = "" } = place;
+  place.notes = notes.replaceAll(parentUuid, () => to(parentUuid));
+}
+
 /**
  * Every reference slot of one source, as `[holder, key, form, slot]`:
  * `holder[key]` holds a uuid ("uuid"), a token's bare Actor id ("actorId"), a
- * list of uuids ("list"), or a text with links in it ("text"). One table, so
+ * list of uuids ("list"), a text with links in it ("text"), or a place's notes that embed its parent's ("parent",
+ * read before the parent's own slot is written). One table, so
  * the reader (`refsOf`) and the rewriter (`adventureRefs`) cannot disagree
  * about what a slot is.
  */
@@ -102,6 +124,7 @@ function slotsOf(type, data) {
     if (str(data?.system?.description)) out.push([data.system, "description", "text", "description"]);
   } else if (type === "Actor") {
     const sys = data?.system ?? {};
+    out.push(...parentSlot(sys), ...poolSlot(sys));
     for (const key of ACTOR_UUIDS) if (str(sys[key])) out.push([sys, key, "uuid", key]);
     for (const [list, keys] of ACTOR_ROWS) {
       for (const row of Array.isArray(sys[list]) ? sys[list] : []) {
@@ -174,6 +197,7 @@ export function adventureRefs(type, data, map) {
   };
   for (const [holder, key, form] of slotsOf(type, copy)) {
     if (form === "list") holder[key] = holder[key].map(to).filter(Boolean);
+    else if (form === "parent") swapParent(holder, toLink);
     else if (form === "actorId") {
       const next = /^Actor\.([A-Za-z0-9]{16})$/.exec(to(`Actor.${holder[key]}`) ?? "");
       if (next) holder[key] = next[1];
@@ -203,6 +227,7 @@ export function withoutRefs(type, data) {
   const copy = JSON.parse(JSON.stringify(data ?? {}));
   for (const [holder, key, form] of slotsOf(type, copy)) {
     if (form === "list") holder[key] = [];
+    else if (form === "parent") swapParent(holder, () => "");
     else if (form === "text") holder[key] = holder[key].replaceAll(TEXT_LINK, (whole, at, attr) => whole.replace(at ?? attr, ""));
     else holder[key] = "";
   }

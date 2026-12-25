@@ -12,7 +12,7 @@
  * on the server or connected on this seat, and the window re-renders when a
  * book opens so its state is current.
  */
-import { makeLoc } from "../../lib/util.mjs";
+import { countKey, makeLoc } from "../../lib/util.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { openBook } from "../../importer/extract.mjs";
 import { releaseDoc } from "../../importer/release-doc.mjs";
@@ -108,7 +108,7 @@ async function previewOf(values, actor) {
   if (abilities.total) rows.push({ label: loc("pdf.preview.abilities"), ...matched(abilities) });
   if (languages.total) rows.push({ label: loc("pdf.preview.languages"), ...matched(languages) });
   if (spells.total) rows.push({ label: loc("pdf.preview.spells"), ...matched(spells) });
-  if (plan.gear.length || plan.weapons.length) rows.push({ label: loc("pdf.preview.gear"), text: loc("pdf.preview.lines", { count: plan.gear.length + plan.weapons.length }) });
+  if (plan.gear.length || plan.weapons.length) rows.push({ label: loc("pdf.preview.gear"), text: game.i18n.format(countKey(`${LANG}.pdf.preview.lines`, plan.gear.length + plan.weapons.length), { count: String(plan.gear.length + plan.weapons.length) }) });
   if (plan.henchmen.length) rows.push({ label: loc("pdf.preview.henchmen"), text: loc("pdf.preview.henchmenCount", { roster: onRoster, other: others }) });
   const domain = Object.keys(plan.domain).length ? domainTarget(plan, actor) : null;
   if (domain) rows.push({ label: loc("pdf.preview.domain"), text: domain.text });
@@ -118,8 +118,7 @@ async function previewOf(values, actor) {
 /** The official-sheet window. */
 export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-sheetpdf"],
-    position: { width: 560, height: 640 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-sheetpdf", "acks-extras-flush", "acks-extras-win--form", "acks-extras-win--tall"],
     window: { title: `${LANG}.pdf.title`, icon: "fa-solid fa-file-pdf", resizable: true },
     actions: {
       import: SheetPdfApp.#onImport,
@@ -327,7 +326,8 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
       saveExport(this.#actor, result.bytes);
       const lines = [loc("pdf.export.done", { name: this.#actor.name })];
       for (const o of result.overflow) lines.push(loc("pdf.export.overflow", { table: loc(`pdf.table.${o.table.split(".", 1)[0]}`), names: o.dropped.join(", ") }));
-      if (result.moved) lines.push(loc("pdf.export.moved", { count: result.moved }));
+      const moved = Number(result.moved);
+      if (moved) lines.push(game.i18n.format(countKey(`${LANG}.pdf.export.moved`, moved), { count: String(moved) }));
       this.#exportNote = { error: false, lines };
     } catch (error) {
       console.error(`${MODULE_ID} | official sheet export`, error);

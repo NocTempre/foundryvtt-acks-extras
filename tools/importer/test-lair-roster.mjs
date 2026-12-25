@@ -7,18 +7,15 @@
  * roster row but the place's lair flag. The names are invented, and so are the
  * keys: each is the hash of an invented label.
  */
-import assert from "node:assert";
 import { creatureKeys } from "../../scripts/lib/vocab.mjs";
 import { hash36 } from "../../scripts/importer/printed-name.mjs";
 import { replacementOf, poiLocationData } from "../../scripts/importer/poi-binding.mjs";
 import { LAIR_KEY } from "../../scripts/lib/lair-logic.mjs";
 import { keyedOccupantRows } from "../../scripts/importer/importing/adventure-places.mjs";
 import { data } from "../../scripts/importer/importing/state.mjs";
+import { importedActorsOfType } from "../../scripts/importer/importing/target.mjs";
 import { importingSource } from "./importing-source.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
-const same = (label, a, b) => { assert.deepStrictEqual(a, b, label); pass++; };
+import { holds as check, passed as pass, same } from "../suite.mjs";
 
 /** The replacement table's keys for each invented label, as the register is authored. */
 const table = (...pairs) => {
@@ -64,6 +61,8 @@ const roster = async ({ of, node, core = new Map() }) => {
   const run = { targetsOf: async () => ({ core, own: new Map() }), tally: { rostered: 0 } };
   return { rows: await keyedOccupantRows("zz", "zz.room", node, run), tally: run.tally };
 };
+/** A creature another adventure's room made from its own stat line: the claim ends in the line's ordinal. */
+const elsewhere = actor("yy.room1-o0", "Dust Moths");
 const coreOf = (...actors) => new Map(actors.flatMap((a) => [...creatureKeys(a.name)].map((k) => [k, a])));
 
 libraryOf(wisp, moth, host);
@@ -87,6 +86,12 @@ libraryOf(wisp, moth, host);
 {
   const { rows } = await roster({ of: "zz.hostMonster", node: occupants() });
   same("a lair with no stat lines has an empty roster", rows, []);
+}
+
+libraryOf(moth, elsewhere);
+{
+  const creatures = /** @type {{uuid: string}[]} */ (await importedActorsOfType("monster"));
+  same("a label is matched to the library's monsters, never to a creature made from another room's line", creatures.map(({ uuid }) => uuid), ["Actor.zz_dustMoth"]);
 }
 
 /* --- the lair flag --- */

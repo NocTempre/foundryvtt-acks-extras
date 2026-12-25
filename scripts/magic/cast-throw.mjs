@@ -1,4 +1,3 @@
-/* global canvas, game */
 /**
  * The throws of a cast's thrown rows. Each instance is one core attack throw on
  * the spell's carrier (`lib/patches/attack-throw.mjs`), made in turn, never in
@@ -6,7 +5,7 @@
  * state.
  *
  * Core aims a throw at the seat's targeted tokens, so the cast takes the seat's
- * targets around each throw (`withOnlyTarget`): exactly the one token the
+ * targets around each throw (`lib/one-target.mjs`): exactly the one token the
  * instance is for, and whatever the seat had targeted before back afterwards,
  * whether the throw returns, is cancelled or throws.
  *
@@ -14,47 +13,13 @@
  * the target was allotted. An instance waits (`throw`), missed or hit
  * (`pending` until its damage is applied); the entry waits for as long as any
  * instance does and so is applied whole. A request to apply an entry carries
- * the hits (`requestOf`). Foundry is reached only through `liveTargeting`, so
- * the rest is testable without it.
+ * the hits (`requestOf`).
  */
 import { allocate, wholeSplit } from "./cast-instances.mjs";
+import { throwLanded } from "./cast-rows.mjs";
 
 /** What a throw answers when its token is not on the scene in view: the instance stays at Throw. */
 export const OFF_SCENE = Object.freeze({ offScene: true });
-
-/** The token layer and the user's targets, as the live world gives them. */
-export function liveTargeting() {
-  return {
-    viewed: (token) => Boolean(token?.id && canvas?.scene && token.parent?.id === canvas.scene.id && canvas.tokens?.get?.(token.id)),
-    current: () => Array.from(game.user?.targets ?? [], (t) => t.id),
-    set: (ids) => canvas.tokens.setTargets(ids, { mode: "replace" }),
-  };
-}
-
-/**
- * Run a throw with the seat's targets narrowed to one token, and restore them.
- * A token that is not on the viewed scene is not thrown at: `{ok: false,
- * reason: "offScene"}` and `run` is never called.
- *
- * @param {{id: string}} token  the token document the throw is for
- * @param {() => Promise<unknown>} run
- * @param {{viewed: Function, current: Function, set: Function}} [env]
- * @returns {Promise<{ok: true, value: unknown}|{ok: false, reason: string}>}
- */
-export async function withOnlyTarget(token, run, env = liveTargeting()) {
-  if (!env.viewed(token)) return { ok: false, reason: "offScene" };
-  const prior = env.current();
-  env.set([token.id]);
-  try {
-    return { ok: true, value: await run() };
-  } finally {
-    try {
-      env.set(prior);
-    } catch (error) {
-      console.error("acks-extras | the seat's targets were not restored", error);
-    }
-  }
-}
 
 /**
  * One instance as its throw leaves it, and the damage it rolled where it hit;
@@ -142,8 +107,21 @@ export function requestOf(rowKey, entry, card) {
   return { rowKey, rolled: entry?.rolled ?? card.rows?.[rowKey]?.total, critical: entry?.critical === true, ...rounds };
 }
 
-/** The requests for a target's pending entries. */
-export const pendingRequests = (card, targetKey) =>
-  Object.entries(card.entries ?? {})
-    .filter(([id, entry]) => id.startsWith(`${targetKey}_`) && entry.state === "pending")
-    .map(([id, entry]) => requestOf(id.slice(targetKey.length + 1), entry, card));
+/**
+ * Does an entry wait on the throw of another row of its cast (the card row's `after`) that has not landed on this target?
+ * @param {{rows?: Record<string, {after?: string}>, entries?: Record<string, {instances?: Array<{state: string}>}>}} card
+ * @param {string} targetKey
+ * @param {string} rowKey
+ */
+export const waitsThrow = (card, targetKey, rowKey) => {
+  const leader = card.rows?.[rowKey]?.after;
+  return Boolean(leader) && !throwLanded(card.entries?.[`${targetKey}_${leader}`]);
+};
+
+/** The requests for a target's pending entries, less those that wait on a throw. */
+export const pendingRequests = (card, targetKey) => {
+  const own = `${targetKey}_`;
+  return Object.entries(card.entries ?? {})
+    .filter(([id, entry]) => id.startsWith(own) && entry.state === "pending" && !waitsThrow(card, targetKey, id.slice(own.length)))
+    .map(([id, entry]) => requestOf(id.slice(own.length), entry, card));
+};

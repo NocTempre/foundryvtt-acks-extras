@@ -28,8 +28,9 @@ dialog, a control, a chat card, a HUD, a canvas overlay — starts with
 it: it makes a new Artifact from the Design type. Where the command is not
 offered, the artifacts server's `guide` tool with `intent: "design"` starts one.
 
-**The session that runs the work approves the board**, against this page,
-`ui-tooltips.md` and the design system, and builds it. The owner, 2026-11-25:
+**The session that runs the work approves the board**, against `ui-style.md`,
+this page, `design-language.md` and `ui-tooltips.md`, and builds it. The board is drawn
+from the module's own parts (`node tools/board.mjs <folder>`). The owner, 2026-11-25:
 "I'm exhausted of the design review prompts without links. Unless it's a major
 judgement call, I'll just try it and give feedback after testing." A major
 call goes to the owner with the board's link inside the question: what changes
@@ -42,6 +43,33 @@ the edit, as it names its tree and its agent; an agent handed such a slice
 without an approved design stops and asks the session that started it. A change no user can see on the
 surface (a handler, a data path, a fix restoring what the approved design
 already shows) needs none.
+
+## What holds the window rules
+
+The rules and their numbers are `ui-style.md`. This is the part of the module
+that carries each, and what refuses a breach.
+
+| Rule | Carried by | Held by |
+| --- | --- | --- |
+| Opening size | A name from the style control board, `acks-extras-win--slim`, `prompt`, `form`, `board`, `sheet` or `wide`, with `low` or `tall` for a height. No window states its own px | ESLint, `lib/window-resize.mjs` |
+| Smallest size | The board's `win-least` tokens | stylelint, walk |
+| Frame | `lib-parts.css` and nowhere else | stylelint |
+| Title bar | Core's own frame | walk |
+| Footer | The pinned footer part | walk, reviewer |
+| One row of tabs | Core's tab strip | walk |
+| Groups at the side | `TAB_GROUPS` and `TabGroupsMixin` (`lib/tab-groups.mjs`) | ESLint, walk |
+| Scrolling | The scroll contract, below | walk |
+| When to split | | walk's report, reviewer |
+| Columns | `@container` | reviewer |
+| Running text | | reviewer |
+| A press | The board's `win-press` token | walk's report |
+| Redraw | `render({ parts })` | reviewer |
+| Page references | `importer/page-links.mjs`, over every window and card: a string only names the page | the pass itself |
+
+A guide walk measures each window it pictures (`windowMeasure`,
+`tools/e2e/shot.mjs`). A broken frame, a second row of tabs or a sideways
+scroll fails it; a small press, a control below the fold and a scroller in a
+scroller go into its report as `window` annotations, which a reviewer reads.
 
 ## The drag corner
 
@@ -109,23 +137,16 @@ omission is the bug.
 ## Type answers to one knob
 
 `--acks-fs-base` follows the size a player sets in Foundry's Font Size; every type size in a module is an
-expression of it. Three conformant forms, and nothing else:
+expression of it. A sheet picks a size **by name**: a step of the book's ramp
+(`var(--acks-fs-body)`), or one of the sizes between its steps that the style
+control board holds (`var(--acks-extras-fs-row)`). A gap, a margin and a padding
+are steps too, `var(--acks-sp-1)` to `var(--acks-sp-9)`, and a mark that is off
+fades by `--acks-extras-off-mark`; words never fade. `npm run analyze` refuses a
+number in any of these outside `lib-parts.css`, so a new size is added there.
 
-- **A ramp step** — `var(--acks-fs-body)`, `var(--acks-fs-fine)`. The default,
-  and what a surface built on the design system uses throughout.
-- **An `em`** off a parent that already rides one. It resolves against whatever
-  the parent computed, so the knob arrives through the chain. Never a literal
-  `rem`: it reads the root size on its own, off the ramp's ratios.
-- **A base-derived ratio** — `calc(<n>px * var(--<module-id>-k))`, where the
-  ratio is `calc(var(--acks-fs-base, 14px) / 14px)`. This is for a surface
-  transcribed from a **px design canvas**, whose measured figures cannot be
-  snapped to a ten-step book ramp without redrawing the design. Multiply the
-  whole drawing — type, boxes, rails, gaps, and the space ramp re-declared at
-  the surface's root — never the type alone, or glyphs burst boxes that stayed
-  put. The divisor **carries its unit**: `calc(<length> / 14)` is a length, and
-  a px times a px is an area, which is invalid at computed-value time and falls
-  back to the inherited size — a failure that reads as a rule that never
-  matched.
+A width or a height taken from a drawing is `calc(<n>px * var(--acks-extras-k))`.
+The divisor of that ratio **carries its unit**: `calc(<length> / 14)` is a
+length, and a px times a px is an area, which is invalid at computed-value time.
 
 Two things core will fight for, on every window: it pins a font-size on
 `.window-content` **and** on `.window-header`, and those are what a sheet's body

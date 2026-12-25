@@ -1,4 +1,5 @@
 {
+  "customRules": ["./pointers.mjs", "./errata-notes.mjs"],
   // Off: MD013, prose is wrapped by eye. MD029, a roadmap item keeps the number it is cited by. MD038, a space inside code can be the point.
   // MD041, an agent file and a changelog fragment open with no heading. MD045, guide pictures without alternative text, not written yet.
   "config": {

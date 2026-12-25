@@ -8,6 +8,7 @@
  * Every figure, cite and label here is invented. Run: node tools/test-trap-sheet-view.mjs
  */
 import assert from "node:assert/strict";
+import { passed as pass, test as check } from "./suite.mjs";
 
 globalThis.game = { i18n: { localize: (k) => k, format: (k, d = {}) => k } };
 // The sheet module subclasses core's item sheet at load; nothing here constructs one.
@@ -16,17 +17,6 @@ globalThis.foundry = {
 };
 
 const { pitTooltip, triggerBandView } = await import("../scripts/formation/trap-sheet.mjs");
-
-let pass = 0;
-const check = (label, fn) => {
-  try {
-    fn();
-    pass++;
-  } catch (error) {
-    console.error(`FAIL ${label}`);
-    throw error;
-  }
-};
 
 /** A formatter that names the key and the data it was given, so a figure's presence is readable. */
 const loc = (key, data = {}) => `${key}${Object.keys(data).length ? JSON.stringify(data) : ""}`;

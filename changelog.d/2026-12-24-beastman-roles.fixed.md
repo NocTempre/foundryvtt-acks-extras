@@ -1,0 +1,7 @@
+- **A beastman village has its full number of drudges and whelps.** They were counted from the warriors alone, and are now counted from every fighting beastman, archers and special troops with them. Use Repair everything in the importer, then roll the village again.
+- **A creature that does not fight shows no attack.** A whelp's or a goblin drudge's sheet and card no longer show an attack throw, and get it back when you give the creature a weapon.
+- **A monster's card keeps the plus on its Hit Dice**, on its actor sheet with the Follower Card picked.
+- **A treasure type can be dealt from a monster's Statblock tab.** The Treasure row said that no table was linked for every type. A click now opens the pot, as the Deal button on the Ecology tab does.
+- **A leader, caster, drudge or whelp no longer shows its page's number appearing and lair chance** when it is made from the creature's template in the Actors sidebar tab. Only the ordinary creature carries them.
+- **The org chart opens on its first cards.** A large village's chart opened on an empty area with the cards off its right edge. It is the Org chart of a group in the Actors sidebar tab.
+- **A guard beast missing from your library is named in plain words** on the card a village roll posts, with what to do about it.

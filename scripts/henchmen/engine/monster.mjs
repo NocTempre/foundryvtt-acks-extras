@@ -16,15 +16,18 @@ import { irrefusableStart } from "../rules/irrefusable.mjs";
 import { elanFigure, originText } from "./events.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { settleHirelingWage } from "../wage-figure.mjs";
+import { noticeCard } from "../../lib/roll-card.mjs";
+import { creatureKinds } from "../../lib/actor-read.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
+import { ownActorOf } from "./monster-own-actor.mjs";
 import { checkHenchmanLimit, limitReachedMessage } from "./hire.mjs";
 import { now } from "../time.mjs";
 import { henchmenSets, refuseAnswer, refuseSay } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
 /**
- * MM 351 validation: HD must be LESS than employer level; animals need an
+ * MM 351 validation: HD must be LESS than employer level; an animal asks for an
  * unlocked recruit kind (Beast Friendship / Friends of Birds and Beasts).
  * @returns {{ok: boolean, warnings: string[], errors: string[]}}
  */
@@ -37,8 +40,8 @@ export function validateMonsterRecruit(monster, employer) {
     errors.push(game.i18n.format("ACKS-HENCHMEN.monster.hdCap", { hd, level }));
   }
   const kinds = collectStringFlags(employer, "recruitKinds");
-  // Animals are gated (MM 351) but not reliably detectable, so this only warns.
-  if (!kinds.size) {
+  // The Judge may have another reason to allow it, so this only warns.
+  if (creatureKinds(monster).has("animal") && !kinds.has("animal")) {
     warnings.push(game.i18n.localize("ACKS-HENCHMEN.monster.animalGate"));
   }
   const limit = checkHenchmanLimit(employer);
@@ -119,9 +122,11 @@ export const applyIrrefusableOutcome = henchmenSets.pay.command(async (monster, 
 /**
  * Wire an existing monster actor into the employer's service: retainer
  * fields on the monster (its `managerid` names the employer), HenchmanRecord
- * with HD-based wage (MM 351: substitute HD for level).
+ * with HD-based wage (MM 351: substitute HD for level). A creature of an
+ * unlinked token is hired as an actor of its own (`ownActorOf`).
  */
-export const hireMonster = henchmenSets.pay.command(async (monster, employer, opts = {}) => {
+export const hireMonster = henchmenSets.pay.command(async (creature, employer, opts = {}) => {
+  const monster = await ownActorOf(creature, employer);
   const hd = adapter.getWageLevel(monster);
   const wage = henchmanWage(hd);
   // An Irrefusable Offer start is the whole start: no élan figure rides on it.
@@ -183,16 +188,12 @@ export const hireMonster = henchmenSets.pay.command(async (monster, employer, op
   if (opts.irrefusableOutcome === "betrayal" || opts.irrefusableOutcome === "escape") {
     // GM-only truth: the acceptance is feigned; blind from a Player's seat, which the roll can be made on.
     void postToJudges({
-      content: game.i18n.format(`ACKS-HENCHMEN.monster.feigned.${opts.irrefusableOutcome}`, { name: monster.name }),
+      content: noticeCard("feigned", `<p>${game.i18n.format(`ACKS-HENCHMEN.monster.feigned.${opts.irrefusableOutcome}`, { name: monster.name })}</p>`),
       blind: !game.user.isGM,
     });
   }
   void ChatMessage.create({
-    content: game.i18n.format("ACKS-HENCHMEN.hire.hiredChat", {
-      name: monster.name,
-      employer: employer.name,
-      wage,
-    }),
+    content: noticeCard("hired", `<p>${game.i18n.format("ACKS-HENCHMEN.hire.hiredChat", { name: monster.name, employer: employer.name, wage })}</p>`),
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
   Hooks.callAll(HOOKS.HIRED, { employer, actor: monster, location: null, record: record.toObject(), candidate: null });

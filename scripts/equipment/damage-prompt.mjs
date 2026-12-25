@@ -92,6 +92,6 @@ const damagePromptContributor = Object.freeze({ prepare: prepareDamageFormula })
 
 /** Take the prompt's seat at the attack throw. */
 export function registerDamagePrompt() {
-  addAttackContributor(damagePromptContributor);
+  addAttackContributor(damagePromptContributor, "automateDamagePrompt");
   registerUnarmedOffer();
 }

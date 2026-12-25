@@ -18,9 +18,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const ROOT = "ACKS-ABILITIES";

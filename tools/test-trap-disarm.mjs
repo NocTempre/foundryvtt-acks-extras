@@ -17,14 +17,16 @@
  * own window each name the right user. The throw reads the natural die before
  * the total: an imported automatic-failure face fails a throw whose total
  * reaches the target, and with nothing imported the target alone decides.
+ * The same plan works a chest's lock and uses a fixture (scene-search/handling.mjs),
+ * and a foe that gave up is counted once (formation/foes.mjs).
  *
  * Run: node tools/test-trap-disarm.mjs
  */
 import assert from "node:assert/strict";
+import { trapDocuments } from "./foundry-mock.mjs";
 import { mockRegion, rect, standOnRegions } from "./region-fixture.mjs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { Semaphore } from "./semaphore-mock.mjs";
+import { passed, testAsync as ok } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {}
@@ -32,12 +34,7 @@ class Stub {}
 const dialogs = [];
 let click = () => true;
 globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class { static defineSchema() { return {}; } } },
-  data: {
-    regionBehaviors: { RegionBehaviorType: class { static defineSchema() { return {}; } } },
-    fields: new Proxy({}, { get: () => class { constructor(options = {}) { this.options = options; } } }),
-    operators: { ForcedReplacement: { create: (value) => value }, ForcedDeletion: class {} },
-  },
+  ...trapDocuments,
   utils: {
     deepClone: (v) => JSON.parse(JSON.stringify(v)),
     randomID: () => "id",
@@ -367,8 +364,8 @@ await ok("a relayed player request asks the requesting player", async () => {
 });
 
 await ok("a relayed request's modifier rides the throw as a finite number, else none, and never carries the Judge's authority", async () => {
-  // The bonus the formula carries, signed.
-  const bonusOf = (formula) => Number(formula.replace(/^1d20\s*/, "").replaceAll(/\s+/g, "")) || 0;
+  // The bonus the formula carries, signed; a typed term carries its label.
+  const bonusOf = (formula) => Number(formula.replace(/^1d20\s*/, "").replaceAll(/\[[^\]]*\]|\s+/g, "")) || 0;
   const bonuses = [];
   for (const extra of [undefined, 2, "2", NaN, Infinity, {}]) {
     reset();
@@ -416,7 +413,7 @@ await ok("an imported automatic-failure face fails the throw even when its total
   T.unregisterTable(THROWS_DOC);
 });
 
-await ok("an imported automatic-success face succeeds for a thrower skilled in the task, and for no one else", async () => {
+await ok("an imported automatic-success face succeeds for a thrower with the skill or Adventuring, and for no one else", async () => {
   T.unregisterTable(THROWS_DOC);
   imported({ autoFailMax: 3, autoSucceedMin: 18 });
   const skill = { id: "s1", type: "ability", name: "Probe Traps", system: {}, flags: { "acks-extras": { extras: { provides: ["kw:trapbreaking"], effects: [], rolls: [{ key: "methodical", label: "methodical", formula: "1d20", rollType: "above", target: { kind: "flat", flat: 15 } }] } } } };
@@ -433,7 +430,13 @@ await ok("an imported automatic-success face succeeds for a thrower skilled in t
   assert.equal(made.outcome, "disarmed", "a skilled thrower's 19 passes whatever the total");
   reset();
   throwOnce(19, 10);
-  assert.equal((await attemptDisarm(formation, alder, { targetUuid, spend: false })).outcome, "failed", "an unskilled thrower's does not");
+  const unskilled = async () => (await attemptDisarm(formation, alder, { targetUuid, spend: false })).outcome;
+  assert.equal(await unskilled(), "disarmed", "so does an adventurer's with no skill of their own");
+  reset();
+  throwOnce(19, 10);
+  alder.system.details.level = 0;
+  assert.equal(await unskilled(), "failed", "a thrower without Adventuring does not");
+  alder.system.details.level = 3;
   reset();
   throwOnce(17, 10);
   assert.equal((await attemptDisarm(formation, skilled, { targetUuid, spend: false })).outcome, "failed", "a face under the edge is the target's to decide");
@@ -536,6 +539,105 @@ await ok("the turn plan resolves a Judge's entry past a soft refusal, and a play
     const out = await resolveDue([{ actorId: "Bare", entry: { key: "trapbreakMethodical", option: targetUuid, by } }], { actorOf: () => bare, ctx });
     assert.equal(stateNow(), resolved ?? "armed", `locked by ${by}: ${JSON.stringify(out[0])}`);
   }
+});
+
+/* --- a chest's lock and a fixture's use ------------------------------------- */
+const { registerUseActivity, chestsNear, useThing } = await import("../scripts/scene-search/handling.mjs");
+const { registerDoorActivities } = await import("../scripts/formation/door-plan.mjs");
+const { addLockHolder } = await import("../scripts/formation/door-reach.mjs");
+registerUseActivity();
+globalThis.CONST = { WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 }, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 }, TOKEN_DISPOSITIONS: { FRIENDLY: 1, HOSTILE: -1 } };
+registerDoorActivities();
+addLockHolder(chestsNear);
+
+/** A room of its own whose map is the scene, and a wall a lever opens. */
+const room = makePlace();
+const door = { id: "w1", ds: 2, door: 1, /** @type {(change: {ds?: number}) => Promise<object>} */ update: (change) => Promise.resolve(Object.assign(door, change)) };
+/** @type {(n: number) => {content: string, whisper?: string[]}} A card of the chat, by its place. */
+const cardAt = (n) => /** @type {{content: string}[]} */ (chats).at(n) ?? { content: "" };
+const KEYED = { locked: true, keys: [{ uuid: "Item.key", name: "Iron key", source: null }] };
+const furnish = (...things) => {
+  reset();
+  Object.assign(room, { uuid: "Actor.P2", type: "acks-extras.location", system: { sceneUuid: "Scene.S1" } });
+  Object.assign(scene, { uuid: "Scene.S1", documentName: "Scene", getFlag: () => "Actor.P2" });
+  scene.tokens = Object.assign([scene.token], { get: (/** @type {string} */ id) => (id === "T1" ? /** @type {object} */ (scene.token) : undefined) });
+  scene.walls = Object.assign([], { get: (/** @type {string} */ id) => (id === "w1" ? door : undefined) });
+  door.ds = 2;
+  Object.assign(globalThis.game, { actors: Object.assign(new Map([["Alder", alder]]), { filter: (/** @type {(actor: object) => boolean} */ test) => [room].filter((held) => test(held)) }) });
+  Object.assign(globalThis, { fromUuidSync: (/** @type {string} */ uuid) => (uuid === "Scene.S1" ? /** @type {object} */ (scene) : null) });
+  return room.update({ "flags.acks-extras.things": things });
+};
+/** @type {(id: string) => {shown?: boolean, used?: object, lock?: {open: boolean}}} */
+const heldState = (id) => thingsOf(room).find((held) => held.id === id).state;
+/** @type {(key: string, option: string, by?: string) => ReturnType<typeof resolveDue>} */
+const locking = (key, option, by = "judge") => resolveDue([{ actorId: "Alder", entry: { key, option, by } }], { actorOf: () => /** @type {object} */ (alder), ctx: { formation } });
+
+await ok("a chest's lock opens to a member who carries its key, from the turn plan's own key choice, and stays shut without it", async () => {
+  await furnish({ id: "box", kind: "container", params: { lock: KEYED } }, { id: "plain", kind: "container" });
+  assert.deepEqual(chestsNear(formation, { user: { isGM: false } }).map(({ id }) => id), ["Actor.P2::box"], "only a chest with a lock is offered");
+  const [empty] = await locking("doorKey", "Actor.P2::box", "player");
+  assert.deepEqual([empty.status, heldState("box").lock], ["resolved", undefined], "no key, no opening");
+  alder.items.push({ name: "Iron key", uuid: "Actor.Alder.Item.k", _stats: { compendiumSource: "Item.key" } });
+  const out = await locking("doorKey", "Actor.P2::box", "player");
+  alder.items.pop();
+  assert.equal(heldState("box").lock?.open, true, JSON.stringify(out[0]));
+});
+
+await ok("a hidden chest is offered to the Judge alone, and its wall keeps a failed pick and a jam", async () => {
+  await furnish({ id: "box", kind: "container", hidden: true, params: { lock: KEYED } });
+  assert.equal(chestsNear(formation, { user: { isGM: false } }).length, 0);
+  const [near] = chestsNear(formation);
+  assert.ok(near?.secret);
+  const wall = /** @type {{setFlag: (scope: string, key: string, patch: object) => Promise<unknown>}} */ (/** @type {unknown} */ (near.wall));
+  await wall.setFlag("acks-extras", "door", { pickLock: { Alder: 3 } });
+  await wall.setFlag("acks-extras", "door", { jammed: true });
+  assert.deepEqual(heldState("box").lock, { open: false, jammed: true, pickLock: { Alder: 3 } });
+});
+
+await ok("using a lever from the turn plan tells the table, opens its door and shows what it shows; one that works once does nothing again until it is reset", async () => {
+  await furnish({ id: "lever", kind: "fixture", params: { use: { on: true, once: true, text: "A grinding noise.", reveal: ["thing:niche"], doors: ["w1"] } } }, { id: "niche", kind: "fixture", hidden: true });
+  await locking("useThing", "Actor.P2::lever", "player");
+  assert.equal(door.ds, 1);
+  assert.deepEqual([heldState("lever").used, heldState("niche").shown], [{ times: 1, by: "Alder" }, true]);
+  assert.ok(cardAt(0).content.includes("A grinding noise.") && !cardAt(0).whisper?.length, "the first card is the table's");
+  assert.ok(cardAt(1).content.includes("did.doors") && cardAt(1).whisper?.length, "what followed is the Judges'");
+  door.ds = 2;
+  await locking("useThing", "Actor.P2::lever", "player");
+  assert.equal(door.ds, 2);
+  assert.ok(cardAt(-1).content.includes("did.spent"));
+  const said = { text: "", sets: [], reveal: [], doors: ["w1"] };
+  assert.equal(await useThing({ formation, place: /** @type {Parameters<typeof useThing>[0]["place"]} */ (/** @type {unknown} */ (room)), id: "lever", actorId: "Alder", said }), true);
+  assert.equal(door.ds, 1, "a Judge's own say works it again");
+});
+
+await ok("a fixture with nothing set is offered like any other, and only the Judges read that nothing followed", async () => {
+  await furnish({ id: "altar", kind: "fixture" });
+  await locking("useThing", "Actor.P2::altar", "player");
+  assert.equal(heldState("altar").used, undefined);
+  assert.ok(cardAt(1).content.includes("did.unset") && cardAt(1).whisper?.length);
+  assert.ok(!cardAt(0).content.includes("did."));
+});
+
+/* --- foes that gave up ------------------------------------------------------ */
+await ok("a foe that surrendered counts as overcome once, though it falls in a later fight", async () => {
+  const { countFight } = await import("../scripts/formation/foes.mjs");
+  Object.assign(/** @type {{utils: object}} */ (/** @type {unknown} */ (foundry)).utils, { Semaphore });
+  /** @type {{F: {foes?: {met: number, down: number}[]}}} */
+  let ledger = { F: formation };
+  Object.assign(globalThis.game, { settings: {
+    get: (/** @type {string} */ _module, /** @type {string} */ key) => (key === "formations" ? ledger : false),
+    set: (/** @type {string} */ _module, /** @type {string} */ _key, /** @type {typeof ledger} */ value) => {
+      ledger = value;
+      return Promise.resolve(value);
+    },
+  } });
+  const actor = { id: "Foe", name: "Probe foe", type: "monster", statuses: new Set(["surrendered"]), system: { hp: { value: 4, max: 4 } }, getFlag: () => undefined };
+  const token = { id: "FT", name: "Probe foe", disposition: -1, actorLink: false, actor, flags: {} };
+  const fight = { id: "C", combatants: [{ id: "c1", actorId: "Alder", actor: alder, token: { disposition: 1 } }, { id: "c2", actorId: "Foe", actor, token }] };
+  await countFight(fight);
+  actor.system.hp.value = 0;
+  await countFight(fight);
+  assert.deepEqual(ledger.F.foes?.map(({ met, down }) => ({ met, down })), [{ met: 1, down: 1 }]);
 });
 
 console.log(`\n${passed} passed`);

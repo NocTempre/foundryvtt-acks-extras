@@ -21,9 +21,8 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { langText } from "./lang-mock.mjs";
+import { passed, testAsync as ok } from "./suite.mjs";
 
 /* --- stand-ins -------------------------------------------------------------- */
 class Stub {}
@@ -62,12 +61,6 @@ const { crossingSeed, seedFromPlaces, setupKeysOf, penaltyPicksOf, KIND_SETUP_KE
 
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const MANIFEST = JSON.parse(fs.readFileSync(new URL("../module.json", import.meta.url), "utf8"));
-/** A lang key's text: the file holds flat dotted keys and nested blocks. */
-const lookup = (key) => {
-  if (key in LANG) return LANG[key];
-  const [root, ...rest] = key.split(".");
-  return rest.reduce((at, part) => at?.[part], LANG[root]);
-};
 
 /** A thing in the normalized shape: every key present, `params` and `state` objects. */
 const thing = (id, kind, ref, params = {}) => ({ id, kind, ref, hidden: false, hint: null, point: null, params, layers: {}, state: {} });
@@ -80,7 +73,7 @@ const condition = (id, key) => thing(id, "condition", `ref:${key}`);
 await ok("every hazard key has a label that exists, an icon and a group", () => {
   assert.equal(new Set(HAZARD_KEYS).size, HAZARD_KEYS.length);
   for (const key of HAZARD_KEYS) {
-    assert.equal(typeof lookup(hazardLabelKey(key)), "string", key);
+    assert.equal(typeof langText(hazardLabelKey(key)), "string", key);
     assert.match(HAZARD_ICONS[key], /^icons\/svg\/[a-z-]+\.svg$/, key);
     assert.ok(["obstacle", "condition"].includes(hazardGroupOf(key)), key);
   }
@@ -114,10 +107,10 @@ await ok("the Hazard type is declared, labelled and its dead region type is gone
 
 await ok("every string the sheet shows exists", () => {
   for (const key of ["sheet", "none", "imageHint", "noRunUp", "group.obstacle", "group.condition", "field.name", "field.kind", "field.description", "hint.kind", "noFigures"]) {
-    assert.equal(typeof lookup(`ACKS-FORMATION.HAZARD.${key}`), "string", key);
+    assert.equal(typeof langText(`ACKS-FORMATION.HAZARD.${key}`), "string", key);
   }
   const template = fs.readFileSync(new URL("../templates/formation/hazard-item.hbs", import.meta.url), "utf8");
-  for (const [, key] of template.matchAll(/localize '(ACKS-FORMATION\.HAZARD\.[\w.]+)'/g)) assert.equal(typeof lookup(key), "string", key);
+  for (const [, key] of template.matchAll(/localize '(ACKS-FORMATION\.HAZARD\.[\w.]+)'/g)) assert.equal(typeof langText(key), "string", key);
   assert.ok(!/\bid=/.test(template));
   assert.ok(/class="[^"]*acks-extras-hazard/.test(template));
 });
@@ -360,12 +353,12 @@ await ok("each kind's setup keys are the party sheet's own controls for that kin
 
 /* --- the import ------------------------------------------------------------- */
 await ok("the import's data holds one hazard per key, named and pictured by its label and icon", () => {
-  const docs = HAZARD_KEYS.map((key) => bindHazard(key, lookup));
+  const docs = HAZARD_KEYS.map((key) => bindHazard(key, langText));
   assert.deepEqual(docs.map((d) => d.system.key), HAZARD_KEYS);
   assert.equal(new Set(docs.map((d) => d.name)).size, docs.length);
   for (const doc of docs) {
     assert.equal(doc.type, HAZARD_ITEM_TYPE);
-    assert.equal(doc.name, lookup(hazardLabelKey(doc.system.key)));
+    assert.equal(doc.name, langText(hazardLabelKey(doc.system.key)));
     assert.equal(doc.img, HAZARD_ICONS[doc.system.key]);
     assert.deepEqual(Object.keys(doc.system).sort(), ["description", "key"]);
     assert.equal(doc.system.description, "");
@@ -378,7 +371,7 @@ await ok("a hazard's stamp is its claim and its kind, with no book and no page",
   console.warn = (...args) => warned.push(args);
   try {
     for (const key of HAZARD_KEYS) {
-      const stamp = bindHazard(key, lookup).flags["acks-extras"].cookbook;
+      const stamp = bindHazard(key, langText).flags["acks-extras"].cookbook;
       assert.deepEqual(stamp, { id: `hazard.${key}`, kind: "kind.hazard", cite: "" });
     }
   } finally {

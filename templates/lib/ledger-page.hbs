@@ -1,0 +1,16 @@
+{{!-- A ledger's journal page (`lib/ledger-page.mjs`): its rows, and while it is edited the fields a Judge may write. --}}
+<div class="acks-table-scroll">
+  {{#if rows.length}}
+  <table class="acks-table acks-table--compact">
+    <thead><tr>{{#each columns}}<th scope="col"{{#if number}} class="acks-nums"{{/if}}>{{label}}</th>{{/each}}{{#if editing}}<th scope="col">{{localize "ACKS-LIB.ledger.drop"}}</th>{{/if}}</tr></thead>
+    <tbody>
+      {{#each rows}}
+      <tr data-ledger-row="{{id}}">
+        {{#each cells}}<td{{#if number}} class="acks-nums"{{/if}}>{{#if type}}<input type="{{type}}" {{#if number}}step="any" {{/if}}data-ledger-field="{{key}}" value="{{value}}" aria-label="{{label}}">{{else}}{{value}}{{/if}}</td>{{/each}}
+        {{#if ../editing}}<td><input type="checkbox" data-ledger-drop aria-label="{{localize 'ACKS-LIB.ledger.drop'}}"></td>{{/if}}
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{else}}<div class="acks-empty"><span class="acks-empty-hint">{{localize "ACKS-LIB.ledger.empty"}}</span></div>{{/if}}
+</div>

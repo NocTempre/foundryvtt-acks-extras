@@ -2,21 +2,22 @@
 {{#with panels.class as |c|}}
 <div class="acks-extras-frame__stack">
   <div class="acks-extras-frame__row is-head">
-    <span class="acks-extras-frame__gear-img is-big">{{#if c.img}}<img src="{{c.img}}" alt="" inert>{{else}}<i class="fa-solid fa-graduation-cap" inert></i>{{/if}}</span>
+    <span class="acks-extras-frame__gear-img is-big">{{#if c.img}}<img src="{{c.img}}" alt="" inert>{{else}}<i class="fa-solid fa-staff acks-extras-gi--spears" inert></i>{{/if}}</span>
     <span class="acks-extras-frame__row-text">
       {{#if c.bound}}
-      <a class="acks-extras-frame__row-label is-big" data-action="classOpen">{{c.className}} · {{localize "ACKS-CHARACTER.class.level" n=c.level}}{{#if c.title}} · {{c.title}}{{/if}}</a>
+      <a class="acks-extras-frame__row-label is-big" data-action="classOpen" data-tooltip="ACKS-CHARACTER.tip.level">{{c.className}} · {{localize "ACKS-CHARACTER.class.level" n=c.level}}{{#if c.title}} · {{c.title}}{{/if}}</a>
       <span class="acks-extras-frame__row-line">{{localize "ACKS-CHARACTER.class.boundNote"}}</span>
       {{else}}
-      <span class="acks-extras-frame__row-label is-big">{{#if c.className}}{{c.className}}{{else}}{{localize "ACKS-CHARACTER.class.none"}}{{/if}} · {{localize "ACKS-CHARACTER.class.level" n=c.level}}</span>
+      <span class="acks-extras-frame__row-label is-big" data-tooltip="ACKS-CHARACTER.tip.level">{{#if c.className}}{{c.className}}{{else}}{{localize "ACKS-CHARACTER.class.none"}}{{/if}} · {{localize "ACKS-CHARACTER.class.level" n=c.level}}</span>
       <span class="acks-extras-frame__row-line">{{localize "ACKS-CHARACTER.class.unboundNote"}}</span>
       {{/if}}
     </span>
     {{#if c.editable}}
-    <button type="button" class="acks-extras-frame__chip" data-action="classPick" data-tooltip="{{localize 'ACKS-CLASSES.pick.tooltip'}}"><i class="fa-solid fa-graduation-cap" inert></i>{{localize "ACKS-CHARACTER.class.pick"}}</button>
+    <button type="button" class="acks-extras-frame__chip" data-action="classPick" data-tooltip="{{localize 'ACKS-CLASSES.pick.tooltip'}}"><i class="fa-solid fa-staff acks-extras-gi--spears" inert></i>{{localize "ACKS-CHARACTER.class.pick"}}</button>
     {{#unless c.isNew}}<button type="button" class="acks-extras-frame__chip" data-action="classReopen" data-tooltip="{{localize 'ACKS-CLASSES.reopen.tooltip'}}"><i class="fa-solid fa-dice" inert></i>{{localize "ACKS-CHARACTER.class.reopen"}}</button>{{/unless}}
     {{/if}}
-    <button type="button" class="acks-extras-frame__chip" data-action="legacy" data-tooltip="{{localize 'ACKS-CLASSES.legacy.openTooltip'}}"><i class="fa-solid fa-landmark" inert></i>{{localize "ACKS-CLASSES.legacy.open"}}{{#if c.reserveFund}} · {{c.reserveFund}} XP{{/if}}</button>
+    {{#if c.editable}}<button type="button" class="acks-extras-frame__chip" data-action="campaignXp" data-tooltip="ACKS-CLASSES.campaign.tooltip"><i class="fa-solid fa-star" inert></i>{{localize "ACKS-CLASSES.campaign.open"}}</button>{{/if}}
+    <button type="button" class="acks-extras-frame__chip" data-action="legacy" data-tooltip="{{localize 'ACKS-CLASSES.legacy.openTooltip'}}"><i class="fa-solid fa-landmark" inert></i>{{localize "ACKS-CLASSES.legacy.open"}}{{#if c.reserveFund}} · {{c.reserveFund}} {{localize "ACKS-LIB.unit.xp"}}{{/if}}</button>
   </div>
 
   {{#if c.full}}
@@ -32,11 +33,11 @@
       <div>
         <div class="acks-extras-frame__subhead"><span>{{localize "ACKS.details.experience.base"}}</span></div>
         <div class="acks-extras-frame__fact">
-          <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.experience.baseshort"}}{{#if c.xp.bonus}} <span class="acks-extras-frame__fact-note" data-tooltip="{{c.xp.bonus.hint}}">{{c.xp.bonus.text}}</span>{{/if}}</span>
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.experience.baseshort"}}{{#if c.xp.bonus}} <span class="acks-extras-frame__fact-note" data-tooltip-text="{{c.xp.bonus.hint}}">{{c.xp.bonus.text}}</span>{{/if}}</span>
           <input class="acks-input acks-extras-frame__fact-input is-wide acks-nums" type="number" name="system.details.xp.value" value="{{c.xp.valueField}}" {{disabled (not @root.editable)}}>
         </div>
         <div class="acks-extras-frame__fact">
-          <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.experience.next"}}{{#if c.bound}} <span class="acks-extras-frame__fact-note">· {{localize "ACKS-CHARACTER.class.nextFromClass" n=c.xp.next}}</span>{{/if}}</span>
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.experience.next"}}{{#if c.bound}} <span class="acks-extras-frame__fact-note" data-tooltip="ACKS-CHARACTER.tip.nextFromClass">· {{localize "ACKS-CHARACTER.class.nextFromClass" n=c.xp.next}}</span>{{/if}}</span>
           <input class="acks-input acks-extras-frame__fact-input is-wide acks-nums" type="number" name="system.details.xp.next" value="{{c.xp.nextField}}" {{disabled (not @root.editable)}}>
         </div>
         <div class="acks-extras-frame__fact">
@@ -45,14 +46,14 @@
         </div>
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.class"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="system.details.class" value="{{c.classField}}" {{#if c.boundName}}data-tooltip-text="{{localize 'ACKS-CHARACTER.class.nameTip' name=c.boundName}}"{{/if}} {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input is-words" type="text" name="system.details.class" value="{{c.classField}}" {{#if c.boundName}}data-tooltip-text="{{localize 'ACKS-CHARACTER.class.nameTip' name=c.boundName}}"{{/if}} {{disabled (not @root.editable)}}>
         </div>
       </div>
       {{#if c.preview}}
       <div>
         <div class="acks-extras-frame__subhead"><span>{{localize "ACKS-CHARACTER.class.changes" n=c.nextLevel}}</span></div>
         {{#each c.preview.deltas}}
-        <div class="acks-extras-frame__delta"><span class="acks-extras-frame__delta-label">{{label}}</span><span class="acks-extras-frame__delta-from acks-nums">{{from}}</span><i class="fa-solid fa-chevron-right" inert></i><span class="acks-extras-frame__delta-to acks-nums">{{to}}</span></div>
+        <div class="acks-extras-frame__delta"><span class="acks-extras-frame__delta-label">{{label}}</span><span class="acks-extras-frame__delta-from acks-nums" data-tooltip="ACKS-CHARACTER.tip.levelUpFrom">{{from}}</span><i class="fa-solid fa-chevron-right" inert></i><span class="acks-extras-frame__delta-to acks-nums" data-tooltip-text="{{localize 'ACKS-CHARACTER.tip.levelUpTo' n=c.nextLevel}}">{{to}}</span></div>
         {{/each}}
         {{#unless c.preview.deltas.length}}<div class="acks-extras-frame__hint">{{#if c.atCap}}{{localize "ACKS-CHARACTER.class.atCap"}}{{else}}{{localize "ACKS-CHARACTER.class.noChanges"}}{{/if}}</div>{{/unless}}
       </div>
@@ -87,7 +88,7 @@
       {{/if}}
       {{#if c.damageBonus}}
       <div>
-        <div class="acks-extras-frame__fact" {{#if c.damageBonus.cite}}data-tooltip-text="{{c.damageBonus.cite}}"{{/if}}>
+        <div data-cited="{{c.damageBonus.cite}}" class="acks-extras-frame__fact" {{#if c.damageBonus.cite}}data-tooltip-text="{{c.damageBonus.cite}}"{{/if}}>
           <span class="acks-extras-frame__fact-label">{{localize "ACKS-CLASSES.damageBonus.title"}}</span>
           <select class="acks-input acks-extras-frame__fact-input is-wide" data-damage-election aria-label="{{localize "ACKS-CLASSES.damageBonus.title"}}" {{disabled (or c.damageBonus.held (not @root.editable))}}>
             <option value="">{{localize "ACKS-CHARACTER.class.unchosen"}}</option>

@@ -10,17 +10,18 @@
  * Run: node tools/test-recipe-editor-logic.mjs
  */
 import assert from "node:assert/strict";
+import { listWord } from "./lang-mock.mjs";
 import { readFileSync } from "node:fs";
 import {
-  LINKED_ROLES, RECIPE_TEXT, addPart, editorRows, handCount, linkChanges, mountBeastLink, parseCount, readCopyAt, readStored,
+  LINKED_ROLES, RECIPE_TEXT, addPart, editorRows, handCount, linkChanges, mountBeastLink, parseCount, readCopyAt,
   recipeAt, recipeTarget, recipeUpdate, resetAll, resetPart, samePart, savePart, sentenceMarks, shapePart, storedParagraphs, validatePart,
 } from "../scripts/monsters/recipe-editor-logic.mjs";
-import { readEcologyRecipe } from "../scripts/importer/ecology-recipe.mjs";
+import { CELLS, COMBAT, ECOLOGY, invented } from "./importer/recipe-mock.mjs";
 import { bookText } from "../scripts/importer/prose.mjs";
 import { REGISTER_ORIGIN } from "../scripts/lib/magic-vocab.mjs";
+import { queue as t, runQueued } from "./suite.mjs";
 
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
+Object.assign(globalThis, { game: { i18n: { localize: listWord } } });
 
 /** A part in the stored shape, as the import writes it. */
 const part = (key, role, over = {}) => ({
@@ -260,9 +261,9 @@ t("a Judge's part is keyed _<id>, has a blank origin and nothing printed; one st
   assert.equal(plain.key, "_abc");
   const p = plain.recipe.at(-1);
   assert.deepEqual([p.origin, p.label, p.role, p.chance, p.count.dice, p.when.state, p.when.units, p.cite], ["", "", "", null, "", "lair", [], ""]);
-  const from = addPart(IMPORT, { state: "wandering", sentence: { text: "Each QA gang in a warband holds a QA thing.", cite: "XX p. 3" }, newId: () => "def" });
+  const from = addPart(IMPORT, { state: "wandering", sentence: { text: "Each QA band in a hold holds a QA thing.", cite: "XX p. 3" }, newId: () => "def" });
   const q = from.recipe.at(-1);
-  assert.deepEqual([q.label, q.when.units, q.cite, q.origin], ["", ["gang", "warband"], "XX p. 3", ""]);
+  assert.deepEqual([q.label, q.when.units, q.cite, q.origin], ["", ["hold", "band"], "XX p. 3", ""]);
   let n = 0;
   const twice = addPart(plain.recipe, { newId: () => ["abc", "abc", "xyz"][n++] });
   assert.equal(twice.key, "_xyz", "a key the recipe holds is not reused");
@@ -274,20 +275,6 @@ t("a Judge's part is keyed _<id>, has a blank origin and nothing printed; one st
 /*  The reading pane                             */
 /* -------------------------------------------- */
 
-// Invented sentences: they copy the printed grammar of each locator (which word sits where), never a page's words or numbers.
-const SPLIT = "35% of gangs or warbands encountered will be archers (round down), 65% will be warriors (round up).";
-const GANG = "Each zorb gang will be led by two champions with 9 AC and 14 HD.";
-const WARBAND = "Each zorb warband will be led by a sub-chieftain with 11 AC and 17 HD.";
-const LAIR = "A zorb lair or village will be led by a chieftain with 13 AC and 21 HD.";
-const MORALE = "As long as the chieftain is alive, the zorbs will gain a +4 bonus to morale rolls.";
-const ENCOUNTERED = "When zorbs are encountered in a village.";
-const ESCORT = "The chieftain will be defended by 3d8 guards (equivalent to champions statistically).";
-const GUARD = "There is a 41% chance a zorb village will be guarded by 2d12 mossy blimps and another 17% chance for 1d5+2 tall zorbles.";
-const CAPTIVES = "There is an 88% chance for 2d8 bound captives per gang.";
-const CASTERS = "A village has a 29% chance of a shaman being present, and a 12% chance of a witch doctor.";
-const COMBAT = [SPLIT, "A QA flag & <b> sentence no locator reads."];
-const ECOLOGY = [`${GANG} ${WARBAND} ${LAIR} ${MORALE}`, `${ENCOUNTERED} ${ESCORT} ${GUARD} ${CAPTIVES} ${CASTERS}`];
-const ENCOUNTER = { dungeon: { wandering: { noun: "pod", number: "2d7", unit: "" }, lair: { noun: "nest", number: "2d3", unit: "cells" } } };
 const stored = (paras, id = "qa-1") => `${bookText(paras, "XX p. 2", { id })}<p>A Judge's own note, outside the block.</p>`;
 
 t("the stored paragraphs are those of the stamped block, the page line left out and entities undone", () => {
@@ -297,16 +284,8 @@ t("the stored paragraphs are those of the stamped block, the page line left out 
   assert.deepEqual(storedParagraphs("<p>no block</p>"), []);
 });
 
-t("the reader re-run over the stored prose gives the parts the import wrote, with the sentence report", () => {
-  const wrote = readEcologyRecipe({ combat: COMBAT, ecology: ECOLOGY, encounter: ENCOUNTER, variant: "qa", cite: "XX p. 2" });
-  const again = readStored({ combat: stored(COMBAT), ecology: stored(ECOLOGY), encounter: ENCOUNTER, variant: "qa", cite: "XX p. 2" });
-  assert.ok(wrote.length >= 12, "every part kind");
-  assert.deepEqual(again.parts, wrote);
-  assert.deepEqual(again.sentences["leader-chieftain"].map((r) => [r.paragraph, r.sentence]), [[0, 2], [0, 3]]);
-});
-
 t("every part the reader writes passes the checks, so a label edit is never refused for a figure the import wrote", () => {
-  const wrote = readEcologyRecipe({ combat: COMBAT, ecology: ECOLOGY, encounter: ENCOUNTER, variant: "zorb", cite: "XX p. 2" });
+  const wrote = invented();
   assert.ok(wrote.some((p) => p.key.startsWith("size-")) && wrote.some((p) => p.count.ratioOf) && wrote.some((p) => p.chance !== null));
   for (const p of wrote) {
     assert.deepEqual(validatePart(p), [], p.key);
@@ -316,20 +295,21 @@ t("every part the reader writes passes the checks, so a label edit is never refu
 });
 
 t("each sentence is marked with the part keys that read it, or none, and only parts of the recipe are named", () => {
-  const read = readStored({ combat: stored(COMBAT), ecology: stored(ECOLOGY), encounter: ENCOUNTER, variant: "qa", cite: "XX p. 2" });
-  const marks = sentenceMarks(read.paragraphs, read.parts, read.sentences);
+  const prose = { combat: stored(COMBAT), ecology: stored(ECOLOGY) };
+  const marks = sentenceMarks(prose, invented(), CELLS);
   assert.deepEqual(marks.map((m) => [m.field, m.paragraph, m.sentence]), [
     ["combat", 0, 0], ["combat", 1, 0], ["ecology", 0, 0], ["ecology", 0, 1], ["ecology", 0, 2], ["ecology", 0, 3],
-    ["ecology", 1, 0], ["ecology", 1, 1], ["ecology", 1, 2], ["ecology", 1, 3], ["ecology", 1, 4],
+    ["ecology", 1, 0], ["ecology", 2, 0], ["ecology", 2, 1], ["ecology", 2, 2], ["ecology", 2, 3], ["ecology", 2, 4],
   ]);
   assert.deepEqual(marks.map((m) => m.keys), [
     ["archers", "warriors"], [], ["leader-champion"], ["leader-subChieftain"], ["leader-chieftain"], ["leader-chieftain"],
-    [], ["chieftain-guard"], ["guard-mossy-blimps", "guard-tall-zorbles"], ["captives"], ["caster-shaman", "caster-witchDoctor"],
+    ["dependant-drudge", "dependant-whelp"], [], ["chieftain-guard"], ["guard-mossy-blimps", "guard-tall-zorbles"], ["captives"], ["caster-shaman", "caster-witchDoctor"],
   ]);
   assert.equal(marks[1].text, COMBAT[1], "the sentence is the caller's own paragraph text, entities undone");
-  const without = sentenceMarks(read.paragraphs, read.parts.filter((p) => p.key !== "leader-chieftain" && p.key !== "caster-shaman"), read.sentences);
-  assert.deepEqual([without[4].keys, without[5].keys, without[10].keys], [[], [], ["caster-witchDoctor"]], "a part no longer in the recipe marks nothing");
-  assert.deepEqual(sentenceMarks({}, [], {}), []);
+  const without = sentenceMarks(prose, invented().filter((p) => p.key !== "leader-chieftain" && p.key !== "caster-shaman"), CELLS);
+  assert.deepEqual([without[4].keys, without[5].keys, without[11].keys], [[], [], ["caster-witchDoctor"]], "a part no longer in the recipe marks nothing");
+  assert.deepEqual(sentenceMarks({}, []), []);
+  assert.ok(sentenceMarks({ ...prose, ecology: stored(["Zorbs sleep.", ...ECOLOGY]) }, invented(), CELLS).every((m) => !m.keys.length), "prose that no longer reads as stated is marked nowhere");
 });
 
 /* -------------------------------------------- */
@@ -425,15 +405,4 @@ t("an option the template lacks has no target, and an option with nothing stored
   assert.deepEqual(recipeAt(withToObject, recipeTarget(withToObject, { optionKey: "alba" })), IMPORT, "a system data model is read through toObject");
 });
 
-let failures = 0;
-for (const [name, fn] of tests) {
-  try {
-    fn();
-    console.log(`ok    ${name}`);
-  } catch (error) {
-    failures++;
-    console.error(`FAIL  ${name}\n      ${error.message}`);
-  }
-}
-console.log(`\ntest-recipe-editor-logic: ${tests.length - failures}/${tests.length} passed`);
-if (failures) process.exit(1);
+await runQueued("test-recipe-editor-logic");

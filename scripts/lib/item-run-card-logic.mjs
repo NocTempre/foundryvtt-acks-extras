@@ -20,6 +20,7 @@
  */
 import { FLAG_ITEM_RUN_CARD, MODULE_ID } from "./constants.mjs";
 import { isUnset, numOrNull, unset } from "./util.mjs";
+import { traceOf } from "./roll-dialog.mjs";
 import { burstAmount, decidedRow } from "./item-run-logic.mjs";
 import { readTurnLife } from "./turn-life.mjs";
 
@@ -247,8 +248,8 @@ function reachRowOf(r, { words, ids, seat }) {
     case "out": return { ...base, outcome: words.out, emphasis: "muted" };
     case "notTarget": return { ...base, outcome: words.notTarget, emphasis: "muted" };
     case "held": return { ...base, outcome: r.counted === true ? words.counted : words.always, emphasis: "success", ...(r.heldTip ? { outcomeTooltip: r.heldTip } : {}) };
-    case "waiting": return { ...base, ...history, outcome: words.waiting, actions: seat.judge === true ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", data, tooltip: words.earlyTip }] : [] };
-    case "open": return { ...base, ...history, ...target, outcome: words.asked, actions: mayPress ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", data: { ...data, entryKey: r.entryKey }, tooltip: words.saveTip }] : [] };
+    case "waiting": return { ...base, ...history, outcome: words.waiting, actions: seat.judge === true ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", rolls: true, data, tooltip: words.earlyTip }] : [] };
+    case "open": return { ...base, ...history, ...target, outcome: words.asked, actions: mayPress ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", rolls: true, data: { ...data, entryKey: r.entryKey }, tooltip: words.saveTip }] : [] };
     case "undone": return { ...base, ...history, ...target, outcome: words.undone, emphasis: "muted" };
     default: {
       const entry = r.entry ?? {};
@@ -306,7 +307,7 @@ export function reachCardModel({ title, subtitle, note, noteTooltip, words, rows
   const shown = well.filter(Boolean);
   const buttons = !lowered && seat.ownsBearer === true
     ? [
-        { action: "itemRun.recheck", label: words.check, icon: "fa-solid fa-crosshairs", data: ids, tooltip: words.checkTip },
+        { action: "itemRun.recheck", label: words.check, icon: "fa-solid fa-bullseye-arrow acks-extras-gi--archery-target", data: ids, tooltip: words.checkTip },
         { action: "itemRun.lower", label: words.lower, icon: "fa-solid fa-arrow-down", data: ids, tooltip: words.lowerTip },
       ]
     : [];
@@ -368,14 +369,19 @@ export function throwTip({ target, base, modifiers = [], notes = [], cite = "", 
   return `${words.throw} ${target}+${parts ? `: ${parts}` : ""}${note ? ` (${note})` : ""}${cite ? ` (${cite})` : ""}`;
 }
 
-/** The light throw's one row: the roll's total, its target with the tooltip, and what it did (Lit, Not lit, Fumble, or the Judge's). */
+/**
+ * The light throw's one row: the roll's total, its target with the tooltip, and what it did (Lit, Not lit, Fumble, or the Judge's).
+ * @param {{roll: {natural?: number|null, total?: number|null, target?: number|null, changed?: string}, outcome: string|null, words: Record<string, string>, targetTip?: string|null, totalTip?: string|null}} light
+ */
 function lightRowOf({ roll, outcome, words, targetTip, totalTip }) {
   const hasTarget = numOrNull(roll.target) !== null;
   const verdict = { lit: [words.lit, "success"], unlit: [words.unlit, "failure"], fumble: [words.fumble, "failure"] }[outcome] ?? [words.judgeDecides, "muted"];
   return {
     name: words.light, total: roll.total ?? "", ...(totalTip ? { tooltipText: totalTip } : {}),
     ...(hasTarget ? { target: roll.target, ...(targetTip ? { targetTooltip: targetTip } : {}) } : { targetText: " ", ...(targetTip ? { targetTooltip: targetTip } : {}) }),
-    outcome: verdict[0], emphasis: verdict[1],
+    ...(hasTarget && targetTip ? { detail: targetTip } : {}),
+    trace: typeof roll.natural === "number" ? traceOf({ natural: roll.natural, parts: [{ value: (roll.total ?? roll.natural) - roll.natural }], total: roll.total }) : "",
+    outcome: verdict[0], emphasis: verdict[1], ...(roll.changed ? { changed: roll.changed } : {}),
   };
 }
 
@@ -507,7 +513,7 @@ function burstRowOf(r, { words, ids, seat, messageId, canSave }) {
     default: return {
       // A blank save is a blank cell whose tooltip is the page alone; a no-break space keeps the cell and its tooltip without a figure.
       ...base, total: "", ...(numOrNull(r.target) === null ? (r.targetTip ? { aside: " ", asideTooltip: r.targetTip } : {}) : { aside: `${r.target}+`, ...(r.targetTip ? { asideTooltip: r.targetTip } : {}) }),
-      actions: mine && canSave ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", data: { ...ids, subject: r.key, entryKey, messageId }, tooltip: words.saveTip, ariaLabel: words.saveAria.replace("{name}", r.name) }] : declareActionsOf(r, { words, ids, seat, messageId, canSave }),
+      actions: mine && canSave ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", rolls: true, data: { ...ids, subject: r.key, entryKey, messageId }, tooltip: words.saveTip, ariaLabel: words.saveAria.replace("{name}", r.name) }] : declareActionsOf(r, { words, ids, seat, messageId, canSave }),
     };
   }
 }
@@ -561,7 +567,7 @@ export function burstCardModel({ title, subtitle, words, note, noteTooltip, roll
     sections: [{ rows: tableRows }], bare: true,
     ...(rolledLine ? { footnote: rolledLine } : {}),
     ...(lines.length ? { lines } : {}),
-    ...(applicable ? { buttons: [{ action: "itemRun.applyAll", label: words.applyAll, icon: "fa-solid fa-check-double", data: { messageId }, tooltip: words.applyAllTip, ariaLabel: words.applyAllAria }] } : {}),
+    ...(applicable ? { buttons: [{ action: "itemRun.applyAll", label: words.applyAll, icon: "fa-solid fa-check", data: { messageId }, tooltip: words.applyAllTip, ariaLabel: words.applyAllAria }] } : {}),
     labels: { name: words.inArea, aside: words.save, total: words.damage, actions: "" },
   };
 }
@@ -630,7 +636,7 @@ export function resultCardModel({ title, subtitle, head = "", rows, lines = [] }
 export function swigUnknownModel({ title, subtitle, words, note, healRow, askRow, messageId, canPress }) {
   const row = ({ text, tip }, action) => ({ name: text, total: "", ...(tip ? { nameTooltip: tip } : {}), actions: [action] });
   const rows = canPress ? [
-    row(healRow, { action: "itemRun.swigHeal", label: words.heal, icon: "fa-solid fa-heart-pulse", data: { messageId }, tooltip: words.healPressTip, ariaLabel: words.healAria }),
+    row(healRow, { action: "itemRun.swigHeal", label: words.heal, icon: "fa-solid fa-heart", data: { messageId }, tooltip: words.healPressTip, ariaLabel: words.healAria }),
     row(askRow, { action: "itemRun.swigAskSave", label: words.askSave, icon: "fa-solid fa-dice-d20", data: { messageId }, tooltip: words.askSaveTip, ariaLabel: words.askSaveAria }),
   ] : [];
   return { title, ...(subtitle ? { subtitle } : {}), note, sections: [{ rows }], bare: true, labels: { name: "", total: "", actions: "" } };
@@ -655,7 +661,7 @@ function outcomeRowOf(r, { words, ids, seat, messageId, canSave }) {
     default: return {
       ...base, total: "", ...figure,
       actions: [
-        ...(seat.ownsSubject?.(r.key) === true && canSave ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", data: { ...ids, subject: r.key, entryKey: r.entryKey, messageId }, tooltip: words.saveTip, ariaLabel: words.saveAria.replace("{name}", r.name) }] : declareActionsOf(r, { words, ids, seat, messageId, canSave })),
+        ...(seat.ownsSubject?.(r.key) === true && canSave ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", rolls: true, data: { ...ids, subject: r.key, entryKey: r.entryKey, messageId }, tooltip: words.saveTip, ariaLabel: words.saveAria.replace("{name}", r.name) }] : declareActionsOf(r, { words, ids, seat, messageId, canSave })),
         ...(r.extraActions ?? []),
       ],
     };
@@ -809,7 +815,7 @@ function engagedRowOf(r, { words, seat }) {
     case "open": return {
       ...base, ...target, outcome: words.asked,
       actions: [
-        ...(mineSubject ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", data, tooltip: words.saveTip }] : []),
+        ...(mineSubject ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", rolls: true, data, tooltip: words.saveTip }] : []),
         ...(mineBearers ? [{ action: "itemRun.notEngaged", label: words.notEngaged, icon: "fa-solid fa-ban", data, tooltip: words.notEngagedTip, ...(r.notEngagedAria ? { ariaLabel: r.notEngagedAria } : {}) }] : []),
       ],
     };
@@ -871,22 +877,6 @@ export function engagedCardModel({ title, subtitle, note, noteTooltip, words, ro
 
 /** The order a strip lists its rows in: what needs an answer first, what asks nothing last. */
 const STRIP_ORDER = ["owed", "waiting", "failed", "always", "immune"];
-
-/**
- * The name of a token as core shows it to a viewer, or null where core shows
- * none: a secret token has no name, `NONE` shows none, and the two owner modes
- * show it to an owner alone. Every other mode names the token. `modes` is
- * `CONST.TOKEN_DISPLAY_MODES`, passed in so this file needs no Foundry.
- *
- * @param {{name: string, displayName: number, isOwner: boolean, isSecret?: boolean}} token
- * @param {{NONE: number, OWNER_HOVER: number, OWNER: number}} modes
- * @returns {string|null}
- */
-export function shownTokenName({ name, displayName, isOwner, isSecret = false }, modes) {
-  if (isSecret || displayName === modes.NONE) return null;
-  if (displayName === modes.OWNER || displayName === modes.OWNER_HOVER) return isOwner ? String(name ?? "") : null;
-  return String(name ?? "");
-}
 
 /**
  * The turns a timed record has left on the module's own clock (`itemRun.dueAt`

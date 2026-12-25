@@ -1,0 +1,1 @@
+Compendium Packs tab → ACKS Extras — Rules Tables → right-click a table: **Restore the book's values** reads that table's book again and puts its values in place of your changes, for that table alone.

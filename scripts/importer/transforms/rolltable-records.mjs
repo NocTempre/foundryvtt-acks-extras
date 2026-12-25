@@ -15,7 +15,7 @@ import { nodeOfPress } from "./records.mjs";
  * adventure books and the Judges Journal. A plain object, so a suite can add
  * its invented books for its run.
  */
-export const BOOKS = /** @type {Record<string, boolean>} */ ({ ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, jj: true });
+export const BOOKS = /** @type {Record<string, boolean>} */ ({ ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, jj: true, oys: true });
 
 /** One roll table entry's node, as the table step reads an executed one; null where the press read nothing. */
 export const nodeOf = nodeOfPress;

@@ -49,10 +49,11 @@
     <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.dailyStones'}}</p>
     <div class="acks-extras-merchandise-grid">
       {{#each dailyStones}}
-      <label class="acks-extras-merchandise-cell">
-        <span>{{label}}</span>
-        <input type="number" step="any" name="system.dailyStones.{{index}}" value="{{value}}" data-dtype="Number" {{#unless @root.editable}}disabled{{/unless}} />
-      </label>
+      <div class="acks-extras-merchandise-cell">
+        <label for="{{@root.item.id}}-stones-{{index}}">{{label}}</label>
+        <input type="number" step="any" id="{{@root.item.id}}-stones-{{index}}" name="system.dailyStones.{{index}}" value="{{value}}" data-dtype="Number" {{#unless @root.editable}}disabled{{/unless}}>
+        <input type="checkbox" name="system.scarceIn.{{index}}" {{checked scarce}} aria-label="{{scarceAria}}" data-tooltip="ACKS-MARKETS.merchandise.hint.scarceIn" {{#unless @root.editable}}disabled{{/unless}}>
+      </div>
       {{/each}}
     </div>
   </fieldset>
@@ -82,7 +83,7 @@
 
   <fieldset>
     <legend>{{localize 'ACKS-MARKETS.merchandise.legend.racial'}}
-      <button type="button" class="acks-extras-merchandise-ctl" data-action="racialAdd"
+      <button type="button" class="acks-extras-ctl" data-action="racialAdd"
               aria-label="{{localize 'ACKS-MARKETS.merchandise.racial.add'}}" data-tooltip="{{localize 'ACKS-MARKETS.merchandise.racial.add'}}"><i class="fa-solid fa-plus" inert></i></button></legend>
     <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.racial'}}</p>
     {{#unless racialRows.length}}<p class="hint">{{localize 'ACKS-MARKETS.merchandise.racial.none'}}</p>{{/unless}}
@@ -92,7 +93,7 @@
              aria-label="{{localize 'ACKS-MARKETS.merchandise.racial.race'}}" placeholder="{{localize 'ACKS-MARKETS.merchandise.racial.race'}}" {{#unless @root.editable}}disabled{{/unless}} />
       <input type="number" step="0.5" name="racialRows.{{index}}.value" value="{{value}}" data-dtype="Number"
              aria-label="{{localize 'ACKS-MARKETS.merchandise.racial.value'}}" {{#unless @root.editable}}disabled{{/unless}} />
-      <button type="button" class="acks-extras-merchandise-ctl" data-action="racialDelete" data-race="{{race}}"
+      <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="racialDelete" data-race="{{race}}"
               aria-label="{{localize 'ACKS-MARKETS.merchandise.racial.remove'}}" data-tooltip="{{localize 'ACKS-MARKETS.merchandise.racial.remove'}}"><i class="fa-solid fa-trash" inert></i></button>
     </div>
     {{/each}}
@@ -187,7 +188,7 @@
                   value="{{system.description}}" toggled data-document-uuid="{{item.uuid}}"
                   style="--min-height: 4rem;">{{{descriptionHTML}}}</prose-mirror>
     {{else}}
-    <div class="acks-extras-merchandise-description">{{{descriptionHTML}}}</div>
+    <div class="acks-extras-merchandise-description" data-prose>{{{descriptionHTML}}}</div>
     {{/if}}
   </div>
 

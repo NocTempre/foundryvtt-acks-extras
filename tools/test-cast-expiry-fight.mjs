@@ -9,19 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { ROUND_SECONDS } from "./time-unit-fixture.mjs";
-
-let failed = 0;
-let passed = 0;
-async function test(name, fn) {
-  try {
-    await fn();
-    passed++;
-    console.log(`ok   ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`FAIL ${name}\n     ${error?.stack ?? error}`);
-  }
-}
+import { failed, passed, testAsync as test } from "./suite.mjs";
 
 const hooks = new Map();
 globalThis.Hooks = {

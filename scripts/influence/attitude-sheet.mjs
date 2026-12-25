@@ -1,5 +1,8 @@
 /* global foundry, game */
-import { INFLUENCE_ATTITUDE_LABELS, INFLUENCE_TONE, MODULE_ID } from "./constants.mjs";
+import { INFLUENCE_TONE, MODULE_ID, attitudeLabels } from "./constants.mjs";
+import { attitudeScale } from "./attitude-view.mjs";
+import { favorView } from "./favors.mjs";
+import { FAVOR_ACTIONS } from "./regard-actions.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -8,10 +11,11 @@ const { ItemSheetV2 } = foundry.applications.sheets;
 /** Minimal sheet for a stored-attitude Item. */
 export default class AttitudeSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-influence-attitude-sheet"],
-    position: { width: 380, height: "auto" },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-influence-attitude-sheet", "acks-extras-win--slim"],
+    position: { height: "auto" },
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
+    actions: FAVOR_ACTIONS,
   };
 
   static PARTS = {
@@ -33,10 +37,9 @@ export default class AttitudeSheet extends HandlebarsApplicationMixin(ItemSheetV
       this.item.system.notes ?? "",
       { relativeTo: this.item, secrets: seesSecrets() },
     );
-    context.attitudeChoices = INFLUENCE_ATTITUDE_LABELS[INFLUENCE_TONE.DIPLOMACY].map((key, index) => ({
-      value: index,
-      label: game.i18n.localize(key),
-    }));
+    context.attitude = attitudeScale(this.item.system, { name: "system.attitude", locked: !this.isEditable });
+    context.nearChoices = Object.fromEntries(attitudeLabels(this.item.system).map((key, index) => [index, key]));
+    Object.assign(context, { favors: favorView(this.item), canWrite: this.isEditable, canStrike: true });
     context.tones = [INFLUENCE_TONE.DIPLOMACY, INFLUENCE_TONE.INTIMIDATION, INFLUENCE_TONE.SEDUCTION].map((t) => ({
       key: t,
       label: game.i18n.localize(`ACKS-INFLUENCE.tone.${t}`),

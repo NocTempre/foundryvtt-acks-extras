@@ -9,6 +9,8 @@
  * Usage: node tools/test-ceremony-strip.mjs
  */
 import assert from "node:assert/strict";
+import { ceremonyDoc } from "./foundry-mock.mjs";
+import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
 const loc = (key, data = {}) => `${key.replace("ACKS-MAGIC.gnosis.", "")}${Object.keys(data).length ? `|${Object.values(data).join(",")}` : ""}`;
@@ -21,37 +23,10 @@ const T = await import("../scripts/magic/ceremony-tables.mjs");
 const I = await import("../scripts/equipment/item-sheet/implement-set.mjs");
 const { buildItemSheetModel } = await import("../scripts/equipment/item-sheet/view-model.mjs");
 
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-const ta = async (name, fn) => {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
-
 /** A document that keeps its ceremony flag. */
-const doc = (flag, extra = {}) => {
-  const d = {
-    isOwner: true,
-    uuid: "Actor.a1",
-    name: "Invented Invoker",
-    system: { details: { level: 5 }, scores: { wis: { value: 12 } } },
-    items: [],
-    writes: 0,
-    flags: flag === undefined ? {} : { "acks-extras": { ceremony: flag } },
-    getFlag: (m, k) => d.flags[m]?.[k],
-    setFlag: async (m, k, v) => {
-      d.writes++;
-      (d.flags[m] ??= {})[k] = v;
-    },
-    ...extra,
-  };
-  return d;
-};
+const doc = (flag, extra = {}) => ceremonyDoc(flag, {
+  isOwner: true, uuid: "Actor.a1", name: "Invented Invoker", items: [], system: { details: { level: 5 }, scores: { wis: { value: 12 } } }, ...extra,
+});
 /** An implement set item, for an actor that purifies. */
 const setItem = () => doc({ implementLevel: 1, damage: 0, log: [] }, { name: "Invented Set", uuid: "Item.set" });
 const classItem = (casting = [{ key: "gnosis", kind: "gnosis", levelCap: "inv" }]) => ({ system: { casting, ladders: [{ key: "inv", label: "Invented ladder", values: [] }] } });

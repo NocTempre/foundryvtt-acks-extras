@@ -2,7 +2,7 @@
 /**
  * The write half of the `ruledata-import` provider (v2): an imported table
  * that has a codec is written as a RollTable of the world's rules compendium
- * (`rulesPack`), its only copy, and never into the `importedTables` setting.
+ * (`rulesPack`), its only copy.
  *
  * Folders inside the compendium: the document, then (only where the table has
  * sub-tables) the table. Each table document is created under `tableDocId` of
@@ -16,29 +16,47 @@
  * book differs from the table's). A stamp is replaced whole where it changes,
  * so a key it no longer carries is gone. A re-import rewrites
  * what the Judge has not edited, holds what it has (`planRows`, `planColumns`)
- * and reports the held edits; a `take` decision overwrites them. The switches
+ * and reports the held edits; a `take` decision overwrites them, which
+ * `restoreTable` asks for one table. A table that
+ * owes a source's book is left whole (`stands`). `removePageReads` deletes the
+ * page-read documents an earlier release wrote. The switches
  * (`rolled`, `validate`), the table's name and its sheet
  * (`flags.core.sheetClass`, `AcksRuleTableSheet`) are written when a table is
  * made and never after: they are the Judge's. The compendium must be unlocked
  * and owned by the writing seat; otherwise nothing is written and the Judge is
  * told to unlock it. `setTable` is the Judge's own write of one table (no book, no
  * page, rows without a `sum`), the one way a figure a Judge types is stored.
+ * A blank it writes (`data` null, or `addEntry`'s new row) keeps its `sum`, so
+ * it is nobody's edit until a Judge fills it.
  */
 import { MODULE_ID, IMPORT_WRITE, RULE_TABLE_SHEET } from "./constants.mjs";
 import { ensureFolderIn, ensureRulesPack } from "../lib/library-target.mjs";
-import { rulesPack, shelfIndex } from "../lib/library.mjs";
-import { STAMP_KEYS, sourceStamp } from "../lib/source-stamp.mjs";
+import { loadIds, rulesPack, shelfIndex } from "../lib/library.mjs";
+import { STAMP_KEYS, folderStamp, sourceStamp } from "../lib/source-stamp.mjs";
 import {
-  codecFor, columnsDigest, columnsOf, columnsOfCodec, decodeTable, handStamped, planColumns, planHandRows, planRows, rowOf, rowSourcesMoved, sameColumn, stampedUpdate, tableDocId, tableStampId, toDocsOf, unfitRows,
+  codecFor, columnsDigest, columnsOf, columnsOfCodec, decodeTable, handStamped, isRawTable, noteStanding, noteUnwritten, parseTableId, planColumns, planHandRows, planHead, planRows, rowOf, rowSourcesMoved, sameColumn, sourcesOf, stampedTableId, stampedUpdate, tableDocId, tableStampId, toDocsOf, unfitRows,
 } from "../lib/table-codecs.mjs";
+import { ensure, getLayer, PRIORITY } from "../lib/tables.mjs";
 import { replaced } from "../lib/util.mjs";
-import { htmlText } from "../lib/secrets.mjs";
+import { BOOK_ART_DOC } from "../lib/book-art.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
 import { bookOfCite, booksOfCite } from "../importer/books.mjs";
-import { tailListOf } from "../lib/table-shapes.mjs";
-import { tableLabel } from "./table-docs.mjs";
+import { joinCites } from "../importer/produces.mjs";
+import { asAdded, dieOf, grownRows, partOf, tailListOf } from "../lib/table-shapes.mjs";
+import { tableLabel } from "./table-list.mjs";
 import { announceWrite, idsHeld, membersOf, redecode, tableIdsHeld } from "./table-source.mjs";
 import { notifyFault } from "../lib/notify.mjs";
+
+/** @typedef {import("../lib/table-codecs.mjs").TableCodec} TableCodec */
+/** @typedef {import("../lib/table-codecs.mjs").Column} Column */
+/** @typedef {import("../lib/table-codecs.mjs").ResultData} ResultData */
+/** @typedef {import("../lib/table-codecs.mjs").CodecDoc} CodecDoc */
+/** @typedef {import("./table-source.mjs").PackTable} PackTable */
+/** @typedef {import("./table-source.mjs").TableData} TableData */
+/** @typedef {import("../lib/library.mjs").LibraryPack & {getUuid: (id: string) => string}} WritePack */
+/** @typedef {{id: string, cites?: Record<string, string>, subCites?: Record<string, Record<string, string>>, source?: {pages?: string}}} RulesDoc */
+/** @typedef {{tableId: string, table: object | null, codec: TableCodec}} TableEntry */
+/** @typedef {{decision: unknown, claims: Map<string, Promise<unknown>>, pack: WritePack, byHand?: boolean, grown?: {before: object} | null}} WriteOptions */
 
 /** The kind a table document's stamp names. */
 const TABLE_KIND = "kind.tableExtraction";
@@ -62,15 +80,103 @@ export function splitCodecTables(doc) {
 }
 
 /**
- * Whether this seat may write the rules compendium: a GM, and where the pack
- * exists its OWNER with the pack unlocked (a pack not yet made is the GM's to make).
+ * Whether the rules compendium is this seat's to write once unlocked: a GM, and
+ * where the pack exists its OWNER (a pack not yet made is the GM's to make).
  */
-export const mayWriteTables = () => {
+export const mayOwnTables = () => {
   const user = game.user;
   if (!user?.isGM) return false;
   const pack = rulesPack();
-  return !pack || (pack.getUserLevel?.(user) === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER && !pack.locked);
+  return !pack || pack.getUserLevel?.(user) === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
 };
+
+/** Whether this seat may write the rules compendium now: `mayOwnTables` with the pack unlocked. */
+export const mayWriteTables = () => mayOwnTables() && !rulesPack()?.locked;
+
+/** @type {Set<string>} The tables (`<docId>.<tableId>`) whose next import writes over the Judge's changes. */
+const restoring = new Set();
+
+/**
+ * The test of whether an import read an entry of the document, over the layer as it stands now. An importer hands back
+ * a table it did not read as the layer holds it: that one is the Judge's own, and taking it would stamp their figures as the book's.
+ * @param {string} docId
+ * @returns {(entry: {tableId: string, table: unknown}) => boolean}
+ */
+function readsOf(docId) {
+  const carried = getLayer(docId, PRIORITY.WORLD)?.tables;
+  return ({ tableId, table }) => carried?.[tableId] !== table;
+}
+
+/** @typedef {{doc: RulesDoc, entry: TableEntry, edits: import("../lib/table-codecs.mjs").HeldEdit[]}} HeldTable a table as an import read it, and the Judge's changes it left standing */
+
+/** @type {Map<string, HeldTable>} The tables whose changes the Judge has not been asked about, by `<docId>.<tableId>`. */
+const unasked = new Map();
+
+/**
+ * Records what an import held of a table it `read`, in place of what an earlier one did. A caller that decides or collects
+ * the changes itself, and a restore of one table, leave nothing to ask.
+ * @param {HeldTable} table
+ * @param {boolean} read
+ * @param {{decision: unknown, edits: object[] | null}} caller
+ */
+function noteHeld(table, read, { decision, edits }) {
+  if (!read) return;
+  const key = `${table.doc.id}.${table.entry.tableId}`;
+  if (decision === null && !edits && table.edits.length && !restoring.size) unasked.set(key, table);
+  else unasked.delete(key);
+}
+
+/**
+ * The tables an import left as the Judge changed them, since the last call; the record is emptied.
+ * @returns {HeldTable[]}
+ */
+export function takeHeldTables() {
+  const tables = [...unasked.values()];
+  unasked.clear();
+  return tables;
+}
+
+/**
+ * Writes the import's values over the changes of `tables` that `take` names, by `editKey`. Every other change stays.
+ * @param {HeldTable[]} tables as `takeHeldTables` answered
+ * @param {Set<string>} take
+ * @returns {Promise<string[]>} the ids of the documents written
+ */
+export async function takeHeldEdits(tables, take) {
+  /** @type {Set<string>} */
+  const wrote = new Set();
+  for (const { doc, entry, edits } of tables) {
+    if (edits.every((edit) => !take.has(edit.key))) continue;
+    const report = await writeCodecTables(doc, [entry], { decision: { take } });
+    if (report.wrote.length) wrote.add(doc.id);
+  }
+  return [...wrote];
+}
+
+/**
+ * Reads one table's book again and writes its values over the Judge's changes; the document's other tables keep theirs.
+ * Nothing is written where the book is not connected. A row the Judge added without a key of the book's stays.
+ * @param {string} docId
+ * @param {string} tableId
+ * @returns {Promise<"restored" | "rowsKept" | "unread" | null>} null where the import refused to run, which it says itself
+ */
+export async function restoreTable(docId, tableId) {
+  const key = `${docId}.${tableId}`;
+  const docIds = [...new Set([docId, ...sourcesOf(docId, tableId).map((source) => source.docId)])];
+  const importer = globalThis.acksExtras?.importer;
+  // Each table of the art document is one book's pictures, which an importer of their own reads.
+  const read = () => (docId === BOOK_ART_DOC ? importer?.cookbookImportBookArt?.({ books: [tableId] }) : importer?.cookbookImportTables?.(docIds, { phase: "read" }));
+  restoring.add(key);
+  try {
+    if (!(await read())) return null;
+  } finally {
+    restoring.delete(key);
+  }
+  await ensure(docId, [tableId]);
+  const mark = getLayer(docId, PRIORITY.WORLD)?.edited?.[tableId];
+  if (!mark) return "restored";
+  return mark.columns || mark.parts.length ? "unread" : "rowsKept";
+}
 
 /**
  * Writes the codec tables of one ruledata document into the rules compendium.
@@ -82,11 +188,12 @@ export const mayWriteTables = () => {
  * @param {object} [options]
  * @param {unknown} [options.decision] the caller's word on held edits, as `decides` takes it
  * @param {object[]|null} [options.edits] receives each held edit, as a repair tally's `edits` does
- * @returns {Promise<{wrote: string[], unchanged: string[], held: object[], refused: string[]}>} table ids by outcome
+ * @returns {Promise<{wrote: string[], unchanged: string[], held: object[], refused: string[]}>} table ids by outcome; `refused` also names a table left standing (`stands`)
  */
 export async function writeCodecTables(doc, entries, { decision = null, edits = null } = {}) {
   if (!game.user?.isGM) throw new Error(`${MODULE_ID}: only a GM may write the rules tables, so ${doc.id} cannot be imported from here`);
   const report = { wrote: [], unchanged: [], held: [], refused: [] };
+  const reads = readsOf(doc.id);
   const pack = await ensureRulesPack();
   if (!pack || !mayWriteTables()) {
     notifyFault("error", game.i18n.format(pack?.locked ? "ACKS-LOCATION.tables.packLocked" : "ACKS-LOCATION.tables.packMissing", { doc: doc.id }));
@@ -98,13 +205,17 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
   const claims = new Map();
   for (const entry of entries) {
     try {
-      const out = await writeOne(doc, entry, { decision, claims, pack });
-      report[out.changed ? "wrote" : "unchanged"].push(entry.tableId);
+      const read = reads(entry);
+      const out = await writeOne(doc, entry, { decision: read && restoring.has(`${doc.id}.${entry.tableId}`) ? "take" : decision, claims, pack });
+      noteHeld({ doc, entry, edits: out.held }, read, { decision, edits });
+      const outcome = out.changed ? "wrote" : "unchanged";
+      report[out.standing ? "refused" : outcome].push(entry.tableId);
       report.held.push(...out.held);
     } catch (error) {
       console.error(`${MODULE_ID} | writing ${doc.id}.${entry.tableId} failed`, error);
       notifyFault("error", game.i18n.format("ACKS-LOCATION.tables.writeFailed", { table: `${doc.id}.${entry.tableId}`, reason: error?.message ?? String(error) }));
       report.refused.push(entry.tableId);
+      noteUnwritten(`${doc.id}.${entry.tableId}`);
     }
   }
   if (edits) edits.push(...report.held);
@@ -120,20 +231,50 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
  * by `planHandRows`. Never through `importDoc`, whose `sum` would read as imported.
  * @param {string} docId
  * @param {string} tableId
- * @param {object} data the table JSON
+ * @param {object | null} data the table JSON; null writes a blank table
+ * @param {{before: unknown} | null} [grown] the table `data` is one entry larger than: only what it adds is written
  * @returns {Promise<boolean>} whether anything was written
  */
-export async function setTable(docId, tableId, data) {
+export async function setTable(docId, tableId, data, grown = null) {
   const codec = codecFor(`${docId}.${tableId}`);
   if (!codec) throw new Error(`${MODULE_ID}: ${docId}.${tableId} has no table codec, so it cannot be written by hand`);
   if (!mayWriteTables()) throw new Error(`${MODULE_ID}: only a GM who owns the unlocked rules compendium may write ${docId}.${tableId}`);
   const pack = await ensureRulesPack();
   if (!pack) throw new Error(`${MODULE_ID}: the rules compendium could not be opened for ${docId}.${tableId}`);
   if (!pack.indexed) await shelfIndex(pack);
-  const out = await writeOne({ id: docId }, { tableId, table: data, codec }, { decision: null, claims: new Map(), pack, byHand: true });
+  const out = await writeOne({ id: docId }, { tableId, table: data, codec }, { decision: null, claims: new Map(), pack, byHand: true, grown });
   await redecode(docId);
   if (out.changed) announceWrite(docId, [tableId]);
   return out.changed;
+}
+
+/**
+ * A table as the compendium's documents hold it now, or null where it has none.
+ * @param {string} docId
+ * @param {string} tableId
+ * @returns {Promise<unknown>}
+ */
+export async function readTable(docId, tableId) {
+  const pack = rulesPack();
+  if (!pack) return null;
+  const members = await membersOf(pack, `${docId}.${tableId}`);
+  if (!members.length) return null;
+  return decodeTable(`${docId}.${tableId}`, members.map((m) => ({ subKey: m.subKey, doc: m.doc.toObject() })))?.table ?? null;
+}
+
+/**
+ * Adds one blank entry to a table, or to the sub-table `sub` names.
+ * @param {string} docId
+ * @param {string} tableId
+ * @param {{key?: string, sub?: string | null}} [where]
+ * @returns {Promise<boolean>} false where the table takes no entry under that key
+ */
+export async function addEntry(docId, tableId, { key = "", sub = null } = {}) {
+  const codec = codecFor(`${docId}.${tableId}`);
+  if (!codec?.grow) return false;
+  const before = await readTable(docId, tableId);
+  const table = codec.grow(before, key, sub);
+  return table === null ? false : setTable(docId, tableId, /** @type {object} */ (table), { before });
 }
 
 /**
@@ -147,10 +288,57 @@ function statedKeys(byHand, cite) {
   return booksOfCite(cite).length > 1 ? STAMP_KEYS.identity.filter((name) => name !== "book") : undefined;
 }
 
+/** Whether a stored table's row of the same part as `r` leads to a document. */
+const partLink = (stored, r) => Boolean(stored?.results.find((held) => partOf(held) === partOf(r))?.documentUuid);
+
 /**
- * One codec table: create what is missing, rewrite what the Judge has not edited, hold what it has. With `byHand` the table is the Judge's own write instead: it names no book or page, a row it creates carries no `sum`, a row it updates keeps its stored stamp, and the table's stamp, columns, name and words are left as they stand.
+ * Whether the stored table stands over the incoming one: the stored stamp names the book of a source that is owed. A raw source is owed where this session read its document and did not get it. Any source is owed where the stored cite holds a page the incoming one lacks and no cite for that source names the book.
+ * @param {{id: string, cites?: Record<string, string>}} doc the incoming document; a source in another document is cited from the world layer
+ * @param {string} tableId
+ * @param {string | undefined} was the stored table's cite
+ * @param {string | undefined} cite the incoming table's cite
+ * @returns {boolean}
  */
-async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack, byHand = false }) {
+function stands(doc, tableId, was, cite) {
+  if (!was) return false;
+  const lacks = joinCites([cite, was]) !== joinCites([cite]);
+  const named = booksOfCite(was);
+  return sourcesOf(doc.id, tableId).some((source) => {
+    if (!named.includes(source.book)) return false;
+    // Raw tables reach the layer from page reads alone, so a document holding some and not this one was read without it.
+    const held = getLayer(source.docId, PRIORITY.WORLD)?.tables ?? {};
+    if (isRawTable(source.docId, source.tableId) && !(source.tableId in held) && Object.keys(held).some((id) => isRawTable(source.docId, id))) return true;
+    if (!lacks) return false;
+    const cites = source.docId === doc.id ? doc.cites : getLayer(source.docId, PRIORITY.WORLD)?.cites;
+    return !booksOfCite(cites?.[source.tableId]).includes(source.book);
+  });
+}
+
+/**
+ * Writes into one stored table the results its grown form holds and it did not, and its die where the Judge left it. No stored row is rewritten.
+ * @param {{key: string, live: PackTable, stored: TableData, old: CodecDoc["data"] | undefined, data: CodecDoc["data"], columns: Column[], listed: boolean, check: (results: ResultData[], columns: Column[]) => void}} grow
+ * @returns {Promise<boolean>} whether anything was written
+ */
+async function addGrown({ key, live, stored, old, data, columns, listed, check }) {
+  const added = grownRows({ stored: stored.results, before: old?.results ?? [], after: data.results ?? [], columns, listed });
+  if (!added) throw new Error(`${key} already holds that entry`);
+  if (!added.rows.length) return false;
+  check(added.rows, columns.filter((c) => columnsOf(stored).some((o) => sameColumn(o, c))));
+  // The die follows the table unless the Judge set their own.
+  const formula = added.top ? dieOf(added.top) : data["formula"];
+  if (stored.formula === old?.["formula"] && stored.formula !== formula) await live.update({ formula }, { [IMPORT_WRITE]: true });
+  await live.createEmbeddedDocuments("TableResult", added.rows, { [IMPORT_WRITE]: true });
+  return true;
+}
+
+/**
+ * One codec table: create what is missing, rewrite what the Judge has not edited, hold what it has. With `byHand` the table is the Judge's own write instead: it names no book or page, a row it creates carries no `sum` (a blank's keeps it), a row it updates keeps its stored stamp, and the table's stamp, columns, name and words are left as they stand. With `grown` it only adds: no stored row or table is rewritten or removed.
+ * @param {RulesDoc} doc
+ * @param {TableEntry} entry
+ * @param {WriteOptions} options
+ * @returns {Promise<{changed: boolean, held: object[]}>}
+ */
+async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack, byHand = false, grown = null }) {
   const key = `${doc.id}.${tableId}`;
   const members = await membersOf(pack, key);
   const existing = members.map((m) => ({ parsed: { subKey: m.subKey }, data: m.doc.toObject(), live: m.doc }));
@@ -159,7 +347,17 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   // A table the pack holds keeps its id; a new one is made under the id its stamp derives, which a re-import after a removal derives again.
   const idFor = (subKey) => bySub.get(subKey ?? null)?._id ?? tableDocId(tableStampId(doc.id, tableId, subKey ?? null));
   const uuidFor = (subKey) => pack.getUuid(idFor(subKey));
+  // A row that leads to another table of the document names it by the id its stamp derives, whether or not it is imported yet.
+  const leadFor = (other, subKey) => pack.getUuid(tableDocId(tableStampId(doc.id, other, subKey)));
+  /** @type {string | undefined} */
   const cite = byHand ? undefined : (doc.cites?.[tableId] ?? doc.source?.pages);
+  const incoming = /** @type {{id: string, cites?: Record<string, string>}} */ (doc);
+  const finished = /** @type {string} */ (tableId);
+  const main = /** @type {{name: string, flags?: Record<string, {cookbook?: {cite?: string}} | undefined>} | undefined} */ (/** @type {unknown} */ (bySub.get(null)));
+  if (main && !byHand && stands(incoming, finished, main.flags?.[MODULE_ID]?.cookbook?.cite, cite)) {
+    noteStanding(main.name);
+    return { changed: false, held: [], standing: true };
+  }
   // The stamp's book is a registry id, never the document's source label; a cite naming several books, or none, leaves it out.
   const book = bookOfCite(cite) ?? undefined;
   // A document without `subCites` comes from a writer that read no list's pages (a re-read of the document's other tables):
@@ -172,7 +370,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
         const own = t.data.flags?.[MODULE_ID]?.cookbook?.cite;
         if (own != null && own !== mainCite) out[t.parsed.subKey] = own;
       } else {
-        for (const r of t.data.results ?? []) {
+        for (const r of t.data.results) {
           const rs = r.flags?.[MODULE_ID]?.cookbook;
           if (rs?.cite != null) out[String(rs.part)] = rs.cite;
         }
@@ -188,7 +386,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     const own = subKey ? (subCites[subKey] ?? (list ? subCites[list] : undefined) ?? cite) : cite;
     return { cite: own, book: own === cite ? book : (bookOfCite(own) ?? undefined) };
   };
-  const made = toDocsOf(codec, table, { idFor, uuidFor });
+  const made = toDocsOf(codec, table, { idFor, uuidFor, leadFor });
   const codecColumns = columnsOfCodec(codec, table);
   // A key of `subCites` that names no sub-table is a row of the main table: its stamp carries the page where it differs from the table's.
   const subKeys = new Set(made.map((b) => b.subKey).filter(Boolean));
@@ -214,8 +412,16 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
 
   // A stamped sub-table the codec no longer builds (a tail a re-import no longer needs) is an orphan: it is removed, and while one stands nothing is carried.
   const builtKeys = new Set(built.map((b) => b.subKey ?? null));
-  const orphans = existing.filter((t) => !builtKeys.has(t.parsed.subKey ?? null));
+  const gone = grown ? [] : existing.filter((t) => !builtKeys.has(t.parsed.subKey ?? null));
+  // A sub-table the Judge filled in outlives an import that no longer builds it, with the row that links it; a tail's row is replaced instead.
+  // `edited.parts` names the sub-tables holding a row no write left as it is.
+  const touched = new Set(byHand || !gone.length ? [] : decodeTable(key, existing.map((t) => ({ subKey: t.parsed.subKey, doc: t.data })))?.edited?.parts);
+  const filled = gone.filter((t) => tailListOf(t.parsed.subKey) === null && touched.has(t.parsed.subKey));
+  const orphans = gone.filter((t) => !filled.includes(t));
+  const keptLinks = new Set(filled.map((t) => t.live.uuid));
+  const before = grown ? new Map(toDocsOf(codec, grown.before, { idFor, uuidFor, leadFor }).map((b) => [b.subKey ?? null, b.data])) : null;
   // Nothing differs: the registry's own copy already reads as this table, so a carried table writes nothing.
+  // The table JSON holds no die and no words, so those are compared apart, and a decision, which may name either, goes on to the plan.
   const current = !orphans.length && existing.length === built.length && built.every((b) => bySub.has(b.subKey ?? null))
     ? decodeTable(key, existing.map((t) => ({ subKey: t.parsed.subKey, doc: t.data })))
     : null;
@@ -226,7 +432,13 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   }) && built.every((b) => !rowSourcesMoved(bySub.get(b.subKey ?? null)?.results, b.data.results));
   const wanted = columnsDigest(codecColumns);
   const sameColumns = existing.every((t) => columnsDigest(columnsOf(t.data)) === wanted);
-  if (current && (byHand || (sameSource && sameColumns)) && sameValue(current.table, table)) return { changed: false, held: [] };
+  const sameHeads = () => built.every(({ subKey, data }) => {
+    const stored = bySub.get(subKey ?? null);
+    return stored !== undefined && Object.keys(planHead({ stored, data, dieFollows: () => true, uuid: "", name: "", cite: "", decision: "take" }).patch).length === 0;
+  });
+  // A row made before its table was linked is linked by the next import.
+  const linked = () => built.every((b) => b.data.results.every((r) => !r.documentUuid || partLink(bySub.get(b.subKey ?? null), r)));
+  if (!grown && decision === null && current && (byHand || (sameSource && sameColumns && sameHeads() && linked())) && sameValue(current.table, table)) return { changed: false, held: [] };
 
   const held = [];
   let changed = false;
@@ -243,28 +455,48 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     return sourceStamp({ id: tableStampId(doc.id, tableId, subKey), book: src.book, kind: TABLE_KIND, cite: src.cite, sum }, { require: statedKeys(byHand, src.cite) });
   };
 
+  // The die each stored table's own rows give; empty where the Judge changed a row, since a die beside one may follow it.
+  const ownDies = () => {
+    const now = decodeTable(key, existing.map((t) => ({ subKey: t.parsed.subKey, doc: t.data })));
+    return new Map(now && !now.edited ? toDocsOf(codec, /** @type {object} */ (now.table), { idFor, uuidFor, leadFor }).map((b) => [b.subKey ?? null, b.data.formula]) : []);
+  };
+
   const creates = [];
   for (const { subKey, data } of built) {
     const stored = bySub.get(subKey ?? null);
     if (!stored) {
       misfit(subKey, data, codecColumns);
-      const results = byHand ? handStamped(data.results) : data.results;
+      const blank = table === null || Boolean(grown);
+      let results = data.results;
+      if (byHand) results = blank ? results.map((r) => asAdded(r)) : handStamped(results);
       creates.push({ ...data, results, _id: idFor(subKey), folder: await folder(), flags: { ...data.flags, core: { ...data.flags?.core, sheetClass: RULE_TABLE_SHEET }, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: stampFor(subKey, columnsDigest(codecColumns)) } } });
       continue;
     }
     const live = liveBySub.get(subKey ?? null);
     if (!live) continue;
+    if (grown) {
+      const listed = codec.grows?.(subKey ?? null)?.keyed === false;
+      const check = (/** @type {ResultData[]} */ results, /** @type {Column[]} */ columns) => {
+        misfit(subKey, { results }, columns);
+      };
+      const added = await addGrown({ key, live, stored, old: before?.get(subKey ?? null), data, columns: codecColumns, listed, check });
+      changed ||= added;
+      continue;
+    }
     const stamp = stored.flags?.[MODULE_ID]?.cookbook ?? {};
     const src = sourceOf(subKey);
     const cols = byHand ? { write: false, held: null } : planColumns({ stored: columnsOf(stored), sum: stamp.sum, columns: codecColumns, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
     const own = cols.write ? codecColumns : columnsOf(stored);
     misfit(subKey, data, codecColumns.filter((c) => own.some((o) => sameColumn(o, c))));
     const rows = byHand ? planHandRows({ stored: stored.results, desired: data.results, columns: codecColumns }) : planRows({ stored: stored.results, desired: data.results, columns: codecColumns, own, later: codec.later, was: cols.write ? columnsOf(stored) : null, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
+    if (keptLinks.size) rows.remove = rows.remove.filter((id) => !keptLinks.has(stored.results.find((r) => r._id === id)?.documentUuid));
     held.push(...rows.held, ...(cols.held ? [cols.held] : []));
     const options = { [IMPORT_WRITE]: true };
-    const patch = {};
-    if (stored.formula !== data.formula) patch.formula = data.formula;
-    if (!byHand && htmlText(stored.description) !== htmlText(data.description)) patch.description = data.description;
+    const head = byHand
+      ? { patch: stored.formula === data.formula ? {} : { formula: data.formula }, held: [] }
+      : planHead({ stored, data, dieFollows: () => !codec.statesDie && ownDies().get(subKey ?? null) === stored.formula, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
+    held.push(...head.held);
+    const { patch } = head;
     const citeMoved = !byHand && ((stamp.cite ?? undefined) !== (src.cite ?? undefined) || (stamp.book ?? undefined) !== (src.book ?? undefined));
     if (Object.keys(patch).length || cols.write || citeMoved) {
       const sum = cols.write ? columnsDigest(codecColumns) : (stamp.sum ?? columnsDigest(codecColumns));
@@ -293,6 +525,56 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     changed = true;
   }
   return { changed, held };
+}
+
+/** @typedef {{cookbook?: {id?: string, kind?: string}}} SweptFlags */
+/** @typedef {{id: string, name: string, folder: SweptFolder | null, flags?: Record<string, SweptFlags | undefined>}} SweptFolder a pack folder, as `removePageReads` reads it */
+/** @typedef {{id: string, folder: SweptFolder | null, flags?: Record<string, SweptFlags | undefined>}} SweptDoc */
+/** @typedef {{indexed: boolean, collection: string, index: Map<string, {_id: string, folder?: string | null}>, folders: Iterable<SweptFolder>}} SweptPack */
+
+/**
+ * Deletes from the rules compendium every document an import wrote for a raw
+ * table, edited or not: a table extraction's stamp, naming a key of `keys`, on
+ * the document id that stamp derives. A folder the import made that this leaves
+ * empty goes too. Nothing is deleted where the tables may not be written.
+ * @param {ReadonlySet<string>} keys `<docId>.<tableId>` of each raw table
+ * @returns {Promise<number>} how many documents were deleted
+ */
+export async function removePageReads(keys) {
+  const pack = /** @type {SweptPack | null} */ (/** @type {unknown} */ (rulesPack()));
+  if (!pack || !mayWriteTables()) return 0;
+  if (!pack.indexed) await shelfIndex(pack);
+  // A raw table has no codec, so `parseTableId` does not know it: its stamp is matched against `keys`, unless a longer codec key claims it.
+  // The index row carries the stamp's id and not its kind, which the document itself states.
+  const named = [...pack.index.values()].filter((row) => {
+    const id = stampedTableId(row);
+    if (!id || row._id !== tableDocId(id)) return false;
+    const claimed = parseTableId(id)?.key.length ?? 0;
+    return [...keys].some((key) => key.length > claimed && `${id}.`.startsWith(`table.${key}.`));
+  });
+  const loaded = /** @type {SweptDoc[]} */ (await loadIds(pack, named.map((row) => row._id)));
+  const docs = loaded.filter((doc) => doc.flags?.[MODULE_ID]?.cookbook?.kind === TABLE_KIND);
+  if (!docs.length) return 0;
+  /** @type {Set<string>} */
+  const held = new Set();
+  for (const doc of docs) {
+    for (let folder = doc.folder; folder; folder = folder.folder) held.add(folder.id);
+  }
+  await RollTable.deleteDocuments(docs.map((doc) => doc.id), { pack: pack.collection, [IMPORT_WRITE]: true });
+  // A sub-table's folder goes before its document's, which is only then empty.
+  for (;;) {
+    const empty = [...pack.folders].filter((folder) => {
+      const made = /** @type {{id: string}} */ (folderStamp("RollTable", folder.name));
+      return held.has(folder.id)
+        && folder.flags?.[MODULE_ID]?.cookbook?.id === made.id
+        && [...pack.folders].every((other) => other.folder?.id !== folder.id)
+        && [...pack.index.values()].every((row) => row.folder !== folder.id);
+    });
+    if (!empty.length) break;
+    await Folder.deleteDocuments(empty.map((folder) => folder.id), { pack: pack.collection });
+    for (const folder of empty) held.delete(folder.id);
+  }
+  return docs.length;
 }
 
 /**

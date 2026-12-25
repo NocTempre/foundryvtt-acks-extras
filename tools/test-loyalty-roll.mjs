@@ -8,9 +8,7 @@
  * every module button reach the wrapper is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as ok } from "./suite.mjs";
 
 const warned = [];
 const warnings = { notifications: { warn: (m) => warned.push(m), info() {}, error() {} } };

@@ -16,6 +16,7 @@ import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 import { bindHazard } from "../hazard-binding.mjs";
 import { lineOfClaim } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem, ourPacksOfType } from "./target.mjs";
+import { importNotice, notice, said } from "../notice.mjs";
 
 /** The folder of the library's Item compendium the hazards are filed in. */
 export const HAZARD_FOLDER = "Hazards";
@@ -46,12 +47,12 @@ const holdsImportedItem = () =>
  */
 export async function importHazards({ quiet = false } = {}) {
   if (!game.user.isGM) {
-    if (!quiet) notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
+    if (!quiet) notifyGuidance("warn", notice("gmItems"));
     return [];
   }
   if (quiet && !holdsImportedItem()) return [];
   if (!CONFIG.Item.dataModels?.[HAZARD_ITEM_TYPE]) {
-    if (!quiet) notifyFault("warn", `${MODULE_ID} | the hazard item type is not registered in this world.`);
+    if (!quiet) notifyFault("warn", notice("typeMissing", { kind: said("kind.hazards") }));
     return [];
   }
   const made = [];
@@ -68,6 +69,6 @@ export async function importHazards({ quiet = false } = {}) {
     });
     if (doc) made.push(doc);
   }
-  if (!quiet) ui.notifications?.info(`${MODULE_ID} | hazards: ${made.length} imported, ${present} already present.`);
+  if (!quiet) ui.notifications?.info(importNotice("hazards", made.length, present));
   return made;
 }

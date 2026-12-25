@@ -9,13 +9,7 @@
 import assert from "node:assert/strict";
 import { REGISTER_ORIGIN } from "../scripts/lib/magic-vocab.mjs";
 import { addSummonCreature, amountFromBox, amountTip, creatureByStamp, creatureView, removeSummonCreature, resolveCreature, seatNameOf, summonListOf } from "../scripts/lib/summon-list.mjs";
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, test as t } from "./suite.mjs";
 
 const summon = (extra = {}) => ({ type: "summon", summonFormat: "calling", control: "cooperative", ...extra });
 const newKey = () => "_fresh";

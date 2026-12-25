@@ -1,0 +1,66 @@
+{{!-- Announce or change a trip (`plan`, apps/carriage-desk.mjs), on two pages of one form. What the trip must have stands on the first. --}}
+<nav class="acks-tabs tabs" data-group="primary" aria-label="{{localize 'ACKS-MARKETS.carriage.pages'}}">
+  <button type="button" class="acks-tab active" data-action="tab" data-group="primary" data-tab="trip" aria-pressed="true">{{localize "ACKS-MARKETS.carriage.page.trip"}}</button>
+  <button type="button" class="acks-tab" data-action="tab" data-group="primary" data-tab="impact" aria-pressed="false">{{localize "ACKS-MARKETS.carriage.impactLabel"}}</button>
+</nav>
+<section class="tab active" data-group="primary" data-tab="trip">
+  <div class="acks-extras-markets-dialog-body">
+    {{#if next}}<p class="hint">{{next}}</p>{{/if}}
+    <div class="acks-extras-frame__rule"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.carriage.where"}}</span></div>
+    <div class="acks-extras-markets-entry-fields">
+      <div class="form-group">
+        <label>{{localize "ACKS-MARKETS.carriage.market"}}</label>
+        <select name="destinationUuid"><option value="">{{localize "ACKS-MARKETS.carriage.elsewhere"}}</option>{{#each markets}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}{{#if miles}} ({{localize "ACKS-MARKETS.tradeRoutes.onMap" miles=miles}}){{/if}}</option>{{/each}}</select>
+      </div>
+      <div class="form-group">
+        <label>{{localize "ACKS-MARKETS.carriage.destination"}}</label>
+        <input type="text" name="destination" value="{{trip.destination}}" data-tooltip="ACKS-MARKETS.carriage.destinationTip">
+      </div>
+      <div class="form-group">
+        <label>{{localize "ACKS-MARKETS.carriage.destClass"}}</label>
+        <input type="number" name="destClass" value="{{trip.destClass}}" min="1" max="6" step="1" data-tooltip="ACKS-MARKETS.carriage.destClassTip">
+      </div>
+    </div>
+    <div class="acks-extras-frame__rule"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.carriage.milesLabel"}}</span></div>
+    <div class="acks-extras-markets-entry-fields">
+      {{#each ways}}
+      <div class="form-group">
+        <label>{{label}}</label>
+        <input type="number" name="miles.{{way}}" value="{{value}}" min="0" step="any">
+      </div>
+      {{/each}}
+    </div>
+    <div class="acks-extras-frame__rule"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.carriage.leaving"}}</span></div>
+    <div class="acks-extras-markets-entry-fields">
+      <div class="form-group">
+        <label>{{localize "ACKS-MARKETS.carriage.daysAway"}}</label>
+        <input type="number" name="daysAway" value="{{daysAway}}" min="0" step="1" required>
+      </div>
+      <div class="form-group">
+        <label>{{localize "ACKS-MARKETS.carriage.charterSt"}}</label>
+        <input type="number" name="charterSt" value="{{#if trip.charterSt}}{{trip.charterSt}}{{else}}0{{/if}}" min="0" step="1" data-tooltip="ACKS-MARKETS.carriage.charterStTip">
+      </div>
+      <div><label class="checkbox"><input type="checkbox" name="charterBack" {{#if trip.charterBack}}checked{{/if}}> {{localize "ACKS-MARKETS.carriage.charterBack"}}</label></div>
+    </div>
+    {{#if isNew}}<p class="hint">{{localize "ACKS-MARKETS.carriage.planHint"}}</p>{{/if}}
+  </div>
+</section>
+<section class="tab" data-group="primary" data-tab="impact">
+  <div class="acks-extras-markets-dialog-body">
+    <div class="acks-extras-frame__rule" data-cited="{{cite}}" data-tooltip-text="{{cite}}"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.carriage.planFacts"}}</span></div>
+    <div class="acks-extras-markets-entry-fields is-wide">
+      {{#each flags}}<div><label class="checkbox"><input type="checkbox" name="flags.{{flag}}" {{#if on}}checked{{/if}}> {{label}}</label></div>{{/each}}
+    </div>
+    <div class="acks-extras-markets-entry-fields is-wide">
+      <div class="form-group">
+        <label>{{localize "ACKS-MARKETS.carriage.part.hardHex"}}</label>
+        <input type="number" name="hardHexes" value="{{#if trip.hardHexes}}{{trip.hardHexes}}{{else}}0{{/if}}" min="0" step="1">
+      </div>
+      <div class="form-group">
+        <label>{{localize "ACKS-MARKETS.carriage.part.adjust"}}</label>
+        <input type="number" name="adjust" value="{{#if trip.adjust}}{{trip.adjust}}{{else}}0{{/if}}" step="1">
+      </div>
+    </div>
+    {{#if isNew}}<p class="hint">{{localize "ACKS-MARKETS.carriage.impactHint"}}</p>{{/if}}
+  </div>
+</section>

@@ -16,6 +16,7 @@ import { describeSpellEffect } from "../describe.mjs";
 import { instancesTip } from "../cast-instances.mjs";
 import { levelTip } from "../cast-ability-tips.mjs";
 import { gateTip } from "../cast-gates.mjs";
+import { rollsAmount, rollsDispel } from "../cast-kinds.mjs";
 import { needsBearer, kindChoices, saveModifierOf } from "../cast-mods.mjs";
 import { FIELD_KIND } from "../../lib/field-spec.mjs";
 import { bucketView, BUCKET_LANG_PREFIX, BUCKET_ACTIONS } from "../../lib/bucket.mjs";
@@ -24,6 +25,7 @@ import { signed } from "../../lib/frame-model.mjs";
 import { invocationFigure } from "../cast-level.mjs";
 import { procedureHeading } from "../cast-procedure.mjs";
 import { seatLabel } from "../../lib/summons-logic.mjs";
+import { rowInInvocationRange } from "../../lib/vocab.mjs";
 import { fightPhrase } from "../declared-fight.mjs";
 
 /** The visibility modes the dialog offers, as lib's roll dialog offers them. */
@@ -71,7 +73,7 @@ const ROW_ICON = Object.freeze({
   conditionGrant: "fa-solid fa-circle-exclamation",
   ignite: "fa-solid fa-fire",
   damage: "fa-solid fa-burst",
-  slay: "fa-solid fa-skull",
+  slay: "fa-solid fa-crow acks-extras-gi--raven",
   destroyItem: "fa-solid fa-hammer",
   heal: "fa-solid fa-heart",
   conditionRemove: "fa-solid fa-eraser",
@@ -105,14 +107,79 @@ export function effectRow(row, statusImg = () => null) {
 /*  The answer's state                          */
 /* -------------------------------------------- */
 
+/** @typedef {Record<string, string>} Picks The option picked in each group, by group id. */
+
+/** @typedef {{value: string, name?: string, amount?: unknown, source?: object | null, opens?: boolean, img?: string}} Creature */
+
+/** @typedef {{id: string, options?: Array<{token: string, rows: Array<{row: object}>}>, rows: Array<{key: string, row: object}>}} PickGroup */
+
+/** @typedef {{uuid: string, weapons: Array<{id: string, name?: string, magic?: boolean}>, pick?: string, sure?: boolean}} WeaponHolder `sure` says exactly one of its weapons is equipped. */
+
+/** @typedef {{value: number | null, source?: string, cap?: number | null, offered?: boolean}} LevelRead */
+
+/** @typedef {{key: string, pick?: string, option?: string, split?: Record<string, number>, row?: object, count?: object}} Split */
+
+/** @typedef {{mode: string, picks: Picks, pickKind: string, items: Record<string, string>, allocation: Record<string, Record<string, string>>, casterLevel: string | number, invocationLevel: string | number | null, situational: string | number, saveMod: boolean, amount: string | number, procedure: Record<string, unknown>, visibility: string, ritualLocation: string, summon?: {ref?: string, count?: string, name?: string, img?: string}}} DialogState What the window holds. */
+
+/**
+ * The cast's context (`askContext` in `cast-spell.mjs`), as far as the window's state and answer read it.
+ * @typedef {object} DialogCtx
+ * @property {boolean} [board]  a right click asked for the whole window
+ * @property {Partial<DialogState> | null} [saved]  what the spell keeps of an earlier board
+ * @property {(entry: object | null) => unknown} [keep]
+ * @property {boolean} [stage]  whether the seat views a scene a target could stand on
+ * @property {Record<string, unknown> | null} [initial]
+ * @property {{locations?: Array<{uuid: string}>, level?: number}} [ritual]
+ * @property {{creatures?: Creature[], open?: {amount?: unknown} | null, at?: (pick: object, at: object) => object | null, where?: (inv: number | null, picks: Picks) => {open: {amount: number} | null} | null, party?: {name?: string} | null} | null} [summon]
+ * @property {string[]} [modes]
+ * @property {object[]} [rows]
+ * @property {Record<string, PickGroup[]>} [groups]
+ * @property {(mode: string, invocation: number | null) => PickGroup[]} [groupsAt]
+ * @property {LevelRead} [level]
+ * @property {boolean} [levelNeeded]
+ * @property {(typed: string | number) => LevelRead} [levelAt]
+ * @property {Record<string, LevelRead>} [invocation]
+ * @property {(mode: string, typed: string | number | null) => LevelRead} [invocationAt]
+ * @property {WeaponHolder[]} [holders]
+ * @property {Array<{uuid: string, name?: string, img?: string}>} [targets]
+ * @property {Record<string, Split[]>} [instances]
+ * @property {(mode: string, invocation: number | null) => Split[]} [instancesAt]
+ * @property {{at: (mode: string, answer: object, level: number | null, invocation: number | null) => {answer?: object, buckets?: object[]}} | null} [procedure]
+ * @property {(mode: string, picks: Picks, level: number | null, allocation: object, invocation: number | null, procedure: object, summons?: object | null) => Array<{key: string, severity: string}>} [verdictsAt]
+ * @property {() => DialogCtx} [refresh]
+ */
+
+/**
+ * The context as it stands at an invocation level and under the picks: a spell whose summoning is of other levels or options summons nothing here, and an open band opens on the standing row's count.
+ * @param {DialogCtx} ctx
+ * @param {number | null} inv
+ * @param {Picks} picks
+ * @returns {DialogCtx}
+ */
+function summoningAt(ctx, inv, picks) {
+  if (!ctx.summon?.where) return ctx;
+  const here = ctx.summon.where(inv, picks);
+  return { ...ctx, summon: here && { ...ctx.summon, ...here } };
+}
+
 /** The label a seat reads for a creature it cannot open. */
 const neutralLabel = () => game.i18n.localize("ACKS-LIB.summons.neutral");
 
-/** The creatures the Summon band offers, flat: each row's creature where the spell names one. `amount` is the count a row opens on; `opens` is whether the seat can open the creature, true only where the cast says so. Empty where the cast summons nothing or the rows name no creature (the band then takes a dropped one). */
-function summonOptions(ctx) {
+/**
+ * The creatures the Summon band offers, flat: each row's creature where the spell names one. `amount` is the count a row opens on; `opens` is whether the seat can open the creature, true only where the cast says so. A creature no row names at the invocation level `inv` is left out. Empty where the cast summons nothing or the rows name no creature (the band then takes a dropped one).
+ * @param {DialogCtx} ctx
+ * @param {number|null|undefined} inv
+ * @returns {Array<Creature & {name: string, amount: number}>}
+ */
+function summonOptions(ctx, inv) {
   const s = ctx.summon;
   if (!s?.creatures?.length) return [];
-  return s.creatures.map((c, i) => ({ value: c.value, name: c.name || game.i18n.format("ACKS-LIB.summons.creatureN", { n: i + 1 }), amount: Number(c.amount) || 0, source: c.source ?? null, opens: c.opens === true }));
+  const known = Number.isInteger(inv);
+  const standing = s.creatures.flatMap((c) => {
+    const rung = known ? c.rungs?.find((r) => rowInInvocationRange(r, inv)) : c.rungs?.[0];
+    return known && c.rungs?.length && !rung ? [] : [{ ...c, amount: rung?.amount ?? c.amount }];
+  });
+  return standing.map((c, i) => ({ value: c.value, name: c.name || game.i18n.format("ACKS-LIB.summons.creatureN", { n: i + 1 }), amount: Number(c.amount) || 0, source: c.source ?? null, opens: c.opens === true }));
 }
 
 /**
@@ -120,12 +187,15 @@ function summonOptions(ctx) {
  * from the world; null where none is held. The open row's own count is the one
  * it opens on. The drop handler took only a creature the seat can open, so a
  * dropped creature opens.
+ * @param {DialogCtx} ctx
+ * @param {DialogState} state
+ * @returns {(Creature & {name: string, amount: number}) | null}
  */
 function droppedCreature(ctx, state) {
-  const ref = String(state.summon?.ref ?? "").trim();
+  const ref = (state.summon?.ref ?? "").trim();
   if (!ctx.summon?.open || !ref) return null;
-  const doc = globalThis.fromUuidSync?.(ref) ?? null;
-  return { value: ref, name: String(state.summon?.name ?? doc?.name ?? ""), img: String(state.summon?.img ?? doc?.img ?? ""), amount: Number(ctx.summon.open.amount) || 0, source: null, opens: true };
+  const doc = /** @type {{name?: string, img?: string} | null} */ (globalThis.fromUuidSync?.(ref) ?? null);
+  return { value: ref, name: state.summon?.name ?? doc?.name ?? "", img: state.summon?.img ?? doc?.img ?? "", amount: Number(ctx.summon.open.amount) || 0, source: null, opens: true };
 }
 
 /**
@@ -133,23 +203,39 @@ function droppedCreature(ctx, state) {
  * it is still offered, else the first, or on an open band the creature dropped
  * on it; the seat's typed count, else the row's own count, else one. Null where
  * the cast summons nothing or no creature is offered or dropped.
- * @param {object} ctx
- * @param {object} state
+ * @param {DialogCtx} ctx
+ * @param {DialogState} state
  * @returns {{ref: string, count: number, name: string, source: object|null, opens: boolean}|null}
  */
 export function summonPick(ctx, state) {
-  const options = summonOptions(ctx);
+  const options = summonOptions(ctx, invocationOf(ctx, state, state.mode).value);
   const chosen = options.find((o) => o.value === state.summon?.ref) ?? options[0] ?? droppedCreature(ctx, state);
   if (!chosen) return null;
-  const typed = String(state.summon?.count ?? "").trim();
+  const typed = (state.summon?.count ?? "").trim();
   // A count under one reads as one, as the cast does (`ANSWER_FIELDS.summon`), so the band shows and judges the figure the cast uses.
   const count = typed !== "" && Number.isFinite(Number(typed)) ? Math.max(1, Math.trunc(Number(typed))) : chosen.amount || 1;
   return { ref: chosen.value, count, name: chosen.name, source: chosen.source, opens: chosen.opens, ...(chosen.img !== undefined ? { img: chosen.img } : {}) };
 }
 
-/** The first option of every group the spell offers, by group id. */
+/**
+ * The first option of every group the spell offers, by group id.
+ * @param {DialogCtx} ctx
+ * @returns {Picks}
+ */
 const firstPicks = (ctx) =>
   Object.fromEntries((ctx.modes ?? []).flatMap((m) => (ctx.groups?.[m] ?? []).map((g) => [g.id, (g.options ?? g.rows.map((e) => ({ token: e.key })))[0]?.token ?? ""])));
+
+/**
+ * The Summon band's reading: the context as it stands here (`summoningAt`), the creature and count the band stands on, and that pick weighed.
+ * @param {DialogCtx} ctx
+ * @param {DialogState} state
+ * @param {{mode: string, level: number|null, inv: number|null, picks: Picks, declaring: boolean}} at
+ */
+function summoningRead(ctx, state, at) {
+  const here = summoningAt(ctx, at.inv, at.picks);
+  const pick = summonPick(here, state);
+  return { here, pick, judged: pick ? (here.summon?.at?.(pick, at) ?? null) : null };
+}
 
 /**
  * The state a fresh dialog starts on: the first form, the first option of each
@@ -158,20 +244,22 @@ const firstPicks = (ctx) =>
  * answering nothing yet. A context that carries
  * `initial` (a declaration reopened at the turn) starts on that answer instead,
  * each field it names: the answer is copied, so the stored record is never
- * written through.
+ * written through. One that carries `saved` (what the spell keeps, `cast-click.mjs`)
+ * starts on the fields it names.
  *
- * @param {object} ctx
+ * @param {DialogCtx} ctx
  * @param {{visibility?: string}} [o]
+ * @returns {DialogState}
  */
 export function initialState(ctx, { visibility = "public" } = {}) {
   // The invocation level opens on the tradition's cap where there is one and the level is asked (R.1); with none it opens blank, never defaulted.
   const first = ctx.invocation?.[ctx.modes?.[0] ?? "normal"];
   const preset = first?.offered && invocationFigure(first.cap) !== null ? String(first.cap) : "";
   // The Summon band opens on the first creature it offers, its count blank so the row's own count stands until the seat types one.
-  const offered = summonOptions(ctx);
-  const base = { mode: ctx.modes?.[0] ?? "normal", picks: firstPicks(ctx), pickKind: "", items: {}, allocation: {}, casterLevel: "", invocationLevel: preset, situational: "", saveMod: false, procedure: {}, visibility, ritualLocation: "", ...(ctx.summon ? { summon: { ref: offered[0]?.value ?? "", count: "" } } : {}) };
+  const offered = summonOptions(ctx, invocationFigure(preset));
+  const base = { mode: ctx.modes?.[0] ?? "normal", picks: firstPicks(ctx), pickKind: "", items: {}, allocation: {}, casterLevel: "", invocationLevel: preset, situational: "", saveMod: false, amount: "", procedure: {}, visibility, ritualLocation: "", ...(ctx.summon ? { summon: { ref: offered[0]?.value ?? "", count: "" } } : {}) };
   const from = ctx.initial;
-  if (!from) return base;
+  if (!from) return ctx.saved ? { ...base, ...ctx.saved, picks: { ...base.picks, ...ctx.saved.picks } } : base;
   const given = Object.fromEntries(Object.keys(base).filter((key) => key !== "summon" && from[key] !== undefined && from[key] !== null).map((key) => [key, from[key]]));
   return {
     ...base,
@@ -186,18 +274,46 @@ export function initialState(ctx, { visibility = "public" } = {}) {
   };
 }
 
-/** The invocation level as the seat holds it, read by the cast (`ctx.invocationAt`): `{value, source, cap, reads, offered, ladder, classLevel}`; a context that reads none offers none. */
+/**
+ * The invocation level as the seat holds it, read by the cast (`ctx.invocationAt`): `{value, source, cap, reads, offered, ladder, classLevel}`; a context that reads none offers none.
+ * @param {DialogCtx} ctx
+ * @param {DialogState} state
+ * @param {string} mode
+ * @returns {LevelRead}
+ */
 function invocationOf(ctx, state, mode) {
-  if (ctx.invocationAt) return ctx.invocationAt(mode, state.invocationLevel) ?? {};
+  if (ctx.invocationAt) return ctx.invocationAt(mode, state.invocationLevel);
   // A context that reads the level only as it opened holds the level it stands at, and none where it is not asked.
   const held = ctx.invocation?.[mode] ?? {};
   return { ...held, value: held.offered === true ? (held.value ?? null) : null };
 }
 
-/** The pick groups of a mode at an invocation level: the cast's own reading at that level, else the groups it opened with. */
+/**
+ * The pick groups of a mode at an invocation level: the cast's own reading at that level, else the groups it opened with.
+ * @param {DialogCtx} ctx
+ * @param {string} mode
+ * @param {number | null} inv
+ * @returns {PickGroup[]}
+ */
 const groupsOf = (ctx, mode, inv) => (ctx.groupsAt ? ctx.groupsAt(mode, inv) : (ctx.groups?.[mode] ?? []));
 
-/** The picks that stand for a mode: the state's, else each group's first option; a pick the level's groups no longer offer starts on the group's first again. */
+/**
+ * The tokens each pick group of a mode offers.
+ * @param {DialogCtx} ctx
+ * @param {string} mode
+ * @param {number | null} inv
+ * @returns {Array<{id: string, tokens: string[]}>}
+ */
+export const optionsOf = (ctx, mode, inv) => groupsOf(ctx, mode, inv).map((g) => ({ id: g.id, tokens: (g.options ?? g.rows.map((e) => ({ token: e.key }))).map((o) => o.token) }));
+
+/**
+ * The picks that stand for a mode: the state's, else each group's first option; a pick the level's groups no longer offer starts on the group's first again.
+ * @param {DialogCtx} ctx
+ * @param {DialogState} state
+ * @param {string | null} [mode]
+ * @param {number | null} [inv]
+ * @returns {Picks}
+ */
 function picksOf(ctx, state, mode = null, inv = null) {
   const held = { ...firstPicks(ctx), ...state.picks };
   if (!ctx.groupsAt || !mode) return held;
@@ -208,13 +324,23 @@ function picksOf(ctx, state, mode = null, inv = null) {
   return held;
 }
 
-/** The weapon this holder's pick stands on: the seat's pick where the holder still carries it, else the holder's default. */
+/**
+ * The weapon this holder's pick stands on: the seat's pick where the holder still carries it, else the holder's default.
+ * @param {WeaponHolder} holder
+ * @param {DialogState} state
+ * @returns {string | undefined}
+ */
 const weaponOf = (holder, state) => {
-  const asked = state.items?.[holder.uuid];
+  const asked = state.items[holder.uuid];
   return holder.weapons.some((w) => w.id === asked) ? asked : holder.pick;
 };
 
-/** The kinds a `pickKind` select offers for the rows that stand, and the one that stands (the seat's, else the first). */
+/**
+ * The kinds a `pickKind` select offers for the rows that stand, and the one that stands (the seat's, else the first).
+ * @param {Array<{row: object}>} kept
+ * @param {DialogState} state
+ * @returns {{options: string[], value: string}}
+ */
 const kindOf = (kept, state) => {
   const options = kindChoices(kept);
   return { options, value: options.includes(state.pickKind) ? state.pickKind : (options[0] ?? "") };
@@ -266,8 +392,8 @@ function ritualContext(ctx, st) {
  * answered only where its pick was shown, and a throw split only where its row
  * was shown.
  *
- * @param {object} ctx
- * @param {object} state
+ * @param {DialogCtx} ctx
+ * @param {DialogState} state
  * @returns {{mode: string, picks: Record<string, string>, pickKind: string|null, items: Record<string, string>, allocation: Record<string, Record<string, string>>, casterLevel: string, situational: string, saveMod: boolean, procedure: object, visibility: string, summon?: {ref: string, count: number}}}
  */
 export function answerOf(ctx, state) {
@@ -284,18 +410,19 @@ export function answerOf(ctx, state) {
     allocation[item.key] = Object.fromEntries((ctx.targets ?? []).map((t) => [t.uuid, String(state.allocation?.[item.key]?.[t.uuid] ?? item.split?.[t.uuid] ?? 0)]));
   }
   const kind = kindOf(kept, state);
-  const summon = summonPick(ctx, state);
+  const summon = summonPick(summoningAt(ctx, inv, picks), state);
   return {
     mode,
     picks: Object.fromEntries(groupsOf(ctx, mode, inv).map((g) => [g.id, picks[g.id]])),
     pickKind: kind.options.length ? kind.value : null,
     items,
     allocation,
-    casterLevel: String(state.casterLevel ?? ""),
+    casterLevel: String(state.casterLevel),
     // The whole level the seat holds where the cast asks for one, else null: the cast reads it (`castSpellRun`) and a declaration stores it.
     invocationLevel: inv,
-    situational: String(state.situational ?? ""),
-    saveMod: state.saveMod === true,
+    situational: String(state.situational),
+    saveMod: state.saveMod,
+    amount: String(state.amount),
     // The tradition's procedure answers its fields, its band's controls, its buckets and the pick of each; a cast whose tradition has none answers nothing.
     procedure: procedureOf(ctx, state, mode, inv)?.answer ?? {},
     visibility: state.visibility || "public",
@@ -304,11 +431,17 @@ export function answerOf(ctx, state) {
   };
 }
 
-/** The tradition's procedure read against the seat's answer: its fields, the answer they coerce to (the band's controls and the buckets kept), and its band. Null where the tradition has none. */
+/**
+ * The tradition's procedure read against the seat's answer: its fields, the answer they coerce to (the band's controls and the buckets kept), and its band. Null where the tradition has none.
+ * @param {DialogCtx} ctx
+ * @param {DialogState} state
+ * @param {string} mode
+ * @param {number | null} [inv]
+ */
 export function procedureOf(ctx, state, mode, inv = null) {
   if (!ctx.procedure) return null;
   const level = ctx.levelAt ? ctx.levelAt(state.casterLevel) : ctx.level;
-  return ctx.procedure.at(mode, state.procedure ?? {}, level?.value ?? null, inv);
+  return ctx.procedure.at(mode, state.procedure, level?.value ?? null, inv);
 }
 
 /** The buckets the tradition's procedure asks for at the seat's answer: each with the rows it holds, the list that answers for it and the pick it stands on (`bucketStates`). Empty where the tradition has none. */
@@ -340,8 +473,13 @@ function fieldView(spec, answer) {
   };
 }
 
-/** The holders whose weapon pick shows for these rows: every holder where a row destroys a weapon, the one holder where a row waits on a weapon. */
-function weaponHolders(ctx, kept) {
+/**
+ * The holders whose weapon pick shows for these rows: every holder where a row destroys a weapon, the one holder where a row waits on a weapon.
+ * @param {DialogCtx} ctx
+ * @param {Array<{row: {type?: string}}>} kept
+ * @returns {WeaponHolder[]}
+ */
+export function weaponHolders(ctx, kept) {
   const holders = ctx.holders ?? [];
   if (kept.some(({ row }) => row.type === "destroyItem")) return holders;
   return needsBearer(kept) && holders.length === 1 ? holders : [];
@@ -476,10 +614,10 @@ export function bucketViews(proc, entries, ctx = {}) {
  * @param {object} ctx
  * @param {{ref: string, count: number, name: string}|null} pick  `summonPick`'s
  * @param {{ceiling: number|null, calling: boolean, range?: number|null}|null} judged  `ctx.summon.at`'s reading of the pick
- * @param {{cite: string, level: number|null}} read
+ * @param {{cite: string, level: number|null, inv: number|null}} read
  */
-function summonView(ctx, pick, judged, { cite, level }) {
-  const options = summonOptions(ctx);
+function summonView(ctx, pick, judged, { cite, level, inv }) {
+  const options = summonOptions(ctx, inv);
   const flat = ctx.summon.creatures?.length > 0;
   const mark = (o) => ({ value: o.value, label: seatLabel({ name: o.name, opens: o.opens, neutral: neutralLabel() }), opens: o.opens, selected: o.value === pick?.ref });
   const ceiling = judged?.ceiling ?? null;
@@ -577,15 +715,14 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
   const proc = procedureOf(ctx, st, mode, inv);
   const moment = ctx.momentAt ? ctx.momentAt(mode, resolved, st.procedure, inv) : ctx.moment;
   // A summons: the creature and count the band stands on, weighed at this level so the count and a missing GM show in the footer before the confirm.
-  const pick = summonPick(ctx, st);
-  const judged = pick ? (ctx.summon.at?.(pick, { mode, level: resolved, inv, declaring: moment === "declare" }) ?? null) : null;
+  const { here, pick, judged } = summoningRead(ctx, st, { mode, level: resolved, inv, picks, declaring: moment === "declare" });
   const found = ctx.verdictsAt ? ctx.verdictsAt(mode, picks, resolved, st.allocation, inv, st.procedure, judged) : (ctx.verdicts?.[mode] ?? []);
   // An open Summon band with no creature dropped on it has nothing to cast: Cast waits for the drop, on every seat.
-  const verdicts = ctx.summon?.open && !pick ? [...found, { severity: "block", key: "summonNone" }] : found;
+  const verdicts = here.summon?.open && !pick ? [...found, { severity: "block", key: "summonNone" }] : found;
   const blocks = verdicts.some((v) => v.severity === "block");
   // At any moment of a begun fight but the caster's turn the button declares the spell: the footer's note names the fight and says what the turn does (a summoning's creatures are placed there, any other cast is cast).
   const fight = moment === "declare" ? fightPhrase(ctx.fight, (key, data) => loc(`dialog.${key}`, data)) : "";
-  const declaring = fight ? loc(ctx.summon ? "dialog.declaringIn" : "dialog.declaringInCast", { fight, name: ctx.caster?.name ?? "" }) : "";
+  const declaring = fight ? loc(here.summon ? "dialog.declaringIn" : "dialog.declaringInCast", { fight, name: ctx.caster?.name ?? "" }) : "";
   // A Judge's seat at that moment may cast outside the fight instead: the press and the warning that names the holding fight. The seat's role sets the severity ("players get blocks, judges get warnings", as `castVerdicts` reads `isGM`); the press is no permission, and the run honours it from a GM seat only (`castSpellRun`).
   const castNowOffered = moment === "declare" && ctx.isGM === true;
   const heldLine = castNowOffered && fight ? [{ severity: "warn", text: loc("notice.verdict.heldByFight", { name: ctx.caster?.name ?? "", fight }), tip: "" }] : [];
@@ -593,10 +730,10 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
   // The saves: the situational figure, ruling 126's toggle, and the parts that stand.
   const modifier = saveModifierOf({ modifier: ctx.saveModifier }, resolved);
   const unvalued = modifier == null;
-  const applied = st.saveMod === true && !unvalued;
+  const applied = st.saveMod && !unvalued;
   const situationalNumber = Number(st.situational);
   const parts = [
-    ...(String(st.situational ?? "").trim() !== "" && Number.isFinite(situationalNumber) && situationalNumber !== 0 ? [{ label: loc("dialog.situational"), value: signed(situationalNumber) }] : []),
+    ...(String(st.situational).trim() !== "" && Number.isFinite(situationalNumber) && situationalNumber !== 0 ? [{ label: loc("dialog.situational"), value: signed(situationalNumber) }] : []),
     ...(applied ? [{ label: ctx.spell?.name ?? "", value: signed(modifier) }] : []),
     ...(ctx.saveParts ?? []).map((p) => ({ label: p.label, value: signed(p.value) })),
   ];
@@ -659,12 +796,14 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
       modes: (ctx.modes ?? []).map((key) => ({ key, label: modeLabel(key), selected: key === mode })),
     },
     spell: {
-      show: groups.length > 0 || kind.options.length > 0 || Boolean(ctx.levelNeeded && !stand.value),
+      show: groups.length > 0 || kind.options.length > 0 || ctx.board === true || Boolean(ctx.levelNeeded && !stand.value),
       groups,
-      level: { show: Boolean(ctx.levelNeeded && !stand.value), value: st.casterLevel, tip: [loc("tip.level.hand", { value: "" }), levelTip(level, loc)].filter(Boolean).join(" · ") },
+      // The board shows the level worked out and takes another in its place; a click's window asks only for one nothing gave.
+      level: { show: ctx.board === true || Boolean(ctx.levelNeeded && !stand.value), needed: Boolean(ctx.levelNeeded && !stand.value), value: st.casterLevel === "" && ctx.board === true ? (resolved ?? "") : st.casterLevel, tip: [loc("tip.level.hand", { value: "" }), levelTip(level, loc)].filter(Boolean).join(" · ") },
       kind: { show: kind.options.length > 0, options: kind.options.map((key) => ({ key, selected: key === kind.value })), rows: kept.filter(({ row }) => row.pickKind === true).map(({ row }) => effectRow(row, statusImg)) },
+      amount: { show: ctx.board === true && (rollsAmount(kept) || rollsDispel(kept)), value: st.amount, ...(rollsDispel(kept) ? { label: "ACKS-MAGIC.cast.dialog.throwBy", tip: "ACKS-MAGIC.cast.tip.throwBy" } : { label: "ACKS-MAGIC.cast.dialog.amount", tip: "ACKS-MAGIC.cast.tip.amount" }) },
     },
-    summon: ctx.summon ? summonView(ctx, pick, judged, { cite, level: resolved }) : { show: false },
+    summon: here.summon ? summonView(here, pick, judged, { cite, level: resolved, inv }) : { show: false },
     // One band, between the spell and the saves: the procedure's fields, then its band. Its heading is the tradition's: the procedure's own label, else the tradition's name.
     invocation: (() => {
       const lvl = levelView(ctx, st, read);
@@ -716,7 +855,10 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
         ...heldLine,
       ],
       blocked: blocks,
-      cast: moment === "declare" ? loc("dialog.declare") : loc("dialog.cast"),
+      cast: moment === "declare" ? loc("dialog.declare") : loc(ctx.board === true ? "dialog.castOnce" : "dialog.cast"),
+      // The board alone keeps an answer on the spell, on a seat that owns it.
+      keep: ctx.board === true && typeof ctx.keep === "function",
+      kept: Boolean(ctx.saved),
       // The Judge's second answer at a declare moment, drawn between Cancel and Declare; null on every other seat and moment.
       castNow: castNowOffered ? { label: loc("dialog.castNow"), tip: loc("dialog.castNowTip"), aria: `${loc("dialog.castNow")}. ${loc("dialog.castNowTip")}` } : null,
     },

@@ -7,7 +7,8 @@
  *
  * `agePlan` is the one reading of what the effect should be: the category and
  * race read, each score's change after `lib/aging.mjs` has kept it above its
- * floor (the class's requirement and the imported absolute floor), and which
+ * floor (the class's minimum, its key attributes' included, and the
+ * imported absolute floor), and which
  * bound held each clamped score. The writer, the tag's dashed state and the
  * Effects row all read it, so they cannot disagree. The figures are the
  * Judge's own import; with the tables not imported there is no plan and
@@ -25,6 +26,8 @@
 import { MODULE_ID, LANG } from "./constants.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
 import { classForActor, classForActorAsync } from "../classes/registry.mjs";
+import { classMinimums } from "../classes/attributes.mjs";
+import { keyAttributeFloor } from "../classes/xp-bonus.mjs";
 import { AGE_CATEGORIES, AGING_DOC, actorAgeCategory, ageCategoryOf, agingFloor, agingRaceOf, agingRow, cumulativeAdjustment, progressiveAdjustments, scoreFloor, clampAdjustments } from "../lib/aging.mjs";
 import { managedDelete, registerManagedEffect } from "../lib/managed-effects.mjs";
 import { optTable } from "../lib/tables.mjs";
@@ -77,7 +80,7 @@ const statedAge = (actor) => Number(actor?._source?.system?.details?.age ?? acto
  * even when every score is held (it then carries no changes and says why).
  * Scores are read as stored, never as in force, so a rewrite does not drift.
  * @param {object} actor
- * @param {object|null} [cls] the character's class document, for its requirements
+ * @param {object|null} [cls] the character's class document, for its minimums
  * @returns {{wanted: boolean, category: string, race: string, name: string, changes: {key: string, type: string, value: number}[], held: {score: string, at: number, by: string, name: string}[]}|null}
  */
 export function agePlan(actor, cls = null) {
@@ -92,7 +95,7 @@ export function agePlan(actor, cls = null) {
   const total = cumulativeAdjustment(progressive, index);
   const stored = {};
   for (const score of SCORES) stored[score] = Number(actor?._source?.system?.scores?.[score]?.value ?? actor?.system?.scores?.[score]?.value);
-  const { changes, held } = clampedChanges({ stored, total, requirements: cls?.system?.requirements ?? null, floor: agingFloor() });
+  const { changes, held } = clampedChanges({ stored, total, requirements: classMinimums(cls, keyAttributeFloor()), floor: agingFloor() });
   const touched = SCORES.some((score) => Number.isFinite(total[score]) && total[score] !== 0);
   const className = String(cls?.name ?? "");
   return {

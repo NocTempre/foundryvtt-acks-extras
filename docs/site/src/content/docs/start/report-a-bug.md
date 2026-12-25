@@ -1,47 +1,62 @@
 ---
 title: Report a bug
-description: Where bug reports go for ACKS II — Extras, the importer included, and what makes a report easy to act on.
+description: How to report a bug, an import problem, a wrong rule or an idea for ACKS II — Extras, and what to put in each.
 ---
 
-Something misbehaved at the table? Reports are welcome — every one is
-investigated, and you will hear back on the issue whether the answer is a
-fix, a documentation improvement, a design-feedback note, or an explanation
-of what the module was doing and why.
+Something misbehaved at the table, or could be better? Every report is read,
+and you hear back on it whether the answer is a fix, a better guide, or an
+explanation of what the module was doing and why.
 
-One issue queue covers everything: a problem connecting or importing a book
-goes to the same form as a problem on a sheet. The form has an optional field
-for which book, if that is where it happened.
+## From inside Foundry
 
-## Where to file
+Start here if Foundry is open. Any player can do it, not only the GM.
+
+1. Open the **Settings** sidebar tab.
+2. Press **Report a problem**.
+
+That copies a report of your setup and opens this page: versions, browser, open
+books, other modules and recent errors. Pick a form below and paste the report
+into it. Nothing is sent until you do. GitHub is public and an error can quote a
+name from your world, so read the report before you post it.
+
+## The forms
+
+Reports go to GitHub, which needs a [free account](https://github.com/signup).
+You can add pictures there and follow what happens to your report.
 
 <ul class="acks-buy">
   <li>
-    <h3>ACKS II — Extras</h3>
-    <p>Everything on the sheet and at the table: class documents and the class builder, proficiencies and class powers, equipment and encumbrance, formations and marching order, henchmen and hirelings, influence and reactions, places and markets, monster stat blocks, vehicles, factions, domains — and connecting your books, importing content and tables from them, and the Getting Started walkthrough.</p>
-    <p><a href="https://github.com/NocTempre/foundryvtt-acks-extras/issues/new?template=bug_report.yml">File a bug report</a></p>
+    <h3>Something broke</h3>
+    <p>Tell us what you did, step by step, what you saw, and whether it happens again. Paste the report from Foundry. A picture of the window helps.</p>
+    <p><a href="https://github.com/NocTempre/foundryvtt-acks-extras/issues/new?template=bug_report.yml">Report what broke</a></p>
+  </li>
+  <li>
+    <h3>A book won't connect or import</h3>
+    <p>Tell us which book, which PDF of it, and where it went wrong. Name one thing that came out wrong and its page. Paste the report from Foundry.</p>
+    <p><a href="https://github.com/NocTempre/foundryvtt-acks-extras/issues/new?template=import_problem.yml">Report an import problem</a></p>
+  </li>
+  <li>
+    <h3>A rule or figure looks wrong</h3>
+    <p>Tell us the book and page, where you saw it, and what it should have been.</p>
+    <p><a href="https://github.com/NocTempre/foundryvtt-acks-extras/issues/new?template=wrong_rule.yml">Report a wrong rule</a></p>
+  </li>
+  <li>
+    <h3>Feedback or an idea</h3>
+    <p>Tell us what you were trying to do and what would have helped. No versions or errors needed.</p>
+    <p><a href="https://github.com/NocTempre/foundryvtt-acks-extras/issues/new?template=feedback.yml">Send feedback</a></p>
   </li>
 </ul>
 
-Filing needs a free [GitHub account](https://github.com/signup). The form
-walks you through everything below.
+## If the report button is missing
 
-## What makes a report actionable
+Your version is older, or the module did not load. Write these in the form
+instead:
 
-- **Versions** — the module's and Foundry's. Both are on the form, and both
-  matter: the bug you hit may already be fixed in a newer release.
-- **Which book**, if it happened while connecting or importing one — by name,
-  and the printing or PDF release if you know it.
-- **What you did and what you saw**, step by step. Which sheet, which
-  button, which actor or item. "Encumbrance is wrong" takes a conversation;
-  "I dragged a shield onto Marcus and his stone count didn't change" takes a
-  fix.
-- **What you expected** — the rule as you understand it, with a book and
-  page citation if you have one.
-- **Console errors.** Press <kbd>F12</kbd>, open the Console tab, and paste
-  anything red. This is very often the whole diagnosis.
-- **Whether it survives disabling other modules.** If you can, try with only
-  the module and its requirements enabled — it is the first question we will
-  ask.
+- The module's version and Foundry's. **Game Settings**, then **Manage
+  Modules**, shows the module's.
+- The other modules you use.
+- Anything red in the browser console. Press <kbd>F12</kbd> and open the
+  Console tab. This is very often the whole diagnosis.
 
 :::caution[Cite pages, never paste them]
 Never paste book text or attach page scans or PDFs to a report. Name the book
@@ -52,6 +67,8 @@ excerpt would.
 Not sure it's a bug? Check the [guides](../../guides/abilities/) first — the
 behaviour you hit may be documented, and if it turns out the docs are what's
 missing, that's a report worth filing too.
+
+## What makes a report actionable
 
 Something in your world looks broken rather than behaving wrongly? Examples
 are a sheet listing someone who was deleted, a purchase you cannot find, or a

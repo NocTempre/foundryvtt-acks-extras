@@ -22,7 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable, slugLabel } from "../../scripts/importer/table-extract.mjs";
-import { extractPlain, locatePageNumber, extractionLocates, extractionPages } from "../../scripts/importer/tables-binding.mjs";
+import { extractPlain, locatePageNumber, extractionLocates, extractionPages } from "../../scripts/importer/table-press.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { overviewIsLore } from "../../scripts/importer/leader-roles.mjs";
 import { organisationAxes } from "../../scripts/importer/organisation-axes.mjs";
@@ -42,7 +42,10 @@ const cb = JSON.parse(fs.readFileSync(path.join(ROOT, "cookbook", "mm.json"), "u
 const { doc } = await openBook(fs.readFileSync(FILES.mm), { book: "mm" });
 const NAMES = ["beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanTroopRules", "beastmanTraitRules", "beastmanEquipment", "beastmanOrganisation"];
 
-/** One table read from the book the way the import reads it. */
+/**
+ * One table read from the book the way the import reads it.
+ * @param {import("../../scripts/importer/table-extractions.mjs").Extraction} extraction
+ */
 async function read(extraction) {
   if (extraction.valueBlocks) {
     const out = {};
@@ -51,8 +54,8 @@ async function read(extraction) {
       if (page == null) continue;
       const block = extraction.valueBlocks.find((b) => b.id === id);
       const { items } = await pageItems(doc, page);
-      const runOn = block.values.some((v) => v.runOn) && page < doc.numPages ? (await pageItems(doc, page + 1)).items : undefined;
-      out[id] = extractTable(items, { ...extraction, valueBlocks: null, emit: null, values: block.values, column: block.column ?? extraction.column, yMin: block.yMin ?? extraction.yMin, yMax: block.yMax ?? extraction.yMax, section: block.section, runOn });
+      const runOn = block.values?.some((v) => v.runOn) && page < doc.numPages ? (await pageItems(doc, page + 1)).items : undefined;
+      out[id] = extractTable(items, { ...extraction, valueBlocks: null, emit: null, values: block.values, row: block.row, column: block.column ?? extraction.column, yMin: block.yMin ?? extraction.yMin, yMax: block.yMax ?? extraction.yMax, section: block.section, runOn });
     }
     return out;
   }
@@ -60,7 +63,7 @@ async function read(extraction) {
   if (page == null) return null;
   const span = [(await pageItems(doc, page)).items];
   for (let k = 1; k < extractionPages(extraction) && page + k <= doc.numPages; k++) span.push((await pageItems(doc, page + k)).items);
-  return extractPlain(extractionPages(extraction) > 1 ? span : span[0], extraction);
+  return extractPlain(span, extraction);
 }
 
 const tables = {};

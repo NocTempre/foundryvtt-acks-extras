@@ -13,9 +13,7 @@
  * the file there shows the picker leaves no entry and the step does repair. The book is invented, two items with nothing to execute; the world
  * is the item-repair suite's shape.
  */
-import assert from "node:assert";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
-import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { BookHandle } from "../../scripts/importer/book-handle.mjs";
 import { ParsedBooks } from "../../scripts/importer/parsed-book.mjs";
 import { repairTally, repairCounts } from "../../scripts/importer/refresh.mjs";
@@ -29,171 +27,34 @@ import {
   forgetImportedIndex,
 } from "../../scripts/importer/importing.mjs";
 import { BOOKS } from "../../scripts/importer/books.mjs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { applyUpdate } from "./update-mock.mjs";
+import { gameOver, getFlag, id16, itemClass, itemShelf, MockFolder, noticesTo } from "./world-mock.mjs";
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- the world -------------------------------------------------------------------------- */
 
-class Coll extends Map {
-  * [Symbol.iterator]() {
-    yield* this.values();
-  }
-
-  find(fn) {
-    for (const v of this.values()) if (fn(v)) return v;
-    return undefined;
-  }
-
-  filter(fn) {
-    return [...this.values()].filter(fn);
-  }
-
-  some(fn) {
-    return [...this.values()].some(fn);
-  }
-
-  map(fn) {
-    return [...this.values()].map(fn);
-  }
-}
-
 const deletes = [];
-let serial = 0;
-const id16 = (tag) => `${tag}${String(++serial)}`.padEnd(16, "0").slice(0, 16);
-const getFlag = function (scope, key) {
-  return this.flags?.[scope]?.[key];
-};
 
-/** Foundry's update semantics, as far as a repair uses them: a deep merge, `-=key` a deletion. */
-function applyUpdate(target, patch) {
-  for (const [key, value] of Object.entries(patch)) {
-    if (key.startsWith("-=")) {
-      delete target[key.slice(2)];
-      continue;
-    }
-    if (key.includes(".")) {
-      const parts = key.split(".");
-      let at = target;
-      for (const part of parts.slice(0, -1)) at = at[part] ??= {};
-      applyUpdate(at, { [parts.at(-1)]: value });
-      continue;
-    }
-    if (value && typeof value === "object" && !Array.isArray(value) && target[key] && typeof target[key] === "object" && !Array.isArray(target[key])) {
-      applyUpdate(target[key], value);
-    } else target[key] = structuredClone(value);
-  }
-}
-
-class MockPack {
-  constructor(collection, type, label) {
-    this.collection = collection;
-    this.documentName = type;
-    this.metadata = { packageType: "world", label, type };
-    this.docs = new Coll();
-    this.folders = new Coll();
-  }
-
-  get index() {
-    return new Coll(this.docs.map((d) => [d.id, { _id: d.id, type: d.type, flags: d.flags }]));
-  }
-
-  async getIndex() {
-    return this.index;
-  }
-
-  async getDocument(id) {
-    return this.docs.get(id) ?? null;
-  }
-
-  async getDocuments({ _id__in: ids } = {}) {
-    return ids ? ids.map((id) => this.docs.get(id)).filter(Boolean) : [...this.docs.values()];
-  }
-
-  has(id) {
-    return this.docs.has(id);
-  }
-
-  get(id) {
-    return this.docs.get(id);
-  }
-}
-
-const ITEM_PACK = "world.acks-cookbook--item";
-const shelf = new MockPack(ITEM_PACK, "Item", libraryPackLabel("Item"));
-const packs = new Coll([[ITEM_PACK, shelf]]);
+const { packs } = itemShelf();
 const DATA_KEYS = ["name", "type", "img", "folder", "system", "flags"];
-
-class MockItem {
-  static documentName = "Item";
-  static async create(data, { pack } = {}) {
-    const _id = data._id ?? id16("it");
-    const doc = {
-      ...structuredClone(data),
-      id: _id,
-      _id,
-      pack: pack ?? null,
-      documentName: "Item",
-      uuid: pack ? `Compendium.${pack}.Item.${_id}` : `Item.${_id}`,
-      getFlag,
-      toObject() {
-        const out = { _id: this._id };
-        for (const k of DATA_KEYS) if (this[k] !== undefined) out[k] = structuredClone(this[k]);
-        return out;
-      },
-      async update(patch) {
-        applyUpdate(this, patch);
-        return this;
-      },
-    };
-    (pack ? packs.get(pack).docs : game.items).set(_id, doc);
-    return doc;
-  }
-
-  static async createDocuments(list, opts = {}) {
-    return Promise.all(list.map((d) => MockItem.create(d, opts)));
-  }
-
-  static async deleteDocuments(ids, { pack } = {}) {
-    deletes.push(...ids);
-    const target = pack ? packs.get(pack).docs : game.items;
-    return ids.map((id) => {
-      const doc = target.get(id);
-      target.delete(id);
-      return doc;
-    }).filter(Boolean);
-  }
-}
+const own = {
+  toObject() {
+    const out = { _id: this._id };
+    for (const k of DATA_KEYS) if (this[k] !== undefined) out[k] = structuredClone(this[k]);
+    return out;
+  },
+  async update(patch) {
+    applyUpdate(this, patch);
+    return this;
+  },
+};
 
 const notices = [];
-globalThis.ui = {
-  notifications: {
-    info: (m) => notices.push(["info", m]),
-    warn: (m) => notices.push(["warn", m]),
-    error: (m) => notices.push(["error", m]),
-  },
-};
-globalThis.game = {
-  user: { isGM: true },
-  i18n: { localize: (k) => k, format: (k, d) => `${k}|${JSON.stringify(d)}` },
-  settings: { get: () => undefined },
-  items: new Coll(),
-  actors: new Coll(),
-  folders: new Coll(),
-  collections: new Map([["Item", new Coll()]]),
-  packs,
-};
+globalThis.ui = noticesTo(notices);
+globalThis.game = gameOver(packs);
+const MockItem = itemClass(packs, own, (ids) => deletes.push(...ids));
+globalThis.Folder = MockFolder;
 globalThis.Item = MockItem;
-globalThis.Folder = {
-  async create(data, { pack } = {}) {
-    const folder = { ...data, id: id16("fo"), uuid: `Folder.${serial}`, folder: data.folder ? { id: data.folder } : null };
-    (pack ? packs.get(pack).folders : game.folders).set(folder.id, folder);
-    return folder;
-  },
-};
 let confirms = 0;
 const answer = true;
 const asked = [];

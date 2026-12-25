@@ -61,6 +61,7 @@ export function promptCard({ name, formationId, crossingId, actorId, target, tar
     });
   }
   let buttons = [];
+  const boardTip = `. ${game.i18n.localize("ACKS-LIB.throwDialog.boardTip")}`;
   if (result === null) {
     buttons = steps
       ? steps.map((step) => ({
@@ -68,14 +69,14 @@ export function promptCard({ name, formationId, crossingId, actorId, target, tar
           label: loc(`crossing.squeeze.prompt.${step}`),
           icon: "fa-solid fa-dice-d20",
           data: { ...data, step },
-          tooltip: loc(`crossing.squeeze.escape.${step}For`, { name }),
+          tooltip: loc(`crossing.squeeze.escape.${step}For`, { name }) + (step === "push" ? boardTip : ""),
         }))
       : [{
           action: PROMPT_ACTION,
           label: loc("crossing.throw"),
           icon: "fa-solid fa-dice-d20",
           data,
-          tooltip: loc("crossing.throwFor", { name }),
+          tooltip: loc("crossing.throwFor", { name }) + boardTip,
         }];
   }
   return renderRollCard({

@@ -25,9 +25,7 @@ import {
 import { CONDITION_IDS, CONDITIONS, conditionSet } from "../scripts/lib/conditions.mjs";
 import { LANG_PREFIX } from "../scripts/lib/constants.mjs";
 import { BROUGHT, IMPLYING_IDS, actorOf, conditionChanges, coreConditions, effectOf, implyingEffect } from "./core-conditions-fixture.mjs";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, test as ok } from "./suite.mjs";
 
 const known = (id, extra = {}) => ({ id, source: "condition", name: id, img: `${id}.svg`, defaultOn: true, keep: true, ...extra });
 const KNOWN = [
@@ -186,7 +184,7 @@ globalThis.game = {
 // The system's own lists, in the shape core 14.2.0 gives them. The figures are invented.
 const CORE_CHANGES = [{ key: "system.invented.mod", type: "add", value: 7 }];
 // The ids the system ships and the catalogue holds with no name of its own, apart from the tracker's two.
-const SHIPPED_BY_CATALOGUE = CONDITION_IDS.filter((id) => CONDITIONS[id].label === undefined && !["readied", "delayed"].includes(id));
+const SHIPPED_BY_CATALOGUE = CONDITION_IDS.filter((id) => CONDITIONS[id].img === undefined && !["readied", "delayed"].includes(id));
 const CORE_CONDITIONS = [
   // The ids the catalogue also holds: the eleven carry changes (invented), the rest carry none.
   ...coreConditions(),
@@ -224,8 +222,8 @@ ok("the palette's groups: States hold the module's own marks, Conditions hold th
   const all = new Map(fx.knownStatuses().map((s) => [s.id, s]));
   const under = (source) => [...all.values()].filter((s) => s.source === source).map((s) => s.id).sort();
   assert.deepEqual(under("state"), [
-    "acks-extras.running", "casting", "countercharging", "cover-chest-high", "cover-waist-high", "dead", "defending",
-    "diseased", "frostbitten", "invisible", "retreating", "withdrawing",
+    "acks-extras.latched", "acks-extras.nonlethal", "acks-extras.running", "acks-extras.swallowed", "acks-extras.temporary", "captured", "casting", "countercharging", "cover-chest-high", "cover-waist-high", "dead", "defending",
+    "diseased", "frostbitten", "invisible", "retreating", "surrendered", "withdrawing",
   ]);
   assert.deepEqual(under("system"), ["coreonly", "delayed", "done", "overnumbering", "readied"]);
   assert.deepEqual(under("condition"), CONDITION_IDS.filter((id) => !CONDITIONS[id].state && !["readied", "delayed"].includes(id)).sort());
@@ -256,26 +254,27 @@ ok("with no system loaded a catalogue id is still known and registered, under th
 
 /** The static `_id` each state that brings a condition carries. Effects are stored under them, so they never change. */
 const PINNED_IDS = {
-  charging: "hkopszYi2vJpXKTu",
-  countercharging: "tZVR3XNWjv7KUztM",
-  retreating: "398ND2NgK48N4MSl",
-  starving: "C8KaxEtSpHQuGU0L",
-  underfed: "2vi1eW1piPFCKnzh",
-  cowering: "PiZFYBNLjLaOkCZw",
-  drowning: "G7CXB9pmKNmaMJhw",
-  grabbed: "RhU8i0HIFH02yFKl",
-  helpless: "t0tfcfBOWeBan1qG",
-  mesmerized: "PbPjymAWBzhJfZ8v",
-  paralyzed: "2hiDZOqi86kIC7Kg",
-  petrified: "NjYC1OcqM8Jc8LWU",
-  prone: "durTu2d71qAZB5A1",
-  restrained: "83gTk6sW0ZvIAAYm",
-  slumbering: "j7Ly7eMEU4Uhh4pG",
-  stuck: "GJS3pb53fJkIzJlV",
-  surprised: "1w6HeNl28GYgHcDd",
-  unconscious: "5BZwyoP7rimg5ueH",
-  webbed: "dv3OQHikQcce91E7",
-  wrestled: "1Vfp1npv4oG68jeV",
+  "acks-extras.running": "qn2xySQEtEI1NrAX",
+  "charging": "hkopszYi2vJpXKTu",
+  "countercharging": "tZVR3XNWjv7KUztM",
+  "retreating": "398ND2NgK48N4MSl",
+  "starving": "C8KaxEtSpHQuGU0L",
+  "underfed": "2vi1eW1piPFCKnzh",
+  "cowering": "PiZFYBNLjLaOkCZw",
+  "drowning": "G7CXB9pmKNmaMJhw",
+  "grabbed": "RhU8i0HIFH02yFKl",
+  "helpless": "t0tfcfBOWeBan1qG",
+  "mesmerized": "PbPjymAWBzhJfZ8v",
+  "paralyzed": "2hiDZOqi86kIC7Kg",
+  "petrified": "NjYC1OcqM8Jc8LWU",
+  "prone": "durTu2d71qAZB5A1",
+  "restrained": "83gTk6sW0ZvIAAYm",
+  "slumbering": "j7Ly7eMEU4Uhh4pG",
+  "stuck": "GJS3pb53fJkIzJlV",
+  "surprised": "1w6HeNl28GYgHcDd",
+  "unconscious": "5BZwyoP7rimg5ueH",
+  "webbed": "dv3OQHikQcce91E7",
+  "wrestled": "1Vfp1npv4oG68jeV",
 };
 /** Every catalogue id that implies another: each registers its closure and a static id. */
 const IMPLYING_CATALOGUE = Object.entries(CONDITIONS).filter(([, c]) => c.implies?.length).map(([id]) => id);
@@ -315,7 +314,7 @@ ok("every catalogue id that implies another registers its closure and a static i
     assert.deepEqual(config(id).statuses, [BROUGHT[id]], id);
     assert.equal(config(id)._id, PINNED_IDS[id], id);
     assert.deepEqual(config(id).system.changes, mergedChanges(id), `${id}: its own changes, then the brought condition's`);
-    const ofModule = CONDITIONS[id].label !== undefined;
+    const ofModule = CONDITIONS[id].img !== undefined;
     assert.deepEqual([config(id).name, config(id).img], ofModule ? [`${LANG_PREFIX}.condition.${id}`, CONDITIONS[id].img] : [`core.${id}`, `core/${id}.svg`], id);
   }
   // A state the system's list does not ship still carries what it brings.

@@ -10,13 +10,12 @@
  * Run: node tools/test-conveyance.mjs
  */
 import assert from "node:assert/strict";
-import { Semaphore } from "./semaphore-mock.mjs";
+import { partyFoundry } from "./foundry-mock.mjs";
+import { passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry stand-ins                           */
 /* -------------------------------------------- */
-
-const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
 class ForcedDeletion {}
 class ForcedReplacement {
@@ -28,7 +27,6 @@ class ForcedReplacement {
     return new ForcedReplacement(value);
   }
 }
-class FieldStub {}
 
 const listeners = new Map();
 const fired = [];
@@ -45,37 +43,7 @@ globalThis.Hooks = {
   off() {},
 };
 
-globalThis.foundry = {
-  utils: {
-    Semaphore,
-    randomID: () => "rnd",
-    deepClone: clone,
-    escapeHTML: (s) => String(s),
-    hasProperty: () => false,
-    getProperty: (o, p) => p.split(".").reduce((a, k) => a?.[k], o),
-    isEmpty: (v) => v == null || (typeof v === "object" && !Object.keys(v).length),
-    mergeObject: (a, b) => Object.assign(a, b),
-  },
-  abstract: { TypeDataModel: class {}, DataModel: class {} },
-  data: {
-    operators: { ForcedDeletion, ForcedReplacement },
-    fields: new Proxy({}, { get: () => FieldStub }),
-    regionBehaviors: { RegionBehaviorType: class {} },
-  },
-  applications: {
-    api: {
-      ApplicationV2: class {},
-      HandlebarsApplicationMixin: (Base) => class extends Base {},
-      DialogV2: { wait: async () => null, confirm: async () => false, prompt: async () => null },
-    },
-    sheets: { ActorSheetV2: class {}, ItemSheetV2: class {} },
-    apps: { DocumentSheetConfig: { registerSheet() {} }, FilePicker: { implementation: class {} } },
-    handlebars: { loadTemplates: () => [], renderTemplate: async () => "" },
-    ux: { DragDrop: { implementation: class {} }, TextEditor: { implementation: {} } },
-    instances: new Map(),
-  },
-  documents: { collections: { Items: { registerSheet() {} } } },
-};
+globalThis.foundry = partyFoundry({ operators: { ForcedDeletion, ForcedReplacement } });
 globalThis.CONFIG = { Actor: { dataModels: {} }, Item: { dataModels: {} }, RegionBehavior: { dataModels: {}, typeIcons: {} } };
 globalThis.CONST = {
   GRID_TYPES: { GRIDLESS: 0, SQUARE: 1, HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 },
@@ -90,7 +58,7 @@ globalThis.fromUuidSync = () => null;
 globalThis.canvas = { scene: null, tokens: { controlled: [] } };
 
 const settings = {
-  formations: {}, travelEncounters: true, advanceWorldTime: true, dawnHour: 6, duskHour: 18, travelLogCap: 120,
+  formations: {}, travelEncounters: true, advanceWorldTime: true, dawnHour: 6, duskHour: 18,
 };
 const actors = new Map();
 globalThis.game = {
@@ -212,14 +180,10 @@ function party(members, travel = {}) {
 
 const on = (actor) => attachmentOf(actor)?.uuid ?? null;
 
-const checks = [];
-const t = async (name, fn) => {
+const t = testRound(() => {
   actors.clear();
   settings.formations = {};
-  await fn();
-  checks.push(name);
-  console.log(`ok   ${name}`);
-};
+});
 
 /* -------------------------------------------- */
 /*  The dawn the watcher reads                  */
@@ -812,4 +776,4 @@ await t("a world with a calendar leaves closing the day alone: its dawn is the c
   }
 });
 
-console.log(`\ntest-conveyance: all ${checks.length} checks passed`);
+console.log(`\ntest-conveyance: all ${passed} checks passed`);

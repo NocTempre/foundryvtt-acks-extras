@@ -1,0 +1,1 @@
+- **Command of Voice says whom it reaches.** On the Influence page (Influence button on a character sheet), the power (JJ 312) now shows the page's own limits beside its bonus and waits for your tick, since the module does not know whom the character is speaking to. Import the powers from the Judges Journal again to get this.

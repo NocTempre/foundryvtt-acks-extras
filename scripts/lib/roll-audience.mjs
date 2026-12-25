@@ -42,10 +42,21 @@ function diceSoNice() {
   return /** @type {Game & {dice3d?: DiceSoNice}} */ (game).dice3d;
 }
 
+/** Whether this seat's dice are for the GMs alone, whatever a card says; a feature that hides them answers (`hideDiceWhile`). */
+let areDiceHidden = () => false;
+
+/**
+ * Keep the dice this seat shows to the GMs while `test` answers true.
+ * @param {() => boolean} test
+ */
+export function hideDiceWhile(test) {
+  areDiceHidden = test;
+}
+
 /**
  * Show rolls through Dice So Nice, when it is active. `whisper` limits who
  * sees them; an empty or missing list means every seat, because Dice So Nice
- * reads an empty list as nobody.
+ * reads an empty list as nobody, unless this seat's dice are hidden.
  *
  * @param {CardRoll | CardRoll[]} rolls
  * @param {{whisper?: string[]|null, blind?: boolean | undefined}} [opts]
@@ -54,7 +65,8 @@ export async function showDice(rolls, { whisper = null, blind = false } = {}) {
   const dice3d = diceSoNice();
   const user = seatUser();
   if (!dice3d?.showForRoll || !user) return;
-  const viewers = whisper?.length ? whisper : null;
+  const every = areDiceHidden() ? gmIds() : null;
+  const viewers = whisper?.length ? whisper : every;
   for (const roll of [rolls].flat().filter(Boolean)) {
     try {
       await dice3d.showForRoll(roll, user, true, viewers, blind);
@@ -230,18 +242,15 @@ export async function drawQuietly(table, options = {}) {
 }
 
 /**
- * Draw from a table for the GMs alone: Foundry's own result card, whispered
+ * Show what a table gave to the GMs alone: Foundry's own result card, whispered
  * to them, with the roll taken off the message before it is created. The
  * card's own dice box stays in its content.
  *
  * @param {RollTable} table
- * @param {RollTable.DrawOptions} [options] passed to `table.draw`
- * @param {(results: TableResult[]) => TableResult[]} [shown] the results as the card shows them; the draw answers the table's own
- * @returns {Promise<{roll: Roll, results: TableResult[]}>}
+ * @param {{roll?: Roll | null | undefined, results: TableResult[]}} drawn `roll` is absent where no dice picked the row
+ * @param {(results: TableResult[]) => TableResult[]} [shown] the results as the card shows them
  */
-export async function drawForJudges(table, options = {}, shown = (results) => results) {
-  const drawn = await drawQuietly(table, options);
-  if (!drawn.results.length) return drawn;
+export async function showDrawnToJudges(table, drawn, shown = (results) => results) {
   /**
    * @param {ChatMessage} doc
    * @param {unknown} _data
@@ -257,9 +266,8 @@ export async function drawForJudges(table, options = {}, shown = (results) => re
   try {
     /** @type {NonNullable<NonNullable<Parameters<RollTable["toMessage"]>[1]>["messageOptions"]> & {messageMode: string}} */
     const messageOptions = { messageMode: "gm" };
-    await table.toMessage(shown(drawn.results), { roll: drawn.roll, messageOptions });
+    await table.toMessage(shown(drawn.results), { roll: drawn.roll ?? null, messageOptions });
   } finally {
     Hooks.off("preCreateChatMessage", strip);
   }
-  return drawn;
 }

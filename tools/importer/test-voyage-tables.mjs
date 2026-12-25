@@ -3,7 +3,6 @@
  * tables acks-extras declares on the `voyages` document. Invented cells
  * throughout, shaped like the printed ones; no book value is reproduced.
  */
-import assert from "node:assert";
 import {
   assembleVoyageTables,
   parseDice,
@@ -12,9 +11,7 @@ import {
   parseSigned,
 } from "../../scripts/importer/voyages-binding.mjs";
 import { parseSignedClause, parseTargetPlus } from "../../scripts/importer/binding-parse.mjs";
-
-let pass = 0;
-const check = (label, cond) => { assert.ok(cond, label); pass++; };
+import { holds as check, passed as pass } from "../suite.mjs";
 
 /* --- parsers -------------------------------------------------------------- */
 check("a signed cell parses", parseSigned("+3") === 3 && parseSigned("-1") === -1 && parseSigned("0") === 0);

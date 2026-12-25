@@ -13,13 +13,14 @@
  * world documents) and recording what was picked belong to the consumer — the
  * spec is pure data so extractions can materialize it and Node tests can build it.
  */
-import { str, int, refList, choice } from "./fields.mjs";
+import { str, int, bool, refList, choice } from "./fields.mjs";
+import { worded } from "./words.mjs";
 
 /** @typedef {string | null | undefined} Ref an option's ref; a list row left empty on a sheet is blank */
 
 /** @typedef {{from?: string, filter?: string, refs?: Ref[] | null}} ChoiceSpecData a ChoiceSpec's plain data */
 
-/** @typedef {{inventory?: {classProfs?: Ref[], powers?: Ref[]}, generalRefs?: Ref[], spellRefs?: Ref[]}} ChoiceContext the consumer's already-gathered lists */
+/** @typedef {{inventory?: {classProfs?: Ref[], powers?: Ref[]}, generalRefs?: Ref[], classRefs?: Ref[], spellRefs?: Ref[]}} ChoiceContext the consumer's already-gathered lists */
 
 /**
  * Where a chooser draws its options from.
@@ -27,27 +28,33 @@ import { str, int, refList, choice } from "./fields.mjs";
  * `classInventory` — the owning class document's ability inventory (the class
  *   proficiency list plus its powers); `filter` narrows within it.
  * `generalList` — every world ability on the general proficiency list.
+ * `anyClass` — every world class proficiency, whichever class lists it, and the
+ *   refs carried on the spec beside them.
  * `spellList` — the owning class's spell list (a casting tradition's refs).
  * `custom` — exactly the refs carried on the spec itself.
  */
-export const CHOICE_SOURCES = {
-  classInventory: { label: "Class Inventory" },
-  generalList: { label: "General List" },
-  spellList: { label: "Spell List" },
-  custom: { label: "Listed Options" },
-};
+export const CHOICE_SOURCES = worded("ACKS-LIB.enum.choiceSource.", {
+  classInventory: {},
+  generalList: {},
+  anyClass: {},
+  spellList: {},
+  custom: {},
+});
 
 /** How `filter` narrows a classInventory source. */
-export const CHOICE_FILTERS = {
-  any: { label: "Anything" },
-  proficiencies: { label: "Proficiencies" },
-  powers: { label: "Powers" },
-};
+export const CHOICE_FILTERS = worded("ACKS-LIB.enum.choiceFilter.", {
+  any: {},
+  proficiencies: {},
+  powers: {},
+});
 
 /**
  * The embedded chooser schema. `count` is how many picks the offer grants;
- * `refs` only feeds the `custom` source; `label` is what the picker dialog
+ * `refs` feeds the `custom` and `anyClass` sources; `label` is what the picker dialog
  * calls the offer when the rule names it ("Expert Traveling choice").
+ *
+ * `repeats` marks an offer whose pick may be taken again: each answer grants one
+ * more copy, whatever the character holds.
  *
  * `key` is a stable identity for the offer, written by whatever authored it —
  * the importer stamps one built from the page it read. It is what lets a
@@ -61,6 +68,7 @@ export function choiceSpecField() {
     from: choice(CHOICE_SOURCES, { initial: "classInventory" }),
     filter: choice(CHOICE_FILTERS, { initial: "any" }),
     count: int(1, { min: 1 }),
+    repeats: bool(),
     refs: refList(),
     label: str(),
     note: str(),
@@ -71,7 +79,7 @@ export function choiceSpecField() {
 /**
  * Pure option resolution: the refs this spec offers, given the consumer's
  * already-gathered context lists. Foundry-free — the consumer supplies
- * `{ inventory: {classProfs, powers}, generalRefs, spellRefs }` and gets back
+ * `{ inventory: {classProfs, powers}, generalRefs, classRefs, spellRefs }` and gets back
  * a de-duplicated ref list; an unknown source resolves to []. A blank or null
  * ref (a list row left empty on a sheet) is never an offer.
  *
@@ -89,6 +97,9 @@ export function choiceOptions(spec, ctx = {}) {
       break;
     case "generalList":
       refs = ctx.generalRefs ?? [];
+      break;
+    case "anyClass":
+      refs = [...(ctx.classRefs ?? []), ...(spec.refs ?? [])];
       break;
     case "spellList":
       refs = ctx.spellRefs ?? [];

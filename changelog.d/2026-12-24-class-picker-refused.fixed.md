@@ -1,0 +1,1 @@
+- **The Choose class window keeps your answers when a class can't be applied** (character sheet → **Class** tab → **Choose class**). It closed as if the class had been set when the rules tables did not load, or when the damage bonus question was cancelled. It now stays open until the class is applied or you close it.

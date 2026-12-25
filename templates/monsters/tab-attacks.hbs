@@ -4,8 +4,8 @@
         <div class="item__name">{{localize "ACKS-MONSTERS.section.attacks"}}</div>
         {{#if owner}}
         <div class="list-header__controls">
-          <a class="item-control" data-tooltip='{{localize "ACKS.items.resetAttacks"}}' data-action="resetAttacks"><i class="fas fa-sync"></i></a>
-          <a class="item-control" data-tooltip='{{localize "ACKS.Add"}}' data-action="itemCreate" data-type="weapon"><i class="fas fa-plus"></i></a>
+          <a class="acks-extras-ctl" data-tooltip='{{localize "ACKS.items.resetAttacks"}}' data-action="resetAttacks"><i class="fas fa-sync"></i></a>
+          <a class="acks-extras-ctl" data-tooltip='{{localize "ACKS.Add"}}' data-action="itemCreate" data-type="weapon"><i class="fas fa-plus"></i></a>
         </div>
         {{/if}}
       </div>
@@ -17,16 +17,16 @@
             <div class="item__pattern" data-action="changePattern" style="--pattern-color: {{item.system.pattern}};" data-tooltip="{{localize 'ACKS.items.pattern'}}"></div>
             <div class="item__icon item-usable" data-action="itemUse"><img src="{{item.img}}" alt="{{item.name}}" class="item__image"/></div>
             <div class="item__text"><a data-action="toggleSummary">{{item.name}}</a>{{#with (lookup ../weaponCounts item._id)}}{{#if stack}} <span data-tooltip-text="{{countTip}}">×{{qty}}</span>{{/if}}{{/with}}</div>
-            <div class="acksm-dmg-tag">{{item.system.damage.base.formula}}</div>
+            <div class="acksm-dmg-tag" data-tooltip="ACKS-MONSTERS.tip.weaponDie">{{item.system.damage.base.formula}}</div>
             <div class="item__attack-count">
-              <input class="item-input small" type="number" data-name="system.counter.value" data-kind="item" value="{{item.system.counter.value}}" data-dtype="Number" data-tooltip="{{localize 'ACKS.items.roundAttacks'}}"/>
+              <input class="item-input small" type="number" data-name="system.counter.value" data-kind="item" value="{{item.system.counter.value}}" data-dtype="Number" data-tooltip="{{localize 'ACKS.items.roundAttacks'}}" aria-label="{{localize 'ACKS.items.roundAttacks'}}"/>
               <span>/</span>
-              <input class="item-input small" type="number" data-name="system.counter.max" data-kind="item" value="{{item.system.counter.max}}" data-dtype="Number" data-tooltip="{{localize 'ACKS.items.roundAttacksMax'}}"/>
+              <input class="item-input small" type="number" data-name="system.counter.max" data-kind="item" value="{{item.system.counter.max}}" data-dtype="Number" data-tooltip="{{localize 'ACKS.items.roundAttacksMax'}}" aria-label="{{localize 'ACKS.items.roundAttacksMax'}}"/>
             </div>
             {{#if ../owner}}
             <div class="item__controls">
-              <a class="item-control" data-tooltip='{{localize "ACKS.Edit"}}' data-action="itemEdit"><i class="fas fa-edit"></i></a>
-              <a class="item-control" data-tooltip='{{localize "ACKS.Delete"}}' data-action="itemDelete"><i class="fas fa-trash"></i></a>
+              <a class="acks-extras-ctl" data-tooltip='{{localize "ACKS.Edit"}}' data-action="itemEdit"><i class="fas fa-pen"></i></a>
+              <a class="acks-extras-ctl acks-extras-ctl--danger" data-tooltip='{{localize "ACKS.Delete"}}' data-action="itemDelete"><i class="fas fa-trash"></i></a>
             </div>
             {{/if}}
           </div>

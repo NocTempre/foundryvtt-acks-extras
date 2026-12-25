@@ -15,18 +15,22 @@
 import { MODULE_ID } from "./constants.mjs";
 import { encumbranceDelta6 } from "./containers.mjs";
 import { settleShot } from "./on-hit.mjs";
+import { settlePoison } from "./poison.mjs";
 import { settleManeuver } from "./maneuver-save.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
 import { equipmentSets, refuseAttack } from "./rules.mjs";
 import { attackThrowRows, damageRows, attackTypesFor, damageModesFor, damageFormulaFor, dealsExtraordinaryDamage, ATTACK_TYPE } from "./attack-mods.mjs";
 import { askElection } from "./attack-election.mjs";
 import { addAttackContributor, attackInFlight, POST_ATTACK_HOOK } from "../lib/patches/attack-throw.mjs";
+import { engineShotOf } from "./engine-carrier.mjs";
+import { throwsSet } from "../lib/throws.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 
-/** What the attack waits for: the weapon rows, which every answer below classifies the weapon from, and the equipment tables its modifiers read. */
+/** What the attack waits for: the weapon rows, which every answer below classifies the weapon from, the equipment tables its modifiers read, and the size step a maneuver's save reads. */
 async function ready() {
   await rowsSettled();
   await equipmentSets.gear.load();
+  await throwsSet.load();
 }
 
 /**
@@ -42,7 +46,10 @@ export const equipmentContributor = Object.freeze({
   refuses(ctx) {
     return Boolean(ctx.maneuver) && !equipmentSets.gear.inHand() && refuseAttack({ docIds: equipmentSets.gear.missing() });
   },
+  /** @type {(ctx: {actor: Actor.Implementation, weapon: Item.Implementation | null, maneuver: string | null, elected: Set<string>}, attackType: string, modifiers: object[]) => object[]} */
   attack(ctx, attackType, modifiers) {
+    // An engine's crew need no proficiency with it: what an untrained one costs is the engine's own row.
+    if (engineShotOf(ctx.weapon)) return modifiers;
     return [...modifiers, ...attackThrowRows(ctx.actor, ctx.weapon, attackType, { maneuver: ctx.maneuver, elected: ctx.elected })];
   },
   damage(ctx, attackType, modifiers) {
@@ -78,8 +85,11 @@ function onAttackResolved(actor, ctx, outcome) {
     if (item?.type !== ITEM_TYPE.weapon) return;
     const kind = outcome?.result?.attackType ?? ctx.type;
     const type = kind === ATTACK_TYPE.melee ? "melee" : "missile";
-    settleShot({ actor, item, ctx, outcome, type });
-    settleManeuver({ actor, item, ctx, outcome });
+    // First: a spent shot can empty the poisoned stack.
+    const attack = { actor, item, ctx, outcome };
+    settlePoison(attack);
+    settleShot({ ...attack, type });
+    if (equipmentSets.gear.inHand()) settleManeuver(attack);
   } catch (error) {
     console.error(`${MODULE_ID} | ammunition consumption skipped`, error);
   }

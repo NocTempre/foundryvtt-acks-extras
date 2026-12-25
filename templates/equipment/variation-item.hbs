@@ -41,9 +41,9 @@
 
     <div class="form-group">
       <label>{{localize 'ACKS-EQUIPMENT.variations.field.appliesTo'}}</label>
-      <string-tags name="system.appliesTo" value="{{appliesToValue}}" placeholder="{{baseTypeHint}}"
+      <string-tags name="system.appliesTo" value="{{appliesToValue}}"
                    {{#unless editable}}disabled{{/unless}}></string-tags>
-      <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.appliesTo'}}</p>
+      <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.appliesTo' kinds=baseTypeHint}}</p>
     </div>
 
     <div class="form-group">
@@ -141,7 +141,7 @@
                   value="{{system.description}}" toggled data-document-uuid="{{item.uuid}}"
                   style="--min-height: 4rem;">{{{descriptionHTML}}}</prose-mirror>
     {{else}}
-    <div class="acks-extras-variation-description">{{{descriptionHTML}}}</div>
+    <div class="acks-extras-variation-description" data-prose>{{{descriptionHTML}}}</div>
     {{/if}}
   </div>
 

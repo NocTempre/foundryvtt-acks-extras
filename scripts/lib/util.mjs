@@ -24,6 +24,19 @@ const gameParts = () => (typeof game === "undefined" ? undefined : game);
 export const unset = () => new foundry.data.operators.ForcedDeletion();
 
 /**
+ * Keep a control left blank from storing a blank: in a form's expanded `data`, a "" at `path` goes, and clears what is
+ * stored there.
+ * @param {object} data changed in place
+ * @param {string} path
+ * @param {unknown} stored the document's own value at `path`
+ */
+export function dropBlank(data, path, stored) {
+  if (foundry.utils.getProperty(data, path) !== "") return;
+  if (stored) foundry.utils.setProperty(data, path, unset());
+  else foundry.utils.deleteProperty(data, /** @type {never} */ (path));
+}
+
+/**
  * A value that replaces the key it is assigned to whole: `{key: replaced(v)}`
  * in an update stores exactly `v` there, where a plain object would be merged
  * into what the key holds and leave its other fields standing. Foundry's own

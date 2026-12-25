@@ -16,7 +16,7 @@
 import fs from "node:fs";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
-import { extractionLocates } from "../../scripts/importer/tables-binding.mjs";
+import { extractionLocates } from "../../scripts/importer/table-press.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { findExtractionPage } from "./dev-locate.mjs";
 import { FILES } from "./reference-lib.mjs";

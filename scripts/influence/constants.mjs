@@ -9,6 +9,7 @@
  */
 
 import { MODULE_ID } from "../lib/constants.mjs";
+import { attemptSpan, spanText } from "./attempt-time.mjs";
 import { citeOf, getDoc as getTableDoc, hasDoc as hasTableDoc } from "../lib/tables.mjs";
 import { henchmanWage, henchmanWageImported, payPeriodCost, signingBonusCite, signingBonusCost } from "../henchmen/rules/wages.mjs";
 export { MODULE_ID };
@@ -155,6 +156,13 @@ export const INFLUENCE_ATTITUDE_LABELS = Object.freeze({
 });
 
 /**
+ * The ladder's labels for a stored attitude: the intimidation page's where fear won it, else the diplomacy page's.
+ * @param {{cowed?: boolean}} attitude an attitude item's system data
+ * @returns {string[]}
+ */
+export const attitudeLabels = ({ cowed = false } = {}) => INFLUENCE_ATTITUDE_LABELS[cowed ? INFLUENCE_TONE.INTIMIDATION : INFLUENCE_TONE.DIPLOMACY];
+
+/**
  * The rungs of a tone page's reaction table, worst first: the structure of the
  * result column and nothing the page prints. The page supplies each rung's
  * roll edges and how many attitudes it shifts (`toneBands` in printed.mjs);
@@ -172,8 +180,17 @@ export const INFLUENCE_RESULTS = Object.freeze([
   { key: "result5", initialIndex: 4, direction: 1, towardNeutral: false },
 ]);
 
+/** What an unmodified 2 or 12 holds a reaction to: never better than the first rung, never worse than the second (RR 286). */
+export const REACTION_CLAMPS = Object.freeze({ natural2: "result2", natural12: "result4" });
+
 /** The ladder rung a "toward Neutral" shift settles on. */
 export const INFLUENCE_NEUTRAL_INDEX = 2;
+
+/** The ladder's best rung: how someone bewitched acts, as a friend would (RR 115). */
+export const INFLUENCE_FRIEND_INDEX = 4;
+
+/** The Item sub-type a relationship is stored in. */
+export const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
 
 /** Per-tone descriptive text (localization keys) for each reaction result. */
 export const INFLUENCE_BAND_LABELS = Object.freeze({
@@ -215,7 +232,7 @@ export const BRIBE_COST_PAGE = Object.freeze({ table: "bribeCost", cite: "RR 287
  *
  * @param {number} attempt which rung the tracker is on now — only consulted
  *   when nothing is registered, to decide how far the ladder can be shown
- * @returns {{steps: Array<{value: number, label: string, time: string}>, maxAttempt: number|null}}
+ * @returns {{steps: Array<{value: number, label: string, time: string, span: {count: number, unit: string}|null}>, maxAttempt: number|null}}
  */
 export function influenceTimeLadder(attempt = 0) {
   const rows = hasTableDoc(INFLUENCE_DOC) ? getTableDoc(INFLUENCE_DOC)?.tables?.[ATTEMPT_PAGE.table]?.rows : null;
@@ -228,7 +245,8 @@ export function influenceTimeLadder(attempt = 0) {
   const steps = Array.from({ length: count }, (_, value) => ({
     value,
     label: value === 0 ? `${LANG_PREFIX}.time.initial` : `${LANG_PREFIX}.time.attempt`,
-    time: value > 0 && times ? String(times[value - 1]?.time ?? "") : "",
+    time: value > 0 && times ? spanText(times[value - 1]) : "",
+    span: value > 0 && times ? attemptSpan(times[value - 1]) : null,
   }));
   return { steps, maxAttempt: times ? count - 1 : null };
 }
@@ -382,7 +400,7 @@ export const INFLUENCE_MODIFIERS = Object.freeze({
       group: "ACKS-INFLUENCE.group.either",
       mods: [
         { key: "authority", type: "signed", label: "ACKS-INFLUENCE.mod.diplomacy.authority" },
-        { key: "favors", type: "signed", label: "ACKS-INFLUENCE.mod.diplomacy.favors" },
+        { key: "favors", type: "signed", label: "ACKS-INFLUENCE.mod.diplomacy.favors", auto: "favors" },
         { key: "charisma", type: "signed", label: "ACKS-INFLUENCE.mod.charisma", auto: "cha" },
         { key: "bribe", type: "select", label: "ACKS-INFLUENCE.mod.diplomacy.bribe", ...BRIBE_TABLE, complete: true, rungs: BRIBE_RUNGS },
         { key: "bribeFee", type: "gold", label: "ACKS-INFLUENCE.mod.diplomacy.bribeFee", auto: "bribeFee", profModifier: "bribery" },
@@ -550,6 +568,27 @@ const TONE_PROFICIENCY_ROWS = Object.freeze([
   { key: "mysticAura", type: "held", label: "ACKS-INFLUENCE.mod.held.mysticAura", auto: "prof:mysticAura" },
 ]);
 
+/** The rows a throw against a whole market is made with: Charisma, a tone's proficiencies and a bribe. */
+const MARKET_GROUPS = [
+  {
+    group: "ACKS-INFLUENCE.group.character",
+    mods: [
+      { key: "charisma", type: "signed", label: "ACKS-INFLUENCE.mod.charisma", auto: "cha" },
+      ...TONE_PROFICIENCY_ROWS,
+    ],
+  },
+  {
+    group: "ACKS-INFLUENCE.mode.assessment.bribe",
+    mods: [
+      {
+        key: "bribe", type: "ladder", ordinal: true, label: "ACKS-INFLUENCE.mod.diplomacy.bribe",
+        printed: BRIBE_TABLE.table, printedDoc: INFLUENCE_DOC, cite: BRIBE_TABLE.cite, rungs: BRIBE_RUNGS,
+      },
+      { key: "bribeFee", type: "gold", label: "ACKS-INFLUENCE.mod.diplomacy.bribeFee", auto: "bribeFee", profModifier: "bribery" },
+    ],
+  },
+];
+
 /**
  * EXTERNAL MODES — additional roller pages hosted by the influence app for
  * consumer features (the henchmen feature): the Reaction to Hiring Offer (RR 162)
@@ -656,6 +695,11 @@ export const EXTERNAL_MODES = Object.freeze({
             key: "apparentLevelDiff", type: "printedFactor", printed: "apparentLevel", printedDoc: INFLUENCE_DOC, figure: "perLevel",
             label: "ACKS-INFLUENCE.mode.loyalty.apparentLevel", auto: "ctx:apparentLevelDiff",
           },
+          // The obedience page's figure (RR 167), for a roll the begrudged journey or dungeon led to.
+          {
+            key: "begrudging", type: "printed", printed: "hirelingObedience", printedDoc: "morale", figure: "begrudgingLoyalty", cite: "RR 167",
+            label: "ACKS-INFLUENCE.mode.loyalty.begrudging", auto: "ctx:begrudging",
+          },
           { key: "judgeAdj", type: "signed", label: "ACKS-INFLUENCE.mode.loyalty.judgeAdj" },
         ],
       },
@@ -706,9 +750,9 @@ export const EXTERNAL_MODES = Object.freeze({
         // the greater rung supersedes the lesser, so each is one choice.
         group: "ACKS-INFLUENCE.mode.morale.circumstances",
         mods: [
-          { key: "creatureHp", type: "ladder", label: "ACKS-INFLUENCE.mode.morale.creatureHp", rungs: ["hpLost1", "hpLost2"] },
-          { key: "outnumber", type: "ladder", label: "ACKS-INFLUENCE.mode.morale.outnumber", rungs: ["outnumber1", "outnumber2"] },
-          { key: "groupLosses", type: "ladder", label: "ACKS-INFLUENCE.mode.morale.groupLosses", rungs: ["groupLost1", "groupLost2"] },
+          { key: "creatureHp", type: "ladder", auto: "fight:creatureHp", label: "ACKS-INFLUENCE.mode.morale.creatureHp", rungs: ["hpLost1", "hpLost2"] },
+          { key: "outnumber", type: "ladder", auto: "fight:outnumber", label: "ACKS-INFLUENCE.mode.morale.outnumber", rungs: ["outnumber1", "outnumber2"] },
+          { key: "groupLosses", type: "ladder", auto: "fight:groupLosses", label: "ACKS-INFLUENCE.mode.morale.groupLosses", rungs: ["groupLost1", "groupLost2"] },
           { key: "cornered", type: "printed", label: "ACKS-INFLUENCE.mode.morale.cornered", figure: "noRetreat" },
           { key: "judgeAdj", type: "signed", label: "ACKS-INFLUENCE.mode.morale.judgeAdj" },
         ],
@@ -739,25 +783,28 @@ export const EXTERNAL_MODES = Object.freeze({
       partial: "ACKS-INFLUENCE.mode.assessment.partial",
       success: "ACKS-INFLUENCE.mode.assessment.success",
     },
-    groups: [
-      {
-        group: "ACKS-INFLUENCE.group.character",
-        mods: [
-          { key: "charisma", type: "signed", label: "ACKS-INFLUENCE.mod.charisma", auto: "cha" },
-          ...TONE_PROFICIENCY_ROWS,
-        ],
-      },
-      {
-        group: "ACKS-INFLUENCE.mode.assessment.bribe",
-        mods: [
-          {
-            key: "bribe", type: "ladder", ordinal: true, label: "ACKS-INFLUENCE.mod.diplomacy.bribe",
-            printed: BRIBE_TABLE.table, printedDoc: INFLUENCE_DOC, cite: BRIBE_TABLE.cite, rungs: BRIBE_RUNGS,
-          },
-          { key: "bribeFee", type: "gold", label: "ACKS-INFLUENCE.mod.diplomacy.bribeFee", auto: "bribeFee", profModifier: "bribery" },
-        ],
-      },
-    ],
+    groups: MARKET_GROUPS,
+  },
+
+  /**
+   * Contract of Carriage (RR pp. 379-380): the markets feature's page for the
+   * answer of the shippers or travellers a carrier asked. Its bands are the
+   * opener's, as the assessment's are, and a natural 2 or 12 holds to its end of the column.
+   */
+  carriageContract: {
+    label: "ACKS-INFLUENCE.mode.carriage.title",
+    secret: false,
+    family: ROLL_FAMILY.REACTION,
+    bands: "ctx",
+    naturalClamps: { natural2: "jeering", natural12: "enthusiastic" },
+    bandLabels: {
+      jeering: "ACKS-INFLUENCE.mode.carriage.jeering",
+      sceptical: "ACKS-INFLUENCE.mode.carriage.sceptical",
+      assurances: "ACKS-INFLUENCE.mode.carriage.assurances",
+      cautious: "ACKS-INFLUENCE.mode.carriage.cautious",
+      enthusiastic: "ACKS-INFLUENCE.mode.carriage.enthusiastic",
+    },
+    groups: MARKET_GROUPS,
   },
 
   /**
@@ -804,7 +851,7 @@ export const EXTERNAL_MODES = Object.freeze({
             rungs: ["company1", "company2", "company3", "company4"],
           },
           { key: "customary", type: "printed", label: "ACKS-INFLUENCE.mode.obedience.customary", figure: "customary" },
-          { key: "casualties", type: "printed", label: "ACKS-INFLUENCE.mode.obedience.casualties", figure: "casualties" },
+          { key: "casualties", type: "printed", label: "ACKS-INFLUENCE.mode.obedience.casualties", figure: "casualties", auto: "ctx:casualties" },
           {
             key: "excessRisk",
             type: "ladder",

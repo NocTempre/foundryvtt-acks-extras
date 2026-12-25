@@ -38,26 +38,26 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
-import { CITE_CLASS, CITE_LINK_CLASS } from "./prose.mjs";
-import { BOOKS, REGISTRY, bookIsForm, bookIsJudges, fingerprintProblems, identifyBook, parseCite, shelfBooksToOpen } from "./books.mjs";
+import { CITE_CLASS, CITE_LINK_CLASS, REF_ENTRY_ATTR, installRefTargets } from "./prose.mjs";
+import { importedAs, refTarget } from "./importing/ref-targets.mjs";
+import { BOOKS, REGISTRY, bookIsForm, bookIsJudges, fingerprintProblems, parseCite, shelfBooksToOpen } from "./books.mjs";
 import { matchFilesToBooks } from "./book-match.mjs";
-import { readForm } from "../character-sheet/pdf/form.mjs";
-import { BookHandle } from "./book-handle.mjs";
-import { releaseDoc } from "./release-doc.mjs";
+import { bookHandle, connectBytes, openChecked, readAgain, releaseBook } from "./open-books.mjs";
+import { saidError, uiText } from "./ui-text.mjs";
 import { ParsedBooks } from "./parsed-book.mjs";
 import { createTextSaver } from "./book-save.mjs";
 import { SHELF_FLAG, fileName, filePicker, makeDirectory, putRecord, serverFiles, shelfFolder } from "./world-write.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
-import { pressRead, refusalKind, rowActions, tally, textState } from "./book-text.mjs";
+import { refusalKind, rowActions, tally, textState } from "./book-text.mjs";
 import { foldSummaryHtml, shelfRowHtml, shelfRowView } from "./book-rows.mjs";
 import { STORES, buyHtml, comingGroupHtml } from "./book-stores.mjs";
-import { openBook, useTypography, extractPageArt, extractPageArtRegion, extractPageMap, wirePdfjs } from "./extract.mjs";
+import { extractPageArt, extractPageArtRegion, extractPageMap, wirePdfjs } from "./extract.mjs";
 import { placedPicture, pictureBlob, cropBox } from "./extract.mjs";
 import { sceneFrame, turnMatrix } from "./scene-binding.mjs";
-import { importTables, tableExtractionBooks, tableExtractionCount } from "./tables-binding.mjs";
+import { importTables } from "./tables-binding.mjs";
+import { tableExtractionBooks, tableExtractionCount } from "./table-press.mjs";
 import { progressBar } from "./progress.mjs";
 import { assembleReadTables, applyReadTables } from "./tables-phases.mjs";
-import { rawTablesOf } from "./raw-tables.mjs";
 import {
   initCookbook, loadCookbook, cookbookImport, cookbookImportIds, cookbookImportMonsters, cookbookRemoveImports, cookbookImportAbilities, cookbookImportAbilitiesDialog, cookbookUpdateAbilities,
   cookbookFillCompanions, cookbookPruneAbilities, registerAbilityDirectoryButtons, importAbility, cookbookDebug,
@@ -67,19 +67,21 @@ import {
   importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
   cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportDomains, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit, cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
   cookbookImportAdventures, bookCensus, adventureShelf, placeMap, takeOutMaps, restoreMissing, clearUnused, cookbookReimportAdventure, adventureBooks, rebuildOptions, runRebuildPick,
-  cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, cookbookItemsProvider, cookbookImportLinks, cookbookReimportEverything,
+  cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, importBookDoors, cookbookItemsProvider, cookbookImportLinks, cookbookReimportEverything,
 } from "./importing.mjs";
+import { registerMarksRepairCheck } from "./marks-repair.mjs";
 import { registerGettingStartedSettings, runImportEverything, runImportStep, GM_STEPS, gettingStartedDismissed, SETTING_DISMISSED } from "./getting-started.mjs";
 import { ImportManagerMenu, installImportManager, openImportManager } from "./apps/import-manager.mjs";
 import "./apps/region-picture.mjs";
 import { tokenArtSources, applyTokenArt, restoreTokenArt, hasTokenArtFlag, declareTokenArtIndexField } from "./token-art.mjs";
 import { acksExtras } from "../namespace.mjs";
 import * as services from "../lib/services.mjs";
-import { escape as esc, makeLoc } from "../lib/util.mjs";
+import { escape as esc } from "../lib/util.mjs";
+import { installPageLinks } from "./page-links.mjs";
 import { clientPages } from "../lib/client-pins.mjs";
 import { registerBookAdventureHooks } from "./book-adventure.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
-import { noticingOwed } from "./importing/read.mjs";
+import { noticingOwed, oweTables } from "./importing/read.mjs";
 
 const SETTING_REFRESH_CACHE = "refreshCacheSeconds";
 
@@ -291,7 +293,8 @@ export async function openBookPage(bookId, pdfPage) {
   const journal = shelfJournal(bookId);
   const page = shelfPage(journal);
   if (!page?.src) {
-    notifyGuidance("warn", noticeText("citeNoBook", { book: label }));
+    if (game.user.isGM) openBooksDialog({ notice: noticeText("citeNoBook", { book: label }) });
+    else notifyGuidance("warn", noticeText("citeNoBook", { book: label }));
     return false;
   }
   if (!page.testUserPermission(game.user, "OBSERVER")) {
@@ -338,6 +341,20 @@ function citeTarget(el) {
 }
 
 /**
+ * Opens what a reference stands for: the entry it names (`REF_ENTRY_ATTR`),
+ * where that is imported and this seat may see it, else the page itself.
+ * @param {string | null} entry
+ * @param {{book: string, page: number}} target
+ * @returns {Promise<unknown>}
+ */
+async function openReference(entry, { book, page }) {
+  const uuid = entry ? importedAs([entry]).get(entry)?.uuid : null;
+  const doc = uuid ? /** @type {Actor | Item | RollTable | null} */ (await fromUuid(uuid)) : null;
+  if (doc?.visible) return doc.sheet?.render({ force: true });
+  return openBookPage(book, page);
+}
+
+/**
  * Opens the cited page for every citation this module wrote. One listener on
  * each page of the client (`listenForCites`), because the references live in sheets, journal pages and chat
  * cards this module does not render; in the capture phase, so core's own
@@ -352,7 +369,7 @@ function onCiteClick(event) {
   if (!target) return;
   event.preventDefault();
   event.stopPropagation();
-  openBookPage(target.book, target.page).catch((err) => console.error(`${MODULE_ID} | could not open the cited page`, err));
+  openReference(el.getAttribute(REF_ENTRY_ATTR), target).catch((err) => console.error(`${MODULE_ID} | could not open the cited page`, err));
 }
 
 /** Each page already carrying the citation listener. */
@@ -786,7 +803,9 @@ let shelfWatcher = null;
 function bookTextStatus(bookId) {
   const doc = sessionDocs.get(bookId)?.doc;
   const status = textState({ parsed: parsedBooks, bookId, refusal: doc?.isBookHandle ? doc.refusal : null });
-  return { ...status, ...rowActions({ state: status.state, reading: status.reading, isGM: !!game.user?.isGM, owns: !!shelfJournal(bookId)?.isOwner }) };
+  const found = status.pointer ? fingerprintProblems(bookId, status.pointer.numPages, status.pointer.title) : null;
+  const misfit = found && !found.unknown ? misfitText(found) : null;
+  return { ...status, misfit, ...rowActions({ state: status.state, reading: status.reading, isGM: !!game.user?.isGM, owns: !!shelfJournal(bookId)?.isOwner }) };
 }
 
 /**
@@ -838,22 +857,14 @@ async function booksWithPdf(records = null) {
   return new Set(found.filter(Boolean));
 }
 
-/** A localized Books-tab string. */
-const TEXT_PREFIX = `${LANG_PREFIX}.ui`;
-const uiText = makeLoc(TEXT_PREFIX);
-
 /** Text led by the module id, the way every importer notice is. Notices take their prefix here, and lang strings carry none. */
 const prefixed = (text) => `${MODULE_ID} | ${text}`;
 
-/** A localized notice, led by the module id the way every importer notice is. */
-const noticeText = (key, data) => prefixed(uiText(key, data));
-
 /**
- * An error whose message is already a localized sentence of this module's, with
- * no prefix: a catch shows it as it stands (`failureText`) and a notice adds the
- * module id once (`prefixed`).
+ * A localized notice, led by the module id the way every importer notice is.
+ * @type {(key: string, data?: Record<string, unknown>) => string}
  */
-const saidError = (key, data) => Object.assign(new Error(uiText(key, data)), { said: true });
+const noticeText = (key, data) => prefixed(uiText(key, data));
 
 /**
  * What a user reads for a failure. A module-thrown error (`saidError`, or a
@@ -864,14 +875,17 @@ const saidError = (key, data) => Object.assign(new Error(uiText(key, data)), { s
 const failureText = (err, key, data = {}) =>
   err?.said || err?.wrongBook ? err.message : uiText(key, { ...data, error: err?.message || String(err) });
 
+/** What of a file does not fit the book's fingerprint (`fingerprintProblems`), in words. */
+const misfitText = (found) =>
+  [
+    ...(found.expected != null ? [uiText("fingerprintPages", { pages: found.pages, expected: found.expected })] : []),
+    ...(found.title != null ? [uiText("fingerprintTitle", { title: found.title })] : []),
+  ].join(", ");
+
 /** The notice for a fingerprint that does not fit (`fingerprintProblems`), composed from lang keys. */
 function fingerprintNotice(found) {
   if (found.unknown) return noticeText("unknownBookId", { id: found.book });
-  const problems = [
-    ...(found.expected != null ? [uiText("fingerprintPages", { pages: found.pages, expected: found.expected })] : []),
-    ...(found.title != null ? [uiText("fingerprintTitle", { title: found.title })] : []),
-  ];
-  return noticeText("fingerprintDiffers", { book: found.book, problems: problems.join(", ") });
+  return noticeText("fingerprintDiffers", { book: found.book, problems: misfitText(found) });
 }
 
 /** Up to five names joined, with the count of the rest. */
@@ -918,20 +932,7 @@ function readNotifier(bookId) {
  * is shown as a Foundry notification.
  */
 function readBookText(bookId, notify = readNotifier(bookId)) {
-  const doc = sessionDocs.get(bookId)?.doc;
-  const remake = doc?.isBookHandle ? () => doc.reread() : () => parsedBooks.prepare(bookId, { force: true });
-  return pressRead({
-    bookId,
-    // The picture reads follow a successful Read again, forced, in the background: the text is the press's result and never waits for them.
-    reread: async () => {
-      const made = await remake();
-      textSaver.pictures(bookId, { force: true });
-      return made;
-    },
-    canRead: parsedBooks.canParse(bookId),
-    reading: parsedBooks.reading(bookId),
-    notify,
-  });
+  return readAgain(bookId, { parsed: parsedBooks, pictures: () => textSaver.pictures(bookId, { force: true }), notify });
 }
 
 /**
@@ -946,27 +947,8 @@ async function localBytes(bookId) {
   return found?.blob ?? null;
 }
 
-/**
- * A handle for a book: the saved text's page count and label (the registry
- * row's until one is made) until a live open reports the file's own, the book's
- * typography from the first page read, and `openChecked` as the open that
- * fingerprints. `src` is where the file can be fetched again, null for a file
- * only this seat holds and for a book whose record has no PDF page.
- */
-function handleFor(bookId, src) {
-  const row = REGISTRY[bookId];
-  const handle = new BookHandle({
-    bookId,
-    src,
-    numPages: row?.pages ?? 0,
-    title: row?.label ?? bookId,
-    open: (buffer) => openChecked(bookId, buffer),
-    parsed: parsedBooks,
-    local: localBytes,
-    onChange: (id) => shelfWatcher?.(id, "state"),
-  });
-  return useTypography(handle, bookId);
-}
+/** What a book's handle reads through on this seat (`bookHandle`): the saved text, this seat's own PDF, and the Books tab told of a change. */
+const bookWires = { parsed: parsedBooks, local: localBytes, onChange: (id) => shelfWatcher?.(id, "state") };
 
 /**
  * The books whose handle was registered from the world's records and has not
@@ -995,7 +977,7 @@ function worldBooks() {
 
 /** Put a world book's handle in the session and announce it: no fetch, no worker. `src` is the staged file's path, null for a record with no PDF page. */
 function registerWorldBook(bookId, src) {
-  const handle = handleFor(bookId, src);
+  const handle = bookHandle(bookId, src, bookWires);
   sessionDocs.set(bookId, { doc: handle, title: handle.title });
   worldOnly.add(bookId);
   Hooks.callAll("acksExtras.bookOpened", bookId);
@@ -1048,7 +1030,7 @@ async function syncShelf(bookId) {
       sessionDocs.delete(bookId);
       worldOnly.delete(bookId);
       changed = true;
-      await releaseDoc(held).catch((err) => console.warn(`${MODULE_ID} | ${bookId} could not be released`, err));
+      await releaseBook(bookId, held);
     }
   }
   shelfWatcher?.(bookId, changed ? "world" : "state");
@@ -1277,43 +1259,6 @@ async function connectBookUrl(bookId, url, { remember = true, bridge = true, sil
 }
 
 /**
- * Open a PDF's bytes as `bookId` and fingerprint them: the one open every path
- * to a book shares (a connect, a staging, the handle's first read).
- *
- * A file that fingerprints as another book in the registry is never read into
- * this one; edition drift stays a warning (see identifyBook). A printed copy
- * of a form has the same pages and no fields, and is refused too. A refused
- * file's document is released before the error is thrown.
- * See docs/importer/DECISIONS.md, "Position is not evidence, and a file that is another book is refused (2026-08-11)".
- *
- * @returns {Promise<{doc: object, numPages: number, title: string}>} a document tagged with the book's typography
- */
-async function openChecked(bookId, buffer) {
-  const { doc, numPages, title } = await openBook(buffer);
-  const actualId = identifyBook(numPages, title);
-  if (actualId && actualId !== bookId) {
-    await releaseDoc(doc);
-    const err = saidError("connectWrongBook", {
-      book: REGISTRY[bookId]?.label ?? bookId,
-      actual: REGISTRY[actualId].label,
-    });
-    err.wrongBook = actualId;
-    throw err;
-  }
-  if (bookIsForm(bookId)) {
-    const { isForm, share } = await readForm(doc);
-    if (!isForm) {
-      await releaseDoc(doc);
-      throw saidError("connectNotForm", { book: BOOKS[bookId].label, share: Math.round(share * 100) });
-    }
-  }
-  // Tagged before anything reads a page: an untagged read uses the wrong size
-  // ladder and leaves the book's ligatures encoded.
-  useTypography(doc, bookId);
-  return { doc, numPages, title };
-}
-
-/**
  * Read a book into this session.
  *
  * Opening is an open and a fingerprint: nothing is extracted here; text is read
@@ -1337,12 +1282,9 @@ async function ingestBook(bookId, buffer, { silent = false, cache = null, src = 
     : progressBar(game.i18n.format(`${LANG_PREFIX}.ui.progressReading`, { book: BOOKS[bookId]?.label ?? bookId }), 1);
   try {
     bar.note(game.i18n.localize(`${LANG_PREFIX}.ui.progressOpening`));
-    const { doc, numPages, title } = await openChecked(bookId, buffer);
+    const { numPages, title } = await connectBytes(bookId, buffer, src, bookWires);
     const mismatch = fingerprintProblems(bookId, numPages, title);
     if (mismatch && !silent) notifyFault("warn", fingerprintNotice(mismatch));
-    const held = sessionDocs.get(bookId)?.doc;
-    const handle = (held?.isBookHandle ? held : handleFor(bookId, src)).adopt({ doc, numPages, title, src });
-    sessionDocs.set(bookId, { doc: handle, title });
     // A document this seat opened is its own, whatever the world's records do next.
     worldOnly.delete(bookId);
     Hooks.callAll("acksExtras.bookOpened", bookId);
@@ -1405,7 +1347,7 @@ async function cookbookImportTables(only = null, { repair = null, phase = "both"
   let report;
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressTables`), tableExtractionCount(only));
   try {
-    report = await importTables(sessionDocs, { onProgress: (name) => bar.step(name), only });
+    report = await importTables({ onProgress: (name) => bar.step(name), only });
   } catch (err) {
     console.error(`${MODULE_ID} | table import`, err);
     ui.notifications.error(noticeText("tablesFailed", { error: err?.message || String(err) }));
@@ -1422,11 +1364,6 @@ async function cookbookImportTables(only = null, { repair = null, phase = "both"
           docs: report.imported.map((d) => d.docId).join(", "),
         }),
       ),
-    );
-  }
-  if (report.missingBooks.length) {
-    ui.notifications.warn(
-      prefixed(game.i18n.format(`${LANG_PREFIX}.tables.missingBooks`, { books: report.missingBooks.join(", ") })),
     );
   }
   // A supplement this seat does not hold is information, not a fault.
@@ -2556,11 +2493,7 @@ async function forgetBooks() {
   // Before any release waits, so a read never finds the world's books gone.
   restoreShelf();
   for (const [bookId, { doc }] of dropped) {
-    try {
-      await releaseDoc(doc);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | forget books: ${bookId} could not be released`, err);
-    }
+    await releaseBook(bookId, doc);
   }
   if (allCleared) {
     ui.notifications.info(noticeText("forgetAllCleared"));
@@ -2845,6 +2778,7 @@ async function applyStats() {
 /* -------------------------------------------- */
 
 Hooks.once("init", () => {
+  registerMarksRepairCheck();
   // The refresh bridge window; client scope, since it is per seat.
   game.settings.register(MODULE_ID, SETTING_REFRESH_CACHE, {
     name: `${LANG_PREFIX}.cache.settingName`,
@@ -2882,6 +2816,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", async () => {
+  installRefTargets(refTarget);
   initCookbook({ sessionDocs, uploadPageArt, cachedArt, uploadBookPicture, keepPicture, keptPicture });
   registerAbilityDirectoryButtons();
   await loadCookbook();
@@ -2903,7 +2838,11 @@ Hooks.once("ready", async () => {
     cookbookFamilyOf,
     /** The book an entry's claim is read from, undefined where its id names none: `lib/source-stamp.mjs` computes a stamp's missing `book` through it. */
     claimBook,
-    cookbookImportTables,
+    cookbookImportTables: (/** @type {Parameters<typeof cookbookImportTables>} */ ...args) => noticingOwed(async () => {
+      const report = /** @type {{missingBooks?: string[]}|null} */ (await cookbookImportTables(...args));
+      if (args[1]?.phase !== "apply") oweTables(report?.missingBooks);
+      return report;
+    }),
     cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportDomains, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit,
     cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
     /** What the rebuild control offers (shelves, books, tables), and the run of one of its values. */
@@ -2917,7 +2856,7 @@ Hooks.once("ready", async () => {
     adventureShelf, placeMap,
     /** An adventure book repaired in place as one unit, and the books it offers. */
     cookbookReimportAdventure, adventureBooks,
-    cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, cookbookImportLinks,
+    cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, importBookDoors, cookbookImportLinks,
     /** The whole import chain, in dependency order — the "Import Everything" control. */
     importEverything: () => runImportEverything(),
     /** Every open book and adventure book repaired in place, asked once; `mode` is ignored. */
@@ -2935,8 +2874,12 @@ Hooks.once("ready", async () => {
     readBookText,
     /** Opens the Books tab with the first-run walkthrough open. */
     gettingStarted: () => openBooksDialog({ firstRun: true }),
-    /** The importer's page reads of one imported document, `{rawTable: [engineTable, …]}`: what the Ruledata Browser sets apart and will not edit. */
-    rawTablesOf,
+    /** The ids of the books this seat can read now; one registered by hand is `registered`, since its id is made of its title. */
+    openBookIds: () => {
+      const known = new Set(Object.keys(BOOKS));
+      const open = /** @type {Map<string, unknown>} */ (sessionDocs);
+      return [...new Set([...open.keys()].map((id) => (known.has(id) ? id : "registered")))].sort((a, b) => a.localeCompare(b));
+    },
     BOOKS,
   };
   acksExtras.importer = api;
@@ -2953,6 +2896,8 @@ Hooks.once("ready", async () => {
   });
   listenForCites();
   Hooks.on("openDetachedWindow", listenForCites);
+  // A Judge with no PDF of the book is taken to the Books tab, to add it.
+  installPageLinks((book) => game.user.isGM || shelfReadable({ journalId: shelfJournal(book)?.id }));
 
   // The ability-resolution contract (docs/lib/API.md), through which other
   // features embed proficiency packages without naming this feature.

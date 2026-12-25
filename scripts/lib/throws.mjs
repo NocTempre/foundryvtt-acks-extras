@@ -69,7 +69,7 @@ export function declareThrowTables() {
 }
 
 /** The face of the d20 an attack throw rolls; the system's own die, not an imported figure. */
-const D20_FACES = 20;
+export const D20_FACES = 20;
 
 /**
  * The figures read from the throws tables themselves: the natural-die edges,
@@ -201,12 +201,13 @@ export function naturalOf(roll) {
  * @param {object} [opts]
  * @param {string} [opts.formula]  the die and any term the caller already wrote; the d20 throw's die (`attackDie`) by default, so a caller rolling anything else names it
  * @param {Array<number|string|null|undefined|{value: number|string|null|undefined, label?: string}>} [opts.parts]
+ * @param {number|string|null|{value: number|string|null|undefined, label?: string}} [opts.asked]  the modifier the person throwing typed, written after `parts`; the lint refuses a new caller that passes none
  * @param {Record<string, unknown>} [opts.data]  roll data for `@` references
  * @returns {Promise<{roll: Roll.Evaluated<Roll<Record<string, unknown>>>,natural: number|null, total: number}>} `roll` is what `evaluate()` resolved to
  */
-export async function rollThrow({ formula = attackDie(), parts = [], data = {} } = {}) {
+export async function rollThrow({ formula = attackDie(), parts = [], asked = null, data = {} } = {}) {
   let written = formula;
-  for (const part of parts) {
+  for (const part of [...parts, asked]) {
     const { value, label } = part !== null && typeof part === "object" ? part : { value: part, label: undefined };
     if (value === null || value === undefined || value === "") continue;
     const n = Number(value);

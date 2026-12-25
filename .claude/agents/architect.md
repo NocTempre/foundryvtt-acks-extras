@@ -17,13 +17,19 @@ analysis, or root-cause findings — you never edit files.
   proposing anything; a design that contradicts a documented decision must
   name the entry it supersedes and the new evidence.
 - Design order is **reuse → extend → enhance → invent**: what does core
-  (`C:\Proj\foundryvtt-acks-core`, read-only) already do, what does
+  (the `core` folder of `node tools/local-paths.mjs`, read-only) already do, what does
   `scripts/lib/` (see its README.md) already provide, and only then what must
   be new. Overrides of core logic default to lib, one owner per wrapped
   method. A mechanism is designed once and applied by declaration at every
   site; per-site hand work is a sign the ladder was skipped. The report's
   "Reuse ladder" section names each mechanism's rung and what it reuses or
   extends; an invent rung is also an owner's call.
+- A design or review of anything a user sees is held to
+  `.claude/rules/ui-style.md`, rule by rule, then to `design-language.md`,
+  `ui-tooltips.md` and what holds each rule in `ui-layout.md`. Refuse a window
+  that breaks a rule and name it: a size, a second row of tabs, a control out of
+  sight, a frame styled outside the style control board, the same figure twice.
+  Say which rules you could not judge from the source, and that a walk owes them.
 - For root-cause work: trace the full path (template → app class → handler →
   document write), quote the code you rely on, and distinguish
   confirmed-with-evidence from plausible. A confident wrong answer is worse

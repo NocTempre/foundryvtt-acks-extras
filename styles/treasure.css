@@ -43,12 +43,6 @@
   --face-bg: color-mix(in srgb, var(--acks-extras-treasure-cursed-ink) 12%, var(--acks-paper));
 }
 
-/* Core pins a font-size on the content and on the header; both are re-taken so the type knob reaches the sheet. */
-.acks-extras-treasure .window-content,
-.acks-extras-treasure .window-header {
-  font-size: var(--acks-fs-body);
-}
-
 /* Each band also names its shadow and highlight (the stops the porphyry gradient
    runs between) and a static glow radius that grows with the band. */
 .acks-extras-treasure .is-band-0 { --band: var(--acks-extras-treasure-band-0); --flare: 0em; }
@@ -196,8 +190,11 @@
   gap: var(--acks-sp-3);
   min-width: 0;
   padding: var(--acks-sp-4);
-  background: var(--acks-paper);
   border: var(--acks-rule-hair) solid var(--acks-spot);
+}
+
+.acks-extras-treasure .acks-extras-treasure__member:not(.is-on) {
+  background: var(--acks-paper);
 }
 
 .acks-extras-treasure .acks-extras-treasure__member.is-closed {
@@ -216,6 +213,26 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* The name is the control that sends every Take to this member. */
+.acks-extras-treasure .acks-extras-treasure__member-pick {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  letter-spacing: 0;
+  text-align: start;
+  text-transform: none;
+  white-space: normal;
+  color: inherit;
+}
+
+.acks-extras-treasure .acks-extras-treasure__member-pick:hover {
+  text-decoration: underline;
 }
 
 .acks-extras-treasure .acks-extras-treasure__member-speed,
@@ -312,8 +329,9 @@
 }
 
 .acks-extras-treasure .acks-extras-treasure__toggle[aria-pressed="true"] {
-  background: var(--acks-spot);
-  color: var(--acks-on-burgundy);
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
 }
 
 .acks-extras-treasure .acks-extras-treasure__toggle:focus-visible {
@@ -480,6 +498,18 @@
   border: var(--acks-rule-hair) solid var(--acks-tint-2);
 }
 
+.acks-extras-treasure .acks-extras-treasure__match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-3);
+  width: 100%;
+}
+
+.acks-extras-treasure .acks-extras-treasure__match .acks-input {
+  width: 6em;
+}
+
 .acks-extras-treasure .acks-extras-treasure__picker-grid {
   display: flex;
   flex-wrap: wrap;
@@ -633,9 +663,9 @@
 .acks-extras-treasure .acks-extras-treasure-back.is-frame-gold > .acks-extras-treasure-frame {
   box-shadow:
     inset 0 0 0 0.35em var(--band),
-    inset 0 0 0 calc(0.35em + 1px) var(--acks-gold),
+    inset 0 0 0 calc(0.35em + 1px) var(--acks-extras-given-solid),
     inset 0 0 0 0.7em var(--band),
-    inset 0 0 0 calc(0.7em + 2px) var(--acks-gold);
+    inset 0 0 0 calc(0.7em + 2px) var(--acks-extras-given-solid);
 }
 
 /* Lozenge corners from the third band, lozenge breaks at the last. */
@@ -666,7 +696,7 @@
   inset-block-start: -0.3em;
   inline-size: 0.6em;
   block-size: 0.6em;
-  margin-inline-start: -0.3em;
+  margin-inline-start: calc(-1 * var(--acks-sp-2));
   background-color: var(--acks-on-burgundy);
   transform: rotate(45deg);
 }
@@ -807,11 +837,11 @@
 }
 
 .acks-extras-treasure .acks-extras-treasure-card.is-claimed {
-  opacity: 0.6;
+  color: var(--acks-ink-faint);
 }
 
 .acks-extras-treasure .acks-extras-treasure-card.is-aura {
-  border-inline-start: 0.3em solid var(--acks-gold);
+  border-inline-start: 0.3em solid var(--acks-extras-given-solid);
 }
 
 .acks-extras-treasure .acks-extras-treasure-card.is-frame-magic > .acks-extras-treasure-frame {
@@ -857,8 +887,8 @@
 .acks-extras-treasure .acks-extras-treasure-grime.is-grime-2 { --g: 0.45; }
 .acks-extras-treasure .acks-extras-treasure-grime.is-grime-1 { --g: 0.25; }
 .acks-extras-treasure .acks-extras-treasure-foil { mix-blend-mode: soft-light; }
-.acks-extras-treasure .acks-extras-treasure-foil.is-on-back { mix-blend-mode: color-dodge; opacity: 0.55; }
-.acks-extras-treasure .acks-extras-treasure-vignette { mix-blend-mode: multiply; opacity: 0.35; }
+.acks-extras-treasure .acks-extras-treasure-foil.is-on-back { mix-blend-mode: color-dodge; color: var(--acks-ink-soft); }
+.acks-extras-treasure .acks-extras-treasure-vignette { mix-blend-mode: multiply; color: var(--acks-ink-soft); }
 
 /* The framed slot for a picture, or the hollow lozenge standing in for one. */
 .acks-extras-treasure .acks-extras-treasure-artslot {
@@ -1127,6 +1157,7 @@
 
 .acks-extras-treasure-door .acks-extras-treasure-door__row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--acks-sp-4);
   font-variant-numeric: lining-nums tabular-nums;
@@ -1152,17 +1183,20 @@
   min-width: 2em;
   margin: 0;
   padding: 0 var(--acks-sp-3);
-  border: var(--acks-rule-hair) solid var(--acks-burgundy);
+  border: var(--acks-rule-hair) solid var(--acks-spot);
   background: var(--acks-paper-pure);
-  color: var(--acks-burgundy);
-  font-size: var(--acks-fs-label);
+  color: var(--acks-spot);
+  font-family: var(--acks-extras-button-font);
+  font-size: var(--acks-extras-button-size);
+  letter-spacing: var(--acks-tracking-caps);
+  text-transform: var(--acks-caps);
   line-height: 1;
   cursor: pointer;
 }
 
 .acks-extras-treasure-search .acks-extras-treasure-search__sheet:disabled,
 .acks-extras-treasure-search .acks-extras-treasure-search__table:disabled {
-  opacity: 0.5;
+  color: var(--acks-ink-faint);
   cursor: default;
 }
 
@@ -1194,7 +1228,7 @@
 
 .acks-extras-treasure-record ul {
   margin: 0;
-  padding-inline-start: 1.2em;
+  padding-inline-start: var(--acks-sp-6);
 }
 
 /* --- The dialogs --------------------------------------------------------------- */

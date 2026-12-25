@@ -22,7 +22,7 @@ import { HELD_CONDITION_FLAG } from "../lib/held-condition.mjs";
 import { ownStatuses } from "../lib/conditions.mjs";
 
 /** The `lasts` values whose row keeps a clock, which is what a recipient's record needs to stand on. */
-const RECORDED_LASTS = Object.freeze(["duration", "rounds", "nextTurn", "followingTurn"]);
+const RECORDED_LASTS = Object.freeze(["duration", "rounds", "nextTurn", "followingTurn", "own"]);
 
 /** The reach a record kind names a recipient by: any row not aimed at the caster. */
 const notSelf = (row) => !aimedAtSelf(row);
@@ -31,13 +31,30 @@ const notSelf = (row) => !aimedAtSelf(row);
 const toRecipient = (row) => row?.appliesTo === "recipient";
 
 /**
+ * Where a record kind's row goes on the card (`APPLY_KINDS`' `place`).
+ * @param {object} row
+ * @returns {string}
+ */
+const placeOfRecord = (row) => (writesRecipientRecord(row) ? "rowAndLine" : "line");
+
+/**
  * The entry of a kind of the ruling-14 family (a card line and a record, no arithmetic): a card row with an entry per target where the row writes a recipient's record, else a card line. No saving throw governs it.
  *
  * @param {(row: object) => boolean} records  which rows of the kind name a recipient
  */
 function recordKind(records) {
-  return Object.freeze({ place: (row) => (writesRecipientRecord(row) ? "rowAndLine" : "line"), opens: () => true, resisted: () => false, lives: true, records });
+  return Object.freeze({ place: placeOfRecord, opens: () => true, resisted: () => false, lives: true, records });
 }
+
+/**
+ * Does this `dispel` row end spells on a target at once?
+ * @param {{lasts?: string, appliesTo?: string}} row
+ * @returns {boolean}
+ */
+const endsSpells = (row) => row.lasts === "instant" && row.appliesTo !== "self";
+
+/** A record kind a saving throw governs: a curse or a change of form a creature resists. */
+const savedRecordKind = Object.freeze({ ...recordKind(notSelf), resisted: () => true });
 
 /** The weapons an actor carries that are not already marked destroyed. */
 export const liveWeapons = (actor) => [...(actor?.items ?? [])].filter((i) => i?.type === "weapon" && !isDestroyed(i));
@@ -138,11 +155,18 @@ export const APPLY_KINDS = Object.freeze({
   illusion: recordKind(toRecipient),
   detect: recordKind(toRecipient),
   light: recordKind(toRecipient),
-  dispel: recordKind(toRecipient),
+  // Ends the spells standing on a target: a row aimed at one that acts at once opens an entry, and a row that lasts is a record like the others.
+  dispel: Object.freeze({ ...recordKind(toRecipient), place: (/** @type {{lasts?: string, appliesTo?: string}} */ row) => (endsSpells(row) ? "row" : placeOfRecord(row)), resisted: () => true }),
+  // What a recipient can do or how it moves or sees for as long as the spell lasts: the record names the spell and keeps its clock.
+  capability: recordKind(toRecipient),
+  movement: recordKind(toRecipient),
+  sense: recordKind(toRecipient),
   createObject: recordKind(toRecipient),
   wall: recordKind(toRecipient),
   // A disease's onset put off: the row names the effects it holds back, on its recipient, for its duration.
   afflictionDelay: recordKind(toRecipient),
+  curse: savedRecordKind,
+  transform: savedRecordKind,
   // Takes away a quantity at once: a card line, and nothing is written to a target.
   purify: Object.freeze({ place: () => "line", opens: () => false }),
   // Closes a way for as long as it lasts: a card line, and the caster's record where the row lasts the duration. The cast's own pick of a door comes before the spend, and its step writes the seal once the cast proceeds (`deps.seal`).
@@ -181,6 +205,20 @@ export function takesTargets(keyed) {
     return ["row", "rowAndLine"].includes(placeOf(row));
   });
 }
+
+/**
+ * Whether a cast rolls an amount of its own that a figure can be added to: a thrown row's is the attack's.
+ * @param {Array<{row: {type: string}}>} keyed
+ * @returns {boolean}
+ */
+export const rollsAmount = (keyed) => keyed.some(({ row }) => ROLLED_KINDS.includes(row.type) && resolvesAtCast(row) && !rowNeedsThrow(row));
+
+/**
+ * Whether a cast throws against the spells standing on its targets, which the board's figure is added to.
+ * @param {Array<{row: {type: string, lasts?: string, appliesTo?: string}}>} keyed
+ * @returns {boolean}
+ */
+export const rollsDispel = (keyed) => keyed.some(({ row }) => row.type === "dispel" && endsSpells(row));
 
 /**
  * The light a cast writes on its caster's own record: the bands of its kept

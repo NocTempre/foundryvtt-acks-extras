@@ -39,13 +39,13 @@
   {{#if showControls}}
     <section class="acks-lib-template-controls">
       {{#if canGenerate}}
-        <button type="button" data-action="generate" {{#if isStub}}disabled{{/if}}>
+        <button type="button" class="acks-btn--roll" data-action="generate" {{#if isStub}}disabled{{/if}}>
           <i class="fas fa-dice-d20"></i> {{localize "ACKS-LIB.template.generate"}}
         </button>
       {{/if}}
       {{#if editable}}
         <button type="button" class="acks-lib-template-edit-toggle" data-action="editToggle">
-          <i class="fas fa-wrench"></i> {{#if editing}}{{localize "ACKS-LIB.template.editDone"}}{{else}}{{localize "ACKS-LIB.template.edit"}}{{/if}}
+          <i class="fas fa-pen"></i> {{#if editing}}{{localize "ACKS-LIB.template.editDone"}}{{else}}{{localize "ACKS-LIB.template.edit"}}{{/if}}
         </button>
       {{/if}}
     </section>
@@ -64,8 +64,8 @@
         <div class="editor-axis" data-axis-key="{{key}}">
           <header>
             <strong>{{label}}</strong>
-            <a data-action="addOption" data-tooltip="{{localize 'ACKS-LIB.template.addOption'}}"><i class="fas fa-plus"></i></a>
-            <a data-action="deleteAxis" data-tooltip="{{localize 'ACKS-LIB.template.deleteAxis'}}"><i class="fas fa-trash"></i></a>
+            <a class="acks-extras-ctl" data-action="addOption" data-tooltip="{{localize 'ACKS-LIB.template.addOption'}}"><i class="fas fa-plus"></i></a>
+            <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="deleteAxis" data-tooltip="{{localize 'ACKS-LIB.template.deleteAxis'}}"><i class="fas fa-trash"></i></a>
           </header>
           {{!-- A multi axis is opt-in add-ons and never reads a default, so it gets no select. --}}
           {{#if canDefault}}
@@ -104,7 +104,7 @@
                          aria-label="{{localize 'ACKS-LIB.template.rangeUpTo' option=label}}" data-tooltip="{{localize 'ACKS-LIB.template.rangeHint'}}">
                 {{/if}}
                 {{#if empty}}<em class="hint">{{localize "ACKS-LIB.template.emptyOption"}}</em>{{/if}}
-                <a data-action="deleteOption" data-tooltip="{{localize 'ACKS-LIB.template.deleteOption'}}"><i class="fas fa-trash"></i></a>
+                <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="deleteOption" data-tooltip="{{localize 'ACKS-LIB.template.deleteOption'}}"><i class="fas fa-trash"></i></a>
               </li>
             {{/each}}
           </ul>

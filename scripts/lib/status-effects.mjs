@@ -40,7 +40,7 @@ import { signed } from "./frame-model.mjs";
 import { elementOf, isPrimaryGM, makeLoc, numOrNull, seededId } from "./util.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
 import { fightOf, sizeRank } from "./actor-read.mjs";
-import { STATUS_RUNNING } from "./perception.mjs";
+import { registerDeeds, spendStates } from "./deed-states.mjs";
 import { addAttackContributor, attackInFlight, isSpellCarrier, POST_ATTACK_HOOK } from "./patches/attack-throw.mjs";
 import { setUnclaimedCastGate } from "./patches/spell-use.mjs";
 import { CONDITION_STEP_KEYS, acStepsCounted, conditionSteps, countsOnce, kindedLabel, moraleShift, sheetSaveShift, stepLabel, sumSteps, tellRollMods } from "./roll-mods.mjs";
@@ -58,6 +58,9 @@ import { isArranged, normalizePalette, resolvePalette } from "./status-palette.m
 import { sideOfPool, sumOfParts, surpriseAgainst } from "./surprise-parts.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { withLegacyRollModes } from "./legacy-roll-modes.mjs";
+import { pathOf, registerTurnPaths } from "./turn-path.mjs";
+import { withNaturalDie } from "./patches/system-throw.mjs";
+import { readSave } from "./saves.mjs";
 
 /** The system's own marker for a defeated combatant, kept as Foundry names it. */
 export const STATUS_DEAD = "dead";
@@ -74,7 +77,6 @@ export { conditionNameKey };
 const STATES = Object.freeze([
   { id: STATUS_DEAD, name: "EFFECT.StatusDead", img: "icons/svg/skull.svg" },
   { id: STATUS_INVISIBLE, name: "EFFECT.StatusInvisible", img: "icons/svg/invisible.svg" },
-  { id: STATUS_RUNNING, name: `${LANG_PREFIX}.status.running`, img: "icons/svg/wingfoot.svg" },
 ]);
 
 /**
@@ -694,9 +696,9 @@ function monsterSaveSteps(actor) {
 
 /**
  * A saving throw: a bonus lowers the number to roll. `save` is the system's
- * key for the throw, which is not always the conditions' name for it. A throw
- * that comes up under the number it was rolled against takes away the states
- * a failed save costs. This wrapper is the method's one owner: the conditions'
+ * key for the throw, which is not always the conditions' name for it. The
+ * natural die judges it as it does every throw (`withNaturalDie`), each saver
+ * being proficient in a save. A failed one takes away the states it costs. This wrapper is the method's one owner: the conditions'
  * figure and the records' figure are read here and nowhere else.
  */
 function onRollSave(wrapped, save, ...rest) {
@@ -710,7 +712,9 @@ function onRollSave(wrapped, save, ...rest) {
   const steps = monsterSaveSteps(this);
   const shift = -((math?.total ?? 0) + recordSaveShift(this, save) + steps);
   const target = numOrNull(cell?.value) == null ? null : Number(cell.value) + shift;
-  const rolled = withShift(this.system?.save, "mod", -steps, () => withShift(cell, "value", shift, () => withLegacyRollModes(() => wrapped(save, ...rest))));
+  const title = game.i18n.format("ACKS.roll.save", { save: game.i18n.localize(`ACKS.saves.${save}.long`) });
+  const roll = () => withNaturalDie(this, { title, proficient: true }, () => wrapped(save, ...rest));
+  const rolled = withShift(this.system?.save, "mod", -steps, () => withShift(cell, "value", shift, () => withLegacyRollModes(roll)));
   if (target != null && lostTo(this.statuses, "save").length) void loseOnFailedSave(this, rolled, target);
   return rolled;
 }
@@ -811,9 +815,9 @@ function onCalculateMovement(wrapped, ...args) {
 
 /**
  * Hold every combatant's surprise figure on the field the Surprise Matrix
- * reads, for as long as `run` takes: its own conditions' figure, and the sum of
- * what the opposing side's carriers impose (`surprise-parts.mjs`), each named by
- * its source and page. A combatant whose actor re-prepared in that time has a
+ * reads, for as long as `run` takes: its own conditions' figure, and what the
+ * opposing side's rows change of the figure core reads for it
+ * (`surprise-parts.mjs`), each named by its source and page. A combatant whose actor re-prepared in that time has a
  * fresh field, which is left alone. Which side rolls is the matrix's to decide
  * and is not visible from here, so the figures are told once, as what is held,
  * for whoever does roll.
@@ -843,6 +847,10 @@ export async function withSurpriseConditions(pools, run) {
     if (held.length) {
       const rows = held.map((h) => [`${h.actor.name}: `, [partList(h.parts), importedList(h.imposed)].filter(Boolean).join(", ")].join("")).join("; ");
       ui.notifications?.info(loc("notice.surprise", { rows }));
+    }
+    for (const { parts, by, value } of against.lifted) {
+      const rows = parts.map((p) => `${p.bearer}: ${importedList([p])}`).join("; ");
+      ui.notifications.info(loc("notice.surpriseLifted", { rows, name: by, value: value ? signed(value) : "0" }));
     }
     if (against.left.length) {
       const rows = against.left.map((n) => `${n.bearer}: ${n.source}`).join(", ");
@@ -1030,13 +1038,15 @@ async function beginTurn(combat, combatantId, { before = null, counts = true, ro
 
 /**
  * A turn ends: the records that end with it, then the hook, which carries
- * `{round}`, the round the turn ended in: the round it began in, whichever
- * round the tracker has moved on to.
+ * `{round, path}`: the round it began in, whichever round the tracker has
+ * moved on to, and the token's movement, copied before any wait because
+ * Foundry clears it as the turn passes.
  */
 async function endTurn(combat, combatantId, round = combat.round) {
   if (!combatantId) return;
+  const path = pathOf({ combat, combatantId, round });
   await liftTurnLife(combat, combatantId, "ended");
-  tellListeners(() => Hooks.callAll(TURN_ENDED_HOOK, combat, combatantId, { round }));
+  tellListeners(() => Hooks.callAll(TURN_ENDED_HOOK, combat, combatantId, { round, path }));
 }
 
 /**
@@ -1128,12 +1138,11 @@ export const lossInFlight = (actor) => LOSING.get(actor?.uuid) ?? null;
  * Take off an actor the states `cause` costs it, say so, and fire
  * `STATES_LOST_HOOK` with `(actor, ids, cause)` when anything was lost. Run by
  * the client that made the change, which is one client and holds the rights
- * the change itself needed. `cause` is a `lostTo` cause: `damage`, `save` or
- * `moved`.
+ * the change itself needed. `cause` is a `lostTo` cause.
  *
  * @returns {Promise<string[]>} the status ids taken off
  */
-export async function loseStates(actor, cause) {
+export async function loseStates(actor, /** @type {"damage" | "save" | "moved" | "attacked"} */ cause) {
   const ids = lostTo(actor?.statuses, cause);
   if (!ids.length) return [];
   // The delete hooks `lift` fires on this client read the cause while it runs.
@@ -1154,8 +1163,8 @@ export async function loseStates(actor, cause) {
 }
 
 /**
- * Delete, by id, the actor's records that end on `cause` (`damage` or `attack`,
- * the words of a record's `endsOn` flag) and say so. The ids are read from the
+ * Delete, by id, the actor's records that end on `cause` (one of
+ * `ENDS_ON_CAUSES`, the words of a record's `endsOn` flag) and say so. The ids are read from the
  * actor as it stands when this runs, so a record an earlier loss already took
  * is not asked for twice; a delete that fails is logged and ends nothing. Run
  * by the client that made the change, as `loseStates` is.
@@ -1182,8 +1191,9 @@ export async function loseRecords(actor, cause) {
 /** After a saving throw resolves: one that came up under its number costs what a failed save costs. */
 async function loseOnFailedSave(actor, rolled, target) {
   try {
-    const roll = await rolled;
-    if (numOrNull(roll?.total) != null && roll.total < target) await loseStates(actor, "save");
+    if (readSave(await rolled, target).success !== false) return;
+    await loseRecords(actor, "save");
+    await loseStates(actor, "save");
   } catch (error) {
     console.error(`${MODULE_ID} | could not read a saving throw's result for ${actor?.name}`, error);
   }
@@ -1205,6 +1215,22 @@ function notePriorHp(actor, changed, options) {
   const prior = numOrNull(actor?.system?.hp?.value);
   if (next == null || prior == null || next >= prior) return;
   options[MODULE_ID] = { ...options[MODULE_ID], [HP_FELL]: { prior, next } };
+}
+
+/**
+ * Mark a creature as hurt by damage its temporary hit points took whole: the
+ * same update hook a fall runs, with the hit points as they stand, so what
+ * damage ends still ends.
+ * @param {Actor.Implementation} actor
+ * @param {number} value  its hit points
+ * @param {number} taken  what the temporary ones took
+ * @returns {Promise<void>}
+ */
+export async function markHurt(actor, value, taken) {
+  if (value <= 0 || taken <= 0) return;
+  const operation = { diff: false, [MODULE_ID]: { [HP_FELL]: { prior: value + taken, next: value } } };
+  // @ts-expect-error -- fvtt-types has no dotted-path key and no module key on an operation; core carries both
+  await actor.update({ "system.hp.value": value }, operation);
 }
 
 /** After a marked update, on every client: each listener whose `where` admits the fall is handed it. */
@@ -1259,6 +1285,9 @@ async function loseToDamage(actor) {
   }
 }
 
+/** What `deed-states.mjs` lifts and finds states with. */
+const DEED_TRACKER = { lose: loseStates, holding: holdingOnly };
+
 /** Listen for what takes a state away early: damage, an attack made, and a token moved out of its turn. */
 function registerLosses() {
   // The client that made the change takes away what damage costs, and only a creature with something to lose.
@@ -1268,6 +1297,7 @@ function registerLosses() {
   // The hook fires on the attacker's own client, after the attack has resolved, so the attacker's
   // records are its own to end; a spell carrier's attack counts like any other.
   Hooks.on(POST_ATTACK_HOOK, (actor) => void loseRecords(actor, "attack"));
+  registerDeeds(DEED_TRACKER);
   // A token that moves while another combatant acts was moved, or spent what it held.
   // Before a round's initiative is rolled nobody acts, and a move there costs nothing.
   Hooks.on("moveToken", (token, movement, _operation, user) => {
@@ -1277,8 +1307,7 @@ function registerLosses() {
     const acting = fight.combat.combatant;
     if (acting?.initiative == null) return;
     const own = fight.combatant;
-    if (acting === own) return;
-    void loseStates(token.actor, "moved");
+    void (acting === own ? spendStates(token.actor, token, "moved", DEED_TRACKER) : loseStates(token.actor, "moved"));
   });
 }
 
@@ -1443,6 +1472,7 @@ export function installConditionRolls() {
     if (!isPrimaryGM()) return;
     void onTurnChange(combat, prior, current);
   });
+  registerTurnPaths();
   Hooks.on("updateCombatant", (combatant, changed) => {
     if (!isPrimaryGM() || changed?.initiative == null) return;
     onInitiativeRolled(combatant.combat);

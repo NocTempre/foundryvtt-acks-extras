@@ -185,14 +185,14 @@
               {{/if}}
             {{/if}}
             {{#if @root.effectsEditable}}
-              <button type="button" class="acks-abilities-mini" data-action="effectEdit" data-index="{{@index}}"
-                aria-label="{{localize "ACKS-ABILITIES.mech.editRow"}}" data-tooltip=""><i class="fa-solid fa-pen-to-square" inert></i></button>
-              <button type="button" class="acks-abilities-mini" data-action="effectDelete" data-index="{{@index}}"
+              <button type="button" class="acks-extras-ctl" data-action="effectEdit" data-index="{{@index}}"
+                aria-label="{{localize "ACKS-ABILITIES.mech.editRow"}}" data-tooltip=""><i class="fa-solid fa-pen" inert></i></button>
+              <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="effectDelete" data-index="{{@index}}"
                 aria-label="{{localize "ACKS-ABILITIES.mech.deleteRow"}}" data-tooltip=""><i class="fa-solid fa-trash" inert></i></button>
             {{/if}}
             {{#if this.ladder}}
               <div class="acks-abilities-ladder-wrap">
-                <table class="acks-abilities-ladder">
+                <table class="acks-abilities-ladder" data-tooltip="ACKS-ABILITIES.tip.ladder">
                   <tr><th>{{localize "ACKS-ABILITIES.mech.level"}}</th>{{#each this.ladder.levels}}<td>{{this}}</td>{{/each}}</tr>
                   <tr><th>{{localize "ACKS-ABILITIES.mech.throw"}}</th>{{#each this.ladder.values}}<td>{{this}}</td>{{/each}}</tr>
                 </table>
@@ -237,13 +237,13 @@
       or pick one; a filled slot names what it holds and can be emptied. }}
   <fieldset class="acks-abilities-languages" data-accept-drop>
     <legend>{{localize "ACKS-ABILITIES.languages.legend"}}
-      ({{languageSlots.entries.length}}/{{languageSlots.capacity}})</legend>
+      <span data-tooltip="ACKS-ABILITIES.tip.languages">({{languageSlots.entries.length}}/{{languageSlots.capacity}})</span></legend>
     <ol class="acks-abilities-language-list">
       {{#each languageSlots.entries}}
         <li class="acks-abilities-language">
           <span>{{this.name}}</span>
           {{#if @root.editable}}
-          <a data-action="clearLanguage" data-index="{{@index}}"
+          <a class="acks-extras-ctl" data-action="clearLanguage" data-index="{{@index}}"
              data-tooltip="{{localize 'ACKS-ABILITIES.languages.clear'}}"><i class="fa-solid fa-xmark"></i></a>
           {{/if}}
         </li>

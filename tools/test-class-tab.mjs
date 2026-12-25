@@ -7,13 +7,7 @@
  * the typed name, the owner's controls) is `tools/e2e/classes/class-sheet.spec.mjs`'s.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const test = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { passed, test } from "./suite.mjs";
 
 class Stub {}
 globalThis.game = {

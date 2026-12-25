@@ -32,7 +32,6 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-16 — [A district's place names its region](DECISIONS-through-v11.14.5.md#2026-09-16--a-districts-place-names-its-region)
 - 2026-09-30 — [A place has a role](DECISIONS-through-v11.14.5.md#2026-09-30--a-place-has-a-role) — superseded in part by "2026-11-14 — A city gate is the point of entry to the market it stands inside"
 - 2026-10-01 — [Banked is not a state coin can be in](DECISIONS-through-v11.14.5.md#2026-10-01--banked-is-not-a-state-coin-can-be-in)
-- undated — [One length for the market ledger, and a hire is stamped to its employer (2026-10-15)](DECISIONS-through-v11.14.5.md#one-length-for-the-market-ledger-and-a-hire-is-stamped-to-its-employer-2026-10-15)
 - 2026-10-24 — [A place another place sits in is not empty](DECISIONS-through-v11.14.5.md#2026-10-24--a-place-another-place-sits-in-is-not-empty)
 - 2026-11-05 — [Storage is switched on by intent](DECISIONS-through-v11.14.5.md#2026-11-05--storage-is-switched-on-by-intent) — superseded in part by "2026-11-14 — 32. Four one-time conversions go, one slice per feature" (docs/DECISIONS.md); superseded in part 2026-11-25 by "A place's owner administers it" (the GM-only switch: Hold goods and an item dropped on the sheet are the place's owner's)
 - 2026-11-05 — [A place's notes have a tab of their own, and notes keep a place](DECISIONS-through-v11.14.5.md#2026-11-05--a-places-notes-have-a-tab-of-their-own-and-notes-keep-a-place)
@@ -611,7 +610,7 @@ removes a choice the employer already makes.
 *Cost:* a Judge can no longer hold a player's own posting masked against that player; the mask
 hides the details from the other players only.
 
-## 2026-11-29 — Making a place, advancing the week and writing the table store follow Foundry's permissions
+## 2026-11-29 — Making a place, advancing the week and writing the table store follow Foundry's permissions — SUPERSEDED IN PART 2026-12-23
 
 Applies the 2026-11-26 rule ([../DECISIONS.md](../DECISIONS.md)): creating a document reads Foundry's own permission, and a write reads the permission Foundry asks of it, never the role. Standing orders quoted there: "follow foundry permissions, don't invent new ones"; where the automation would refuse, a player is blocked and a Judge is warned. A seat that can do nothing with a control is not shown it, and the press itself also returns for a seat that reaches it.
 
@@ -676,7 +675,7 @@ The importer's ruling (`docs/importer/DECISIONS.md`, "An imported rules table is
 
 **Cost.** Check values refuses a structured value only for what is not plain data: `fits` accepts any string for a `json` column, so text that does not parse is stored as the string and is not refused; the sheet marks it. A sheet's inputs are laid out for the columns a table has, so a table with many columns wraps its row's inputs.
 
-## 2026-12-10 — Tables with a codec live in the rules compendium
+## 2026-12-10 — Tables with a codec live in the rules compendium — SUPERSEDED IN PART 2026-12-23
 
 The ruling is the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read"); this records what changes for the location provider. It supersedes "Tables with a codec live in the RollTables tab again" (this file, under seven days old; the new evidence is the importer entry's load gate and the owner's words), and in part "Rule tables are viewed and edited in AcksRuleTableSheet", whose sheet now opens from the compendium.
 
@@ -690,7 +689,7 @@ The first entry rejected a shelf on three grounds, answered here: a pack offers 
 
 **Cost.** A player's seat holding a table when the Judge deletes the compendium keeps its copy until that seat next asks the source, or reloads.
 
-## 2026-12-10 — The Ruledata Browser projects no RollTable
+## 2026-12-10 — The Ruledata Browser projects no RollTable — SUPERSEDED 2026-12-23
 
 The owner, 2026-12-09: "Compendium is intended for instanced data like an actor, equipment, ability, journal or scene. It was a misuse to shelve rules there." Example: after Import Everything the library's RollTable shelf holds no table the module made, the magic-item lists are RollTables of the rules compendium instead, and the Ruledata Browser's Export on a table that has no codec makes a JSON page and never a RollTable.
 
@@ -712,3 +711,74 @@ The owner, 2026-12-19, on the audit of the place sheet's buttons and macros: "Ac
 **Ruled.** The sheet's header has one Catch up button, which settles hiring and trade; it replaces Process time and both Process due work buttons, and a macro does the same at every market. Gone: Reload, Advance 1 week (superseding that row of the seat ruling above), the header's Add a market, a gate's Enter button (its market link opens the Ventures tab), and the macros Enable and Disable Storage Here. The Storage tab turns storage off as well as on. The market's switches are on the Settings tab.
 
 **Cost.** A Judge who skipped a week from a market's header uses the calendar.
+
+## 2026-12-23 — The Ruledata Browser, its overrides and the stored setting are gone
+
+The owner, 2026-12-22: "Delete old tables, delete old read path (so even edits are lost), rip the bandaid (and extra code maintenance load) off." and "Yes, full migration once replacement is 100%+". An example: a Judge who set the unarmed strike's die in the Browser finds the imported figure in force again, and sets it on that table's own sheet.
+
+Supersedes "The Ruledata Browser projects no RollTable", and in part "Tables with a codec live in the rules compendium" (the setting) and "Making a place, advancing the week and writing the table store follow Foundry's permissions" (its rules-table store). The two of 2026-12-10 are over seven days old.
+
+**Ruled.**
+
+- What the Browser did and the compendium did not was built first: **Restore the book's values** on a table's right-click menu (Revert), **Edited Rules Tables** in the compendium's window controls (the override badge and count), and `openRulesTables`, which the Treasure tables buttons call (the Browser's `focus`).
+- `PRIORITY.OVERRIDE` is gone. A Judge's figure is a row of the one stored table, marked `edited` at decode, and `citeOf` answers null for it as it did for an override, so a surface that names the page or the Judge needs no second test.
+- The `importedTables` setting is neither registered nor read. The next import that fails nowhere deletes its stored document whole, overrides included, with the raw tables an earlier release wrote in the compendium.
+- Restoring takes the book's value only for a table that run read. An importer hands back the document's other tables as the layer holds them, and taking one of those would stamp the Judge's figures as the book's.
+- `ruledata-import` is v3: `setOverride`, `materializeDocs`, `countMaterializedDocs` and `removeMaterializedDocs` leave it. A table with no stored form is refused.
+
+**Rejected.** Carrying the overrides over into the tables' sheets, which the owner's words rule out. A confirm before a restore: nobody asked for one, and the entry touches one table.
+
+**Cost.** Figures changed in the Browser stop applying at the update and are typed again by hand. The journal "ACKS Ruledata (Imported)" of an earlier release stays in the world with nothing reading it, until Remove ALL imports or a Judge deletes it.
+
+## 2026-12-23 — An import asks about the rules tables a Judge changed
+
+No words of the owner's name this; the rules-table migration's own list held it ("Make a re-import really ask before it replaces your edits"), and these rulings are the session's. An example: a Judge changes a figure in a row and imports again; the figure stays, and the import ends on a window showing it beside the book's, with an unticked box.
+
+**Ruled.**
+
+- An import still writes over no change of the Judge's. What it held is asked about once, when the outermost run ends (`noticingOwed`), and never awaited, so an import left alone finishes with the question open. Nothing is ticked, and a closed window keeps everything.
+- A ticked change is written from what the import read, so no book is read again, and what is built from that document is applied again.
+- A table's die and description are held too. The stamp keeps no record of either, so one that differs is asked about, except a die that still follows from rows nobody changed, which the import moves with the rows.
+
+**Rejected.** Stopping the import until the Judge answers, which would leave Import everything waiting on an empty chair.
+
+**Cost.** A change the Judge keeps is asked about again at the next import that reads its table.
+
+## 2026-12-24 — Creatures wait as lines on a place, and a lair rolls a line
+
+The owner: "wandering and room encounters that can live in the room inventory instead of on the map". Asked what to build first, they picked "Rooms and wandering first". Example: a wandering throw draws seven imps, **Keep it here** writes one hidden line of seven on the room, and no group and no token exists until they are put on the map.
+
+**Built.** A roster row carries `lair`, and a creature with no life of its own may hold two rows (`standsAgain`), found by their index. A lair's roll writes one hidden row marked `lair`; `lair.group` is still read, so a lair rolled in an earlier release counts as rolled. This narrows "A lair rolls its monster's lair encounter on entry" (importer, 2026-11-14): it still rolls once and only in the world, and makes no group. A drawn wandering table posts its creatures with their counts (`encounter-lines.mjs`).
+
+**Chosen in the building, not by the owner.** A creature that prints no number counts one and the card says so. A kept or placed encounter offers neither button again. A party standing in no place can only put them on the map. A lair's row is not rolled again until it is taken off. A template's variant is made an actor when its line is kept or placed, or its lair rolled, and not before. A throw made at the party's base stands at the base's token, for the place and the map both.
+
+**Cost.** Two rows of one creature are told apart by position, so a press on a list that moved since it was drawn writes nothing and redraws.
+
+## 2026-12-24 — A pool is counted on the place that holds it, not on the table
+
+The owner: "pick without replace. It rolls based on what's left, in this case 3 times each room is
+entered, and then removes them from the table count." Foundry's own draw without replacement marks
+a whole row as drawn, on the table, so it can neither count bodies nor serve two places. A row's
+weight is the count instead, and the bodies out of the pool are listed on the place that holds it.
+
+Rejected: a list on each room, since deleting a room would put its dead back in the pool.
+
+## 2026-12-25 — Games stand on a place, on one bill for every book
+
+The owner: "Mini games like the arena getting their own UI is great, not just for AX modules", and, of the drawings, "B, the poster". Then: "Can you check the gladiator axiom and use that to enhance the AX3 games being built?"
+
+**The session's reading, not the owner's words.** An odds pair is the chances for the first side against those for the second, so a bet on a side at 3 to 1 wins a third of its stake. A bout with no printed odds has none and takes no bet until its fighters have figures or a Judge writes them: AX3 prints none for its bouts to the death or for the pit fights. A bet is paid at the odds it was made at. A fixed bout goes to the side that costs the house least. AX3 leads where the article differs: no cut is taken and a bet reaches the bout's value, unless a Judge writes otherwise.
+
+The owner: "Avoid putting art into places about specifics unless it is of that specific subject". The book's pair of fighters is the bill's scenery; once a fighter brings a portrait, each side shows its own fighter or none.
+
+**Rejected.** The article's own bet limit and cut as defaults, since AX3 prints neither.
+
+## 2026-12-25 — A gladiator school stands on a place and is run from its keeper's purse
+
+The owner: "I need a working gladiator school".
+
+**Built.** `system.school` on a place, beside its games. Fighters are world actors, so a record (`ringRecord`) follows a fighter from one place's games to another's. A rent or a contest at the games is settled once, and the money goes to a ledger of the school's own.
+
+**The session's reading, not the owner's words.** AX3 leads where the article (AXIOMS 4) differs. Where the games pay the winner, the school owes no prize. A fighter sent to the death who loses is slain. Short staff, too many contests in a year and a contract fought out are marked and refuse nothing. The town's monthly spending is shown and caps no rent, since a champion's printed fee passes one school's part of it. A player's press follows the terms, and a figure sent with it is ignored.
+
+**Not built.** The article's uprisings, the crowd's verdict, experience from the ring and sponsoring.

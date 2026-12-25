@@ -54,13 +54,44 @@ export function uniquePregens(pregens) {
 }
 
 /**
+ * Put to `choose` what needs an answer. A character that matches its import holds
+ * nothing to keep, so it is answered `rewrite` here and never listed.
+ * @param {(edits: object[], more: {pregens: object[], copies: object[]}) => Promise<unknown>} choose
+ * @param {unknown} heldEdits
+ * @param {unknown} pregenRows the characters pass one listed
+ * @param {unknown} offered the copies outside the library
+ * @returns {Promise<unknown>}
+ */
+async function answersFor(choose, heldEdits, pregenRows, offered) {
+  const [edits, copies] = /** @type {object[][]} */ ([heldEdits, offered]);
+  const pregens = /** @type {{uuid: string, changed?: boolean}[]} */ (pregenRows);
+  const asked = pregens.filter((p) => p.changed !== false);
+  const answer = [edits, asked, copies].some((rows) => rows.length > 0)
+    ? await choose(edits, { pregens: asked, copies })
+    : { take: new Set(), pregens: new Map(), copies: new Set(), all: "take" };
+  const answers = /** @type {{pregens?: unknown} | null | undefined} */ (answer)?.pregens;
+  if (answers instanceof Map) for (const p of pregens) if (p.changed === false) answers.set(p.uuid, "rewrite");
+  return answer;
+}
+
+/** @typedef {{rewritten?: number, seen: Set<string>}} Written */
+
+/**
+ * How many changed characters a second pass wrote over, the unchanged ones it refreshed left out.
+ * @param {Written|null} tally
+ * @param {string[]} unchanged their uuids
+ * @returns {number}
+ */
+const rewrittenOf = (tally, unchanged) => Math.max(0, (tally?.rewritten ?? 0) - unchanged.filter((uuid) => tally?.seen.has(uuid)).length);
+
+/**
  * Run one scope's merged repair.
  * @param {object} o
  * @param {(tally: object, at: {first: boolean}) => Promise<object|null|undefined>} o.pass runs the scope
  *   once under `tally`; on pass one it asks before its first write and resolves null or undefined
  *   when nothing is to run (answered No, refused)
  * @param {(edits: object[], more: {pregens: object[]}) => Promise<unknown>} [o.choose] answers for
- *   the edits and the pregenerated characters pass one listed, as `decides` and `pregenAnswer` read
+ *   the edits and the changed pregenerated characters pass one listed, as `decides` and `pregenAnswer` read
  *   it; the default keeps every edit and leaves every character
  * @param {Parameters<typeof decides>[0]} [o.decision] the caller's word; given, nothing is asked
  * @param {(decision: unknown) => object} [o.makeTally] a pass's tally (`mergedTally`)
@@ -73,7 +104,7 @@ export function uniquePregens(pregens) {
  *   `keptProse`, `refused` and `recreated` from the writes, with a character pass two could not act
  *   on counted refused (`pregenRefused`), `taken` the edits pass two wrote, `held`
  *   those still standing, `restored` and `rewritten` the characters pass two acted on, `pregens`
- *   those pass one listed), `brought` the copies outside the library brought up to it, `kept` the uuids of the copies a restore kept, `edits` the edits still standing, `second` pass two's result, `after`
+ *   the changed ones pass one listed), `brought` the copies outside the library brought up to it, `kept` the uuids of the copies a restore kept, `edits` the edits still standing, `second` pass two's result, `after`
  *   what `finish` resolved to; pass one's null or undefined as it came
  */
 export async function mergedRepair({ pass, choose = async () => "keep", decision = null, makeTally = mergedTally, finish = null, copies = null }) {
@@ -82,13 +113,15 @@ export async function mergedRepair({ pass, choose = async () => "keep", decision
   const one = await pass(first, { first: true });
   if (one === null || one === undefined) return one;
   const held = uniqueEdits(first.edits);
-  const pregens = uniquePregens(first.pregens);
+  const pregens = /** @type {{uuid: string, changed?: boolean}[]} */ (uniquePregens(first.pregens));
+  // A character as it was imported is refreshed unasked, and is no changed actor in the counts.
+  const unchanged = pregens.filter((p) => p.changed === false).map((p) => p.uuid);
   let second = null;
   let two = null;
   let chosen = decision ?? "keep";
   const offered = decision === null && copies ? await copies.offer(first) : [];
   if (decision === null && (held.length || pregens.length || offered.length)) {
-    chosen = (await choose(held, { pregens, copies: offered })) ?? "keep";
+    chosen = (await answersFor(choose, held, pregens, offered)) ?? "keep";
     const acts = held.some((e) => decides(chosen, e.key) === "take") || pregens.some((p) => pregenAnswer(chosen, p.uuid) !== "leave");
     if (acts) {
       // Built by `makeTally` and marked after, so a closure it holds counts into this tally.
@@ -111,10 +144,10 @@ export async function mergedRepair({ pass, choose = async () => "keep", decision
     taken,
     held: standing.length,
     edits: standing,
-    pregens: pregens.length,
+    pregens: pregens.length - unchanged.length,
     brought,
     restored: second?.restored ?? 0,
-    rewritten: second?.rewritten ?? 0,
+    rewritten: rewrittenOf(/** @type {Written|null} */ (second), unchanged),
     pregenRefused: second?.pregenRefused ?? 0,
     kept: second?.kept ?? [],
     ...(second ? { second: two ?? null } : {}),

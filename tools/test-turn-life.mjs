@@ -155,7 +155,7 @@ const trio = (combatId = "bout") => {
 const was = { CONFIG: globalThis.CONFIG, Hooks: globalThis.Hooks, ui: globalThis.ui, game: globalThis.game };
 globalThis.CONFIG = { Actor: { documentClass: FakeActor } };
 globalThis.Hooks = {
-  on: (name, fn) => void (hooks[name] ??= []).push(fn),
+  once: () => null, on: (name, fn) => void (hooks[name] ??= []).push(fn),
   callAll: (name, ...args) => fire(name, ...args),
 };
 globalThis.ui = { notifications: { info() {}, warn() {} } };

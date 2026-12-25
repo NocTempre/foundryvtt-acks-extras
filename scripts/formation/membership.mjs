@@ -15,6 +15,7 @@ import { MODULE_ID, FLAG_FORMATION_ID, PARTY_TYPE } from "./constants.mjs";
 import { addSummonMembers, addSummonStashes, getFormation, getFormationForActor, getFormations, getMemberActor, getPartyToken, isPerson, isSummonMember, memberOwnToken } from "./formation-model.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import { isMarkerActor } from "../lib/place.mjs";
+import { isJudge, mayEditThrows } from "../lib/throw-dialog.mjs";
 import { summonOfData, summonRecordOf } from "../lib/summons-logic.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 
@@ -121,6 +122,15 @@ export function userOwnsMember(formation, user, actorId = null) {
  * actor that no longer exists is the Judge's alone.
  */
 export const mayActOn = (user, actorId) => Boolean(user?.isGM) || ownsRow(actorId, user);
+
+/**
+ * Whether this user may change the figures of a member's throw before it is rolled: the Judge, and the member's owner where players may (`mayEditThrows`).
+ * @param {unknown} formation
+ * @param {unknown} user
+ * @param {string|null} [actorId] any member's owner where none is named
+ * @returns {boolean}
+ */
+export const mayEditThrow = (formation, user, actorId = null) => isJudge(user) || (mayEditThrows(user) && Boolean(userOwnsMember(formation, user, actorId)));
 
 /** Does this user own any member of the party (the Judge always does)? */
 export const ownsAnyMember = (formation, user) => Boolean(user?.isGM) || userOwnsMember(formation, user);

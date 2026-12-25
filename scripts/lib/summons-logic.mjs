@@ -13,6 +13,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { CONTROL_ENDS } from "./magic-vocab.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { ownerGrant } from "./util.mjs";
+import { actorSpell } from "./actor-spells.mjs";
 
 /** @typedef {{id?: string, isGM?: boolean, viewedScene?: string | null, can?(permission: string): boolean}} SummonUser  the duck-typed user the checks read */
 /** @typedef {{testUserPermission?(user: SummonUser, level: string): boolean}} Permitted  a document or pack that tests a user's permission */
@@ -638,7 +639,7 @@ export function checkPlaceRequest(req = {}) {
  * @returns {{ok: true}|{ok: false, reason: string}}
  */
 function checkPlaceTarget(user, summoner, count, { source, scene = null, positions = null, spellId = "", cast = null }) {
-  const spell = spellId ? (summoner.items?.get?.(spellId) ?? null) : null;
+  const spell = actorSpell(summoner, spellId);
   if (!source || !isSourceType(source.type)) return { ok: false, reason: "badSource" };
   const refused = sourceRefusal(user, source, spellId, spell);
   if (refused) return { ok: false, reason: refused };

@@ -2,9 +2,6 @@
 
 What is not built.
 
-- **A Judge's override of one classic list replaces its whole table** (lib's per-table
-  layering), so the table's other lists leave `starts()` and cannot be rolled by
-  category. A per-list override layer would keep them.
 - **A linked item.** `item.uuid` is reserved and always null; a slice that links an
   imported item fills it.
 - **Who rolls a magic item.** `rollAndPost` and `openRoller` are the Judge's (`chat-card.mjs`, `roll-dialog.mjs`). Which seat the page has roll an item is unread, so no `can()` applies; read the page before deciding whether an owner's seat may.

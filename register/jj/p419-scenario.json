@@ -154,6 +154,7 @@
   },
   {
     "id": "jj.scenario3-2",
+    "things": [{ "kind": "floor", "name": [177, 190], "holds": [{ "good": [196, 205], "cost": { "gp": [215, 218] }, "weight": { "at": [233, 235], "unit": [236, 241] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 3 2",
@@ -244,6 +245,7 @@
   },
   {
     "id": "jj.scenario3-7",
+    "things": [{ "kind": "fixture", "name": [57, 62], "holds": [{ "good": [66, 80], "cost": { "gp": [147, 151] } }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 3 7",
@@ -281,6 +283,7 @@
   },
   {
     "id": "jj.scenario3-9",
+    "things": [{ "kind": "exit", "name": [223, 238], "hidden": true }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 3 9",
@@ -299,6 +302,7 @@
   },
   {
     "id": "jj.scenario3-10",
+    "things": [{ "kind": "floor", "name": [177, 193], "holds": [{ "good": [208, 240], "cost": { "gp": [250, 254] }, "weight": { "at": [269, 270], "unit": [271, 276] } }, { "good": [311, 320], "cost": { "gp": [350, 354] }, "gear": true, "item": "def.weapon.dagger", "magic": true }] }],
     "kind": "kind.location",
     "book": "jj",
     "name": "Scenario 3 10",

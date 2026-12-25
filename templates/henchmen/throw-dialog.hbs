@@ -1,7 +1,7 @@
 <div class="throw-dialog-body">
   <p class="base-throw">
     {{localize "ACKS-HENCHMEN.throwUi.base"}}: <strong>{{formula}}</strong>
-    {{#if secret}}<span class="secret-badge" data-tooltip="{{localize 'ACKS-HENCHMEN.throwUi.secretHint'}}"><i class="fas fa-user-secret"></i> {{localize "ACKS-HENCHMEN.throwUi.secret"}}</span>{{/if}}
+    {{#if secret}}<span class="secret-badge" data-tooltip="{{localize 'ACKS-HENCHMEN.throwUi.secretHint'}}"><i class="fas fa-eye-slash acks-extras-gi--hooded-figure"></i> {{localize "ACKS-HENCHMEN.throwUi.secret"}}</span>{{/if}}
   </p>
   {{#if infoText}}<p class="throw-info hint">{{infoText}}</p>{{/if}}
 
@@ -13,7 +13,7 @@
       <input type="checkbox" name="mod.{{id}}" {{#if initial}}checked{{/if}} {{#if locked}}disabled data-locked{{/if}} />
     {{/if}}
     {{#if isStepper}}
-      <span class="mod-value">{{#if (gte valuePerStep 0)}}+{{/if}}{{valuePerStep}}/step</span>
+      <span class="mod-value">{{#if (gte valuePerStep 0)}}+{{/if}}{{localize "ACKS-HENCHMEN.throwDialog.perStep" n=valuePerStep}}</span>
       <input type="number" name="mod.{{id}}" value="{{initial}}" step="1" min="{{min}}" max="{{max}}" {{#if locked}}disabled data-locked{{/if}} />
     {{/if}}
     {{#if isSelect}}
@@ -38,6 +38,6 @@
   </div>
 
   <footer class="form-footer">
-    <button type="submit"><i class="fas fa-dice"></i> {{localize "ACKS-HENCHMEN.throwUi.roll"}}</button>
+    <button type="submit" class="acks-btn acks-btn--roll"><i class="fas fa-dice"></i> {{localize "ACKS-HENCHMEN.throwUi.roll"}}</button>
   </footer>
 </div>

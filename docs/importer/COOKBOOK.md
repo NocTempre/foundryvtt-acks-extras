@@ -102,15 +102,12 @@ standing as a page number: the key number the book prints, or a hash of the
 name's folded letters that says nothing about what they are. A class's or a
 definition's display heading takes the hash too.
 
-**Defenses are materialized, never baked.** Immunities / resistances /
-susceptibilities are not shipped per creature. The executor scans each
-monster's OWN extracted description prose (from the seat's book) against a
-shipped vocabulary — the damage-type keys plus the `defenseEffect` register —
-and emits `fields.defenses`. The cookbook embeds only the enum vocabulary and
-the fixed verb patterns; *which* defenses apply comes from the seat's copy, and
-a bookless seat gets none (the GM who owns the book imports them into world
-data). This keeps the rule: point at where the keyword lives, don't reproduce
-which apply.
+**What a creature's prose states is read by position.** An entry says where
+in its own description each part stands, never what stands there: its defenses
+(`defenseCells`), its leaders' figures (`leaderCells`) and the parts of its
+groups (`recipeCells`). The words and figures come from the seat's copy
+(`stated-entry.mjs`), and a bookless seat gets none. The compiler warns and
+ships no statement that does not read (`tools/importer/stated-cells.mjs`).
 
 **Observations over runtime derivation.** When the compiler can observe a
 presentation attribute (ink color, emphasis, position), the cookbook ships the
@@ -244,7 +241,7 @@ ornaments etc.) so residue can reach zero honestly.
 
 Per-book files so a binding lazy-loads only connected books; `registers.json`
 always loads (it is small: tables + def nodes). Everything is plain JSON,
-committed, shipped in the release zip, and lint-gated (`tools/lint-register.mjs`
+committed, shipped in the release zip, and lint-gated (`tools/importer/lint-register.mjs`
 caps every literal at 60 chars and whitelists every key).
 
 ### `values`

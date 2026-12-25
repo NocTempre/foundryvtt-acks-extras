@@ -68,6 +68,7 @@ const MAX_DEPTH = 32;
  * @property {boolean} [covered]
  * @property {number | string} [quantity]
  * @property {boolean} [derived]
+ * @property {number} [index] where a stored row stands in the store
  */
 
 /** @typedef {readonly (Occupant | null | undefined)[]} Roster  A roster, which may hold holes. */
@@ -268,8 +269,9 @@ export function rollup(uuid, nodes, counts) {
 
 /**
  * The roster a sheet renders: what was deliberately placed here, plus
- * whoever is standing on the linked scene. Dedup is by actor uuid; the
- * stored row wins. See docs/lib/PLACES.md, "Occupancy: two sources, one
+ * whoever is standing on the linked scene. Every stored row stands, two of
+ * one creature included, each with its `index` in the store; a derived row
+ * whose actor is already listed is dropped. See docs/lib/PLACES.md, "Occupancy: two sources, one
  * list, stored wins".
  * @param {Roster | null | undefined} stored
  * @param {Roster | null | undefined} derived
@@ -279,10 +281,10 @@ export function mergeOccupants(stored, derived) {
   /** @type {Occupant[]} */
   const rows = [];
   const seen = new Set();
-  for (const row of stored ?? []) {
-    if (!row?.uuid || seen.has(row.uuid)) continue;
+  for (const [index, row] of (stored ?? []).entries()) {
+    if (!row?.uuid) continue;
     seen.add(row.uuid);
-    rows.push({ ...row, derived: false });
+    rows.push({ ...row, index, derived: false });
   }
   for (const row of derived ?? []) {
     if (!row?.uuid || seen.has(row.uuid)) continue;

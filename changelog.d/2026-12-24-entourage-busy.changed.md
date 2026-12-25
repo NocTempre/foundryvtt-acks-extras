@@ -1,0 +1,1 @@
+- Making an entourage's people from its card shows that it is working until they are made. In a domain's sheet, Overview tab, Entourage, then the card's Make these people (JJ p. 251).

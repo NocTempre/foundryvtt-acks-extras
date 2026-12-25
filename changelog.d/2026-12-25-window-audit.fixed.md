@@ -1,0 +1,1 @@
+- Icon buttons and fields without a printed label now tell a screen reader what they are, on the character, monster, item and place sheets (Actors and Items sidebar tabs) and the follower roster. A picked posting tile on a place's Recruitment tab and the pressed cells of the party sheet no longer lose their words into the background.

@@ -5,7 +5,7 @@
   <button type="button" data-action="batter" data-tooltip-text="{{batterTip}}" {{#unless batter.ok}}disabled{{/unless}}>
     <i class="fa-solid fa-axe" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.batterIt"}}
   </button>
-  <button type="button" class="acks-btn acks-btn--roll" data-action="bash" data-tooltip-text="{{needsTip}}" {{#unless canBash}}disabled{{/unless}}>
+  <button type="button" class="acks-btn acks-btn--roll" data-action="bash" data-tooltip-text="{{needsTip}} · {{localize 'ACKS-LIB.throwDialog.boardTip'}}" {{#unless canBash}}disabled{{/unless}}>
     <i class="fa-solid fa-person-falling-burst" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.bashIt"}}
   </button>
 </footer>

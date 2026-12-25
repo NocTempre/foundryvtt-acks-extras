@@ -1,0 +1,1 @@
+- A window made shorter than its content keeps its buttons in view at its foot, such as Influence and the hireling posting (both from the party sheet).

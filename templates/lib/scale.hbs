@@ -1,0 +1,24 @@
+{{!-- An ordered scale hung as tabs from one line. Its context is `scaleOf`'s
+      answer (`lib/scale.mjs`). Three kinds: pressed steps (`press`), a form
+      field's steps (`field`), and a reading, which is a picture and not a row
+      of dead buttons. A small one prints no words, so its row prints them. --}}
+{{#if small}}
+<span class="acks-extras-scale is-small" aria-hidden="true">{{#each steps}}<span class="acks-extras-scale__step{{#if on}} is-on{{/if}}{{#if now}} is-for-now{{/if}}"></span>{{/each}}</span>
+{{else if press}}
+<div class="acks-extras-scale" role="group" aria-label="{{label}}">
+  {{#each steps}}
+  <button type="button" class="acks-extras-scale__step{{#if now}} is-for-now{{/if}}" data-action="{{../press}}" data-step="{{value}}"
+          aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{#if mark}}<span class="acks-nums">{{mark}}</span> {{/if}}{{label}}{{#if why}}<small>{{why}}</small>{{/if}}</button>
+  {{/each}}
+</div>
+{{else if field}}
+<div class="acks-extras-scale" role="radiogroup" aria-label="{{label}}">
+  {{#each steps}}
+  <label class="acks-extras-scale__step{{#if now}} is-for-now{{/if}}" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}><input type="radio" class="acks-sr-only" name="{{../field}}" value="{{value}}" {{#if on}}checked{{/if}}>{{label}}{{#if why}}<small>{{why}}</small>{{/if}}</label>
+  {{/each}}
+</div>
+{{else}}
+<div class="acks-extras-scale" role="img" aria-label="{{reading}}">
+  {{#each steps}}<span class="acks-extras-scale__step{{#if on}} is-on{{/if}}{{#if now}} is-for-now{{/if}}" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{#if mark}}<span class="acks-nums">{{mark}}</span> {{/if}}{{label}}{{#if why}}<small>{{why}}</small>{{/if}}</span>{{/each}}
+</div>
+{{/if}}

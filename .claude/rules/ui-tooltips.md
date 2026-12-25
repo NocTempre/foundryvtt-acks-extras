@@ -13,6 +13,14 @@ one in that change; the surfaces built before this rule are retrofitted one
 at a time, from the repo's `docs/ROADMAP.md`. A figure without one is
 unfinished work.
 
+## Where the page goes
+
+A page cannot be pressed in a tooltip, so it never stays in one
+(`ui-style.md`, "Page references"). The string still ends in its reference,
+"(RR 162)": `importer/page-links.mjs` takes it out as the window or card is
+drawn and puts the link on the line of pages under the figure's group. Nothing
+is written in a template for it.
+
 ## What a figure's tooltip says
 
 Where the number came from, never what the rule says. Four shapes, each
@@ -21,15 +29,15 @@ already in acks-extras:
 - **Read from an imported table**: the row, and the page the importer read
   it from, taken at render (`lib/tables.mjs` `citeOf`).
 - **Computed by the module**: its parts, each named, with the actor's own
-  numbers, and the page that prints the procedure.
+  numbers; its string names the page that prints the procedure.
   `ACKS-CLASSES.zero.limit` is the pattern ("Limit {limit}: {levelPicks}
   from level, {intBonus} from Intellect … (RR ch. 3)"); a list of sources
   joined by " · " (`classes/training.mjs` `trainingProvenance`) is the short
   form.
 - **Set by a hand or an effect**: which, and the figure it stands in for
   (the character sheet's `is-overridden` mark, `stats.effectiveTip`).
-- **With nothing behind it**: the page reference alone, on a field left
-  blank. No number in its place; what a surface may say about a missing
+- **With nothing behind it**: nothing but the page, which leaves a link on a
+  field left blank. No number in its place; what a surface may say about a missing
   import is `ip-doctrine.md`'s.
   `citeOf` answers null here by design, since nothing was read; the
   reference is the citation the module ships in the field's lang string.
@@ -43,8 +51,8 @@ in one at runtime.
 ## A tooltip that cannot be written is a finding
 
 The tooltip is the doctrine's audit trail, on the surface: a reader holding
-the book hovers the figure, opens the page it names, and finds there the
-parts it lists. When it cannot be written that way the figure is suspect, and
+the book hovers the figure, opens the page linked under it, and finds there
+the parts it lists. When it cannot be written that way the figure is suspect, and
 that is the result to report, not a gap to word around:
 
 - no page to point at — `citeOf` null on a table the world did import, or
@@ -82,4 +90,4 @@ was there to show.
 No gate can tell a figure from a caption, or a provenance from a paraphrase;
 both need a reviewer, every time. The hygiene sweep carries the category
 (`missing-provenance-tooltip`, lens `tooltips`), and the live pass over a
-touched window hovers its figures against the pages they name.
+touched window hovers its figures against the pages linked under them.

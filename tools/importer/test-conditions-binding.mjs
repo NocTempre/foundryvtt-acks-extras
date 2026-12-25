@@ -11,23 +11,14 @@
  * absent rather than zero, and the assembler can emit nothing outside the
  * contract `CONDITION_SLOTS` declares.
  */
-import assert from "node:assert";
 import {
   assembleConditionTables, parseFigure, parseFactor, parseDie, parseEdge, rawKey, PRODUCES, CONDITIONS_DOC_ID,
   SHARED_HEADING, FACTOR_SLOTS, DIE_SLOTS, EDGE_SLOTS,
 } from "../../scripts/importer/conditions-binding.mjs";
 import { CONDITION_SLOTS, CONDITIONS_DOC, CONDITIONS_TABLE } from "../../scripts/lib/conditions.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
+import { holds as check, passed as pass, same as eq } from "../suite.mjs";
 
-let pass = 0;
-const check = (label, cond) => {
-  assert.ok(cond, label);
-  pass++;
-};
-const eq = (label, got, want) => {
-  assert.deepStrictEqual(got, want, label);
-  pass++;
-};
 const near = (label, got, want) => check(label, typeof got === "number" && Math.abs(got - want) < 1e-9);
 
 /** The assembled rows for one raw table of invented windows. */

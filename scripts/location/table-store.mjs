@@ -1,357 +1,166 @@
+// @ts-check
+/* global game, foundry */
 /**
- * The `ruledata-import` provider (lib service contract, v2, see docs/lib/API.md):
- * a table with a codec (`lib/table-codecs.mjs`) is written as a RollTable of the
- * world's rules compendium and read from it when a reader asks
- * (`table-import.mjs`, `table-source.mjs`); every other table is persisted in the
- * `importedTables` setting. Both are mirrored into the lib tables registry on
- * every client as the document's WORLD layer.
- * Consumers call the contract and read the registry; nobody names this
- * feature. Everything here arrived via a GM's own-book import.
+ * The `ruledata-import` provider (lib service contract, v3, see docs/lib/API.md).
+ * A finished table is a RollTable of the world's rules compendium, its only
+ * copy, read from it when a reader asks (`table-import.mjs`, `table-source.mjs`).
+ * A raw table (`isRawTable`) is held in memory until the page reloads. Both are
+ * mirrored into the lib tables registry as the document's WORLD layer.
+ * Consumers call the contract and read the registry; nobody names this feature.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { countMaterializedDocs as countMaterialized, removeMaterializedDocs as removeMaterialized } from "./table-docs.mjs";
-import { worldLayer } from "../lib/table-codecs.mjs";
-import { announceTablesWritten } from "../lib/tables.mjs";
+import { isRawTable, noteUnwritten, worldLayer } from "../lib/table-codecs.mjs";
+import { PRIORITY } from "../lib/tables.mjs";
 import { decodedDoc, hydratedDocIds, onHydrated, presentDocIds, startTableSource } from "./table-source.mjs";
-import { mayWriteTables, setTable as writeTable } from "./table-import.mjs";
-import { notifyFault } from "../lib/notify.mjs";
+import { mayWriteTables, removeCodecTables, removePageReads as removeRawDocuments, setTable, splitCodecTables, writeCodecTables } from "./table-import.mjs";
+import { askHeldTables } from "./apps/held-tables.mjs";
 
-const SETTING = "importedTables";
+/** @typedef {{id: string, tables?: Record<string, unknown>, cites?: Record<string, string>, subCites?: Record<string, Record<string, string>>, source?: {book?: string, pages?: string}}} RulesDoc */
+/** @typedef {{wrote: string[], unchanged: string[], held: object[], refused: string[]}} ImportReport table ids by outcome, and the held edits */
 
-const lib = () => globalThis.acksExtras?.lib;
+/** The world setting an earlier release stored tables and overrides in. No release reads it now. */
+const OLD_STORE = `${MODULE_ID}.importedTables`;
 
-/** Layers this client has mirrored into the registry, as "docId:priority". */
-let _registered = new Set();
+/** The shared registry, attached by lib before `init`. */
+const registry = () => /** @type {{lib: {tables: typeof import("../lib/tables.mjs")}}} */ (/** @type {unknown} */ (globalThis.acksExtras)).lib.tables;
 
-/** The registry's WORLD priority. */
-const WORLD = () => lib().tables.PRIORITY.WORLD;
+/** @type {Set<string>} The document ids whose WORLD layer this client has registered. */
+const mirrored = new Set();
+
+/** @type {Map<string, RulesDoc>} This session's page reads, by document id: never stored, and seen by this client alone. */
+const reads = new Map();
+
+/** The parts of a document that are keyed by table id. */
+const TABLE_PARTS = /** @type {const} */ (["tables", "cites", "subCites"]);
 
 /**
- * One document's WORLD layer: what the setting holds for it, with the tables
- * decoded from the rules compendium laid over (`worldLayer`). Null when neither holds it.
+ * `doc` with only the tables `keep` answers true for, their pages with them.
+ * @param {RulesDoc} doc
+ * @param {(tableId: string) => boolean} keep
+ * @returns {RulesDoc}
  */
-function worldLayerOf(docId, entry) {
-  return worldLayer(docId, entry?.doc ?? null, decodedDoc(docId));
+function partOf(doc, keep) {
+  /** @type {Record<string, unknown>} */
+  const parts = {};
+  for (const part of TABLE_PARTS) {
+    if (doc[part]) parts[part] = Object.fromEntries(Object.entries(doc[part]).filter(([id]) => keep(id)));
+  }
+  return { ...doc, ...parts };
 }
 
 /**
- * Mirror the persisted store and the tables decoded so far into the lib
- * registry; drop vanished layers. A WORLD entry of the setting and the tables
- * decoded from the compendium are one layer per document id.
+ * Holds the raw tables of `doc`, which replace what was held for its document, and returns the document without them; a document with none is returned as it is and leaves the held reads alone.
+ * @param {RulesDoc} doc
+ * @returns {RulesDoc}
  */
-function syncRegistry(store) {
-  const next = new Set();
-  const worldEntries = new Map();
-  for (const entry of Object.values(store ?? {})) {
-    if (!entry?.doc?.id) continue;
-    if (entry.priority === WORLD()) {
-      worldEntries.set(entry.doc.id, entry);
-      continue;
-    }
-    try {
-      lib().tables.registerTable(entry.doc, { priority: entry.priority, source: entry.source ?? MODULE_ID });
-      next.add(`${entry.doc.id}:${entry.priority}`);
-    } catch (error) {
-      console.error(`${MODULE_ID} | failed to register persisted table "${entry.doc.id}"`, error);
-    }
-  }
-  for (const docId of new Set([...worldEntries.keys(), ...hydratedDocIds()])) {
-    const entry = worldEntries.get(docId);
-    try {
-      lib().tables.registerTable(worldLayerOf(docId, entry), { priority: WORLD(), source: entry?.source ?? MODULE_ID });
-      next.add(`${docId}:${WORLD()}`);
-    } catch (error) {
-      console.error(`${MODULE_ID} | failed to register table layer "${docId}"`, error);
-    }
-  }
-  for (const key of _registered) {
-    if (next.has(key)) continue;
-    const cut = key.lastIndexOf(":");
-    lib().tables.unregisterTable(key.slice(0, cut), { priority: Number(key.slice(cut + 1)) });
-  }
-  _registered = next;
-  return next.size;
+function holdReads(doc) {
+  const isRaw = (/** @type {string} */ id) => isRawTable(doc.id, id);
+  if (!Object.keys(doc.tables ?? {}).some(isRaw)) return doc;
+  const book = doc.source?.book;
+  reads.set(doc.id, { ...foundry.utils.deepClone(partOf(doc, isRaw)), ...(book ? { source: { book } } : {}) });
+  mirror(doc.id);
+  return partOf(doc, (id) => !isRaw(id));
 }
 
 /**
- * Re-mirrors one document's WORLD layer after its decoded tables changed: the
- * source calls it on every client. The layer is dropped when neither the
- * setting nor a decoded table holds the document id any more.
+ * Mirrors one document's WORLD layer into the registry: this session's page reads and the tables decoded from the
+ * rules compendium. The layer is dropped when neither holds the document. The source calls it on every client.
+ * @param {string} docId
  */
-function refreshWorldLayer(docId) {
-  const key = `${docId}:${WORLD()}`;
+function mirror(docId) {
   try {
-    const layer = worldLayerOf(docId, readStore()[key]);
+    const layer = worldLayer(docId, reads.get(docId) ?? null, decodedDoc(docId));
     if (layer) {
-      lib().tables.registerTable(layer, { priority: WORLD(), source: readStore()[key]?.source ?? MODULE_ID });
-      _registered.add(key);
-    } else if (_registered.delete(key)) {
-      lib().tables.unregisterTable(docId, { priority: WORLD() });
+      registry().registerTable(layer, { priority: PRIORITY.WORLD, source: MODULE_ID });
+      mirrored.add(docId);
+    } else if (mirrored.delete(docId)) {
+      registry().unregisterTable(docId, { priority: PRIORITY.WORLD });
     }
   } catch (error) {
-    console.error(`${MODULE_ID} | failed to refresh table layer "${docId}"`, error);
+    console.error(`${MODULE_ID} | failed to register table layer "${docId}"`, error);
   }
 }
 
-function readStore() {
-  return foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTING) ?? {});
-}
-
-/** Whether this user may write the store: the permission Foundry asks of a world-setting write, never the role. */
-export const mayWriteStore = () => Boolean(game.user?.can?.("SETTINGS_MODIFY"));
-
-/** Refuse a store write from a seat Foundry would refuse it. */
-function assertMayWriteStore() {
-  if (!mayWriteStore()) throw new Error(`${MODULE_ID}: needs the permission to modify world settings`);
-}
-
-/** Register the world-scope store; onChange keeps every client mirrored. */
-export function registerStoreSetting() {
-  game.settings.register(MODULE_ID, SETTING, {
-    scope: "world",
-    config: false,
-    type: Object,
-    default: {},
-    onChange: (value) => syncRegistry(value),
-  });
-}
-
-/**
- * Register the compendium as the registry's table source and mirror what the
- * setting holds (call once at init, and to reload, which forgets every table
- * decoded so far). Tables of the compendium reach the registry as readers ask
- * for them, and the source keeps each decoded document's layer current.
- */
-export function registerPersisted() {
-  onHydrated(refreshWorldLayer);
+/** Makes the rules compendium the registry's table source; call once at `init`, and to forget every table decoded so far. */
+export function startTableStore() {
+  onHydrated(mirror);
   startTableSource();
-  return syncRegistry(readStore());
+  for (const docId of new Set([...mirrored, ...reads.keys(), ...hydratedDocIds()])) mirror(docId);
 }
 
 /**
- * The contract implementation. A write to the store asks the world-settings
- * permission; a table with a codec is written into the rules compendium, which
- * needs a Judge's seat and an unlocked pack; materializing and removing
- * documents stay a Judge's. Persistence triggers the setting's onChange, which
- * is what actually updates every registry; a table document's own writes reach
- * it through the source.
+ * Deletes the setting an earlier release stored tables in, overrides included.
+ * @returns {Promise<void>}
  */
+async function removeOldStore() {
+  if (!game.user.can("SETTINGS_MODIFY")) return;
+  const stored = /** @type {Iterable<{key: string, delete: () => Promise<unknown>}>} */ (/** @type {unknown} */ (game.settings.storage.get("world") ?? []));
+  for (const setting of [...stored]) {
+    if (setting.key === OLD_STORE) await setting.delete();
+  }
+}
+
+/** The contract implementation. Every write is one of the rules compendium, which needs a Judge's seat and an unlocked pack. */
 export const ruledataImport = {
   /**
-   * Persist and register one ruledata document. Its tables that have a codec
-   * are written into the rules compendium (never into the setting, and dropped
-   * from it where an earlier import put them there; a table the compendium
-   * refuses is reported in `refused` and stored nowhere); the rest go to the
-   * setting. A codec table the document does not list is left as it stands.
-   * Contract v2: `decision` and `edits` carry a repair's word on a Judge's
-   * edits to a table, as `decides` takes it, and the call answers with what it
-   * wrote and held. `{wrote, unchanged, held, refused}` are table ids and held edits.
-   * @returns {Promise<{wrote: string[], unchanged: string[], held: object[], refused: string[]}>}
+   * Registers one ruledata document: its finished tables are written into the
+   * rules compendium, its raw ones held in memory, where the document's earlier
+   * ones go. `decision` and `edits` carry a repair's word on a Judge's edits to
+   * a table, as `decides` takes it. A table with no stored form is refused.
+   * @param {RulesDoc} doc
+   * @param {{decision?: unknown, edits?: object[] | null}} [options]
+   * @returns {Promise<ImportReport>}
    */
-  async importDoc(doc, { priority, source, decision = null, edits = null } = {}) {
-    assertMayWriteStore();
+  async importDoc(doc, { decision = null, edits = null } = {}) {
     if (!doc?.id) throw new Error(`${MODULE_ID}: imported document must carry an id`);
-    const p = priority ?? lib().tables.PRIORITY.WORLD;
-    let report = { wrote: [], unchanged: [], held: [], refused: [] };
-    let rest = doc;
-    let inDocuments = [];
-    if (p === WORLD()) {
-      const { splitCodecTables, writeCodecTables } = await import("./table-import.mjs");
-      const split = splitCodecTables(doc);
-      if (split.codec.length) {
-        report = await writeCodecTables(doc, split.codec, { decision, edits });
-        inDocuments = split.codec.filter((c) => !report.refused.includes(c.tableId)).map((c) => c.tableId);
-        rest = split.rest;
-      }
-    }
-    const store = readStore();
-    const key = `${doc.id}:${p}`;
-    // A table now held in documents loses its override: the registry reads an override over the WORLD layer, so one left standing would hide every edit made in the table's sheet.
-    let dropped = dropOverrides(store, doc.id, inDocuments);
-    if (rest !== doc && !Object.keys(rest.tables ?? {}).length && !rest.throws) {
-      // Every table of the document has a codec: nothing is left for the setting, and an earlier import's copy goes.
-      if (key in store) {
-        delete store[key];
-        dropped = true;
-      }
-      if (dropped) await game.settings.set(MODULE_ID, SETTING, store);
-    } else {
-      store[key] = { doc: rest, priority: p, source: source ?? null, importedAt: Date.now() };
-      await game.settings.set(MODULE_ID, SETTING, store);
-      // Read the write back and fail loudly if it did not land.
-      // See docs/location/DECISIONS.md, "A write to the table store is verified, not assumed (2026-07-19)".
-      const persisted = game.settings.get(MODULE_ID, SETTING);
-      if (!persisted?.[key]) {
-        notifyFault("error", `acks-extras | "${doc.id}" did not persist to world data — check the world's storage and re-import.`);
-        throw new Error(`${MODULE_ID}: persist verification failed for "${doc.id}"`);
-      }
-    }
-    // Imported tables become FOUNDRY documents too (prefilled RollTables /
-    // JSON journal pages) — the audit-and-tweak surface. Best-effort; it also
-    // deletes an earlier pass's projection of a table that now has a codec.
-    try {
-      const { materializeAll } = await import("./table-docs.mjs");
-      await materializeAll();
-    } catch (error) {
-      console.warn(`${MODULE_ID} | auto-materialize after import failed`, error);
+    const { codec, rest } = splitCodecTables(holdReads(doc));
+    /** @type {ImportReport} */
+    const report = codec.length ? await writeCodecTables(doc, codec, { decision, edits }) : { wrote: [], unchanged: [], held: [], refused: [] };
+    for (const tableId of Object.keys(/** @type {RulesDoc} */ (rest).tables ?? {})) {
+      console.error(`${MODULE_ID} | ${doc.id}.${tableId} has no stored form, so it was not kept`);
+      noteUnwritten(`${doc.id}.${tableId}`);
+      report.refused.push(tableId);
     }
     return report;
   },
 
   /**
-   * Contract v1.1 (additive): materialize every imported table as a
-   *  Foundry document; consumers (cookbook macros) call this by service.
+   * Deletes what an earlier release stored and nothing reads: the raw tables'
+   * documents in the rules compendium (`table-import.mjs` `removePageReads`),
+   * edited or not, and the setting. Does nothing where the rules tables may not be written.
+   * @param {ReadonlySet<string>} keys `<docId>.<tableId>` of each raw table
+   * @returns {Promise<number>} how many documents were deleted
    */
-  async materializeDocs() {
-    if (!game.user.isGM) throw new Error(`${MODULE_ID}: GM only`);
-    const { materializeAll } = await import("./table-docs.mjs");
-    return materializeAll();
+  async removePageReads(keys) {
+    if (!mayWriteTables()) return 0;
+    await removeOldStore();
+    return removeRawDocuments(keys);
   },
 
   /**
-   * Contract v1.3 (additive): how many documents materialization has
-   *  created — the figure a remove-all confirm shows before deleting. v1.4
-   *  adds `{sidebar: true}`: only the sidebar's, for a caller that deletes the
-   *  library's packs whole and wants what those take with them left out.
-   */
-  countMaterializedDocs(options = {}) {
-    return countMaterialized(options);
-  },
-
-  /**
-   * Contract v1.3 (additive): delete the materialized documents (tables,
-   *  folders, journal), on the shelves and in the sidebar both. Documents
-   *  only — the imported table DATA in the world store stays registered, and
-   *  the next materialize rebuilds them.
-   */
-  async removeMaterializedDocs() {
-    if (!game.user.isGM) throw new Error(`${MODULE_ID}: only a GM may remove rules-table documents`);
-    return removeMaterialized();
-  },
-
-  /** Unpersist and unregister one document; at WORLD priority its codec tables are deleted from the rules compendium too. */
-  async removeDoc(docId, { priority } = {}) {
-    assertMayWriteStore();
-    const p = priority ?? lib().tables.PRIORITY.WORLD;
-    if (p === WORLD()) {
-      const { removeCodecTables } = await import("./table-import.mjs");
-      await removeCodecTables(docId);
-    }
-    const store = readStore();
-    delete store[`${docId}:${p}`];
-    await game.settings.set(MODULE_ID, SETTING, store);
-  },
-
-  listDocs() {
-    const stored = Object.values(readStore()).map((e) => ({ id: e.doc?.id, priority: e.priority, source: e.source }));
-    const held = new Set(stored.filter((e) => e.priority === WORLD()).map((e) => e.id));
-    const inPack = presentDocIds().filter((id) => !held.has(id)).map((id) => ({ id, priority: WORLD(), source: MODULE_ID }));
-    return [...stored, ...inPack].sort((a, b) => (a.id ?? "").localeCompare(b.id ?? "") || a.priority - b.priority);
-  },
-
-  /**
-   * Contract v1.2 (additive): re-mirror the persisted WORLD store into the
-   * in-memory registry, forget the tables decoded from the compendium (the next
-   * read loads them again), and report what is present. Reloads from world data,
-   * without the original book. Not GM-gated.
-   * @returns {{layers:number, docs:string[]}}
-   */
-  reload() {
-    const layers = registerPersisted();
-    const docs = [...new Set([...Object.values(readStore()).map((e) => e?.doc?.id), ...presentDocIds()].filter(Boolean))];
-    return { layers, docs };
-  },
-
-  /**
-   * Additive: writes one table as the Judge's own in the rules compendium
-   * (`table-import.mjs` `setTable`); needs `mayWriteTables`. A stored override of it is dropped.
-   * Resolves whether anything was written.
+   * Deletes one document's tables from the rules compendium, and forgets its page reads.
    * @param {string} docId
-   * @param {string} tableId
-   * @param {object} data the table JSON
-   * @returns {Promise<boolean>}
    */
-  async setTable(docId, tableId, data) {
-    const store = readStore();
-    const shadowed = dropOverrides(store, docId, [tableId]);
-    if (shadowed) assertMayWriteStore();
-    const wrote = await writeTable(docId, tableId, data);
-    if (shadowed) await game.settings.set(MODULE_ID, SETTING, store);
-    return wrote;
+  async removeDoc(docId) {
+    await removeCodecTables(docId);
+    if (reads.delete(docId)) mirror(docId);
   },
 
-  /** Additive: whether this seat may write a table by `setTable`; a seat that may not keeps the Judge's offer instead. */
-  mayWriteTables: () => mayWriteTables(),
+  /** The ids of the documents this client reads tables of. */
+  listDocs: () => [...new Set([...reads.keys(), ...presentDocIds()])].toSorted((a, b) => a.localeCompare(b)),
 
-  /**
-   * Contract v1.5 (additive): set one table's override, a Judge's own figure
-   * over an import. Needs the permission to modify world settings.
-   * `setOverride(docId, tableId, data, meta = {}) → Promise<void>`
-   */
-  setOverride: (docId, tableId, data, meta = {}) => setOverride(docId, tableId, data, meta),
+  /** Forgets this session's page reads and the tables decoded from the compendium; the next read loads them again. */
+  reload() {
+    reads.clear();
+    startTableStore();
+  },
+
+  /** Writes one table as the Judge's own (`table-import.mjs` `setTable`); needs `mayWriteTables`. */
+  setTable: (/** @type {string} */ docId, /** @type {string} */ tableId, /** @type {object} */ data) => setTable(docId, tableId, data),
+
+  /** Puts to the Judge the changes the imports since the last call left standing (`apps/held-tables.mjs`); resolves to the ids of the documents rewritten. */
+  askHeld: askHeldTables,
+
+  /** Whether this seat may write a table by `setTable`; a seat that may not keeps the Judge's offer instead. */
+  mayWriteTables,
 };
-
-/* ------------------------- override layer (priority 30) ------------------------- */
-/**
- * Tweaks live as PARTIAL docs at OVERRIDE priority in the same store —
- * one entry per docId holding only the overridden tables (the registry
- * layers per table, so the world import shows through underneath).
- * `_meta[tableKey]` records where each override came from (source uuid).
- */
-
-const overrideKey = (docId) => `${docId}:${lib().tables.PRIORITY.OVERRIDE}`;
-
-/** Take the named tables out of a document's override layer in `store` (dropping the layer when nothing is left); whether anything went. */
-function dropOverrides(store, docId, tableIds) {
-  const entry = store[overrideKey(docId)];
-  const gone = tableIds.filter((id) => entry?.doc?.tables && id in entry.doc.tables);
-  if (!gone.length) return false;
-  for (const id of gone) {
-    delete entry.doc.tables[id];
-    delete entry.doc._meta?.[id];
-  }
-  if (!Object.keys(entry.doc.tables).length) delete store[overrideKey(docId)];
-  return true;
-}
-
-/** Where one table's override came from (`_meta` of the override layer), or null. */
-export function overrideMeta(docId, tableKey) {
-  const entry = readStore()[overrideKey(docId)];
-  return entry?.doc?._meta?.[tableKey] ?? null;
-}
-
-/** Does the override layer hold this table? */
-export function hasOverride(docId, tableKey) {
-  const entry = readStore()[overrideKey(docId)];
-  return Boolean(entry?.doc?.tables && tableKey in entry.doc.tables);
-}
-
-/**
- * Set (or replace) one table's override. tableKey = tableId. The tables-written
- * subscribers (the figure keeper) are told once the setting has stored it, so a
- * Judge's edit recomputes what is stored from the table.
- */
-export async function setOverride(docId, tableId, data, meta = {}) {
-  assertMayWriteStore();
-  const P = lib().tables.PRIORITY.OVERRIDE;
-  const store = readStore();
-  const entry = store[overrideKey(docId)] ?? { doc: { id: docId, tables: {}, _meta: {} }, priority: P, source: "override" };
-  entry.doc.tables = { ...entry.doc.tables, [tableId]: data };
-  entry.doc._meta = { ...entry.doc._meta, [tableId]: { ...meta, time: Date.now() } };
-  store[overrideKey(docId)] = entry;
-  await game.settings.set(MODULE_ID, SETTING, store);
-  announceTablesWritten({ docId, tableIds: [tableId], userId: game.userId });
-}
-
-/** Remove one table's override; drops the layer when nothing is left. Told to the tables-written subscribers as `setOverride` is. */
-export async function clearOverride(docId, tableId) {
-  assertMayWriteStore();
-  const store = readStore();
-  const entry = store[overrideKey(docId)];
-  if (!entry?.doc) return;
-  delete entry.doc.tables?.[tableId];
-  delete entry.doc._meta?.[tableId];
-  if (!Object.keys(entry.doc.tables ?? {}).length) delete store[overrideKey(docId)];
-  await game.settings.set(MODULE_ID, SETTING, store);
-  announceTablesWritten({ docId, tableIds: [tableId], userId: game.userId });
-}

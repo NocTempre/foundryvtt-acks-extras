@@ -54,6 +54,9 @@ export const ADVENTURING_STAND_INS = Object.freeze({
   searching: Object.freeze({ token: "kw:alertness", rollKey: "searchListen" }),
 });
 
+/** The Adventuring keys that are proficiencies themselves, so a bonus on every proficiency throw reaches them (JJ p. 300). */
+const PROFICIENCY_KEYS = Object.freeze(["dungeonbashing", "climb", "trapbreaking"]);
+
 /** A target that is the importer's flat figure rather than a ladder or a rank row. */
 const isFlat = (target) => typeof target === "number" || (target?.kind ?? "flat") === "flat";
 
@@ -237,8 +240,9 @@ export function adventuringThrow(actor, key, { allow, auto = true, strength = tr
 
   // The bonuses that name the activity without needing the skill held.
   const token = ADVENTURING_SKILLS[key]?.token;
-  const adventuringParts = token && base != null
-    ? modifiesParts(actor, { id: null, provides: [token] }, { unskilled: true }).kept.map(({ label, value, cite }) => ({ kind: "abilities", label, value, cite }))
+  const subject = { id: null, provides: token ? [token] : [], ...(PROFICIENCY_KEYS.includes(key) ? { category: "proficiency" } : {}) };
+  const adventuringParts = (token || subject.category) && base != null
+    ? modifiesParts(actor, subject, { unskilled: true }).kept.map(({ label, value, cite }) => ({ kind: "abilities", label, value, cite }))
     : [];
   let side;
   let sideParts;

@@ -1,0 +1,1 @@
+- **Congregations and what divine power buys.** A divine caster's sheet, the divine power icon on the casting strip → **Congregation…**: hold worship, proselytize, consecrate an altar, bless a domain's fields, consecrate its ruler, and pray (RR 421-422). A blessing and a consecration land on the domain sheet's Ledger tab, where they can be edited.

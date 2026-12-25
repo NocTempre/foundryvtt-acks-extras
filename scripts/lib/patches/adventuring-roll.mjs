@@ -19,23 +19,29 @@
  *
  * This is the method's one wrapper, so what else reaches an adventuring throw
  * rides it: both paths run inside `withAdventuringConditions`, which holds the
- * creature's conditions on the stored target while it is read.
+ * creature's conditions on the stored target while it is read, and both are
+ * judged by the natural die (`system-throw.mjs`).
  *
  * See docs/lib/DECISIONS.md, "The throws the Judge makes in secret are posted
  * blind by the adventuring throw's one wrapper".
  */
 import { MODULE_ID } from "../constants.mjs";
 import { rollDetailsDialog, skipDialogFor, situationalLabel } from "../roll-dialog.mjs";
-import { postSecretThrow } from "../roll-audience.mjs";
-import { rollThrow } from "../throws.mjs";
+import { postInChatMode, postSecretThrow } from "../roll-audience.mjs";
+import { autoVerdict, rollThrow } from "../throws.mjs";
+import { linedCard, settledCard, withNaturalDie } from "./system-throw.mjs";
+import { askThrow, editedThrow, savedChange } from "../throw-dialog.mjs";
 import { withAdventuringConditions } from "../status-effects.mjs";
 import { withLegacyRollModes } from "../legacy-roll-modes.mjs";
+import { hasAdventuring } from "../capabilities.mjs";
 import { escape as esc } from "../util.mjs";
 import { isRecord } from "../sheet-rows.mjs";
 
 /** @typedef {"listening" | "searching"} SecretKey */
 
-/** @typedef {{event?: Event | undefined, target?: number | undefined}} RollOptions what the system's adventuring throw is given */
+/** @typedef {{id: string, source: string}} Press a sheet's row pressed: the id its saved change is kept under, and where its figure comes from */
+
+/** @typedef {{event?: Event | undefined, target?: number | undefined, proficient?: boolean | undefined, press?: Press | undefined}} RollOptions what the system's adventuring throw is given; `proficient`, whether the thrower is proficient, read off the Adventuring proficiency where it is not given */
 
 /** @typedef {[RollOptions?, ...unknown[]]} RollArgs the arguments after the key */
 
@@ -72,7 +78,7 @@ function actorConfig() {
 /**
  * The figure an actor throws an adventuring check against, as the system stores it.
  * @param {Actor.Stored} actor
- * @param {SecretKey} advKey
+ * @param {string} advKey
  * @returns {number | null | undefined}
  */
 function storedTarget(actor, advKey) {
@@ -90,39 +96,60 @@ function storedTarget(actor, advKey) {
 const hasDiceBox = () => "dice3d" in game && Boolean(game.dice3d);
 
 /**
- * Make one secret adventuring throw and post it blind. The target is read
- * before anything is awaited, so a shift held across the call is the figure
- * thrown against. The dialog states the visibility and asks only for a
- * situational modifier; the system's skip key rolls without it.
+ * What a throw is made with once whoever asked has answered: a `press` rolls at once
+ * with its saved change, or opens the board on a right click; any other caller's
+ * dialog states the visibility and asks for a situational modifier, unless the system's skip key is held.
+ * @param {Actor.Stored} actor
+ * @param {string} title
+ * @param {number | null | undefined} target
+ * @param {{event?: Event | undefined, press?: Press | undefined}} how
+ * @returns {Promise<{asked: {value: number, label: string} | null, target: number | null | undefined, changed: string} | null>} null when nothing is to be rolled
+ */
+async function askedOf(actor, title, target, { event, press }) {
+  if (press) {
+    const { id, source } = press;
+    const edit = await askThrow({ title, name: actor.name, source, target: target ?? null, blank: true, holder: actor, id, event });
+    return edit && editedThrow({ target: target ?? null }, edit, savedChange(actor, id));
+  }
+  if (skipDialogFor(event)) return { asked: null, target, changed: "" };
+  const answer = await rollDetailsDialog({ title, formula: "1d20", messageMode: "blind", lockMode: true });
+  return answer && { asked: { value: Math.trunc(answer.bonus) || 0, label: situationalLabel() }, target, changed: "" };
+}
+
+/**
+ * Make one adventuring throw and post it on the system's card, blind where it
+ * is a secret one. The target is read before anything is awaited, so a shift
+ * held across the call is the figure thrown against.
  *
- * The wrapper's own route for a secret key. A figure stated by the caller
+ * The wrapper's own route for a secret key and for a sheet's `press`. A figure stated by the caller
  * reaches it through the wrapper, which holds it on the stored field.
  *
  * @param {Actor.Stored} actor
- * @param {SecretKey} advKey one of `SECRET_ADVENTURING`
+ * @param {string} advKey
  * @param {object} [opts]
  * @param {Event | undefined} [opts.event]    the gesture that asked, read for the skip key
+ * @param {boolean | undefined} [opts.proficient]
+ * @param {Press | undefined} [opts.press]
  * @returns {Promise<Awaited<ReturnType<typeof rollThrow>>["roll"] | undefined>} the Roll, or undefined when the dialog is
  *   closed — what core's own roll answers
  */
-async function rollSecretAdventuring(actor, advKey, { event } = {}) {
-  const target = storedTarget(actor, advKey);
+async function rollOwnAdventuring(actor, advKey, { event, proficient, press } = {}) {
+  const stored = storedTarget(actor, advKey);
+  const secret = isSecretKey(advKey);
   const title = game.i18n.format("ACKS.roll.adventuring", { adventuring: game.i18n.localize(`ACKS.adventuring.${advKey}`) });
-  let bonus = 0;
-  if (!skipDialogFor(event)) {
-    const asked = await rollDetailsDialog({ title, formula: "1d20", messageMode: "blind", lockMode: true });
-    if (!asked) return undefined;
-    bonus = asked.bonus;
-  }
+  const said = await askedOf(actor, title, stored, { event, press });
+  if (!said) return undefined;
+  const { asked, target, changed } = said;
   // The Roll carries its target where core's does, for a caller that reads it.
-  const rollData = { roll: { target, blindroll: true } };
+  const rollData = { roll: { target, blindroll: secret } };
   // The system's own adventuring throw rolls the plain die and so does its open twin.
-  const { roll, total } = await rollThrow({
+  const { roll, natural, total } = await rollThrow({
     formula: "1d20",
-    parts: [{ value: Math.trunc(bonus) || 0, label: situationalLabel() }],
+    asked,
     data: rollData,
   });
-  const success = target !== undefined && total >= (target ?? 0);
+  const success = target !== undefined && (target !== null || !press) && total >= (target ?? 0);
+  const lines = [press?.source ?? "", changed].filter(Boolean);
   const dice = await roll.render();
 
   let content;
@@ -133,12 +160,17 @@ async function rollSecretAdventuring(actor, advKey, { event } = {}) {
       result: { isSuccess: success, isFailure: !success, target },
       rollACKS: dice,
     });
+    content = linedCard(settledCard(content, { title, proficient }) ?? content, title, lines);
   } catch (error) {
     // A moved or renamed core template costs the throw its banner, never its
     // secrecy: the stand-in keeps the body core's hook withholds.
     console.error(`${MODULE_ID} | could not render ${CARD_TEMPLATE}; posting the throw without its card`, error);
-    const word = game.i18n.localize(success ? "ACKS.Success" : "ACKS.Failure");
-    content = `<h2>${esc(title)}</h2><div class="blindable" data-blind="true"><b>${esc(word)}</b> (${esc(target)})${dice}</div>`;
+    const word = game.i18n.localize((autoVerdict(natural, { proficient }) ?? success) ? "ACKS.Success" : "ACKS.Failure");
+    content = `<h2>${esc(title)}</h2><div class="blindable" data-blind="${secret}"><b>${esc(word)}</b> (${esc(target)})${lines.map((line) => `<div>${esc(line)}</div>`).join("")}${dice}</div>`;
+  }
+  if (!secret) {
+    await postInChatMode({ speaker: ChatMessage.getSpeaker({ actor }), content, rolls: [/** @type {Roll} */ (/** @type {unknown} */ (roll))] });
+    return roll;
   }
 
   await postSecretThrow({
@@ -155,7 +187,7 @@ async function rollSecretAdventuring(actor, advKey, { event } = {}) {
 }
 
 /**
- * MIXED form: a secret throw is posted here and core's roll is not called;
+ * MIXED form: a secret throw and a sheet's `press` are made here and core's roll is not called;
  * every other throw is core's. Either runs with the creature's conditions
  * held on the target. `options.target` is a figure to throw against in place
  * of the stored one, before conditions: it is held on the stored field with the
@@ -169,9 +201,11 @@ async function rollSecretAdventuring(actor, advKey, { event } = {}) {
  */
 function onRollAdventuring(wrapped, advKey, ...rest) {
   const [options] = rest;
-  const roll = isSecretKey(advKey)
-    ? () => rollSecretAdventuring(this, advKey, { event: options?.event })
-    : () => withLegacyRollModes(() => wrapped(advKey, ...rest));
+  const proficient = options?.proficient ?? hasAdventuring(this);
+  const title = game.i18n.format("ACKS.roll.adventuring", { adventuring: game.i18n.localize(`ACKS.adventuring.${advKey}`) });
+  const roll = isSecretKey(advKey) || options?.press
+    ? () => rollOwnAdventuring(this, advKey, { event: options?.event, proficient, press: options?.press })
+    : () => withLegacyRollModes(() => withNaturalDie(this, { title, proficient }, () => wrapped(advKey, ...rest)));
   const target = options?.target;
 
   return withAdventuringConditions(this, advKey, roll, target === undefined ? {} : { target });

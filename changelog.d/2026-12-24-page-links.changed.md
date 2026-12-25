@@ -1,0 +1,1 @@
+- Every page reference in the module's windows and chat cards is a link that opens your own PDF at that page. A page that stood in a tooltip now stands on a small line with a book icon under the group of fields it explains. Without the PDF, the link opens the **Books** tab of the import manager for a Judge, and is plain text for a player.

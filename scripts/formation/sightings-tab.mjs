@@ -7,6 +7,7 @@
  * every line escaped.
  */
 import { makeLoc } from "../lib/util.mjs";
+import { metIn, metKeepTip, metPlaceTip } from "./encounter-lines.mjs";
 import { ENCOUNTER_RESOLUTIONS, SIGHTING_KINDS, sightingsView } from "./sightings.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -14,20 +15,29 @@ const loc = makeLoc("ACKS-FORMATION");
 /** The chip that shows every kind. */
 export const ALL_KINDS = "all";
 
+/** The creatures of an entry that are nowhere yet, or null. */
+function waitingIn(/** @type {unknown} */ row) {
+  const lines = metIn(/** @type {{data?: {met?: unknown}}} */ (row).data?.met);
+  return lines?.settled ? null : lines;
+}
+
 /**
  * What a Judge can do with a Judge-only row, by its summary: an encounter
- * takes an outcome and Reveal (a dialog for the Judge's words), a land survey
+ * takes an outcome and Reveal (a dialog for the Judge's words), and Keep it here
+ * and Put on the map while its creatures are nowhere yet; a land survey
  * takes Reveal once the count to tell exists, and the others only Clear.
  */
 function judgeControls(row) {
-  if (!row.secret) return { tiles: null, canReveal: false };
+  if (!row.secret) return { tiles: null, canReveal: false, met: null };
   const data = row.data ?? {};
   const encounter = row.summary === "encounterJudge";
+  const waiting = waitingIn(row);
   return {
     tiles: encounter
       ? ENCOUNTER_RESOLUTIONS.map((value) => ({ value, label: loc(`sightingsTab.tile.${value}`), active: data.resolved === value }))
       : null,
     canReveal: !row.revealed && (encounter || (row.summary === "survey" && data.told != null)),
+    met: waiting && { keep: Boolean(waiting.placeUuid), keepTip: metKeepTip(waiting), placeTip: metPlaceTip(waiting) },
   };
 }
 

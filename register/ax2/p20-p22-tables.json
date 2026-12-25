@@ -11,7 +11,7 @@
       21
     ],
     "meta": {
-      "group": "Nethercity Tables"
+      "group": "Adventure Tables"
     },
     "assists": {
       "nameExpect": {
@@ -73,7 +73,7 @@
       21
     ],
     "meta": {
-      "group": "Nethercity Tables"
+      "group": "Adventure Tables"
     },
     "assists": {
       "nameExpect": {
@@ -122,7 +122,7 @@
       21
     ],
     "meta": {
-      "group": "Nethercity Tables"
+      "group": "Adventure Tables"
     },
     "assists": {
       "nameExpect": {
@@ -171,7 +171,7 @@
       21
     ],
     "meta": {
-      "group": "Nethercity Tables"
+      "group": "Adventure Tables"
     },
     "assists": {
       "nameExpect": {
@@ -212,7 +212,7 @@
     "id": "ax2.unsettlingEvents",
     "kind": "kind.rolltable",
     "book": "ax2",
-    "name": "Unsettling Events in the Nethercity",
+    "name": "Unsettling Events",
     "anchor": {
       "display": "UNSETTLING EVENTS IN THE NETHERCITY"
     },
@@ -221,7 +221,7 @@
       22
     ],
     "meta": {
-      "group": "Nethercity Tables"
+      "group": "Adventure Tables"
     },
     "assists": {
       "descStopY": 535,

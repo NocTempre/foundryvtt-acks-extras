@@ -17,6 +17,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { localPath } from "../../tools/local-paths.mjs";
 
 const ID = /(?<![\w/-])(?:T-\d{3,5}|M-?\d{3,4})\b/g;
 /** Words that tell a row's state and not what it is. */
@@ -73,7 +74,7 @@ function mainRoot(from) {
 function key(ids, root) {
   const titles = new Map();
   try {
-    const file = process.env.ACKS_BUG_LEDGER || path.join(root, "..", "acks-rules", "bug-intake", "ledger.csv");
+    const file = process.env.ACKS_BUG_LEDGER || localPath("rules", "bug-intake", "ledger.csv");
     const [head, ...rows] = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").split(/\r?\n(?="?T-\d{3,}"?,)/);
     const cells = (row) => [...row.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/g)].map((m) => m[1].replaceAll(/^"|"$/g, "").replaceAll('""', '"').trim());
     const at = cells(head).findIndex((h) => h.toLowerCase() === "title");

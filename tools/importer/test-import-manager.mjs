@@ -9,14 +9,8 @@
  * application base is a small mock that renders the way a real one calls its
  * hooks, and the entry points of the importer are read from its source.
  */
-import assert from "node:assert";
 import { readFileSync } from "node:fs";
-
-let pass = 0;
-const ok = (label, cond, detail = "") => {
-  assert.ok(cond, `${label}${detail ? ` — ${detail}` : ""}`);
-  pass++;
-};
+import { holds as ok, passed as pass } from "../suite.mjs";
 
 /* --- a mock application base ---------------------------------------------------------- */
 
@@ -25,7 +19,7 @@ class MockApplication {
   static RENDER_STATES = { ERROR: -1, CLOSED: 0, CLOSING: 1, RENDERING: 2, RENDERED: 3 };
   state = 0;
   rendered = false;
-  element = { id: "root" };
+  element = { id: "root", querySelector: () => null, querySelectorAll: () => [] };
   focused = 0;
   tab = null;
   renders = 0;
@@ -38,10 +32,15 @@ class MockApplication {
     this.renders++;
     this.state = MockApplication.RENDER_STATES.RENDERING;
     this.context = await this._prepareContext();
+    for (const part of ["tabs", "body"]) this._attachPartListeners(part, this.element, {});
     this.rendered = true;
     this.state = MockApplication.RENDER_STATES.RENDERED;
     await this._onRender(this.context, { parts: ["tabs", "body"] });
     return this;
+  }
+
+  _attachPartListeners() {
+    /* Foundry has none of its own on a bare window. */
   }
 
   async _onRender() {}
@@ -67,6 +66,7 @@ globalThis.game = {
 };
 globalThis.foundry = { applications: { api: { ApplicationV2: MockApplication, HandlebarsApplicationMixin: (Base) => class extends Base {} } } };
 
+const { progressBar, runLost } = await import("../../scripts/importer/progress.mjs");
 const { ImportManagerApp, ImportManagerMenu, installImportManager, openImportManager } = await import("../../scripts/importer/apps/import-manager.mjs");
 
 /* --- the host: an api that counts what is read, and a panel that counts its build ------ */
@@ -122,7 +122,7 @@ installImportManager({
     addEventListener: (type, fn) => type === "change" && (onChange = fn),
     querySelector: (sel) => ({ "select[name=pick]": { value: "shelf:Beta" } })[sel] ?? null,
   };
-  app.element = { id: "root", querySelector: (sel) => (sel === "[data-rebuild-form]" ? form : null) };
+  app.element = { id: "root", querySelector: (sel) => (sel === "[data-rebuild-form]" ? form : null), querySelectorAll: () => [] };
   await app.render();
   const pickedOf = (ctx) => ctx.rebuild[0].options.filter((o) => o.selected).map((o) => o.value).join();
   ok("before any choice nothing is picked", pickedOf(app.context) === "", pickedOf(app.context));
@@ -150,6 +150,24 @@ installImportManager({
   installImportManager({ api, steps: [["stepOne", () => {}]], booksPanel: async () => ({ html: "", wire: () => {} }), runEverything: async (...args) => ran.push(args) });
   await app.constructor.DEFAULT_OPTIONS.actions.importAll.call(app, {}, {});
   ok("Import everything runs the chain, naming no mode", ran.length === 1 && ran[0].length === 0, JSON.stringify(ran));
+  /** @type {(lost: string[]) => Promise<string>} the finished line a chain that loses `lost` leaves */
+  const finishedLosing = async (lost) => {
+    const runEverything = () => {
+      for (const id of lost) runLost.add(id);
+      progressBar("a job", 1, { toast: false }).finish();
+      return Promise.resolve();
+    };
+    installImportManager({ api, steps: [["stepOne", String]], booksPanel: () => Promise.resolve({ html: "", wire: String }), runEverything });
+    const seat = /** @type {{context: {finished: string}, render: () => Promise<void>, constructor: {DEFAULT_OPTIONS: {actions: {importAll: () => Promise<void>}}}}} */ (app);
+    await seat.constructor.DEFAULT_OPTIONS.actions.importAll.call(app);
+    await seat.render();
+    return seat.context.finished;
+  };
+  const lossy = await finishedLosing(["zz.one", "zz.two"]);
+  ok("a chain that lost entries says how many", lossy.includes("finishedStepsLost") && lossy.includes('"lost":2'), lossy);
+  const whole = await finishedLosing([]);
+  ok("and the next one starts its count anew", whole.includes("manager.finishedSteps|"), whole);
+  installImportManager({ api, steps: [["stepOne", String]], booksPanel: () => Promise.resolve({ html: "", wire: String }), runEverything: (...args) => Promise.resolve(ran.push(args)) });
   await app.constructor.DEFAULT_OPTIONS.actions.repairAll.call(app, {}, {});
   ok("Repair everything runs the repair over every open book", ran.length === 2 && JSON.stringify(ran[1]) === '["repair"]', JSON.stringify(ran));
   installImportManager({

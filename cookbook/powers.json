@@ -2,6 +2,691 @@
   "schema": "acks-cookbook/2",
   "content": "powers",
   "entries": {
+    "def.power.ax2PartialCorruption": {
+      "id": "def.power.ax2PartialCorruption",
+      "kind": "kind.power",
+      "name": "Partial Corruption (Elf)",
+      "book": "ax2",
+      "cite": "AX2 p.162",
+      "pages": [
+        164
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/undead-skeleton-worn-blue.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 164,
+          "box": {
+            "x0": 34,
+            "x1": 200.90999999999994,
+            "y0": 290.1998,
+            "y1": 299.1998
+          },
+          "text": "Partial Corruption"
+        },
+        "description": {
+          "op": "text",
+          "page": 164,
+          "paras": [
+            {
+              "box": {
+                "x0": 35,
+                "x1": 304,
+                "y0": 292.1998,
+                "y1": 382.1998
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "stripPrefix": {
+                  "0": 18
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2ModerateCorruption": {
+      "id": "def.power.ax2ModerateCorruption",
+      "kind": "kind.power",
+      "name": "Moderate Corruption (Elf)",
+      "book": "ax2",
+      "cite": "AX2 p.162",
+      "pages": [
+        164
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/undead-skeleton-rags-fire-green.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 164,
+          "box": {
+            "x0": 34,
+            "x1": 205.4089999999999,
+            "y0": 392.1998,
+            "y1": 401.1998
+          },
+          "text": "Moderate Corruption"
+        },
+        "description": {
+          "op": "text",
+          "page": 164,
+          "paras": [
+            {
+              "box": {
+                "x0": 35,
+                "x1": 304,
+                "y0": 394.1998,
+                "y1": 484.1998
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "stripPrefix": {
+                  "0": 19
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2DeepCorruption": {
+      "id": "def.power.ax2DeepCorruption",
+      "kind": "kind.power",
+      "name": "Deep Corruption (Elf)",
+      "book": "ax2",
+      "cite": "AX2 p.162",
+      "pages": [
+        164
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/undead-skeleton-deformed-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 164,
+          "box": {
+            "x0": 34,
+            "x1": 198.6099999999999,
+            "y0": 494.1998,
+            "y1": 503.1998
+          },
+          "text": "Deep Corruption"
+        },
+        "description": {
+          "op": "text",
+          "page": 164,
+          "paras": [
+            {
+              "box": {
+                "x0": 35,
+                "x1": 304,
+                "y0": 496.1998,
+                "y1": 598.1998
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10
+                ],
+                "stripPrefix": {
+                  "0": 15
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2TotalCorruption": {
+      "id": "def.power.ax2TotalCorruption",
+      "kind": "kind.power",
+      "name": "Total Corruption (Elf)",
+      "book": "ax2",
+      "cite": "AX2 p.162",
+      "pages": [
+        164
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/undead-skeleton-tusk-purple.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 164,
+          "box": {
+            "x0": 34,
+            "x1": 203.15999999999988,
+            "y0": 608.1998,
+            "y1": 617.1998
+          },
+          "text": "Total Corruption"
+        },
+        "description": {
+          "op": "text",
+          "page": 164,
+          "paras": [
+            {
+              "box": {
+                "x0": 35,
+                "x1": 304,
+                "y0": 610.1998,
+                "y1": 700.1998
+              },
+              "fixes": {
+                "joinSpace": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "stripPrefix": {
+                  "0": 16
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2Cult1": {
+      "id": "def.power.ax2Cult1",
+      "kind": "kind.power",
+      "name": "Cult 1 (Elven Cultist)",
+      "book": "ax2",
+      "cite": "AX2 p.163",
+      "pages": [
+        165,
+        166
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/skills/melee/weapons-crossed-swords-black.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 165,
+          "box": {
+            "x0": 315,
+            "x1": 436.4240000000001,
+            "y0": 326.5999,
+            "y1": 348.5999
+          },
+          "hash": "1otel9s",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 165,
+          "paras": [
+            {
+              "box": {
+                "x0": 315,
+                "x1": 612,
+                "y0": 351.5999,
+                "y1": 567.5998999999999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  9,
+                  10,
+                  11,
+                  12,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 315,
+                "x1": 612,
+                "y0": 584.7199,
+                "y1": 653.4344
+              },
+              "fixes": {
+                "joinSpace": [
+                  2,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 35,
+                "x1": 304,
+                "y0": 76.2699,
+                "y1": 142.2699
+              },
+              "page": 166,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2Cult2": {
+      "id": "def.power.ax2Cult2",
+      "kind": "kind.power",
+      "name": "Cult 2 (Elven Cultist)",
+      "book": "ax2",
+      "cite": "AX2 p.164",
+      "pages": [
+        166
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/skull-weapon-staff-glow-pink.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 166,
+          "box": {
+            "x0": 35,
+            "x1": 184.25599999999997,
+            "y0": 150.46990000000005,
+            "y1": 172.46990000000005
+          },
+          "hash": "1p8is6t",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 166,
+          "paras": [
+            {
+              "box": {
+                "x0": 35,
+                "x1": 304,
+                "y0": 175.46990000000005,
+                "y1": 463.4699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26,
+                  27,
+                  29,
+                  30,
+                  31,
+                  32,
+                  33
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2Cult3": {
+      "id": "def.power.ax2Cult3",
+      "kind": "kind.power",
+      "name": "Cult 3 (Elven Cultist)",
+      "book": "ax2",
+      "cite": "AX2 p.164",
+      "pages": [
+        166
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/unholy/demon-fanged-horned-yellow.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 166,
+          "box": {
+            "x0": 35,
+            "x1": 172.84399999999997,
+            "y0": 471.6699,
+            "y1": 493.6699
+          },
+          "hash": "1yv5x3w",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 166,
+          "paras": [
+            {
+              "box": {
+                "x0": 35,
+                "x1": 304,
+                "y0": 496.6699,
+                "y1": 724.6699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  22,
+                  23,
+                  25,
+                  26,
+                  27
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2Cult4": {
+      "id": "def.power.ax2Cult4",
+      "kind": "kind.power",
+      "name": "Cult 4 (Elven Cultist)",
+      "book": "ax2",
+      "cite": "AX2 p.164",
+      "pages": [
+        166
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/reptiles/snake-poised-white.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 166,
+          "box": {
+            "x0": 305,
+            "x1": 440.28800000000007,
+            "y0": 65.59990000000005,
+            "y1": 87.59990000000005
+          },
+          "hash": "q7wy5",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 166,
+          "paras": [
+            {
+              "box": {
+                "x0": 305,
+                "x1": 612,
+                "y0": 90.59990000000005,
+                "y1": 150.59990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2Cult5": {
+      "id": "def.power.ax2Cult5",
+      "kind": "kind.power",
+      "name": "Cult 5 (Elven Cultist)",
+      "book": "ax2",
+      "cite": "AX2 p.164",
+      "pages": [
+        166,
+        167
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/earth/projectile-stone-landslide.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 166,
+          "box": {
+            "x0": 305,
+            "x1": 442.05200000000013,
+            "y0": 590.7999,
+            "y1": 612.7999
+          },
+          "hash": "d8hosh",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 166,
+          "paras": [
+            {
+              "box": {
+                "x0": 305,
+                "x1": 612,
+                "y0": 615.7999,
+                "y1": 675.7999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2CollegeArtifice": {
+      "id": "def.power.ax2CollegeArtifice",
+      "kind": "kind.power",
+      "name": "College of Artifice (Elven Wizard)",
+      "book": "ax2",
+      "cite": "AX2 p.171",
+      "pages": [
+        173,
+        174
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/skills/trades/smithing-anvil-horseshoe.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 173,
+          "box": {
+            "x0": 319,
+            "x1": 452.85200000000015,
+            "y0": 414.7099,
+            "y1": 436.7099
+          },
+          "text": "Wizard of Artifice"
+        },
+        "description": {
+          "op": "text",
+          "page": 173,
+          "paras": [
+            {
+              "box": {
+                "x0": 319,
+                "x1": 612,
+                "y0": 439.7099,
+                "y1": 571.7099000000001
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 31,
+                "x1": 300,
+                "y0": 76.2699,
+                "y1": 172.2699
+              },
+              "page": 174,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "def.power.ax2CollegeNature": {
       "id": "def.power.ax2CollegeNature",
       "kind": "kind.power",
@@ -79,6 +764,39 @@
                   38
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsKinds": [
+                "animal"
+              ],
+              "stacksWith": [
+                "def.prof.beastFriendship"
+              ],
+              "note": "vsKinds holds the scope.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*to\\s*all\\s*reaction\\s*rolls\\s*when\\s*encountering\\s*animals"
+              }
+            },
+            {
+              "type": "throw",
+              "roll": "1d20",
+              "rollType": "above",
+              "from": {
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+              }
+            },
+            {
+              "type": "capability",
+              "key": "reads.henchmen.recruitKinds",
+              "note": "Read by recruiting."
             }
           ]
         }
@@ -178,6 +896,41 @@
                   20,
                   22
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "progressionAs",
+              "as": "crusader",
+              "from": {
+                "into": "atLevel",
+                "pattern": "chaotic\\s*cleric\\s*of\\s*(one\\s*half)\\s*his\\s*class\\s*level"
+              }
+            },
+            {
+              "type": "spellcastingMod",
+              "target": "casterLevel",
+              "schools": [
+                "necromancy"
+              ],
+              "onMiss": "blank",
+              "from": {
+                "pattern": "calculated\\s*as\\s*if\\s*he\\s*were\\s*(\\w+)\\s*(?:class\\s*|caster\\s*)?levels?\\s*higher"
+              }
+            },
+            {
+              "type": "spellcastingMod",
+              "target": "save",
+              "schools": [
+                "death"
+              ],
+              "onMiss": "blank",
+              "from": {
+                "pattern": "versus\\s*Death,\\s*his\\s*targets\\s*suffer\\s*a\\s*(-\\d+)\\s*penalty"
               }
             }
           ]
@@ -284,6 +1037,89 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (AX2 p.172)",
+              "conditionFrom": {
+                "pattern": "(Beast\\s*eyes)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "Beast\\s*eyes[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (AX2 p.172)",
+              "conditionFrom": {
+                "pattern": "(Claw-like\\s*nails)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "Claw-like\\s*nails\\s*grant[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (AX2 p.172)",
+              "conditionFrom": {
+                "pattern": "(Scaly\\s*skin)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "Scaly\\s*skin\\s*grants[^.]*?(-\\d+)\\s*penalty\\s*on\\s*reaction"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (AX2 p.172)",
+              "conditionFrom": {
+                "pattern": "(Tentacles)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "Tentacles\\s*allow[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "condition": "situational (AX2 p.172)",
+              "conditionFrom": {
+                "pattern": "(Scaly\\s*skin)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "Scaly\\s*skin\\s*grants\\s*a\\s*\\+\\s*(\\d+)\\s*AC"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "proficiencyThrow",
+              "mode": "add",
+              "condition": "situational (AX2 p.172)",
+              "conditionFrom": {
+                "pattern": "proficiency\\s*throws\\s*(requiring[^.]*)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*on\\s*proficiency\\s*throws"
+              }
+            }
+          ]
         }
       }
     },
@@ -333,6 +1169,18 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "values": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "languageGrant",
+              "from": {
+                "into": "amount",
+                "pattern": "native\\s*tongue\\s*and\\s*([a-z]+|\\d+)\\s*bonus\\s*languages"
               }
             }
           ]
@@ -391,6 +1239,36 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "damage",
+              "mode": "add",
+              "from": {
+                "on": "level",
+                "pairs": true,
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*damage[\\s\\S]*?At\\s*(\\d+)\\D+\\+(\\d+)[\\s\\S]*?At\\s*(\\d+)\\D+\\+(\\d+)\\D+(\\d+)\\D+\\+(\\d+)"
+              },
+              "note": "Applies from the first level; the page starts it part-way through."
+            },
+            {
+              "type": "modifier",
+              "target": "henchmanMorale",
+              "mode": "add",
+              "condition": "for some followers (AXC p.46)",
+              "conditionFrom": {
+                "pattern": "morale\\s*bonus\\s*to\\s*([^.]*)"
+              },
+              "from": {
+                "on": "level",
+                "pairs": true,
+                "pattern": "At\\s*(\\d+)\\w*\\s*level,[^.]*?grants\\s*a\\s*\\+\\s*(\\d+)\\s*morale\\s*bonus"
               }
             }
           ]
@@ -511,7 +1389,10 @@
         48
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:lightlessvision"
+        ]
       },
       "icon": "icons/environment/wilderness/cave-entrance-rocky.webp",
       "fields": {
@@ -548,6 +1429,28 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "condition": "in some light (AXC p.46)",
+              "conditionFrom": {
+                "pattern": "attack\\s*throws\\s*(when\\s*in[^.]*)"
+              },
+              "from": {
+                "pattern": "penalty\\s*of\\s*(-\\d+)\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "capability",
+              "key": "reads.lib.senses",
+              "note": "Read by token vision."
             }
           ]
         }
@@ -661,6 +1564,51 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsKinds": [
+                "human",
+                "elf",
+                "dwarf",
+                "halfling",
+                "gnome"
+              ],
+              "note": "vsKinds holds the scope.",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "baseLoyalty",
+              "mode": "add",
+              "condition": "for some followers (AXC p.47)",
+              "conditionFrom": {
+                "pattern": "morale\\s*of\\s*([^.]*)"
+              },
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "henchmanMorale",
+              "mode": "add",
+              "condition": "for some followers (AXC p.47)",
+              "conditionFrom": {
+                "pattern": "morale\\s*of\\s*([^.]*)"
+              },
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+              }
+            }
+          ]
         }
       }
     },
@@ -710,6 +1658,18 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "values": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "languageGrant",
+              "from": {
+                "into": "amount",
+                "pattern": "native\\s*tongue\\s*and\\s*([a-z]+|\\d+)\\s*bonus\\s*languages"
               }
             }
           ]
@@ -765,6 +1725,19 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "damage",
+              "mode": "add",
+              "from": {
+                "pattern": "deal\\s*\\+\\s*(\\d+)\\s*damage\\s*in\\s*combat"
               }
             }
           ]
@@ -833,6 +1806,35 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "damage",
+              "mode": "add",
+              "from": {
+                "on": "level",
+                "pairs": true,
+                "pattern": "reach\\s*(\\d+)\\D+\\+(\\d+)[\\s\\S]*?At\\s*(\\d+)\\D+\\+(\\d+)\\D+(\\d+)\\D+\\+(\\d+)[\\s\\S]*?At\\s*(\\d+)\\D+\\+(\\d+)\\D+(\\d+)\\D+\\+(\\d+)"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "henchmanMorale",
+              "mode": "add",
+              "condition": "for some followers (AXC p.49)",
+              "conditionFrom": {
+                "pattern": "morale\\s*bonus\\s*to\\s*([^.]*)"
+              },
+              "from": {
+                "on": "level",
+                "pairs": true,
+                "pattern": "At\\s*(\\d+)\\w*\\s*level,[^.]*?grants\\s*a\\s*\\+\\s*(\\d+)\\s*morale\\s*bonus"
+              }
+            }
+          ]
         }
       }
     },
@@ -880,6 +1882,24 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "surprise",
+              "mode": "add",
+              "appliesTo": "opponent",
+              "condition": "situational (AXC p.49)",
+              "conditionFrom": {
+                "pattern": "(encountering\\s*\\w+)"
+              },
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*surprise\\s*rolls"
               }
             }
           ]
@@ -1110,7 +2130,10 @@
         52
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:lightlessvision"
+        ]
       },
       "icon": "icons/environment/wilderness/cave-entrance-mountain.webp",
       "fields": {
@@ -1146,6 +2169,16 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.lib.senses",
+              "note": "Read by token vision."
             }
           ]
         }
@@ -1198,6 +2231,51 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsKinds": [
+                "human",
+                "elf",
+                "dwarf",
+                "halfling",
+                "gnome"
+              ],
+              "note": "vsKinds holds the scope.",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "baseLoyalty",
+              "mode": "add",
+              "condition": "for some followers (AXC p.50)",
+              "conditionFrom": {
+                "pattern": "morale\\s*of\\s*([^.]*)"
+              },
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "henchmanMorale",
+              "mode": "add",
+              "condition": "for some followers (AXC p.50)",
+              "conditionFrom": {
+                "pattern": "morale\\s*of\\s*([^.]*)"
+              },
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+              }
+            }
+          ]
         }
       }
     },
@@ -1247,6 +2325,18 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "values": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "languageGrant",
+              "from": {
+                "into": "amount",
+                "pattern": "native\\s*tongue\\s*and\\s*([a-z]+|\\d+)\\s*bonus\\s*languages"
               }
             }
           ]
@@ -1421,7 +2511,10 @@
         56
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:lightlessvision"
+        ]
       },
       "icon": "icons/environment/wilderness/cave-entrance.webp",
       "fields": {
@@ -1457,6 +2550,16 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.lib.senses",
+              "note": "Read by token vision."
             }
           ]
         }
@@ -1506,6 +2609,51 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsKinds": [
+                "human",
+                "elf",
+                "dwarf",
+                "halfling",
+                "gnome"
+              ],
+              "note": "vsKinds holds the scope.",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "baseLoyalty",
+              "mode": "add",
+              "condition": "for some followers (AXC p.54)",
+              "conditionFrom": {
+                "pattern": "morale\\s*of\\s*([^.]*)"
+              },
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "henchmanMorale",
+              "mode": "add",
+              "condition": "for some followers (AXC p.54)",
+              "conditionFrom": {
+                "pattern": "morale\\s*of\\s*([^.]*)"
+              },
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*the\\s*reactions"
               }
             }
           ]
@@ -1635,6 +2783,20 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "throw",
+              "roll": "1d20",
+              "rollType": "above",
+              "from": {
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+              },
+              "note": "Its aid to invocations is already in their target values."
             }
           ]
         }
@@ -1886,6 +3048,21 @@
                   1,
                   2
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "research",
+              "mode": "add",
+              "condition": "situational (BtA p.62)",
+              "note": "Only for an item whose effect was learnt through this power.",
+              "from": {
+                "pattern": "suffer\\s*a\\s*([-−–]\\s*\\d+)\\s*penalty\\s*to\\s*their\\s*magic\\s*research"
               }
             }
           ]
@@ -2176,6 +3353,15 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "Each feature is an ability of its own, granted by the class beside this sigil. Infravision here reaches as far as this page states; set it on the token."
+            }
+          ]
         }
       }
     },
@@ -2287,6 +3473,27 @@
                   7
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "condition": "situational (BtA p.64)",
+              "note": "With arms or armour of the caster's own forging.",
+              "from": {
+                "on": "level",
+                "pairs": true,
+                "pattern": "\\(\\s*(\\d+)\\s*(?:st|nd|rd|th)\\s*\\)\\s*:\\s*The\\s*earthforger\\s*gains\\s*a\\s*\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "Proficient with axes and hammers of the caster's own forging, later with such shields. The training editor on the character's sheet takes them."
             }
           ]
         }
@@ -2404,6 +3611,19 @@
                   15
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "The armour features are Armor Training, granted by the class beside this sigil."
+            },
+            {
+              "type": "capability",
+              "note": "Instilled strength is counted by hand."
             }
           ]
         }
@@ -2543,6 +3763,46 @@
                   9
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "progressionAs",
+              "as": "crusader",
+              "from": {
+                "into": "atLevel",
+                "pattern": "cleric\\s*of\\s*(one\\s*half)\\s*his\\s*class\\s*level"
+              }
+            },
+            {
+              "type": "spellcastingMod",
+              "target": "casterLevel",
+              "schools": [
+                "death",
+                "necromancy"
+              ],
+              "onMiss": "blank",
+              "from": {
+                "pattern": "calculated\\s*as\\s*if\\s*he\\s*were\\s*(\\w+)\\s*(?:class|caster)\\s*levels?\\s*higher"
+              }
+            },
+            {
+              "type": "spellcastingMod",
+              "target": "save",
+              "saveCategories": [
+                "death"
+              ],
+              "onMiss": "blank",
+              "from": {
+                "pattern": "targets\\s*suffer\\s*a\\s*([-−–]\\s*\\d+)\\s*penalty\\s*on\\s*the\\s*save"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "The longer control of undead and the instilled strength are counted by hand."
             }
           ]
         }
@@ -2807,6 +4067,27 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellcastingMod",
+              "target": "ceremony",
+              "elements": [
+                "fire"
+              ],
+              "onMiss": "blank",
+              "note": "While the torch is lit.",
+              "from": {
+                "pattern": "elemental\\s*fire\\s*\\+\\s*(\\d+)"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "Lit, it gives a torch's light: set the light on the token."
+            }
+          ]
         }
       }
     },
@@ -2872,7 +4153,10 @@
         71
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:mysticaura"
+        ]
       },
       "icon": "icons/magic/fire/barrier-wall-flame-ring-yellow.webp",
       "fields": {
@@ -2919,6 +4203,31 @@
                   2
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "from": [
+                {
+                  "pattern": "([+-]?\\d+)\\s+bonus\\s+to\\s+reaction\\s+rolls\\s+to\\s+impress"
+                },
+                {
+                  "pattern": "a\\s+total\\s+of\\s+(\\d+)\\s+or\\s+more",
+                  "into": "kickerAt"
+                }
+              ],
+              "note": "Its stacking with the tone proficiencies is held on their rows."
+            },
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
             }
           ]
         }
@@ -2976,6 +4285,24 @@
                   1,
                   2
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (BtA p.71)",
+              "conditionFrom": {
+                "pattern": "(already\\s*(?:been\\s*)?factored\\s*in\\s*to[^.)]*)"
+              },
+              "note": "Listed for a class whose own table leaves it out.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*of\\s*her\\s*saving\\s*throws"
               }
             }
           ]
@@ -3546,6 +4873,23 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "henchmanMorale",
+              "mode": "add",
+              "condition": "while leading (BTA p.79)",
+              "conditionFrom": {
+                "pattern": "morale\\s*score\\s*((?:whenever|when|while)\\b[^.]*)"
+              },
+              "from": {
+                "pattern": "gain\\s*a\\s*\\+\\s*(\\d+)\\s*bonus\\s*to\\s*their\\s*morale\\s*score"
+              }
+            }
+          ]
         }
       }
     },
@@ -3735,6 +5079,28 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (BTA p.80)",
+              "conditionFrom": {
+                "pattern": "(already\\s*(?:been\\s*)?factored\\s*into[^.)]*)"
+              },
+              "note": "Listed for a class whose own table leaves it out.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "The penalty for fighting on is set by hand on the Mortal Wounds roll."
+            }
+          ]
         }
       }
     },
@@ -3805,7 +5171,10 @@
         83
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:profession"
+        ]
       },
       "icon": "icons/skills/social/trading-justice-scale-yellow.webp",
       "fields": {
@@ -3852,6 +5221,32 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "throw",
+              "roll": "1d20",
+              "rollType": "above",
+              "from": {
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+              }
+            },
+            {
+              "type": "capability",
+              "from": {
+                "pattern": "equivalent\\s*to\\s*(\\w+)\\s*ranks?",
+                "into": "amount"
+              },
+              "note": "How many ranks of the proficiency it counts as."
+            },
+            {
+              "type": "capability",
+              "key": "reads.markets.ventures",
+              "note": "Read by ventures."
             }
           ]
         }
@@ -4228,7 +5623,10 @@
         87
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:divinehealth"
+        ]
       },
       "icon": "icons/magic/nature/mushrooms-fire-glow-blue.webp",
       "fields": {
@@ -4267,6 +5665,39 @@
                 ]
               }
             }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "immunity",
+              "effects": [
+                "disease",
+                "poison"
+              ],
+              "note": "Disease is read by exposure; poison is ruled by hand."
+            }
+          ]
+        }
+      },
+      "defenseCells": {
+        "immunities": {
+          "damage": [
+            [
+              127,
+              133
+            ]
+          ],
+          "effects": [
+            [
+              114,
+              121
+            ],
+            [
+              127,
+              133
+            ]
           ]
         }
       }
@@ -5046,7 +6477,10 @@
       ],
       "meta": {
         "category": "classPower",
-        "group": "Catgirl racial value"
+        "group": "Catgirl racial value",
+        "provides": [
+          "kw:lightlessvision"
+        ]
       },
       "icon": "icons/creatures/mammals/humanoid-fox-cat-archer.webp",
       "fields": {
@@ -5115,6 +6549,47 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsKinds": [
+                "animal"
+              ],
+              "notStacksWith": [
+                "def.prof.beastFriendship"
+              ],
+              "note": "vsKinds holds the scope.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*reaction\\s*rolls\\s*when\\s*encountering\\s*normal\\s*animals"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "notStacksWith": [
+                "def.prof.mysticAura"
+              ],
+              "from": {
+                "pattern": "animal\\s*magnetism,\\s*gaining\\s*\\+\\s*(\\d+)\\s*to\\s*all\\s*reaction\\s*rolls"
+              }
+            },
+            {
+              "type": "capability",
+              "key": "reads.henchmen.recruitKinds",
+              "note": "Read by recruiting."
+            },
+            {
+              "type": "capability",
+              "key": "reads.lib.senses",
+              "note": "Read by token vision."
+            }
+          ]
         }
       }
     },
@@ -5168,6 +6643,23 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (DTC p.2)",
+              "conditionFrom": {
+                "pattern": "(If\\s*they\\s*deliberately[^,]*?illusion)"
+              },
+              "from": {
+                "pattern": "illusion\\s*they\\s*gain\\s*\\+\\s*(\\d+)\\s*to\\s*the\\s*throw"
+              }
+            }
+          ]
         }
       }
     },
@@ -5181,7 +6673,10 @@
         2
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:bargaining"
+        ]
       },
       "icon": "icons/skills/trades/gaming-gambling-dice-gray.webp",
       "fields": {
@@ -5224,6 +6719,36 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "by the subject (DTC p.2)",
+              "conditionFrom": {
+                "pattern": "reaction\\s*roll\\s*(when\\s*negotiating[^.]*)"
+              },
+              "from": {
+                "pattern": "thus\\s*get\\s*\\+\\s*(\\d+)\\s*to\\s*their\\s*roll"
+              }
+            },
+            {
+              "type": "capability",
+              "from": {
+                "pattern": "equivalent\\s*to\\s*(\\w+)\\s*ranks?",
+                "into": "amount"
+              },
+              "note": "How many ranks of the proficiency it counts as."
+            },
+            {
+              "type": "capability",
+              "key": "reads.markets.bargaining",
+              "note": "Read by trades and ventures."
             }
           ]
         }
@@ -5289,7 +6814,10 @@
         2
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:profession"
+        ]
       },
       "icon": "icons/skills/trades/construction-carpentry-hammer-gray.webp",
       "fields": {
@@ -5326,6 +6854,16 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.markets.ventures",
+              "note": "Read by ventures."
             }
           ]
         }
@@ -5678,6 +7216,29 @@
           "op": "effects",
           "specs": [
             {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsKinds": [
+                "animal"
+              ],
+              "notStacksWith": [
+                "def.prof.beastFriendship"
+              ],
+              "note": "vsKinds holds the scope.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*to\\s*all\\s*reaction\\s*rolls\\s*when\\s*encountering\\s*normal\\s*animals"
+              }
+            },
+            {
+              "type": "throw",
+              "roll": "1d20",
+              "rollType": "above",
+              "from": {
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+              }
+            },
+            {
               "type": "capability",
               "key": "reads.henchmen.recruitKinds",
               "note": "Read by recruiting."
@@ -5738,6 +7299,76 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (HFH p.24)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "damage",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (HFH p.24)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "morale",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (HFH p.24)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "appliesTo": "ally",
+              "forWhat": "magical fear",
+              "condition": "for an ally (HFH p.24)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "value": {
+                "kind": "scale",
+                "on": "level"
+              },
+              "appliesTo": "ally",
+              "notEngaged": true,
+              "lasts": "own",
+              "lastsFor": {
+                "unit": "turns"
+              },
+              "from": [
+                {
+                  "into": "range",
+                  "pattern": "within\\s*(?:a\\s*)?(\\d+)\\s*['’]"
+                },
+                {
+                  "into": "lastsFor.value",
+                  "pattern": "(\\w+)\\s*turn\\b"
+                }
+              ]
             }
           ]
         }
@@ -5919,6 +7550,89 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (JJ p.308)",
+              "conditionFrom": {
+                "pattern": "(Beast\\s*eyes)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "Beast\\s*eyes[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (JJ p.308)",
+              "conditionFrom": {
+                "pattern": "(Claw-like\\s*nails)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "Claw-like\\s*nails\\s*grant[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (JJ p.308)",
+              "conditionFrom": {
+                "pattern": "(Scaly\\s*skin)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "Scaly\\s*skin\\s*grants[^.]*?(-\\d+)\\s*penalty\\s*on\\s*reaction"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (JJ p.308)",
+              "conditionFrom": {
+                "pattern": "(Tentacles)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "Tentacles\\s*allow[^.]*?(-\\d+)\\s*penalty\\s*to\\s*reaction"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "condition": "situational (JJ p.308)",
+              "conditionFrom": {
+                "pattern": "(Scaly\\s*skin)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "Scaly\\s*skin\\s*grants\\s*a\\s*\\+\\s*(\\d+)\\s*AC"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "proficiencyThrow",
+              "mode": "add",
+              "condition": "situational (JJ p.308)",
+              "conditionFrom": {
+                "pattern": "proficiency\\s*throws\\s*(requiring[^.]*)"
+              },
+              "note": "Applies to the mutation chosen.",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*on\\s*proficiency\\s*throws"
+              }
+            }
+          ]
         }
       }
     },
@@ -5966,6 +7680,20 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "forWhat": "missile",
+              "from": {
+                "pattern": "accuracy\\s*bonus\\s*of\\s*\\+\\s*(\\d+)"
               }
             }
           ]
@@ -6101,6 +7829,23 @@
                   "0": 8
                 }
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "firstHitDie",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*their\\s*HD\\s*roll"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "Its freedom from aging penalties and undead diseases is ruled by hand."
             }
           ]
         }
@@ -6417,6 +8162,7 @@
           "kw:glamorousaura"
         ]
       },
+      "audited": true,
       "icon": "icons/creatures/unholy/demon-female-succubus-orange.webp",
       "fields": {
         "name": {
@@ -6472,6 +8218,9 @@
               "type": "modifier",
               "target": "reaction",
               "mode": "add",
+              "notStacksWith": [
+                "def.prof.mysticAura"
+              ],
               "from": [
                 {
                   "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*to\\s*impress"
@@ -7062,6 +8811,23 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "firstHitDie",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*their\\s*HD\\s*roll"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "Its freedom from aging penalties and undead diseases is ruled by hand."
+            }
+          ]
         }
       },
       "aliasOf": "def.power.longeval"
@@ -7153,7 +8919,10 @@
         311
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:landsurveying"
+        ]
       },
       "icon": "icons/magic/earth/construct-stone.webp",
       "fields": {
@@ -7195,6 +8964,16 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.landSurveying",
+              "note": "Read by the hex survey."
             }
           ]
         }
@@ -7402,6 +9181,33 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "progressionAs",
+              "as": "fighter",
+              "condition": "with some weapons (JJ p.310)",
+              "conditionFrom": {
+                "pattern": "class\\s*level\\s*(when\\s*[^.]*)"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "damage",
+              "mode": "add",
+              "condition": "with some weapons (JJ p.310)",
+              "conditionFrom": {
+                "pattern": "level\\s*(with\\s*[^.]*?)\\s*,?\\s*and\\s*an\\s*additional"
+              },
+              "from": {
+                "on": "level",
+                "accumulate": true,
+                "pattern": "\\+\\s*(\\d+)\\s*damage\\s*at\\s*\\d+\\s*\\w*\\s*level[^.]*?additional\\s*\\+\\s*(?=\\d+\\s*at\\s*(\\d+)\\s*\\w*\\s*,\\s*(\\d+)\\s*\\w*\\s*,?\\s*and\\s*(\\d+))(\\d+)"
+              }
+            }
+          ]
         }
       }
     },
@@ -7454,6 +9260,30 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "gate": {
+                "kind": "status",
+                "status": "casting"
+              },
+              "notStacksWith": [
+                "kw:battlemagic"
+              ],
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*initiative\\s*bonus\\s*when\\s*casting"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "The attack throw of a spell is changed by hand."
             }
           ]
         }
@@ -7525,6 +9355,80 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "morale",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "appliesTo": "ally",
+              "forWhat": "magical fear",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "value": {
+                "kind": "scale",
+                "on": "level"
+              },
+              "appliesTo": "ally",
+              "notEngaged": true,
+              "lasts": "own",
+              "lastsFor": {
+                "unit": "turns"
+              },
+              "from": [
+                {
+                  "into": "range",
+                  "pattern": "within\\s*(?:a\\s*)?(\\d+)\\s*['’]"
+                },
+                {
+                  "into": "amount",
+                  "pattern": "up\\s*to\\s*(\\d+)\\s*of"
+                },
+                {
+                  "into": "lastsFor.value",
+                  "pattern": "(\\w+)\\s*turn\\b"
+                }
+              ]
+            }
+          ]
         }
       },
       "aliasOf": "def.power.inspireCourage"
@@ -7541,6 +9445,7 @@
       "meta": {
         "category": "classPower"
       },
+      "audited": true,
       "icon": "icons/magic/control/hypnosis-mesmerism-swirl.webp",
       "fields": {
         "name": {
@@ -7630,6 +9535,24 @@
                   19
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (JJ p.310)",
+              "notStacksWith": [
+                "def.prof.mysticAura"
+              ],
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*reaction\\s*rolls"
+              },
+              "note": "Offered, since nothing records that the glamour is up."
             }
           ]
         }
@@ -7724,6 +9647,16 @@
             }
           ]
         }
+      },
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              578,
+              582
+            ]
+          ]
+        }
       }
     },
     "def.power.berserkergangLesser": {
@@ -7788,6 +9721,46 @@
                 ]
               }
             }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "condition": "while enraged",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "condition": "while enraged",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*AC"
+              }
+            },
+            {
+              "type": "immunity",
+              "conditions": [
+                "frightened"
+              ],
+              "condition": "while enraged"
+            }
+          ]
+        }
+      },
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              114,
+              118
+            ]
           ]
         }
       }
@@ -7916,9 +9889,49 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "condition": "while enraged",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "condition": "while enraged",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*AC"
+              }
+            },
+            {
+              "type": "immunity",
+              "conditions": [
+                "frightened"
+              ],
+              "condition": "while enraged"
+            }
+          ]
         }
       },
-      "aliasOf": "def.power.berserkergangLesser"
+      "aliasOf": "def.power.berserkergangLesser",
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              114,
+              118
+            ]
+          ]
+        }
+      }
     },
     "def.power.bladeDancing": {
       "id": "def.power.bladeDancing",
@@ -8072,7 +10085,17 @@
           ]
         }
       },
-      "aliasOf": "def.power.divineHealth"
+      "aliasOf": "def.power.divineHealth",
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              77,
+              84
+            ]
+          ]
+        }
+      }
     },
     "def.power.blindsight": {
       "id": "def.power.blindsight",
@@ -8667,7 +10690,17 @@
           ]
         }
       },
-      "aliasOf": "def.power.divineHealth"
+      "aliasOf": "def.power.divineHealth",
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              77,
+              84
+            ]
+          ]
+        }
+      }
     },
     "def.power.brutality": {
       "id": "def.power.brutality",
@@ -9180,6 +11213,25 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsAlignment": "chaotic",
+              "condition": "by the subject (RR p.98)",
+              "conditionFrom": {
+                "pattern": "reaction\\s*rolls\\s*(when\\s*encountering[^.]*)"
+              },
+              "from": {
+                "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*when\\s*encountering"
+              },
+              "note": "Offered, since no actor field says a creature is intelligent."
+            }
+          ]
         }
       },
       "aliasOf": "def.power.ancientPacts"
@@ -9235,6 +11287,21 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "morale",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for some followers (JJ p.311)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*their\\s*morale"
               }
             }
           ]
@@ -9296,6 +11363,39 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "forWhat": "melee",
+              "condition": "situational (JJ p.321)",
+              "conditionFrom": {
+                "pattern": "attack\\s*throws\\s*(with\\s*his\\s*choice[^.]*)"
+              },
+              "note": "One of the two rows applies, as chosen.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "forWhat": "missile",
+              "condition": "situational (JJ p.321)",
+              "conditionFrom": {
+                "pattern": "attack\\s*throws\\s*(with\\s*his\\s*choice[^.]*)"
+              },
+              "note": "One of the two rows applies, as chosen.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
               }
             }
           ]
@@ -9569,6 +11669,7 @@
           "kw:commandofvoice"
         ]
       },
+      "audited": true,
       "icon": "icons/magic/sonic/projectile-sound-rings-wave.webp",
       "fields": {
         "name": {
@@ -9624,6 +11725,14 @@
               "type": "modifier",
               "target": "reaction",
               "mode": "add",
+              "condition": "by the subject (JJ p.312)",
+              "conditionFrom": {
+                "pattern": "(with\\s*creatures[^.]*)[^]*?(creatures\\s*with\\s*a\\s*WIL[^(]*?immune\\s*to\\s*this\\s*power)",
+                "groups": [
+                  1,
+                  2
+                ]
+              },
               "from": [
                 {
                   "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*with\\s*creatures"
@@ -9633,7 +11742,7 @@
                   "into": "kickerAt"
                 }
               ],
-              "note": "Mystic Aura's shape, as the page says it is. An exception the page prints is the Judge's call, not automated."
+              "note": "Mystic Aura's shape, as the page says it is. Offered, since nothing records who is spoken to."
             }
           ]
         }
@@ -10242,7 +12351,17 @@
           ]
         }
       },
-      "aliasOf": "def.power.strengthOfSpirit"
+      "aliasOf": "def.power.strengthOfSpirit",
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              51,
+              55
+            ]
+          ]
+        }
+      }
     },
     "def.power.createAdvancedTechnology": {
       "id": "def.power.createAdvancedTechnology",
@@ -10481,7 +12600,17 @@
           ]
         }
       },
-      "aliasOf": "def.power.strengthOfSpirit"
+      "aliasOf": "def.power.strengthOfSpirit",
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              51,
+              55
+            ]
+          ]
+        }
+      }
     },
     "def.power.darkBlessing": {
       "id": "def.power.darkBlessing",
@@ -10547,6 +12676,21 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (JJ p.313)",
+              "note": "Listed for a class whose own table leaves it out.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
               }
             }
           ]
@@ -10740,6 +12884,21 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsAlignment": "chaotic",
+              "vsAlignmentMode": "sign",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*to\\s*reaction\\s*rolls\\s*with"
+              }
+            }
+          ]
         }
       }
     },
@@ -10796,6 +12955,25 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "decipher",
+              "label": {
+                "pattern": "(decipher\\s*text)"
+              },
+              "target": {
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+              },
+              "durationFrom": {
+                "pattern": "page\\s*of\\s*text\\s*requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
               }
             }
           ]
@@ -10910,6 +13088,29 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "forWhat": "Paralysis",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*on\\s*Paralysis\\s*and\\s*Spells"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "forWhat": "Spells",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*on\\s*Paralysis\\s*and\\s*Spells"
               }
             }
           ]
@@ -11136,6 +13337,27 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "mortalWounds",
+              "mode": "add",
+              "condition": "situational (JJ p.314)",
+              "conditionFrom": {
+                "pattern": "\\.\\s*([^.]{0,20}ing\\s*the\\s*tail)\\s*grants"
+              },
+              "from": {
+                "pattern": "grants\\s*a\\s*\\+\\s*(\\d+)\\s*bonus"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "What the character suffers until the tail is back is set by hand."
             }
           ]
         }
@@ -11572,6 +13794,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+              }
+            }
+          ]
         }
       }
     },
@@ -11837,6 +14072,21 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "appliesTo": "opponent",
+              "condition": "situational (JJ p.314)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*saving\\s*throws\\s*to\\s*resist"
               }
             }
           ]
@@ -12633,6 +14883,7 @@
       "meta": {
         "category": "classPower"
       },
+      "audited": true,
       "icon": "icons/skills/social/diplomacy-handshake-blue.webp",
       "fields": {
         "name": {
@@ -12906,7 +15157,10 @@
         317
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:landsurveying"
+        ]
       },
       "icon": "icons/magic/perception/eye-ringed-green.webp",
       "fields": {
@@ -12955,6 +15209,16 @@
                   8
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.landSurveying",
+              "note": "Read by the hex survey."
             }
           ]
         }
@@ -13167,7 +15431,7 @@
             {
               "type": "capability",
               "frequency": "perDay",
-              "note": "Uses per day do not scale with rank in the module; the page states how they do."
+              "note": "Each rank taken is its own copy and keeps its own count of uses."
             }
           ]
         }
@@ -13226,6 +15490,32 @@
                 ]
               }
             }
+          ]
+        }
+      },
+      "defenseCells": {
+        "immunities": {
+          "damage": [
+            [
+              36,
+              40
+            ]
+          ],
+          "mundane": [
+            27,
+            35
+          ]
+        },
+        "resistances": {
+          "damage": [
+            [
+              193,
+              197
+            ]
+          ],
+          "extraordinary": [
+            179,
+            192
           ]
         }
       }
@@ -13287,6 +15577,16 @@
                 ]
               }
             }
+          ]
+        }
+      },
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              134,
+              138
+            ]
           ]
         }
       }
@@ -13409,6 +15709,46 @@
                 ]
               }
             }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "condition": "situational (JJ p.316)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*and\\s*damage"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "damage",
+              "mode": "add",
+              "condition": "situational (JJ p.316)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*and\\s*damage"
+              }
+            },
+            {
+              "type": "immunity",
+              "conditions": [
+                "frightened"
+              ],
+              "condition": "situational (JJ p.316)"
+            }
+          ]
+        }
+      },
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              209,
+              213
+            ]
           ]
         }
       }
@@ -13842,6 +16182,7 @@
       "meta": {
         "category": "classPower"
       },
+      "audited": true,
       "icon": "icons/creatures/birds/dove-pigeon-flying-white.webp",
       "fields": {
         "name": {
@@ -13899,9 +16240,69 @@
           "op": "effects",
           "specs": [
             {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsKinds": [
+                "animal"
+              ],
+              "notStacksWith": [
+                "def.prof.beastFriendship"
+              ],
+              "from": {
+                "pattern": "([+-]?\\d+)\\s+to\\s+all\\s+reaction\\s+rolls\\s+when\\s+encountering\\s+normal\\s+animals"
+              },
+              "note": "The page calls it the proficiency chosen as a power."
+            },
+            {
               "type": "capability",
               "key": "reads.henchmen.recruitKinds",
               "note": "Read by recruiting."
+            },
+            {
+              "type": "modifier",
+              "target": "retainBonus",
+              "mode": "add",
+              "condition": "with a prerequisite (JJ p.317)",
+              "conditionFrom": {
+                "pattern": "(if\\s*the\\s*character\\s*has\\s*this\\s*power[^,]*)[^.]*?(as\\s*long\\s*as\\s*at\\s*least[^.]*)",
+                "groups": [
+                  1,
+                  2
+                ]
+              },
+              "from": {
+                "pattern": "take\\s*(\\w+)\\s*more\\s*henchm[ae]n"
+              },
+              "note": "Left out of the limit: a hand adds it where both conditions hold."
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "identify",
+              "label": {
+                "pattern": "(identify\\s*plants\\s*and\\s*\\w+)\\s*with\\s*a\\s*proficiency"
+              },
+              "target": {
+                "pattern": "plants\\s*and\\s*fauna\\s*with\\s*a\\s*proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+              }
+            },
+            {
+              "key": "identifyWithProficiency",
+              "label": {
+                "pattern": "(identify\\s*plants\\s*and\\s*\\w+)\\s*with\\s*a\\s*throw"
+              },
+              "target": {
+                "pattern": "plants\\s*and\\s*fauna\\s*with\\s*a\\s*throw\\s*of\\s*(\\d+)\\+"
+              },
+              "condition": "with a prerequisite (JJ p.317)",
+              "conditionFrom": {
+                "pattern": "(if\\s*the\\s*character\\s*has\\s*this\\s*power[^,]*)"
+              },
+              "note": "Its own target, offered beside the base roll, as Beast Friendship's is."
             }
           ]
         }
@@ -14070,6 +16471,30 @@
         "effects": {
           "op": "effects",
           "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsKinds": [
+                "plant",
+                "ooze"
+              ],
+              "condition": "by the subject (JJ p.317)",
+              "conditionFrom": {
+                "pattern": "reaction\\s*rolls\\s*(when\\s*encountering[^.]*)"
+              },
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*to\\s*all\\s*reaction\\s*rolls"
+              }
+            },
+            {
+              "type": "throw",
+              "roll": "1d20",
+              "rollType": "above",
+              "from": {
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+              }
+            },
             {
               "type": "capability",
               "key": "reads.henchmen.recruitKinds",
@@ -14334,6 +16759,7 @@
           "kw:glamorousaura"
         ]
       },
+      "audited": true,
       "icon": "icons/magic/light/explosion-glow-spiral-yellow.webp",
       "fields": {
         "name": {
@@ -14389,6 +16815,9 @@
               "type": "modifier",
               "target": "reaction",
               "mode": "add",
+              "notStacksWith": [
+                "def.prof.mysticAura"
+              ],
               "from": [
                 {
                   "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*to\\s*impress"
@@ -15127,6 +17556,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+              }
+            }
+          ]
         }
       },
       "aliasOf": "def.power.divineBlessing"
@@ -15250,6 +17692,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+              }
+            }
+          ]
         }
       },
       "aliasOf": "def.power.divineBlessing"
@@ -15365,6 +17820,19 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "maximumLevel",
+              "mode": "add",
+              "from": {
+                "pattern": "maximum\\s*class\\s*level[^.]*?increased\\s*by\\s*(\\d+)"
               }
             }
           ]
@@ -15501,6 +17969,25 @@
                   "0": 13
                 }
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsAlignment": "chaotic",
+              "condition": "by the subject (RR p.98)",
+              "conditionFrom": {
+                "pattern": "reaction\\s*rolls\\s*(when\\s*encountering[^.]*)"
+              },
+              "from": {
+                "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*when\\s*encountering"
+              },
+              "note": "Offered, since no actor field says a creature is intelligent."
             }
           ]
         }
@@ -15828,6 +18315,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative"
+              }
+            }
+          ]
         }
       }
     },
@@ -16042,6 +18542,49 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "appliesTo": "opponent",
+              "condition": "situational (JJ p.319)",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "appliesTo": "opponent",
+              "condition": "situational (JJ p.319)",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "morale",
+              "mode": "add",
+              "appliesTo": "opponent",
+              "condition": "situational (JJ p.319)",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "value": {
+                "kind": "scale",
+                "on": "level"
+              }
+            }
+          ]
         }
       }
     },
@@ -16100,6 +18643,68 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (JJ p.319)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative\\s*rolls"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (JJ p.319)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative\\s*rolls"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "proficiencyThrow",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (JJ p.319)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative\\s*rolls"
+              }
+            },
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "value": {
+                "kind": "scale",
+                "on": "level"
+              },
+              "appliesTo": "ally",
+              "lasts": "own",
+              "lastsFor": {
+                "unit": "turns"
+              },
+              "from": [
+                {
+                  "into": "range",
+                  "pattern": "within\\s*(?:a\\s*)?(\\d+)\\s*['’]"
+                },
+                {
+                  "into": "amount",
+                  "pattern": "up\\s*to\\s*(\\d+)\\s*of"
+                },
+                {
+                  "into": "lastsFor.value",
+                  "pattern": "(\\w+)\\s*turn\\b"
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -16155,6 +18760,19 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "value": {
+                "kind": "scale",
+                "on": "level"
               }
             }
           ]
@@ -16260,6 +18878,38 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "gate": {
+                "kind": "lightlyEquipped"
+              },
+              "notStacksWith": [
+                "def.prof.swashbuckling",
+                "def.power.bladeDancing"
+              ],
+              "from": [
+                {
+                  "on": "level",
+                  "pairs": true,
+                  "pattern": "unarmored\\s*AC\\s*of\\s*(\\d+)\\s*at\\s*\\d+\\s*\\w*\\s*level[\\s\\S]{0,20}?At\\s*(\\d+)\\s*\\w*\\s*level[\\s\\S]{0,60}?to\\s*(\\d+)[\\s\\S]{0,30}?at\\s*(\\d+)\\s*\\w*\\s*level[\\s\\S]{0,40}?to\\s*(\\d+)"
+                },
+                {
+                  "into": "gate.loadMax",
+                  "pattern": "encumbrance\\s*of\\s*(\\d+)\\s*stones?\\s*or\\s*less"
+                },
+                {
+                  "into": "gate.armourMax",
+                  "pattern": "wearing\\s*([^.]{0,80}?)\\s*,?\\s*and\\s*(?:carrying|has\\s*an)"
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -16313,6 +18963,24 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "damageReduction",
+              "mode": "add",
+              "perDie": true,
+              "gate": {
+                "kind": "weaponMundane"
+              },
+              "from": {
+                "pattern": "reduced\\s*by\\s*(\\d+)\\s*point\\s*per\\s*die"
+              },
+              "note": "Taken more than once, its figure is raised by hand."
             }
           ]
         }
@@ -16399,6 +19067,7 @@
           "kw:glamorousaura"
         ]
       },
+      "audited": true,
       "icon": "icons/magic/sonic/explosion-shock-sound-wave.webp",
       "fields": {
         "name": {
@@ -16454,6 +19123,9 @@
               "type": "modifier",
               "target": "reaction",
               "mode": "add",
+              "notStacksWith": [
+                "def.prof.mysticAura"
+              ],
               "from": [
                 {
                   "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*to\\s*impress"
@@ -16760,9 +19432,49 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "condition": "while enraged",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "condition": "while enraged",
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*AC"
+              }
+            },
+            {
+              "type": "immunity",
+              "conditions": [
+                "frightened"
+              ],
+              "condition": "while enraged"
+            }
+          ]
         }
       },
-      "aliasOf": "def.power.berserkergangLesser"
+      "aliasOf": "def.power.berserkergangLesser",
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              114,
+              118
+            ]
+          ]
+        }
+      }
     },
     "def.power.kinshipWithArthropodsAndFungi": {
       "id": "def.power.kinshipWithArthropodsAndFungi",
@@ -16815,6 +19527,35 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsKinds": [
+                "plant",
+                "vermin"
+              ],
+              "condition": "by the subject (JJ p.319)",
+              "conditionFrom": {
+                "pattern": "reaction\\s*rolls\\s*(when\\s*encountering[^,]*)"
+              },
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*to\\s*all\\s*reaction\\s*rolls"
+              }
+            },
+            {
+              "type": "throw",
+              "roll": "1d20",
+              "rollType": "above",
+              "from": {
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
               }
             }
           ]
@@ -17319,6 +20060,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative"
+              }
+            }
+          ]
         }
       },
       "aliasOf": "def.power.initiative"
@@ -17537,6 +20291,23 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "condition": "in some light (JJ p.320)",
+              "conditionFrom": {
+                "pattern": "attack\\s*throws\\s*(in\\s*bright[^.]*)"
+              },
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*attack\\s*throws"
               }
             }
           ]
@@ -17875,6 +20646,7 @@
           "kw:commandofvoice"
         ]
       },
+      "audited": true,
       "icon": "icons/creatures/reptiles/dragon-winged-blue.webp",
       "fields": {
         "name": {
@@ -17930,6 +20702,14 @@
               "type": "modifier",
               "target": "reaction",
               "mode": "add",
+              "condition": "by the subject (JJ p.312)",
+              "conditionFrom": {
+                "pattern": "(with\\s*creatures[^.]*)[^]*?(creatures\\s*with\\s*a\\s*WIL[^(]*?immune\\s*to\\s*this\\s*power)",
+                "groups": [
+                  1,
+                  2
+                ]
+              },
               "from": [
                 {
                   "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*with\\s*creatures"
@@ -17939,7 +20719,7 @@
                   "into": "kickerAt"
                 }
               ],
-              "note": "Mystic Aura's shape, as the page says it is. An exception the page prints is the Judge's call, not automated."
+              "note": "Mystic Aura's shape, as the page says it is. Offered, since nothing records who is spoken to."
             }
           ]
         }
@@ -18011,7 +20791,10 @@
         322
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:mapping"
+        ]
       },
       "icon": "icons/environment/wilderness/terrain-forest-gray.webp",
       "fields": {
@@ -18058,6 +20841,16 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.mapping",
+              "note": "Read by the party's map."
             }
           ]
         }
@@ -18193,6 +20986,39 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "forWhat": "melee",
+              "condition": "situational (JJ p.321)",
+              "conditionFrom": {
+                "pattern": "attack\\s*throws\\s*(with\\s*his\\s*choice[^.]*)"
+              },
+              "note": "One of the two rows applies, as chosen.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "forWhat": "missile",
+              "condition": "situational (JJ p.321)",
+              "conditionFrom": {
+                "pattern": "attack\\s*throws\\s*(with\\s*his\\s*choice[^.]*)"
+              },
+              "note": "One of the two rows applies, as chosen.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            }
+          ]
         }
       }
     },
@@ -18251,6 +21077,37 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "mortalWounds",
+              "mode": "add",
+              "condition": "situational (JJ p.321)",
+              "conditionFrom": {
+                "pattern": "rolls\\s*(related\\s*to\\s*[^.]*)"
+              },
+              "from": {
+                "as": "perLevel",
+                "pattern": "penalty\\s*of\\s*(-\\s*\\d+)\\s*per\\s*level"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "tampering",
+              "mode": "add",
+              "condition": "situational (JJ p.321)",
+              "conditionFrom": {
+                "pattern": "rolls\\s*(related\\s*to\\s*[^.]*)"
+              },
+              "from": {
+                "as": "perLevel",
+                "pattern": "penalty\\s*of\\s*(-\\s*\\d+)\\s*per\\s*level"
               }
             }
           ]
@@ -18700,6 +21557,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "value": {
+                "kind": "scale",
+                "on": "level"
+              }
+            }
+          ]
         }
       }
     },
@@ -18861,6 +21731,24 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "henchmanMorale",
+              "mode": "add",
+              "condition": "while leading (JJ p.321)",
+              "conditionFrom": {
+                "pattern": "morale\\s*modifier\\s*(when\\s*[^.]*)"
+              },
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*his\\s*strategic"
+              },
+              "note": "The strategic and leadership abilities are typed on the army's own sheet."
             }
           ]
         }
@@ -19109,6 +21997,15 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "Its morale figures are the domain's, set by hand there."
+            }
+          ]
         }
       }
     },
@@ -19167,6 +22064,23 @@
                   "0": 8
                 }
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "firstHitDie",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*their\\s*HD\\s*roll"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "Its freedom from aging penalties and undead diseases is ruled by hand."
             }
           ]
         }
@@ -19278,6 +22192,27 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "surprise",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*avoid\\s*surprise"
               }
             }
           ]
@@ -19511,6 +22446,23 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "firstHitDie",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*their\\s*HD\\s*roll"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "Its freedom from aging penalties and undead diseases is ruled by hand."
+            }
+          ]
         }
       },
       "aliasOf": "def.power.longeval"
@@ -19568,6 +22520,20 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellcastingMod",
+              "target": "ceremony",
+              "bySelection": true,
+              "onMiss": "blank",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*ceremony\\s*throws"
               }
             }
           ]
@@ -19649,7 +22615,10 @@
         325
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:preciseshooting"
+        ]
       },
       "icon": "icons/skills/ranged/target-bullseye-arrow-yellow.webp",
       "fields": {
@@ -20264,7 +23233,17 @@
           ]
         }
       },
-      "aliasOf": "def.power.divineHealth"
+      "aliasOf": "def.power.divineHealth",
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              77,
+              84
+            ]
+          ]
+        }
+      }
     },
     "def.power.pyroclastics": {
       "id": "def.power.pyroclastics",
@@ -20325,6 +23304,33 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "progressionAs",
+              "as": "fighter",
+              "condition": "with some weapons (JJ p.323)",
+              "conditionFrom": {
+                "pattern": "class\\s*level\\s*(when\\s*[^.]*)"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "damage",
+              "mode": "add",
+              "condition": "with some weapons (JJ p.323)",
+              "conditionFrom": {
+                "pattern": "level\\s*(with\\s*[^.]*?)\\s*,?\\s*and\\s*deals\\s*an\\s*additional"
+              },
+              "from": {
+                "on": "level",
+                "accumulate": true,
+                "pattern": "\\+\\s*(\\d+)\\s*damage\\s*at\\s*\\d+\\s*\\w*\\s*level[^.]*?additional\\s*\\+\\s*(?=\\d+\\s*at\\s*(\\d+)\\s*\\w*\\s*,\\s*(\\d+)\\s*\\w*\\s*,?\\s*and\\s*(\\d+))(\\d+)"
+              }
+            }
+          ]
         }
       }
     },
@@ -20380,6 +23386,27 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "surprise",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*avoid\\s*surprise"
               }
             }
           ]
@@ -20451,6 +23478,51 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "hp",
+              "mode": "add",
+              "appliesTo": "ally",
+              "key": "temporaryByHitPoints",
+              "forWhat": "temporary",
+              "condition": "for an ally (RR p.54)"
+            },
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "appliesTo": "ally",
+              "lasts": "own",
+              "lastsFor": {
+                "unit": "turns"
+              },
+              "from": [
+                {
+                  "into": "value",
+                  "as": "perLevel",
+                  "pattern": "at\\s*(\\d+)\\s*\\w*\\s*level,?\\s*and\\s*(one)\\s*additional\\s*time",
+                  "group": 2,
+                  "atGroup": 1,
+                  "everyGroup": 2
+                },
+                {
+                  "into": "range",
+                  "pattern": "within\\s*(?:a\\s*)?(\\d+)\\s*['’]"
+                },
+                {
+                  "into": "amount",
+                  "pattern": "up\\s*to\\s*(\\d+)\\s*of"
+                },
+                {
+                  "into": "lastsFor.value",
+                  "pattern": "(\\w+)\\s*turn\\b"
+                }
+              ]
+            }
+          ]
         }
       },
       "aliasOf": "def.power.inspireHope"
@@ -20473,6 +23545,7 @@
           "kw:glamorousaura"
         ]
       },
+      "audited": true,
       "icon": "icons/magic/light/explosion-star-pink.webp",
       "fields": {
         "name": {
@@ -20528,6 +23601,9 @@
               "type": "modifier",
               "target": "reaction",
               "mode": "add",
+              "notStacksWith": [
+                "def.prof.mysticAura"
+              ],
               "from": [
                 {
                   "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*to\\s*impress"
@@ -20603,6 +23679,25 @@
               }
             }
           ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "decipher",
+              "label": {
+                "pattern": "(decipher\\s*text)"
+              },
+              "target": {
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+              },
+              "durationFrom": {
+                "pattern": "page\\s*of\\s*text\\s*requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
+              }
+            }
+          ]
         }
       },
       "aliasOf": "def.power.deciphering"
@@ -20663,6 +23758,39 @@
                 "stripPrefix": {
                   "0": 20
                 }
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "forWhat": "Paralysis",
+              "condition": "situational (RR p.91)",
+              "conditionFrom": {
+                "pattern": "(already\\s*(?:been\\s*)?factored\\s*into[^.)]*)"
+              },
+              "note": "Listed for a class whose own table leaves it out.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*Paralysis\\s*and\\s*Spells"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "forWhat": "Spells",
+              "condition": "situational (RR p.91)",
+              "conditionFrom": {
+                "pattern": "(already\\s*(?:been\\s*)?factored\\s*into[^.)]*)"
+              },
+              "note": "Listed for a class whose own table leaves it out.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*Paralysis\\s*and\\s*Spells"
               }
             }
           ]
@@ -20772,6 +23900,71 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "condition": "situational (JJ p.324)",
+              "conditionFrom": {
+                "pattern": "^(?:Right\\s*Stuff:\\s*)?(Anytime[^,]*)"
+              },
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*armor\\s*class"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "condition": "situational (JJ p.324)",
+              "conditionFrom": {
+                "pattern": "^(?:Right\\s*Stuff:\\s*)?(Anytime[^,]*)"
+              },
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*armor\\s*class"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "proficiencyThrow",
+              "mode": "add",
+              "condition": "situational (JJ p.324)",
+              "conditionFrom": {
+                "pattern": "^(?:Right\\s*Stuff:\\s*)?(Anytime[^,]*)"
+              },
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*armor\\s*class"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (JJ p.324)",
+              "conditionFrom": {
+                "pattern": "^(?:Right\\s*Stuff:\\s*)?(Anytime[^,]*)"
+              },
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*armor\\s*class"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "condition": "situational (JJ p.324)",
+              "conditionFrom": {
+                "pattern": "^(?:Right\\s*Stuff:\\s*)?(Anytime[^,]*)"
+              },
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*armor\\s*class"
+              }
+            }
+          ]
         }
       }
     },
@@ -20839,6 +24032,80 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "morale",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "appliesTo": "ally",
+              "forWhat": "magical fear",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "value": {
+                "kind": "scale",
+                "on": "level"
+              },
+              "appliesTo": "ally",
+              "notEngaged": true,
+              "lasts": "own",
+              "lastsFor": {
+                "unit": "turns"
+              },
+              "from": [
+                {
+                  "into": "range",
+                  "pattern": "within\\s*(?:a\\s*)?(\\d+)\\s*['’]"
+                },
+                {
+                  "into": "amount",
+                  "pattern": "up\\s*to\\s*(\\d+)\\s*of"
+                },
+                {
+                  "into": "lastsFor.value",
+                  "pattern": "(\\w+)\\s*turn\\b"
+                }
+              ]
             }
           ]
         }
@@ -21498,6 +24765,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "value": {
+                "kind": "scale",
+                "on": "level"
+              }
+            }
+          ]
         }
       }
     },
@@ -21649,6 +24929,23 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (JJ p.324)",
+              "conditionFrom": {
+                "pattern": "bonus\\s*vs\\.\\s*([^.]*)"
+              },
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*vs"
               }
             }
           ]
@@ -21897,6 +25194,27 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "surprise",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*avoid\\s*surprise"
+              }
+            }
+          ]
         }
       },
       "aliasOf": "def.power.animalReflexes"
@@ -21963,6 +25281,15 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "The stored spell is cast, by hand, on the creature the weapon strikes."
             }
           ]
         }
@@ -22377,6 +25704,24 @@
             }
           ]
         }
+      },
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              79,
+              86
+            ],
+            [
+              104,
+              108
+            ]
+          ],
+          "note": [
+            117,
+            133
+          ]
+        }
       }
     },
     "def.power.strengthOfSpirit": {
@@ -22442,6 +25787,16 @@
                 ]
               }
             }
+          ]
+        }
+      },
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              51,
+              55
+            ]
           ]
         }
       }
@@ -22971,6 +26326,38 @@
                 ]
               }
             }
+          ]
+        }
+      },
+      "defenseCells": {
+        "immunities": {
+          "damage": [
+            [
+              174,
+              183
+            ]
+          ],
+          "effects": [
+            [
+              40,
+              47
+            ]
+          ],
+          "mundane": [
+            166,
+            173
+          ]
+        },
+        "resistances": {
+          "damage": [
+            [
+              325,
+              334
+            ]
+          ],
+          "extraordinary": [
+            311,
+            324
           ]
         }
       }
@@ -23647,6 +27034,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+              }
+            }
+          ]
         }
       }
     },
@@ -23840,6 +27240,26 @@
             }
           ]
         }
+      },
+      "defenseCells": {
+        "immunities": {
+          "damage": [
+            [
+              200,
+              206
+            ]
+          ],
+          "effects": [
+            [
+              188,
+              195
+            ],
+            [
+              200,
+              206
+            ]
+          ]
+        }
       }
     },
     "def.power.unveilEsotericMeaning": {
@@ -23941,6 +27361,19 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "moraleBase",
+              "mode": "add",
+              "from": {
+                "pattern": "base\\s*morale\\s*scores?\\s*of\\s*\\+\\s*(\\d+)"
               }
             }
           ]
@@ -24250,6 +27683,32 @@
             }
           ]
         }
+      },
+      "defenseCells": {
+        "immunities": {
+          "damage": [
+            [
+              40,
+              49
+            ]
+          ],
+          "mundane": [
+            32,
+            39
+          ]
+        },
+        "resistances": {
+          "damage": [
+            [
+              196,
+              205
+            ]
+          ],
+          "extraordinary": [
+            182,
+            195
+          ]
+        }
       }
     },
     "def.power.widespreadRenown": {
@@ -24383,6 +27842,15 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "Conjured creatures that would turn on the caster leave when control ends."
+            }
+          ]
         }
       }
     },
@@ -24495,6 +27963,27 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (JJ p.329)",
+              "conditionFrom": {
+                "pattern": "saving\\s*throws\\s*(vs\\.\\s*[^.]*)"
+              },
+              "from": {
+                "pattern": "(-\\s*\\d+)\\s*penalty\\s*to\\s*saving\\s*throws\\s*vs"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "Its travel, rest and corset rules are applied by hand."
+            }
+          ]
         }
       }
     },
@@ -24553,6 +28042,15 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "The nails' damage and the penalty that goes with it are chosen when the drawback is taken, and are set by hand."
+            }
+          ]
         }
       }
     },
@@ -24605,6 +28103,20 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "tampering",
+              "mode": "add",
+              "from": {
+                "as": "perLevel",
+                "pattern": "roll\\s*of\\s*(-\\s*\\d+)\\s*per\\s*level"
               }
             }
           ]
@@ -24669,6 +28181,27 @@
                   0,
                   1
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "tampering",
+              "mode": "add",
+              "from": {
+                "as": "perLevel",
+                "pattern": "(-\\s*\\d+)\\s*penalty\\s*on\\s*the\\s*\\w+\\s*roll\\s*per\\s*level"
+              }
+            },
+            {
+              "type": "limitation",
+              "condition": "by method (JJ p.329)",
+              "conditionFrom": {
+                "pattern": "(cannot\\s*be\\s*healed\\s*by\\s*[^.]*)"
               }
             }
           ]
@@ -24992,6 +28525,24 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (JJ p.329)",
+              "conditionFrom": {
+                "pattern": "(to\\s*escape\\s*the\\s*effects\\s*of\\s*[^.]*)"
+              },
+              "forWhat": "Death",
+              "from": {
+                "pattern": "death\\s*,\\s*with\\s*a\\s*\\+\\s*(\\d+)\\s*bonus"
+              }
+            }
+          ]
         }
       }
     },
@@ -25051,6 +28602,15 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "Its slower travel, its saving throws and its armor class loss are applied by hand."
             }
           ]
         }
@@ -25391,7 +28951,10 @@
         28
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:ambushing"
+        ]
       },
       "icon": "systems/acks/assets/icons/ambushing.webp",
       "fields": {
@@ -25437,6 +29000,40 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "gate": {
+                "kind": "ambush",
+                "ambush": true
+              },
+              "notStacksWith": [
+                "kw:ambushing"
+              ],
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*on\\s*his\\s*attack\\s*throws"
+              },
+              "note": "Stands in place of the ordinary bonus against a vulnerable target."
+            },
+            {
+              "type": "modifier",
+              "target": "extraDamageDice",
+              "mode": "add",
+              "gate": {
+                "kind": "ambush",
+                "ambush": true
+              },
+              "from": {
+                "articles": true,
+                "pattern": "deals\\s*(an?|\\w+)\\s*extra\\s*(?:die|dice)\\s*of\\s*damage"
               }
             }
           ]
@@ -25492,6 +29089,27 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "surprise",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*avoid\\s*surprise"
               }
             }
           ]
@@ -25617,6 +29235,24 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "surprise",
+              "mode": "add",
+              "appliesTo": "opponent",
+              "condition": "situational (RR p.27)",
+              "conditionFrom": {
+                "pattern": "surprise\\s*rolls\\s*(when\\s*encountering[^.]*)"
+              },
+              "from": {
+                "pattern": "(-\\d+)\\s*penalty\\s*to\\s*surprise\\s*rolls"
               }
             }
           ]
@@ -25880,6 +29516,25 @@
                   1,
                   2
                 ]
+              }
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "readScroll",
+              "label": {
+                "pattern": "(Reading\\s*a\\s*magical\\s*scroll)"
+              },
+              "target": {
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+              },
+              "durationFrom": {
+                "pattern": "magical\\s*scroll\\s*requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
               }
             }
           ]
@@ -26527,6 +30182,45 @@
           "op": "effects",
           "specs": [
             {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "by the offer (RR p.40)",
+              "conditionFrom": {
+                "pattern": "reaction\\s*rolls\\s*(if\\s*he\\s*offers[^;]*)"
+              },
+              "from": {
+                "pattern": "([+-]?\\d+)\\s+bonus\\s+to\\s+reaction\\s+rolls\\s+if\\s+he\\s+offers\\s+one\\s+day"
+              },
+              "note": "One of the three rows applies at a time, as its condition says."
+            },
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "by the offer (RR p.40)",
+              "conditionFrom": {
+                "pattern": "bonus\\s*(for\\s*a\\s*week[^;]*)"
+              },
+              "from": {
+                "pattern": "a\\s+([+-]?\\d+)\\s+bonus\\s+for\\s+a\\s+week"
+              },
+              "note": "One of the three rows applies at a time, as its condition says."
+            },
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "by the offer (RR p.40)",
+              "conditionFrom": {
+                "pattern": "bonus\\s*(for\\s*a\\s*month[^.;]*)"
+              },
+              "from": {
+                "pattern": "a\\s+([+-]?\\d+)\\s+bonus\\s+for\\s+a\\s+month"
+              },
+              "note": "One of the three rows applies at a time, as its condition says."
+            },
+            {
               "type": "capability",
               "key": "reads.influence.reaction",
               "note": "Read by the reaction window."
@@ -26550,7 +30244,10 @@
         42
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:bargaining"
+        ]
       },
       "icon": "icons/skills/social/trading-justice-scale-gold.webp",
       "fields": {
@@ -26617,6 +30314,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.markets.bargaining",
+              "note": "Read by trades and ventures."
+            }
+          ]
         }
       }
     },
@@ -26668,6 +30375,18 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "values": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "languageGrant",
+              "from": {
+                "into": "amount",
+                "pattern": "gaining\\s*([a-z]+|\\d+)\\s*bonus\\s*languages"
               }
             }
           ]
@@ -26771,6 +30490,24 @@
                   10,
                   11
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "surprise",
+              "mode": "add",
+              "appliesTo": "opponent",
+              "condition": "situational (RR p.41)",
+              "conditionFrom": {
+                "pattern": "(by\\s*treacherously\\s*attacking)"
+              },
+              "from": {
+                "pattern": "surprise\\s*rolls\\s*at\\s*a\\s*(-\\d+)\\s*penalty"
               }
             }
           ]
@@ -28067,6 +31804,80 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "ac",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "morale",
+              "mode": "add",
+              "appliesTo": "ally",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "appliesTo": "ally",
+              "forWhat": "magical fear",
+              "condition": "for an ally (RR p.53)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*attack\\s*throws"
+              }
+            },
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "value": {
+                "kind": "scale",
+                "on": "level"
+              },
+              "appliesTo": "ally",
+              "notEngaged": true,
+              "lasts": "own",
+              "lastsFor": {
+                "unit": "turns"
+              },
+              "from": [
+                {
+                  "into": "range",
+                  "pattern": "within\\s*(?:a\\s*)?(\\d+)\\s*['’]"
+                },
+                {
+                  "into": "amount",
+                  "pattern": "up\\s*to\\s*(\\d+)\\s*of"
+                },
+                {
+                  "into": "lastsFor.value",
+                  "pattern": "(\\w+)\\s*turn\\b"
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -28327,6 +32138,51 @@
                   2
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "hp",
+              "mode": "add",
+              "appliesTo": "ally",
+              "key": "temporaryByHitPoints",
+              "forWhat": "temporary",
+              "condition": "for an ally (RR p.54)"
+            },
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "appliesTo": "ally",
+              "lasts": "own",
+              "lastsFor": {
+                "unit": "turns"
+              },
+              "from": [
+                {
+                  "into": "value",
+                  "as": "perLevel",
+                  "pattern": "at\\s*(\\d+)\\s*\\w*\\s*level,?\\s*and\\s*(one)\\s*additional\\s*time",
+                  "group": 2,
+                  "atGroup": 1,
+                  "everyGroup": 2
+                },
+                {
+                  "into": "range",
+                  "pattern": "within\\s*(?:a\\s*)?(\\d+)\\s*['’]"
+                },
+                {
+                  "into": "amount",
+                  "pattern": "up\\s*to\\s*(\\d+)\\s*of"
+                },
+                {
+                  "into": "lastsFor.value",
+                  "pattern": "(\\w+)\\s*turn\\b"
+                }
+              ]
             }
           ]
         }
@@ -28940,7 +32796,7 @@
             {
               "type": "capability",
               "frequency": "perDay",
-              "note": "Counts as one rank of the Laying on Hands proficiency; the module does not combine their uses per day."
+              "note": "Counts as one rank of the Laying on Hands proficiency; each keeps its own count of uses."
             }
           ]
         }
@@ -29002,7 +32858,17 @@
           ]
         }
       },
-      "aliasOf": "def.power.divineHealth"
+      "aliasOf": "def.power.divineHealth",
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              77,
+              84
+            ]
+          ]
+        }
+      }
     },
     "def.power.holyFervor": {
       "id": "def.power.holyFervor",
@@ -29282,6 +33148,20 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "restHealing",
+              "mode": "multiply",
+              "from": {
+                "pattern": "natural\\s*healing\\s*from\\s*resting\\s*is\\s*(\\w+)"
+              },
+              "note": "Read by a party's day of rest. The faith is ruled by hand."
+            }
+          ]
         }
       }
     },
@@ -29295,7 +33175,10 @@
         67
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:divinehealth"
+        ]
       },
       "icon": "icons/magic/life/cross-flared-green.webp",
       "fields": {
@@ -29334,6 +33217,16 @@
                 ]
               }
             }
+          ]
+        }
+      },
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              160,
+              167
+            ]
           ]
         }
       }
@@ -29506,7 +33399,7 @@
             {
               "type": "capability",
               "frequency": "perDay",
-              "note": "Counts as one rank of the Laying on Hands proficiency; the module does not combine their uses per day."
+              "note": "Counts as one rank of the Laying on Hands proficiency; each keeps its own count of uses."
             }
           ]
         }
@@ -29769,7 +33662,10 @@
         71
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:theology"
+        ]
       },
       "icon": "icons/magic/nature/dreamcatcher-green.webp",
       "fields": {
@@ -29872,6 +33768,23 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "resource",
+              "resource": "spellSlot",
+              "action": "gain",
+              "frequency": "perDay",
+              "from": {
+                "into": "amount",
+                "articles": true,
+                "pattern": "ability\\s*to\\s*cast\\s*(an?)\\s*spell"
+              },
+              "note": "Read by the casting strip, for each spell level apart."
+            }
+          ]
         }
       }
     },
@@ -29960,6 +33873,22 @@
                   12,
                   14
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "frequency": "perDay",
+              "from": {
+                "as": "perLevel",
+                "pattern": "A\\s*(\\d+)\\s*\\w*\\s*level\\s*shaman\\s*can\\s*initially[\\s\\S]*?(one)\\s*additional\\s*time",
+                "group": 2,
+                "atGroup": 1,
+                "everyGroup": 2
               }
             }
           ]
@@ -30169,6 +34098,814 @@
         }
       }
     },
+    "def.drawback.disfigured": {
+      "id": "def.drawback.disfigured",
+      "kind": "kind.power",
+      "name": "Disfigured",
+      "book": "rr",
+      "cite": "RR p.74",
+      "pages": [
+        76
+      ],
+      "meta": {
+        "category": "drawback"
+      },
+      "icon": "icons/creatures/abilities/mouth-teeth-misshapen-pink.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 76,
+          "box": {
+            "x0": 313,
+            "x1": 356.4161,
+            "y0": 431,
+            "y1": 440
+          },
+          "text": "Disfigured:"
+        },
+        "description": {
+          "op": "text",
+          "page": 76,
+          "paras": [
+            {
+              "box": {
+                "x0": 308,
+                "x1": 612,
+                "y0": 433,
+                "y1": 489
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (RR p.74)",
+              "conditionFrom": {
+                "pattern": "rolls?\\s*(with\\s*sapient[^.]*?)(?:\\.|\\s*can\\s*never)"
+              },
+              "from": {
+                "as": "perRank",
+                "pattern": "(-\\s*\\d+)\\s*penalty\\s*to\\s*reaction\\s*rolls"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.drawback.distrusted": {
+      "id": "def.drawback.distrusted",
+      "kind": "kind.power",
+      "name": "Distrusted",
+      "book": "rr",
+      "cite": "RR p.74",
+      "pages": [
+        76
+      ],
+      "meta": {
+        "category": "drawback"
+      },
+      "icon": "icons/creatures/unholy/demon-fire-horned-mask.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 76,
+          "box": {
+            "x0": 313,
+            "x1": 356.2721,
+            "y0": 491,
+            "y1": 500
+          },
+          "text": "Distrusted:"
+        },
+        "description": {
+          "op": "text",
+          "page": 76,
+          "paras": [
+            {
+              "box": {
+                "x0": 308,
+                "x1": 612,
+                "y0": 493,
+                "y1": 549
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "Its limit on reaction results is applied by hand."
+            }
+          ]
+        }
+      }
+    },
+    "def.drawback.enervated": {
+      "id": "def.drawback.enervated",
+      "kind": "kind.power",
+      "name": "Enervated",
+      "book": "rr",
+      "cite": "RR p.74",
+      "pages": [
+        76
+      ],
+      "meta": {
+        "category": "drawback"
+      },
+      "icon": "icons/magic/death/skeleton-worn-skull-tan.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 76,
+          "box": {
+            "x0": 313,
+            "x1": 354.6161,
+            "y0": 551,
+            "y1": 560
+          },
+          "text": "Enervated:"
+        },
+        "description": {
+          "op": "text",
+          "page": 76,
+          "paras": [
+            {
+              "box": {
+                "x0": 308,
+                "x1": 612,
+                "y0": 553,
+                "y1": 579
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "constitution",
+              "mode": "add",
+              "from": {
+                "as": "perRank",
+                "perSign": -1,
+                "pattern": "Constitution\\s*is\\s*reduced\\s*by\\s*(\\d+)"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.drawback.frighteningToBeasts": {
+      "id": "def.drawback.frighteningToBeasts",
+      "kind": "kind.power",
+      "name": "Frightening to Beasts",
+      "book": "rr",
+      "cite": "RR p.74",
+      "pages": [
+        76
+      ],
+      "meta": {
+        "category": "drawback"
+      },
+      "icon": "icons/creatures/mammals/wolf-shadow-black.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 76,
+          "box": {
+            "x0": 312.9999,
+            "x1": 395.3959,
+            "y0": 581,
+            "y1": 590
+          },
+          "text": "Frightening to Beasts:"
+        },
+        "description": {
+          "op": "text",
+          "page": 76,
+          "paras": [
+            {
+              "box": {
+                "x0": 308,
+                "x1": 612,
+                "y0": 583,
+                "y1": 699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "condition": "situational (RR p.74)",
+              "conditionFrom": {
+                "pattern": "reaction\\s*roll\\s*(when\\s*[^.]*)"
+              },
+              "from": {
+                "pattern": "suffers\\s*a\\s*(-\\s*\\d+)\\s*reaction"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "Its rules for mounts and Beast Friendship are applied by hand."
+            }
+          ]
+        }
+      }
+    },
+    "def.drawback.haunted": {
+      "id": "def.drawback.haunted",
+      "kind": "kind.power",
+      "name": "Haunted",
+      "book": "rr",
+      "cite": "RR p.74",
+      "pages": [
+        76
+      ],
+      "meta": {
+        "category": "drawback"
+      },
+      "icon": "icons/magic/death/undead-ghosts-trio-blue.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 76,
+          "box": {
+            "x0": 312.9999,
+            "x1": 349.1269000000001,
+            "y0": 701,
+            "y1": 710
+          },
+          "text": "Haunted:"
+        },
+        "description": {
+          "op": "text",
+          "page": 76,
+          "paras": [
+            {
+              "box": {
+                "x0": 308,
+                "x1": 612,
+                "y0": 703,
+                "y1": 739
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "proficiencyThrow",
+              "mode": "add",
+              "forWhat": "Listening",
+              "from": {
+                "as": "perRank",
+                "pattern": "(-\\s*\\d+)\\s*penalty\\s*to\\s*listening"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "from": {
+                "as": "perRank",
+                "pattern": "and\\s*(-\\s*\\d+)\\s*penalty\\s*to\\s*initiative"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "surprise",
+              "mode": "add",
+              "from": {
+                "as": "perRank",
+                "pattern": "and\\s*(-\\s*\\d+)\\s*penalty\\s*to\\s*initiative"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.drawback.mad": {
+      "id": "def.drawback.mad",
+      "kind": "kind.power",
+      "name": "Mad",
+      "book": "rr",
+      "cite": "RR p.75",
+      "pages": [
+        77
+      ],
+      "meta": {
+        "category": "drawback"
+      },
+      "icon": "icons/magic/fire/flame-burning-tree-face.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 77,
+          "box": {
+            "x0": 83.5,
+            "x1": 103.823,
+            "y0": 501,
+            "y1": 510
+          },
+          "text": "Mad:"
+        },
+        "description": {
+          "op": "text",
+          "page": 77,
+          "paras": [
+            {
+              "box": {
+                "x0": 79,
+                "x1": 320,
+                "y0": 503,
+                "y1": 589
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  10,
+                  11,
+                  12
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "forWhat": "spells",
+              "condition": "situational (RR p.75)",
+              "conditionFrom": {
+                "pattern": "first\\s*saving\\s*throw\\s*(against\\s*\\w+)"
+              },
+              "from": {
+                "pattern": "madness\\s*is\\s*at\\s*\\+?\\s*(\\d+)"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "The change to its daily saving throw is applied by hand."
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "hours",
+              "label": {
+                "pattern": "(?:The\\s*day\\s*after\\s*a\\s*)(bout\\s*of\\s*madness)"
+              },
+              "rollType": "measure",
+              "formula": {
+                "pattern": "control\\s*for\\s*(\\d+d\\d+)\\s*hours"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.drawback.mutated": {
+      "id": "def.drawback.mutated",
+      "kind": "kind.power",
+      "name": "Mutated",
+      "book": "rr",
+      "cite": "RR p.75",
+      "pages": [
+        77
+      ],
+      "meta": {
+        "category": "drawback"
+      },
+      "icon": "icons/creatures/tentacles/tentacle-earth-green.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 77,
+          "box": {
+            "x0": 83.5,
+            "x1": 118.5011,
+            "y0": 591,
+            "y1": 600
+          },
+          "text": "Mutated:"
+        },
+        "description": {
+          "op": "text",
+          "page": 77,
+          "paras": [
+            {
+              "box": {
+                "x0": 79,
+                "x1": 320,
+                "y0": 593,
+                "y1": 639
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  6
+                ],
+                "mergeHyphen": [
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "The mutation rolled is read from the table and applied by hand."
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "mutation",
+              "label": {
+                "pattern": "on\\s*the\\s*(Magical\\s*Mutations)"
+              },
+              "rollType": "measure",
+              "formula": {
+                "pattern": "occurs,\\s*roll\\s*(\\d+d\\d+)\\s*on"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.drawback.nocturnal": {
+      "id": "def.drawback.nocturnal",
+      "kind": "kind.power",
+      "name": "Nocturnal",
+      "book": "rr",
+      "cite": "RR p.75",
+      "pages": [
+        77
+      ],
+      "meta": {
+        "category": "drawback"
+      },
+      "icon": "icons/creatures/birds/raptor-owl-flying-moon.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 77,
+          "box": {
+            "x0": 83.5,
+            "x1": 125.30510000000001,
+            "y0": 641,
+            "y1": 650
+          },
+          "text": "Nocturnal:"
+        },
+        "description": {
+          "op": "text",
+          "page": 77,
+          "paras": [
+            {
+              "box": {
+                "x0": 79,
+                "x1": 320,
+                "y0": 643,
+                "y1": 699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "attackThrow",
+              "mode": "add",
+              "condition": "situational (RR p.75)",
+              "conditionFrom": {
+                "pattern": "all\\s*throws\\s*(when\\s*[^.]*)"
+              },
+              "from": {
+                "as": "perRank",
+                "pattern": "(-\\s*\\d+)\\s*to\\s*all\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (RR p.75)",
+              "conditionFrom": {
+                "pattern": "all\\s*throws\\s*(when\\s*[^.]*)"
+              },
+              "from": {
+                "as": "perRank",
+                "pattern": "(-\\s*\\d+)\\s*to\\s*all\\s*throws"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "proficiencyThrow",
+              "mode": "add",
+              "condition": "situational (RR p.75)",
+              "conditionFrom": {
+                "pattern": "all\\s*throws\\s*(when\\s*[^.]*)"
+              },
+              "from": {
+                "as": "perRank",
+                "pattern": "(-\\s*\\d+)\\s*to\\s*all\\s*throws"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "When its spells may be regained is applied by hand."
+            }
+          ]
+        }
+      }
+    },
+    "def.drawback.obsessed": {
+      "id": "def.drawback.obsessed",
+      "kind": "kind.power",
+      "name": "Obsessed",
+      "book": "rr",
+      "cite": "RR p.75",
+      "pages": [
+        77
+      ],
+      "meta": {
+        "category": "drawback"
+      },
+      "icon": "icons/creatures/eyes/slime-single-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 77,
+          "box": {
+            "x0": 83.5,
+            "x1": 121.89410000000001,
+            "y0": 701,
+            "y1": 710
+          },
+          "text": "Obsessed:"
+        },
+        "description": {
+          "op": "text",
+          "page": 77,
+          "paras": [
+            {
+              "box": {
+                "x0": 79,
+                "x1": 320,
+                "y0": 703,
+                "y1": 729
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "will",
+              "mode": "add",
+              "from": {
+                "as": "perRank",
+                "perSign": -1,
+                "pattern": "Will\\s*is\\s*reduced\\s*by\\s*(\\d+)"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.drawback.sleepless": {
+      "id": "def.drawback.sleepless",
+      "kind": "kind.power",
+      "name": "Sleepless",
+      "book": "rr",
+      "cite": "RR p.75",
+      "pages": [
+        77
+      ],
+      "meta": {
+        "category": "drawback"
+      },
+      "icon": "icons/skills/wounds/injury-eyes-blood-red-pink.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 77,
+          "box": {
+            "x0": 340,
+            "x1": 376.631,
+            "y0": 501,
+            "y1": 510
+          },
+          "text": "Sleepless:"
+        },
+        "description": {
+          "op": "text",
+          "page": 77,
+          "paras": [
+            {
+              "box": {
+                "x0": 335,
+                "x1": 612,
+                "y0": 503,
+                "y1": 559
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "What a night without rest costs is applied by hand."
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "awake",
+              "label": {
+                "pattern": "chance\\s*of\\s*(sleeplessness)"
+              },
+              "rollType": "below",
+              "scale": "rank",
+              "formula": {
+                "pattern": "must\\s*roll\\s*(\\d+d\\d+)"
+              },
+              "target": {
+                "as": "perLevel",
+                "pattern": "On\\s*a\\s*(\\d+)"
+              }
+            }
+          ]
+        }
+      }
+    },
     "def.power.occultism": {
       "id": "def.power.occultism",
       "kind": "kind.power",
@@ -30179,7 +34916,10 @@
         75
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:knowledge"
+        ]
       },
       "icon": "icons/magic/symbols/circle-ouroboros.webp",
       "fields": {
@@ -30269,6 +35009,171 @@
                   6,
                   7,
                   9
+                ],
+                "drop": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.conjureHellion": {
+      "id": "def.power.conjureHellion",
+      "kind": "kind.power",
+      "name": "Conjure Hellion",
+      "book": "rr",
+      "cite": "RR p.73",
+      "pages": [
+        75
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/unholy/strike-beam-blood-red-purple.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 75,
+          "box": {
+            "x0": 326.5,
+            "x1": 426.5053,
+            "y0": 451,
+            "y1": 460
+          },
+          "text": "Conjure Hellion ("
+        },
+        "description": {
+          "op": "text",
+          "page": 75,
+          "paras": [
+            {
+              "box": {
+                "x0": 325,
+                "x1": 612,
+                "y0": 453,
+                "y1": 469
+              },
+              "fixes": {
+                "joinSpace": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "drop": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.speakWithDead": {
+      "id": "def.power.speakWithDead",
+      "kind": "kind.power",
+      "name": "Speak with Dead",
+      "book": "rr",
+      "cite": "RR p.74",
+      "pages": [
+        76
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/skull-humanoid-white-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 76,
+          "box": {
+            "x0": 43,
+            "x1": 152.93970000000002,
+            "y0": 291,
+            "y1": 300
+          },
+          "text": "Speak with Dead ("
+        },
+        "description": {
+          "op": "text",
+          "page": 76,
+          "paras": [
+            {
+              "box": {
+                "x0": 45,
+                "x1": 294,
+                "y0": 293,
+                "y1": 309
+              },
+              "fixes": {
+                "joinSpace": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "drop": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.skinchange": {
+      "id": "def.power.skinchange",
+      "kind": "kind.power",
+      "name": "Skinchange",
+      "book": "rr",
+      "cite": "RR p.74",
+      "pages": [
+        76
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/mammals/wolf-howl-moon-black.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 76,
+          "box": {
+            "x0": 299.5,
+            "x1": 381.8606,
+            "y0": 121,
+            "y1": 130
+          },
+          "text": "Skinchange ("
+        },
+        "description": {
+          "op": "text",
+          "page": 76,
+          "paras": [
+            {
+              "box": {
+                "x0": 295,
+                "x1": 612,
+                "y0": 123,
+                "y1": 139
+              },
+              "fixes": {
+                "joinSpace": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
                 ],
                 "drop": [
                   0,
@@ -30532,7 +35437,10 @@
         78
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:theology"
+        ]
       },
       "icon": "icons/magic/nature/moon-crescent.webp",
       "fields": {
@@ -30677,7 +35585,10 @@
         79
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:healingherbs"
+        ]
       },
       "icon": "icons/magic/nature/root-vine-caduceus-healing.webp",
       "fields": {
@@ -31209,6 +36120,23 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifies",
+              "refs": [
+                "category:proficiency"
+              ],
+              "target": "proficiencyThrow",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*on\\s*proficiency\\s*throws"
+              },
+              "note": "Applies to every throw of a proficiency the character holds; a class power's figure already includes it."
+            }
+          ]
         }
       }
     },
@@ -31222,7 +36150,10 @@
         82
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:artcraft"
+        ]
       },
       "icon": "icons/skills/trades/smithing-anvil-brown.webp",
       "fields": {
@@ -31263,6 +36194,43 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.equipment.craftExamine",
+              "note": "Read by item examination."
+            },
+            {
+              "type": "capability",
+              "from": {
+                "pattern": "equivalent\\s*to\\s*(\\w+)\\s*ranks?",
+                "into": "amount"
+              },
+              "note": "How many ranks of the proficiency it counts as."
+            },
+            {
+              "type": "capability",
+              "key": "reads.markets.ventures",
+              "note": "Read by ventures."
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "identify",
+              "label": {
+                "pattern": "can (identify masterwork \\w+)"
+              },
+              "target": {
+                "pattern": "identify[\\s\\S]{0,95}?of (\\d+)\\+"
               }
             }
           ]
@@ -31332,7 +36300,10 @@
         83
       ],
       "meta": {
-        "category": "classPower"
+        "category": "classPower",
+        "provides": [
+          "kw:alertness"
+        ]
       },
       "icon": "icons/magic/earth/strike-fist-stone-gray.webp",
       "fields": {
@@ -31371,6 +36342,72 @@
                   "0": 29
                 }
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "surprise",
+              "mode": "add",
+              "condition": "in some places (RR p.81)",
+              "conditionFrom": {
+                "pattern": "surprise\\s*rolls\\s*(when\\s*[^.]*)"
+              },
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*surprise\\s*rolls"
+              }
+            },
+            {
+              "type": "modifies",
+              "refs": [
+                "kw:searching"
+              ],
+              "ifHas": [
+                "kw:searching"
+              ],
+              "target": "proficiencyThrow",
+              "mode": "add",
+              "from": {
+                "pattern": "proficient\\s*in\\s*Searching,?\\s*they\\s*gain\\s*a\\s*\\+\\s*(\\d+)\\s*bonus"
+              },
+              "note": "Applies to the Searching throw where the character holds the skill."
+            },
+            {
+              "type": "modifies",
+              "refs": [
+                "kw:listening"
+              ],
+              "ifHas": [
+                "kw:listening"
+              ],
+              "target": "proficiencyThrow",
+              "mode": "add",
+              "from": {
+                "pattern": "proficient\\s*in\\s*Listening,?\\s*they\\s*gain\\s*a\\s*\\+\\s*(\\d+)\\s*bonus"
+              },
+              "note": "Applies to the Listening throw where the character holds the skill."
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "searchListen",
+              "label": {
+                "pattern": "Adventuring proficiency to (search or listen)"
+              },
+              "target": {
+                "pattern": "search or listen[\\s\\S]{0,80}?proficiency throw of (\\d+)\\+"
+              },
+              "condition": "by method (RR p.81)",
+              "conditionFrom": {
+                "pattern": "(when\\s*using[^,]*)"
+              },
+              "note": "Used in place of the usual Adventuring search/listen target, not added to it."
             }
           ]
         }
@@ -31548,6 +36585,27 @@
                   0,
                   1
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (RR p.86)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*saving\\s*throws\\s*where\\s*agility"
+              }
+            },
+            {
+              "type": "limitation",
+              "condition": "encumbrance",
+              "from": {
+                "pattern": "encumbrance\\s*of\\s*more\\s*than\\s*(\\d+)\\s*stone"
               }
             }
           ]
@@ -31799,6 +36857,39 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "forWhat": "Paralysis",
+              "condition": "situational (RR p.91)",
+              "conditionFrom": {
+                "pattern": "(already\\s*(?:been\\s*)?factored\\s*into[^.)]*)"
+              },
+              "note": "Listed for a class whose own table leaves it out.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*Paralysis\\s*and\\s*Spells"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "forWhat": "Spells",
+              "condition": "situational (RR p.91)",
+              "conditionFrom": {
+                "pattern": "(already\\s*(?:been\\s*)?factored\\s*into[^.)]*)"
+              },
+              "note": "Listed for a class whose own table leaves it out.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*Paralysis\\s*and\\s*Spells"
+              }
+            }
+          ]
         }
       }
     },
@@ -31929,6 +37020,24 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "save",
+              "mode": "add",
+              "condition": "situational (RR p.93)",
+              "conditionFrom": {
+                "pattern": "(already\\s*(?:been\\s*)?factored\\s*into[^.)]*)"
+              },
+              "note": "Listed for a class whose own table leaves it out.",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*all\\s*saving\\s*throws"
+              }
+            }
+          ]
         }
       }
     },
@@ -31986,6 +37095,23 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "firstHitDie",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*their\\s*HD\\s*roll"
+              }
+            },
+            {
+              "type": "capability",
+              "note": "Its freedom from aging penalties and undead diseases is ruled by hand."
+            }
+          ]
         }
       }
     },
@@ -32039,6 +37165,16 @@
                 ]
               }
             }
+          ]
+        }
+      },
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              77,
+              84
+            ]
           ]
         }
       }
@@ -32113,7 +37249,7 @@
             {
               "type": "capability",
               "frequency": "perDay",
-              "note": "Counts as one rank of the Laying on Hands proficiency; the module does not combine their uses per day."
+              "note": "Counts as one rank of the Laying on Hands proficiency; each keeps its own count of uses."
             }
           ]
         }
@@ -32168,6 +37304,27 @@
                 "drop": [
                   0
                 ]
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "initiative",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*initiative"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "surprise",
+              "mode": "add",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*avoid\\s*surprise"
               }
             }
           ]
@@ -32319,6 +37476,23 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "resource",
+              "resource": "spellSlot",
+              "action": "spend",
+              "target": "hp",
+              "from": [
+                {
+                  "into": "roll",
+                  "pattern": "Healing\\s*is\\s*(\\d+d\\d+)\\s*per\\s*level"
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -32405,6 +37579,23 @@
                   6
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "resource",
+              "resource": "spellSlot",
+              "action": "spend",
+              "target": "damage",
+              "from": [
+                {
+                  "into": "roll",
+                  "pattern": "increased\\s*by\\s*(\\d+d\\d+)\\s*per\\s*level"
+                }
+              ]
             }
           ]
         }
@@ -32551,6 +37742,15 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "note": "Advancement as an undead is worked by hand."
+            }
+          ]
         }
       }
     },
@@ -32614,6 +37814,25 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "reaction",
+              "mode": "add",
+              "vsAlignment": "chaotic",
+              "condition": "by the subject (RR p.98)",
+              "conditionFrom": {
+                "pattern": "reaction\\s*rolls\\s*(when\\s*encountering[^.]*)"
+              },
+              "from": {
+                "pattern": "([+-]?\\d+)\\s*bonus\\s*to\\s*reaction\\s*rolls\\s*when\\s*encountering"
+              },
+              "note": "Offered, since no actor field says a creature is intelligent."
+            }
+          ]
         }
       }
     },
@@ -32663,6 +37882,20 @@
                 "stripPrefix": {
                   "0": 10
                 }
+              }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "modifier",
+              "target": "tampering",
+              "mode": "add",
+              "from": {
+                "as": "perLevel",
+                "pattern": "roll\\s*of\\s*(-\\s*\\d+)\\s*per\\s*level"
               }
             }
           ]
@@ -32718,6 +37951,33 @@
                 }
               }
             }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "immunity",
+              "conditions": [
+                "frightened",
+                "cowering",
+                "faltering"
+              ],
+              "effects": [
+                "fear"
+              ],
+              "note": "Fear of every kind."
+            }
+          ]
+        }
+      },
+      "defenseCells": {
+        "immunities": {
+          "effects": [
+            [
+              119,
+              123
+            ]
           ]
         }
       }

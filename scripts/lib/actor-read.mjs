@@ -26,7 +26,7 @@ export const isMonsterChassis = (actor) => actor?.type === ACTOR_TYPE.monster ||
  * ability `scores` live. The monsters feature owns the model; lib reads the
  * stored flag as `senses.mjs` does.
  */
-const MONSTER_EXTRAS = Object.freeze({ scope: "acks-extras", key: "extras" });
+export const MONSTER_EXTRAS = Object.freeze({ scope: "acks-extras", key: "extras" });
 
 /**
  * The system's own modifier for an ability score, read from the character
@@ -120,6 +120,13 @@ export function monsterHitDice(actor) {
   return { count, bonus: Number(stored.bonus) || 0 };
 }
 
+/**
+ * Does this creature's stat block say that it does not fight (`extras.noncombatant`)?
+ * @param {{flags?: {[scope: string]: {[key: string]: {noncombatant?: boolean}}}} | null | undefined} actor
+ * @returns {boolean}
+ */
+export const isNoncombatant = (actor) => Boolean(actor?.flags?.[MONSTER_EXTRAS.scope]?.[MONSTER_EXTRAS.key]?.noncombatant);
+
 /** A monster's Hit Dice rating — the count alone (see `monsterHitDice`). */
 export const monsterHd = (actor) => monsterHitDice(actor).count;
 
@@ -194,7 +201,7 @@ const ENCHANTED_TYPES = Object.freeze(["construct", "enchanted", "incarnation", 
 export const MEN_RACES = new Set(["human", "people1", "people2"]);
 
 /** The race keys that count as demi-humans (RR ch. 2). */
-export const DEMI_HUMAN_RACES = new Set(["dwarf", "elf", "gnome"]);
+export const DEMI_HUMAN_RACES = new Set(["dwarf", "elf", "gnome", "halfling"]);
 
 /** The two race categories `raceCategoryOf` answers, as the kind tokens `creatureKinds` carries. */
 export const RACE_CATEGORIES = Object.freeze(["human", "demi-human"]);
@@ -361,6 +368,30 @@ export function creatureKinds(actor) {
   if (summonerOf(actor)) kinds.add("summoned");
   if (kinds.has("summoned") || ENCHANTED_TYPES.some((type) => kinds.has(type))) kinds.add("enchanted");
   return kinds;
+}
+
+/** The kinds that end at zero hit points, by what is said of them. */
+const ENDS_AT_ZERO = Object.freeze({ destroyed: ["construct", "incarnation", "undead"], slain: ["ooze", "plant"] });
+
+/**
+ * What becomes of a creature at zero hit points in place of wounds, or null for one that takes them.
+ * @param {unknown} actor
+ * @returns {"destroyed" | "slain" | null}
+ */
+export function endAtZero(actor) {
+  const kinds = creatureKinds(actor);
+  if (ENDS_AT_ZERO.destroyed.some((kind) => kinds.has(kind))) return "destroyed";
+  return ENDS_AT_ZERO.slain.some((kind) => kinds.has(kind)) ? "slain" : null;
+}
+
+/**
+ * Whether healing magic does nothing for a creature: it ended at zero hit points (RR p. 301).
+ * @param {{system?: {hp?: {value?: number | null}}} | null | undefined} actor
+ * @returns {boolean}
+ */
+export function pastHealing(actor) {
+  const hp = actor?.system?.hp?.value;
+  return typeof hp === "number" && hp <= 0 && endAtZero(actor) !== null;
 }
 
 /** A token's disposition, from the document or the placeable that holds one. */

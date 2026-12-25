@@ -4,14 +4,12 @@ Re-issued 2026-11-14.
 
 What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
 
-- **The abilities→attack effects bridge.** The mounted overlay's save
-  prompts and economy card shipped WITHOUT pushing the proficiencies' attack
-  bonuses or the subjacent height-advantage modifier into the roll's term
-  stack, because those numbers arrive with the imported abilities and no
-  machinery yet carries an imported effect into `PRE_ATTACK_HOOK`. Building
+- **The abilities→attack effects bridge.** Mounted Combat's own attack bonus
+  is not in the roll's term stack: it arrives with the imported ability, and
+  no machinery yet carries an imported effect into `PRE_ATTACK_HOOK`. Building
   that bridge (imported modifier effects, condition-gated by machine-readable
-  scopes like "while mounted", contributing labelled terms) upgrades the
-  mounted overlay, and every other conditional combat proficiency with it.
+  scopes like "while mounted", contributing labelled terms) serves every other
+  conditional combat proficiency with it.
 
 - **The Proficiency penalties "Automatic" choice is inert.** It enforces only
   while `acksExtras.abilities` is absent, and the abilities feature assigns
@@ -124,12 +122,5 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   the hand path for the domains an imported item's effect writes (the natural
   and thrown attack and damage domains, the extraordinary marks). A guide
   section listing the keys, and a row picker that writes them, are unbuilt.
-- **The size step in a maneuver's save.** A size-adjusted maneuver's save card
-  (`equipment/maneuver-save.mjs`, `sizeAdjusted`) between creatures of two
-  sizes, or with a mount in it, still lists the size as unread. The step per
-  size category is now imported (`lib/throws.mjs` `sizeStep`, RR p. 303), and
-  the escape slip save reads it against the holder's size. The maneuver card
-  would read it the same way against the attacker's, reversed where the
-  maneuver says so.
 - **The canonical untrained.** No training record is null and unrestricted (DECISIONS, 2026-12-15). A record that says a creature is trained in nothing, such as a non-combatant, has no form: an empty record reads as none.
 - **A Helpless creature's own Slip and Break** read no Helpless bar, and the Web spell's line about attacking into the webbing with natural weapons is not built for a freer.

@@ -17,9 +17,8 @@
  * reads every combatant's token and throws on that one, is called.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const test = async (name, fn) => { await fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, testAsync as test } from "./suite.mjs";
+import { rollsAgain, stillUp } from "../scripts/lib/static-initiative.mjs";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const warnings = [];
@@ -420,6 +419,23 @@ await test("a combat class with no manageGroup is warned about and left alone", 
   CONFIG.Combat = undefined;
   installGroupInitiativePatch();
   assert.equal(warnings.length, 2);
+});
+
+await test("kept initiative: who rolls again under each rule (JJ 393)", () => {
+  /** @typedef {Parameters<typeof stillUp>[0][number]} Row */
+  /** @type {(id: string, initiative: number|null, more?: object) => Row} */
+  const row = (id, initiative, more = {}) => ({ id, initiative, token: { id: `t-${id}` }, ...more });
+  const rows = [row("a", 6), row("b", 4), row("c", 4, { isDefeated: true }), row("d", 2), row("e", null)];
+  /** @type {(list: Row[]) => unknown[]} */
+  const ids = (list) => list.map((r) => r.id);
+  assert.deepEqual(ids(rollsAgain("ends", rows)), ["a", "d"], "the last to act is the last with a count, still in the fight");
+  assert.deepEqual(ids(rollsAgain("ends", rows, { groups: [{ tokens: ["t-a", "t-b"] }] })), ["a", "b", "d"], "a group rolls together");
+  assert.deepEqual(ids(rollsAgain("ends", [row("a", 6)])), ["a"]);
+  assert.deepEqual([ids(rollsAgain("downed", rows)), ids(rollsAgain("downed", rows, { fallen: true }))], [[], ["a", "b", "d"]]);
+  assert.deepEqual(rollsAgain("casters", rows, { fallen: true }), []);
+  /** @param {number} value */
+  const pc = (value) => ({ type: "character", hasPlayerOwner: true, system: { hp: { value } } });
+  assert.deepEqual(stillUp([row("a", 1, { actor: pc(3) }), row("b", 1, { actor: pc(0) }), row("c", 1, { actor: { ...pc(3), type: "monster" } })]), ["a"]);
 });
 
 console.log(`\n${passed} passed`);

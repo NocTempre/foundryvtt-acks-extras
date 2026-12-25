@@ -10,13 +10,17 @@
  * Usage: node tools/test-gear-effect-store.mjs
  */
 import assert from "node:assert/strict";
+import { listWord } from "./lang-mock.mjs";
 import { readFileSync } from "node:fs";
+import { passed, testAsync as t } from "./suite.mjs";
 
 const hooks = {};
 let randomN = 0;
 globalThis.Hooks = { once() {}, callAll() {}, on: (name, fn) => (hooks[name] ??= []).push(fn) };
 let rendered = [];
 let renderGate = null;
+/** @type {object | null} */
+let parsed = null;
 const TEMPLATE_FILE = new URL("../templates/lib/gear-effect-rows.hbs", import.meta.url);
 const Handlebars = (await import("handlebars")).default;
 globalThis.foundry = {
@@ -25,6 +29,7 @@ globalThis.foundry = {
     randomID: () => `rid${++randomN}`,
     escapeHTML: (text) => String(text),
     deepClone: (value) => JSON.parse(JSON.stringify(value)),
+    parseHTML: () => parsed,
   },
   applications: {
     api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} static* instances() { for (const app of globalThis.foundry.applications.instances?.values() ?? []) if (app instanceof this) yield app; } } },
@@ -37,7 +42,7 @@ globalThis.foundry = {
     },
   },
 };
-globalThis.game = { i18n: { format: (key) => key, localize: (key) => key }, users: [], user: { isGM: true } };
+globalThis.game = { i18n: { format: (key) => key, localize: listWord }, users: [], user: { isGM: true } };
 globalThis.ui = { notifications: { warn() {}, error() {} } };
 
 const host = await import("../scripts/lib/item-sheet-host.mjs");
@@ -46,13 +51,6 @@ const sheet = await import("../scripts/lib/gear-effect-sheet.mjs");
 const editor = await import("../scripts/lib/apps/effect-row-editor.mjs");
 const vocab = await import("../scripts/lib/vocab.mjs");
 const tables = await import("../scripts/lib/tables.mjs");
-
-let passed = 0;
-const t = async (name, fn) => {
-  await fn();
-  passed += 1;
-  console.log(`ok - ${name}`);
-};
 
 /** A DOM stand-in: elements answer `querySelector` from a selector map. */
 const el = (map = {}, extra = {}) => ({ querySelector: (selector) => map[selector] ?? null, ...extra });
@@ -393,10 +391,8 @@ function sheetDom({ hasHost = true, old = null } = {}) {
     return { dataset: { gearRows: kind, index: String(i) }, addEventListener: (type, fn) => (listeners[type] = fn), click: () => listeners.click({ preventDefault() {}, stopPropagation() {} }) };
   });
   const group = { querySelectorAll: () => controls };
-  const hostEl = {
-    appendChild: (node) => appended.push(node),
-    ownerDocument: { createElement: () => ({ set innerHTML(html) { this.html = html; this.firstElementChild = group; } }) },
-  };
+  const hostEl = { appendChild: (node) => appended.push(node) };
+  parsed = group;
   const removed = [];
   const stale = old ? { remove: () => removed.push("old") } : null;
   const root = {

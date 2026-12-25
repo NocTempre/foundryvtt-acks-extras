@@ -15,7 +15,7 @@
  * Reads the compiled cookbook only, so it runs anywhere. Reports shapes and
  * ids, never page text.
  *
- * Usage: node tools/dev-runon-scan.mjs [--verbose]
+ * Usage: node tools/importer/dev-runon-scan.mjs [--verbose]
  */
 import fs from "node:fs";
 import path from "node:path";

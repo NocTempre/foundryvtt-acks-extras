@@ -1,0 +1,1 @@
+- Donkeys and mules (RR p. 147): a party made up of them, or riding them, keeps a better pace in mountains, which the Journey speed tile of the party sheet names. A donkey that takes fright is paralyzed instead. The Judge gets a card when any other beast of burden goes into a dungeon with a party.

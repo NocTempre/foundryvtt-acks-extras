@@ -1,0 +1,26 @@
+<div class="acks-extras-markets-dialog-body">
+  <p data-cited="{{cite}}" data-tooltip-text="{{cite}}">{{summary}}</p>
+  <div class="acks-extras-markets-entry-fields">
+    <div class="form-group">
+      <label>{{label}}</label>
+      <input type="number" name="amount" value="{{amount}}" min="1" step="1">
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-MARKETS.ventures.hold"}}</label>
+      <select name="holdUuid">{{#each holds}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </div>
+    {{#if mayEdit}}
+    <div class="form-group">
+      <label>{{localize "ACKS-MARKETS.carriage.feeLabel"}}</label>
+      <input type="number" name="feeGp" min="0" step="any" data-tooltip="ACKS-MARKETS.carriage.feeLabelTip">
+    </div>
+    {{/if}}
+    {{#if rations}}
+    <div class="form-group">
+      <label>{{localize "ACKS-MARKETS.carriage.foodDays"}}</label>
+      <input type="number" name="foodDays" value="0" min="0" step="1" data-tooltip="ACKS-MARKETS.carriage.foodDaysTip">
+    </div>
+    {{/if}}
+  </div>
+  {{#if rations}}<p class="hint">{{rations}}</p>{{/if}}
+</div>

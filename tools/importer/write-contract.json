@@ -26,14 +26,36 @@
         "scripts/importer/builder-binding.mjs"
       ],
       "hand": {
+        "magicItemsAs": "derived by the class builder (classes/builder-powers.mjs), or ticked on the sheet",
+        "stronghold": "derived by the class builder from the stronghold chosen, or typed on the sheet",
         "templateTable": "a cache of the template bands, written by classes/template-packages.mjs"
       },
       "unfed": ["sortOrder"]
+    },
+    "acks-extras.magicType": {
+      "schema": "scripts/classes/magic-type-data.mjs",
+      "writers": [],
+      "hand": {
+        "key": "the Judge's own choice for a magic type of their making",
+        "source": "the Judge's own choice for a magic type of their making",
+        "description": "the Judge's own choice for a magic type of their making",
+        "kind": "the Judge's own choice for a magic type of their making",
+        "factors": "the Judge's own choice for a magic type of their making",
+        "baseXp": "typed over the cost the factors work out",
+        "progression": "the Judge's own choice for a magic type of their making",
+        "repertoire": "the Judge's own choice for a magic type of their making",
+        "code": "the Judge's own choice for a magic type of their making",
+        "savesAs": "the Judge's own choice for a magic type of their making",
+        "values": "typed over what the class category chart gives",
+        "research": "the Judge's own yes or no over what the factors say",
+        "spells": "the Judge's own choice for a magic type of their making"
+      }
     },
     "acks-extras.race": {
       "schema": "scripts/classes/race-data.mjs",
       "writers": [
         "scripts/importer/builder-binding.mjs",
+        "scripts/importer/importing/builder-parts.mjs",
         "scripts/importer/importing/builder-values.mjs"
       ],
       "unfed": ["description", "traits", "languages", "factored"]
@@ -42,17 +64,38 @@
       "schema": "scripts/formation/data/hazard-data.mjs",
       "writers": ["scripts/importer/hazard-binding.mjs"]
     },
+    "acks-extras.door": {
+      "schema": "scripts/formation/data/door-data.mjs",
+      "writers": [
+        "scripts/importer/importing/door-types.mjs",
+        "scripts/importer/importing/adventure-maps.mjs",
+        "scripts/importer/transforms/door-figures.mjs"
+      ]
+    },
     "acks-extras.location": {
       "schema": "scripts/location/data/location-data.mjs",
       "writers": [
         "scripts/importer/poi-binding.mjs",
         "scripts/importer/market-profile-binding.mjs",
         "scripts/importer/importing/adventure-maps.mjs",
+        "scripts/importer/importing/carousing.mjs",
+        "scripts/importer/importing/games.mjs",
+        "scripts/importer/importing/place-pools.mjs",
+        "scripts/importer/importing/schools.mjs",
         "scripts/importer/adventure-binding.mjs"
       ],
       "hand": {
         "schemaVersion": "the data model's migration marker",
-        "gmNotes": "the Judge's own notes",
+        "battles": "the battles fought here, kept by the Battles tab",
+        "sieges": "the sieges it stands, kept by the Sieges tab",
+        "forays": "what a company has done here, kept by the Forays tab",
+        "rooms": "what each room of a dungeon holds, kept by the Forays tab",
+        "mastery": "the caster who rules the dungeon, kept by the Forays tab",
+        "stocking": "what the next rooms are stocked with, kept by the Forays tab",
+        "buildings": "each building met in the streets, kept by the Buildings tab",
+        "quarter": "what the next building is to be, kept by the Buildings tab",
+        "town": "the settlement worked out from its families, kept by the Buildings tab",
+        "works": "each construction project, kept by the Construction tab",
         "stack": "stack state, set when a place is split"
       }
     },
@@ -65,14 +108,14 @@
     },
     "acks-extras.vehicle": {
       "schema": "scripts/vehicles/vehicle-data.mjs",
-      "writers": ["scripts/importer/importing/equipment.mjs"],
+      "writers": ["scripts/importer/importing/equipment.mjs", "scripts/importer/vehicle-build.mjs"],
       "hand": {
         "condition": "running state, toggled on the sheet",
         "mastStowed": "running state, toggled on the sheet",
         "driverProficient": "running state, toggled on the sheet",
-        "seafaringRank": "typed on the sheet, capped by an imported rank"
-      },
-      "unfed": ["carriage"]
+        "seafaringRank": "typed on the sheet, capped by an imported rank",
+        "engine": "a Judge picks what a piece of artillery is built as and may type each figure; a blank one is read from the imported warMachines table"
+      }
     }
   }
 }

@@ -14,13 +14,7 @@
  * Run: node tools/test-sockets-as-user.mjs
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const test = async (name, fn) => {
-  await fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { passed, testAsync as test } from "./suite.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, off() {} };
 const asked = [];

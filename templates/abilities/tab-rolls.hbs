@@ -18,7 +18,7 @@
       {{#each rollRows}}
         <li class="acks-abilities-roll">
           <div class="acks-abilities-roll-head">
-            <button type="button" class="acks-abilities-roll-go" data-action="rollOne" data-roll-key="{{this.key}}"
+            <button type="button" class="acks-abilities-roll-go acks-btn--roll" data-action="rollOne" data-roll-key="{{this.key}}"
                     data-tooltip="{{localize 'ACKS-ABILITIES.roll.go'}}">
               <i class="fa-solid fa-dice-d20"></i>
               <span class="acks-abilities-roll-label">{{this.label}}</span>
@@ -28,16 +28,16 @@
               {{!-- The printed order is the stored order: these move a throw
                     through it. Ends are omitted rather than disabled. --}}
               {{#unless @first}}
-              <a class="acks-abilities-mini" data-action="moveRollUp" data-roll-key="{{this.key}}"
+              <a class="acks-extras-ctl" data-action="moveRollUp" data-roll-key="{{this.key}}"
                  data-tooltip="{{localize 'ACKS-ABILITIES.roll.moveUp'}}"><i class="fa-solid fa-arrow-up"></i></a>
               {{/unless}}
               {{#unless @last}}
-              <a class="acks-abilities-mini" data-action="moveRollDown" data-roll-key="{{this.key}}"
+              <a class="acks-extras-ctl" data-action="moveRollDown" data-roll-key="{{this.key}}"
                  data-tooltip="{{localize 'ACKS-ABILITIES.roll.moveDown'}}"><i class="fa-solid fa-arrow-down"></i></a>
               {{/unless}}
-              <a class="acks-abilities-mini" data-action="editRoll" data-roll-key="{{this.key}}"
-                 data-tooltip="{{localize 'ACKS-ABILITIES.roll.edit'}}"><i class="fa-solid fa-pen-to-square"></i></a>
-              <a class="acks-abilities-mini" data-action="deleteRoll" data-roll-key="{{this.key}}"
+              <a class="acks-extras-ctl" data-action="editRoll" data-roll-key="{{this.key}}"
+                 data-tooltip="{{localize 'ACKS-ABILITIES.roll.edit'}}"><i class="fa-solid fa-pen"></i></a>
+              <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="deleteRoll" data-roll-key="{{this.key}}"
                  data-tooltip="{{localize 'ACKS-ABILITIES.roll.delete'}}"><i class="fa-solid fa-trash"></i></a>
             {{/if}}
           </div>
@@ -66,6 +66,18 @@
       </button>
       <p class="hint">{{localize "ACKS-ABILITIES.roll.addHint"}}</p>
     </footer>
+  {{/if}}
+
+  {{#if strike.judge}}
+  <div>
+    <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.strike.onHint'}}">
+      <input type="checkbox" data-action="toggleStrike" {{checked strike.on}} {{disabled (not editable)}}>
+      <span>{{localize 'ACKS-EQUIPMENT.strike.title'}}</span>
+    </label>
+    {{#if strike.on}}
+    {{> "modules/acks-extras/templates/equipment/item-sheet/poison.hbs" poison=strike path=strike.path editing=editable}}
+    {{/if}}
+  </div>
   {{/if}}
 
 </section>

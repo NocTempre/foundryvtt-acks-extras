@@ -14,7 +14,7 @@
  * @property {string} name
  * @property {string|null} actorUuid uuid of the actor behind the token, null when there is none
  * @property {number|null} disposition the token's disposition, null with no token
- * @property {boolean} down the combatant is out of the fight (`combatantDown`)
+ * @property {boolean} down the combatant is out of the fight (`outOfFight`)
  */
 import { htmlText } from "../lib/secrets.mjs";
 
@@ -60,31 +60,37 @@ export function uuidOfLink(link) {
   return (/@UUID\[([^\]]+)\]/.exec(String(link ?? "")))?.[1] ?? null;
 }
 
-/** The creature's treasure letter, or null where it carries none ("none" and blank are none). */
+/** What a type field says where no hoard is dealt: nothing carried, or what the creature's own text describes. */
+const NO_LETTER = new Set(["none", "-", "–", "—", "special"]);
+
+/** The creature's treasure letter, or null where it carries none. */
 export function letterOf(raw) {
   const letter = text(raw);
-  return letter && letter.toLowerCase() !== "none" ? letter : null;
+  return letter && !NO_LETTER.has(letter.toLowerCase()) ? letter : null;
 }
 
 /**
  * One fallen creature's entry: its goods as snapshot truths (each good
- * `{itemId, truths}`), its letter, and its linked table's uuid.
+ * `{itemId, truths}`), its letter, a treasure type for each hoard its sheet asks
+ * for, how many parts it has to harvest, and its linked table's uuid.
  * @param {CombatantFacts} facts
- * @param {{goods?: Array<{itemId: string, truths: object[]}>, treasure?: {type?: string, table?: string}}} read
+ * @param {{goods?: Array<{itemId: string, truths: object[]}>, treasure?: {type?: string, table?: string}, hoards?: string[], parts?: number}} read
  */
-export function entryOf(facts, { goods = [], treasure = {} } = {}) {
+export function entryOf(facts, { goods = [], treasure = {}, hoards = [], parts = 0 } = {}) {
   return {
     combatantId: facts.id,
     name: facts.name,
     actorUuid: facts.actorUuid,
     letter: letterOf(treasure.type),
+    ...(hoards.length ? { hoards } : {}),
+    ...(parts ? { parts } : {}),
     tableUuid: uuidOfLink(treasure.table),
     goods: goods.filter((g) => g?.itemId && Array.isArray(g.truths) && g.truths.length),
   };
 }
 
-/** Whether an entry holds anything a scene could deal a haul from. */
-export const holdsAnything = (entry) => Boolean(entry.goods.length || entry.letter || entry.tableUuid);
+/** @type {(entry: {goods: object[], letter?: string|null, hoards?: string[], parts?: number, tableUuid?: string|null}) => boolean} Whether an entry holds anything a scene could deal a haul from or a member could harvest. */
+export const holdsAnything = ({ goods, letter, hoards = [], parts = 0, tableUuid }) => [...goods, ...hoards].length + parts > 0 || Boolean(letter) || Boolean(tableUuid);
 
 /**
  * The record of a fight: its entries that hold something. Null when none does,
@@ -152,6 +158,7 @@ export function cardRows(record) {
     combatantId: text(e.combatantId),
     name: String(e.name ?? ""),
     items: Array.isArray(e.goods) ? e.goods.length : 0,
+    parts: Number(e.parts) || 0,
     letter: letterOf(e.letter),
     hasTable: Boolean(e.tableUuid),
     tableUuid: text(e.tableUuid),

@@ -7,13 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { CATEGORY_CORE_TYPE, MAGIC_CATEGORIES, coreTypeOf, keysByBook, magicItemData } from "../../scripts/importer/importing/magic-items.mjs";
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
+import { passed as n, test as t } from "../suite.mjs";
 
 const ID = "zz.item5";
 const entry = { kind: "kind.magicItem", name: "Item 5", cite: "ZZ p. 1", meta: { category: "rings" } };

@@ -14,7 +14,10 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 
-/** The open tally: the entry ids noted and the `id + detail` lines already written; null when none is open. */
+/**
+ * The open tally: the entry ids noted, the `id + detail` lines already written and the ids lost; null when none is open.
+ * @type {{ids: Set<string>, lines: Set<string>, lost: Set<string>} | null}
+ */
 let tally = null;
 
 /** How many `startBlanks` calls stand unmatched; only the outermost opens the tally and only its `takeBlanks` closes it. */
@@ -37,9 +40,24 @@ export function noteBlank(id, detail) {
   console.debug(`${MODULE_ID} | ${id}: ${detail}`);
 }
 
+/**
+ * Note that the importer could not write entry `id`: its transform does not list its book, its page did
+ * not answer or its write failed. The caller logs why; outside an open tally nothing is counted.
+ * @param {unknown} id the entry's cookbook id
+ */
+export function noteLost(id) {
+  tally?.lost.add(String(id));
+}
+
+/**
+ * The entries noted lost in the open tally, read before `takeBlanks` closes it.
+ * @returns {string[]}
+ */
+export const lostEntries = () => [...(tally?.lost ?? new Set())];
+
 /** Open a tally; one already open stands, so nested runs count into the outermost. */
 export function startBlanks() {
-  if (!depth++) tally = { ids: new Set(), lines: new Set() };
+  if (!depth++) tally = { ids: new Set(), lines: new Set(), lost: new Set() };
 }
 
 /**
@@ -48,7 +66,7 @@ export function startBlanks() {
  */
 export function takeBlanks() {
   if (!depth || --depth) return 0;
-  const count = tally.ids.size;
+  const count = tally?.ids.size ?? 0;
   tally = null;
   return count;
 }

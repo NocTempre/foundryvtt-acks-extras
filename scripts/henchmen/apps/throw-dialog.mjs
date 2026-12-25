@@ -12,7 +12,7 @@
  *    the opener where the definition carries none (`context.outcomes`,
  *    `stepValues`).
  *
- * Modifier kinds: "auto" (derived, locked; GM can unlock) and "situational"
+ * Modifier kinds: "auto" (derived, locked until the unlock press) and "situational"
  * (the user ticks what applies). Controls: checkbox / stepper / select.
  * A free "misc" field is always present; a live total updates on change.
  */
@@ -20,7 +20,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { getThrowDef, getTable } from "../rules/tables.mjs";
 import { outcomeFromTable } from "../rules/bulk-offer.mjs";
 import { postThrowCard } from "../chat/cards.mjs";
-import { notifyGuidance } from "../../lib/notify.mjs";
+import { mayEditThrows } from "../../lib/throw-dialog.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -58,8 +58,7 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "acks-henchmen-throw-{id}",
     tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "throw-dialog"],
-    position: { width: 460 },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "throw-dialog", "acks-extras-win--prompt"],
     window: { resizable: true, contentClasses: ["standard-form"] },
     form: {
       handler: ThrowDialog.#onSubmit,
@@ -154,9 +153,16 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   _onRender(context, options) {
     super._onRender(context, options);
-    this.element.addEventListener("change", () => this.#refreshTotal());
-    this.element.addEventListener("input", () => this.#refreshTotal());
     this.#refreshTotal();
+  }
+
+  /**
+   * The root outlives every redraw, so it is listened to once.
+   * @override
+   */
+  _attachFrameListeners() {
+    super._attachFrameListeners();
+    for (const type of ["change", "input"]) this.element.addEventListener(type, () => this.#refreshTotal());
   }
 
   #refreshTotal() {
@@ -190,12 +196,9 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     return total >= 0 ? `+${total}` : `${total}`;
   }
 
-  /** GM-only: unlock auto-derived controls and disabled options. */
+  /** Unlock the worked-out controls and the disabled options, for a seat that may change a throw. */
   static #onUnlockAuto(_event, _target) {
-    if (!game.user.isGM) {
-      notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.throwUi.gmOnlyOverride"));
-      return;
-    }
+    if (!mayEditThrows(game.user)) return;
     this.element.querySelectorAll("[data-locked]").forEach((el) => (el.disabled = false));
     this.element.querySelectorAll("option[disabled]").forEach((el) => (el.disabled = false));
   }
