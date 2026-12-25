@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuid, fromUuidSync, ui */
+/* global game, foundry, fromUuid */
 /**
  * The class CONSTRUCTOR sheet — the editable face of `acks-extras.class`.
  *
@@ -20,37 +20,39 @@
 import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS, CASTING_KINDS, REPERTOIRE_KINDS } from "./constants.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { dropBlank } from "../lib/util.mjs";
-import { pathGroups } from "./paths.mjs";
-import { AWARD_KINDS } from "./class-data.mjs";
 import ClassData from "./class-data.mjs";
-import { classByKey, classCredit, redrawClassReaders, refName, refRow } from "./registry.mjs";
+import { classByKey, classCredit, redrawClassReaders, refRow } from "./registry.mjs";
 import { setClassTraining } from "./training.mjs";
 import { classTrainingEffect, trainingOf, trainingTokens } from "./training-logic.mjs";
 import { grantWords } from "../equipment/training-view.mjs";
 import { SLOT_VOCAB } from "../lib/proficiency-strip.mjs";
-import { armourOptionsFor, bindDropHighlight, rejectDrop, rowActions } from "./sheet-helpers.mjs";
+import { SOURCE_FIELDS, armourOptionsFor, bindDropHighlight, rowActions } from "./sheet-helpers.mjs";
 import { refOf } from "./grants.mjs";
 import { classesSets } from "./rules.mjs";
 import { sourceOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { levelCap } from "./level-cap.mjs";
-import { dieSpan, templateDie } from "./chargen-values.mjs";
 import { raceItems, raceDocuments, raceForClass, applyBuilder } from "./builder.mjs";
 import { builderFigures, settledFigures } from "./builder-panel.mjs";
-import { skillLevel } from "./builder-powers.mjs";
-import { addPower, askPower, bindSkillLevels, dropPower } from "./power-pick.mjs";
-import { canBuildTemplates, materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented, warmTemplateBundles, warmBundleRows } from "./template-packages.mjs";
+import { bindSkillLevels } from "./power-pick.mjs";
+import { ROW_FIELDS, classLists } from "./class-lists.mjs";
+import { inOrder, itemChoices, listSockets, listViews } from "./ref-sockets.mjs";
+import { bindSockets, isRollTable, pickDocument, socketView } from "../lib/document-socket.mjs";
+import { BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE } from "../lib/bucket.mjs";
+import { canBuildTemplates, linkTemplate, newTemplate } from "./template-packages.mjs";
+import { readTemplates, templateTableOf } from "./starting-templates.mjs";
+import { pathField, tableRows } from "./template-view.mjs";
+import { openTemplate } from "./starting-template-sheet.mjs";
+import { libraryRows } from "../lib/library.mjs";
 import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { ITEM_TYPE, RUNG_OUTCOMES, VALUE_ROUNDING } from "../lib/vocab.mjs";
 import { KEY_ATTRIBUTES, REQUIREMENT_ATTRIBUTES } from "./attributes.mjs";
-import { listedLevel } from "../magic/spell-logic.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
-import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
-import { describedPart } from "../lib/bundles.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 import { ShownRows } from "../lib/shown-rows.mjs";
-import { TabGroupsMixin } from "../lib/tab-groups.mjs";
+import { MISSING_ICON, TabGroupsMixin } from "../lib/tab-groups.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -58,15 +60,18 @@ const { ItemSheetV2 } = foundry.applications.sheets;
 /** The builder's pages, each a part of its own under its tab's id; all but the first wait for the builder to be on. */
 const BUILDER_TABS = ["builder", "buildMagic", "buildSkills", "buildTrades", "buildPowers"];
 
-const TAB_IDS = ["overview", "combat", "description", ...BUILDER_TABS, "progression", "saves", "attack", "ladders", "awards", "paths", "casting", "spells", "inventory", "powers", "skills", "languages", "templates"];
+const TAB_IDS = ["overview", "combat", "description", "source", ...BUILDER_TABS, "progression", "saves", "attack", "ladders", "awards", "offers", "paths", "casting", "spells", "inventory", "powers", "skills", "languages", "templates"];
 
 /** The builder's running count, at the head of each of its pages. */
 const BUILDER_SUM = `modules/${MODULE_ID}/templates/classes/class-builder-sum.hbs`;
 
+/** What an inventory of the sheet is drawn from. */
+const LIST_TEMPLATES = [BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE, ROW_FIELDS];
+
 /** @type {Record<string, object>} The builder's parts, by tab id. */
 const BUILDER_PARTS = Object.fromEntries(BUILDER_TABS.map((id) => [id, {
   template: `modules/${MODULE_ID}/templates/classes/class-${id === "builder" ? "sheet-builder" : id.replace("build", "builder-").toLowerCase()}.hbs`,
-  templates: [BUILDER_SUM],
+  templates: [BUILDER_SUM, ...LIST_TEMPLATES],
   // no-scroll: a part's classes, not a window's; the pane scrolls at its own root.
   classes: ["tab", "acks-extras-classes-tabpane", "acks-extras-classes-builder-part"],
   scrollable: [""],
@@ -91,15 +96,15 @@ const optionsOf = (enumObj, current, { blankLabel } = {}) => {
 /**
  * The choices of what a rung rests on: every ability the ladder grants, offers or already rests on.
  * @param {unknown} awards the class's ladder
- * @param {(ref: string) => unknown} name an ability's name by its reference, nothing where it does not resolve
+ * @param {(ref: string) => unknown} row an ability's index row by its reference, nothing where it does not resolve
  * @returns {(rung: unknown) => object[]} the options for one rung, its own marked
  */
-function restsOnOptions(awards, name) {
+function restsOnOptions(awards, row) {
   const rungs = /** @type {RungRefs[]|undefined} */ (awards) ?? [];
   /** @type {Record<string, {label: unknown}>} */
   const labels = {};
   const refs = new Set(rungs.flatMap((rung) => [rung.ref, rung.needs, ...(rung.choice?.refs ?? [])]));
-  for (const ref of refs) if (ref) labels[ref] = { label: name(ref) ?? ref };
+  for (const ref of refs) if (ref) labels[ref] = { label: /** @type {{name?: string} | null} */ (row(ref))?.name ?? ref };
   const blankLabel = game.i18n.localize(`${LANG_PREFIX}.sheet.awardRow.needsNone`);
   return (rung) => optionsOf(labels, /** @type {RungRefs} */ (rung).needs, { blankLabel });
 }
@@ -157,16 +162,6 @@ async function updateTradition(doc, index, change) {
 const ladderRungs = (rungs) =>
   /** @type {{outcome?: string}[]} */ (rungs).map((rung, index) => ({ index, ...rung, outcomeOptions: optionsOf(RUNG_OUTCOMES, rung.outcome, { blankLabel: game.i18n.localize(`${LANG_PREFIX}.sheet.outcomeThrow`) }) }));
 
-/**
- * The spells a tradition lists, each with the level the class lists it at.
- * @param {unknown} row the tradition
- * @param {object} sheet the sheet a late name redraws
- */
-const spellRows = (row, sheet) => {
-  const tradition = /** @type {Tradition} */ (row);
-  return tradition.spellList.map((ref, index) => ({ index, ref, name: ref ? refName(ref, sheet) : null, level: listedLevel(tradition, ref) }));
-};
-
 /** The class constructor sheet. */
 export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsApplicationMixin(ItemSheetV2))) {
   /** The drop zones' one handler, bound again to the nodes of each render. */
@@ -181,26 +176,24 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },
     actions: {
-      ...rowActions(() => ClassSheet.#ROW_DEFAULTS, (path) => (path === "templates" ? classesSets.chargen.load() : undefined)),
+      ...rowActions(() => ClassSheet.#ROW_DEFAULTS),
       ...classesSets.builder.actions({ builderDerive: ClassSheet.#onBuilderDerive }),
-      builderPickPower: ClassSheet.#onBuilderPickPower,
-      templatesBuild: ClassSheet.#onTemplatesBuild,
-      templatesDetach: ClassSheet.#onTemplatesDetach,
       templateOpen: ClassSheet.#onTemplateOpen,
-      templateUnbind: ClassSheet.#onTemplateUnbind,
-      listSpellDelete: ClassSheet.#onListSpellDelete,
+      templateUnlink: ClassSheet.#onTemplateUnlink,
+      templatePick: ClassSheet.#onTemplatePick,
+      templateNew: ClassSheet.#onTemplateNew,
       showRow: ClassSheet.#onShowRow,
     },
   };
 
   static PARTS = {
     head: {
-      template: `modules/${MODULE_ID}/templates/classes/class-sheet-head.hbs`,
+      template: `modules/${MODULE_ID}/templates/lib/window-head.hbs`,
     },
     tabs: { template: TAB_NAV_PARTIAL },
     form: {
       template: `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`,
-      templates: [`modules/${MODULE_ID}/templates/lib/row-list.hbs`],
+      templates: [SOURCE_FIELDS, `modules/${MODULE_ID}/templates/lib/row-list.hbs`, ...LIST_TEMPLATES],
       scrollable: [""],
     },
     ...BUILDER_PARTS,
@@ -208,12 +201,14 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
 
   /** The tabs' groups down the side (lib/tab-groups.mjs). */
   static TAB_GROUPS = [
-    { id: "overview", icon: "fa-chess-rook", label: "ACKS-LIB.tabGroup.overview", tabs: ["overview", "combat", "description"] },
+    { id: "overview", icon: "fa-chess-rook", label: "ACKS-LIB.tabGroup.class", tabs: ["overview", "combat", "description", "source"] },
     { id: "builder", icon: "fa-gears", label: "ACKS-LIB.tabGroup.builder", tabs: BUILDER_TABS },
-    { id: "levels", icon: "fa-stairs", label: "ACKS-LIB.tabGroup.levels", tabs: ["progression", "saves", "attack", "ladders", "awards", "paths"] },
+    { id: "levels", icon: "fa-stairs", label: "ACKS-LIB.tabGroup.levels", tabs: ["progression", "saves", "attack", "ladders", "awards", "offers", "paths"] },
     { id: "magic", icon: "fa-wand-sparkles", label: "ACKS-LIB.tabGroup.magic", tabs: ["casting", "spells"] },
     { id: "choices", icon: "fa-list-check", label: "ACKS-LIB.tabGroup.choices", tabs: ["inventory", "powers", "skills", "languages", "templates"] },
   ];
+
+  static TAB_PAGES = true;
 
   /** The one tab group; core prepares `context.tabs` from it and keeps the active id in `tabGroups`. */
   static TABS = {
@@ -222,6 +217,9 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
 
   /** Training writes land in order: each edit rewrites the effect the last one left. */
   #trainingLane = serialLane();
+
+  /** @type {import("./ref-sockets.mjs").RefList[]} the lists of documents this class holds, as last drawn */
+  #lists = [];
 
   /** The template and the ladder shown beside their lists. */
   #shown = new ShownRows();
@@ -255,7 +253,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     context.item = this.item;
     context.system = sys;
     context.editable = this.isEditable;
-    context.canBuildTemplates = canBuildTemplates(this.item);
+    context.canBuildTemplates = this.isEditable && canBuildTemplates(this.item);
     context.isStub = sys.isStub;
     // Rows whose experience the import could not read (a book that prints its
     // table as a picture): the sheet says so and points at the page, rather
@@ -300,7 +298,10 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
         : "";
     // Ladders are read through the class key; a class with ladders and no key
     // has tables nothing can reach.
-    context.keyMissing = !sys.key && (sys.ladders ?? []).length > 0;
+    context.keyWarning = !sys.key && (sys.ladders ?? []).length > 0 ? game.i18n.localize(`${LANG_PREFIX}.sheet.keyMissing`) : "";
+    // A page that says something is missing shows it on its tab as well.
+    if (context.isStub || context.xpUnread || context.titlesUnread) context.tabs.progression.icon = MISSING_ICON;
+    if (context.keyWarning) context.tabs.source.icon = MISSING_ICON;
     // The keys `apply.mjs` reads a damage-bonus ladder by, offered wherever a
     // field must match a ladder key.
     context.ladderKeyHints = ["damageBonus", "meleeDamageBonus", "missileDamageBonus", "electedDamageBonus"];
@@ -364,17 +365,6 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     // none for it submits the first option and the next edit blanks the field.
     if (sys.race && !boundRace) context.builderRaces.unshift({ value: sys.race, label: sys.race, selected: true });
     context.raceUnresolved = Boolean(sys.race) && !boundRace && !races.failed?.length;
-    context.builderPowers = (b.powers ?? []).map((p, index) => ({
-      index,
-      ...p,
-      refName: refName(p.ref, this),
-    }));
-    context.builderSkills = (b.thievery?.skills ?? []).map((ref, index) => ({
-      index,
-      ref,
-      name: refName(ref, this),
-      atLevel: skillLevel(/** @type {import("./builder-powers.mjs").Builder} */ (b), ref),
-    }));
     // --- progression ---
     context.levels = (sys.levels ?? []).map((row, index) => ({ index, ...row }));
     context.saves = (sys.saves ?? []).map((row, index) => ({ index, ...row }));
@@ -388,43 +378,26 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     }));
     context.ladders = this.#shown.mark("ladders", ladderRows, (ladder) => (ladder.label === "" ? ladder.key : ladder.label));
 
-    // --- languages (RR §I.10): what the class speaks, and how many it may
-    // still choose. The race's own list adds to this at grant time. ---
-    context.languageRows = (sys.languages?.granted ?? []).map((ref, index) => ({ index, ref }));
-    context.tonguesRace = this.item.getFlag(MODULE_ID, "tongues")?.race ?? "";
-
-    // --- awards ---
-    const needsOptions = restsOnOptions(sys.awards, (ref) => refName(ref, this));
-    context.awards = (sys.awards ?? []).map((award, index) => ({
+    // --- what the class holds by reference: every ability, spell and language, as inventories ---
+    const needsOptions = restsOnOptions(sys.awards, (ref) => refRow(ref, this));
+    this.#lists = inOrder(await classLists(sys, { ladders: (current) => ladderOptionsOf(sys.ladders, current), needs: needsOptions, rowOf: (ref) => refRow(ref, this) }), this);
+    context.lists = listViews(this.#lists, this);
+    context.spellLists = (sys.casting ?? []).map((_tradition, index) => context.lists[`spells-${index}`]);
+    context.offers = (sys.awards ?? []).map((award, index) => ({
       index,
+      kind: award.kind,
       atLevel: award.atLevel,
-      ref: award.ref,
-      name: award.name,
       note: award.note,
-      isChoice: award.kind === "choice",
-      kindOptions: optionsOf(AWARD_KINDS, award.kind),
-      refName: refName(award.ref, this),
-      needsOptions: needsOptions(award),
       choice: award.choice,
-      choiceRefs: (award.choice?.refs ?? []).map((ref, ri) => ({ index: ri, ref, name: refName(ref, this) })),
+      needs: needsOptions(award),
+      narrows: award.choice?.from === "classInventory",
+      bucket: context.lists[`offer-${index}`] ?? null,
       fromOptions: optionsOf(CHOICE_SOURCES, award.choice?.from),
       filterOptions: optionsOf(CHOICE_FILTERS, award.choice?.filter),
-    }));
-
-    // --- inventory ---
-    const resolveList = (refs) =>
-      (refs ?? []).map((ref, index) => ({ index, ref, name: refName(ref, this) }));
-    context.inventory = {
-      classProfs: resolveList(sys.inventory?.classProfs),
-      powers: resolveList(sys.inventory?.powers),
-      skills: (sys.inventory?.skills ?? []).map((row, index) => ({
-        index,
-        ref: row.ref,
-        ladderKey: row.ladderKey,
-        name: refName(row.ref, this),
-      })),
-    };
-    context.unresolvedProfs = sys.unresolvedProfs ?? [];
+    })).filter(({ kind }) => kind === "choice");
+    const tongues = this.item.getFlag(MODULE_ID, "tongues")?.race ?? "";
+    context.tonguesRaces = raceItems().filter((race) => race.system.key).map((race) => ({ value: race.system.key, uuid: race.uuid, label: race.name, selected: race.system.key === tongues }));
+    if (tongues && context.tonguesRaces.every(({ selected }) => !selected)) context.tonguesRaces.push({ value: tongues, uuid: "", label: tongues, selected: true });
 
     // --- casting ---
     context.casting = (sys.casting ?? []).map((t, index) => ({
@@ -435,100 +408,31 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
       levelCapOptions: ladderOptionsOf(sys.ladders, t.levelCap),
       kindOptions: optionsOf(CASTING_KINDS, t.kind),
       repertoireOptions: optionsOf(REPERTOIRE_KINDS, t.repertoire, { blankLabel: "—" }),
-      // The list the picker narrows to, and the level the class lists each spell at.
-      spellListCount: (t.spellList ?? []).length,
-      spellRows: spellRows(t, this),
       slots: (t.slots ?? []).map((row, rowIndex) => ({ index: rowIndex, ...row })),
       pool: (t.pool ?? []).map((row, rowIndex) => ({ index: rowIndex, ...row })),
     }));
 
-    // --- paths: the groups of mutually exclusive options this class offers.
-    // A `templates` group is shown with the rows it POINTS AT, so the sheet
-    // says plainly that the eight starting templates are one of these groups
-    // and not a separate mechanism.
-    // The RAW rows are what the form edits (indices are the write paths); the
-    // resolved ones are what a `templates` group has instead of options of its
-    // own, and are shown read-only because the rows are edited on their own tab.
-    const resolved = pathGroups(sys);
-    context.pathsEdit = (sys.paths ?? []).map((g, index) => {
-      const fromTemplates = g.source === "templates";
-      return {
-        index,
-        key: g.key,
-        label: g.label,
-        note: g.note,
-        source: g.source ?? "",
-        fromTemplates,
-        // A templates group borrows the rows; an authored one owns its options.
-        borrowed: fromTemplates ? (resolved[index]?.options ?? []) : null,
-        options: fromTemplates
-          ? []
-          : (g.options ?? []).map((o, oIndex) => ({
-              oIndex,
-              key: o.key,
-              label: o.label,
-              note: o.note,
-              weapons: (o.training?.weapons ?? []).join(", "),
-              styles: (o.training?.styles ?? []).join(", "),
-              words: trainingWords(o.training),
-              // Precomputed the way every other select on this sheet is, so the
-              // template needs no comparison helper and no `../../` climbing.
-              armourOptions: armourOptionsFor(o.training?.armour),
-            })),
-      };
-    });
+    // --- paths: the groups of mutually exclusive options this class offers ---
+    context.pathsEdit = (sys.paths ?? []).map((g, index) => ({
+      index,
+      key: g.key,
+      label: g.label,
+      note: g.note,
+      options: (g.options ?? []).map((o, oIndex) => ({
+        oIndex,
+        key: o.key,
+        label: o.label,
+        note: o.note,
+        weapons: (o.training?.weapons ?? []).join(", "),
+        styles: (o.training?.styles ?? []).join(", "),
+        words: trainingWords(o.training),
+        // Precomputed the way every other select on this sheet is, so the
+        // template needs no comparison helper and no `../../` climbing.
+        armourOptions: armourOptionsFor(o.training?.armour),
+      })),
+    }));
 
-    // --- templates ---
-    await warmTemplateBundles(sys.templates);
-    /** @type {{rollMin?: number, rollMax?: number, name: string}[]} */
-    const templateRows = (sys.templates ?? []).map((t, index) => {
-      const bundleDoc = t.bundle ? fromUuidSync(t.bundle) : null;
-      const leftovers = [
-        ...(t.abilities ?? []).map((a) => a.name || a.ref),
-        ...(t.items ?? []).map((it) => it.name || it.ref),
-        ...(t.spells ?? []).map((s) => s.name || s.uuid),
-      ].filter(Boolean);
-      return {
-        index,
-        rollMin: t.rollMin,
-        rollMax: t.rollMax,
-        name: t.name,
-        annotation: t.annotation,
-        caste: t.caste,
-        gp: t.gp,
-        sp: t.sp,
-        enc: t.enc,
-        bundle: t.bundle,
-        bundleName: bundleDoc?.name ?? null,
-        bundleMissing: Boolean(t.bundle) && !bundleDoc,
-        bundleContents: (bundleDoc?.system?.itemList ?? []).map((r) =>
-          (r.quantity || 1) > 1 ? `${r.name} ×${r.quantity}` : r.name,
-        ),
-        // The printed entries always stay on the row; when a package is bound
-        // they are the RECORD and the fallback, not what applies.
-        leftoverNames: t.bundle ? leftovers.join(", ") : "",
-        abilities: (t.abilities ?? []).map((a, ai) => ({
-          index: ai,
-          ...a,
-          refName: refName(a.ref, this),
-        })),
-        items: (t.items ?? []).map((it, ii) => ({
-          index: ii,
-          ...it,
-          // A `name:` reference is matched at build time and names nothing yet.
-          refByName: it.ref?.startsWith("name:") ? it.ref.slice(5) : null,
-          refName: it.ref && !it.ref.startsWith("name:") ? refName(it.ref, this) : null,
-        })),
-        spells: (t.spells ?? []).map((s, si) => ({
-          index: si,
-          ...s,
-          uuidName: s.uuid ? (fromUuidSync(s.uuid)?.name ?? null) : null,
-        })),
-      };
-    });
-    context.templatesEdit = this.#shown.mark("templates", templateRows, (row) => [[row.rollMin, row.rollMax].filter((n) => n != null).join("–"), row.name].filter(Boolean).join(" "));
-    const tableDoc = sys.templateTable ? fromUuidSync(sys.templateTable) : null;
-    context.templateTable = tableDoc ? { name: tableDoc.name, uuid: tableDoc.uuid } : null;
+    context.templates = await this.#templatesView();
 
     // --- training: the class document's own effect, edited as three fields
     // named outside `system` so the form's submit leaves them to the effect.
@@ -567,12 +471,6 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     return data;
   }
 
-  /** Ask for a power of the library and put it on the builder with its own cost. */
-  static async #onBuilderPickPower() {
-    await /** @type {foundry.applications.api.ApplicationV2} */ (this).submit();
-    await addPower(this.item, await askPower());
-  }
-
   static async #onBuilderDerive() {
     await applyBuilder(this.item);
     this.render();
@@ -591,66 +489,80 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     return Promise.resolve({ ...context, ...settledFigures(item, item.system.builder) });
   }
 
-  /** Materialize this class's template packages (bundles, contents, table). */
-  static async #onTemplatesBuild() {
-    const report = await materializeTemplates(this.item);
-    ui.notifications?.info(
-      game.i18n.format(`${LANG_PREFIX}.sheet.templates.package.buildDone`, {
-        created: report.created.length,
-        relinked: report.relinked.length,
-        skipped: report.skippedEdited.length,
+  /** The Templates page: the table the class rolls on, and a row for each template it links. */
+  async #templatesView() {
+    const { templateTable = "" } = this.item.system;
+    const templates = await readTemplates(this.item);
+    const table = templateTableOf(this.item);
+    // Redrawn with the table and the templates it shows, as they are edited in their own windows.
+    for (const doc of [table, ...templates.map(({ bundle }) => bundle)]) if (doc) doc.apps[this.id] = this;
+    const say = (key, data) => game.i18n.format(`${LANG_PREFIX}.sheet.templates.${key}`, data ?? {});
+    const die = table?.formula || say("noDie");
+    return {
+      table: socketView({
+        key: "templateTable", legend: say("rolledOn"), icon: "fa-table-list", uuid: templateTable, hint: say("dropTable"), editable: this.isEditable, listed: true,
+        ...(table ? { caption: say("rolledCaption", { formula: die, n: table.results.size }) } : {}),
       }),
-    );
-    if (report.tableLeft) notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.sheet.templates.package.tableLeft`));
-    // A weapon nothing could identify is worth its own warning: the build
-    // reports success, the item looks complete, and the only symptom is a
-    // proficiency badge on a character sheet built from it weeks later.
-    if (report.unidentified.length) {
-      notifyGuidance("warn",
-        game.i18n.format(`${LANG_PREFIX}.sheet.templates.package.unidentified`, {
-          items: report.unidentified.join(", "),
-        }),
-      );
-    }
-    this.render();
+      die: table?.formula || say("roll"),
+      path: templates.some(({ path }) => path) ? pathField(this.item, templates.find(({ path }) => path).path).label : "",
+      rows: await tableRows(templates),
+    };
   }
 
-  /** Detach every package: the class applies from its printed entries again. */
-  static async #onTemplatesDetach() {
-    await detachTemplatePackages(this.item);
-    ui.notifications?.info(game.i18n.localize(`${LANG_PREFIX}.sheet.templates.package.detachDone`));
-    this.render();
+  /** The socket of the table the class rolls its templates on. */
+  #tableSocket() {
+    return {
+      takes: isRollTable,
+      refusal: game.i18n.localize(`${LANG_PREFIX}.sheet.templates.takesTable`),
+      choices: async () => {
+        await libraryRows("RollTable", () => true).pending;
+        const rows = libraryRows("RollTable", () => true).map(({ uuid, name, img }) => ({ uuid, name, img: img ?? "" }));
+        return rows.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      },
+      write: async (uuid) => {
+        await this.submit();
+        await this.item.update({ "system.templateTable": uuid });
+      },
+    };
   }
 
-  /** Open a linked document (a template's bundle, or the template table). */
+  /** Open a template in its own window, a plain bundle a Judge linked too. */
   static async #onTemplateOpen(event, target) {
-    const uuid = target.dataset.uuid ?? "";
     // Loaded first: `fromUuidSync` of an idle compendium's document is an index row with no sheet.
-    const doc = uuid ? await fromUuid(uuid).catch(() => null) : null;
-    doc?.sheet?.render(true);
+    const doc = await fromUuid(target.dataset.uuid ?? "").catch(() => null);
+    if (doc) await openTemplate(doc);
   }
 
-  /** Detach a row's bundle — what it carried is written back onto the row, which applies from its own entries again. */
-  static async #onTemplateUnbind(event, target) {
-    const index = Number(target.dataset.index);
-    if (!Number.isInteger(index)) return;
-    const templates = foundry.utils.deepClone(this.item.system.toObject().templates ?? []);
-    if (!templates[index]) return;
-    await unbindTemplateRow(templates[index]);
-    await this.item.update({ "system.templates": templates });
+  /** Take a template off the class's table; the template itself stays in the library. */
+  static async #onTemplateUnlink(event, target) {
+    await templateTableOf(this.item)?.deleteEmbeddedDocuments("TableResult", [target.dataset.result ?? ""]);
   }
 
-  /**
-   * Take one spell, and the level it is listed at, off a tradition's list.
-   * @param {Event} event
-   * @param {HTMLElement} target
-   */
-  static async #onListSpellDelete(event, target) {
+  /** Add a template from the library's list. */
+  static async #onTemplatePick() {
+    const uuid = await pickDocument(game.i18n.localize(`${LANG_PREFIX}.sheet.templates.pick`), await itemChoices(({ type }) => type === ITEM_TYPE.bundle));
+    const doc = uuid ? await fromUuid(uuid) : null;
+    if (doc) await this.#addTemplate(doc);
+  }
+
+  /** Make a blank template on the class's table, and open it. */
+  static async #onTemplateNew() {
     await this.submit();
-    await updateTradition(this.item, Number(target.dataset.tradition), (tradition) => {
-      const [ref] = tradition.spellList.splice(Number(target.dataset.index), 1);
-      tradition.spellLevels = tradition.spellLevels.filter((row) => row.ref !== ref);
-    });
+    const doc = await newTemplate(this.item);
+    await this.render();
+    if (doc) await openTemplate(doc);
+  }
+
+  /** @param {Item} bundle put on the class's table, on the band after its last */
+  async #addTemplate(bundle) {
+    const templates = await readTemplates(this.item);
+    if (templates.some(({ uuid }) => uuid === bundle.uuid)) {
+      notifyGuidance("info", game.i18n.format(`${LANG_PREFIX}.sheet.templates.already`, { name: bundle.name }));
+      return;
+    }
+    await this.submit();
+    await linkTemplate(this.item, bundle);
+    await this.render();
   }
 
   /**
@@ -673,33 +585,16 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     "levels": (sys) => ({ level: (sys.levels?.at(-1)?.level ?? 0) + 1 }),
     "saves": (sys) => ({ minLevel: (sys.saves?.at(-1)?.maxLevel ?? 0) + 1 }),
     "attack": (sys) => ({ minLevel: (sys.attack?.at(-1)?.maxLevel ?? 0) + 1 }),
-    "awards": (sys) => ({ atLevel: sys.awards?.at(-1)?.atLevel ?? 1 }),
+    "awards": (sys) => ({ kind: "choice", atLevel: sys.awards?.at(-1)?.atLevel ?? 1 }),
     "requirements": () => ({}),
     "ladders": () => ({}),
     "casting": () => ({ key: "arcane", kind: "vancian" }),
-    "templates": (sys) => {
-      const last = sys.templates?.at(-1);
-      // The first band opens at the lowest total the imported template die can
-      // roll, or at 1 with none imported; each next one follows the last.
-      const min = last ? (Number(last.rollMax) || 0) + 1 : (dieSpan(templateDie())?.min ?? 1);
-      return { rollMin: min, rollMax: min };
-    },
-    "paths": () => ({ key: "", label: "", source: "", options: [] }),
+    "paths": () => ({ key: "", label: "", options: [] }),
     "paths.N.options": () => ({ key: "", label: "", training: { weapons: [], armour: "", styles: [] } }),
     "casting.N.slots": () => ({ atLevel: 1 }),
-    "casting.N.spellList": () => "",
     "casting.N.pool": () => ({ atLevel: 1 }),
-    "templates.N.items": () => ({ qty: 1 }),
-    "templates.N.abilities": () => ({ rank: 1 }),
-    "templates.N.spells": () => ({}),
-    "languages.granted": () => "",
-    "inventory.classProfs": () => "",
-    "inventory.powers": () => "",
-    "inventory.skills": () => ({}),
     "builder.magic": () => ({ type: "", value: 0 }),
-    "builder.powers": () => ({}),
     "builder.trades": () => ({}),
-    "builder.thievery.skills": () => "",
   };
 
   /**
@@ -723,6 +618,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
+    bindSockets(element, { ...listSockets(this.#lists, this), templateTable: this.#tableSocket() }, { editable: this.isEditable });
     if (this.isEditable) this.#bindEditors(element);
   }
 
@@ -738,118 +634,12 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     this.#dragDrop.bind(element);
   }
 
-  /**
-   * Add a dropped spell to the list of the tradition at `index`; another kind of item is refused.
-   * @param {unknown} spell
-   * @param {number} index
-   */
-  async #dropOnSpellList(spell, index) {
-    const dropped = /** @type {Item} */ (spell);
-    if (dropped.type !== ITEM_TYPE.spell) {
-      rejectDrop(dropped, "templateSpell");
-      return;
-    }
-    const ref = refOf(dropped);
-    await updateTradition(this.item, index, ({ spellList }) => !spellList.includes(ref) && spellList.push(ref) > 0);
-  }
-
-  /**
-   * What lands where. On a template: a bundle binds the package, an ability,
-   * a piece of equipment or a spell fills the row of its kind under the cursor
-   * or adds one. Elsewhere only an ability is taken: into the list, into the
-   * award row (a custom choice lists it; a fixed award becomes it), or onto
-   * the awards as a fixed grant at the last level listed. A drop a list does
-   * not take says so.
-   */
+  /** A bundle let go on the Templates page joins the class's table. Every list is a socket (`class-lists.mjs`). */
   async #onDrop(event) {
-    // A row zone sits inside a list zone and both are bound; the innermost takes the drop alone.
     event.stopPropagation();
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-    if (data?.type !== "Item" || !data.uuid) return;
-    const dropped = await fromUuid(data.uuid);
-    if (!dropped) return;
-    const templateRow = event.target.closest("[data-template-row]");
-    if (templateRow) return this.#dropOnTemplate(event, templateRow, dropped);
-    const spells = event.target.closest("[data-spell-list]")?.dataset.spellList;
-    if (spells !== undefined) {
-      await this.#dropOnSpellList(dropped, Number(spells));
-      return;
-    }
-    if (dropped.type !== ITEM_TYPE.ability) return rejectDrop(dropped, "abilityDoc");
-    const ref = refOf(dropped);
-    const zone = event.target.closest("[data-accept-drop]");
-    await this.#dropAbility(dropped, ref, zone);
-  }
-
-  /** The ability half of a drop: the list or the award row it landed on takes `ref`. */
-  async #dropAbility(dropped, ref, zone) {
-    const list = zone?.dataset.list;
-    const sys = this.item.system.toObject();
-    if (list === "classProfs" || list === "powers") {
-      const current = sys.inventory?.[list] ?? [];
-      if (current.includes(ref)) return;
-      await this.item.update({ [`system.inventory.${list}`]: [...current, ref] });
-    } else if (list === "builderPowers") {
-      await dropPower(this.item, ref, dropped);
-    } else if (list === "builderSkills") {
-      const current = sys.builder?.thievery?.skills ?? [];
-      if (current.includes(ref)) return;
-      await this.item.update({ "system.builder.thievery.skills": [...current, ref] });
-    } else if (list === "skills") {
-      const current = sys.inventory?.skills ?? [];
-      if (current.some((row) => row.ref === ref)) return;
-      await this.item.update({ "system.inventory.skills": [...current, { ref, ladderKey: "" }] });
-    } else if (zone?.dataset.award != null) {
-      const awards = sys.awards ?? [];
-      const award = awards[Number(zone.dataset.award)];
-      if (!award) return;
-      if (award.kind === "choice" && award.choice?.from === "custom") {
-        const refs = award.choice.refs ?? [];
-        if (refs.includes(ref)) return;
-        award.choice.refs = [...refs, ref];
-      } else {
-        award.ref = ref;
-        award.name = dropped.name;
-      }
-      await this.item.update({ "system.awards": awards });
-    } else if (list === "awards") {
-      const awards = sys.awards ?? [];
-      awards.push({ kind: "fixed", ref, name: dropped.name, atLevel: awards.at(-1)?.atLevel ?? 1 });
-      await this.item.update({ "system.awards": awards });
-    }
-  }
-
-  /** The template-row half of a drop: the row of the dropped kind under the cursor is filled, else one is added. */
-  async #dropOnTemplate(event, templateRow, dropped) {
-    const templates = this.item.system.toObject().templates ?? [];
-    const t = templates[Number(templateRow.dataset.templateRow)];
-    if (!t) return;
-    const rowUnder = (kind) => {
-      const at = Number(event.target.closest(`[data-template-${kind}]`)?.dataset[`template${kind[0].toUpperCase()}${kind.slice(1)}`]);
-      return Number.isInteger(at) ? at : null;
-    };
-    const fill = (rows, kind, row) => {
-      const at = rowUnder(kind);
-      if (at !== null && rows[at]) rows[at] = { ...rows[at], ...row };
-      else rows.push(row);
-      return rows;
-    };
-    if (dropped.type === ITEM_TYPE.bundle) {
-      // Whatever the bundle carries leaves the row, so a grant never hands it over twice.
-      // Nothing is written from a bundle whose rows could not be read: what it
-      // carries would stay on the row beside it and be granted twice.
-      if (!(await warmBundleRows(dropped))) {
-        console.warn(`${MODULE_ID} | the bundle's contents could not be read, so it was not bound`);
-        notifyFault("warn", game.i18n.format(`${LANG_PREFIX}.sheet.templates.bundleUnread`, { name: dropped.name }));
-        return;
-      }
-      t.bundle = dropped.uuid;
-      stripRepresented(t, dropped);
-    } else if (dropped.type === ITEM_TYPE.ability) t.abilities = fill(t.abilities ?? [], "ability", { ref: refOf(dropped), name: dropped.name, rank: 1 });
-    else if ([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item].includes(dropped.type)) t.items = fill(t.items ?? [], "item", { ref: refOf(dropped), name: dropped.name, qty: 1 });
-    else if (describedPart(dropped)) t.items = fill(t.items ?? [], "item", { ref: describedPart(dropped).base, name: dropped.name, qty: 1 });
-    else if (dropped.type === ITEM_TYPE.spell) t.spells = fill(t.spells ?? [], "spell", { uuid: dropped.uuid, name: dropped.name });
-    else return rejectDrop(dropped, "templateDrop");
-    await this.item.update({ "system.templates": templates });
+    const dropped = data?.type === "Item" && data.uuid ? await fromUuid(data.uuid) : null;
+    if (dropped?.type === ITEM_TYPE.bundle) await this.#addTemplate(dropped);
+    else notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.sheet.templates.takesBundle`));
   }
 }

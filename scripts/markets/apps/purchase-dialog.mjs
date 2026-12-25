@@ -82,14 +82,20 @@ function waitForHub(root) {
   });
 }
 
-/** Ask what to buy of the catalog row `item` at `location`, and buy it or order it from a hub on the answer. */
+/**
+ * Ask what to buy of the catalog row `item` at `location`, and buy it or order it from a hub on the answer.
+ * @param {{name: string}} location
+ * @param {{name: string, img: string, sourceUuid?: string, held?: boolean, heldItemId?: string}} item
+ * @param {{uuid: string} | null} buyer
+ */
 export async function openPurchaseDialog(location, item, buyer = null) {
   await Promise.all([ensureMarketClass(location), marketSets.trade.load()]);
   const context = purchaseContext(location, item, buyer);
+  const title = game.i18n.format(`${LANG}.purchase.title`, { name: item.name, location: location.name });
   const data = await askMarketForm({
-    title: game.i18n.format(`${LANG}.purchase.title`, { name: item.name, location: location.name }),
+    title,
     template: `modules/${MODULE_ID}/templates/markets/purchase-dialog.hbs`,
-    context: { ...context, scene: await sceneOf("market") },
+    context: { ...context, headed: { name: title, img: item.img }, headScene: await sceneOf("market") },
     label: game.i18n.localize(`${LANG}.purchase.submit`),
     icon: "fas fa-coins",
     size: "form",

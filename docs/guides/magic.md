@@ -21,7 +21,7 @@ On a spell of your own:
 A spell on two lists is offered to both traditions' casters, once. *Range* and
 *Duration* are a shape with the value and unit that shape needs. *Reversed name*
 is what a reversible spell becomes; a reverse kept as a document of its own is
-named under *Reverse of*, linked to its pair. A spell that takes creatures has
+held under *Reverse of*, where its name opens it. A spell that takes creatures has
 *Plus, per step* and *Step, in caster levels* under the target's *Number*, and a
 *Target range* in feet; a blank adds nothing, and a blank range is the spell's
 own. An invocation also has a *Corruption* choice (None, Creates or Souls)
@@ -180,10 +180,13 @@ character recorded under **Who is here** ([places](location.md#say-who-is-here))
 ### Start a project
 
 1. Open the **Work → Research** tab. Press **New project**.
-2. Pick **Copying a formula** under **Kind**. Type `Ember` under **Subject**. Type `1` under **Level of effect**.
+2. Pick **Copying a formula** under **Kind**. Pick **Ember** under **Subject**. Type `1` under **Level of effect**.
 3. Press **Start**. You see **Pages to copy**.
 
-The project's picture takes the spell, item or creature the work is about. The
+**Subject** lists what the people at work carry, then the world's and the library's
+documents that suit the kind; dropping one there does the same. A kind that makes a new
+thing has **Name of something new** for it. The
+project's picture takes the spell, item or creature the work is about. The
 costs, or the pages and days, fill in from your book (RR ch. 5 and 8), and each
 can be typed over. An item's cost comes from **Design item** on the **Subject** page. A yellow tag
 warns of a caster level too low, a facility too small or a repertoire that is

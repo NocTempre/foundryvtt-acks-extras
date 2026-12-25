@@ -113,7 +113,7 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
     actions: {
       // The adjustment each member takes is computed from the bands, and a division reads each share from the wage ladder, so neither runs on tables that did not load.
       ...classesSets.experience.actions({ dealExperience: RewardsApp.#dealExperience }),
-      addFoe: RewardsApp.#addFoe,
+      nameFoe: RewardsApp.#nameFoe,
       removeFoe: RewardsApp.#removeFoe,
       ...henchmenSets.wages.actions({ divideTreasure: RewardsApp.#divideTreasure }),
     },
@@ -169,12 +169,18 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
     root.addEventListener("click", (event) => this.#press.note(event.target, root), { capture: true });
     root.addEventListener("input", (event) => this.#onField(event.target, false));
     root.addEventListener("change", (event) => this.#onField(event.target, true));
-    root.addEventListener("dragover", (event) => {
-      event.preventDefault();
-    });
-    root.addEventListener("drop", (event) => {
-      this.#worth.drop(event).catch(console.error);
-    });
+  }
+
+  /**
+   * Wire the Experience page's sockets.
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {object} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    if (partId === "experience") this.#worth.bind(element, this.formation?.foes ?? []);
   }
 
   /** Draw again once typing rests. */
@@ -400,8 +406,8 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
   }
 
   /** @this {RewardsApp} */
-  static async #addFoe() {
-    await this.#worth.add();
+  static async #nameFoe() {
+    await this.#worth.addNamed();
   }
 
   /** @this {RewardsApp} */

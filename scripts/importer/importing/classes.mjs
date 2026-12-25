@@ -20,7 +20,7 @@ import * as classMeta from "../transforms/class-meta-records.mjs";
 import { ensure, getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
-import { materializeTemplates } from "../../classes/template-packages.mjs";
+import { fillTemplates, materializeTemplates } from "../../classes/template-packages.mjs";
 import { RACE_TYPE } from "../../classes/constants.mjs";
 import { spellNameKey, splitSpellNames, titleIndex } from "../../magic/spell-names.mjs";
 import {
@@ -500,7 +500,7 @@ export function bindClass(
       languages,
       templates,
       // The class's mutually exclusive options: its printed variant table where
-      // the spread prints one, and its starting templates.
+      // the spread prints one.
       paths: facts.paths,
     },
     ...(training ? { effects: [trainingEffect(entry, training)] } : {}),
@@ -763,12 +763,14 @@ export async function syncHeldRaceTongues() {
 
 /**
  * Load what every class build shares for one run and return the build step both
- * the import and the repair take: `(id, entry, node)` resolves to `{built}`, or
+ * the import and the repair take: `(id, entry, node)` resolves to `{built, templates}` (the class, and its
+ * printed template rows, which are bundles of their own), or
  * to `{reason}` where a class whose progression is a set of stored tables
  * (`entry.classTables`) has a table that did not read (`readForImport`'s
  * reasons). Nothing is built from a partial read: the caller passes the class
  * over. A class with no tables is `bindClass` as it always was. The
  * weapon rows are read first: a class's grants name weapons the rows place.
+ * @returns {Promise<(id: string, entry: object, node: object | null) => Promise<{built?: {system: object}, templates?: object[], reason?: string}>>}
  */
 async function classBuilder() {
   await Promise.all([ensure(BUILDER_DOC_ID), rowsSettled()]);
@@ -811,7 +813,8 @@ async function classBuilder() {
     if (gearRows) setTemplateGear(built, gearRows);
     built.system.paths = guardPaths(built.system.paths, id);
     if (recipe) built.system.awards = [...built.system.awards, ...recipe.awards];
-    return { built };
+    const { templates, ...system } = built.system;
+    return { built: { ...built, system }, templates };
   };
 }
 
@@ -839,9 +842,11 @@ export async function importClasses({ only = null } = {}) {
     return [];
   }
   const made = [];
+  /** @type {Map<string, object[]>} */
+  const printed = new Map();
   let skipped = 0;
   const passed = passedOver();
-  const build = await classBuilder();
+  const build = /** @type {ClassBuild} */ (await classBuilder());
   for (const [id, entry] of counted("classes", wantedRows(CLASS_SPEC, classEntries(), only))) {
     if (await importedItem(id)) {
       skipped++;
@@ -850,15 +855,16 @@ export async function importClasses({ only = null } = {}) {
     const doc = await claimImport(id, async () => {
       const { node, reason } = await pressedNode(id, CLASS_SPEC);
       if (!node) return passed.count(reason);
-      const { built, reason: unread } = await build(id, entry, node);
+      const { built, templates, reason: unread } = await build(id, entry, node);
       if (!built) return passed.count(unread);
+      printed.set(id, templates ?? []);
       const folder = (await ensureItemFolder(id))?.id ?? null;
       return createDoc(Item, { ...built, folder });
     });
     if (doc) made.push(doc);
   }
   await syncHeldRaceTongues();
-  await materializeClassTemplates(made);
+  await materializeClassTemplates(made, printed);
   ui.notifications?.info(
     importNotice("classes", made.length, skipped, passed.lines),
   );
@@ -866,29 +872,32 @@ export async function importClasses({ only = null } = {}) {
 }
 
 /**
- * Materialize template packages for a set of class documents: each printed
- * template row becomes a core `bundle` Item of repairable documents on the
- * class's own shelf, and the class gains a generated RollTable linking them.
- * The classes feature owns the shape (`materializeTemplates`); this side only
+ * Write the starting templates of a set of class documents: each printed
+ * row becomes a core `bundle` Item of repairable documents on the
+ * class's own shelf, and the class gains a RollTable linking them. With no
+ * printed rows the bundles there are have the names they still wait for looked
+ * up again, and nothing else. The classes feature owns both; this side only
  * names the shelves and the folders on them, so a package lands beside the
  * library it was built from: its bundles filed `Class Templates / <Class>`, the
  * descriptions and copies it shares with other classes `Class Templates / Shared`.
- * Idempotent; a no-op for a document that carries no template rows.
+ * @param {Item.Stored[] | null} docs
+ * @param {Map<string, object[]> | null} [printed] each class's printed rows, by cookbook id
  */
-async function materializeClassTemplates(docs, { create = true } = {}) {
+async function materializeClassTemplates(docs, printed = null) {
   const totals = { created: 0, relinked: 0, skippedEdited: 0, unresolved: 0 };
   let touched = 0;
-  const rows = /** @type {({type?: string, system?: {templates?: unknown[]}} | null)[]} */ (docs ?? [])
-    .filter((row) => row?.type === CLASS_ITEM_TYPE && Boolean(row.system?.templates?.length));
+  const rowsOf = (/** @type {{flags?: Record<string, {cookbook?: {id?: string}} | undefined>}} */ doc) => printed?.get(doc.flags?.[MODULE_ID]?.cookbook?.id ?? "") ?? [];
+  const tableOf = (/** @type {{system?: {templateTable?: string}}} */ doc) => doc.system?.templateTable;
+  const rows = (docs ?? []).filter((doc) => doc.type === CLASS_ITEM_TYPE && Boolean(printed ? rowsOf(doc).length : tableOf(doc)));
   for (const doc of countedDocs("class templates", rows)) {
     const line = lineOfData(doc);
     const pack = await packFor("Item", line);
     const tablePack = await packFor("RollTable", line);
-    // A relink-only pass creates no folders — it has nothing to file.
-    const folder = create ? ((await ensureFolderPath("Item", ["Class Templates", doc.name], line))?.id ?? null) : null;
-    const sharedFolder = create ? ((await ensureFolderPath("Item", ["Class Templates", "Shared"], line))?.id ?? null) : null;
-    const tableFolder = create ? ((await ensureFolderPath("RollTable", ["Class Templates"], line))?.id ?? null) : null;
-    const report = await materializeTemplates(doc, { folder, sharedFolder, tableFolder, pack, tablePack, create });
+    const folder = printed ? ((await ensureFolderPath("Item", ["Class Templates", doc.name], line))?.id ?? null) : null;
+    const sharedFolder = (await ensureFolderPath("Item", ["Class Templates", "Shared"], line))?.id ?? null;
+    const tableFolder = printed ? ((await ensureFolderPath("RollTable", ["Class Templates"], line))?.id ?? null) : null;
+    const options = { folder, sharedFolder, tableFolder, pack, tablePack };
+    const report = printed ? await materializeTemplates(doc, rowsOf(doc), options) : await fillTemplates(doc, options);
     for (const key of Object.keys(totals)) totals[key] += report?.[key]?.length ?? 0;
     touched++;
   }
@@ -896,14 +905,13 @@ async function materializeClassTemplates(docs, { create = true } = {}) {
 }
 
 /**
- * GM: build (or repair the links of) every class's template packages.
- * Document-driven: works off the class documents already in the world, with no
- * book connected. Re-running never clobbers a Judge's repair: an edited
- * document is skipped and counted.
+ * GM: put a document behind every name the classes' starting templates still
+ * wait for. Runs after the imports that bring gear and spells in, off the
+ * documents already in the world, with no book connected.
  */
 export async function importTemplatePackages() {
   if (!game.user.isGM) return notifyGuidance("warn", notice("gmItems"));
-  const targets = (await importedDocs("Item", { type: CLASS_ITEM_TYPE })).filter((i) => (i.system?.templates?.length ?? 0) > 0);
+  const targets = (await importedDocs("Item", { type: CLASS_ITEM_TYPE })).filter((i) => Boolean(i.system?.templateTable));
   if (!targets.length) {
     ui.notifications?.info(notice("noTemplateRows"));
     return null;
@@ -982,6 +990,8 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
   // The follow-up passes below take only what this loop rewrote: lending a
   // race's tongues gives back a slot each run, so a class passed over stays out.
   const written = [];
+  /** @type {Map<string, object[]>} */
+  const printed = new Map();
   let unread = closed;
   const build = await classBuilder();
   for (const item of countedDocs("classes", readable)) {
@@ -996,7 +1006,7 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
       countRepair(repair, "no-match", item);
       continue;
     }
-    const { built: doc, reason } = await build(id, entry, node);
+    const { built: doc, templates, reason } = await build(id, entry, node);
     if (!doc) {
       unread++;
       countRepair(repair, reason, item);
@@ -1004,13 +1014,13 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
     }
     const plan = await repairWrite(item, doc, REPAIR.class, repair);
     countRepair(repair, plan, item);
-    if (!plan.refused) written.push(plan.recreated ?? item);
+    if (plan.refused) continue;
+    written.push(plan.recreated ?? item);
+    printed.set(id, templates ?? []);
   }
   await syncHeldRaceTongues();
-  // The update above wrote each template array whole, so the rows' cached
-  // bundle uuids are gone; this re-derives them from the bundles' own flags and
-  // re-strips the arrays it restored, so a package is never handed over twice.
-  await materializeClassTemplates(written);
+  // A template nobody edited is written again from the page; an edited one stays.
+  await materializeClassTemplates(written, printed);
   ui.notifications?.info(
     runNotice(said("classesUpdated", { n: written.length }), [tallied("classesUnread", unread)]),
   );

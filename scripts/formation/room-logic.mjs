@@ -94,6 +94,9 @@ export const averageGp = (/** @type {string | undefined} */ value) => {
   return found === undefined ? null : Number(found.replaceAll(",", ""));
 };
 
+/** Whether a room's contents are a creature. */
+export const holdsCreature = (/** @type {RoomKind} */ kind) => kind === "monster" || kind === "unique";
+
 /**
  * What each level's monsters are worth in experience and its treasure in gold, beside what the page aims at.
  * @param {Room[]} rooms
@@ -106,7 +109,7 @@ export function levelsOf(rooms, types, gpPerXp) {
   return levels.map((level) => {
     const here = rooms.filter((room) => room.level === level);
     const hoards = here.filter((room) => room.letter !== "").map((room) => averageGp(types[room.letter.toUpperCase()]?.avgValue));
-    const foes = here.filter((room) => room.count !== null && room.count > 0);
+    const foes = here.filter((room) => holdsCreature(room.kind) && room.count !== null && room.count > 0);
     const xp = foes.reduce((n, room) => n + (room.xp ?? 0) * (room.count ?? 0), 0);
     return {
       level, rooms: here.length, xp,

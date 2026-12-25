@@ -1,0 +1,4 @@
+- Each player has one hiring board in a place, in place of separate posts (Actors sidebar tab, a Location, Hire → Boards, the board's name). A lit button is a search and a second press stops it when its paid week ends; a right click opens that search's own terms.
+  - Two boards that look for the same thing share one throw and one fee. The second is marked with whoever pays, waits for free, and takes over when they stop. Settings tab → Game Settings → ACKS II — Extras → Automations, Take over a shared search, turns the take-over off.
+  - A search stopped and made again in the same month no longer throws twice.
+  - The board's Wanted tab shows how many the town has beside how many its hirer can still hire.

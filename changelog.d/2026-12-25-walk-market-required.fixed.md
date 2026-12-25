@@ -1,0 +1,1 @@
+- A market's question no longer goes through with a needed field left blank, such as a trip with no day to leave: a place's sheet → **Trade → Ventures** → **Carriage** → **Announce a trip**.

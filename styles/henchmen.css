@@ -42,12 +42,11 @@
 /* App roots take the family type scale so their em hierarchies ride the
    --acks-fs-base knob (the .acks-ui location sheet already does, via the
    design system's base.css; chat cards stay on Foundry's chat scale). */
-.acks-extras.throw-dialog .throw-dialog-body,
-.acks-extras.posting-dialog .posting-dialog-body {
+.acks-extras.throw-dialog .throw-dialog-body {
   padding: var(--acks-sp-4);
   font-size: var(--acks-fs-body);
 
-  /* Both bodies are open-ended lists — a throw carries as many modifier rows as
+  /* The body is open-ended lists — a throw carries as many modifier rows as
      the effects on the actor produce — so the body is the window's scroller.
      `min-height: 0` is what lets it shrink inside window-content's column flex. */
   flex: 1 1 auto;
@@ -55,62 +54,62 @@
   overflow-y: auto;
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier {
   display: flex;
   align-items: center;
   gap: var(--acks-sp-4);
   margin: var(--acks-sp-2) 0;
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier label {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier label {
   flex: 1 1 60%;
   min-width: 0;
   line-height: 1.25;
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier .hint-icon {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier .hint-icon {
   color: var(--acks-ink-soft);
   font-size: var(--acks-fs-label);
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier .mod-value {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier .mod-value {
   font-weight: var(--acks-weight-bold);
   flex: 0 0 4.5em;
   text-align: right;
   white-space: nowrap;
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier input[type="number"] {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier input[type="number"] {
   flex: 0 0 5em;
   width: 5em;
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier input[type="checkbox"] {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier input[type="checkbox"] {
   flex: 0 0 auto;
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier select {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier select {
   flex: 0 0 13em;
   width: 13em;
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier.locked label {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .form-group.modifier.locked label {
   color: var(--acks-ink-faint);
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .throw-total {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .throw-total {
   display: flex;
   align-items: center;
   gap: var(--acks-sp-4);
   font-size: var(--acks-fs-body);
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .throw-total .gm-unlock {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .throw-total .gm-unlock {
   margin-left: auto;
   opacity: var(--acks-extras-off-mark);
 }
 
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .secret-badge {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .secret-badge {
   margin-left: var(--acks-sp-4);
   padding: 0 var(--acks-sp-3);
   border: var(--acks-border-soft);
@@ -122,7 +121,7 @@
    render over paper, tint and the callout wash alike. See
    docs/lib/DECISIONS.md, "Secondary and muted state reads in ink, never
    opacity". */
-:is(.acks-extras.throw-dialog, .acks-extras.posting-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .hint {
+:is(.acks-extras.throw-dialog, .acks-extras.roster-app, .acks-extras-location-sheet) .hint {
   color: var(--acks-ink-soft);
   font-size: var(--acks-fs-label);
 }
@@ -187,38 +186,11 @@
   row-gap: var(--acks-sp-3);
 }
 
-.acks-extras.acks-extras-location-sheet .location-header {
-  display: flex;
-  gap: var(--acks-sp-5);
-  align-items: center;
-}
-
-.acks-extras.acks-extras-location-sheet .location-header img.profile {
-  width: 64px;
-  height: 64px;
-  border: none;
-  object-fit: cover;
-}
-
-.acks-extras.acks-extras-location-sheet .header-fields {
-  flex: 1;
-  min-width: 0;
-}
-
-.acks-extras.acks-extras-location-sheet input.location-name {
-  width: 100%;
-  font-size: var(--acks-extras-fs-title);
-  font-weight: var(--acks-weight-bold);
-  border: none;
-  background: transparent;
-}
-
 .acks-extras.acks-extras-location-sheet .market-class-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-4);
-  margin-top: var(--acks-sp-2);
 }
 
 /* .market-class-badge now rides acks-design's .acks-tag (applied in the template). */
@@ -384,7 +356,7 @@
   flex: 0 0 4em;
 }
 
-.acks-extras.acks-extras-location-sheet :is(.slander-row, .demographic-row) > :is(select, input[type="text"]),
+.acks-extras.acks-extras-location-sheet :is(.slander-row, .demographic-row) > :is(select, input[type="text"], .acks-extras-pick-socket),
 .acks-extras.acks-extras-location-sheet .slander-row--caps > span {
   flex: 1 1 0;
   min-width: 0;
@@ -392,6 +364,11 @@
 
 .acks-extras.acks-extras-location-sheet .demographic-row--caps > span {
   flex: 0 0 4em;
+}
+
+.acks-extras.acks-extras-location-sheet .slander-row > div.acks-extras-pick-socket,
+.acks-extras.acks-extras-location-sheet .slander-row--caps > span:nth-child(-n + 2) {
+  flex-grow: 1.5;
 }
 
 .acks-extras.acks-extras-location-sheet .slander-row--caps > span:last-child {
@@ -410,19 +387,13 @@
 }
 
 /* A list's caption stands over its rows. */
-.acks-extras.acks-extras-location-sheet :is(.acks-extras-rarity-overrides, .acks-extras-class-shifts) {
+.acks-extras.acks-extras-location-sheet .acks-extras-class-shifts {
   display: block;
   margin-block-start: var(--acks-sp-5);
 }
 
 /* The caption and its add button share one line, as the rarity overrides'
    caption and its add link do. */
-.acks-extras.acks-extras-location-sheet .acks-extras-blocked-classes .block-label {
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-4);
-}
-
 .acks-extras.acks-extras-location-sheet .demographics-block .block-label {
   display: flex;
   align-items: center;
@@ -909,4 +880,282 @@
 
 .acks-extras-living__list .acks-extras-frame__row-line {
   display: block;
+}
+
+/* --- Hiring boards (scripts/henchmen/apps/board-window.mjs) and a place's Hire pages (scripts/location/hire-pages.mjs) ---
+   Rows in two columns that fold to one when the type outgrows the page: its own
+   width is what counts, in ems. The names give way first and then the gaps,
+   never a button. */
+.acks-extras.application .acks-extras-hire__page {
+  container-type: inline-size;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-block-start: var(--acks-sp-3);
+  overflow-y: auto;
+}
+
+.acks-extras-hire__offered,
+.acks-extras-location-sheet .tab[data-tab="recruitment"] {
+  container-type: inline-size;
+}
+
+.acks-extras-hire__offered {
+  display: grid;
+  align-content: start;
+  gap: var(--acks-sp-3);
+  padding-block-start: var(--acks-sp-3);
+}
+
+.acks-extras-hire__rule {
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-block: var(--acks-sp-2) 0;
+  min-height: calc(28px * var(--acks-extras-k));
+}
+
+.acks-extras-hire__rule .acks-extras-frame__rule-title {
+  flex: none;
+  margin: 0;
+  border: 0;
+}
+
+.acks-extras-hire__cite {
+  flex: none;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-hire__end {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-4);
+  margin-inline-start: auto;
+  min-width: 0;
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-hire__press {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-3);
+  white-space: nowrap;
+}
+
+.acks-extras-hire__press .acks-extras-scale .acks-extras-scale__step { flex: none; padding-inline: var(--acks-sp-3); }
+
+.acks-extras-hire__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(var(--acks-sp-4), 2.5cqi, var(--acks-sp-7));
+  align-items: start;
+}
+
+.acks-extras-hire__columns.is-one { grid-template-columns: minmax(0, 32em); }
+
+.acks-extras-hire__stack {
+  display: grid;
+  gap: var(--acks-sp-3);
+  align-content: start;
+  min-width: 0;
+}
+
+.acks-extras-hire__row {
+  display: flex;
+  align-items: center;
+  gap: clamp(var(--acks-sp-2), 1cqi, var(--acks-sp-4));
+  box-sizing: border-box;
+  min-height: calc(36px * var(--acks-extras-k));
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  border-block-end: var(--acks-rule-hair) solid var(--acks-ink-faint);
+}
+
+.acks-extras-hire__row.is-low { min-height: calc(28px * var(--acks-extras-k)); }
+
+.acks-extras-hire__art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(28px * var(--acks-extras-k));
+  height: calc(28px * var(--acks-extras-k));
+  color: var(--acks-spot);
+  font-size: var(--acks-fs-h3);
+}
+
+.acks-extras-hire__art img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+.acks-extras-hire__words {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  line-height: var(--acks-lh-tight);
+}
+
+.acks-extras-hire__kind,
+.acks-extras-hire__state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acks-extras-hire__kind .acks-extras-bucket__open {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acks-extras-hire__state {
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-hire__buttons {
+  display: flex;
+  flex: none;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras.application .acks-extras-hire__toggle {
+  flex: none;
+  width: auto;
+  min-width: 2.6em;
+  padding-inline: var(--acks-sp-2);
+  letter-spacing: normal;
+}
+
+/* Paid for to the end of the week, and then gone. */
+.acks-extras.application .acks-extras-hire__toggle.is-ending {
+  border-style: dashed;
+  background: transparent;
+  color: var(--acks-extras-button-ink);
+}
+
+/* Lined up behind the board that pays: chosen, and not yet this board's own. */
+.acks-extras.application .acks-extras-hire__toggle.is-waiting {
+  border-width: var(--acks-rule);
+  background: var(--acks-extras-pick-fill);
+  color: var(--acks-ink);
+}
+
+/* Another board pays for it: grey like a button that is off, and still a button. */
+.acks-extras.application .acks-extras-hire__toggle.is-shared {
+  --acks-btn-bg: var(--acks-extras-off-fill);
+  --acks-btn-fg: var(--acks-ink);
+  --acks-btn-border: var(--acks-extras-off-line);
+}
+
+/* Where a row that cannot be taken off has no cross, so the buttons stay in line. */
+.acks-extras-hire__slot { flex: none; width: calc(var(--acks-extras-button-height-small) * var(--acks-extras-k)); }
+
+.acks-extras-hire__class { flex: 0 1 11em; min-width: 0; }
+
+.acks-extras-hire__class .acks-extras-bucket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--acks-sp-1);
+}
+
+.acks-extras-hire__class .acks-extras-bucket__head { grid-area: 1 / 2; }
+
+.acks-extras-hire__class .acks-extras-bucket__legend { display: none; }
+
+.acks-extras-hire__class .acks-extras-bucket__main { flex: 1 1 0; min-width: 0; }
+
+.acks-extras-hire__class .acks-extras-bucket__name,
+.acks-extras-hire__class .acks-extras-bucket__open {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acks-extras-hire__class .acks-extras-bucket__rows { grid-area: 1 / 1; }
+
+.acks-extras-hire__counts {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  font-size: var(--acks-fs-label);
+  line-height: var(--acks-lh-tight);
+}
+
+.acks-extras-hire__term {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-3);
+  min-height: calc(28px * var(--acks-extras-k));
+}
+
+.acks-extras-hire__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-hire__acts > button { flex: none; width: auto; }
+
+/* The Wanted page and the two lists of proficiencies: the page stands still, and the list with no end scrolls. */
+.acks-extras-hire__wanted.active {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  gap: var(--acks-sp-6);
+}
+
+.acks-extras-hire__page > .acks-extras-hire__columns.is-lists { grid-template-rows: minmax(0, 1fr); padding-block-start: var(--acks-sp-3); }
+
+.acks-extras-hire__stack > .acks-extras-hire__rule:first-child { margin-block-start: 0; }
+
+.acks-extras-hire__list { min-height: 0; overflow-y: auto; }
+
+.acks-extras.application .acks-extras-hire__number { flex: none; width: 5em; height: calc(26px * var(--acks-extras-k)); text-align: end; }
+
+.acks-extras.application .acks-extras-hire__rarity { flex: none; width: 9em; height: calc(28px * var(--acks-extras-k)); padding-block: 0; }
+
+.acks-extras.application :is(.acks-extras-hire__number, .acks-extras-hire__rarity).is-given { border-color: var(--acks-extras-given-line); }
+
+.acks-extras.application .acks-extras-hire__known { flex: none; width: auto; padding-inline: var(--acks-sp-2); }
+
+/* The table a page is read from and the drop zone for what is found only here, on one line. */
+.acks-extras-hire__table {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--acks-sp-5);
+  align-items: center;
+}
+
+.acks-extras-hire__table .acks-extras-bucket {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.acks-extras-hire__table .acks-extras-bucket__head { display: contents; }
+
+.acks-extras-hire__table :is(.acks-extras-bucket__rows, .acks-extras-bucket__drop) { grid-area: 1 / 2; }
+
+.acks-extras-hire__table .acks-extras-bucket__head > button { grid-column: 3; }
+
+.acks-extras-hire__table .acks-extras-bucket__legend:empty { display: none; }
+
+.acks-extras-hire__unit {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+
+/* A row of a class holds its class as well, so its list takes the wider side. */
+.acks-extras-hire__page[data-tab="proficiencies"] > .acks-extras-hire__columns { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+
+@container (max-width: 46em) {
+  .acks-extras-hire__columns,
+  .acks-extras-hire__page[data-tab="proficiencies"] > .acks-extras-hire__columns { grid-template-columns: minmax(0, 1fr); }
+  .acks-extras-hire__rule { flex-wrap: wrap; }
 }

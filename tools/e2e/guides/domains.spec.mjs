@@ -10,6 +10,13 @@ live(import.meta.url);
 
 /** @typedef {{ uuid: string, name: string, pack: string | null, at: Record<string, unknown> }} Row */
 
+/** @type {(page: import("@playwright/test").Page, ledger: { track: (uuid: string, kind: string) => unknown }, type: string, name: string) => Promise<void>} Have the ledger clear away what a walk made in the Create Actor window. */
+async function trackMade(page, ledger, type, name) {
+  /** @type {unknown} */
+  const rows = await actorRows(page, type);
+  for (const row of /** @type {Row[]} */ (rows)) if (row.pack === null && row.name === name) await ledger.track(row.uuid, "Actor");
+}
+
 test("Make a domain", { annotation: { type: "replaces", description: "guide:domains#make-a-domain" } }, async ({ judge, ledger }) => {
   /** @returns {Promise<Row[]>} The domains in the Actors directory. */
   const domains = async () => {
@@ -64,8 +71,10 @@ test("Holdings", { annotation: { type: "replaces", description: "guide:domains#h
   const { uuid } = await ledger.create("Actor", { name: "Barony of Reed", type: "acks-extras.domain" });
   await openSheet(judge, uuid);
   await walkGuide(judge, "domains", "holdings");
-  await stored(judge, uuid, "system.structures.0.costGp").toBe(1000);
+  await trackMade(judge, ledger, "acks-extras.location", "Reedham");
+  await stored(judge, uuid, "items.0.system.costGp").toBe(1000);
   await stored(judge, uuid, "system.holdings.length").toBe(2);
+  await stored(judge, uuid, "system.holdings.0.uuid").not.toBe("");
 });
 
 test("Ledger", { annotation: { type: "replaces", description: "guide:domains#ledger" } }, async ({ judge, ledger }) => {
@@ -115,25 +124,31 @@ test("Throw for encounters", { annotation: { type: "replaces", description: "gui
   const { uuid } = await ledger.create("Actor", { name: "Barony of Reed", type: "acks-extras.domain" });
   await openSheet(judge, uuid);
   await walkGuide(judge, "domains", "throw-for-encounters");
+  await trackMade(judge, ledger, "monster", "Wolves");
   await stored(judge, uuid, "system.encounters.length").toBe(1);
   await stored(judge, uuid, "system.encounters.0.count").toBe(20);
+  await stored(judge, uuid, "system.encounters.0.name").toBe("Wolves");
 });
 
 test("Realm", { annotation: { type: "replaces", description: "guide:domains#realm" } }, async ({ judge, ledger }) => {
   const marsh = await ledger.create("Actor", { name: "Marsh Hold", type: "acks-extras.domain" });
-  const { uuid } = await ledger.create("Actor", { name: "Barony of Reed", type: "acks-extras.domain" });
-  /** @returns {Promise<string[]>} The uuids of the domains named March of Sedge. */
+  const { uuid } = await ledger.create("Actor", { name: "Barony of Reed", type: "acks-extras.domain", system: { vassalRows: [{ id: "eelfen0000000000", name: "Eel fen", tributeGp: 50 }] } });
+  /** @returns {Promise<string[]>} The uuids of the domains named March of Sedge or Eel fen. */
   const sedge = async () => {
     /** @type {unknown} */
     const rows = await actorRows(judge, "acks-extras.domain");
-    return /** @type {Row[]} */ (rows).filter((r) => r.pack === null && r.name === "March of Sedge").map((r) => r.uuid);
+    return /** @type {Row[]} */ (rows).filter((r) => r.pack === null && ["March of Sedge", "Eel fen"].includes(r.name)).map((r) => r.uuid);
   };
-  await openSheet(judge, uuid);
+  const sheet = await openSheet(judge, uuid);
   try {
     await walkGuide(judge, "domains", "realm");
+    await tab(sheet, "others");
+    await sheet.locator('[data-tab="others"] details[data-row-id] summary').click();
+    await sheet.locator('[data-action="promoteVassal"]').click();
+    await judge.locator('dialog[open] [data-action="yes"]').click();
     await stored(judge, marsh.uuid, "system.parentUuid").toBe(uuid);
     await stored(judge, uuid, "system.vassalRows.length").toBe(0);
-    await expect.poll(async () => (await sedge()).length).toBe(1);
+    await expect.poll(async () => (await sedge()).length).toBe(2);
   } finally {
     for (const made of await sedge()) await ledger.track(made, "Actor");
   }
@@ -153,8 +168,8 @@ test("The Domains map mode", { annotation: { type: "replaces", description: "gui
   const board = /** @type {{ x: number, y: number, width: number, height: number }} */ (await judge.locator("#board").boundingBox());
   const [x, y] = [board.x + board.width / 2, board.y + board.height / 2];
   // Each domain is painted by a press on the map, side by side and clear of the windows.
-  for (const [name, at] of /** @type {[string, number][]} */ ([["Barony of Reed", -160], ["March of Eels", 0], ["Barony of Dale", 160]])) {
-    await palette.getByText(name, { exact: true }).click();
+  for (const [name, at] of /** @type {[string, number][]} */ ([["Barony of Reed", 220], ["March of Eels", 320], ["Barony of Dale", 420]])) {
+    await palette.getByRole("button", { name, exact: true }).click();
     await judge.mouse.move(x + at, y);
     await judge.mouse.down();
     await judge.mouse.up();

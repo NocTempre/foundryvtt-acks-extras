@@ -4,24 +4,6 @@ Re-issued 2026-11-14.
 
 Rulings are [DECISIONS.md](DECISIONS.md).
 
-## Starting templates, folded into the path group rather than pointed at
-
-A class's starting templates are one of its PATH groups by REFERENCE
-(2026-08-22, DECISIONS): `system.paths` names the group and points at
-`system.templates[]`, which holds the rows, bundles and RollTable. That was the
-deliberate choice — a rewrite of stored data to gain a selector stands between
-a player and their starting kit.
-
-The cost is two shapes for one idea: every consumer that walks a group has a
-branch for "this group's options live somewhere else", and a template row's
-`annotation` carries a path option's identity in a string field that knows
-nothing about it.
-
-Not built: the rows inside the group itself, so one shape serves every
-consumer. It changes the stored shape of the class model, so it is its own
-decision with a Foundry-free rules half under test at both answers, and not a
-side effect of whatever comes next.
-
 - **Points/ritual/ceremonial gnosis consumers** — the pool schedules and the
   strip already carry non-vancian kinds, and the gnostic classes name a
   level-cap ladder; their spend/refresh rules arrive with their books'
@@ -76,9 +58,6 @@ side effect of whatever comes next.
 - **A re-import replaces a Judge's typing on a race.** It rebuilds a
   materialized race's `system` wholesale, so a hand edit is replaced rather
   than merged.
-- **`templateItem.choice`** — an item a package offers rather than grants. The
-  schema carries it; nothing writes or reads one, and no printed RR cell needs
-  it yet.
 - **Proficiency-cell offers from the books.** The open-pick surface handles an
   ability offer the moment something writes one, but no RR proficiency cell
   prints a pick — the only printed offer in the corpus is the spell clause. By
@@ -90,12 +69,10 @@ side effect of whatever comes next.
   `grantedKeys` go with it.
 - **The other sync compendium readers meet the index row too.** The registry
   answers *unbound* for an evicted class (DECISIONS 2026-09-16), but
-  `template-packages.mjs` reads a bundle's `system.itemList` and
-  `class-sheet.mjs` its bundle and template table through `fromUuidSync`
-  directly, and `training.mjs` reads an item the same way; on a cold shelf
-  each sees a row with no `system` and degrades to an empty list rather than
+  `training.mjs` reads an item through `fromUuidSync` directly; on a cold shelf
+  it sees a row with no `system` and degrades to an empty list rather than
   a crash. One stub-aware read in lib, awaited where a surface builds from
-  the answer, would close them together.
+  the answer, would close it.
 
 ## Deferred with the 2026-10-23 0th-level gate
 
@@ -104,13 +81,6 @@ side effect of whatever comes next.
   read by nothing yet.
 - **A cap on a 0th-level gain.** The gate has one threshold, so nothing stops
   a single award from carrying a 0th-level character past 1st's band.
-
-## A bundle row's document read from an index entry
-
-`stripRepresented` reads each bundle row's document with `fromUuidSync`. On a
-shelf that is not loaded that is an index entry with no flags, so a match by
-ref or by `grantedFrom` falls back to the name match (inferred, not run: the
-materializer awaits the bundle but not the documents it links).
 
 ## A press that asks the Judge to settle a will
 

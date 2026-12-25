@@ -18,7 +18,7 @@ import * as fixtures from "../fixtures.mjs";
 
 const { test } = /** @type {{ test: import("@playwright/test").TestType<{ judge: Page, ledger: Ledger }, object> }} */ (/** @type {unknown} */ (fixtures));
 const { dialog, card, openSheet, label, wholeOf, shownPage, pagesHiding } = /** @type {Windows} */ (/** @type {unknown} */ (fixtures));
-const { expect, pickFrom, live, blocked, tab, stored, advanceMonths, actorRows, coin, rig } = fixtures;
+const { expect, fillSocket, live, blocked, tab, stored, advanceMonths, actorRows, coin, rig } = fixtures;
 
 live(import.meta.url);
 
@@ -36,7 +36,8 @@ const LOW = "-4";
 const kept = async (page, uuid) => {
   /** @type {unknown} */
   const whole = JSON.parse(await wholeOf(page, uuid));
-  return /** @type {{ system: Kept }} */ (whole).system;
+  const { system, items } = /** @type {{ system: Kept, items: { system: Kept["structures"][number] }[] }} */ (whole);
+  return { ...system, structures: items.map((item) => item.system) };
 };
 
 /** @type {(sheet: Locator, name: string) => Locator} The row of This month's list that waits for `name`. */
@@ -66,10 +67,7 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
     });
 
     await test.step("the ruler is picked and coin goes into the treasury", async () => {
-      await sheet.locator('[data-action="pickRuler"]').click();
-      const picker = dialog(judge, D("field.ruler"));
-      await pickFrom(picker.locator("select"), marcus.uuid);
-      await picker.locator('button[data-action="ok"], button[type="submit"]').first().click();
+      await fillSocket(sheet.locator('[data-bucket="ruler"]'), marcus.uuid);
       await stored(judge, uuid, "system.rulerUuid").toBe(marcus.uuid);
       const purse = await coin(judge, marcus.uuid);
       await sheet.locator('[data-action="treasuryMove"]').click();
@@ -128,7 +126,7 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
       await answer(board, D("site.work"));
       await expect(await card(judge, D("site.card.work"))).toBeVisible();
       await project.locator('[data-action="buildEnter"]').click();
-      await stored(judge, uuid, "system.structures.length").toBe(1);
+      await stored(judge, uuid, "items.length").toBe(1);
       await expect(project).toHaveCount(0);
       await expect(need(sheet, "stronghold")).toHaveCount(0);
       const { treasuryGp: after, structures } = await kept(judge, uuid);
@@ -157,6 +155,7 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
     });
 
     await test.step("a low morale makes bandits, and beating them sends the rest home", async () => {
+      await tab(sheet, "morale");
       const at = sheet.locator('[name="system.morale.current"]');
       await at.fill(LOW);
       await at.press("Tab");

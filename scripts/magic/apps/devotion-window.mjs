@@ -62,7 +62,7 @@ class DevotionWindow extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2
 
   /** @override */
   async _prepareContext() {
-    return { ...(await devotionView(this.#actor)), name: this.#actor.name, img: this.#actor.img, owns: this.#actor.isOwner };
+    return { ...(await devotionView(this.#actor)), headed: { name: this.title, img: this.#actor.img }, owns: this.#actor.isOwner };
   }
 
   /**

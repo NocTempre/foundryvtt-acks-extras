@@ -1183,7 +1183,7 @@
   font-size: var(--acks-fs-body);
 }
 
-.acks-extras-gen :is(.acks-extras-gen-head, nav.tabs, .acks-extras-gen-page.active, .acks-extras-gen-reading) {
+.acks-extras-gen :is(nav.tabs, .acks-extras-gen-page.active, .acks-extras-gen-reading) {
   margin: 0;
   padding: var(--acks-sp-4) var(--acks-sp-5) 0;
 }
@@ -1229,24 +1229,6 @@
 /* Core pins a field's type size; re-take it so it rides the knob. */
 .acks-extras-gen select,
 .acks-extras-gen input[type="text"] {
-  font-size: var(--acks-fs-body);
-}
-
-.acks-extras-gen .acks-extras-gen-head {
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-4);
-}
-
-.acks-extras-gen .acks-extras-gen-headtext {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.acks-extras-gen .acks-extras-gen-name {
-  margin: 0;
-  border: 0;
   font-size: var(--acks-fs-body);
 }
 

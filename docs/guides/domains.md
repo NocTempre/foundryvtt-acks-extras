@@ -15,8 +15,8 @@ and every total that leaves one out says so.
 1. Open the **Actors** sidebar tab. Press **Create Actor**.
 2. Type `Barony of Reed` under **Name**. Pick **Domain** under **Type**.
 3. Press **Create Actor**. You see **Territory**.
-4. Type `Baron` under **Title**. Type `1` under **Base morale**.
-5. Open the **Actors** sidebar tab. Drag **Marcus** from the sidebar onto the window. You see **Marcus**. Drag **Barony of Dale** from the sidebar onto **Liege**. You see **Barony of Dale**.
+4. Type `Baron` under **Title**. Open the **Month → Morale** tab. Type `1` under **Base morale**.
+5. Open the **Overview** tab. Open the **Actors** sidebar tab. Drag **Marcus** from the sidebar onto the window. You see **Marcus**. Drag **Barony of Dale** from the sidebar onto **Liege**. You see **Barony of Dale**.
 
    ![](../releases/v11.8.0/domains-overview.png)
 
@@ -24,15 +24,15 @@ The sheet is the Judge's: a player who can open it reads it and changes nothing.
 
 ## The window
 
-- **The title bar** holds the domain's heraldry (click it to choose a picture),
-  its **title** before its **name**, and its **morale**: the current score, the
-  base score, or both, as your record gives them. A blank current score means it
-  stands at its base.
-- **The two rows under it** stay in view on every tab. The first names the
+- **The title bar** holds the domain's heraldry (click it to choose a picture)
+  and its **title** before its **name**, over the domain's scene where it has one
+  (the window's menu, **Header scene**). Nothing else stands over the tabs.
+- **Overview** opens first. Its first row names the
   **Ruler** and the **Liege**, the classification, and the alignment (blank
   means the ruler's). A character dropped on the window is the ruler, a domain
-  dropped on the Liege its liege, and the pencil chooses from a list. Where
-  nobody is linked, the name can be typed. A domain cannot answer to one that
+  dropped on the Liege its liege, and the button beside each chooses from a list, and
+  the plus makes a new one. A name an import wrote with nobody behind it stands
+  there with a tag until you fill it. A domain cannot answer to one that
   already answers to it, and the list leaves those out.
 - The second row holds the families, the hexes, what the stronghold is worth
   out of what the land asks, the month's income and the **treasury**. A figure
@@ -40,7 +40,7 @@ The sheet is the Judge's: a player who can open it reads it and changes nothing.
   An income with a half-filled mark is over lines left blank. A click on a figure
   opens the tab it is kept on. The two arrows beside the treasury move coin
   between it and the ruler's purse.
-- **The groups at the side** each have their tabs on top: Month, Territory,
+- **The groups at the side** open to show their pages under them: Overview, Month, Territory,
   Holdings, Ledger, Encounters, Realm and Notes. Only the Judge is shown
   Encounters, **Realm month**, **Plan** and the **Judge's notes**.
 
@@ -84,10 +84,12 @@ The other steps of ruling, where they are done:
 - **Survey the land** and **Improve the land** are on **Territory → Hexes**. An
   improvement is a building project: it raises what each family there earns, up to
   the most the rules allow (RR 341).
-- **Month → Morale** shows the level the people are at, what it does to income,
+- **Month → Morale** holds the current score and the base score; a blank current
+  score means it stands at its base. It shows the level the people are at, what it does to income,
   levies, recruitment, vassals' loyalty and spies, and what the base morale is made of.
-- Upkeep left unpaid wears the stronghold. What it has lost stands under
-  **Worn (gp)** on **Holdings → Stronghold** (RR 342).
+- Upkeep left unpaid wears the stronghold. **Holdings →
+  Stronghold** says what each structure has lost, and its own window holds the
+  figure under **Worn (gp)** (RR 342).
 - A right click on a button opens its figures first. Each roll or sum the module
   does by itself has a switch at Settings tab → Game Settings → ACKS II — Extras →
   Automations.
@@ -126,18 +128,30 @@ On a hex map with three domains painted, in the Map modes window:
 
 ## Holdings
 
-1. Open the **Holdings → Places** tab. Press **Add a place not yet on the map**.
-2. Type `Reedham` under **Place**. Type `200` under **Families**.
-3. Open the **Holdings → Stronghold** tab. Press **Add structure**. Type `Keep` under **Structure**. Type `1000` under **Cost (gp)**.
+1. Open the **Holdings → Places** tab. Press **Add a place: make a new one**.
+2. Type `Reedham` under **Name**. Press **Create Actor**. You see **Reedham**.
+3. Open the **Holdings → Stronghold** tab. Press **Structures: make a new one**.
+4. Type `Watchtower` under **Name**. Press **Create Item**. Type `1000` under **Cost of all (gp)**. You see **Watchtower**.
 
    ![](../releases/v11.8.0/domains-holdings.png)
 
-4. Open the **Holdings → Places** tab. Open the **Actors** sidebar tab. Drag **Dockside** from the sidebar onto the window. You see **Dockside**.
+5. Open the **Holdings → Places** tab. Open the **Actors** sidebar tab. Drag **Dockside** from the sidebar onto the window. You see **Dockside**.
 
 A place dropped on the sheet is held where it is: the domain lists it, and the
-place's own sheet names the domain. A structure's cost is the whole row's, and the
-costs, less what is worn, add up to the stronghold's worth.
+place's own sheet names the domain.
 
+A structure is an item, dropped on the domain, chosen from the list button or made
+with the plus; its name opens it. The book's own structures, civilian and
+underground ones included (RR 132), are on the list once the tables are imported,
+and what is dropped is a copy, so the original keeps its figures. Units and
+structural hit points are for each one. The cost is for all of them, so it changes
+by hand when **How many** does. The costs, less what is worn, add up to the
+stronghold's worth. The trash deletes a structure from the domain. Structures typed
+into a domain by an older version are not carried over.
+
+- A holding an import wrote as a name alone is marked with a tag. Its plus makes
+  the place, with the families and market class the row gives, and a place
+  dropped on it takes the row over.
 - **Found a settlement** makes a location with a market, holds it, and opens
   its sheet for its families.
 - A **settlement** — a location with a market — counts its own urban families
@@ -191,7 +205,7 @@ Only the Judge is shown these tabs.
 
 1. Open the **Encounters → Odds** tab. Type `100` under **Chance a day, %**.
 2. Press **Throw for encounters**. The chat shows **Domain encounters**.
-3. Open the **Encounters → Monsters** tab. You see **Unnamed monsters**. Type `Wolves` under **Creature**. Type `20` under **Number**.
+3. Open the **Encounters → Monsters** tab. You see **Unnamed monsters**. Press **Creature: make a new one**. Type `Wolves` under **Name**. Press **Create Actor**. You see **Wolves**. Type `20` under **Number**.
 4. Press **Reaction**. The chat shows **Reaction to the domain**.
 5. Press **Reconnaissance**. The chat shows **Reconnaissance**.
 
@@ -218,17 +232,19 @@ rating and why it came. The cards go to the Judge alone.
 
 ## Realm
 
-1. Open the **Realm → Other vassals** tab. Press **Add vassal**.
-2. Type `March of Sedge` under **Vassal**. Type `50` under **Tribute**. You see **March of Sedge**.
+1. Open the **Realm → Vassals** tab. Press **Add a vassal: make a new one**.
+2. Type `March of Sedge` under **Name**. Press **Create Actor**. You see **March of Sedge**.
 
    ![](../releases/v11.8.0/domains-realm.png)
 
-3. Press **Make a domain**. Press **Yes**.
-4. Open the **Realm → Vassals** tab. Open the **Actors** sidebar tab. Drag **Marsh Hold** from the sidebar onto the window. You see **Marsh Hold**.
+3. Open the **Actors** sidebar tab. Drag **Marsh Hold** from the sidebar onto the window. You see **Marsh Hold**.
 
 - **Vassals** are domains whose liege is this one: a domain dropped on the
-  sheet anywhere but the Liege becomes one.
-- **Other vassals** are kept as a row here. A vassal is one or the other.
+  sheet anywhere but the Liege, or a name on **Other vassals**, becomes one. Its
+  ruler is set on its own sheet.
+- **Other vassals** are the ones an import, the plan or a record sheet gave as
+  figures alone. A vassal is one or the other. The domain it is, dropped on its
+  name, takes the row's place. The sheet asks first, since the row's figures go.
 - **Make a domain** turns a row into a domain of its own, answering to this
   one, and removes the row. The new domain keeps everything the row said: its
   hexes and peasants as territory, its urban families as a settlement not yet
@@ -290,7 +306,7 @@ PDF first. Only the Judge is shown these buttons.
 An army on campaign meets a vagary of war each week once it has been out a while,
 and one in a siege throws twice and keeps the lower (JJ 113). Only the Judge is shown this window.
 
-1. Press **Vagaries**. You see **On campaign**.
+1. Open the **Unit** tab. Press **Vagaries**. You see **On campaign**.
 2. Pick **Besieging** under **Where it is**.
 3. Press **Roll a vagary**. The chat shows **Vagary of war**.
 4. Open the **In force** tab. Press **Add one by hand**. You see **Add a figure**.

@@ -30,7 +30,7 @@ On a character's sheet (Actors sidebar tab → the character):
 
    *The Influence window: the tone, and the modifiers it can carry.*
 
-2. Tick **Brandishing a weapon (JJ 85)**. Press **Reset to defaults**.
+2. Tick **Brandishing a weapon (JJ p. 85)**. Press **Reset to defaults**.
 3. Press **Friendly**. Press **Roll**. The chat shows **Diplomacy**.
 
    ![](../releases/v10.2.0/influence-bribe.png)
@@ -172,7 +172,7 @@ card; one whose figure this world has not imported has no row; and one under whi
 
 On the sheet of a monster of yours that is inspired and shaken:
 
-1. Press **Morale**. Tick **Cornered**.
+1. Press **Morale**. Type `1` under **Judge's adjustment**.
 
    ![](../releases/v10.0.0/influence-morale.png)
 

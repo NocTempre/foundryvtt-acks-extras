@@ -966,7 +966,7 @@ Supersedes in part "The hiring throw reads the Judge's table, and the hosted pag
 - **Stays.** A peaceful monster offer still opens the `reactionToHiring` throw dialog: it has no market row or special hire for `deliverHiringOutcome` to settle, so it has no hosted page yet. `ThrowDialog`, `postThrowCard` and the `reactionToHiring` definition stay with it, and so do `openThrowDialog` and `ThrowDialog` on the module api.
 - **Cost.** A Judge whose influence page fails to open has no second route to the roll until the fault is fixed. The qualification to the influence feature's "Opening the roller stays synchronous" entry: the synchronous throw still reaches the caller, and nothing catches it.
 
-## 2026-12-06 — Recruitment postings are a board of toggle tiles
+## 2026-12-06 — Recruitment postings are a board of toggle tiles — SUPERSEDED 2026-12-25
 
 The owner: "Need a toggle board for hiring posts." Two readings were drawn on a design board: A, a tile for every post the market takes, and B, an On/Off switch on each row of the postings table that pauses a post. The owner chose A: "Yes, build A".
 
@@ -1053,3 +1053,13 @@ RR 166-168. The building session's readings, not the owner's.
 ## 2026-12-24 — Every hireling keeps a loyalty
 
 RR 166 gives every hireling a loyalty score. This reverses "a mercenary shows no loyalty" (2026-10-23), a session's choice and not the owner's: the record always held the ledger, and only the roster, the Service tab and two gates hid it. The slot and the wage ladder stay a henchman's. A unit's loyalty stays on its own card, which lists the falls it has counted.
+
+## 2026-12-25 — Each player has one hiring board in a place
+
+Supersedes "Recruitment postings are a board of toggle tiles" (2026-12-06) and, in part, "A directed search finds a person, and finds them now" (2026-07-23: a throw to each recruiter). **New evidence:** the owner, on the posting form: "the post needs to be a toggle board and each player gets one board (per location) for what they are and are not looking for there instead of individual posts".
+
+- **One roll, one fee.** The owner: "Yes, one roll one fee. Grey it out with the reason on hover to show that, but if they select it anyway they will pick it up automatically should the other person stop." The session's reading: a waiting board pays nothing, the longest waiting takes over from the week after the paid one, and a month holds one throw for one search, also where it was stopped and made again.
+- **What a place offers is set on the place.** The owner: "Should pickup from the market what is available, some locations might have special options, some might have restricted, and this either or will be set already", and "It could be public or hidden if something special is available or not available." The session's reading: a hidden absence takes its fee and finds nobody, and a hidden rarity reads as the tables have it. The document still holds the truth, so a player who reads it in the browser's console sees it.
+- **Two figures, never one.** What the town has and what this board's hirer can still hire stand apart, because the owner means several groups to share a world.
+- **Rejected:** a document for each troop and specialist. They are rows of imported tables; one found only here is the dropped actor or item.
+- *Cost:* closed searches are no longer listed. Their fees stay in the market's ledger.

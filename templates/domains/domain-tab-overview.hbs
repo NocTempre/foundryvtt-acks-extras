@@ -1,0 +1,37 @@
+{{!-- The first page: who rules the domain and whom it answers to (a
+      socket each), how it is classified and which way it leans; then one
+      row of its sums and the treasury. domain-frame.mjs decides every cell;
+      a cell opens the page its figure is kept on. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.overview.active}} active{{/if}}" data-group="primary" data-tab="overview">
+  <div class="acks-extras-domain-sheet__facts">
+    {{#each sockets.frame}}
+    <div class="acks-extras-domain-sheet__fact" data-drop-zone="{{key}}">
+      <span class="acks-extras-domain-label"><i class="fa-solid {{icon}}" inert></i> {{legend}}</span>
+      <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" this}}</div>
+    </div>
+    {{/each}}
+    <label class="acks-extras-domain-sheet__fact">
+      <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.classification"}}</span>
+      <select name="system.classification" {{lock}}>{{#each classificationOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </label>
+    <label class="acks-extras-domain-sheet__fact">
+      <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.alignment"}}</span>
+      <select name="system.alignment" {{lock}}>{{#each alignmentOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </label>
+  </div>
+  <div class="acks-extras-domain-sheet__rail">
+    {{#each frame.rail}}
+    <button type="button" class="acks-extras-domain-sheet__cell{{#if partial}} is-partial{{/if}}" data-action="goTab" data-tab="{{tab}}" data-key="{{key}}"
+            data-tooltip="{{title}}" aria-label="{{title}}">
+      <span class="acks-extras-domain-sheet__cell-value acks-nums" aria-hidden="true"><i class="{{icon}} acks-extras-domain-sheet__cell-glyph" inert></i> {{reading}}{{#if partial}}<i class="fa-solid fa-circle-half-stroke acks-extras-domain-sheet__cell-mark" inert></i>{{/if}}</span>
+      <span class="acks-extras-domain-sheet__cell-name" aria-hidden="true">{{name}}</span>
+    </button>
+    {{/each}}
+    <div class="acks-extras-domain-sheet__cell is-field">
+      <span class="acks-extras-domain-sheet__cell-value"><i class="fa-solid fa-coins acks-extras-domain-sheet__cell-glyph" inert></i>
+        <input class="acks-nums" type="number" step="any" name="system.treasuryGp" value="{{system.treasuryGp}}" {{lock}} aria-label="{{localize 'ACKS-DOMAINS.field.treasuryGp'}}" data-tooltip="ACKS-DOMAINS.hint.treasury">
+        {{#if canEdit}}<button type="button" class="acks-extras-domain-sheet__chip-press" data-action="treasuryMove" data-tooltip="ACKS-DOMAINS.needs.tip.treasuryMove" aria-label="{{localize 'ACKS-DOMAINS.needs.press.treasuryMove'}}"><i class="fa-solid fa-right-left" inert></i></button>{{/if}}</span>
+      <span class="acks-extras-domain-sheet__cell-name" aria-hidden="true">{{localize "ACKS-DOMAINS.field.treasuryGp"}}</span>
+    </div>
+  </div>
+</div>

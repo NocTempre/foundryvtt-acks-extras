@@ -1,4 +1,4 @@
-{{!-- The vassals kept as rows, one fold to a vassal; a seat that may create actors makes one a domain of its own. --}}
+{{!-- The vassals kept as rows, one fold to a vassal; a seat makes one a domain, or drops the domain it is. --}}
 <div class="tab acks-extras-domain-sheet__panel{{#if tabs.others.active}} active{{/if}}" data-group="primary" data-tab="others">
   <div class="acks-extras-domain-sheet__block">
     <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.hint.vassalRows"}}</p>
@@ -7,10 +7,10 @@
       <summary>{{#if name}}{{name}}{{else}}{{localize "ACKS-DOMAINS.sheet.unnamed"}}{{/if}}</summary>
       <input type="hidden" name="system.vassalRows.{{index}}.id" value="{{id}}">
       <div class="acks-extras-domain-fields">
-        <label class="acks-extras-domain-field"><span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.vassal"}}</span>
-          <input type="text" name="system.vassalRows.{{index}}.name" value="{{name}}" {{@root.lock}}></label>
-        <label class="acks-extras-domain-field"><span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.ruler"}}</span>
-          <input type="text" name="system.vassalRows.{{index}}.rulerName" value="{{rulerName}}" {{@root.lock}}></label>
+        <div class="acks-extras-domain-field"><span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.vassal"}}</span>
+          <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" sockets.domain}}</div></div>
+        <div class="acks-extras-domain-field"><span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.ruler"}}</span>
+          <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" sockets.ruler}}</div></div>
         <label class="acks-extras-domain-field"><span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.peasantFamilies"}}</span>
           <input type="number" min="0" step="1" name="system.vassalRows.{{index}}.families.peasant" value="{{families.peasant}}" {{@root.lock}}></label>
         <label class="acks-extras-domain-field"><span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.urbanFamilies"}}</span>
@@ -71,12 +71,5 @@
     {{else}}
     <p class="acks-empty">{{localize "ACKS-DOMAINS.sheet.vassalRowsEmpty"}}</p>
     {{/each}}
-    {{#if canEdit}}
-    <div class="acks-extras-domain-sheet__actions">
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowAdd" data-array="vassalRows">
-        <i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.sheet.addVassalRow"}}
-      </button>
-    </div>
-    {{/if}}
   </div>
 </div>

@@ -32,6 +32,7 @@ body{margin:0;background:#fff}
 .means b{display:block;font:600 16px/1.25 var(--acks-font-ui)}
 .means p{margin:3px 0 0;font-size:13px;line-height:1.35;color:#55504f}
 .cell{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.cell:has(.sws+.part .sample){grid-template-columns:minmax(0,1fr)}
 .sws{display:grid;grid-template-columns:repeat(4,62px);gap:6px}
 .sw{display:grid;gap:3px;align-content:start;cursor:pointer;font:12px/1.15 var(--acks-font-ui);color:var(--acks-ink)}
 .sw input{width:56px;height:30px;padding:0;border:1px solid var(--acks-ink);border-radius:3px;background:none;cursor:pointer}

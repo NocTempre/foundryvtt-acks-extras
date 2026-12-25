@@ -1,0 +1,1 @@
+- A class's starting templates are real items in a window of their own, laid out like the character sheet: drag gear onto a place and a new character starts wearing it. The class's page lists them as the roll table it uses (a class's sheet → Choices → Templates). Templates made by an earlier version are not carried over: import your classes again.

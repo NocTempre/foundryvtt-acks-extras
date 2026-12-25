@@ -17,7 +17,6 @@
 import { MODULE_ID, ITEM_FLAGS, LANG, VARIATION_ITEM_TYPE } from "../constants.mjs";
 import { makeLoc, dropBlank } from "../../lib/util.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
-import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { buildConstructionPanel } from "./construction.mjs";
 import { buildMagicPanel } from "../../markets/apps/magic-panel.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
@@ -36,7 +35,6 @@ import { EFFECT_STARTS, effectStartData } from "./effect-starts.mjs";
 import { wearableSlots } from "../profiles.mjs";
 import { scaleOf } from "../../lib/scale.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { quantityOf } from "../../lib/storage-logic.mjs";
 import { snapshotItem, SHEET_FLAGS, PER_STONE_PATH } from "./snapshot.mjs";
 import { foldProvisionForm } from "./provision-fields.mjs";
 import { foldPoisonForm, foldStrikeForm, togglePoison, toggleStrike } from "./poison-fields.mjs";
@@ -70,7 +68,7 @@ const T = `modules/${MODULE_ID}/templates/equipment/item-sheet`;
 export const ITEM_SHEET_TYPES = Object.freeze([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item, ITEM_TYPE.money]);
 /** Every template the body includes as a partial, preloaded at init. */
 export const ITEM_SHEET_TEMPLATES = Object.freeze([
-  "band", "body", "rails", "rolls", "chart", "durability", "effects", "contents", "appearance", "details", "poison", "record",
+  "about", "band", "body", "facts", "rails", "rolls", "chart", "durability", "effects", "contents", "appearance", "details", "poison", "record",
 ].map((n) => `${T}/${n}.hbs`));
 
 /**
@@ -328,24 +326,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
   _processFormData(event, form, formData) {
     const data = super._processFormData(event, form, formData);
     containerFieldsOnlyWhenFired(data, event?.target?.name);
-    // See docs/equipment/DECISIONS.md, "A derived control writes back only
-    // when it is the control that fired (2026-08-31)".
-    if ("acksBandQty" in data) {
-      const qty = Number(data.acksBandQty);
-      delete data.acksBandQty;
-      // The count lives where the type keeps it; the lib reads which.
-      const qtyPath = quantityOf(this.item)?.path;
-      if (event?.target?.name === "acksBandQty" && Number.isFinite(qty) && qtyPath) {
-        foundry.utils.setProperty(data, qtyPath, Math.max(0, Math.round(qty)));
-      }
-    }
-    // A currency's rate, typed in the band or in the Record panel. Blank, zero
-    // and anything that is not a count all mean "declares none", stored null.
-    if ("acksBandPerStone" in data) {
-      const typed = data.acksBandPerStone;
-      delete data.acksBandPerStone;
-      if (event?.target?.name === "acksBandPerStone") foundry.utils.setProperty(data, PER_STONE_PATH, typed);
-    }
+    // A currency's rate: blank, zero and anything that is not a count all mean "declares none", stored null.
     const perStone = foundry.utils.getProperty(data, PER_STONE_PATH);
     if (perStone !== undefined) foundry.utils.setProperty(data, PER_STONE_PATH, Number(perStone) > 0 ? Number(perStone) : null);
     const cap = foundry.utils.getProperty(data, `flags.${MODULE_ID}.gear.capacity`);
@@ -364,14 +345,11 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     foldWeatherForm(data, this.item.getFlag(MODULE_ID, "shelter"));
     // The listed price is the PRISTINE cost: with layers applied it lives in
     // the snapshot and the document's cost is recomputed from it; with none,
-    // the document's cost is the listed price itself. Two controls type it,
-    // each under its own name (DECISIONS.md, "A derived control writes back
-    // only when it is the control that fired (2026-08-31)").
-    for (const name of ["acksBandValue", "acksListedPrice"]) {
-      if (!(name in data)) continue;
-      const listed = Number(data[name]);
-      delete data[name];
-      if (event?.target?.name === name && Number.isFinite(listed)) this.#writeListedPrice(data, listed);
+    // the document's cost is the listed price itself.
+    if ("acksListedPrice" in data) {
+      const listed = Number(data.acksListedPrice);
+      delete data.acksListedPrice;
+      if (event?.target?.name === "acksListedPrice" && Number.isFinite(listed)) this.#writeListedPrice(data, listed);
     }
     if (this.item.getFlag(MODULE_ID, PRISTINE)) this.#writeLayeredFields(event, data);
     return data;
@@ -433,8 +411,6 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
   async _onRender(context, options) {
     await super._onRender(context, options);
     const steps = [
-      // The title band is the window header; Foundry's own icon and title are hidden by CSS, so `_updateFrame` still has nodes to write.
-      ["band", () => moveBandIntoHeader(this.element)],
       ["construction", () => this.#mountConstruction()],
       ["magic", () => this.#mountMagic()],
       ["spellbook", () => this.#wireSpellbook()],
@@ -684,7 +660,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
   }
 
   /**
-   * The header's mask button: the Judge's way to the Appearance tab. It turns
+   * The mask button: the Judge's way to the Appearance tab. It turns
    * "Can be disguised" on where it is off, arms the pencil (what the tab holds
    * is an edit), and opens the tab. The state is set before the flag write so
    * the render that write causes already lands there.

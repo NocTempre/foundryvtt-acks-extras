@@ -14,6 +14,7 @@ import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { adjustTargets } from "../lib/hp.mjs";
 import { officerUnitFields } from "../lib/group-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { creatureNamed } from "../formation/creature-member.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
 import * as services from "../lib/services.mjs";
 import { askBoard, asksBoard } from "../lib/throw-dialog.mjs";
@@ -154,9 +155,10 @@ const PRESSES = Object.freeze({
     async run({ domain: uuid, name = "", count }) {
       const domain = /** @type {(DomainActor & {system: {encounters: object[]}}) | null} */ (/** @type {unknown} */ (actorOf(uuid)));
       if (!domain) return refuse("gone");
+      const creature = (await creatureNamed(name))?.uuid ?? "";
       await inTurn(domain, async () => {
         const { encounters } = /** @type {{encounters: object[]}} */ (/** @type {unknown} */ (domain.system.toObject()));
-        await domain.update(/** @type {never} */ ({ "system.encounters": [...encounters, { id: foundry.utils.randomID(), at: game.time.worldTime, name, count: whole(count), attitude: "hostile" }] }));
+        await domain.update(/** @type {never} */ ({ "system.encounters": [...encounters, { id: foundry.utils.randomID(), at: game.time.worldTime, uuid: creature, name, count: whole(count), attitude: "hostile" }] }));
       });
       return true;
     },

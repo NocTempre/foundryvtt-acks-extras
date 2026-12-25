@@ -13,11 +13,12 @@ everything** on the Import tab of Manage imports, or the **Import Everything
 `acksExtras.importer.importClasses()` imports them alone. A homebrew class is
 made from the Items sidebar.
 
-Each reference row of the constructor leads with the name of its document, which
-opens it, and a reference nothing answers is marked. Every list is a drop zone
-for abilities from the Items sidebar or a compendium, a starting template also
-takes weapons, armour, items and spells, and a drop a list does not take says
-what it does take. The **Combat** tab, under **Overview**, states the class's combat training.
+What a class holds (proficiencies, powers, skills, awards, spells, languages)
+stands on its sheet as the items themselves. A name opens its item, the cross
+takes it off the list, and the list button offers what fits. An item dropped from
+the Items sidebar or a compendium is added. A dashed row is a printed name your
+library does not hold, and an item dropped on it takes its place. A drop a list does not
+take says what it does take. The **Combat** tab, under **Overview**, states the class's combat training.
 
 On a class's sheet:
 
@@ -33,16 +34,34 @@ On a class's sheet:
 
    *The Casting tab: a tradition and its slots.*
 
-3. Open the **Choices → Templates** tab. You see **Starting Templates**.
+3. Open the **Choices → Templates** tab. You see **Rolled on**.
 
    ![](../releases/v8.7.0/classes-templates.png)
 
-   *A starting template: abilities, gear and spells by name, the whole row a drop
-   zone.*
+   *The class's starting templates, one row for each band of its roll table.*
 
-A row whose spells were still printed names when its package was built relinks
-them on the next *Build packages* on the Templates tab, or a class import or
-repair. A package edited by hand is left as it is and counted as skipped.
+### Make a starting template
+
+A class's starting templates are the rows of its own roll table, and each row
+links a template: a **Bundle** item of the Items sidebar with a window of its
+own. The rolls are changed in the table's window, which opens from its name.
+
+A template's window lists what a new character is handed. What stands at a place
+on the left starts worn, and what is under **Carried** does not; a row drags from
+one to the other. An import puts each item at its own place. A count opens to be
+changed, and the brain marks a proficiency or a spell only an Intellect bonus
+pays for. With an item of your own in place of Reed coat, on the class's sheet:
+
+1. Open the **Items** sidebar tab. Open the **Choices → Templates** tab.
+2. Press **New template**. You see **Worn and wielded**.
+3. Drag **Reed coat** from the sidebar onto **Body**. You see **Reed coat**.
+
+- A dashed row is a name your library has no item for. A drop on it, or its list
+  button, fills it, and **Import everything** looks each one up again. A template
+  edited by hand is not written over by a later import.
+- The question mark beside **Proficiencies** or **Spells** adds a pick the player
+  makes. The cross on the class's page takes a template off the table and leaves
+  the item in the library.
 
 ### Put an ability on a class
 
@@ -57,7 +76,9 @@ With an ability of your own in place of Reed Sense, on the class's sheet:
 
    *A class's Awards tab, with an ability on its ladder.*
 
-A template's Abilities list and the Inventory lists take a drop the same way. The
+A choice the class offers, its level and what it is picked from, is on the
+**Offers** tab beside it. Every other list of a class, a race or a type of magic
+takes a drop the same way. The
 importer's folders, Class Powers and the rest, are only folders.
 
 ## Two versions of an ACKS I class
@@ -79,7 +100,7 @@ it is offered, stored and cast as Divine at the level the list gives it. A liste
 name no library holds gets a spell of its own in the Spells shelf's **Annals of
 the North** folder.
 
-Each version's sheet names the other under its header, and a community class
+Each version's sheet names the other on its **Class → Source** tab, and a community class
 shows a **Credit** link to its post.
 
 ## Choose a class for a character
@@ -138,10 +159,8 @@ the class, the *Template die* and what is left to choose.
   the page's wording as a variation), coin and Intellect bonus picks. **Reopen
   scores**, the dice icon, offers the generator again, asks first and replaces
   what the last run granted.
-- A template can be a **package** of the actual abilities and gear, linked from
-  the class's template table. A repair made inside a package reaches every later
-  character and survives re-imports. The Templates tab's *Build packages* makes
-  them for hand-made classes.
+- A template hands over the actual abilities, gear and coin it holds, and what
+  starts worn is put on. A template changed later reaches every later character.
 
 On a new character's sheet, with a class of your own in place of Reed Warden:
 
@@ -313,13 +332,11 @@ training. On a class sheet of your own:
 
    *The Paths tab: a path group with one option.*
 
-- Every imported class has a Starting Template group, and a class with a printed
-  variant table gets that group too. A group can be pointed at the class's
-  starting templates, which then show with the Templates tab's rows.
+- A class with a printed variant table arrives with that group.
 - Applying asks once per group, preselecting the standing choice. The Class tab
   lists each and lets you change it, swapping the training. An unanswered group
   grants nothing.
-- A starting template that names a variant answers the group; one that names
+- A starting template that names an option of the class answers the group; one that names
   none, or a second template, leaves the choice alone.
 
 ## Picks a character still owes
@@ -352,7 +369,7 @@ has no extraction for.
 
 1. Open the **Items** sidebar tab. Press **Create Item**.
 2. Type `Marsh folk` under **Name**. Pick **Race** under **Type**.
-3. Press **Create Item**. Press **Add an attribute minimum**. Press **Add a racial value rung**.
+3. Press **Create Item**. Press **Add an attribute minimum**. Open the **Values** tab. Press **Add a racial value rung**. Open the **Basics** tab.
 
    ![](../releases/v2026.11.14/classes-race.png)
 

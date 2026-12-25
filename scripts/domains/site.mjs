@@ -19,6 +19,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { calendarDay, ofMonth } from "../lib/world-time.mjs";
 import { domainsHolding, domainsRuledBy } from "./domains.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
+import { addStructures } from "./structures.mjs";
 import { SITE_KINDS, WORKERS, costOf, crewOf, dayOf, designOf, laborOf, mostHeads, supervisionOf, upkeepOf, workFor } from "./site-logic.mjs";
 
 /** @typedef {import("./site-logic.mjs").Said} Said */
@@ -28,7 +29,7 @@ import { SITE_KINDS, WORKERS, costOf, crewOf, dayOf, designOf, laborOf, mostHead
 /** @typedef {import("../lib/roll-card.mjs").RollCardRow} RollCardRow */
 /** @typedef {Actor.Stored & {system: {works: Work[]}}} SitePlace */
 /** @typedef {{id: string, label: string, improvement: number | null, landValue: number | null}} LandRow */
-/** @typedef {Actor.Stored & {system: {treasuryGp: number | null, structures: object[], territory: LandRow[], toObject: () => {structures: object[], territory: LandRow[]}}}} Holder */
+/** @typedef {Actor.Stored & {system: {treasuryGp: number | null, territory: LandRow[], toObject: () => {territory: LandRow[]}}}} Holder */
 
 export const SITE_PREFIX = "ACKS-DOMAINS.site";
 const loc = makeLoc(SITE_PREFIX);
@@ -253,9 +254,7 @@ export async function enterStructure(place, work) {
   const tables = siteTables();
   const design = designOf(work, tables);
   if (work.kind === "land") return improveTract(domain, work);
-  const structure = { id: foundry.utils.randomID(), name: nameOf(work), count: 1, unitCapacity: design.units, shp: work.shp ?? design.shp, costGp: costOf(work, tables), raisedAt: game.time.worldTime, note: loc("raisedAt", { name: place.name }) };
-  await inTurn(domain, async () => {
-    await domain.update(/** @type {never} */ ({ "system.structures": [...domain.system.toObject().structures, structure] }));
-  });
+  const structure = { name: nameOf(work), unitCapacity: design.units, shp: work.shp ?? design.shp, costGp: costOf(work, tables), raisedAt: game.time.worldTime, note: loc("raisedAt", { name: place.name }) };
+  await inTurn(domain, () => addStructures(domain, [structure]));
   return domain;
 }

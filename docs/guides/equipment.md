@@ -284,7 +284,7 @@ brings reloads it at once, and **No** leaves it for the next load.
 
 ### The penalty on the attack card
 
-With Marcus trained in nothing but Weapon & Shield, and his Sword swung from its
+With Marcus trained in nothing but Weapon & Shield, and his Two-Handed Sword swung from its
 row on the Rolls tab with the system's skip-dialog key held:
 
 1. The chat shows **Non-proficient**.
@@ -399,11 +399,13 @@ Every piece of gear — weapon, armour, item, coin — opens in one sheet whose
 shape never changes: a title band, an art row, and a strip of tabs that exist
 only when there is something to put on them.
 
-**The title band** is the window's own header: the name, a quantity badge on a
-stack, the value and the weight (in stone — type it in stone, it is stored in
-sixths), a scene chip on a chart, and a Damaged / Destroyed tag when the item
-has taken harm. Damage cannot be disguised, so that tag shows whatever else the
-sheet is hiding.
+**The title band** is the window's own header and holds the name. What the item
+is worth, its weight in stone (the field counts sixths of one) and a Damaged /
+Destroyed tag when it has taken harm stand at the head of **Details** with its
+description and tags, or on the sheet itself where it has no tabs. While it is
+harmed a tab also wears a triangle: **Durability**, or **Details** where there is
+none. The count of a stack is typed in **Record**.
+Damage cannot be disguised, so that tag shows whatever else the sheet is hiding.
 
 **On coin the weight reads the other way round.** The badge is **Per stone**:
 how many of that coin make a stone, with what the stack weighs beside it. It
@@ -466,7 +468,7 @@ On a weapon's sheet:
   Players see a disguise in place of the true figures while the real effects
   keep working; a blank field shows the true figure, and the grey text is that
   figure. An item neither magical nor disguisable has no Appearance tab. The
-  mask button in the sheet's title bar opens it, and shows lit while the item is
+  mask button at the head of **Details** opens it, and shows lit while the item is
   disguised.
 - **Details** — the price ledger (listed price, plating, masterwork, variations,
   condition, final) with the value mode (Priced / Unknown / N/A), the applied
@@ -502,7 +504,7 @@ A typed disguise has no description, so players read none. On an item's sheet:
 
 1. Press **Edit this item**. Press **Details**. Tick **Can be disguised**.
 2. Open the **Appearance** tab. Type `Brass ring` under **Apparent name**.
-3. Press **Preview As Player**. Press **Judge view**.
+3. Press **Preview As Player**. Open the **Details** tab. Press **Judge view**.
 4. Open the **Appearance** tab. Press **Remove Disguise**.
 
 ### What an item provides

@@ -23,7 +23,7 @@ const WINDOWS = [
   { window: "Trap", templates: "formation/trap-", lang: ["ACKS-FORMATION", "traps"], rows: [["trigger", "effect", "catches", "description"]] },
   { window: "Rewards", templates: "formation/rewards-", lang: ["ACKS-FORMATION", "rewards"], rows: [["experience", "treasure", "shares"]] },
   { window: "Make a group", templates: "monsters/group-generator", lang: ["ACKS-MONSTERS", "generator"], rows: [["what", "where", "choices", "units"]] },
-  { window: "Place", templates: "location/location-sheet", lang: ["ACKS-HENCHMEN", "location"], rows: [["gmSettings", "gmSlander", "gmView", "gmLedger"], ["gmMarket", "gmClasses", "gmPeoples"]] },
+  { window: "Place", templates: "location/location-sheet", lang: ["ACKS-HENCHMEN", "location"], rows: [["gmSettings", "gmSlander", "gmView", "gmLedger"], ["gmMarket", "gmPeoples"], ["recruitment", "offered", "henchmen", "mercenaries", "specialists", "special"]] },
 ];
 
 test("every tab has its one page and a name, and a row of tabs is one row", () => {

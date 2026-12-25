@@ -2,12 +2,8 @@
 /**
  * Paths: a class's groups of mutually exclusive options ("exactly one of
  * these"), any of which can change what the character is trained to fight with.
- * See docs/classes/DECISIONS.md, "a class's mutually exclusive options are
- * PATHS, and a starting template is one".
- *
- * A group whose `source` is `"templates"` draws its options from the class's
- * own `system.templates` rows, which stay where they are; the selector keeps no
- * copy.
+ * See docs/classes/DECISIONS.md, "a starting template is an inventory the
+ * class's roll table links".
  *
  * The resolution is pure: it takes a class's `system` object and a selection
  * map and answers what was chosen and what it grants. Walking documents and
@@ -21,35 +17,16 @@ import { foldName } from "../lib/name-match.mjs";
 const fold = foldName;
 
 /**
- * The stable key a template row contributes as a path option: its annotation
- *  where it prints one, else its name.
- */
-export const templateOptionKey = (row) => fold(row?.annotation || row?.name);
-
-/**
  * A group's options, resolved.
- *
- * A `templates` group has none of its own: its options are the class's rows in
- * the same `{key, label}` shape.
  * @returns {{key: string, label: string, note: string, training: object|null}[]}
  */
-export function pathOptions(system, group) {
-  if (!group) return [];
-  if (group.source === "templates") {
-    return (system?.templates ?? []).map((row) => ({
-      key: templateOptionKey(row),
-      label: row.annotation ? `${row.name} (${row.annotation})` : row.name,
-      note: row.caste ?? "",
-      training: null, // a template grants gear and abilities, not a training
-    }));
-  }
-  return (group.options ?? []).map((o) => ({
+export const pathOptions = (group) =>
+  (group?.options ?? []).map((o) => ({
     key: o.key || fold(o.label),
     label: o.label || o.key,
     note: o.note ?? "",
     training: o.training ?? null,
   }));
-}
 
 /** Every group a class states, with its options resolved. */
 export function pathGroups(system) {
@@ -57,8 +34,7 @@ export function pathGroups(system) {
     key: g.key || fold(g.label),
     label: g.label || g.key,
     note: g.note ?? "",
-    source: g.source ?? "",
-    options: pathOptions(system, g),
+    options: pathOptions(g),
   }));
 }
 
@@ -80,7 +56,7 @@ export function chosenOption(system, groupKey, selection) {
  *
  * Same three keys a class-wide training writes, with `add`, so a path's training
  * is cumulative with the class's. A group whose option states no training
- * contributes nothing (a starting template, for one).
+ * contributes nothing.
  */
 export function pathTrainingChanges(system, selections = {}) {
   const changes = [];
@@ -121,15 +97,14 @@ export async function setActorPath(actor, groupKey, optionKey) {
 /**
  * The selection a TEMPLATE makes for the character who takes it.
  *
- * A template row's annotation is the option key in whichever group the class
+ * The option a template belongs to is the key in whichever group the class
  * states it under, so applying a template answers that group without asking.
  * @returns {{group: string, option: string}|null}
  */
-export function templateSelection(system, row) {
-  const printed = row?.annotation || row?.caste;
+export function templateSelection(system, template) {
+  const printed = template?.path;
   if (!printed) return null;
   for (const group of pathGroups(system)) {
-    if (group.source === "templates") continue;
     const option = group.options.find((o) => fold(o.key) === fold(printed) || fold(o.label) === fold(printed));
     if (option) return { group: group.key, option: option.key };
   }

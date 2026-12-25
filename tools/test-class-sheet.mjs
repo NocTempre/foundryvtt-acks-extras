@@ -45,7 +45,8 @@ class ItemSheetV2 {
   }
 
   async _prepareContext() {
-    return {};
+    const { TABS } = /** @type {{TABS?: {primary: {tabs: {id: string}[]}}}} */ (/** @type {unknown} */ (this.constructor));
+    return { tabs: Object.fromEntries((TABS?.primary.tabs ?? []).map(({ id }) => [id, { id }])) };
   }
 }
 globalThis.game = { items: [], packs: [], i18n: { localize, format } };
@@ -182,6 +183,195 @@ await test("a Judge's figure typed over the priced 2nd level takes the tooltip a
   assert.deepEqual(tipsOf(typed.cells), []);
   const beyond = await open(document(priced, withLevels((r) => (r.level === 5 ? { ...r, xp: 4321 } : r))));
   assert.notEqual(beyond.context.xpTip, "", "a figure typed beyond 2nd level leaves the price's own recorded base standing");
+});
+
+/* --- the inventories of a class, a race and a magic type ---------------------------------------- */
+
+/** @type {(from: object, key: string) => unknown} */
+const getAt = (from, key) => key.split(".").reduce((/** @type {unknown} */ held, part) => /** @type {Record<string, unknown> | undefined} */ (held)?.[part], from);
+/** @type {(into: object, key: string, value: unknown) => void} */
+const setAt = (into, key, value) => {
+  const cut = key.lastIndexOf(".");
+  Object.assign(/** @type {object} */ (getAt(into, key.slice(0, cut))), { [key.slice(cut + 1)]: value });
+};
+const { classLists } = await import("../scripts/classes/class-lists.mjs");
+const { inOrder, listSockets, listViews } = await import("../scripts/classes/ref-sockets.mjs");
+/** @typedef {{uuid: string, name: string, type: string, flags?: Record<string, Record<string, unknown>>}} Dropped */
+/**
+ * A sheet whose document keeps what is written on it, and its lists as drawn from it.
+ * @param {Record<string, unknown>} system
+ */
+const inventorySheet = async (system) => {
+  /** @type {(key: string) => unknown} */
+  const at = (key) => getAt({ system }, `system.${key}`);
+  /** @type {import("../scripts/classes/ref-sockets.mjs").RefSheet} */
+  const sheet = {
+    isEditable: true,
+    submit: () => Promise.resolve(),
+    item: {
+      toObject: () => ({ system: structuredClone(system) }),
+      update: (changes) => {
+        for (const [key, value] of Object.entries(changes)) setAt({ system }, key, value);
+        return Promise.resolve();
+      },
+    },
+  };
+  const lists = inOrder(await classLists(system, { ladders: () => [], needs: () => [], rowOf: () => null }), sheet);
+  const sockets = listSockets(lists, sheet);
+  /** @type {(key: string, doc: Dropped, row?: number) => Promise<unknown>} */
+  const drop = (key, doc, row = -1) => Promise.resolve(sockets[key]?.write(doc.uuid, doc, row));
+  return { at, drop, sockets, views: listViews(lists, sheet) };
+};
+/** @type {(id: string, extra?: Partial<Dropped>) => Dropped} */
+const dropped = (id, extra = {}) => ({ uuid: `Item.${id}`, name: `Ability ${id}`, type: "ability", ...extra });
+const EMPTY = { classProfs: [], powers: [], skills: [] };
+
+await test("a list takes its own kind once, and refuses another", async () => {
+  const { at, drop, sockets } = await inventorySheet({ inventory: { ...EMPTY } });
+  assert.ok(sockets.powers?.takes(dropped("a")));
+  assert.ok(!sockets.powers?.takes(dropped("a", { type: "weapon" })));
+  await drop("powers", dropped("a"));
+  await drop("powers", dropped("a"));
+  assert.deepEqual(at("inventory.powers"), ["uuid:Item.a"]);
+  await drop("skills", dropped("b"));
+  assert.deepEqual(at("inventory.skills"), [{ ref: "uuid:Item.b", ladderKey: "" }]);
+});
+
+await test("an ability dropped on a printed name takes its place, and one dropped beside it leaves the name standing", async () => {
+  const { at, drop, views } = await inventorySheet({ inventory: { ...EMPTY }, unresolvedProfs: ["Reed Sense", "Quick Hands"] });
+  assert.deepEqual(views.classProfs?.rows.map((r) => [r.name, r.missing]), [["Quick Hands", true], ["Reed Sense", true]]);
+  await drop("classProfs", dropped("a"), 1);
+  assert.deepEqual([at("inventory.classProfs"), at("unresolvedProfs")], [["uuid:Item.a"], ["Quick Hands"]]);
+  await drop("classProfs", dropped("b"));
+  assert.deepEqual([at("inventory.classProfs"), at("unresolvedProfs")], [["uuid:Item.a", "uuid:Item.b"], ["Quick Hands"]]);
+});
+
+await test("an award no ability answers keeps its level and note when one is dropped on it", async () => {
+  const award = { kind: "fixed", ref: "", name: "Reed Sense", atLevel: 3, note: "Once a day.", needs: "" };
+  const offer = { kind: "choice", ref: "", name: "", atLevel: 5, note: "", needs: "", choice: { from: "custom", refs: [] } };
+  const { at, drop, views } = await inventorySheet({ awards: [offer, award] });
+  assert.equal(views.awards?.rows.length, 1, "an offer is no row of the ladder");
+  await drop("awards", dropped("a"), 0);
+  assert.deepEqual(at("awards.1"), { ...award, ref: "uuid:Item.a", name: "Ability a" });
+  await drop("offer-0", dropped("b"));
+  assert.deepEqual(at("awards.0.choice.refs"), ["uuid:Item.b"]);
+});
+
+await test("a spell taken off a list takes the level stated beside it", async () => {
+  const { at, sockets } = await inventorySheet({ casting: [{ key: "reed", label: "", spellList: ["Item.s", "Item.t"], spellLevels: [{ ref: "Item.s", level: 2 }, { ref: "Item.t", level: 1 }] }] });
+  await sockets["spells-0"]?.remove?.(1);
+  assert.deepEqual(at("casting.0"), { key: "reed", label: "", spellList: ["Item.t"], spellLevels: [{ ref: "Item.t", level: 1 }] });
+});
+
+await test("a custom power arrives at its own price, and a blank one stays blank", async () => {
+  const { at, drop } = await inventorySheet({ builder: { powers: [], thievery: { skills: [], unlocks: [] } } });
+  await drop("builderPowers", dropped("a", { flags: { "acks-extras": { extras: { powerValue: 0.5 } } } }));
+  await drop("builderPowers", dropped("b"));
+  const row = { atLevel: 1, note: "" };
+  assert.deepEqual(at("builder.powers"), [{ ref: "uuid:Item.a", name: "Ability a", cost: 0.5, ...row }, { ref: "uuid:Item.b", name: "Ability b", cost: null, ...row }]);
+});
+
+await test("an award and a custom power may stand twice, and a printed name already listed is only cleared", async () => {
+  const twice = await inventorySheet({ awards: [{ kind: "fixed", ref: "uuid:Item.a", name: "Ability a", atLevel: 2, note: "Once.", needs: "" }], builder: { powers: [{ ref: "uuid:Item.a", name: "Ability a", cost: 1, atLevel: 1, note: "" }] } });
+  await twice.drop("awards", dropped("a"));
+  await twice.drop("builderPowers", dropped("a"));
+  assert.deepEqual([twice.at("awards.length"), twice.at("awards.0.note"), twice.at("awards.1.atLevel"), twice.at("builder.powers.length")], [2, "Once.", 2, 2]);
+  const { at, drop, views } = await inventorySheet({ inventory: { ...EMPTY, classProfs: ["uuid:Item.a"] }, unresolvedProfs: ["Reed Sense"] });
+  const row = views.classProfs?.rows.findIndex((r) => r.name === "Reed Sense");
+  await drop("classProfs", dropped("a"), row);
+  assert.deepEqual([at("inventory.classProfs"), at("unresolvedProfs")], [["uuid:Item.a"], []]);
+});
+
+await test("a spell list stands by level then name, and a cross takes the row it is drawn on", async () => {
+  const { at, sockets, views } = await inventorySheet({ casting: [{ key: "reed", label: "", spellList: ["Item.c", "Item.b", "Item.a"], spellLevels: [{ ref: "Item.c", level: 1 }, { ref: "Item.a", level: 2 }] }] });
+  assert.deepEqual(views["spells-0"]?.rows.map((r) => r.name), ["Item.c", "Item.a", "Item.b"]);
+  await sockets["spells-0"]?.remove?.(1);
+  assert.deepEqual(at("casting.0.spellList"), ["Item.c", "Item.b"]);
+});
+
+/* --- a starting template's window --------------------------------------------------------------- */
+
+const { TextEditor } = /** @type {{ TextEditor: { implementation: { getDragEventData: () => object } } }} */ (/** @type {unknown} */ (globalThis.foundry.applications.ux));
+const { default: StartingTemplateSheet } = await import("../scripts/classes/starting-template-sheet.mjs");
+/** @type {(id: string, type: string, places: string[], system?: object) => Dropped & {system: object, toObject: () => object}} A library document that says where it is worn. */
+const good = (id, type, places, system = {}) => {
+  const doc = { uuid: `Item.${id}`, id, name: id, img: "i.svg", type, system, flags: { "acks-extras": { gear: { slots: places } } } };
+  return { ...doc, toObject: () => structuredClone(doc) };
+};
+const LIBRARY = [
+  good("reed-coat", "item", ["body"]), good("reed-hat", "item", ["head"]), good("hook", "weapon", ["mainHand", "offHand"], { melee: true }), good("shell", "money", []),
+  good("sense", "ability", []), good("ember", "spell", []), good("tongue", "language", []),
+];
+/** @typedef {{ uuid: string, at: string }} Worn */
+/** @typedef {{ worn?: Worn[], waiting?: object[] }} KitFlag */
+/** @typedef {{ uuid: string, name: string, system: { itemList: { name: string, quantity: number }[] }, flags: { "acks-extras": { startingTemplate: KitFlag } }, update?: (changes: object) => Promise<object> }} KitDoc */
+/** @typedef {{ key: string, empty: boolean, rows: { name: string }[] }} KitPlace */
+/** @typedef {{ kit: { places: KitPlace[], abilities: { missing: boolean, dropAt: string }[], gear: { name: string }[] } }} KitContext */
+/** @typedef {{ submit: () => Promise<void>, dropped: (event: object) => Promise<void>, _prepareContext: (options: object) => Promise<KitContext> }} KitSheet */
+const Kit = /** @type {{ new (options: object): KitSheet, DEFAULT_OPTIONS: { actions: Record<string, (this: KitSheet, event: object, target: object) => Promise<void>> } }} */ (/** @type {unknown} */ (StartingTemplateSheet));
+/** The window over a template of the test's own, with every library document at hand, and what it says. */
+const kitWindow = (/** @type {KitFlag} */ flag = {}, /** @type {KitDoc["system"]["itemList"]} */ itemList = []) => {
+  /** @type {KitDoc} */
+  const doc = { uuid: "Item.kit", name: "Kit", system: { itemList }, flags: { "acks-extras": { startingTemplate: flag } } };
+  doc.update = (/** @type {object} */ changes) => {
+    for (const [key, value] of Object.entries(changes)) setAt(doc, key, value);
+    return Promise.resolve(doc);
+  };
+  const find = (/** @type {string} */ uuid) => Promise.resolve(LIBRARY.find((one) => one.uuid === uuid) ?? null);
+  Object.assign(globalThis, { fromUuid: find, getDocumentClass: () => class { system = { encumbrance: { max6: 120 } }; } });
+  Object.assign(globalThis.foundry.utils, { fromUuid: find, parseUuid: () => ({}) });
+  const said = /** @type {string[]} */ ([]);
+  Object.assign(globalThis, { ui: { notifications: { warn: (/** @type {string} */ line) => said.push(line), info: (/** @type {string} */ line) => said.push(line) } } });
+  const sheet = new Kit({ document: doc });
+  sheet.submit = () => Promise.resolve();
+  const act = (/** @type {string} */ action, /** @type {Record<string, string>} */ row) => Kit.DEFAULT_OPTIONS.actions[action].call(sheet, {}, { dataset: row, closest: () => ({ dataset: row }) });
+  const drop = async (/** @type {string} */ id, /** @type {string} */ zone, /** @type {object} */ own = {}) => {
+    TextEditor.implementation.getDragEventData = () => ({ uuid: `Item.${id}`, ...own });
+    await sheet.dropped({ target: { closest: () => ({ dataset: { drop: zone } }) } });
+  };
+  const held = () => ({ list: doc.system.itemList.map((row) => [row.name, row.quantity]), worn: doc.flags["acks-extras"].startingTemplate.worn });
+  return { doc, sheet, act, drop, held, said };
+};
+
+await test("what is dropped on a template joins it where it was let go, and a place refuses what is not worn there", async () => {
+  const { drop, held, said } = kitWindow();
+  await drop("reed-coat", "slot:body");
+  await drop("reed-hat", "any");
+  await drop("sense", "slot:head");
+  await drop("shell", "loose");
+  await drop("shell", "loose");
+  assert.deepEqual(held(), { list: [["reed-coat", 1], ["reed-hat", 1], ["sense", 1], ["shell", 2]], worn: [{ uuid: "Item.reed-coat", at: "body" }] });
+  assert.deepEqual(said, []);
+  await drop("reed-hat", "slot:body", { kit: "Item.kit" });
+  await drop("tongue", "any");
+  assert.equal(said.length, 2, "a hat on the body and a language are both refused, each with a line");
+  assert.equal(held().list.length, 4);
+});
+
+await test("a row of the window moves between its places and the carried list, and is never counted again", async () => {
+  const { act, drop, held } = kitWindow();
+  await drop("reed-hat", "any");
+  await act("kitWear", { itemId: "Item.reed-hat" });
+  assert.deepEqual(held().worn, [{ uuid: "Item.reed-hat", at: "head" }]);
+  await drop("reed-hat", "loose", { kit: "Item.kit", at: "head" });
+  assert.deepEqual(held(), { list: [["reed-hat", 1]], worn: [] });
+  await drop("reed-hat", "any", { kit: "Item.kit" });
+  assert.deepEqual(held().list, [["reed-hat", 1]]);
+  await act("kitRemove", { itemId: "Item.reed-hat" });
+  assert.deepEqual(held().list, []);
+});
+
+await test("a printed name is filled by the drop on it, or crossed off, and the window shows every place", async () => {
+  const waiting = [{ kind: "ability", name: "Reed Sense", qty: 2 }, { kind: "gear", name: "Eel spear", qty: 1 }];
+  const { act, doc, drop, held, sheet } = kitWindow({ waiting, worn: [{ uuid: "Item.reed-coat", at: "body" }] }, /** @type {KitDoc["system"]["itemList"]} */ ([{ uuid: "Item.reed-coat", name: "reed-coat", type: "item", quantity: 1 }]));
+  const { kit } = await sheet._prepareContext({});
+  assert.deepEqual(kit.places.filter((place) => !place.empty).map((place) => [place.key, place.rows[0].name]), [["body", "reed-coat"]]);
+  assert.ok(kit.places.length > 8, "an empty place is still drawn");
+  assert.deepEqual([kit.abilities[0].missing, kit.abilities[0].dropAt, kit.gear.map((row) => row.name)], [true, "waiting:0", ["Eel spear"]]);
+  await drop("sense", "waiting:0");
+  assert.deepEqual(held().list, [["reed-coat", 1], ["sense", 2]]);
+  await act("kitDrop", { itemId: "", waiting: "0" });
+  assert.deepEqual(doc.flags["acks-extras"].startingTemplate.waiting, []);
 });
 
 console.log(`test-class-sheet: ${pass} checks passed.`);

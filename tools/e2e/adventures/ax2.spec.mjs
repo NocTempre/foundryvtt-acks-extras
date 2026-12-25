@@ -10,13 +10,17 @@ live(import.meta.url);
 const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
 const HOURS = 3_600_000;
 const ADVENTURE = { book: "ax2", party: ["jj.pc16", "jj.pc17", "jj.pc18", "jj.pc19", "jj.pc20", "jj.pc21"] };
+/** Each part stands alone and is played in a sitting. */
+const PARTS = 10;
 
 test("AX2 holds what the book prints @corpus @world-wide", NEW, async ({ judge, ledger }) => {
   test.setTimeout(HOURS);
   expect(await bookGaps({ judge, ledger }, ADVENTURE), "where the world and the book differ").toEqual([]);
 });
 
-test("AX2 plays through, every map, way, place, fight, trap and find @corpus @world-wide", NEW, async ({ judge, ledger }) => {
-  test.setTimeout(12 * HOURS);
-  expect(await playAdventure({ judge, ledger }, ADVENTURE), "what went wrong, place by place").toEqual([]);
-});
+for (let part = 1; part <= PARTS; part++) {
+  test(`AX2 plays through, part ${part} of ${PARTS}: its maps, ways, places, fights, traps and finds @corpus @world-wide`, NEW, async ({ judge, ledger }) => {
+    test.setTimeout(3 * HOURS);
+    expect(await playAdventure({ judge, ledger }, ADVENTURE, { part, of: PARTS }), "what went wrong, place by place").toEqual([]);
+  });
+}

@@ -1179,6 +1179,9 @@ export function incompleteRows(docId, tableId) {
 
 /* ------------------------- where a table was read ------------------------- */
 
+/** What stands between two citations in an element's `data-cited`. */
+export const CITED_JOIN = " | ";
+
 /**
  * The page a table was read from, as its importer recorded it in the
  * document's `cites` (`{tableId: "RR p. 505"}`), else the document's own

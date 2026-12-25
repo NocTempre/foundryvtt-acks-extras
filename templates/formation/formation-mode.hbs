@@ -1,0 +1,6 @@
+{{!-- How the party travels, picked at the head of the page that shows it, on a seat that owns a member. --}}
+{{#if seat.ownsMember}}
+<select class="acks-input acks-extras-party-sheet__mode" name="travel.mode" aria-label="{{localize 'ACKS-FORMATION.travel.modeSelect'}}">
+  {{#each strip.modeOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+</select>
+{{/if}}

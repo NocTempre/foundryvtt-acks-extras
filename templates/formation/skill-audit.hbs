@@ -40,7 +40,7 @@
             {{#if @root.canRule}}
             <button type="button" data-action="toggleAbility"
                     class="ruling {{#if this.overridden}}forced{{/if}} {{#if this.active}}on{{else}}off{{/if}}"
-                    data-tooltip="{{localize 'ACKS-FORMATION.audit.toggleHint'}}" aria-label="{{localize 'ACKS-FORMATION.audit.toggleHint'}}">
+                    aria-label="{{> acksExtrasRuleState}}" data-tooltip="{{localize 'ACKS-FORMATION.audit.toggleHint'}}">
               {{> acksExtrasRuleState}}
             </button>
             {{else}}
@@ -84,7 +84,7 @@
         {{#each this.items}}
         <tr>
           <td>{{this.name}}</td>
-          <td class="acks-nums" data-tooltip-text="{{this.targetTip}}">{{this.target}}</td>
+          <td class="acks-nums" data-cited="{{this.targetTip}}" data-tooltip-text="{{this.targetTip}}">{{this.target}}</td>
           <td>
             <select name="{{this.uuid}}.checkKey" data-item-uuid="{{this.uuid}}" data-field="checkKey"
                     aria-label="{{localize 'ACKS-FORMATION.audit.usedForLabel' name=this.name}}"
@@ -111,7 +111,7 @@
     <table class="acks-table acks-table--compact audit-table">
       <tbody>
         {{#each progressionTable}}
-        <tr{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}><td class="member-cell">{{this.name}}</td><td>{{this.values}}</td></tr>
+        <tr{{#if this.tip}} data-cited="{{this.tip}}" data-tooltip-text="{{this.tip}}"{{/if}}><td class="member-cell">{{this.name}}</td><td>{{this.values}}</td></tr>
         {{/each}}
       </tbody>
     </table>

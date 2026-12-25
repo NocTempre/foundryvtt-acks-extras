@@ -1,19 +1,13 @@
 <section class="standard-form attitude-body">
 
-  <div class="attitude-header">
-    <img class="attitude-portrait" src="{{system.targetImg}}" alt="{{system.targetName}}">
-    <div class="attitude-header-fields">
-      <div class="form-group">
-        <label>{{localize 'ACKS-INFLUENCE.attitude.target'}}</label>
-        <input type="text" name="system.targetName" value="{{system.targetName}}"
-               data-dtype="String" {{#unless editable}}disabled{{/unless}}>
-      </div>
-      <div class="form-group">
-        <label for="{{item.id}}-cowed">{{localize 'ACKS-INFLUENCE.attitude.cowed'}}</label>
-        <input type="checkbox" id="{{item.id}}-cowed" name="system.cowed" data-tooltip="{{localize 'ACKS-INFLUENCE.attitude.cowedHint'}}"
-               {{checked system.cowed}} {{#unless editable}}disabled{{/unless}}>
-      </div>
-    </div>
+  <div class="form-group">
+    <span class="acks-label">{{localize 'ACKS-INFLUENCE.attitude.target'}}</span>
+    <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" target}}</div>
+  </div>
+  <div class="form-group">
+    <label for="{{item.id}}-cowed">{{localize 'ACKS-INFLUENCE.attitude.cowed'}}</label>
+    <input type="checkbox" id="{{item.id}}-cowed" name="system.cowed" data-tooltip="{{localize 'ACKS-INFLUENCE.attitude.cowedHint'}}"
+           {{checked system.cowed}} {{#unless editable}}disabled{{/unless}}>
   </div>
 
   <div class="form-group stacked">

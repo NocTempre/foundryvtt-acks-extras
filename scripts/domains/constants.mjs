@@ -15,6 +15,10 @@ export const LANG_PREFIX = "ACKS-DOMAINS";
 /** The domain actor sub-type this feature adds to the system. */
 export const DOMAIN_TYPE = `${MODULE_ID}.domain`;
 
+/** The item sub-type of a stronghold's structures, and the picture one is made with. */
+export const STRUCTURE_TYPE = `${MODULE_ID}.structure`;
+export const STRUCTURE_IMG = "icons/svg/tower.svg";
+
 /**
  * What a domain can be classified as: the country keys a journey reads, less
  * the one no domain stands in. Blank on a domain means not yet classified.

@@ -1,6 +1,6 @@
 {{!-- The places the domain holds, by reference: a placed row reads its families
       and market class off its place. A seat that may create actors founds a
-      settlement here; any editing seat adds a place not yet on the map. --}}
+      settlement here; a socket at the foot takes one more place. --}}
 <div class="tab acks-extras-domain-sheet__panel{{#if tabs.places.active}} active{{/if}}" data-group="primary" data-tab="places">
   <div class="acks-extras-domain-sheet__block">
     <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.hint.holdings"}}</p>
@@ -11,7 +11,7 @@
           <th>{{localize "ACKS-DOMAINS.field.place"}}</th>
           <th>{{localize "ACKS-DOMAINS.field.role"}}</th>
           <th class="acks-nums">{{localize "ACKS-DOMAINS.field.families"}}</th>
-          <th>{{localize "ACKS-DOMAINS.field.marketClass"}}</th>
+          <th data-tooltip="ACKS-DOMAINS.field.marketClass">{{localize "ACKS-DOMAINS.field.classShort"}}</th>
           <th class="acks-nums">{{localize "ACKS-DOMAINS.field.investment"}}</th>
           <th>{{localize "ACKS-DOMAINS.field.note"}}</th>
           {{#if isGM}}<th>{{localize "ACKS-DOMAINS.field.hidden"}}</th>{{/if}}
@@ -23,13 +23,7 @@
         <tr class="{{#if missing}}is-missing{{/if}}{{#if hidden}} is-hidden{{/if}}"{{#if placed}} data-uuid="{{uuid}}"{{/if}}>
           <td>
             <input type="hidden" name="system.holdings.{{index}}.id" value="{{id}}">
-            {{#if placed}}
-            <button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{shownName}}</button>
-            {{#if missing}}<i class="fa-solid fa-triangle-exclamation" data-tooltip="{{localize 'ACKS-DOMAINS.hint.missing'}}"></i>{{/if}}
-            {{else}}
-            <input type="text" name="system.holdings.{{index}}.name" value="{{name}}" {{@root.lock}}
-                   aria-label="{{localize 'ACKS-DOMAINS.field.place'}}" data-tooltip="{{localize 'ACKS-DOMAINS.hint.unplaced'}}">
-            {{/if}}
+            <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" socket}}</div>
           </td>
           <td>
             <select name="system.holdings.{{index}}.role" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.field.role'}}">
@@ -68,17 +62,15 @@
     <p class="acks-empty">{{localize "ACKS-DOMAINS.sheet.holdingsEmpty"}}</p>
     {{/if}}
     {{#if canEdit}}
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" sockets.addPlace}}
+    {{#if canCreate}}
     <div class="acks-extras-domain-sheet__actions">
-      {{#if canCreate}}
       <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="foundSettlement"
               data-tooltip="{{localize 'ACKS-DOMAINS.hint.found'}}">
         <i class="fa-solid fa-flag" inert></i> {{localize "ACKS-DOMAINS.frame.found"}}
       </button>
-      {{/if}}
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowAdd" data-array="holdings">
-        <i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.sheet.addUnplaced"}}
-      </button>
     </div>
+    {{/if}}
     {{/if}}
   </div>
 </div>

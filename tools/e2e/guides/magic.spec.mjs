@@ -33,10 +33,11 @@ test("Find the strip", { annotation: { type: "replaces", description: "guide:mag
 test("Start a research project", { annotation: { type: "replaces", description: "guide:magic#start-a-project" } }, async ({ judge, ledger }) => {
   const mage = await ledger.create("Actor", { name: "Marcus", type: "character" });
   const { uuid } = await ledger.create("Actor", { name: "Old Tower", type: "acks-extras.location", system: { roster: [{ uuid: mage.uuid, name: "Marcus" }] } });
+  const ember = await ledger.create("Item", { name: "Ember", type: "spell" });
   await openSheet(judge, uuid);
   await walkGuide(judge, "magic", "start-a-project");
   await stored(judge, uuid, "flags.acks-extras.magic.projects.0.kind").toBe("copy");
-  await stored(judge, uuid, "flags.acks-extras.magic.projects.0.subject.name").toBe("Ember");
+  await stored(judge, uuid, "flags.acks-extras.magic.projects.0.subject.uuid").toBe(ember.uuid);
 });
 
 test("Keep libraries for members", { annotation: { type: "replaces", description: "guide:magic#keep-libraries-for-members" } }, async ({ judge, ledger }) => {

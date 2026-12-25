@@ -194,9 +194,76 @@ test("a class priced from its build names the build on every experience cell, an
   const unread = levels.some((r) => r.level > 1 && r.xp == null);
   await expect(sheet.getByText(noticeStart("xpUnread"))).toHaveCount(unread ? 1 : 0);
 
-  // The awards the import wrote draw each as the kind it was stored.
+  // The abilities the import granted stand in the award ladder, and each choice stands under Offers.
+  const awards = /** @type {{kind: string}[]} */ (found.at["system.awards"] ?? []);
+  const offers = awards.filter((award) => award.kind === "choice").length;
   await tab(sheet, "awards");
-  for (const [i, award] of (found.at["system.awards"] ?? []).entries()) await expect(field(sheet, `system.awards.${i}.kind`)).toHaveValue(award.kind);
+  await expect(sheet.locator('[data-bucket="awards"] li[data-uuid]')).toHaveCount(awards.length - offers);
+  await tab(sheet, "offers");
+  await expect(sheet.locator('[data-tab="offers"] [data-action="rowDelete"]')).toHaveCount(offers);
+});
+
+test("what a class, a race and a magic type hold by reference are inventories of the documents, filled by a drop or from the list", sheetSuite, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const ability = /** @type {Doc} */ (await ledger.create("Item", { name: `Reed sense ${tag}`, type: "ability" }));
+  const spell = /** @type {Doc} */ (await ledger.create("Item", { name: `Reed light ${tag}`, type: "spell" }));
+  const box = (/** @type {Locator} */ sheet, /** @type {string} */ key) => sheet.locator(`[data-bucket="${key}"]`);
+  const ref = (/** @type {Doc} */ doc) => `uuid:${doc.uuid}`;
+  const names = (/** @type {Locator} */ sheet, /** @type {string} */ key) => box(sheet, key).locator('[data-action="socketOpen"]');
+  const bring = async (/** @type {Doc} */ doc, /** @type {Locator} */ onto) => {
+    const directory = await sidebarTab(judge, "items");
+    await directory.getByRole("searchbox").fill(doc.name);
+    await directory.locator(`[data-entry-id="${doc.id}"]`).dragTo(onto);
+  };
+
+  // A printed name nothing answers waits as a row, and the ability dropped on it takes its place.
+  const base = classOf(tag);
+  const cls = /** @type {Doc} */ (await ledger.create("Item", { ...base, system: { ...base.system, unresolvedProfs: ["Reed Sense"], casting: [{ key: "reed", label: "Reed" }] } }));
+  const sheet = await openFrom(judge, "items", cls);
+  await tab(sheet, "inventory");
+  await expect(box(sheet, "classProfs").getByText(S("notHeld"))).toBeVisible();
+  await bring(ability, box(sheet, "classProfs").locator('li[data-uuid=""]'));
+  await stored(judge, cls.uuid, "system.inventory.classProfs").toEqual([ref(ability)]);
+  await stored(judge, cls.uuid, "system.unresolvedProfs").toEqual([]);
+  await expect(names(sheet, "classProfs")).toHaveText(ability.name);
+
+  // A spell is refused by a list of abilities, and taken by the tradition's own list.
+  await bring(spell, box(sheet, "classProfs"));
+  await stored(judge, cls.uuid, "system.inventory.classProfs").toEqual([ref(ability)]);
+  await tab(sheet, "spells");
+  await bring(spell, box(sheet, "spells-0"));
+  await stored(judge, cls.uuid, "system.casting.0.spellList").toEqual([ref(spell)]);
+
+  // The name opens the document, and the cross takes it off the list and leaves the document.
+  await shut(await opens(names(sheet, "spells-0")));
+  await box(sheet, "spells-0").locator('[data-action="socketClear"]').click();
+  await stored(judge, cls.uuid, "system.casting.0.spellList").toEqual([]);
+
+  // A list's own button offers the library.
+  await tab(sheet, "awards");
+  const list = await opens(box(sheet, "awards").locator('[data-action="socketList"]'));
+  if (await list.getByRole("searchbox").count()) await list.getByRole("searchbox").fill(ability.name);
+  await list.getByText(ability.name).click();
+  await list.locator('[data-action="ok"]').click();
+  await stored(judge, cls.uuid, "system.awards.0.ref").toBe(ref(ability));
+  await shut(sheet);
+
+  const race = /** @type {Doc} */ (await ledger.create("Item", { name: `Reed folk ${tag}`, type: "acks-extras.race", system: { values: [{ value: 1 }] } }));
+  const folk = await openFrom(judge, "items", race);
+  await tab(folk, "values");
+  await bring(ability, box(folk, "rung-0"));
+  await stored(judge, race.uuid, "system.values.0.powers").toEqual([ref(ability)]);
+  await tab(folk, "traits");
+  await bring(ability, box(folk, "traits"));
+  await stored(judge, race.uuid, "system.traits.0.ref").toBe(ref(ability));
+  await shut(folk);
+
+  const magic = /** @type {Doc} */ (await ledger.create("Item", { name: `Reed magic ${tag}`, type: "acks-extras.magicType" }));
+  const type_ = await openFrom(judge, "items", magic);
+  await tab(type_, "spells");
+  await bring(spell, box(type_, "spells"));
+  await stored(judge, magic.uuid, "system.spells.0.ref").toBe(ref(spell));
+  await stored(judge, magic.uuid, "system.spells.0.level").toBe(null);
 });
 
 test("a class reaches a character through the picker's Apply alone, by its uuid and by its key once the document is replaced, and a typed name binds nothing", tabSuite, async ({ judge, ledger }) => {

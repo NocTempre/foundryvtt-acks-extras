@@ -4,8 +4,8 @@
  * aboard, what is in the hold, and where it stands when it is deployed as a
  * place.
  *
- * A header that never scrolls away — portrait, name, the pace and the hold at
- * a glance, and the warnings — over one tab per question. Every tab renders
+ * The picture and name over one tab per question; a warning stands on the page
+ * that fixes it, its triangle on that page's tab. Every tab renders
  * inside the one form, so an inactive tab's inputs still submit and switching
  * tabs never drops an edit.
  *
@@ -18,6 +18,7 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { VEHICLE_TYPE } from "./constants.mjs";
 import { VEHICLE_KINDS, DRAFT_KINDS, CARRIAGE } from "./vehicle-data.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
+import { MISSING_ICON } from "../lib/tab-groups.mjs";
 import { stowedMastFeet, seaSpeeds, landSpeed, draftEquivalent, masterMarinerRank, WIND, TERRAIN, VOYAGES_DOC } from "./vehicle-speed.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { sourceBookOf, sourcePageOf } from "../lib/source-stamp.mjs";
@@ -119,12 +120,12 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
   };
 
   /**
-   * A header that is always on screen, a tab strip, and one part per tab.
+   * The picture and name, a tab strip, and one part per tab.
    * Each tab's root is its own scroller (`scrollable: [""]`), so a re-render
    * on every submitted field keeps each tab where its reader left it.
    */
   static PARTS = {
-    header: { template: `${TEMPLATES}/vehicle-header.hbs` },
+    header: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
     engine: { template: `${TEMPLATES}/vehicle-tab-engine.hbs`, scrollable: [""] },
     travel: { template: `${TEMPLATES}/vehicle-tab-travel.hbs`, scrollable: [""] },
@@ -221,6 +222,11 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
     const hull = isSea ? hullState(sys, effRoles) : null;
     const place = this.#placeView();
 
+    const short = Boolean(stations.some((station) => station.short));
+    const warned = { hold: Boolean(hold.over), aboard: short, engine: short, travel: Boolean(hull?.sinking) };
+    const tabs = /** @type {Record<string, {icon?: string} | undefined>} */ (context.tabs ?? {});
+    for (const [id, tab] of Object.entries(tabs)) if (tab && warned[/** @type {keyof typeof warned} */ (id)]) tab.icon = MISSING_ICON;
+
     return Object.assign(context, {
       actor,
       system: sys,
@@ -230,16 +236,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       seaThrow: isSea ? seaFields(this.actor) : null,
       sourceLine: { book: sourceBookOf(actor), cite: sourcePageOf(actor) },
       editable: this.isEditable,
-      header: {
-        kindLabel: game.i18n.localize(VEHICLE_KINDS[sys.kind]?.label ?? ""),
-        pace: isSea ? null : speed.feetPerTurn,
-        holdUsed: hold.used == null ? null : round2(hold.used),
-        holdCapacity: round2(hold.capacity),
-        deployedAt: place.deployed ? (place.parentName || game.i18n.localize(`${LANG_PREFIX}.place.nowhere`)) : null,
-        sinking: Boolean(hull?.sinking),
-        over: hold.over,
-        short: stations.some((s) => s.short),
-      },
+      short,
       kinds: Object.entries(VEHICLE_KINDS).map(([value, k]) => ({
         value, label: game.i18n.localize(k.label), selected: value === sys.kind,
       })),
@@ -261,7 +258,6 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
       speed,
       reasons,
       speedTips: isSea ? seaTips(sys, speed) : { pace: landTip(speed) },
-      holdTip: holdTip(hold),
       winds: Object.entries(WIND).map(([value, w]) => ({
         value, label: game.i18n.localize(w.label), selected: value === this.#wind,
       })),
@@ -844,20 +840,6 @@ function landTip(speed) {
     tipLine("tier", { feet: speed.tier.feetPerTurn }),
     ...ground.map((r) => tipLine("reason", { label: game.i18n.localize(`${LANG_PREFIX}.reason.${r.key}`), factor: fractionLabel(r.factor ?? 1) })),
   ].join(" · ");
-}
-
-/**
- * The parts of the hold's used figure, then where its capacity is set.
- * @param {ReturnType<typeof holdFrom>} hold
- * @returns {string}
- */
-function holdTip(hold) {
-  const parts = { freight: hold.aboardStone, passengers: hold.passengerStone, cargoActors: hold.cargoActorStone, marineGear: hold.marineGear };
-  return [
-    ...Object.entries(parts).filter(([, stone]) => stone).map(([key, stone]) => game.i18n.format(`${LANG_PREFIX}.cargo.part.${key}`, { stone: round2(stone) })),
-    tipLine("capacity", {}),
-    hold.trade?.stone ? tipLine("trade", { stone: round2(hold.trade.stone) }) : "",
-  ].filter(Boolean).join(" · ");
 }
 
 /**

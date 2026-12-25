@@ -43,7 +43,7 @@ import { nextMonthStart } from "../../lib/world-time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { actorAt, seededId, escape as esc, ownerGrant } from "../../lib/util.mjs";
-import { RARITY_TIERS } from "../config.mjs";
+import { OFFER_OPS } from "./offer-ops.mjs";
 import { hirelingsOf } from "../../lib/actor-read.mjs";
 import { rankLevelOf } from "./troop-capability.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
@@ -54,6 +54,7 @@ import { hireHitPoints, judgePickHitPoints } from "../rules/service.mjs";
 import { elanFigure, recordCalamity } from "./events.mjs";
 import { splitBulkRow, takeFromRow, tallyOutcomes } from "../rules/bulk-offer.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { isLive, searchKey } from "../rules/searches.mjs";
 
 async function roll(formula) {
   return (await new Roll(formula).evaluate()).total;
@@ -200,15 +201,18 @@ export function sameOwnership(a, b) {
   return left.length === Object.keys(b ?? {}).length && left.every(([id, level]) => b?.[id] === level);
 }
 
+/** Whether one standing search is the one that brought a candidate. */
+function foundThrough(/** @type {import("../rules/searches.mjs").Search & {segment: string}} */ posting, /** @type {{foundBy?: string, privateToUuid?: string, segment: string}} */ { foundBy, privateToUuid, segment: from }) {
+  const { spec, segment } = posting;
+  if (!isLive(posting)) return false;
+  if (foundBy) return searchKey(spec) === foundBy;
+  return privateToUuid ? !segment : segment === from;
+}
+
 /** The employer level the candidate was shown (RR 168 presented level). */
 function claimedLevelFor(location, candidate, employer) {
-  const postings = location.system.postings ?? [];
-  const posting = postings.find(
-    (p) =>
-      p.status === "active"
-      && p.employerUuid === employer.uuid
-      && (candidate.privateToUuid ? !p.segment : p.segment === candidate.segment),
-  );
+  const hired = /** @type {Parameters<typeof foundThrough>[1]} */ (candidate);
+  const posting = (location.system.postings ?? []).find((/** @type {Parameters<typeof foundThrough>[0]} */ p) => p.employerUuid === employer.uuid && foundThrough(p, hired));
   const presented = posting?.presentedLevel;
   return presented != null && presented !== adapter.getLevel(employer) ? presented : null;
 }
@@ -744,12 +748,14 @@ export const hasBribery = (employer) => abilityRank(employer, "Bribery") > 0;
 /** The subject a refuse-and-slander names: the employer who made the offer. */
 export const slanderSubject = (employer) => ({ scope: "character", uuid: employer.uuid });
 
-/** One refuse-and-slander recorded against the employer who made the offer, at this place. */
-export function slanderEntry(employer, npcName) {
+/** One refuse-and-slander recorded against the employer who made the offer, at this place; `speaker` is the row of the NPC who refused. */
+export function slanderEntry(employer, speaker) {
+  const { name: npcName = "", actorUuid: npcUuid = "" } = /** @type {{name?: string, actorUuid?: string}} */ (speaker ?? {});
   return {
     id: foundry.utils.randomID(),
     subject: slanderSubject(employer),
     npcName,
+    npcUuid,
     time: now(),
     note: game.i18n.localize("ACKS-HENCHMEN.recruit.slanderNote"),
   };
@@ -828,7 +834,7 @@ export async function answerRow(location, employer, candidateId, answers) {
     if (split.slandered) {
       update["system.market.slander"] = [
         ...marketRows(location, "slander"),
-        ...Array.from({ length: split.slandered }, () => slanderEntry(employer, plain.name ?? "")),
+        ...Array.from({ length: split.slandered }, () => slanderEntry(employer, plain)),
       ];
     }
     await location.update(update);
@@ -844,9 +850,8 @@ export async function answerRow(location, employer, candidateId, answers) {
  * and every form addresses a row by it, never by its place in the list.
  */
 const ROW_LISTS = {
-  slander: { fields: ["subject", "npcName", "note"], blank: () => ({ subject: { scope: "all", uuid: "" }, npcName: "", time: now(), note: "" }) },
+  slander: { fields: ["subject", "npcName", "npcUuid", "note"], blank: () => ({ subject: { scope: "all", uuid: "" }, npcName: "", npcUuid: "", time: now(), note: "" }) },
   demographics: { fields: ["culture", "weight"], blank: () => ({ culture: "", weight: 1 }) },
-  rarityOverrides: { fields: ["classKey", "rarity"], blank: () => ({ classKey: "", rarity: RARITY_TIERS[0] }) },
   classShifts: { fields: ["steps", "months", "note"], blank: () => ({ steps: 0, months: 1, since: now(), note: "" }) },
 };
 
@@ -857,7 +862,7 @@ const ROW_LISTS = {
  * rows. Every writer of a whole list spreads these rows, so the first write
  * stores the ids the open forms show.
  * @param {Actor} location
- * @param {"slander"|"demographics"|"rarityOverrides"|"classShifts"} list
+ * @param {"slander"|"demographics"|"classShifts"} list
  * @returns {object[]}
  */
 export function marketRows(location, list) {
@@ -888,14 +893,13 @@ export function changedMarketRows(location, list, rows) {
 const rowFields = (list, row) => Object.fromEntries(Object.entries(row ?? {}).filter(([k]) => ROW_LISTS[list].fields.includes(k)));
 const newRow = (list, row) => ({ ...ROW_LISTS[list].blank(), ...rowFields(list, row), id: foundry.utils.randomID() });
 const writeList = (location, list, rows) => location.update({ [`system.market.${list}`]: rows });
-const blockedOf = (location) => [...(location.system.market?.blockedClasses ?? [])];
 
 /**
  * The market's lists a place's sheet edits by hand, each as a function of the
  * place and the op's arguments that reads the list and writes it whole; every
  * one runs inside the market's write chain. A row op names its list and is
- * ignored for a list `ROW_LISTS` does not hold; blocked classes are plain
- * strings and are addressed by value.
+ * ignored for a list `ROW_LISTS` does not hold; what the place offers has its
+ * own (`offer-ops.mjs`).
  */
 const LIST_OPS = {
   removeSpecial: (location, { id }) =>
@@ -941,26 +945,7 @@ const LIST_OPS = {
     if (!Object.hasOwn(ROW_LISTS, list)) return undefined;
     return writeList(location, list, Object.values(rows ?? {}).map((r) => newRow(list, r)));
   },
-  addBlocked: (location, { value }) => {
-    const held = blockedOf(location);
-    const named = String(value ?? "");
-    if (!named || held.includes(named)) return undefined;
-    return location.update({ "system.market.blockedClasses": [...held, named] });
-  },
-  changeBlocked: (location, { from, to }) => {
-    const held = blockedOf(location);
-    const at = held.indexOf(from);
-    if (at === -1) return undefined;
-    held[at] = String(to ?? "");
-    return location.update({ "system.market.blockedClasses": held });
-  },
-  removeBlocked: (location, { value }) => {
-    const held = blockedOf(location);
-    const at = held.indexOf(value);
-    if (at === -1) return undefined;
-    held.splice(at, 1);
-    return location.update({ "system.market.blockedClasses": held });
-  },
+  ...OFFER_OPS,
 };
 
 /** The fields of a special hire a sheet's relayed edit may set: its decision time limit and its note. */

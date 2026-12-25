@@ -6,7 +6,7 @@
  * Nothing here writes a document. The actors it names stand in the sidebar first.
  */
 import { expect } from "@playwright/test";
-import { openSheet, pickFrom, sidebarTab, stored, tab } from "./helpers.mjs";
+import { fillSocket, openSheet, pickFrom, sidebarTab, stored, tab } from "./helpers.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
@@ -67,6 +67,8 @@ async function typeIn(field, value) {
 /** @type {(sheet: Locator, name: string, html: string) => Promise<void>} Paste a text into one of the sheet's editors, as a Judge copies it from elsewhere, and save it. */
 async function pasteInto(sheet, name, html) {
   const box = sheet.locator(`prose-mirror[name="${name}"]`);
+  // The pen shows while the pointer is over the text.
+  await box.hover();
   await box.locator("button.toggle").click();
   const editor = box.locator('.ProseMirror[contenteditable="true"]');
   await editor.click();
@@ -116,6 +118,8 @@ export async function buildByHand(page, name, want) {
   await tab(sheet, "identity");
   await sheet.locator('select[name="system.kind"]').selectOption(want.kind);
   await has("kind", want.kind);
+  // The sheet is drawn again with its kind on its first page, and a field typed in before that is drawn away.
+  await expect(sheet.locator(".faction-stance p")).toContainText(await sheet.locator('select[name="system.kind"] option:checked').textContent() ?? "");
   await typeIn(sheet.locator('color-picker[name="system.color"] input[type="text"]'), want.color);
   await has("color", want.color);
   await typeIn(sheet.locator('file-picker[name="system.banner"] input[type="text"]'), want.banner);
@@ -235,11 +239,9 @@ export async function buildByHand(page, name, want) {
   if (want.senators.length) await tab(sheet, "senators");
   for (const [i, senator] of want.senators.entries()) {
     const at = sheet.locator('[data-list="senators"]').nth(i);
-    await pickFrom(sheet.locator('[data-pick="senator"]'), senator.uuid || "senator");
-    await sheet.locator('[data-action="senateSenatorAdd"]').click();
+    await fillSocket(sheet.locator('[data-bucket="senatorAdd"]'), senator.uuid);
     await expect(sheet.locator('[data-list="senators"]')).toHaveCount(i + 1);
     if (!(await at.evaluate((el) => el.hasAttribute("open")))) await at.locator("summary").click();
-    if (!senator.uuid) await typeIn(at.locator('[data-senate="name"]'), senator.name);
     await has(`senators.${i}.name`, senator.name);
     await typeIn(at.locator('[data-senate="level"]'), senator.level);
     await has(`senators.${i}.level`, senator.level);

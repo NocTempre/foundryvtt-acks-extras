@@ -1,4 +1,4 @@
-/* global game, Actor, CONST, foundry */
+/* global game, Actor, foundry */
 /**
  * Domains, asked of the world: which domain holds a place, which ones a
  * character rules, which ones answer to a liege — and the writers for what a
@@ -18,18 +18,11 @@ import { ancestorUuids, indexPlaces, wouldCycle as indexWouldCycle } from "../li
 import { loadIds, packDocsWhere } from "../lib/library.mjs";
 import { rowsOf } from "../lib/sheet-rows.mjs";
 import { allPlaces, placePackOf } from "../lib/place.mjs";
-import { docOf } from "../lib/util.mjs";
+import { creatorOwns, docOf } from "../lib/util.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
 
 /** The picture a founded settlement is made with: core's village. */
-const SETTLEMENT_IMG = "icons/svg/village.svg";
-
-/**
- * What a document the seat creates carries so the seat owns it: nothing for a
- * Judge, who owns everything, and the creator as its OWNER for any other seat,
- * stated outright so it does not rest on core's default for a creator.
- */
-export const creatorOwns = () => (game.user.isGM ? {} : { ownership: { [game.user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
+export const SETTLEMENT_IMG = "icons/svg/village.svg";
 
 /** Is this document a domain actor? */
 export const isDomain = (doc) => doc?.documentName === "Actor" && doc?.type === DOMAIN_TYPE;
@@ -141,11 +134,6 @@ export function rulerNameOf(domain) {
   return docOf(domain?.system?.rulerUuid)?.name || domain?.system?.rulerName || "";
 }
 
-/** The name of a domain's liege, read as `rulerNameOf` reads the ruler's: the linked domain's current name, else the record's word. */
-export function liegeNameOf(domain) {
-  return docOf(domain?.system?.parentUuid)?.name || domain?.system?.liegeName || "";
-}
-
 /** The liege domain of this one, or null where it has none or the liege is gone. */
 export function liegeOf(domain) {
   const doc = docOf(domain?.system?.parentUuid);
@@ -184,8 +172,9 @@ const shownHolding = (domain, placeUuid) => game.user.isGM || rowsOf(domain.syst
  * in two domains is two sets of the same families. The Judge's seat is told
  * which domain holds it (`other`); any other seat is not, since the row that
  * holds it may be one that seat is not shown, and a place this domain holds
- * only by such a row is refused the same way.
- * @param {object} [row] the holding row's other fields: `{role, investmentGp, note, hidden}`
+ * only by such a row is refused the same way. A `row` carrying the id of one
+ * the domain keeps with no place fills that row in, its other fields kept.
+ * @param {{id?: string, role?: string}} [row] the holding row's other fields: `{id, role, investmentGp, note, hidden}`
  * @returns {Promise<{ok: boolean, reason?: "notOwner"|"held"|"heldElsewhere"|"notDomain", other?: Actor}>}
  */
 export async function hold(domain, place, row = {}) {
@@ -197,11 +186,14 @@ export async function hold(domain, place, row = {}) {
   }
   const conflict = holdConflict(allDomains().map(domainRecord), domain.uuid, place.uuid);
   if (conflict) return { ok: false, reason: "heldElsewhere", ...(game.user.isGM ? { other: docOf(conflict.uuid) } : {}) };
-  const role = row.role ?? (place.system?.market ? "settlement" : "other");
+  /** @type {{id?: string, role?: string}[]} */
   const rows = rowsOf(domain.system.holdings).map((r) => r?.toObject?.() ?? r);
-  await domain.update({
-    "system.holdings": [...rows, normalizeHolding({ ...row, role, uuid: place.uuid, name: place.name ?? "" }, () => foundry.utils.randomID())],
-  });
+  const at = row.id ? rows.findIndex(({ id }) => id === row.id) : -1;
+  /** @type {{role?: string}} */
+  const kept = { ...rows[at], ...row };
+  const role = kept.role ?? (place.system?.market ? "settlement" : "other");
+  const held = /** @type {object} */ (normalizeHolding({ ...kept, role, uuid: place.uuid, name: place.name ?? "" }, () => foundry.utils.randomID()));
+  await domain.update({ "system.holdings": at < 0 ? [...rows, held] : rows.with(at, held) });
   return { ok: true };
 }
 
@@ -263,16 +255,16 @@ export async function foundSettlement(domain, { name = "", market = null } = {})
 /**
  * Make a place and hold it for a domain at once, with the refusals of `foundSettlement`.
  * @param {Actor} domain
- * @param {{name: string, role: string, img: string, system?: object}} place
+ * @param {{name: string, role: string, img?: string, system?: object, rowId?: string}} place `rowId` the holding that named it
  * @returns {Promise<{ok: boolean, place?: Actor, reason?: string, other?: Actor}>}
  */
-export async function foundPlace(domain, { name, role, img, system = {} }) {
+export async function foundPlace(domain, { name, role, img, system = {}, rowId = "" }) {
   if (!isDomain(domain)) return { ok: false, reason: "notDomain" };
   if (!domain.isOwner) return { ok: false, reason: "notOwner" };
   if (!game.user.can("ACTOR_CREATE")) return { ok: false, reason: "noCreate" };
-  const place = await Actor.create(/** @type {never} */ ({ name, type: LOCATION_TYPE, img, system, ...creatorOwns() }));
+  const place = await Actor.create(/** @type {never} */ ({ name, type: LOCATION_TYPE, ...(img ? { img } : {}), system, ...creatorOwns() }));
   if (!place) return { ok: false, reason: "notCreated" };
-  const held = await hold(domain, place, { role });
+  const held = await hold(domain, place, { role, ...(rowId ? { id: rowId } : {}) });
   return held.ok ? { ok: true, place } : { ...held, place };
 }
 

@@ -20,6 +20,7 @@ const tally = () => new foundry.data.fields.NumberField({ required: true, nullab
 const unitField = () => new foundry.data.fields.SchemaField({
   id: str(),
   name: str(),
+  uuid: str(),
   br: num({ min: 0 }),
   level: count(),
   strength: new foundry.data.fields.NumberField({ required: true, nullable: false, integer: true, min: 0, max: 100, initial: 100 }),
@@ -157,6 +158,8 @@ const battleUnitField = () => new foundry.data.fields.SchemaField({
   left: count(),
   breach: bool(),
   engine: pick(["", ...ENGINES]),
+  // The creature the unit is, or the company it came from and which of its bodies.
+  uuid: str(),
   groupUuid: str(),
   stackKey: str(),
   written: bool(),

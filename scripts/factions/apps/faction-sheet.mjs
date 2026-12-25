@@ -52,6 +52,7 @@ import { PicksMixin } from "../../lib/picks.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { TabGroupsMixin } from "../../lib/tab-groups.mjs";
+import { abstractHead } from "../../lib/scene-art.mjs";
 import { HIJINK_ACTIONS, bindHijinks, hijinksView, worksHijinks } from "./hijinks-board.mjs";
 import { DEALING_ACTIONS, bindDealings, dealingsView, pressAsk } from "./dealings-tab.mjs";
 import { FRONT_ACTIONS, frontView, wearColor } from "./front-page.mjs";
@@ -134,6 +135,8 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
     { id: "notes", icon: "fa-note-sticky", label: "ACKS-LIB.tabGroup.notes", tabs: ["notes"] },
   ];
 
+  static TAB_PAGES = true;
+
   static TABS = {
     primary: {
       tabs: [
@@ -167,6 +170,7 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
     const actor = this.actor;
     const sys = actor.system;
     const isGM = game.user.isGM;
+    Object.assign(context, abstractHead(actor));
     context.actor = actor;
     context.system = sys;
     context.isGM = isGM;

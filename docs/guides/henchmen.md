@@ -1,69 +1,89 @@
 # Hiring henchmen and hirelings
 
-Recruitment runs off a **place with a market**. You post a paid search, the
-market rolls what turns up, and you make a hiring throw against the people it
-found.
+Recruitment runs off a **place with a market**. Each player has one hiring board
+there, which says whom they are looking for, the market rolls what turns up, and
+you make a hiring throw against the people it found.
 
-## Post a search
+## Look for hirelings
 
 On the sheet of a place with a market ([Add a market](location.md#add-a-market)):
 
-1. Open the **Hire → Recruitment** tab. Pick **Marcus (L1)** under **Posting as**. Press **Directed search…**.
-2. Pick **Marcus (L1)** under **Hiring character**. Pick **Adventuring henchmen (general)** under **Searching for**.
+1. Open the **Hire → Boards** tab. Press **A board for someone else**. Type `Harbor watch` under **Whose board**. Press **Open the board**. You see **Harbor watch's board in Riverside**.
+2. Open the **Actors** sidebar tab. Drag **Marcus** from the sidebar onto **Drop the character who hires**. You see **Marcus**.
+3. Open the **Henchmen** tab. Press **Any** on **Henchmen of every kind**. You see **Week 1**.
 
    ![](../releases/v11.4.0/henchmen-network-posting.png)
 
-   *A directed search: who is hiring, and for whom they search.*
+   *A hiring board: a lit button is a search somebody pays for.*
 
-3. Press **Post & Roll Availability**. You see **On: 1**.
+4. Open the **Wanted** tab. You see **Henchmen of every kind**.
+   You see **Week 1**.
 
    ![](../releases/v1.0.0/henchmen-market.png)
 
-   *A place's Recruitment tab with one search posted.*
+   *What the board is looking for, who hires, and the terms of new searches.*
 
-The search fee comes out of the hiring character's coin. A search is for
-**Adventuring henchmen (general)**, the whole henchman market; **Henchmen by
-level**, which a player can post for a character they own and which says it is
-this module's own narrower search, not one of the book's listed types (the
-employer's level caps it, RR 168); a **Henchman of a specific class**,
-optionally at a level, or one **with a proficiency** or **by class
-proficiency**, which are directed searches (JJ 118); or **Mercenaries** or a
-**Specialist** by type.
+A player opens their own board by its name on that tab, and their own character
+hires on it. The Judge can open any of them, and a board for somebody who plays
+no character.
 
-A character can pass themselves off as more important than they are with a
-**presented level**. A henchman hired from that posting keeps it on their
-record, and the loyalty roll weighs it against the true level (RR 168).
+A lit button is a search. It costs its weekly fee (RR 162), paid by whoever
+hires, until it is pressed again: the search then stops when the paid week ends.
+A right click on a button opens that search's own terms first.
 
-An employer holding the Mercantile Network power is offered **Search with the
-mercantile network**, ticked where the holder has visited the market before (RR
-ch. 2, Mercantile Network); the note under it says which. The search fee is the
-larger market's, and a general posting adds whoever a search at the larger
-class finds beyond the town's pool, for the holder alone to see and hire.
+- **Henchmen** looks for anybody, for one level, or for one class at any level or
+  one (JJ 118). The hirer's own level caps the level (RR 168).
+- **Proficiencies** takes a proficiency dropped on it, sought at a rank, alone or
+  in a class (JJ 119).
+- **Mercenaries** and **Specialists** look for one kind each.
 
-A location's ownership defaults to OWNER, so players post and hire with no GM
-online. A seat that cannot write to the place hands its posting to the
-Judge's seat.
+A grey button cannot be pressed, and pointing at it says why. One with a person
+on it can: see [When two boards want the same](#when-two-boards-want-the-same). **A new search**
+decides whether a search for a class or a proficiency finds people at once or
+after a month of fees (JJ 119).
 
-### Close a post from its tile
+### When two boards want the same
 
-Each tile posts its kind at once for whoever **Posting as** names, and pressing
-a posted tile closes it. Shift+F10 opens a tile's options. On the same sheet:
+A search that another board already pays for costs nothing: one throw, one fee.
+Its button is grey with a person on it, and says the name of whoever pays.
+Pressed, it waits, and the people found are for hire on both boards, whatever
+the first shows to other players. When the one who pays stops, the board that
+waited longest takes the search over and pays from the next week. The month's
+throw is not made again. A payer whose purse is empty stops too. A search that
+takes a month and one that finds people now are thrown differently, so those two
+are not shared. **Take over a shared search** (Settings tab → Game Settings →
+ACKS II — Extras → Automations) turns that off.
 
-1. Press **Any henchman**. You see **Not posted**.
-2. Right-click **Any henchman**. You see **Post & Roll Availability**.
+The **Wanted** tab gives two figures for each search: how many of them the town
+has, and how many this board's hirer can still hire.
+
+### Say less than the truth
+
+**Level hirelings are told** passes the hirer off as more important than they
+are. A henchman hired from that board keeps it on their record, and the loyalty
+roll weighs it against the true level (RR 168).
+
+**Uses the mercantile network** reads the market as one class larger where the
+hirer holds that power and has been there before (RR ch. 2, Mercantile Network).
+The fee is the larger market's, and whoever is found beyond the town's own
+people is for that hirer alone.
+
+A location's ownership defaults to OWNER, so players search and hire with no GM
+online. A seat that cannot write to the place hands its press to the Judge's
+seat.
 
 ## Let time pass
 
 Availability belongs to the town, not to you (RR 162): a market rolls a monthly
 pool and candidates arrive across weeks 1, 2 and 3 of the world clock. A clock
 that moved while no Judge was connected is settled from the location sheet's
-header, and settling twice costs nothing. On the same sheet:
+**Recruitment** tab, and settling twice costs nothing. On the same sheet:
 
-1. Press **Catch up**.
+1. Open the **Hire → Recruitment** tab. Press **Catch up**.
 
-A directed result is available immediately, for the whole month, private to the
-recruiter, in the Recruitment tab's directed bucket. A **Commissioned search**
-rolls after a month of fees.
+Whom a search for a class or a proficiency finds is for hire at once and for the
+whole month, on the boards that made it. One set to **Takes a month** throws
+after a month of fees.
 
 ## Hire someone
 
@@ -91,7 +111,7 @@ An NPC placed by hand is a special hire, which a seat that owns both the place
 and the actor can make. On the same sheet, with an NPC of your own in place of
 Old Bet:
 
-1. Open the **Hire → Recruitment** tab. Open the **Actors** sidebar tab.
+1. Open the **Hire → Found for you** tab. Open the **Actors** sidebar tab.
 2. Drag **Old Bet** from the sidebar onto the window. You see **Old Bet**.
 
 ### Make someone an offer
@@ -181,14 +201,14 @@ own wage clock, started when it is made, and are paid with the payday.
 
 **Inspect**, in the Unit section, asks which trainer you own inspects. The stacks
 that trainer can train take the Manual of Arms morale bonus until it lapses. On
-the company's sheet, its employer holding Manual of Arms:
+the company's sheet, its employer holding Manual of Arms at a rank that trains troops (RR 114):
 
 1. Press **Kind** on **Reed pikes**. Pick **Light Infantry** under **Troop type**. Press **Apply**.
-2. Press **Inspect**. You see **Inspector**.
+2. Open the **Unit** tab. Press **Inspect**. You see **Inspector**.
 
    ![](../releases/v2026.11.30.1/henchmen-inspect.png)
 
-3. Press **Inspect**. You see **Inspected**.
+3. Press **Inspect**. Open the **Stacks** tab. You see **Inspected**.
 
 ## Keep a retinue
 
@@ -373,7 +393,7 @@ A hired unit's sheet keeps coin under **Purse**, where its wage lands. It takes
 coin and drags it off like any purse, and refuses any other item. On a group's
 sheet, with coin of your own in place of Tarn silver:
 
-1. Open the **Items** sidebar tab. Drag **Tarn silver** from the sidebar onto the window. You see **Tarn silver**.
+1. Open the **Purse** tab. Open the **Items** sidebar tab. Drag **Tarn silver** from the sidebar onto the window. You see **Tarn silver**.
 
    ![](../releases/v10.1.0/lib-group-purse.png)
 
@@ -415,10 +435,10 @@ your own character when nothing is selected.
 - **"No market at this place."** The place has no market yet
   ([Add a market](location.md#add-a-market)).
 - **Nobody arrived.** Time has not passed, or the month's pool was rolled and
-  came up empty. The posting's roll detail says which.
+  came up empty. The Judge reads the throw under **Change this search**.
 - **A candidate says "reserved".** They accepted with no GM online. The actor is
   created at the next GM connect.
-- **The level cap refused the posting.** The cap reads the employer's level, or
+- **A level is grey on the board.** The cap reads the employer's level, or
   the level presented if one was set (RR 168).
 - **Two actors appeared for one hire.** Hiring is exactly-once even across
   duplicate GM sockets; this is a bug worth reporting.

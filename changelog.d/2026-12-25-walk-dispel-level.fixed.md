@@ -1,0 +1,1 @@
+- Casting a dispelling asks for a caster level where the caster has none, so its throw is made: the character sheet → **Magic** tab → the spell's cast button.

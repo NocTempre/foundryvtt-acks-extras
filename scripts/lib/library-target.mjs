@@ -51,10 +51,11 @@ export async function ensureLibraryPack(type, line = null) {
   if (!seatUser()?.isGM) return null;
   try {
     const made = await makePack({ label: libraryPackLabel(type, line), type });
-    if (isJudgeLine(line)) await made.configure({ ownership: { ...JUDGE_SHELF_OWNERSHIP } });
+    // Filed first: core's `configure` writes a null folder for a pack that has none, which reads as one the Judge cleared.
     await fileImportedPack(made.collection, line).catch((/** @type {unknown} */ error) => {
       console.warn(`${MODULE_ID} | could not shelve the ${made.metadata.label} compendium`, error);
     });
+    if (isJudgeLine(line)) await made.configure({ ownership: { ...JUDGE_SHELF_OWNERSHIP } });
     return made;
   } catch (error) {
     console.error(`${MODULE_ID} | could not open the ${libraryPackLabel(type, line)} compendium`, error);

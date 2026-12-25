@@ -1,0 +1,8 @@
+{{!-- What the party should be warned of on this page. Context: lines, the texts (`formation-view.mjs` buildWarnings). --}}
+{{#if lines.length}}
+<section class="warnings acks-callout acks-callout--warning">
+  {{#each lines}}
+  <p><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</p>
+  {{/each}}
+</section>
+{{/if}}

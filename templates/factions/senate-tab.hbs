@@ -76,13 +76,9 @@
   <details class="syndicate-hijink" data-list="senators" data-row="{{id}}"{{#if open}} open{{/if}}>
     <summary><strong>{{name}}</strong> <span class="acks-tag">{{votesText}}</span> <span class="acks-extras-faction-hint">{{party}}{{#if office}} ({{office}}){{/if}}</span></summary>
     <div class="syndicate-fields">
-      {{#if uuid}}
-      <p><span>{{localize "ACKS-FACTIONS.senate.field.name"}}</span> <a data-action="openDoc" data-uuid="{{uuid}}">{{name}}</a></p>
-      {{else}}
-      <label data-tooltip="ACKS-FACTIONS.senate.tip.name"><span>{{localize "ACKS-FACTIONS.senate.field.name"}}</span>
-        <input type="text" data-senate="name" value="{{name}}" {{@root.senate.lock}}>
-      </label>
-      {{/if}}
+      <div class="syndicate-field" data-tooltip="ACKS-FACTIONS.senate.tip.name"><span>{{localize "ACKS-FACTIONS.senate.field.name"}}</span>
+        <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" socket}}</div>
+      </div>
       <label data-tooltip="ACKS-FACTIONS.senate.tip.level"><span>{{localize "ACKS-FACTIONS.senate.field.level"}}</span>
         <input type="number" data-senate="level" min="0" step="1" value="{{level}}" {{@root.senate.lock}}>
       </label>
@@ -135,13 +131,11 @@
   <p class="acks-empty">{{localize "ACKS-FACTIONS.senate.noSenators"}}</p>
   {{/each}}
   </div>
+  {{#if senate.adds}}{{> "modules/acks-extras/templates/lib/bucket.hbs" senate.adds}}{{/if}}
   {{#if editable}}
   <div class="faction-control-pick">
     {{#if senate.mayRoll}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="senateRoll" data-tooltip="ACKS-FACTIONS.senate.tip.roll"><i class="fas fa-dice" inert></i> {{localize "ACKS-FACTIONS.senate.roll"}}</button>{{/if}}
-    <label>{{localize "ACKS-FACTIONS.senate.pick"}}
-      <select data-pick="senator">{{#each senate.memberOptions}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
-    </label>
-    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="senateSenatorAdd"><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.senate.senatorAdd"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="senateSenatorAdd"><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.senate.unnamedAdd"}}</button>
   </div>
   {{/if}}
 </details>

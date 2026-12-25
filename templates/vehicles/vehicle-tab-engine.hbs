@@ -1,4 +1,5 @@
 <section class="tab acks-extras-vehicle-tab {{tab.cssClass}}" data-tab="engine" data-group="primary">
+  {{#if short}}<div class="acks-callout acks-callout--warning"><span>{{localize "ACKS-VEHICLES.warn.short"}}</span></div>{{/if}}
   {{#if engine}}
   <fieldset>
     <legend>{{localize "ACKS-VEHICLES.engine.shootLegend"}}</legend>

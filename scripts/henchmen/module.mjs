@@ -21,7 +21,7 @@ import HenchmanRecord from "./data/henchman-record.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import { LocationSheet } from "../location/apps/location-sheet.mjs";
 import { ThrowDialog, openThrowDialog } from "./apps/throw-dialog.mjs";
-import { openPostingDialog } from "./apps/posting-dialog.mjs";
+import { openHiringBoard } from "./apps/board-window.mjs";
 import { openRecruitDialog, openRecruitSpecial } from "./apps/recruit-dialog.mjs";
 import { createPosting, processLocation, processAllLocations, effectiveMarketClass } from "./engine/recruitment.mjs";
 import { materializePendingHires } from "./apps/recruit-dialog.mjs";
@@ -70,7 +70,6 @@ Hooks.once("init", () => {
     // The location sheet's template lives under templates/location/ with the
     // sheet, and the location feature preloads it — not this list.
     foundry.applications.handlebars.loadTemplates([
-      `${T}/posting-dialog.hbs`,
       `${T}/throw-dialog.hbs`,
       `${T}/roster-app.hbs`,
       // A partial, included by the character and monster sheets' Service tabs.
@@ -130,7 +129,7 @@ Hooks.once("setup", async () => {
     // apps
     openThrowDialog,
     ThrowDialog,
-    openPostingDialog,
+    openHiringBoard,
     openRecruitDialog,
     openRosterApp,
     LocationSheet,

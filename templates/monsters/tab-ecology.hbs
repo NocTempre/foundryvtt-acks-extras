@@ -31,22 +31,6 @@
       </div>
   </fieldset>
 
-  <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.variants"}}
-        <a class="acks-extras-ctl" data-action="addRow" data-path="variants"><i class="fa-solid fa-plus"></i></a></legend>
-      <p class="acksm-hint">{{localize "ACKS-MONSTERS.hint.variants"}}</p>
-      <div class="acksm-rows">
-        {{#if extras.variants.length}}
-        <div class="acksm-row acksm-row--caps" aria-hidden="true"><span>{{localize "ACKS-MONSTERS.field.variantLabel"}}</span><span>{{localize "ACKS-MONSTERS.field.variantUuid"}}</span><span></span></div>
-        {{/if}}
-        {{#each extras.variants as |row i|}}
-        <div class="acksm-row">
-          <input type="text" name="{{@root.x}}.variants.{{i}}.label" value="{{row.label}}" placeholder="{{localize 'ACKS-MONSTERS.field.variantLabel'}}">
-          <input type="text" name="{{@root.x}}.variants.{{i}}.uuid" value="{{row.uuid}}" placeholder="{{localize 'ACKS-MONSTERS.field.variantUuid'}}">
-          <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeRow" data-path="variants" data-index="{{i}}"><i class="fa-solid fa-trash"></i></a>
-        </div>
-        {{/each}}
-      </div>
-    </fieldset>
+  {{> "modules/acks-extras/templates/lib/bucket.hbs" variants}}
 
 </div>

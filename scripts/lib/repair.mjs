@@ -63,7 +63,9 @@ export async function scanRepairs({ only = null } = {}) {
 /**
  * Fix the findings of one check named by `keys`, taken from a fresh scan, then
  * rescan it and whisper the outcome to the GMs. A key the fresh scan no longer
- * reports is returned in `gone` and left alone. GM only.
+ * reports is returned in `gone` and left alone. A check that can `recheck` is
+ * read for these keys alone, both times, so its `rescan` says nothing of the
+ * other findings. GM only.
  * @param {string} id
  * @param {Iterable<string | number> | null | undefined} keys
  * @param {{report?: boolean}} [options]
@@ -74,7 +76,7 @@ export async function fixRepairs(id, keys, { report = true } = {}) {
   const check = getRepairCheck(id);
   if (!check?.fix) throw new Error(`repair: "${id}" is not a fixable check`);
   const wanted = new Set([...(keys ?? [])].map(String));
-  const fresh = await scanCheck(check);
+  const fresh = await scanCheck(check, [...wanted]);
   if (fresh.error) return { id, fixed: [], failed: [], gone: [], rescan: fresh };
   const found = new Set(fresh.findings.map((f) => f.key));
   const gone = [...wanted].filter((k) => !found.has(k));

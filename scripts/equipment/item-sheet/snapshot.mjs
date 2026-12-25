@@ -335,8 +335,7 @@ function priceOf(item) {
 /**
  * The Record list's Quantity field, the same entry for a weapon, a suit of
  * armour and gear. It edits the system's own `system.quantity`, whole numbers
- * from zero, and carries the band's tooltip, so Details and the title band
- * (`acksBandQty`, which the sheet writes only when it fired) show one value.
+ * from zero.
  */
 const quantityField = (item) => ({
   name: "system.quantity", label: loc("itemSheet.field.quantity"), hint: loc("itemSheet.band.quantity"), type: "number", whole: true, value: stackCountOf(item) ?? 1, width: "xs",
@@ -632,7 +631,7 @@ export function snapshotItem(item, { gm = false, previewAsPlayer = false, descri
     carried6: weight6Of(item),
     // Currency states its weight the other way round — how many make a stone:
     // the rate in force, the one the coin declares, and the system's own.
-    currency: isCurrency(item) ? { perStone: perStoneOf(item), declared: declaredPerStone(item), system: systemCoinsPerStone() } : null,
+    currency: isCurrency(item) ? { perStone: perStoneOf(item) } : null,
     cost: Number(item.system?.cost ?? 0),
     valueMode: item.getFlag(MODULE_ID, SHEET_FLAGS.VALUE_MODE) ?? "priced",
     wearable: declared || gear.slots.length > 0 || item.type === ITEM_TYPE.weapon || item.type === ITEM_TYPE.armor,

@@ -587,7 +587,7 @@ A report asked for a way to move money to the house through a place sheet instea
 
 *Cost.* A second coin-writing path beside `transferCoin` and `exchangeCoins`, built from the same `credit` and `takeCoin`. Walked live in TESTING.md, step 30.
 
-## 2026-11-26 — A posting's details mask is its employer's, not the Judge's
+## 2026-11-26 — A posting's details mask is its employer's, not the Judge's — SUPERSEDED IN PART 2026-12-25 (where it is drawn: `docs/henchmen/DECISIONS.md`)
 
 **Ruled.** The eye control on a posting row (a place's sheet → Recruitment tab → Paid searches),
 which flips whether players see the posting's candidate details, is drawn for the posting's

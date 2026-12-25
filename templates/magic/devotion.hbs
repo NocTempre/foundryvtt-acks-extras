@@ -2,11 +2,8 @@
       `devotionView`): who worships, then what divine power is gained by, kept by and spent on. A `data-flock` field
       writes the caster's record; a `data-typed` one is read by the press beside it and kept nowhere. --}}
 <section class="acks-extras-sacrifice-body acks-extras-foray">
-  <header class="acks-extras-sacrifice-head">
-    {{#if img}}<img class="acks-extras-sacrifice-portrait" src="{{img}}" alt="" inert>{{/if}}
-    <h2 class="acks-extras-sacrifice-who">{{name}}</h2>
-    <span>{{localize "ACKS-MAGIC.devotion.balance"}} <b class="acks-nums">{{balance}}</b></span>
-  </header>
+  {{> "modules/acks-extras/templates/lib/window-head.hbs"}}
+  <p class="acks-extras-foray__basis">{{localize "ACKS-MAGIC.devotion.balance"}} <b class="acks-nums">{{balance}}</b></p>
   {{#if blank}}<p class="hint">{{blank}}</p>{{/if}}
 
   <fieldset class="acks-extras-devotion__set"{{#unless owns}} disabled{{/unless}}>

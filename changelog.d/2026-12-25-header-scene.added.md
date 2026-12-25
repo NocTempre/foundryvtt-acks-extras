@@ -1,0 +1,1 @@
+- The sheet of a party, a place, a faction or a domain has a thicker title bar with a scene across it: open the actor from the Actors sidebar tab, then the menu in its title bar → Header scene.

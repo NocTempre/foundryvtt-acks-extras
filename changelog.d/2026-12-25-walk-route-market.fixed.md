@@ -1,0 +1,1 @@
+- **A steady trade route shows in a market that is already open.** A place's sheet (Actors tab, then the place, then **Trade → Ventures**) left open while a trader's route was written went on without the Route mark and the route's price. It is drawn again now.

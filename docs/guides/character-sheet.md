@@ -1,6 +1,6 @@
 # The character sheet
 
-A character opens on the module's own sheet: the band across the window
+A character opens on the module's own sheet: the name in the window
 header, the portrait between two rails, and tabs organised by what you do at
 the table rather than by document type. Which sheet a world opens on is the
 Judge's choice ([Appearance](appearance.md#choose-what-the-world-opens-on));
@@ -43,7 +43,7 @@ On a character of your own:
 
    ![](../releases/v2026.11.14/character-sheet.png)
 
-   *A character at the table: the experience band across the header, the rails
+   *A character at the table: the rails
    around the portrait, and the Rolls tab with every throw a row of its own.*
 
 2. Right-click **Listen**. You see **Roll once**.
@@ -55,8 +55,8 @@ On a character of your own:
 
 ## The band and the rails
 
-The XP bar in the header goes gold when the threshold is reached and reads
-*Level up*; the Class tab goes gold with it and carries the wizard.
+The XP bar on the Class tab goes gold when the threshold is reached and reads
+*Level up*; the tab goes gold with it and carries the wizard.
 
 Down the left of the portrait: Influence, then the five saves. A save cell
 shows its glyph; the target is in its tooltip and on Rolls. A condition that
@@ -386,8 +386,8 @@ world lacks. The chat card names every part with its page, and a part not
 imported reads pending. The figures come from Import Everything with the
 Revised Rulebook connected (RR pp. 303, 507, 514).
 
-**Free** in the title band (a character's or monster's sheet, or its Follower
-Card) opens Cut and Burn for each web on a creature you target. The attack is
+**Free**, on a character's **Rolls** tab, a monster's **Attacks** tab or a
+Follower Card's title band, opens Cut and Burn for each web on a creature you target. The attack is
 the freer's own, you need not own the webbed creature, and the Judge's client
 writes the result; a burn from outside needs the fire's figures imported.
 A freer whose conditions rule its attack out is refused on a Player's seat with a
@@ -439,10 +439,9 @@ hand. More presses on a wound's row:
 
 ## Disguise
 
-A person can wear another name and face. A **Disguise** chip (a mask) in the
-title band of the character sheet, the monster sheet and the Follower Card (where
-it opens the full sheet) goes to the **Disguise** section: atop the character
-sheet's Notes tab and the monster sheet's Description tab.
+A person can wear another name and face. The **Disguise** section is atop the
+character sheet's Notes tab and the monster sheet's Description tab. A
+**Disguise** chip (a mask) in the Follower Card's title band opens it.
 
 1. Open the **Notes** tab. Tick **A persona**.
 2. Type `Old Peg` under **Name**. Press **Put on**. You see **As Old Peg**.

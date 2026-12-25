@@ -18,6 +18,11 @@ const DAMAGE = ["acid", "alchemical", "bludgeoning", "cold", "electricity", "fir
 const icon = (/** @type {string} */ name) => `<i class="fa-solid fa-${name}"></i>`;
 const ctl = (/** @type {string} */ name, /** @type {string} */ says, more = "") => `<button type="button" class="acks-extras-ctl${more}" aria-label="${says}">${icon(name)}</button>`;
 
+/** A placeholder for the picture the reader's own book gives, since the module ships none. */
+const SCENE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='2'%3E%3Crect width='8' height='2' fill='%238a8578'/%3E%3C/svg%3E";
+/** A window's header as the module draws it, with nothing under it. */
+const header = (/** @type {string} */ name, abstract = false, scene = false) => `<div class="application acks-ui acks-extras themed theme-@THEME@ sample" style="@LEVERS@; margin-block-end: 8px"><header class="window-header acks-extras-band-header"><div class="acks-extras-window-head themed theme-dark${abstract ? " is-abstract" : ""}">${scene ? `<img class="acks-extras-scene-strip" src="${SCENE}" alt="Scene">` : ""}<span class="acks-extras-window-head__picture">${icon(abstract ? "landmark" : "user")}</span><span class="acks-extras-window-head__name">${name}</span></div><button type="button" class="header-control icon fa-solid fa-ellipsis-vertical" data-action="toggleControls" aria-label="Menu"></button><button type="button" class="header-control icon fa-solid fa-xmark" data-action="close" aria-label="Close"></button></header></div>`;
+
 /** @type {Row[]} */
 export const ROWS = [
   { name: "The page", says: "Paper, words, and the ink of headings and lines.",
@@ -106,6 +111,12 @@ export const ROWS = [
     words: [["--acks-danger-ink", ...PAGE, "--acks-danger-tint"], ["--acks-ink", "--acks-danger-tint"]], marks: [["--acks-danger", ...PAGE]],
     apart: [{ words: "--acks-danger-ink", lines: "--acks-danger" }],
     part: '<span class="acks-extras-frame__chip is-neg">Poisoned</span><button type="button" class="acks-extras-harm-btn">Delete</button>' },
+  { name: "A window's one header", says: "Picture, or glyph, and name stand in the title bar itself. The page under it repeats neither.",
+    sizes: [["Height", "--acks-extras-head-plain"]],
+    part: header("Livia Kael") },
+  { name: "Something abstract", says: "A party, a place, a faction, a domain or a school: a thick bar with its scene across it, the name at its foot on the bar's own color. With no scene, a lower one in its color, still thicker than a plain one. An activity such as resting may wear a scene too.",
+    sizes: [["With a scene", "--acks-extras-head-scene"], ["Without", "--acks-extras-head-thick"]],
+    part: `${header("Riverton", true, true)}${header("The Copper Company", true)}` },
   { name: "A head", says: "The bar atop a window or a chat card. It is shaded until a color is picked here.",
     swatches: [["Bar", "--acks-extras-head-fill"], ["Words", "--acks-extras-head-ink"]],
     words: [["--acks-extras-head-ink", "--acks-extras-head-fill"]],
@@ -128,10 +139,10 @@ export const ROWS = [
     part: `<button type="button">Button</button><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm">Small</button>${ctl("pen", "Edit")}` },
   { name: "A window's frame", says: "One for every window: its opening widths, its header's buttons, its resize corner.",
     swatches: [["Header buttons", "--acks-extras-win-ctl-ink"], ["Resize corner", "--acks-extras-win-grip-ink"]],
-    sizes: [["Smallest", "--acks-extras-win-slim"], ["A question", "--acks-extras-win-prompt"], ["A form", "--acks-extras-win-form"], ["A board", "--acks-extras-win-board"], ["A sheet", "--acks-extras-win-sheet"], ["Widest", "--acks-extras-win-wide"], ["Low", "--acks-extras-win-low"], ["Tall", "--acks-extras-win-tall"], ["Edge space", "--acks-extras-win-pad"], ["Header button", "--acks-extras-win-ctl-size"], ["Corner", "--acks-extras-win-grip-size"]],
+    sizes: [["Smallest", "--acks-extras-win-slim"], ["A question", "--acks-extras-win-prompt"], ["A form", "--acks-extras-win-form"], ["A board", "--acks-extras-win-board"], ["A sheet", "--acks-extras-win-sheet"], ["Widest", "--acks-extras-win-wide"], ["Low", "--acks-extras-win-low"], ["Tall", "--acks-extras-win-tall"], ["Least, two columns", "--acks-extras-win-least-wide"], ["Its least height", "--acks-extras-win-least-tall"], ["Edge space", "--acks-extras-win-pad"], ["Header button", "--acks-extras-win-ctl-size"], ["Corner", "--acks-extras-win-grip-size"]],
     marks: [["--acks-extras-win-ctl-ink", "--acks-extras-head-fill"], ["--acks-extras-win-grip-ink", "--acks-paper"]],
     part: `<div class="application acks-ui acks-extras themed theme-@THEME@ sample" style="@LEVERS@"><header class="window-header"><span class="window-title">Market</span><button type="button" class="header-control icon fa-solid fa-ellipsis-vertical" data-action="toggleControls" aria-label="Menu"></button><button type="button" class="header-control icon fa-solid fa-xmark" data-action="close" aria-label="Close"></button></header><section class="window-content">What the window holds.</section><div class="window-resize-handle"></div></div>` },
-  { name: "Groups of tabs", says: "A sheet that can have eight or more tabs: groups down the side, the open group's tabs on top.",
+  { name: "Groups of tabs", says: "A sheet that can have eight or more tabs: groups down the side, the open group's pages under it or as tabs on top.",
     swatches: [["The column", "--acks-extras-rail-fill"], ["Its edge", "--acks-extras-rail-line"]],
     sizes: [["Column", "--acks-extras-rail-width"], ["As icons", "--acks-extras-rail-narrow"], ["Row", "--acks-extras-rail-row"], ["Least page", "--acks-extras-rail-page"]],
     marks: [["--acks-extras-rail-line", "--acks-extras-rail-fill", "--acks-paper"]],

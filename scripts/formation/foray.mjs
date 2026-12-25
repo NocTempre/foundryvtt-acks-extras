@@ -289,7 +289,7 @@ export async function goForay(place, row, said = {}, { scouting = false } = {}) 
   const company = [...now.members, ...now.units.map((unit) => ({ ...unit, unit: /** @type {const} */ (true) }))];
   const hurt = fallen(company, await countHurt(foray, outcome, { participants: company.length, said, rolls }), () => CONFIG.Dice.randomUniform());
   const worn = await wearUnits(foray, now.units, hurt, outcome, rolls);
-  const people = hurt.flatMap((one) => ("uuid" in one ? [one] : []));
+  const people = hurt.flatMap((one) => ("unit" in one ? [] : [one]));
   const won = scouting ? null : wonBy(tables, foray, { level, count, outcome, share: said.share ?? null });
   await writeForay(place, row.id, { units: worn.units, out: [...new Set([...row.out, ...people.map(({ uuid }) => uuid)])], ...(won ? afterFight(row, won, count) : {}) });
   const lost = outcome.id === LOST;
@@ -451,7 +451,7 @@ export async function takeHome(place, row) {
   if (row.done) return false;
   const home = homeWith(tablesNow(), row);
   await writeForay(place, row.id, { done: true });
-  if (row.partyId && home.xp > 0) await applyFoes(row.partyId, { op: "add", foes: [{ name: `${place.name}: ${titleOf(row)}`, met: 1, down: 1, facts: { stated: home.xp } }] });
+  if (row.partyId && home.xp > 0) await applyFoes(row.partyId, { op: "add", foes: [{ name: `${place.name}: ${titleOf(row)}`, met: 1, down: 1, uuid: place.uuid, facts: { stated: home.xp } }] });
   const finds = /** @type {{stage?: (found: {name: string, gp: number, letter: string, times: number}) => Promise<unknown>} | null} */ (services.get("treasure-finds"));
   const staged = home.kept > 0 || home.rolls > 0 ? Boolean(await finds?.stage?.({ name: `${place.name}: ${titleOf(row)}`, gp: home.kept, letter: home.letter, times: home.rolls })) : false;
   await postCard(place, {

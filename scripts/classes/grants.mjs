@@ -10,7 +10,7 @@
  * Every grant is deduped by ref, so a power a template already carried, or one
  * the character was given by hand, is never doubled.
  */
-import { MODULE_ID } from "./constants.mjs";
+import { FLAG_CLASSES, MODULE_ID } from "./constants.mjs";
 import { findByRef, findByRefAsync, refName, refRow, refsReady, templatePartOf } from "./registry.mjs";
 import { unattendedOperation } from "../lib/constants.mjs";
 import { choiceOptions } from "../lib/choice-spec.mjs";
@@ -385,7 +385,7 @@ export const awardKeyLevel = (key) => {
   return Number.isFinite(level) ? level : null;
 };
 
-/** @typedef {{atLevel?: number, kind?: string, ref: string, needs?: string, choice?: object, copies?: number}} AwardRow  One rung of a class's award ladder. */
+/** @typedef {{atLevel?: number, kind?: string, ref: string, needs?: string, adds?: boolean, choice?: object, copies?: number, key?: string}} AwardRow  One rung of a class's award ladder. */
 
 /**
  * Every rung of the ladder, each carrying the key it is remembered by. The key
@@ -393,15 +393,17 @@ export const awardKeyLevel = (key) => {
  *  one level must filter these rather than index its own slice. A fixed rung
  *  also carries `copy`: the Nth rung printing its ref, counted by level and
  *  then by position, owes the Nth copy of it. A rung whose `needs` the actor
- *  does not hold is left out, of the count as well.
+ *  does not hold is left out, of the count as well, unless `coming` says it lands
+ *  in the same write.
  * @param {unknown} classItem
  * @param {unknown} actor
+ * @param {(ref: string) => boolean} [coming]
  * @returns {{award: AwardRow, key: string, copy: number}[]}
  */
-const keyedAwards = (classItem, actor) => {
+const keyedAwards = (classItem, actor, coming = () => false) => {
   const awards = /** @type {{system: {awards?: AwardRow[]}}} */ (classItem).system.awards ?? [];
   const at = (/** @type {AwardRow} */ award) => award.atLevel ?? 1;
-  const open = (/** @type {AwardRow} */ award) => !award.needs || ownsRef(actor, award.needs);
+  const open = (/** @type {AwardRow} */ award) => !award.needs || coming(award.needs) || ownsRef(actor, award.needs);
   return awards.map((award, index) => ({
     award,
     key: awardKey(award, index),
@@ -426,13 +428,14 @@ const keyedAwards = (classItem, actor) => {
  * is not asked twice — so re-applying a class, which is how a character
  * collects what they were owed, adds what is missing instead of handing out a
  * second set. Each fixed award carries `copies`, the count `grantAbility`
- * grants up to.
+ * grants up to. One that `adds` a rank is owed whatever is held, until its key
+ * is in `seen`.
  */
 function splitOwed(actor, rungs, seen) {
   const fixed = rungs
     .filter(({ award }) => award.kind === "fixed" && award.ref)
-    .filter(({ award, copy }) => heldCount(actor, award.ref) < copy)
-    .map(({ award, copy }) => ({ ...award, copies: copy }));
+    .filter(({ award, key, copy }) => (award.adds ? !seen.has(key) : heldCount(actor, award.ref) < copy))
+    .map(({ award, key, copy }) => ({ ...award, key, copies: copy }));
   const choices = rungs
     .filter(({ award, key }) => award.kind === "choice" && award.choice && !seen.has(key))
     .map(({ award, key }) => ({ ...award, key }));
@@ -445,12 +448,13 @@ function splitOwed(actor, rungs, seen) {
  * same reading a level-up climbs one rung at a time. A rung parked at level 0
  * (the importer's mark for a level it could not read) is owed at no level: it
  * stays on the class's award list for the Judge to place, never granted or
- * asked here.
+ * asked here. `coming` tells the abilities picked in the same window, which
+ * open the rungs that rest on them.
  */
-export function awardsThrough(actor, classItem, level, taken = []) {
+export function awardsThrough(actor, classItem, level, taken = [], /** @type {(ref: string) => boolean} */ coming = () => false) {
   return splitOwed(
     actor,
-    keyedAwards(classItem, actor).filter(({ award }) => (award.atLevel ?? 1) >= 1 && (award.atLevel ?? 1) <= level),
+    keyedAwards(classItem, actor, coming).filter(({ award }) => (award.atLevel ?? 1) >= 1 && (award.atLevel ?? 1) <= level),
     new Set(taken),
   );
 }
@@ -468,6 +472,35 @@ export function awardsAt(actor, classItem, level, taken = []) {
   );
 }
 
+/** @typedef {{flags?: Record<string, Record<string, {awardsTaken?: string[]}>>, update: (changes: object) => Promise<unknown>}} Climber  The character whose answered rungs are read and written. */
+
+/** @type {(actor: unknown) => string[]} The keys of the rungs a character has had answered. */
+export const rungsTaken = (actor) => /** @type {Climber} */ (actor).flags?.[MODULE_ID]?.[FLAG_CLASSES]?.awardsTaken ?? [];
+
+/**
+ * Grant a set of owed fixed rungs. One that `adds` a rank is recorded as
+ * answered once it lands, which is what keeps a later apply from adding it again.
+ * @param {unknown} actor
+ * @param {unknown} rungs the `AwardRow`s of `awardsThrough` or `awardsAt`
+ * @param {unknown} grants the list of `{ref, name, missing}` to fill with each grant
+ * @param {{unattended?: boolean}} [options] `grantAbility`'s
+ * @returns {Promise<void>}
+ */
+export async function grantFixed(actor, rungs, grants, { unattended = false } = {}) {
+  /** @type {string[]} */
+  const added = [];
+  const made = /** @type {{ref: string, name: string, missing?: boolean}[]} */ (grants);
+  for (const { ref, adds = false, copies = 1, key = "" } of /** @type {AwardRow[]} */ (rungs)) {
+    const before = made.length;
+    await grantAbility(actor, ref, made, { upTo: copies, again: adds, unattended });
+    if (adds && made.slice(before).every(({ missing }) => !missing)) added.push(key);
+  }
+  if (added.length) {
+    const climber = /** @type {Climber} */ (actor);
+    await climber.update({ [`flags.${MODULE_ID}.${FLAG_CLASSES}.awardsTaken`]: [...new Set([...rungsTaken(actor), ...added])] });
+  }
+}
+
 /**
  * Grant the fixed rungs at or below `level` that rest on another ability, once
  * that ability is on the character: run after the picks land, since a pick may
@@ -475,14 +508,12 @@ export function awardsAt(actor, classItem, level, taken = []) {
  * @param {unknown} actor
  * @param {unknown} classItem
  * @param {number} level
- * @param {unknown} grants the list of `{ref, name, missing}` rows filled with each grant
+ * @param {unknown} grants the list `grantFixed` fills
  * @param {{unattended?: boolean}} [options] `grantAbility`'s
  * @returns {Promise<void>}
  */
 export async function grantDependents(actor, classItem, level, grants, { unattended = false } = {}) {
   await refsReady();
-  const rungs = /** @type {AwardRow[]} */ (awardsThrough(actor, classItem, level).fixed);
-  for (const a of rungs.filter((rung) => rung.needs)) {
-    await grantAbility(actor, a.ref, grants, { upTo: a.copies, unattended });
-  }
+  const rungs = /** @type {AwardRow[]} */ (awardsThrough(actor, classItem, level, rungsTaken(actor)).fixed);
+  await grantFixed(actor, rungs.filter((rung) => rung.needs), grants, { unattended });
 }

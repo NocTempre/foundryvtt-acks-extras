@@ -31,6 +31,9 @@ const OWN_PAGES = ownPages(strings(langFile()));
 /** @type {(text: string) => string} A tooltip's text as a drawn window holds it: its pages stand as links under the group instead. */
 export const tipWords = (text) => withoutRefs(markOwn(text, OWN_PAGES));
 
+/** @type {(text: string) => string} A text as a window draws it: each page it names is a link, and reads as the link's name. */
+export const drawnWords = (text) => pageRefs(text).toReversed().reduce((said, { start, end, label: name }) => said.slice(0, start) + name + said.slice(end), text);
+
 /** @type {(text: string) => string} The pages a text names, as `data-pages` holds them on the figure whose tooltip named them. */
 export const tipPages = (text) => pageRefs(text).map((ref) => ref.name).join("; ");
 
@@ -51,10 +54,34 @@ export async function openSheet(page, uuid) {
   }, uuid);
   const win = page.locator(`[id="${id}"]`);
   await expect(win).toBeVisible();
+  // A part that waits for its imported tables stands as an outline until they are read.
+  await expect(win.locator(".acks-extras-rules-pending")).toHaveCount(0, { timeout: 60_000 });
   return win;
 }
 
+/** @type {(page: import("@playwright/test").Page) => import("@playwright/test").Locator} The windows open on a seat. */
 export const frames = (page) => page.locator(".application:has(> .window-header)");
+
+/** @type {(page: import("@playwright/test").Page) => { button: import("@playwright/test").Locator, contents: import("@playwright/test").Locator }} Foundry's own window of an Adventure: the button that imports it, and the lines of what it holds. */
+export function coreImporter(page) {
+  const win = frames(page).filter({ has: page.locator(".adventure-contents") });
+  return { button: win.locator('footer button[type="submit"]'), contents: win.locator(".import-controls li, .import-controls label") };
+}
+
+/** @type {(win: import("@playwright/test").Locator, text: string) => Promise<void>} Press the line `text` of a window's header menu. */
+export async function headerMenu(win, text) {
+  await win.locator('[data-action="toggleControls"]').click();
+  await win.page().locator(".context-item, .header-control").filter({ hasText: text }).filter({ visible: true }).click();
+}
+
+/** @type {(win: import("@playwright/test").Locator) => Promise<void>} Wait until a window is drawn the same half a second apart. */
+export async function drawnOut(win) {
+  await expect.poll(async () => {
+    const drawn = await win.innerHTML();
+    await win.page().waitForTimeout(500);
+    return drawn === await win.innerHTML();
+  }).toBe(true);
+}
 
 /** @type {(control: import("@playwright/test").Locator, button?: "left" | "right") => Promise<import("@playwright/test").Locator>} Press `control`, with the right button where asked, and answer the window it opens: the one frame its page did not hold before. Told by the frame and not by a count, since an answered window leaves its page a moment after the press. */
 export async function opens(control, button = "left") {
@@ -72,14 +99,18 @@ export async function opens(control, button = "left") {
 /** @type {(field: import("@playwright/test").Locator, want: string | { label: string } | { index: number }) => Promise<unknown>} Pick from a drop down, or from the list of the socket that stands in its place where it picks documents. */
 export async function pickFrom(field, want) {
   const socket = field.locator("xpath=following-sibling::*[1][contains(@class, 'acks-extras-pick-socket')]");
+  // The socket is put in a moment after its window is drawn, and hides the list.
+  await expect.poll(async () => await socket.count() > 0 || await field.isVisible()).toBe(true);
   if (!(await socket.count())) return field.selectOption(want);
-  const at = await field.evaluate((/** @type {HTMLSelectElement} */ el, wanted) => {
+  const find = () => field.evaluate((/** @type {HTMLSelectElement} */ el, wanted) => {
     const all = [...el.options];
     const told = typeof wanted === "string" ? { value: wanted } : wanted;
     const option = "index" in told ? all[told.index] : all.find((one) => ("label" in told ? one.label.trim() === told.label : one.value === told.value));
     return option ? { value: option.value, held: option.selected, place: all.filter((one) => one.value && !one.disabled).indexOf(option) } : null;
   }, want);
-  expect(at, "the socket offers it").not.toBeNull();
+  // A window may read the library before it offers anything.
+  await expect.poll(find, { message: "the socket offers it" }).not.toBeNull();
+  const at = await find();
   if (!at || at.held) return at;
   if (at.value) {
     const list = await opens(socket.locator('[data-action="socketList"]'));
@@ -88,6 +119,14 @@ export async function pickFrom(field, want) {
     await expect(list).toHaveCount(0);
   } else await socket.locator('[data-action="socketClear"]').click();
   return at;
+}
+
+/** @type {(socket: import("@playwright/test").Locator, uuid: string) => Promise<void>} Fill a socket with a document from its list. */
+export async function fillSocket(socket, uuid) {
+  const list = await opens(socket.locator('[data-action="socketList"]'));
+  await list.locator(`input[name="choice"][value="${uuid}"]`).check();
+  await list.locator('[data-action="ok"]').click();
+  await expect(list).toHaveCount(0);
 }
 
 /** Close a window by its header: windows overlap, and an overlapped control cannot be pressed. */
@@ -195,6 +234,14 @@ export const advanceToHour = (page, hour) => page.evaluate(async (want) => {
   await game.time.advance(((want - now.hour + now.hoursPerDay) % now.hoursPerDay) * now.secondsPerHour);
 }, hour);
 
+/** @typedef {{ fromUuid: (uuid: string) => Promise<object>, acksExtras: { classes: { templates: { materializeTemplates: (cls: object, rows: object[]) => Promise<unknown> } } } }} Printed */
+
+/** @type {(page: import("@playwright/test").Page, uuid: string, rows: object[]) => Promise<void>} Write printed rows as a class's starting templates, as an import does once it has read them off a page. */
+export const printTemplates = (page, uuid, rows) => page.evaluate(async ([id, printed]) => {
+  const { fromUuid, acksExtras } = /** @type {Printed} */ (/** @type {unknown} */ (globalThis));
+  await acksExtras.classes.templates.materializeTemplates(await fromUuid(id), printed);
+}, /** @type {[string, object[]]} */ ([uuid, rows]));
+
 /** The open dialog that shows `text`. Foundry gives a dialog no accessible name, so it is found by what it says. */
 export function dialog(page, text) {
   return page.getByRole("dialog").filter({ hasText: text });
@@ -285,10 +332,21 @@ export const removeDoc = (page, uuid) => page.evaluate(async (ref) => {
   await (await read(ref)).delete();
 }, uuid);
 
-/** @type {(page: import("@playwright/test").Page, uuid: string, data: object) => Promise<boolean>} Whether this seat's own write to a document is refused. */
+/** @type {(page: import("@playwright/test").Page, uuid: string, data: object) => Promise<string>} What this seat's own write to a document is refused with: "permission" where the server refuses the seat, another failure's own words, empty where the write goes through. */
 export const refusedWrite = (page, uuid, data) => page.evaluate(async ([ref, change]) => {
-  const { fromUuid: read } = /** @type {{fromUuid: (uuid: string) => Promise<{update: (data: object) => Promise<unknown>}>}} */ (/** @type {unknown} */ (globalThis));
-  return (await read(ref)).update(change).then(() => false, () => true);
+  const { fromUuid: read } = /** @type {{fromUuid: (uuid: string) => Promise<{id: string, update: (data: object) => Promise<unknown>}>}} */ (/** @type {unknown} */ (globalThis));
+  const doc = await read(ref);
+  const refusal = (/** @type {unknown} */ said) => String(said).includes("lacks permission to update") && String(said).includes(doc.id);
+  // The server's refusal of this one document is the answer asked for, so its own line stays out of the log every test is held to; any other error still reaches it.
+  const { error } = console;
+  console.error = (...said) => {
+    if (said.every((one) => !refusal(one))) error(...said);
+  };
+  try {
+    return await doc.update(change).then(() => "", (/** @type {unknown} */ error_) => (refusal(error_) ? "permission" : String(error_)));
+  } finally {
+    console.error = error;
+  }
 }, /** @type {[string, object]} */ ([uuid, data]));
 
 /** @type {(page: import("@playwright/test").Page, uuid: string, to: { x: number, y: number }) => Promise<void>} Walk a token to a point of its scene, whether or not this seat views it. */
@@ -362,6 +420,9 @@ export async function tokenPoint(page, tokenId) {
   await page.waitForFunction(() => canvas.tokens.hover, null, { timeout: 5000 }).catch(() => null); // a press before the canvas answers the pointer is lost; a seat with no token to see there answers none
   return spot;
 }
+
+/** @type {(page: import("@playwright/test").Page) => Promise<number>} How many screen pixels one of the viewed scene's takes. */
+export const sceneScale = (page) => page.evaluate(() => /** @type {{stage: {scale: {x: number}}}} */ (/** @type {unknown} */ (canvas)).stage.scale.x);
 
 /** @type {(page: import("@playwright/test").Page, uuid: string) => Promise<number>} What the coin an actor carries is worth, in copper. */
 export function coin(page, uuid) {

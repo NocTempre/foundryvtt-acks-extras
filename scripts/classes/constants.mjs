@@ -51,12 +51,10 @@ export const FLAG_CLASSES = "classes";
 export { FLAG_TEMPLATE_PART } from "../lib/constants.mjs";
 
 /**
- * Bundle flag key under `flags["acks-extras"]`: `[{uuid, role}]`, the bold-cell
- * `role` each granted ability's printed entry carried. Core's bundle row has no
- * such field and drops unknown keys, so the roles ride the bundle's flags for
- * Detach to put back. Written by template-packages.mjs at build time only.
+ * Bundle flag key under `flags["acks-extras"]`: what a starting template holds beside core's own rows
+ * (`KitFlag`, starting-templates.mjs).
  */
-export const FLAG_TEMPLATE_ROLES = "templateRoles";
+export const FLAG_STARTING_TEMPLATE = "startingTemplate";
 
 /** World setting key: which version of an ACKS I class a name read from a sheet or an adventure is bound to. */
 export const ACKS1_SETTING = "acks1Classes";

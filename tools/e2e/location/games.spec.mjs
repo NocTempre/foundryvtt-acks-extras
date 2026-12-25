@@ -21,12 +21,13 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(key: string, data?: Record<string, unknown>) => string} label
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
+ * @property {(win: Locator, id: string) => Promise<unknown>} tab
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  */
-const { expect, pickFrom } = fixtures;
+const { expect, pickFrom, coin } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, opens, card, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, opens, card, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -43,6 +44,7 @@ const bout = (/** @type {object} */ figures) => ({ id: "reedbout00000001", kind:
  */
 async function games(page, place) {
   const sheet = await openSheet(page, place.uuid);
+  await tab(sheet, "games");
   return opens(sheet.locator('[data-action="openGames"]'));
 }
 
@@ -89,7 +91,8 @@ test("a player's bet leaves the purse, and the Judge's word pays it once", NEW, 
   await ruling.locator('select[name="winner"]').selectOption("a");
   await ruling.getByRole("button", { name: label("ACKS-LIB.throwDialog.once") }).click();
   await stored(judge, place.uuid, "system.games.card.0.winner").toBe("a");
-  await stored(judge, purse.uuid, "system.quantity").toBe(110);
+  // The house pays in whatever coin it likes: the purse is counted by its worth.
+  await expect.poll(() => coin(judge, hero.uuid)).toBe(110 * 100);
   await expect(await card(player, L("wins", { name: "Reed", other: "Sedge" }))).toBeVisible();
   await expect(win.locator('[data-action="decideBout"]')).toHaveCount(0);
   await expect(theirs.getByText(L("wonBy", { name: "Reed" }))).toBeVisible();

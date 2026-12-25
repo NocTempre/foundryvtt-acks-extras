@@ -85,6 +85,7 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
         needs: str(), // fixed: owed only while the character holds this ability ("" = always)
         name: str(), // display fallback while the ref is unresolved
         choice: choiceSpecField(), // choice: the offer
+        adds: bool(), // fixed: one copy more than the character holds, once for the rung
         note: str(),
         derived: bool(), // Derive wrote it from the builder, and writes it anew each time
       });
@@ -122,43 +123,6 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
         levelCap: str(),
       });
 
-    /** One granted ability inside a starting template's bundle. */
-    const templateAbility = () =>
-      new SchemaField({
-        ref: str(),
-        name: str(), // the printed cell text ("Manual of Arms 2")
-        rank: int(1, { min: 1 }),
-        selection: str(), // parenthesized specialization ("weapon & shield")
-        role: str(), // bold-cell convention: "region" / "joat" / "mandatory" / "intBonus" / "totem"
-        choice: choiceSpecField(), // a pick the cell offers instead of a fixed grant
-        offer: bool(), // this row IS the pick, not a grant — see `isOffer`
-      });
-
-    /**
-     * One spell inside a starting template's bundle, or the OFFER of one (a
-     * pick the player still has to name).
-     */
-    const templateSpell = () =>
-      new SchemaField({
-        uuid: str(), // core spell Item uuid, once one exists in the world
-        name: str(), // printed name — the fallback when no item is linked
-        offer: bool(),
-        choice: choiceSpecField(),
-      });
-
-    /** One granted item inside a template's bundle, as printed. */
-    const templateItem = () =>
-      new SchemaField({
-        ref: str(), // base equipment doc (cookbook id or uuid:…)
-        name: str(), // the printed descriptor ("long bearded axe")
-        qty: int(1, { min: 1 }),
-        note: str(),
-        // What the page prices this piece at, for the items with no catalogue
-        // row of their own. Zero means the cell said nothing.
-        cost: num({ min: 0 }),
-        choice: choiceSpecField(),
-      });
-
     /**
      * One option inside a path group — a single mutually exclusive choice.
      *
@@ -181,50 +145,16 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
 
     /**
      * A PATH GROUP: one set of mutually exclusive class options (a
-     * Barbarian's region, class 21's dark path, a dwarven caste). `source`
-     * says where the options live: empty means `options` below; `"templates"`
-     * points at this class's own `templates` rows rather than copying them.
-     * See docs/classes/DECISIONS.md, "2026-08-22 — a class's mutually
-     * exclusive options are PATHS, and a starting template is one", and
-     * docs/classes/ROADMAP.md, "Starting templates, folded into the path
-     * group rather than pointed at".
+     * Barbarian's region, class 21's dark path, a dwarven caste). See
+     * docs/classes/DECISIONS.md, "2026-08-22 — a class's mutually exclusive
+     * options are PATHS, and a starting template is one".
      */
     const pathGroup = () =>
       new SchemaField({
         key: str(), // "region"
         label: str(), // "Region"
         note: str(),
-        source: str(), // "" = options below; "templates" = the class's template rows
         options: new ArrayField(pathOption()),
-      });
-
-    /** One printed starting template: a band of the template roll and what it grants (RR ch. 2). */
-    const template = () =>
-      new SchemaField({
-        // A band is a whole number of the template die; what that die spans is
-        // the imported `templateDie`'s, so the schema holds only that a roll is positive.
-        rollMin: int(1, { min: 1 }),
-        rollMax: int(1, { min: 1 }),
-        name: str(),
-        annotation: str(), // parenthetical variant (a region, a dark path, a tradition)
-        caste: str(), // the dwarven templates' fifth column
-        abilities: new ArrayField(templateAbility()),
-        items: new ArrayField(templateItem()),
-        spells: new ArrayField(templateSpell()),
-        // Printed starting coin. Most templates pay in gold; a few pay partly
-        // or wholly in silver, and a template
-        // that prints only silver leaves a character with nothing at all if
-        // only the gold is read.
-        gp: num(),
-        sp: num(),
-        enc: str(), // printed encumbrance parenthetical, display only
-        alt: str(), // Notes-driven alternates ("without banner", elemental spell swaps)
-        // Uuid of the materialized bundle Item holding this template's
-        // contents as repairable world documents (template-packages.mjs).
-        // A CACHE: identity lives on the bundle's own templatePart flag, and
-        // the materializer re-derives this after an import rewrites `system`.
-        // "" = not materialized; the row's arrays are then the whole package.
-        bundle: str(),
       });
 
     return {
@@ -344,16 +274,13 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
       casting: new ArrayField(tradition()),
 
       /**
-       * Groups of mutually exclusive class options; a starting template is
-       *  one such group, pointed at rather than moved. See `pathGroup`.
+       * Groups of mutually exclusive class options. See `pathGroup`.
        */
       paths: new ArrayField(pathGroup()),
 
-      templates: new ArrayField(template()),
       /**
-       * Uuid of the generated RollTable linking the template bundles —
-       *  a VIEW of the bands; nothing reads it, so it cannot drift into a
-       *  second authority. Same cache semantics as a row's `bundle`.
+       * Uuid of the RollTable that owns this class's starting templates: a band
+       *  on each result, and the bundle it links (starting-templates.mjs).
        */
       templateTable: str(),
 

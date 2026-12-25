@@ -32,8 +32,8 @@ A creature a spell called to your side leaves the party when its control ends:
 from inside the party token it is set down hostile beside it, and one already
 out stays where it stands. The chat card says who left. With no party token on a
 scene it stays on the roster, hostile, until **Remove from the formation** takes
-it out. Any other member set to Hostile stays, named in a warning on every tab
-of the sheet. Dropping a departed creature's token on the open sheet, or **Add
+it out. Any other member set to Hostile stays, named in a warning on the
+**Order** tab. Dropping a departed creature's token on the open sheet, or **Add
 to party** on its HUD, puts it back.
 
 ### Make a party
@@ -57,10 +57,10 @@ to party** on its HUD, puts it back.
 
 ## The party sheet
 
-The party's name and the mode it travels in sit in the window's title bar,
-beside a bar: on a journey it fills with the hours walked of the day's march, in
-a dungeon or a city with the turns since the last rest. The crest opens the
-marching order. Below is the party's picture between rails of square cells, the
+The party's name sits in the window's title bar, and its crest opens the
+marching order. **Header scene** in the window's menu lays a picture across the bar. The mode it travels in is picked at the head of the **Dungeon**,
+**Wilderness**, **City** or **Sea** tab. A warning stands on the tab that puts it
+right, whose name in the side column carries a triangle. Below is the party's picture between rails of square cells, the
 same cells in every mode:
 
 - **The saves**, left of the picture: every member throws the one pressed, on
@@ -74,18 +74,20 @@ same cells in every mode:
 - **The quick tools**: the encounter throw, the party's checks, a search, the
   pause and experience.
 - **The reading**: the mode (on a journey the day, hex and season), the clock,
-  the territory and what the party follows, its heads, the pause, whether it is
-  astray (your seat) and the description.
-- **The sheet tools**: the description, picture, ownership, **Tweaks** (the
-  wandering-monster table where no zone names one) and the **Key** to every
-  glyph.
+  the territory and what the party follows, its heads, the pause and whether it is
+  astray (your seat).
+- **The sheet tools**: picture, ownership, **Tweaks** (the
+  wandering-monster table where no zone names one), the **Key** to every
+  glyph (**People → About**, under the party's description) and the chevron that
+  folds the tabs away.
 
 Groups down the side hold the tabs. **Expedition** has the one named by the
-mode (**Dungeon**, **Wilderness** or **City**, that mode's actions at its head),
+mode (**Dungeon**, **Wilderness**, **City** or **Sea**, that mode's actions at its head),
 **Sightings** (what the road and city turned up, and a journey's log) and, while
-a camp stands, **Camp**.
+a camp stands, **Camp**. **Surroundings** has the country, its points, waters and
+wind, foraging and the sky.
 **People** has the marching order (**Order**, **Train** or **Company**),
-**Skills** and **Standing**, **Gear** the party's kit and, on your seat alone,
+**Skills**, **Standing** and **About**, **Gear** the party's kit and, on your seat alone,
 **Judge** your own pages. The chevron folds them away, leaving the frame, remembered per party. Each tab scrolls on
 its own and keeps its place, and the window follows the type size setting.
 
@@ -93,7 +95,7 @@ its own and keeps its place, and the window follows the type size setting.
 
 1. Press **MAG**. Press **PAR**. The chat shows **saving throw**.
 2. Press **Key: what each glyph is**. You see **Key**.
-3. Press **Key: what each glyph is**. Press **Hide the panel**.
+3. Press **Hide the panel**.
 4. Press **Show the panel**. You see **Expedition**.
 
    ![](../releases/v11.4.0/formation-frame.png)
@@ -441,7 +443,7 @@ anything, for when the token has to be moved and the party has not.
 
    *The Judge's hand: the ground and the road given by hand.*
 
-3. Tick **Unknown country**. Tick **The believed hex**.
+3. Open the **Judge → What they see** tab. Tick **Unknown country**. Tick **The believed hex**.
 
    ![](../releases/v11.4.0/formation-shown-unknown.png)
 
@@ -904,7 +906,7 @@ by hand:
 
 1. Open the **Items** sidebar tab. Press **Create Item**.
 2. Type `Loose flagstone` under **Name**. Pick **Trap** under **Type**.
-3. Press **Create Item**. Type `A step on the third stone` under **Trigger**. Type `3` under **Trap level**.
+3. Press **Create Item**. Type `A step on the third stone` under **Trigger**. Open the **Effect** tab. Type `3` under **Trap level**.
 4. Pick **A saving throw** under **Resolves as**. Type `20` under **Pit depth**.
 
    ![](../releases/v4.9.0/formation-trap-item.png)
@@ -1426,8 +1428,8 @@ window opens on each seat that owns a member (the Judge's lists all): **Rest**
 (the Judge's **Rest for ticked**) locks Rest for the ticked members into the
 Turn plan and takes no turn, and **Not now** closes it for that interval. With
 **Require rests in the delve** off (Settings tab → Game Settings → ACKS II — Extras → Automations), the clock runs but no turn
-counts toward a rest, nobody is winded or warned, the Rest figure and title bar
-disappear and a winded party is released on its next turn. The wandering-monster
+counts toward a rest, nobody is winded or warned, the Rest figure
+disappears and a winded party is released on its next turn. The wandering-monster
 throw has its own switch (below).
 
 ### Wandering monsters

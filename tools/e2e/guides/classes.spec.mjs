@@ -1,7 +1,7 @@
 // @ts-check
 /** The classes guide walked as written: classes and a race made or edited, and a character's class controls opened. */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, chooseClass, expect, label, live, indexRows, openSheet, shut, stored, tab, storedSetting, putSetting, systemSheet, walkGuide } from "../fixtures.mjs";
+import { test, chooseClass, expect, frames, label, live, indexRows, openSheet, opens, shut, stored, tab, tagged, storedSetting, putSetting, systemSheet, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -70,12 +70,7 @@ test("Pick the ACKS I version", { annotation: { type: "replaces", description: "
   }
 });
 
-/** A class row's offer as stored where it offers nothing. */
-const NO_CHOICE = { from: "classInventory", filter: "any", count: 1, refs: [], label: "", note: "", key: "" };
-/** What a template states beside its name and its rows. */
-const PLAIN = { annotation: "", caste: "", sp: null, enc: "", alt: "", bundle: "" };
-
-/** A class of the test's own: a caster with four levels and one starting template, none of its figures a book's. Each row states every field a class stores for one. */
+/** A class of the test's own: a caster with four levels, none of its figures a book's. */
 const WARDEN = {
   name: "Reed Warden",
   type: "acks-extras.class",
@@ -87,17 +82,26 @@ const WARDEN = {
       key: "arcane", label: "Arcane", kind: "vancian", repertoire: "", spellList: [], spellLevels: [], pool: [], casterLevel: "", levelCap: "",
       slots: [1, 2, 3, 4].map((atLevel) => ({ atLevel, s1: 2, s2: null, s3: null, s4: null, s5: null, s6: null })),
     }],
-    templates: [{
-      ...PLAIN, name: "Eel catcher", rollMin: 1, rollMax: 3, gp: 5,
-      abilities: [{ ref: "", name: "Reed Sense", rank: 1, selection: "", role: "", choice: NO_CHOICE, offer: false }],
-      items: [{ ref: "", name: "Eel spear", qty: 1, note: "", cost: null, choice: NO_CHOICE }],
-      spells: [{ uuid: "", name: "Ember", offer: false, choice: NO_CHOICE }],
-    }],
   },
 };
 
+/** @typedef {{ create: (type: string, data: object) => Promise<{ uuid: string }> }} Maker */
+
+/** @type {(ledger: Maker, casting?: object) => Promise<{ uuid: string }>} The class with its roll table and the one template that links, holding an ability, a thing and a spell of the test's own. */
+async function warden(ledger, casting = {}) {
+  const itemList = [];
+  for (const [name, type] of [["Reed Sense", "ability"], ["Eel spear", "weapon"], ["Still water", "spell"]]) {
+    const { uuid } = await ledger.create("Item", { name, type });
+    itemList.push({ uuid, name, type, img: "icons/svg/item-bag.svg", quantity: 1 });
+  }
+  const kit = await ledger.create("Item", { name: "Eel catcher", type: "bundle", system: { itemList } });
+  const table = await ledger.create("RollTable", { name: "Reed Warden Templates", formula: "1d6", replacement: true, results: [{ type: "document", documentUuid: kit.uuid, name: "Eel catcher", range: [1, 3] }] });
+  const [tradition] = WARDEN.system.casting;
+  return ledger.create("Item", { ...WARDEN, system: { ...WARDEN.system, casting: [{ ...tradition, ...casting }], templateTable: table.uuid } });
+}
+
 test("Look a class over, then level a character in it", { annotation: { type: "replaces", description: "guide:classes#getting-class-documents, #casting-on-the-sheet, #levels-and-experience, #class-modifiers--what-the-class-trained-them-in" } }, async ({ judge, ledger }) => {
-  const cls = await ledger.create("Item", WARDEN);
+  const cls = await warden(ledger);
   // A player's: the experience of a character nobody plays or hired is not tracked, and it is offered no level.
   const { uuid } = await ledger.create("Actor", { name: "Oswin", type: "character", ownership: { default: 3 }, system: { scores: { con: { value: 10 } } } });
   const classSheet = await openSheet(judge, cls.uuid);
@@ -114,6 +118,9 @@ test("Look a class over, then level a character in it", { annotation: { type: "r
   await sheet.locator('[name="system.details.xp.value"]').press("Tab");
   await stored(judge, uuid, "system.details.xp.value").toBe(1000);
   await walkGuide(judge, "classes", "levels-and-experience");
+  // The question is closed unanswered, and no level is taken.
+  await judge.locator("dialog[open]").locator('[data-action="close"]').first().click();
+  await expect(judge.locator("dialog[open]")).toHaveCount(0);
   await stored(judge, uuid, "system.details.level").toBe(1);
 
   await shut(sheet);
@@ -123,8 +130,21 @@ test("Look a class over, then level a character in it", { annotation: { type: "r
   await walkGuide(judge, "classes", "class-modifiers--what-the-class-trained-them-in");
 });
 
+test("Make a starting template", { annotation: { type: "replaces", description: "guide:classes#make-a-starting-template" } }, async ({ judge, ledger }) => {
+  const cls = await warden(ledger);
+  const coat = await ledger.create("Item", { name: "Reed coat", type: "armor" });
+  await openSheet(judge, cls.uuid);
+  try {
+    await walkGuide(judge, "classes", "make-a-starting-template");
+  } finally {
+    for (const { uuid, kind } of await tagged(judge, label("ACKS-CLASSES.templates.newName"))) await ledger.track(uuid, kind);
+  }
+  const worn = (await held(judge, "bundle", ["flags.acks-extras.startingTemplate.worn"])).map((row) => row.at["flags.acks-extras.startingTemplate.worn"]);
+  expect(worn).toContainEqual([{ uuid: coat.uuid, at: "body" }]);
+});
+
 test("Generate a character", { annotation: { type: "replaces", description: "guide:classes#generate-a-new-character" } }, async ({ judge, ledger }) => {
-  await ledger.create("Item", WARDEN);
+  await warden(ledger);
   const { uuid } = await ledger.create("Actor", { name: "Oswin", type: "character" });
   await openSheet(judge, uuid);
   await walkGuide(judge, "classes", "generate-a-new-character");
@@ -132,21 +152,34 @@ test("Generate a character", { annotation: { type: "replaces", description: "gui
 });
 
 test("Answer a pick a package left", { annotation: { type: "replaces", description: "guide:classes#picks-a-character-still-owes" } }, async ({ judge, ledger }) => {
-  const refs = [];
-  for (const name of ["Ember", "Eel light", "Still water"]) {
+  const spellList = [];
+  for (const name of ["Ember", "Eel light"]) {
     const { uuid } = await ledger.create("Item", { name, type: "spell", system: { lvl: 1, class: "Arcane" } });
-    refs.push(`uuid:${uuid}`);
+    spellList.push(uuid);
   }
-  // The package offers a spell instead of naming one.
-  const offer = { uuid: "", name: "", offer: true, choice: { ...NO_CHOICE, from: "custom", refs, label: "Starting spell" } };
-  const templates = WARDEN.system.templates.map((row) => ({ ...row, spells: [offer] }));
-  const cls = await ledger.create("Item", { ...WARDEN, system: { ...WARDEN.system, templates } });
+  const cls = await warden(ledger, { spellList });
+  // The template offers a spell beside the one it names.
+  const classSheet = await openSheet(judge, cls.uuid);
+  await tab(classSheet, "templates");
+  const kit = await opens(classSheet.locator('[data-action="templateOpen"]'));
+  const ask = await opens(kit.locator('[data-action="kitOffer"][data-kind="spell"]'));
+  await ask.locator('input[name="label"]').fill("Starting spell");
+  await ask.locator('button[type="submit"]').click();
+  await expect(kit.getByText(label("ACKS-CLASSES.template.offerNamed", { label: "Starting spell" }))).toBeVisible();
+  await shut(kit);
+  await shut(classSheet);
   const { uuid } = await ledger.create("Actor", { name: "Oswin", type: "character" });
   const sheet = await openSheet(judge, uuid);
   await chooseClass(sheet, cls.uuid, "1");
   await tab(sheet, "abilities");
   // The marker stands on two rows, the pick owed and the ability it is kept as, and either opens it.
-  await sheet.getByText(label("ACKS-CLASSES.pending.namedOffer", { label: "Starting spell" })).first().click();
+  await sheet.getByText(label("ACKS-CLASSES.pending.namedOffer", { label: "Starting spell" })).filter({ visible: true }).first().click();
   await walkGuide(judge, "classes", "picks-a-character-still-owes");
-  await expect(judge.getByText(label("ACKS-CLASSES.pending.title"))).toBeVisible();
+  const chooser = frames(judge).filter({ has: judge.getByText(label("ACKS-CLASSES.pending.title"), { exact: true }) }).last();
+  await expect(chooser).toBeVisible();
+  // The pick replaces the marker.
+  await chooser.locator('button[type="submit"], footer button').first().click();
+  await expect(chooser).toHaveCount(0);
+  await stored(judge, uuid, "items").toContainEqual(expect.objectContaining({ type: "spell", name: "Ember" }));
+  await stored(judge, uuid, "items").not.toContainEqual(expect.objectContaining({ type: "spell", name: "Eel light" }));
 });

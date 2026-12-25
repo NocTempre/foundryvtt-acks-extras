@@ -10,6 +10,7 @@
  * are never changed, since what is built from them is saved and compared. The
  * press is `onCiteClick`'s (module.mjs).
  */
+import { CITED_JOIN } from "../lib/tables.mjs";
 import { elementOf, el } from "../lib/util.mjs";
 import { isModuleWindow } from "../lib/window-resize.mjs";
 import { isMarked, markedRefs, markOwn, ownPages, withoutRefs } from "./page-refs.mjs";
@@ -32,9 +33,12 @@ const PRESSED = "button, [role='button'], summary";
 /** The groups a figure can stand in, the nearest of which carries its line of pages. */
 const GROUP = "fieldset, details, article, section, table, .acks-extras-frame__group, .acks-extras-frame__stack, .acks-extras-frame__prose-body, .acks-extras-domain-sheet__block, [class*='__fields'], .acks-extras-item-sheet__group, .acks-extras-item-sheet__stack, .tab, .dialog-content, .standard-form, [data-application-part], .acks-chat, .card-content, .message-content, .window-content";
 
-/** The row of a framed sheet's portrait and rails, which has no room for a line beside them: its line stands under the words. */
+/** The row of a framed sheet's portrait and rails, which stands over the tabs: its line stands under the description, on that tab. */
 const ART_ROW = ".acks-extras-frame__art-row";
 const ART_WORDS = ".acks-extras-frame__prose-body";
+
+/** @type {WeakMap<Element, {refs: PageRef[], tip: string}>} the pages of a figure of that row, for a description drawn after it */
+const artPages = new WeakMap();
 
 /** The attributes a tooltip's words stand in. */
 const TIPS = ["data-tooltip", "data-tooltip-text", "aria-label"];
@@ -46,8 +50,11 @@ const PAGES = "data-pages";
 /** The longest name a link gives of a figure it explains. */
 const NAME_LENGTH = 40;
 
-/** A stored reference an element shows, as a template says it. */
+/** The stored references an element shows, as a template says them, a `CITED_JOIN` between two. */
 const CITED = "data-cited";
+
+/** @type {(element: Element) => string[]} */
+const citedBy = (element) => element.getAttribute(CITED)?.split(CITED_JOIN) ?? [];
 
 /** @type {import("./page-refs.mjs").OwnPages} where the module's strings name a page, read once the links are hooked up */
 let own = { written: new Map(), slots: [] };
@@ -75,7 +82,7 @@ function groupOf(from) {
   const group = from.closest(GROUP);
   // A table takes no line inside it, so its own group does.
   if (group?.matches("table")) return group.parentElement && groupOf(group.parentElement);
-  return (group?.matches(ART_ROW) ? group.querySelector(ART_WORDS) : null) ?? group;
+  return group?.matches(ART_ROW) ? (group.closest(".window-content")?.querySelector(ART_WORDS) ?? null) : group;
 }
 
 /**
@@ -133,7 +140,7 @@ function readTips(figure) {
   for (const name of TIPS) {
     const raw = figure.getAttribute(name);
     if (!raw) continue;
-    const said = markOwn(game.i18n.has(raw) ? game.i18n.localize(raw) : raw, own, figure.getAttribute(CITED));
+    const said = markOwn(game.i18n.has(raw) ? game.i18n.localize(raw) : raw, own, citedBy(figure));
     if (!isMarked(said)) continue;
     const found = markedRefs(said);
     tip = withoutRefs(said);
@@ -143,6 +150,7 @@ function readTips(figure) {
   }
   if (refs.size === 0) return;
   figure.setAttribute(PAGES, [...refs.values()].map((ref) => ref.name).join("; "));
+  if (figure.closest(ART_ROW)) artPages.set(figure, { refs: [...refs.values()], tip });
   addToLine(figure, [...refs.values()], tip);
 }
 
@@ -150,7 +158,7 @@ function readTips(figure) {
 function readText(node) {
   const parent = node.parentElement;
   if (!parent || !/\d/u.test(node.data) || parent.closest(WRITTEN)) return;
-  const said = markOwn(node.data, own, parent.getAttribute(CITED));
+  const said = markOwn(node.data, own, citedBy(parent));
   if (!isMarked(said)) return;
   const { words, refs } = markedRefs(said);
   const pressed = parent.closest(PRESSED);
@@ -182,6 +190,11 @@ function linkPages(root) {
   for (const text of texts) readText(text);
   if (element.matches(TIPPED)) readTips(element);
   for (const figure of element.querySelectorAll(TIPPED)) readTips(figure);
+  if (!element.matches(ART_WORDS) && !element.querySelector(ART_WORDS)) return;
+  for (const figure of element.closest(".window-content")?.querySelectorAll(`${ART_ROW} [${PAGES}]`) ?? []) {
+    const held = artPages.get(figure);
+    if (held) addToLine(figure, held.refs, held.tip);
+  }
 }
 
 /** @type {WeakSet<Element>} the windows whose later changes are followed */

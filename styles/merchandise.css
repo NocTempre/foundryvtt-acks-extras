@@ -3,25 +3,6 @@
  * ramp; sizes that live in boxes are em, so the knob reaches the boxes as well
  * as the glyphs. */
 
-.acks-extras-merchandise-header {
-  flex: 0 0 auto;
-  display: flex;
-  gap: var(--acks-sp-3);
-  align-items: center;
-  margin-bottom: var(--acks-sp-2);
-}
-
-.acks-extras-merchandise-header .profile-img {
-  width: 3em;
-  height: 3em;
-  object-fit: cover;
-}
-
-.acks-extras-merchandise-headmain {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 /* An instruction on this sheet is a sentence, so it reads at the body step in
    soft ink; the vendored form-group hint would otherwise set it fine. */
 .acks-ui.acks-extras-merchandise-sheet .hint,

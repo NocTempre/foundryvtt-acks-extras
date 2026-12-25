@@ -1,0 +1,26 @@
+{{!-- What a row of a class's, a race's or a magic type's inventory holds beside its name (scripts/classes/class-lists.mjs `rowFields`): one section a kind. --}}
+<span class="acks-extras-classes-rowfields{{#if award}} is-wide{{/if}}">
+{{#if skill}}
+  <label>{{localize "ACKS-CLASSES.sheet.inventory.ladderCol"}} <select name="system.inventory.skills.{{index}}.ladderKey" data-tooltip="{{localize "ACKS-CLASSES.sheet.inventory.ladderKey"}}">{{#each ladders}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+{{/if}}
+{{#if award}}
+  <label>{{localize "ACKS-CLASSES.sheet.atLevel"}} <input name="system.awards.{{index}}.atLevel" type="number" value="{{atLevel}}"></label>
+  <label data-tooltip="{{localize "ACKS-CLASSES.sheet.awardRow.needs"}}">{{localize "ACKS-CLASSES.sheet.awardRow.needsShort"}} <select name="system.awards.{{index}}.needs">{{#each needs}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+  <label data-tooltip="{{localize "ACKS-CLASSES.sheet.awardRow.addsHint"}}"><input name="system.awards.{{index}}.adds" type="checkbox" {{checked adds}}> {{localize "ACKS-CLASSES.sheet.awardRow.adds"}}</label>
+  <label>{{localize "ACKS-CLASSES.sheet.note"}} <input name="system.awards.{{index}}.note" type="text" value="{{note}}"></label>
+{{/if}}
+{{#if listed}}
+  <label>{{localize "ACKS-CLASSES.sheet.casting.listedShort"}} <input type="number" min="0" step="1" data-list-level="{{ref}}" data-tradition="{{tradition}}" value="{{level}}" placeholder="{{own}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.casting.listedLevelHint"}}"></label>
+{{/if}}
+{{#if typeSpell}}
+  <label>{{localize "ACKS-CLASSES.sheet.casting.listedShort"}} <input type="number" min="0" step="1" name="system.spells.{{index}}.level" value="{{level}}" placeholder="{{own}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.casting.listedLevelHint"}}"></label>
+{{/if}}
+{{#if bought}}
+  <label>{{localize "ACKS-CLASSES.builder.costCol"}} <input name="system.builder.powers.{{index}}.cost" type="number" value="{{cost}}" step="0.5" data-tooltip="{{localize "ACKS-CLASSES.builder.powerCost"}}"></label>
+  <label>{{localize "ACKS-CLASSES.sheet.atLevel"}} <input name="system.builder.powers.{{index}}.atLevel" type="number" value="{{atLevel}}" min="1" step="1"></label>
+  <label>{{localize "ACKS-CLASSES.sheet.note"}} <input name="system.builder.powers.{{index}}.note" type="text" value="{{note}}"></label>
+{{/if}}
+{{#if opened}}
+  <label>{{localize "ACKS-CLASSES.sheet.atLevel"}} <input type="number" min="1" step="1" value="{{atLevel}}" data-skill-level="{{ref}}"></label>
+{{/if}}
+</span>

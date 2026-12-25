@@ -263,6 +263,19 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (check) await this.#scan([check]);
   }
 
+  /**
+   * What a check's list holds after a fix: the rescan, with the findings it was not asked about where it read the chosen ones alone.
+   * @param {string} id
+   * @param {string[]} keys the findings chosen
+   * @param {ScanResult} rescan
+   * @returns {ScanResult}
+   */
+  #withRest(id, keys, rescan) {
+    if (!repairChecks({ only: id })[0]?.recheck) return rescan;
+    const rest = (this.#scans.get(id)?.findings ?? []).filter((f) => !keys.includes(f.key));
+    return { ...rescan, findings: [...rescan.findings, ...rest] };
+  }
+
   /** @this {RepairApp} */
   static async #onFixSelected() {
     if (this.#busy || !this.#picked.size) return;
@@ -287,7 +300,7 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
       for (const [id, keys] of byCheck) {
         const outcome = await fixRepairs(id, keys, { report: false });
         this.#outcomes.set(id, outcome);
-        this.#scans.set(id, outcome.rescan);
+        this.#scans.set(id, this.#withRest(id, keys, outcome.rescan));
         outcomes.push(outcome);
       }
       if (outcomes.some((o) => o.fixed.length || o.failed.length)) await postRepairReport(outcomes);

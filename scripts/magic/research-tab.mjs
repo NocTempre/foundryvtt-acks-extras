@@ -24,10 +24,10 @@ import { groundOf } from "./research-ground.mjs";
 import { aidsOf, intBonusOf, levelOf, scribeRanksOf } from "./research-people.mjs";
 import { researcherReads } from "./research-books.mjs";
 import { barringOrder } from "./research-order.mjs";
-import { bindReplaces, isReplaces, onPayMaterial, onShowProject, showNewProject, showOne, subjectPatch } from "./research-tab-parts.mjs";
+import { bindReplaces, isReplaces, onPayMaterial, onShowProject, showNewProject, showOne } from "./research-tab-parts.mjs";
 import { researchApi, linkedCharacters, recordOf, liveDeps, loc, announce, projectEntries, formulasOf, cookbookOf, giftedOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-project-live.mjs";
-import { PROJECT_KINDS, FACILITY_KEYS, PACE, PACES, RANGE_MAX, POWER_PILLS, PLACEMENT, placementState, panelModel, componentPolicy, withPowerRow } from "./research-project.mjs";
-import { isCreatureKind } from "./research-creature.mjs";
+import { FACILITY_KEYS, PACE, PACES, RANGE_MAX, POWER_PILLS, PLACEMENT, placementState, panelModel, componentPolicy, withPowerRow } from "./research-project.mjs";
+import { bindSubjects, isSubject, startProject } from "./research-subjects.mjs";
 import { askResearch } from "./research-throw.mjs";
 import { withSwap } from "../lib/table-swaps.mjs";
 import { rollAction } from "../lib/throw-dialog.mjs";
@@ -43,12 +43,6 @@ export const RESEARCH_TEMPLATES = Object.freeze([RESEARCH_TAB_TEMPLATE, `modules
 const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
 
 const bucketLoc = makeLoc(BUCKET_LANG_PREFIX);
-
-/**
- * The kind of document a project's subject is dropped as.
- * @param {unknown} zone
- */
-const subjectDocument = (zone) => (isCreatureKind(/** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (zone).closest("[data-kind]"))?.dataset["kind"]) ? "Actor" : "Item");
 
 /** A document of a uuid that resolves, else null. */
 const resolveDoc = (uuid) => fromUuid(uuid).catch(() => null);
@@ -122,35 +116,10 @@ const projectIdOf = (target) => target?.closest?.("[data-project-id]")?.dataset?
 /** A value typed in a number box: null for blank, else the number as typed (the model cleans it). */
 const numberOf = (value) => (String(value).trim() === "" ? null : Number(value));
 
-/** The prompt that starts a project: a kind, a subject name, a level and the researcher. Null when dismissed. */
-async function promptProject(location) {
-  const linked = linkedCharacters(location).filter((a) => game.user.isGM || liveDeps().owns(a.uuid));
-  const esc = foundry.utils.escapeHTML;
-  const options = (rows) => rows.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join("");
-  const content = `
-    <label>${esc(loc("promptKind"))} <select name="kind">${options(PROJECT_KINDS.map((k) => [k, loc(`kind.${k}`)]))}</select></label>
-    <label>${esc(loc("promptSubject"))} <input type="text" name="subject"></label>
-    <label>${esc(loc("levelLabel"))} <input type="number" name="level" min="1" step="1"></label>
-    <label>${esc(loc("promptResearcher"))} <select name="researcher">${options(linked.map((a) => [a.uuid, a.name]))}</select></label>`;
-  return foundry.applications.api.DialogV2.prompt({
-    classes: DIALOG_CLASSES,
-    window: { title: loc("newProject") },
-    content,
-    ok: {
-      label: loc("start"),
-      callback: (_event, button) => {
-        const form = button.form.elements;
-        return { kind: form.kind.value, subject: { name: form.subject.value.trim() }, level: numberOf(form.level.value), researcher: form.researcher.value };
-      },
-    },
-  });
-}
-
 /** Press of "New project": ask for the project, then start it. */
 async function onNewProject() {
-  const spec = await promptProject(this.actor);
-  if (!spec) return;
-  announce(await researchApi.create(this.actor, spec));
+  const people = linkedCharacters(this.actor).filter((a) => game.user.isGM || liveDeps().owns(a.uuid));
+  if (!(await startProject(this.actor, people))) return;
   showNewProject(this);
   this.render();
 }
@@ -467,7 +436,7 @@ export function bindResearchTab(sheet) {
       if (!id) return;
       const path = box.dataset.researchField;
       const value = box.type === "checkbox" ? box.checked : box.type === "number" ? numberOf(box.value) : box.value.trim();
-      void write(researchApi.update(location, id, foundry.utils.expandObject({ [path]: value })));
+      void write(researchApi.update(location, id, path === "label" ? { subject: { uuid: "", name: value, img: "" } } : foundry.utils.expandObject({ [path]: value })));
     });
   }
   for (const box of root.querySelectorAll("[data-research-power-amount]")) {
@@ -497,8 +466,9 @@ export function bindResearchTab(sheet) {
   }
 
   bindReplaces(root, location, write);
+  bindSubjects(root, location, write);
   for (const zone of root.querySelectorAll("[data-bucket-drop]")) {
-    if (isReplaces(zone)) continue;
+    if (isReplaces(zone) || isSubject(zone)) continue;
     takesDrops(zone, async (data) => {
       const id = zone.dataset.bucketDrop;
       const project = recordOf(location).projects.find((p) => p.id === id);
@@ -510,18 +480,6 @@ export function bindResearchTab(sheet) {
         return;
       }
       await write(researchApi.update(location, id, { bucket: [...project.bucket, { uuid: made.entry.uuid, qty: made.entry.qty, fit: made.entry.fit }] }));
-    });
-  }
-  for (const zone of root.querySelectorAll("[data-research-subject-drop]")) {
-    takesDrops(zone, async (data) => {
-      const id = projectIdOf(zone);
-      const wanted = subjectDocument(zone);
-      const doc = data?.type === wanted && data.uuid ? await resolveDoc(data.uuid) : null;
-      if (!id || !doc) {
-        notifyGuidance("warn", loc(wanted === "Actor" ? "refused.drop.creature" : "refused.drop.subject"));
-        return;
-      }
-      await write(researchApi.update(location, id, subjectPatch(doc)));
     });
   }
 }

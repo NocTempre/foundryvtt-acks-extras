@@ -49,7 +49,7 @@
   --acks-extras-fill: 0%;
 }
 
-/* --- Window chrome: the band IS the header. ------------------------------ */
+/* --- Window chrome -------------------------------------------------------- */
 
 /* The dark palette's quiet ink is tuned to dark paper, and this is the banner. */
 .acks-extras-band-header > .theme-dark > * {
@@ -86,76 +86,8 @@
   container-type: inline-size;
 }
 
-/* --- Title band ----------------------------------------------------------- */
-
-.acks-extras-frame__band {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-3);
-  padding: var(--acks-sp-3) var(--acks-sp-3);
-}
-
-.acks-extras-frame__glyph {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: calc(24px * var(--acks-extras-k));
-  height: calc(24px * var(--acks-extras-k));
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--acks-spot);
-  font-size: var(--acks-fs-banner);
-  cursor: pointer;
-}
-
-.acks-extras-frame__glyph img {
-  width: calc(22px * var(--acks-extras-k));
-  height: calc(22px * var(--acks-extras-k));
-  border: none;
-  object-fit: contain;
-}
-
-.acks-extras-frame__title {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: var(--acks-sp-3);
-  border-block-end: var(--acks-rule-hair) solid var(--acks-ink);
-  padding: 0 var(--acks-sp-1);
-}
-
-.acks-extras-frame__rank {
-  flex: none;
-  font-family: var(--acks-font-ui); /* the display face's 1 reads as an I */
-  font-size: var(--acks-extras-fs-small);
-  font-weight: var(--acks-weight-medium);
-  color: var(--acks-ink-soft);
-  white-space: nowrap;
-}
-
-.acks-extras-frame .acks-extras-frame__name {
-  flex: 1;
-  min-width: 6ch;
-  border: none;
-  font-family: var(--acks-font-display);
-  font-weight: var(--acks-weight-bold);
-  font-size: var(--acks-extras-fs-title);
-  letter-spacing: 0.03em;
-  padding-block: var(--acks-sp-1);
-  min-height: 0;
-  text-overflow: ellipsis;
-}
-
 .acks-extras-frame__band.is-folded .acks-extras-frame__name {
   font-size: var(--acks-fs-banner);
-}
-
-.acks-extras-frame__band.is-folded .acks-extras-frame__rank {
-  font-size: var(--acks-fs-fine);
 }
 
 /* The XP bar: burgundy toward the threshold, gold and labelled at it. */
@@ -203,12 +135,6 @@
   background: var(--acks-extras-given-solid);
 }
 
-/* A reading in the bar's place with no fill behind it — a creature's Hit
-   Dice, a hireling's wage — in the same box, on the plain tint. */
-.acks-extras-frame__xp.is-reading {
-  border-color: var(--acks-ink);
-}
-
 /* --- Art row -------------------------------------------------------------- */
 
 .acks-extras-frame__art-row {
@@ -244,7 +170,7 @@
 
 .acks-extras-frame__rail--tools {
   width: var(--acks-extras-rail-tools);
-  margin-inline-start: var(--acks-sp-3);
+  margin-inline-start: auto;
 }
 
 .acks-extras-frame__art {
@@ -272,21 +198,11 @@
   cursor: pointer;
 }
 
-.acks-extras-frame__prose {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: var(--acks-sp-4);
-  align-items: stretch;
-  padding-inline-start: var(--acks-sp-5);
-}
-
 .acks-extras-frame__prose-body {
-  flex: 1;
-  min-width: 0;
   display: grid;
   gap: var(--acks-sp-3);
   align-content: start;
+  margin-block-end: var(--acks-sp-5);
 }
 
 .acks-extras-frame__overline {
@@ -303,15 +219,6 @@
   font-size: var(--acks-fs-body);
   line-height: 1.45;
   color: var(--acks-ink);
-}
-
-/* Beside the portrait the prose is a snippet the art row's height holds to a
-   few lines, and it scrolls in place. A panel that shows the prose alone (the
-   Notes tab) takes no cap: the sheet's own scroller carries its length. */
-.acks-extras-frame__prose .acks-extras-frame__description,
-.acks-extras-frame__prose .acks-extras-frame__editor.inactive .editor-content {
-  max-height: calc(130px * var(--acks-extras-k));
-  overflow: auto;
 }
 
 .acks-extras-frame__description > :first-child {
@@ -1369,7 +1276,8 @@ span.acks-extras-disguise__tile-btn {
 }
 
 .acks-extras-frame__where > i {
-  width: calc(14px * var(--acks-extras-k));
+  flex: none;
+  width: calc(18px * var(--acks-extras-k));
   text-align: center;
   font-size: var(--acks-fs-label);
 }
@@ -1393,16 +1301,14 @@ span.acks-extras-disguise__tile-btn {
   height: calc(20px * var(--acks-extras-k));
   padding: 0 var(--acks-sp-3);
   border: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
-  opacity: var(--acks-extras-off-mark);
   font-family: var(--acks-font-ui);
   font-size: var(--acks-extras-fs-small);
   letter-spacing: 0.04em;
-  color: var(--acks-ink-soft);
+  color: var(--acks-extras-empty-ink);
 }
 
 [data-drop].is-over > .acks-extras-frame__drop,
 [data-drop].is-over > .acks-extras-frame__slot-body > .acks-extras-frame__drop {
-  opacity: 1;
   border-color: var(--acks-spot);
 }
 
@@ -1457,6 +1363,23 @@ span.acks-extras-disguise__tile-btn {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink);
 }
+
+button.acks-extras-frame__gear-count {
+  width: auto;
+  min-height: 0;
+  height: auto;
+  cursor: pointer;
+}
+
+/* A thing no document stands for yet. */
+.acks-extras-frame__gear.is-missing {
+  outline: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
+  outline-offset: calc(-1 * var(--acks-sp-1));
+}
+
+.acks-extras-frame__gear.is-missing.is-over { outline-color: var(--acks-spot); }
+
+.acks-extras-frame__gear.is-missing :is(.acks-extras-frame__gear-img, .acks-extras-frame__gear-name, .acks-extras-frame__gear-line) { color: var(--acks-extras-empty-ink); }
 
 .acks-extras-frame__gear-img.is-big {
   width: calc(32px * var(--acks-extras-k));
@@ -2016,10 +1939,6 @@ button.acks-extras-frame__pinchip {
   .acks-extras-frame__cols.is-2,
   .acks-extras-frame__cols.is-3 {
     grid-template-columns: 1fr;
-  }
-
-  .acks-extras-frame__prose {
-    display: none;
   }
 }
 

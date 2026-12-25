@@ -25,7 +25,7 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { buildFormationView, buildGMExtras, buildPlayerPanel, buildSpellTracker, hostileReadingMoved } from "./formation-view.mjs";
 import { userOwnsMember } from "./membership.mjs";
 import { participantsOf } from "./xp-shares.mjs";
-import { TabGroupsMixin } from "../lib/tab-groups.mjs";
+import { MISSING_ICON, TabGroupsMixin } from "../lib/tab-groups.mjs";
 import { MODE_TEMPLATES, TAB_IDS, buildFrameView, framePartIds, frameTabs, modeTabOf } from "./frame-view.mjs";
 import { aboard } from "./sea.mjs";
 import { baseShown } from "./base-view.mjs";
@@ -36,7 +36,6 @@ import { travelOf } from "./travel.mjs";
 import { isNotInHand, peeking } from "../lib/tables.mjs";
 import { acksCompatStubs } from "../lib/actor-compat.mjs";
 import { refuseGoods } from "../lib/bundles.mjs";
-import { moveBandIntoHeader } from "../lib/header-band.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
@@ -45,6 +44,7 @@ import { seesSecrets } from "../lib/secrets.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { onOpenLedger } from "../lib/ledger.mjs";
+import { abstractHead } from "../lib/scene-art.mjs";
 import { formationSets } from "./rules.mjs";
 
 /**
@@ -80,6 +80,8 @@ export class PartyData extends foundry.abstract.TypeDataModel {
         encounter: new NumberField({ required: true, integer: true, initial: 0 }),
       }),
       description: new HTMLField({ required: true, blank: true }),
+      // The picture across the window's header.
+      banner: new StringField({ required: true, blank: true, initial: "" }),
     };
   }
 
@@ -137,7 +139,7 @@ const T = `modules/${MODULE_ID}/templates/formation`;
  * DocumentSheetV2 disables every form control on a read-only sheet; these are
  * re-enabled after it does.
  */
-const VIEW_ACTIONS = new Set(["tab", "goTab", "togglePanel", "toggleKey", "openSheet", "stationChipOpen", "openMapItem", "sightingsKind", "sightingCard", ...Object.keys(REGARD_VIEW_ACTIONS)]);
+const VIEW_ACTIONS = new Set(["tab", "goTab", "togglePanel", "openSheet", "stationChipOpen", "openMapItem", "sightingsKind", "sightingCard", ...Object.keys(REGARD_VIEW_ACTIONS)]);
 
 const enrich = (html, actor) =>
   foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: actor, secrets: seesSecrets() });
@@ -234,7 +236,6 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
       ...STANDING_TAB_ACTIONS,
       goTab: PartySheet.#onGoTab,
       togglePanel: PartySheet.#onTogglePanel,
-      toggleKey: PartySheet.#onToggleKey,
       toggleMagical: PartySheet.#onToggleMagical,
     },
   };
@@ -247,7 +248,7 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
    */
   static PARTS = {
     band: { template: `${T}/formation-band.hbs` },
-    frame: { template: `${T}/formation-frame.hbs`, templates: [`${T}/formation-cell.hbs`, `${T}/formation-plate.hbs`], scrollable: [".acks-extras-party-sheet__prose"] },
+    frame: { template: `${T}/formation-frame.hbs`, templates: [`${T}/formation-cell.hbs`, `${T}/formation-plate.hbs`] },
     tabs: { template: `${T}/formation-tabs.hbs` },
     mode: {
       template: `${T}/${MODE_TEMPLATES.journey}`,
@@ -272,6 +273,7 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
     order: { template: `${T}/formation-tab-order.hbs`, scrollable: ["", ".members"] },
     skills: { template: `${T}/formation-tab-skills.hbs`, scrollable: ["", ".acks-extras-party-grid"] },
     standing: { template: `${T}/formation-tab-standing.hbs`, scrollable: ["", ".acks-extras-party-grid"] },
+    about: { template: `${T}/formation-tab-about.hbs`, scrollable: [""] },
     kit: { template: `${T}/formation-tab-kit.hbs`, scrollable: [""] },
     sightings: { template: `${T}/formation-tab-sightings.hbs`, scrollable: [""] },
     camp: { template: `${T}/formation-tab-camp.hbs`, templates: [`${T}/formation-camp-heads.hbs`, `${T}/formation-camp-party.hbs`, `${T}/formation-camp-night.hbs`], scrollable: [""] },
@@ -287,10 +289,12 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
   static TAB_GROUPS = [
     { id: "expedition", icon: "fa-shoe-prints", label: "ACKS-LIB.tabGroup.expedition", tabs: ["mode", "plan", "crossing", "day", "movement", "course", "stores", "streets", "night", "base", "sightings", "camp"] },
     { id: "surroundings", icon: "fa-mountain-sun", label: "ACKS-LIB.tabGroup.surroundings", tabs: ["country", "points", "waters", "wind", "forage", "sky"] },
-    { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["order", "skills", "standing"] },
+    { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["order", "skills", "standing", "about"] },
     { id: "gear", icon: "fa-backpack acks-extras-gi--knapsack", label: "ACKS-LIB.tabGroup.gear", tabs: ["kit"] },
     { id: "judge", icon: "fa-eye", label: "ACKS-LIB.tabGroup.judge", tabs: ["where", "astray", "navigation", "shown", "hand", "judge"] },
   ];
+
+  static TAB_PAGES = true;
 
   static TABS = {
     primary: { tabs: TAB_IDS.map((id) => ({ id })), initial: "mode" },
@@ -299,7 +303,7 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
   tabGroups = { primary: "mode" };
 
   /** Sheet-local state that survives the re-render every form change causes. */
-  #ui = { keyOpen: false, magical: true };
+  #ui = { magical: true };
 
   /**
    * The Turn plan rows' notes by actor id (`turn-plan.mjs` `planNote`): the
@@ -316,9 +320,6 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
 
   /** The press whose render is pending: where keyboard focus returns once the part's HTML is replaced. */
   #press = new PressFocus();
-
-  /** Set by a press that redraws the frame's own readings: the next render replaces the frame even while the description editor is open. */
-  #forceFrame = false;
 
   /** Bumped by every `refreshAll`: the formation changes the sheets have been told of. */
   static #generation = 0;
@@ -464,11 +465,8 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
     const { keep, mode } = peeking(() => ({ keep: new Set(this.#partIds(formation)), mode: parts.mode ? modeTabOf(travelOf(formation).mode, aboard(formation)) : null }));
     for (const id of Object.keys(parts)) if (!keep.has(id)) delete parts[id];
     if (parts.mode) parts.mode.template = `${T}/${MODE_TEMPLATES[mode] ?? MODE_TEMPLATES.delve}`;
-    // An open description editor lives in the frame part, and replacing the part
-    // destroys the edit in progress: the frame is left as drawn until the editor
-    // closes, unless a press of the frame's own asked for the redraw.
-    if (parts.frame && !this.#forceFrame && this.#editorOpen) delete parts.frame;
-    this.#forceFrame = false;
+    // Replacing the About part would destroy an edit in progress: it is left as drawn until the editor closes.
+    if (parts.about && this.#editorOpen) delete parts.about;
     return parts;
   }
 
@@ -491,7 +489,7 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
     return { mode: formation ? travelOf(formation).mode : "delve", isGM: game.user.isGM, atSea: aboard(formation), camp: campTabStands(formation), without };
   }
 
-  /** Whether the description editor is open with an edit that a redraw of the frame would lose. */
+  /** Whether the description editor is open with an edit that a redraw of its page would lose. */
   get #editorOpen() {
     return Boolean(this.element?.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]"));
   }
@@ -532,10 +530,12 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
     context.isGM = isGM;
     context.formation = formation;
     context.partyName = this.actor.name;
+    Object.assign(context, abstractHead(this.actor));
     context.panelHidden = this.panelHidden;
     if (!formation) return context;
     await proficiencyTermsReady();
     Object.assign(context, buildFormationView(formation));
+    for (const [id, lines] of Object.entries(context.warnings)) if (lines.length && context.tabs[id]) context.tabs[id].icon = MISSING_ICON;
     if (isGM) {
       Object.assign(context, buildGMExtras(formation));
       context.measure = buildMeasureView(formation);
@@ -564,7 +564,6 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
       hitPoints: realMembers(formation).map((member) => memberHp(member)),
       clockTime: clockText(),
       magical: this.#ui.magical,
-      keyOpen: this.#ui.keyOpen,
       panelHidden: context.panelHidden,
     });
     return context;
@@ -676,7 +675,6 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
       }
     }
     const steps = [
-      ["band", () => moveBandIntoHeader(this.element)],
       ["parts", () => this.#dropStaleParts()],
       ["groups", () => bindGroups(this)],
       ["train", () => bindTrain(this)],
@@ -755,23 +753,6 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
     return super._onChangeForm(formConfig, event);
   }
 
-  /** @override — a redraw of the frame the Judge asked for while the editor was open keeps the text typed so far; the picks are `PicksMixin`'s. */
-  _preSyncPartState(partId, newElement, priorElement, state) {
-    super._preSyncPartState(partId, newElement, priorElement, state);
-    state.draft = partId === "frame" ? (priorElement.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]")?.value ?? null) : null;
-  }
-
-  /** @override */
-  _syncPartState(partId, newElement, priorElement, state) {
-    super._syncPartState(partId, newElement, priorElement, state);
-    // The value is set below the setter, which would write the draft as a change; opening the editor draws it.
-    const editor = state.draft == null ? null : newElement.querySelector("prose-mirror.acks-extras-party-sheet__editor");
-    if (editor) {
-      editor._setValue(state.draft);
-      editor.open = true;
-    }
-  }
-
   /**
    * Remove a part this render did not configure. Core replaces the parts it
    * renders and appends new ones, but never removes one that left the list, so
@@ -815,16 +796,9 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
     await this.#setPanelHidden(!this.panelHidden);
   }
 
-  static #onToggleKey() {
-    this.#ui.keyOpen = !this.#ui.keyOpen;
-    this.#forceFrame = true;
-    this.render();
-  }
-
   /** Flip the saves rail's Magical toggle: window state only, so every seat holds it. */
   static #onToggleMagical() {
     this.#ui.magical = !this.#ui.magical;
-    this.#forceFrame = true;
     this.render();
   }
 }

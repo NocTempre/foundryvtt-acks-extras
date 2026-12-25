@@ -64,19 +64,7 @@
 {{/unless}}
 
 <div class="acks-extras-item-sheet__prose">
-  <div class="acks-extras-item-sheet__prose-body">
-    {{#if (and editable (not previewAsPlayer))}}
-    <prose-mirror class="acks-extras-item-sheet__editor" name="system.description" value="{{descriptionSource}}" toggled
-                  data-document-uuid="{{item.uuid}}">{{{description}}}</prose-mirror>
-    {{else}}
-    <div class="acks-extras-item-sheet__description acks-prose" data-prose>{{{description}}}</div>
-    {{/if}}
-    {{#if tags.length}}
-    <div class="acks-tag-group">
-      {{#each tags}}<span class="acks-tag">{{this}}</span>{{/each}}
-    </div>
-    {{/if}}
-  </div>
+  {{#if simple}}{{> "modules/acks-extras/templates/equipment/item-sheet/about.hbs"}}{{/if}}
   {{#if editable}}
   <div class="acks-extras-item-sheet__rail acks-extras-item-sheet__rail--editor">
     {{#each rails.editor}}

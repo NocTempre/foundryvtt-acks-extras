@@ -10,10 +10,10 @@ import { classItems, classDocuments, classForActor, byBookOrder, refsReady, with
 import { applyClass, rebindsHeldClass } from "./apply.mjs";
 import { clampLevel, levelCap } from "./level-cap.mjs";
 import { applyTemplate, netBonusPicks, templateShortfall } from "./chargen.mjs";
-import { awardsThrough, choiceLists, choosableGenerals, grantAbility, refOf } from "./grants.mjs";
+import { awardsThrough, choiceLists, choosableGenerals, grantAbility, grantDependents, refOf } from "./grants.mjs";
 import { classPanelHtml, picksPanelHtml, templatePanelHtml } from "./panels.mjs";
-import { grantableRefs, isGranted, leftByTemplate, rungLabel, rungOptions } from "./picks.mjs";
-import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs";
+import { comingWith, grantableRefs, isGranted, leftByTemplate, rungLabel, rungOptions } from "./picks.mjs";
+import { readTemplates, templateGrantKeys } from "./starting-templates.mjs";
 import { unmetRequirements } from "./attributes.mjs";
 import { keyAttributeFloor } from "./xp-bonus.mjs";
 import { heldProficiencies, isZeroLevel, settleAdvance } from "./zero-level.mjs";
@@ -68,7 +68,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       classUuid: bound?.uuid ?? offeredClasses(actor)[0]?.uuid ?? "",
       showAll: false,
       level: Math.max(1, Number(actor.system?.details?.level) || 1),
-      templateMin: null,
+      templateMin: /** @type {number | null} */ (null),
       /**
        * Rung answers keyed by award key, so a rung keeps its answer when the
        *  level changes and the list of rungs on screen changes with it.
@@ -132,8 +132,8 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const held = this.actor.getFlag(MODULE_ID, FLAG_CLASSES);
     // A rung answered under another class does not close this class's rung.
     const taken = held?.key === (cls.system?.key || cls.name?.toLowerCase()) ? (held?.awardsTaken ?? []) : [];
-    const { choices } = awardsThrough(this.actor, cls, level, taken);
     const granted = template ? templateGrantKeys(template) : null;
+    const { choices } = awardsThrough(this.actor, cls, level, taken, comingWith(Object.values(this.binding.answers), granted));
     const row = (a) => ({
       name: `rung-${a.key}`,
       label: rungLabel(a),
@@ -168,16 +168,13 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const level = clampLevel(cls?.system, this.binding.level);
     this.binding.level = level;
 
-    const templates = cls?.system?.templates ?? [];
     // Every package the class prints is on offer: the template die band rule governs a
     // character being GENERATED, and nobody is rolling a template die here.
-    const legal = [...templates].sort((a, b) => a.rollMin - b.rollMin);
+    const legal = await readTemplates(cls);
     if (this.binding.templateMin != null && legal.every((t) => !(t.rollMin === this.binding.templateMin))) {
       this.binding.templateMin = null;
     }
     const template = legal.find((t) => t.rollMin === this.binding.templateMin) ?? null;
-    // The synchronous readers need the bundle loaded first.
-    if (template) await warmTemplateBundles([template]);
 
     const intScore = Number(actor.system?.scores?.int?.value) || 0;
     const assumed = cls?.system?.templatesAssumeIntBonus ?? 0;
@@ -212,7 +209,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       // A class holding no template rows says so: the empty list belongs to the
       // class document, not to this window.
       ruleHint: template ? loc("assign.packageAdds") : legal.length ? loc("assign.packageHint") : loc("chargen.noTemplates"),
-      shortfall: template ? templateShortfall(intScore, assumed) : null,
+      shortfall: template ? templateShortfall(intScore, assumed, null, cls?.system) : null,
     });
     context.picksColumn = picksPanelHtml({
       rungs: opening,
@@ -301,7 +298,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async #apply() {
     const cls = this.#classItem;
     if (!cls) return false;
-    const template = (cls.system?.templates ?? []).find((t) => t.rollMin === this.binding.templateMin) ?? null;
+    const template = (await readTemplates(cls)).find((t) => t.rollMin === this.binding.templateMin) ?? null;
     // A character leaving 0th level settles the proficiencies they held once
     // the class lands, so what they held is read before it does.
     const fromZero = isZeroLevel(this.actor) ? heldProficiencies(this.actor) : null;
@@ -324,6 +321,8 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       // proficiencies doubles them; that is why the package is opt-in and the
       // panel says it adds.
       await applyTemplate(this.actor, cls, template, { generalRefs: bonus, intScore });
+      // A rung may rest on an ability the package handed over.
+      await grantDependents(this.actor, cls, this.binding.level, []);
     } else if (bonus.length) {
       // No package, so the Intellect picks land on their own. Deduped by ref
       // like every other grant, so one the character already holds costs

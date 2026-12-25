@@ -215,7 +215,13 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
     const readBack = async (doc, data) => {
       const bad = await judge.evaluate(async ([uuid, system]) => {
         const stored = (await fromUuid(uuid))._source.system;
-        return Object.entries(foundry.utils.flattenObject(system)).filter(([key, value]) => JSON.stringify(foundry.utils.getProperty(stored, key)) !== JSON.stringify(value)).map(([key]) => key);
+        // A row of a list is held to every field it states, as the fields outside a list are: one the model adds beside them is no other value. A stated empty object or list is held whole.
+        const same = (/** @type {unknown} */ held, /** @type {unknown} */ stated) => {
+          if (Array.isArray(stated)) return Array.isArray(held) && held.length === stated.length && stated.every((each, at) => same(held[at], each));
+          if (stated && typeof stated === "object" && Object.keys(stated).length) return Boolean(held) && typeof held === "object" && !Array.isArray(held) && Object.entries(stated).every(([key, value]) => same(Reflect.get(held, key), value));
+          return JSON.stringify(held) === JSON.stringify(stated);
+        };
+        return Object.entries(foundry.utils.flattenObject(system)).filter(([key, value]) => !same(foundry.utils.getProperty(stored, key), value)).map(([key]) => key);
       }, [doc.uuid, data?.system ?? {}]);
       if (!bad.length) return doc;
       // Gone before the next run can find it by its marker and take it as built.

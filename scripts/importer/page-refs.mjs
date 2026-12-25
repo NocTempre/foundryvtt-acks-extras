@@ -171,10 +171,10 @@ const BETWEEN = /^(?:[;,] | and | · )$/u;
  * A drawn text with each of the module's own citations marked.
  * @param {string} text
  * @param {OwnPages} own
- * @param {string | null} [shown] a citation the element says it shows
+ * @param {string[]} [shown] the citations the element says it shows
  * @returns {string}
  */
-export function markOwn(text, own, shown = null) {
+export function markOwn(text, own, shown = []) {
   const found = [...text.matchAll(KNOWN)];
   /** @type {{start: number, end: number}[]} */
   const spans = [];
@@ -194,8 +194,9 @@ export function markOwn(text, own, shown = null) {
       ends.unshift(end);
     }
     const left = text.slice(0, start);
+    const said = shown.find((cite) => cite && text.startsWith(cite, start));
     // A citation is put in with its bracket or without.
-    const cut = shown && text.startsWith(shown, start) ? start + shown.length : ends.find((each) => own.slots.some((place) => standsIn(place, left, text.slice(each)) || (left.endsWith(BRACKET) && text[each] === ")" && standsIn(place, left.slice(0, -BRACKET.length), text.slice(each + 1)))));
+    const cut = said ? start + said.length : ends.find((each) => own.slots.some((place) => standsIn(place, left, text.slice(each)) || (left.endsWith(BRACKET) && text[each] === ")" && standsIn(place, left.slice(0, -BRACKET.length), text.slice(each + 1)))));
     if (cut) spans.push({ start, end: cut });
   }
   let out = text;

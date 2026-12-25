@@ -75,7 +75,7 @@ const JUDGE_IDS = Object.freeze([...JOURNEY_JUDGE_IDS, "judge"]);
  * `camp` is there only while a camp stands (`campTabStands`), and a journey's
  * `night` only while none does.
  */
-export const TAB_IDS = Object.freeze(["mode", ...MODE_PAGE_IDS, "camp", "sightings", "order", "skills", "standing", "kit", ...JUDGE_IDS]);
+export const TAB_IDS = Object.freeze(["mode", ...MODE_PAGE_IDS, "camp", "sightings", "order", "skills", "standing", "about", "kit", ...JUDGE_IDS]);
 
 /**
  * What a seat's tab row is chosen by. `without` names the mode's pages that
@@ -120,8 +120,6 @@ const modeOf = (mode) => (mode in MODE_TEMPLATES ? mode : "delve");
 /** The day being walked: the count of finished days plus one, the number its log row will carry. */
 const dayOf = (strip) => (Number(strip?.dayCount) || 0) + 1;
 
-const percent = (n, of) => (of > 0 ? Math.max(0, Math.min(100, Math.round((n / of) * 100))) : 0);
-
 /**
  * The parts a seat renders, in order. With no formation the sheet is the band
  * and the empty-state frame; a player's list never names a Judge's page, so nothing
@@ -153,40 +151,6 @@ export function frameTabs(seat) {
     ...(id === "sightings" && count > 0 ? { count } : {}),
     ...(JUDGE_IDS.includes(id) ? { icon: "fa-solid fa-gavel", cssClass: "is-judge" } : {}),
   }));
-}
-
-/**
- * The band's bar, a reading: on a journey the hours walked of the day's budget,
- * gold once the day is spent; in the delve and the city the turns since the
- * last rest of the rest interval, red while the party is winded. A rest
- * interval that was never imported leaves the count with no ceiling and the
- * bar unfilled, and its tooltip carries the page reference alone. A delve
- * whose world does not require rests has no reading to give, and the band
- * shows no bar. The title is assembled at render, for `data-tooltip-text`.
- * @returns {{label: string, title: string, pct: number, full: boolean, bad: boolean}|null}
- */
-export function bandBar(strip) {
-  if (strip?.isJourney) {
-    const hours = Number(strip.walked?.hours) || 0;
-    const budget = Number(strip.budget?.hours) || 0;
-    return {
-      label: loc("bar.journey", { day: dayOf(strip), hours, budget }),
-      title: loc("bar.journeyTitle"),
-      pct: percent(hours, budget),
-      full: Boolean(strip.spent),
-      bad: false,
-    };
-  }
-  if (strip?.delve?.restOn === false) return null;
-  const since = Number(strip?.delve?.sinceRest) || 0;
-  const max = Number(strip?.delve?.restMax) || 0;
-  return {
-    label: max > 0 ? loc("bar.rest", { since, max }) : loc("bar.restUnpriced", { since }),
-    title: strip?.delve?.tips?.rest ?? "",
-    pct: percent(since, max),
-    full: false,
-    bad: Boolean(strip?.delve?.winded),
-  };
 }
 
 /**
@@ -443,17 +407,20 @@ function toolCells(view, { seat }) {
 }
 
 /**
- * The sheet tools, then the Key, which every seat has. The image is its owner's
+ * The sheet tools, then the Key and the chevron that hides the panel, which every seat has. The image is its owner's
  * who may browse files (the picker refuses a seat that may not), and the
  * ownership window and the tweaks are the Judge's.
  */
-function sheetCells({ seat, keyOpen }) {
+function sheetCells({ seat, panelHidden }) {
   const tools = [
     seat.ownsParty && seat.canBrowse && { key: "image", action: "editPartyImage", icon: "fa-solid fa-image", title: loc("sheet.image") },
     seat.isGM && { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock", title: loc("sheet.ownership") },
     seat.isGM && { key: "tweaks", action: "tweaks", icon: "fa-solid fa-sliders", title: loc("sheet.tweaks") },
   ].filter(Boolean);
-  tools.push({ key: "key", action: "toggleKey", icon: "fa-solid fa-circle-question", title: loc("sheet.key"), toggle: true, on: Boolean(keyOpen), cls: keyOpen ? "is-on" : "" });
+  tools.push(
+    { key: "key", action: "goTab", tab: "about", icon: "fa-solid fa-circle-question", title: loc("sheet.key") },
+    { key: "panel", action: "togglePanel", icon: `fa-solid ${panelHidden ? "fa-chevron-down" : "fa-chevron-up"}`, title: panelHidden ? loc("chevron.show") : loc("chevron.hide") },
+  );
   return tools.map((t) => ({ cls: "", ...t, keyLabel: t.title }));
 }
 
@@ -586,12 +553,11 @@ function framePlate(view, { seat, mode }) {
  * @param {Array<{value: number, max: number|null}|null>} [input.hitPoints]  `memberHp` per real member
  * @param {string} [input.clockTime]     the world clock as HH:MM, or ""
  * @param {boolean} [input.magical]      the saves' Magical toggle
- * @param {boolean} [input.keyOpen]      the Key legend is open
  * @param {boolean} [input.panelHidden]  the viewer hid the panel under the tab row
- * @returns {{mode: string, band: object, plate: object, rails: object, reading: object, key: object, heads: object, panel: object}}
+ * @returns {{mode: string, plate: object, rails: object, reading: object, key: object, heads: object}}
  *   `plate` is `framePlate`'s
  */
-export function buildFrameView({ view, seat = {}, headcount = 0, hitPoints = [], clockTime = "", magical = true, keyOpen = false, panelHidden = false }) {
+export function buildFrameView({ view, seat = {}, headcount = 0, hitPoints = [], clockTime = "", magical = true, panelHidden = false }) {
   const v = view ?? {};
   const strip = v.strip ?? {};
   const mode = modeOf(strip.mode);
@@ -599,16 +565,14 @@ export function buildFrameView({ view, seat = {}, headcount = 0, hitPoints = [],
     saves: saveCells(v, { seat, magical }),
     figures: figureCells(v, { seat, headcount, hitPoints, clockTime }),
     tools: toolCells(v, { seat }),
-    sheet: sheetCells({ seat, keyOpen }),
+    sheet: sheetCells({ seat, panelHidden }),
   };
   return {
     mode,
-    band: { modeLabel: strip.modeLabel ?? "", bar: bandBar(strip) },
     plate: framePlate(v, { seat, mode }),
     rails,
     reading: readingOf(v, { seat, headcount, clockTime }),
-    key: { open: Boolean(keyOpen), ...keyLegend(rails) },
+    key: keyLegend(rails),
     heads: headsOf(v, { headcount, seat }),
-    panel: { hidden: Boolean(panelHidden), label: panelHidden ? loc("chevron.show") : loc("chevron.hide") },
   };
 }

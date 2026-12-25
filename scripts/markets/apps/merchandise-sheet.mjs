@@ -56,7 +56,7 @@ export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemShe
 
   /** The picture and name, the tab row, and one part to a page. */
   static PARTS = {
-    header: { template: `${TEMPLATES}/header.hbs` },
+    header: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
     ...Object.fromEntries(PAGES.map(({ id }) => [id, { template: `${TEMPLATES}/${id}.hbs`, scrollable: [""] }])),
   };

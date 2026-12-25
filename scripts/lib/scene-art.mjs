@@ -8,9 +8,7 @@
 import { BOOK_ART_DOC, treasureArt } from "./book-art.mjs";
 import { LANG_PREFIX, MINTED_ITEM_IMG, MODULE_ID } from "./constants.mjs";
 import { ensure } from "./tables.mjs";
-
-/** The partial that draws a scene across the head of a window, from `scene` in its context. */
-export const SCENE_TEMPLATE = `modules/${MODULE_ID}/templates/lib/scene.hbs`;
+import { askPicture } from "./ask.mjs";
 
 /** Each scene, by the setting that names another picture for it. */
 const SCENE_SETTING = Object.freeze({ camp: "campPicture", market: "marketPicture" });
@@ -45,6 +43,41 @@ export async function sceneOf(scene) {
   if (typeof named === "string" && named) return named;
   await loadArt();
   return artOf(`scene-${scene}`);
+}
+
+/** @typedef {{uuid: string, name: string, system: object, update: (changes: object) => Promise<unknown>}} Abstract an actor that stands for no single body: a party, a place, a faction, a domain */
+
+/**
+ * The picture an actor's own `system.banner` names.
+ * @param {{system: object}} actor
+ * @returns {string}
+ */
+const bannerOf = ({ system }) => ("banner" in system && typeof system.banner === "string" ? system.banner : "");
+
+/**
+ * What `window-head.hbs` reads for an abstract actor: the thick bar, and the scene across it.
+ * @param {{system: object}} actor
+ * @returns {{abstract: true, headScene: string}}
+ */
+export const abstractHead = (actor) => ({ abstract: true, headScene: bannerOf(actor) });
+
+/** Put the scene of an abstract actor in its sheet's menu, for a seat that may edit it. Called once, at `init`. */
+export function installHeadScene() {
+  Hooks.on("getHeaderControlsActorSheetV2", (app, entries) => {
+    const actor = /** @type {Abstract} */ (/** @type {unknown} */ (app.document));
+    if (!("banner" in actor.system) || !app.isEditable) return;
+
+    const list = /** @type {unknown[]} */ (/** @type {unknown} */ (entries));
+    list.push({
+      action: "acksExtrasHeadScene",
+      icon: "fa-solid fa-panorama",
+      label: `${LANG_PREFIX}.windowHead.scene`,
+      onClick: async () => {
+        const banner = await askPicture({ title: game.i18n.format(`${LANG_PREFIX}.windowHead.sceneTitle`, { name: actor.name }), label: game.i18n.localize(`${LANG_PREFIX}.windowHead.scene`), value: bannerOf(actor), hint: game.i18n.localize(`${LANG_PREFIX}.windowHead.sceneHint`) });
+        if (banner !== null) await actor.update({ "system.banner": banner });
+      },
+    });
+  });
 }
 
 /** @typedef {{getDefaultArtwork?: (data: {type?: string | undefined}) => {img?: string | null} | null | undefined, DEFAULT_ICON?: string | null}} ArtClass */

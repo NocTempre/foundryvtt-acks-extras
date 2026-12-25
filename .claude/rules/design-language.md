@@ -7,7 +7,8 @@ design system, approved as a board the same day.
 
 | It means | It looks like | The part |
 | --- | --- | --- |
-| A window | The burgundy banner with white words for its header, a sheet's title band included, on the one paper | `lib-parts.css`, `lib-sheet-theme.css`, `moveBandIntoHeader` |
+| A window | One header: the picture and the name in the burgundy title bar, white words, on the one paper | `lib/window-head.hbs`, `lib/header-band.mjs`, `lib-parts.css` |
+| A window about something that is no single body: a party, a place, a faction, a domain, a school | A thick title bar, lower but still thicker with no scene, its scene across it and its name at the foot on the bar's own color, solid | `abstractHead` (`lib/scene-art.mjs`), `--acks-extras-head-thick`, `-scene`, `-fill` |
 | The main act of a window, one to a window | Filled | the footer's `ok` or `yes` button, `acks-btn` |
 | Any other act | Outlined | a plain `<button>`, `acks-btn--secondary` |
 | An act that deletes for good, in words | Outlined in red ink | `acks-extras-harm-btn` |
@@ -15,7 +16,7 @@ design system, approved as a board the same day.
 | A button whose press throws dice, in words | The same in the display face; filled only as the window's main act | `acks-btn--roll`, on any button |
 | A table | A burgundy head, striped rows, one type size | `acks-table`, with `acks-table--compact` for tighter cells |
 | Whose window it is | The faction's color in place of the burgundy, on a window about that faction alone | `wearColor` (`factions/apps/front-page.mjs`), `--acks-extras-house` |
-| Where you are in a window of many pages | Groups down the side, the open one filled; its pages as tabs across the top | `lib/tab-groups.mjs` (`ui-style.md`, "Tabs") |
+| Where you are in a window of many pages | Groups down the side, the open page filled: its group's pages under it, or as tabs across the top | `lib/tab-groups.mjs` (`ui-style.md`, "Tabs") |
 | On, or picked from a few | The same fill as the main button | `aria-pressed="true"`, `is-on` |
 | One place on an ordered scale with two ends | Tabs hung from one line, the one it stands on filled and longer; gold-lined for one in force only for now | `acks-extras-scale`, `lib/scale.mjs` |
 | Yes or no, or one of a few | A square ink box, round for one of a few, with a burgundy mark when on | a plain checkbox or radio, `--acks-extras-tick-*` |
@@ -32,7 +33,7 @@ design system, approved as a board the same day.
 | A roll | A filled die: a click rolls, a right click opens its numbers | `acks-extras-frame__mini` |
 | A page of a book | A dotted underline, in the sentence or on the line of pages under a group | `importer/page-links.mjs`, `acks-extras-pages` |
 | A result in chat | Head, result, reasons, then buttons | `lib/roll-card.mjs`, `acks-chat` |
-| Scenery, or the one creature or people a window is about | A low strip across the head, or the whole picture beside the fields | `acks-extras-scene-strip` (`lib/scene-art.mjs`), `acks-extras-portrait` |
+| Scenery, or the one creature or people a window is about | Across the title bar, or the whole picture beside the fields | `headScene` in `lib/window-head.hbs`, `acks-extras-portrait` |
 
 **Glyphs** are Font Awesome's, which Foundry ships. Which one means what is the
 session's choice: `fa-pen` edits, `fa-xmark` takes off a list and leaves the

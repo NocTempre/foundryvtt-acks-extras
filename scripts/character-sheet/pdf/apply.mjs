@@ -16,7 +16,7 @@
  * name, coin is only ever credited up to the sheet's count.
  */
 import { MODULE_ID, unattendedOperation } from "../../lib/constants.mjs";
-import { makeLoc } from "../../lib/util.mjs";
+import { creatorOwns, makeLoc } from "../../lib/util.mjs";
 import { stripForCopy } from "../../lib/doc-copy.mjs";
 import { ACTOR_TYPE, ALIGNMENTS, ITEM_TYPE, SLOT, slug } from "../../lib/vocab.mjs";
 import { savesUpdateData } from "../../lib/actor-compat.mjs";
@@ -53,7 +53,8 @@ import { contributorsReady } from "../../lib/patches/attack-throw.mjs";
 import { domainChecks, domainPagePlan, domainUpdate } from "./domain-page.mjs";
 import { DOMAIN_TYPE } from "../../domains/constants.mjs";
 import { normalizeDomain } from "../../domains/domain-logic.mjs";
-import { creatorOwns, familiesOf, ledgerFor, placeFamilies, seenVassalsOf } from "../../domains/domains.mjs";
+import { familiesOf, ledgerFor, placeFamilies, seenVassalsOf } from "../../domains/domains.mjs";
+import { recordOf, writeStructures } from "../../domains/structures.mjs";
 import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, PLACE_CONTAINER, SAVE_BOOK_KEYS, SCORE_KEYS, buildPlan } from "./plan.mjs";
 import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon, typedGear, weaponKey } from "./match.mjs";
 import { notesBlock, replaceNotesBlock } from "./notes.mjs";
@@ -735,7 +736,7 @@ async function landDomain(character, plan, report, { writeDomain, previous }) {
     }
     created = true;
   }
-  const current = domain.toObject().system;
+  const current = recordOf(domain);
   const { system, notes, unplaced } = domainUpdate(page, current, {
     rulerUuid: character.uuid,
     rulerName: character.name,
@@ -747,9 +748,11 @@ async function landDomain(character, plan, report, { writeDomain, previous }) {
   });
   const block = notesBlock({ rows: notes });
   system.notes = replaceNotesBlock(current.notes ?? "", previous?.uuid === domain.uuid ? previous.notes : "", block);
-  await domain.update(page.name && page.name !== domain.name ? { name: page.name, system } : { system });
+  const { structures, ...record } = system;
+  await domain.update(page.name && page.name !== domain.name ? { name: page.name, system: record } : { system: record });
+  await writeStructures(domain, structures);
   const checks = domainChecks(page, {
-    record: normalizeDomain(domain.toObject().system),
+    record: normalizeDomain(recordOf(domain)),
     families: familiesOf(domain),
     ledger: ledgerFor(domain),
     unplaced,

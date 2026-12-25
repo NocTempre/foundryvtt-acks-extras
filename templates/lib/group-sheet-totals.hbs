@@ -1,0 +1,35 @@
+{{!-- The head of the group sheet's Stacks page (scripts/lib/apps/group-sheet.mjs): the invariant warning, the totals across every stack and every group inside, the noun and, for an encounter, what its token shows. Drawn from the actor alone. Every selector of its own is scoped under .acks-lib-group-sheet. --}}
+<div class="tab {{tabs.stacks.cssClass}}" data-group="primary" data-tab="stacks">
+  {{#if invariantBroken}}
+    <p class="acks-lib-group-warning">{{localize "ACKS-LIB.group.warn.invariant"}}</p>
+  {{/if}}
+
+  {{!-- Group summary: totals across every stack and every group inside, and the collective noun. --}}
+  <section class="acks-lib-group-summary">
+    <div class="size-figure">
+      <span class="size-current" data-tooltip-text="{{totalsTip}}">{{totals.current}}</span>
+      <span class="size-noun">{{noun}}</span>
+      <span class="size-detail" data-tooltip="ACKS-LIB.group.pristineHint">
+        ({{localize "ACKS-LIB.group.pristine"}}: {{totals.pristine}}{{#if totals.dead}}, {{localize "ACKS-LIB.group.fallen"}}: {{totals.dead}}{{/if}})
+      </span>
+    </div>
+    {{#if editable}}
+      <div class="summary-fields">
+        <label>{{localize "ACKS-LIB.group.nounLabel"}}
+          <input type="text" name="system.noun" value="{{system.noun}}" placeholder="{{noun}}">
+        </label>
+        {{!-- What a seat reads off an encounter's token, the Judge's to set. The select is a schema field, so the form writes it. --}}
+        {{#if reveal}}
+          <label data-tooltip-text="{{reveal.reads}}">{{localize "ACKS-LIB.group.reveal.label"}}
+            <select name="system.reveal">
+              {{#each reveal.options}}
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+              {{/each}}
+            </select>
+          </label>
+        {{/if}}
+        {{#if canRecall}}<button type="button" data-action="recall">{{localize "ACKS-LIB.group.recall"}}</button>{{/if}}
+      </div>
+    {{/if}}
+  </section>
+</div>

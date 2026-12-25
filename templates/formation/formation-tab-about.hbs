@@ -1,0 +1,28 @@
+{{!-- The About tab: the party's description, and the Key to every rail glyph. --}}
+<div class="tab acks-extras-party-sheet__panel{{#if tabs.about.active}} active{{/if}}" data-group="primary" data-tab="about">
+  {{#if formation}}
+  {{#if description.editable}}
+  <prose-mirror class="acks-extras-party-sheet__editor" name="system.description" value="{{description.source}}" toggled
+                data-document-uuid="{{document.uuid}}">{{{description.html}}}</prose-mirror>
+  {{else if description.html}}
+  <div class="acks-extras-party-sheet__prose acks-prose" data-prose>{{{description.html}}}</div>
+  {{/if}}
+  <section class="acks-extras-party-sheet__key" aria-label="{{frame.key.title}}">
+    <header class="acks-extras-party-sheet__key-head">
+      <h2>{{frame.key.title}}</h2>
+      <p>{{frame.key.sub}}</p>
+    </header>
+    {{#each frame.key.groups}}
+    <div class="acks-extras-party-sheet__key-group" data-group-key="{{key}}">
+      <h3>{{title}}</h3>
+      <ul>
+        {{#each rows}}
+        <li><i class="{{icon}}" inert></i><b>{{short}}</b><span>{{label}}</span></li>
+        {{/each}}
+      </ul>
+    </div>
+    {{/each}}
+    <p class="acks-extras-party-sheet__key-foot">{{frame.key.foot}}</p>
+  </section>
+  {{/if}}
+</div>

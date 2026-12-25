@@ -1,0 +1,14 @@
+{{!-- The item's description and its tags: beside the picture where the sheet has no tabs, at the head of Details where it has. --}}
+<div class="acks-extras-item-sheet__prose-body">
+  {{#if (and editable (not previewAsPlayer))}}
+  <prose-mirror class="acks-extras-item-sheet__editor" name="system.description" value="{{descriptionSource}}" toggled
+                data-document-uuid="{{item.uuid}}">{{{description}}}</prose-mirror>
+  {{else}}
+  <div class="acks-extras-item-sheet__description acks-prose" data-prose>{{{description}}}</div>
+  {{/if}}
+  {{#if tags.length}}
+  <div class="acks-tag-group">
+    {{#each tags}}<span class="acks-tag">{{this}}</span>{{/each}}
+  </div>
+  {{/if}}
+</div>

@@ -55,9 +55,8 @@ On the card of a monster with a power, in place of Reed walk:
 ## The sheet
 
 The full sheet uses the character sheet's frame. The **band** in the window
-header holds the body form's glyph, the Hit Dice rating, the name, the
-employer's chip while the creature serves (a dot on it says a calamity's loyalty
-throw is owed) and the XP award. The **rails** beside the portrait hold the
+header holds the body form's glyph, the Hit Dice rating and the name. The
+**Service** tab counts a calamity's loyalty throw while one is owed. The **rails** beside the portrait hold the
 reaction roll and five saves on the left, and hit points, armour class, speed,
 attack throw, lightless range and the creature's tokens on the right. The
 reaction roll is made on the [Influence](influence.md) page for whoever speaks:
@@ -95,7 +94,7 @@ block is where its body form, carrying load and training live.
   creature serves, the panel a hireling's sheet shows
   ([henchmen](henchmen.md#keep-a-retinue)).
 - **Description** holds the prose, a section at a time, each edited in place.
-  The appearance is edited on the art row, from the pen on the tools rail. A
+  The appearance and the tags stand at its head. A
   Secret block is read by the Judge only
   ([hidden text](equipment.md#the-item-sheet)).
 - **Effects** holds the system's active effects.
@@ -116,7 +115,7 @@ A monster held by Grabbed, Restrained, Webbed or Wrestled has the character
 sheet's [ways out](character-sheet.md#held-creatures-escape), thrown for the
 monster. A seat that can edit it gets an **Escape** chip in the card's band and
 on each row of "Held: ways out" under the full sheet's Effects tab. **Free** sits
-in the band of both, and **Disguise** opens the
+in the card's band and on the full sheet's **Attacks** tab, and **Disguise** opens the
 [Disguise section](character-sheet.md#disguise) atop the Description tab.
 
 ## A monster that casts
@@ -224,8 +223,8 @@ turn, gets a chat card titled for the trait, "· engaged", with a row per kind o
 item and the bearers under **Engaged by**. Owners of the token see the row's
 **Save**, and it is whispered to them. A seat that owns every bearer also sees
 what the module read, with **Not engaged** to close the row and **Undo** to
-reopen it. The token's sheet shows the same in its **In reach of** strip: *Save
-owed*, *Failed* with the time left, or *Immune* with the time left. Time is counted in
+reopen it. The token's sheet shows the same in its **In reach of** strip (a character's
+**Rolls** tab, a monster's **Attacks** tab): *Save owed*, *Failed* with the time left, or *Immune* with the time left. Time is counted in
 rounds while the token's fight runs and in turns otherwise, and several bearers
 of one kind make one row.
 

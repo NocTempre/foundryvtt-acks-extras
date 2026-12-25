@@ -67,15 +67,12 @@
   {{#each research.projects}}{{#if shown}}
   <article class="acks-extras-research__project acks-extras-leaves" data-project-id="{{id}}" data-kind="{{kind}}">
     <header class="acks-extras-research__ph">
-      <span class="acks-extras-research__tile" data-research-subject-drop data-tooltip-text="{{kindLabel}}">
-        {{#if img}}<img src="{{img}}" alt="" inert>{{else}}<i class="fa-solid {{glyph}}" inert></i>{{/if}}
-      </span>
-      {{#if can}}
-      <input type="text" class="acks-input acks-extras-research__subject" data-research-control data-research-field="subject.name" value="{{subjectName}}" placeholder="{{subjectLabel}}" aria-label="{{subjectLabel}}">
-      {{else}}
-      <span class="acks-extras-research__pname">{{name}}</span>
-      {{/if}}
+      <span class="acks-extras-research__tile" data-tooltip-text="{{kindLabel}}"><i class="fa-solid {{glyph}}" inert></i></span>
+      <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" about.socket}}</div>
       {{#if can}}<button type="button" class="acks-btn acks-btn--secondary" data-action="closeResearchProject" data-research-control aria-label="{{closeLabel}}">{{localize "ACKS-MAGIC.research.closeShort"}}</button>{{/if}}
+      {{#if about.words}}
+      <input type="text" class="acks-input acks-extras-research__subject" data-research-control data-research-field="label" value="{{about.words.value}}" placeholder="{{about.words.label}}" aria-label="{{about.words.label}}">
+      {{/if}}
     </header>
 
     <div class="acks-extras-tiles">

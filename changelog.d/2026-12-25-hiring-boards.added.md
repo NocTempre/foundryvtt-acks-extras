@@ -1,0 +1,1 @@
+- What a place has to hire is set in one spot (Actors sidebar tab, a Location, Hire → Offered here): switch off a level, a troop or a specialist, give it a number of its own, change how rare a class is, or drop in a class, troop or specialist found only there. Hidden keeps a change from the players' boards.

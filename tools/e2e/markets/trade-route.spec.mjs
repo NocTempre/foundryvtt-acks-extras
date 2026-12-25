@@ -36,7 +36,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 /** @typedef {{ judge: Page, player: Page, ford: string, harbor: string, trader: string, wagon: string, token: string }} Road */
 
-const { expect, pickFrom } = fixtures;
+const { expect, pickFrom, drawnOut, headerMenu } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, openSheet, opens, tab, shut, stored, coin, advanceDay, advanceMonths, rig, walkToken, walkGuide, playerIds, heldItem } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -63,7 +63,7 @@ async function workDay({ judge }, win) {
   const waiting = win.locator('[data-action="ventureCancel"]');
   await expect(waiting).toHaveCount(1);
   await advanceDay(judge);
-  await expect(waiting).toHaveCount(0);
+  await expect(waiting).toHaveCount(0, { timeout: 60_000 });
 }
 
 /** @type {(on: Road, market: string) => Promise<Locator>} Open a market on the player's seat and bring the wagon through its gate, which takes a day. */
@@ -83,7 +83,10 @@ async function solicit(on, win) {
   await win.locator('[data-goods-scope="all"]').click();
   await win.locator(`[data-good-row="${GOOD}"] [data-action="ventureSolicit"]`).click();
   await workDay(on, win);
-  await win.locator(`[data-good-pick="${GOOD}"]`).click();
+  // The first good open to trade is picked already.
+  const [desk, pick] = [win.locator(`[data-good="${GOOD}"]`), win.locator(`[data-good-pick="${GOOD}"]`)];
+  await expect(desk.or(pick).first()).toBeVisible();
+  if (await pick.count()) await pick.click();
 }
 
 /** @type {(win: Locator, deal: { way: "buy" | "sell", stones: number, hold: string }) => Promise<void>} Trade the picked good. */
@@ -147,15 +150,17 @@ async function loadUp(on) {
   await expect(desk.locator('[data-holding="loss"]')).toHaveCount(0);
   await shut(desk);
 
-  // The contract, thrown at its best, then the cargo aboard with Marcus beside it.
+  // The contract, thrown at its best, then the cargo aboard with Marcus beside it. A charter somebody offered that day stands below the trip announced.
   await win.locator('[data-carriage="contract"]').click();
   await stored(judge, ford, `${TRIP}.offers.0.state`).toBe("agreed");
-  const take = await opens(win.locator('[data-carriage="take"]'));
+  const take = await opens(win.locator('[data-carriage="take"]').first());
   await take.locator('[name="amount"]').fill(String(CARGO));
   await pickFrom(take.locator('[name="holdUuid"]'), wagon);
   await submit(take);
   await stored(judge, ford, `${TRIP}.offers.0.state`).toBe("taken");
   await stored(judge, wagon, "items.length").toBe(2);
+  // The market is drawn again more than once as the cargo is written; a press between two drawings reaches neither.
+  await drawnOut(win);
   await pickFrom(win.locator("[data-venture-watch]"), trader);
   await stored(judge, ford, `${VENTURE}.0.watchUuid`).toBe(trader);
   await stored(judge, ford, `${VENTURE}.0.handled.length`).toBe(0);
@@ -199,6 +204,8 @@ async function sellUp(on) {
 /** @type {(on: Road) => Promise<void>} The Judge gives the venturer, on their Trade tab, a steady route that joins the two markets and carries the good. */
 async function setRoute({ judge, ford, harbor, trader }) {
   const sheet = await openSheet(judge, trader);
+  // A character with no trader's proficiency is marked one from the sheet's own menu, and has the tab from then on.
+  await headerMenu(sheet, label("ACKS-MARKETS.trader.menuOff"));
   await tab(sheet, "trade");
   await sheet.locator('[data-action="traderView"][data-view="holdings"]').click();
   const page = await opens(sheet.locator('[data-action="itemCreate"][data-type="acks-extras.tradeRoute"]'));
@@ -213,12 +220,12 @@ async function setRoute({ judge, ford, harbor, trader }) {
   await shut(sheet);
 }
 
-test("a venturer carries goods and cargo from one market to the next, and trades on there month after month @corpus", { annotation: { type: "replaces", description: "market-venture" } }, async (seats) => {
+test("a venturer carries goods and cargo from one market to the next, and trades on there month after month @corpus", { annotation: { type: "replaces", description: "market-venture" } }, async ({ judge, player, ledger }) => {
   test.slow();
   // The first market's days all fall in one month of the world calendar.
-  await advanceMonths(seats.judge, 1);
-  const on = await road(seats);
-  const { judge, harbor, token, trader } = on;
+  await advanceMonths(judge, 1);
+  const on = await road({ judge, player, ledger });
+  const { harbor, token, trader } = on;
   await loadUp(on);
 
   // Down the road, a day's travel.

@@ -32,8 +32,8 @@ import { legalTemplates, netBonusPicks, templateShortfall, applyChargen } from "
 import { choiceLists, choosableGenerals, refOf } from "./grants.mjs";
 import { classPanelHtml, picksPanelHtml, templatePanelHtml } from "./panels.mjs";
 import { startingAgeOf } from "./starting-age.mjs";
-import { isGranted, leftByTemplate, rungLabel, rungOptions } from "./picks.mjs";
-import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs";
+import { comingWith, isGranted, leftByTemplate, rungLabel, rungOptions } from "./picks.mjs";
+import { readTemplates, templateGrantKeys } from "./starting-templates.mjs";
 import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
 import { citeOf } from "../lib/tables.mjs";
@@ -184,12 +184,11 @@ const currentMethod = () => {
  *   class prints no packages at all, which is not a skipped step.
  */
 async function autoTemplate(cls, formula) {
-  const templates = cls?.system?.templates ?? [];
-  if (!templates.length || !formula) return { template: null, roll: null };
+  const templates = formula ? await readTemplates(cls) : [];
+  if (!templates.length) return { template: null, roll: null };
   const roll = await new Roll(formula).evaluate();
   const legal = legalTemplates(templates, roll.total);
-  const lowest = [...templates].sort((a, b) => a.rollMin - b.rollMin)[0];
-  return { template: legal.at(-1) ?? lowest ?? null, roll: roll.total };
+  return { template: legal.at(-1) ?? templates[0] ?? null, roll: roll.total };
 }
 
 /* -------------------------------------------- */
@@ -354,22 +353,27 @@ function refresh(root, state) {
   if (offered.every((c) => !(c.uuid === state.classUuid))) state.classUuid = offered[0]?.uuid ?? "";
   const cls = offered.find((c) => c.uuid === state.classUuid) ?? null;
 
-  const templates = manual ? [] : (cls?.system?.templates ?? []);
-  const legal = judge ? [...templates].sort((a, b) => a.rollMin - b.rollMin) : legalTemplates(templates, rolled ?? -1);
+  // A refresh cannot wait: a class's templates load once, then the page draws again.
+  state.kits ??= new Map();
+  const kits = /** @type {Map<string, import("./starting-templates.mjs").StartingTemplate[]>} */ (state.kits);
+  if (cls && !kits.has(cls.uuid)) {
+    kits.set(cls.uuid, []);
+    readTemplates(cls)
+      .then((loaded) => {
+        kits.set(cls.uuid, loaded);
+        if (loaded.length) refresh(root, state);
+      })
+      .catch((error) => console.warn(`${MODULE_ID} | the chargen page did not redraw once a class's templates loaded`, error));
+  }
+  const templates = (manual ? null : kits.get(cls?.uuid ?? "")) ?? [];
+  const legal = judge ? templates : legalTemplates(templates, rolled ?? -1);
   if (legal.every((t) => !(t.rollMin === state.templateMin))) state.templateMin = legal.at(-1)?.rollMin ?? null;
   const template = legal.find((t) => t.rollMin === state.templateMin) ?? null;
-  // A refresh cannot wait: warm a package's bundle once, then draw again.
-  if (template?.bundle && !state.bundlesAsked?.has(template.bundle)) {
-    (state.bundlesAsked ??= new Set()).add(template.bundle);
-    warmTemplateBundles([template])
-      .then(() => refresh(root, state))
-      .catch((error) => console.warn(`${MODULE_ID} | the chargen page did not redraw once a package loaded`, error));
-  }
 
   const intScore = scores.int ?? 0;
   const assumed = cls?.system?.templatesAssumeIntBonus ?? 0;
   const picks = netBonusPicks(intScore, assumed);
-  const short = templateShortfall(intScore, assumed);
+  const short = templateShortfall(intScore, assumed, null, cls?.system);
   const unmet = cls ? unmetRequirements(cls, scores, floor) : [];
 
   /* --- column one: the rule the attributes are rolled under --- */
@@ -452,7 +456,7 @@ function refresh(root, state) {
       // nothing to put in it, and the Judge override reaches the same empty array.
       ruleHint: manual
         ? loc("chargen.manualRule")
-        : cls && !templates.length
+        : cls && !cls.system.templateTable
           ? loc("chargen.noTemplates")
           : rolled == null
             ? loc("chargen.rollFirst")
@@ -463,10 +467,15 @@ function refresh(root, state) {
 
   /* --- column three: what is left to choose --- */
 
-  const awards = (cls?.system?.awards ?? []).filter((a) => a.atLevel === 1 && a.kind === "choice");
   // The Intellect picks are in addition to the template's own list (RR p. 23),
   // but exclude an ability the package hands over.
   const granted = template ? templateGrantKeys(template) : null;
+  // A pick that rests on another shows once that other is picked, below the
+  // rest so no answer changes place.
+  const coming = comingWith(state.awardPicks, granted);
+  const awards = (cls?.system?.awards ?? [])
+    .filter((a) => a.atLevel === 1 && a.kind === "choice" && (!a.needs || coming(a.needs)))
+    .sort((a, b) => Number(Boolean(a.needs)) - Number(Boolean(b.needs)));
   const asked = leftByTemplate(awards, granted);
   const generalOptions = choosableGenerals(state.lists?.abilities)
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -492,8 +501,6 @@ function refresh(root, state) {
         options: generalOptions,
         selected: state.bonusPicks[i] ?? "",
       })),
-      // The printed encumbrance parenthetical sits with what the character carries.
-      trailer: template?.enc ? `<p class="hint">${esc(loc("chargen.templateEnc", { enc: template.enc }))}</p>` : "",
     }),
   );
 

@@ -1,0 +1,17 @@
+{{!-- "Offered here", a page of a place's Hire group (scripts/location/hire-pages.mjs `offeredView`): one list at a time, the table it is read from in a row over it. --}}
+{{> "templates/generic/tab-navigation.hbs" tabs=offered.pages verticalTabs=false}}
+<div class="acks-extras-hire__offered" data-offered-page="{{offered.page}}">
+  <div class="acks-extras-hire__table">
+    {{#if offered.table}}{{> "modules/acks-extras/templates/lib/bucket.hbs" offered.table}}{{else}}<p class="hint">{{localize "ACKS-HENCHMEN.board.nothing"}}</p>{{/if}}
+    {{#if offered.drop}}{{> "modules/acks-extras/templates/lib/bucket.hbs" offered.drop}}{{/if}}
+  </div>
+  <div class="acks-extras-frame__rule acks-extras-hire__rule">
+    <h3 class="acks-extras-frame__rule-title">{{offered.title}}</h3>
+    <span class="acks-extras-hire__cite">{{offered.cite}}</span>
+    {{#if offered.desert}}<label class="acks-extras-hire__end"><input type="checkbox" name="system.market.desertRealm" {{#if offered.desert.on}}checked{{/if}}> <span>{{localize "ACKS-LOCATION.offered.desert"}}</span></label>{{/if}}
+  </div>
+  <div class="acks-extras-hire__columns{{#if offered.one}} is-one{{/if}}">
+    {{#each offered.columns}}<div>{{#each this}}{{> "modules/acks-extras/templates/location/offered-row.hbs" this}}{{/each}}</div>{{/each}}
+  </div>
+  {{#each offered.own}}{{> "modules/acks-extras/templates/location/offered-row.hbs" this}}{{/each}}
+</div>

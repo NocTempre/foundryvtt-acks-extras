@@ -10,6 +10,7 @@
 import { domainMonth, openDomainMonth, periodsLater, realmFamilies, tablesNow } from "./month.mjs";
 import { levelOfAuthority, sharedOut } from "./month-logic.mjs";
 import { wornBy } from "./land-logic.mjs";
+import { writeStructures } from "./structures.mjs";
 import { courtOfDomain, ledgerFamilies } from "./peace-court.mjs";
 import { carryPeace } from "./peace-acts.mjs";
 import { choiceAt, choicesIn, entryNamed, foretells, foretold, leadsOn, settledBy } from "./peace-logic.mjs";
@@ -80,15 +81,15 @@ function resettled(territory, change, tract) {
  * @param {DomainChange} change
  */
 const writeDomain = (domain, { families = 0, tract, gp = 0, damage = 0, landValue = 0, nextMorale = 0 }) => inTurn(domain, async () => {
-  const { territory, structures, month, treasuryGp } = /** @type {import("./month.mjs").DomainSystem} */ (/** @type {unknown} */ (domain.system.toObject()));
+  const { territory, month, treasuryGp } = /** @type {import("./month.mjs").DomainSystem} */ (/** @type {unknown} */ (domain.system.toObject()));
   const changes = {
     ...(families === 0 ? {} : { "system.territory": resettled(/** @type {{id: string, families: number}[]} */ (/** @type {unknown} */ (territory)), families, tract) }),
-    ...(damage > 0 ? { "system.structures": wornBy(/** @type {import("./land-logic.mjs").Worth[]} */ (structures), damage) } : {}),
     ...(gp === 0 ? {} : { "system.treasuryGp": (treasuryGp ?? 0) + gp }),
     ...(landValue === 0 ? {} : { "system.month.blessedGp": (month.blessedGp ?? 0) + landValue }),
     ...(nextMorale === 0 ? {} : { "system.month.vagaryMorale": (month.vagaryMorale ?? 0) + nextMorale }),
   };
   if (Object.keys(changes).length > 0) await domain.update(/** @type {never} */ (changes));
+  if (damage > 0) await writeStructures(domain, wornBy(domain.system.structures, damage));
 });
 
 /** @type {(fields: Partial<Force>) => Force} */

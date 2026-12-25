@@ -5834,3 +5834,55 @@ The owner, of the Buy form's Buyer: "socket not drop down".
 The owner, of the windows that stack: "They all need redone".
 
 **Chosen in the building, not by the owner.** Where each row of a list is a form of its own, the names stand in a column and one row's fields beside them (`lib/shown-rows.mjs`, `templates/lib/row-list.hbs`). The other rows stay in the form, hidden, since a submit writes a list whole. The names of the new tabs and groups are the building's too. A place's three pages that size its market are the owner of the place's, so they stand in a group of their own beside the Judge's.
+
+## 2026-12-25 — What a page holds stands in its socket, not in typed words
+
+The owner, of the windows that typed a thing's name or id: "why is everything a form instead of sockets?" and "Redo them all".
+
+**Built here.** What is in a room, the units of a battle and a foray, the creatures defeated, a spell's reverse, a monster's related stat lines, a research project's subject, and the dialogs of a new project, a room and an animal companion.
+
+**Chosen in the building, not by the owner.** Each keeps the document's uuid beside the words it had, so a place, a monster or a project made before still reads. A row whose words name no document shows them with a plain mark; the pen on a unit changes what it is called. Figures that belong to this fight or this room (how many, its rating, its state) stay fields of the row. A group dropped on an army comes as regular units, a creature through the hero's board with its sheet's figures filled in. A room's table has two lines to every room, so a socket has the width to be read.
+
+A thing no document stands for keeps a way in by its name: the pen on a room or a unit, and Add by name in the Rewards window.
+
+**Found by the round that knew the book and not the code, and fixed.** A group on a foray comes by the platoon (RR 169), and its level is read from what its creatures are worth (JJ 282). A platoon under strength is worth its share, rounded up to the step the page prints (JJ 284). An arcane caster counts as more special abilities on the hero's board (RR 466). Both figures come from the import, and stay blank or unrounded without it. A room that stops holding a creature no longer counts one in its level's experience.
+
+## 2026-12-25 — A group's pages may stand under it, in the side column
+
+The owner, of a place's Forays page: "Too tall, can have nested levels on the left navigation bar". Of the drawing of it, the owner chose "Yes, as drawn" for every window with grouped tabs, and wrote: "The design board allows tabs in some cases, it's a case by case call generally" and "The macro goal is scroll bars should be much more restricted as a UI element."
+
+**Built here.** A sheet with a static `TAB_PAGES` draws the open group's tabs under it and hides the row on top; folded to icons, the column has no room for them and the row returns. The place is the first. Its Forays page is three: Forays, Rooms and Attunement.
+
+**Chosen in the building, not by the owner.** Nested is the usual choice, and a window keeps its row on top where that fits it better. The place opens at the widest named size and is dragged no smaller than 960 by 670 (`acks-extras-least--wide`), which its fullest page of two columns needs. The least height gives way on a low screen, so a window's foot is never cut off.
+
+## 2026-12-25 — Only the picture, the name and the figures of play stand over a window's tabs
+
+The owner, of the Class window's notices over its tabs: "The always visible portion breaks the design rules. I know I originally requested that for certain elements but the whole reason I moved to design rules is it wasn't working." Asked whether hit points and marching speed stay in view on every tab, the owner chose "Yes, only the play figures".
+
+**Built here.** Fifteen windows draw their picture and name alone over the tabs (`templates/lib/window-head.hbs`), and what stood there is on the page it belongs to: a notice on the page that answers it, whose tab carries the triangle. The character, monster and party sheets keep their picture and rail cells. Their description and tags are on Notes, Description and About, the experience bar on Class, the "In reach of" strip on Rolls or Attacks. A domain opens on a page of its own, Overview.
+
+**Superseded.** Every earlier ruling that kept a line, a bar, a chip or a warning in view over the tabs, whichever log holds it: the party sheet's title-band bar, mode and warnings, the item sheet's worth, weight and count in its band, the vehicle's pace and hold, a domain's frame.
+
+**Chosen in the building, not by the owner.** The domain, the faction and the party nest their pages in the side column. The monster and the character keep tabs on top, since the picture and cells leave the column too short for the pages. Free is beside the reach strip; the Follower Card, which has no tabs, keeps its chips.
+
+A window with its pages down the side is dragged no narrower than `--acks-extras-win-least-pages`, where every page of the class, faction, domain and party windows but the camp's roster shows its whole width, and a held row's chips take a second line before its name gives up a word's room.
+
+**Known limit.** `acks/above-tabs` reads the templates named as heads and a header in a template that draws its tabs itself; ESLint's `own/window-class` refuses any other part drawn before `tabs` or `nav`. The figures of play are named in `analysis/above-tabs-rule.mjs`, and what those parts hold is not read.
+
+## 2026-12-25 — A window has one header, and an abstract actor's carries a scene
+
+The owner: "Across the module, I hate the frame above a header that says the same thing. Conceptualize it as a thicker frame or a frameless header, I don't care, just make it consistent." And: "All actors that represent something abstract should get a thicker title bar to show a scene (see the faction redesign). Applies to parties, locations, etc."
+
+**Built here.** The head a template draws moves into Foundry's title bar after each render of any window (`lib/header-band.mjs`), so a sheet asks for nothing. The picture and the name leave the page, from a door's sheet to the shop's. A party, a place, a faction and a domain have the thick bar, with **Header scene** in the window's menu.
+
+**Chosen in the building with an advisor, not by the owner.** The thicker frame over the frameless header, since Foundry's bar keeps the drag, the menu and the close. The two heights, and the shade the name stands on (superseded by the next entry). A counted group of creatures keeps the plain bar: it is those creatures, and shows them. A party shows no other thing's scene, the place it stands in included. The rest and market pictures the owner picked lie in the bar the same way.
+
+**Superseded.** The faction's banner under the title bar, and the strip of a scene at the head of a page.
+
+**Known limit.** No import sets a scene for a place, a party or a domain; a Judge does. `acks/one-head` reads templates, and `windowMeasure` finds a heading that repeats the bar only in a window a walk opens.
+
+## 2026-12-25 — The strip under a name on a scene keeps the window's color
+
+The owner, of a picture of the scene bar: "legibility, should keep the color?" That comment is the new evidence against the see-through dark shade of the entry above. The strip and the menu and close buttons take the plain bar's fill, solid, so a faction's keeps the faction's color.
+
+**Rejected.** A see-through strip in the window's color: its contrast would hang on the picture, and a light faction color wears dark words.

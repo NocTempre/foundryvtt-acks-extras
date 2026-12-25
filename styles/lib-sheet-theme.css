@@ -89,8 +89,8 @@ body.acks-lib-sheet-theme .mortal-wounds-dialog :is(select, input) {
 
    `.actor-v2` is the class the system's v2 actor sheet actually carries; it
    does NOT also carry a bare `.actor`, so a selector written that way is
-   inert. --- */
-body.acks-lib-sheet-theme .acks.sheet.actor-v2.acks-ui {
+   inert. The module's own sheet over that class keeps the width it names. --- */
+body.acks-lib-sheet-theme .acks.sheet.actor-v2.acks-ui:not(.acks-extras-frame) {
   min-width: 950px;
 }
 

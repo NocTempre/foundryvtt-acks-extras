@@ -21,8 +21,8 @@ import { patchFormation, readFormations } from "./formation-model.mjs";
 /** @typedef {import("./foes-logic.mjs").FoeCount} FoeCount */
 /** @typedef {import("./foes-logic.mjs").FoeRow} FoeRow */
 /** @typedef {FoeCount & {stack?: string, taken?: string, yielded?: boolean}} Body one body, with the group stack it came from where it is one of a group's, and the name `foesFelled` keeps it under once it has yielded */
-/** @typedef {{key: string, template?: {label?: string, snapshot?: Record<string, unknown>}, size?: {current?: number, initial?: number}, roster?: {state?: string}[]}} Stack */
-/** @typedef {{id: string, uuid?: string, name: string, type: string, hasPlayerOwner?: boolean, system: Record<string, unknown> & {stacks?: Stack[]}, flags?: Record<string, unknown>}} FoeActor */
+/** @typedef {{key: string, template?: {uuid?: string, label?: string, snapshot?: Record<string, unknown>}, size?: {current?: number, initial?: number}, roster?: {state?: string}[]}} Stack */
+/** @typedef {{id: string, uuid?: string, name: string, type: string, isToken?: boolean, hasPlayerOwner?: boolean, system: Record<string, unknown> & {stacks?: Stack[]}, flags?: Record<string, unknown>}} FoeActor */
 /** @typedef {{id: string, name?: string, disposition?: number, actor?: FoeActor | null, flags?: Record<string, unknown>}} FoeToken */
 /** @typedef {{id: string, name?: string, hidden?: boolean, actorId?: string | null, tokenId?: string | null, token?: FoeToken | null, actor?: FoeActor | null}} Fighter */
 /** @typedef {{id: string, combatants: Iterable<Fighter>}} Fight */
@@ -73,6 +73,9 @@ const stackName = (group, stack) => `${group.split(".").pop() ?? ""}-${stack}`;
  */
 const firstName = (...names) => names.find(Boolean) ?? "";
 
+/** The actor in the sidebar a body was made from: a token's own sheet goes with its token. */
+const sheetOf = (/** @type {FoeActor} */ actor) => (actor.isToken ? game.actors.get(actor.id)?.uuid : actor.uuid) ?? "";
+
 /**
  * The bodies a stack has lost: a body no record was made for leaves only the count it left.
  * @param {Stack} stack
@@ -102,7 +105,7 @@ function groupCounts(group, felled, yielded = false) {
     const fresh = Math.max(0, dead + (yielded ? living : 0) - before - spared);
     felled[key] = dead;
     if (yielded || spared > 0) felled[`${key}-taken`] = Math.max(0, before + spared + fresh - dead);
-    return { name: firstName(stack.template?.label, group.name), met: yielded ? fresh : living + fresh, down: fresh, facts: xpFactsOf(stack.template?.snapshot ?? {}) };
+    return { name: firstName(stack.template?.label, group.name), met: yielded ? fresh : living + fresh, down: fresh, facts: xpFactsOf(stack.template?.snapshot ?? {}), uuid: firstName(stack.template?.uuid, group.uuid) };
   }).filter((foe) => foe.met > 0);
 }
 
@@ -121,6 +124,7 @@ function bodyCount(actor, token, down) {
     met: 1,
     down: down ? 1 : 0,
     facts: xpFactsOf(actor),
+    uuid: sheetOf(actor),
     ...(token?.id ? { taken: `taken-${token.id}` } : {}),
     ...(typeof group === "string" && typeof stack === "string" ? { stack: stackName(group, stack) } : {}),
   };

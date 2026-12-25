@@ -65,7 +65,7 @@ tests.
 
 A place an adventure's
 import made belongs to a map that stays on the shelf until you take it out; the
-Judge's place sheet header shows the map's name and *on the shelf*, and pressing
+Judge's place sheet shows the map's name and *on the shelf* on **Contents**, and pressing
 it brings the map and its places into the world
 ([Taking a map out](importer.md#taking-a-map-out)).
 
@@ -285,15 +285,20 @@ reach.
 A market with no class posts no search. Five more tabs appear: **Henchmen**,
 **Mercenaries**, **Specialists**, **Trade** and **Ventures**.
 
-## Leave a class out of a market
+## Say what a market offers
 
-1. Open the **Market → Classes** tab. Press **Add a class never offered here**.
+What a place has to hire follows the imported tables until you change it. An
+entry that is off, or has its own number, is told to the players unless
+**Hidden** is lit. Then their boards read as the tables have it, and a search
+costs its fee and finds what is really there.
+
+1. Open the **Hire → Offered here** tab. Press **1st level can be found here**. You see **Hidden**.
 
    ![](../releases/v11.14.2/location-blocked-classes.png)
 
-   *A market with one class it never offers.*
+   *A market with one kind it does not offer.*
 
-2. Press **Offer this class again**.
+2. Press **Hidden**. Press **1st level can be found here**.
 
 ## Remove a market
 
@@ -306,7 +311,7 @@ Removing the market removes its data with it, not just the tabs.
 Any place can hold a school. A Judge sets it up; the player who holds its keeper
 runs it from the same window.
 
-1. Open the **People → Games** tab. Press **Gladiator school**. Press **Open the school**. Press **Take a trainee**.
+1. Open the **People → Games** tab. Press **Open the school**. Press **Take a trainee**.
    Type `Flint` under **Name**. Type `100` under **Price (gp)**. Press **Take in**.
    You see **Flint**.
 2. Press **Change this fighter**. Type `The Unbowed` under **Nickname**.
@@ -385,16 +390,16 @@ plays the ruler always may. All of it is blank until you type it (AXIOMS 4).
 
 ## Who is common here
 
-A market can disagree with the book about who is common here. **Class rarity
-here** takes a class and a tier, one row each: a directed search for that class
-then rolls on the tier you picked, whatever the rarity table says. A university
-town where mages are easy to find is one row.
+A market can disagree with the book about who is common here. On **Hire →
+Offered here → Classes** each class has its rarity in this place, and a search
+for that class rolls on the one you picked. A university town where mages are
+easy to find is one row.
 
-**Classes never offered here** takes one row for each class the market leaves
-out, picked from the classes your imported tables can offer: a candidate whose
-class roll lands on one rolls again, and a search asking for one is refused,
-the class greyed out in the search's list. A class you name yourself when
-placing a candidate as GM is still placed.
+A class set to **Not here** is never offered: a candidate whose class roll
+lands on it rolls again, and its row on every board is grey. A class dropped
+there that the tables do not list is found only in this place, and so is a troop
+or a specialist dropped on its page. A class you name yourself under **Put
+someone up for hire** is still placed.
 
 The place's **Demographics** list the cultures the people here come from. A
 candidate's culture is drawn from the listed cultures of their class's race,
@@ -411,8 +416,7 @@ which opens your character's sheet on its Storage tab.
 ## Common problems
 
 **The market tabs aren't there.** The place has no market. Markets are
-opt-in per place: **Add a market** is in the place sheet's header and on its
-Settings tab.
+opt-in per place: **Add a market** is on the place sheet's Settings tab.
 
 **The breadcrumb stops short.** A parent points at a place you cannot see, or
 one in an unloaded compendium. The chain renders as far as it resolves.

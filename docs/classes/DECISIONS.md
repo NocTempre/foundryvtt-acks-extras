@@ -21,13 +21,13 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-24 — [a template row resolves everything, then writes once](DECISIONS-through-v11.14.5.md#2026-08-24--a-template-row-resolves-everything-then-writes-once)
 - 2026-08-24 — [a class row in a compendium still builds its package](DECISIONS-through-v11.14.5.md#2026-08-24--a-class-row-in-a-compendium-still-builds-its-package) — superseded in part by "2026-09-10 — a package lands beside its class"
 - 2026-08-22 — [a class's training is copied to the character, because transfer cannot reach one](DECISIONS-through-v11.14.5.md#2026-08-22--a-classs-training-is-copied-to-the-character-because-transfer-cannot-reach-one) — superseded in part by "2026-10-15 — a re-apply replaces the training in place"
-- 2026-08-22 — [a class's mutually exclusive options are PATHS, and a starting template is one](DECISIONS-through-v11.14.5.md#2026-08-22--a-classs-mutually-exclusive-options-are-paths-and-a-starting-template-is-one)
+- 2026-08-22 — [a class's mutually exclusive options are PATHS, and a starting template is one](DECISIONS-through-v11.14.5.md#2026-08-22--a-classs-mutually-exclusive-options-are-paths-and-a-starting-template-is-one) — superseded in part by "2026-12-25 — A starting template is an inventory the class's roll table links" (a template is no option)
 - 2026-08-21 — [a ref answers with the definition, never a class's own copy of it](DECISIONS-through-v11.14.5.md#2026-08-21--a-ref-answers-with-the-definition-never-a-classs-own-copy-of-it)
 - 2026-08-21 — [a template item carries the price its page printed for it](DECISIONS-through-v11.14.5.md#2026-08-21--a-template-item-carries-the-price-its-page-printed-for-it)
 - 2026-08-21 — [the catalogue's naming conventions are read here too](DECISIONS-through-v11.14.5.md#2026-08-21--the-catalogues-naming-conventions-are-read-here-too)
 - 2026-08-21 — [a short base name is a whole word, and a plural is part of it](DECISIONS-through-v11.14.5.md#2026-08-21--a-short-base-name-is-a-whole-word-and-a-plural-is-part-of-it)
 - 2026-08-20 — [a package resolves through the IMPORTS, and mints what it cannot find](DECISIONS-through-v11.14.5.md#2026-08-20--a-package-resolves-through-the-imports-and-mints-what-it-cannot-find) — superseded in part by "2026-08-24 — a package links what exists and mints nothing empty" (docs/lib/DECISIONS-through-v11.14.5.md); "2026-09-10 — a package lands beside its class"; "2026-11-15 — A kit links one shared library, and a skin is minted once" (a template naming a sword no longer copies the imported Sword, and the cost paragraph's world copy per package goes with it)
-- 2026-08-19 — [a template is a bundle of repairable documents, in a table on the class](DECISIONS-through-v11.14.5.md#2026-08-19--a-template-is-a-bundle-of-repairable-documents-in-a-table-on-the-class) — superseded in part by "2026-09-10 — a package lands beside its class"; qualified by "2026-11-15 — A kit links one shared library, and a skin is minted once" ("real, independent" documents: a part is now shared by every class that prints it)
+- 2026-08-19 — [a template is a bundle of repairable documents, in a table on the class](DECISIONS-through-v11.14.5.md#2026-08-19--a-template-is-a-bundle-of-repairable-documents-in-a-table-on-the-class) — superseded in part by "2026-09-10 — a package lands beside its class"; qualified by "2026-11-15 — A kit links one shared library, and a skin is minted once" ("real, independent" documents: a part is now shared by every class that prints it); and by "2026-12-25 — A starting template is an inventory the class's roll table links" (the table owns the bands)
 - 2026-08-15 — [three pickers were one question](DECISIONS-through-v11.14.5.md#2026-08-15--three-pickers-were-one-question)
 - 2026-08-15 — [a language is the system's document, not our private string](DECISIONS-through-v11.14.5.md#2026-08-15--a-language-is-the-systems-document-not-our-private-string) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md §29)
 - 2026-08-14 — [Chargen rolls the hit die it was assumed to have already rolled](DECISIONS-through-v11.14.5.md#2026-08-14--chargen-rolls-the-hit-die-it-was-assumed-to-have-already-rolled)
@@ -467,3 +467,29 @@ RR p. 13, RR p. 16, JJ pp. 387-388. The choices are the session's, not the owner
 - **The hit points before 1st level take Constitution, as the 1st-level roll does, and no floor stands under either.** The page names neither. The roll is held above the 0th-level one by the figure the module already imports for a real climb. A character who really was 0th level keeps the climb it has.
 - **Rejected.** Dragging scores into place (strongest counter: quicker by hand): a menu works from the keyboard and the page has no drag of its own.
 - **Cost.** A die placed on a score at the most it may be is spent for less than its face.
+
+## 2026-12-25 — What a class, a race and a magic type hold are inventories of the documents
+
+The owner, of the Templates page: "why does it not look like an inventory", "why is everything a form instead of sockets?", and of every window like it: "Redo them all". The rest is the session's.
+
+- **The stored shape stands.** Each list is still the references it was, so an import fills the inventories as it filled the rows, and no world is migrated.
+- **What only the list knows stays beside the item**: the level an award comes at, a skill's ladder, a spell's level on that list, a custom power's cost.
+- **A printed name with no document is a dashed row**, filled by a drop on it. The separate list of unresolved names is gone.
+- **Offers have a tab of their own.** An offer is no document, so it is not a row among the abilities.
+- **One document stands on a list once, except in the award ladder and among a build's custom powers**, where the book gives the same power again at a later level.
+- **Spells stand by level, then name; proficiencies, powers and languages by name.** The stored order is kept. A blank level shows the spell's own in its place.
+- **Rejected.** A typed reference kept beside each item for repair: a drop does it, and it is the form the owner refused.
+
+## 2026-12-25 — A starting template is an inventory the class's roll table links
+
+The owner, of the class's Templates page: "starting templates are a whole separate bucket of objects, why does it not look like an inventory, why is the assignment defined in the grant, why is everything a form instead of sockets?" Then, of the first drawing: "Yes, but wear slots too", and of its window with the character sheet's places: "Yes, as drawn". That is the evidence the 2026-08-19 ruling lacked, which kept the bands on the class and rejected the RollTable as their owner. The rest is the session's.
+
+- **The table owns the bands.** `system.templates` is gone. The class holds `templateTable`, each result of that table links a core bundle, and a result's range is the roll that gives it.
+- **The bundle owns what it hands over.** Core's `itemList` holds the documents, coin among them. Its `startingTemplate` flag holds what core has no field for: the class, the class option it belongs to, where a thing starts worn, what an Intellect bonus pays for, and the names no document answers yet.
+- **An import fills the places from each item's own.** The books list what a template holds, not where it is worn. One weapon goes to the main hand, and a second thing for a place is carried.
+- **A template is no class option.** The group that pointed at the rows is gone (2026-08-22, in part); a template names the option it belongs to, and taking it still answers that group.
+- **An Intellect shortfall is marked, not counted by position.** The import marks the entries RR p. 23 names, and a Judge moves the mark.
+- **A proficiency listed again one rank higher is one rank more** (Claude's reading: a row prints as many entries as the class has picks). The mark counts ranks, so a shortfall takes the bonus rank and leaves the first.
+- **Nothing converts a world's old rows.** The class is imported again.
+- **A template edited by hand is left by an import**, as before. Build, Detach and Unbind are gone: a template is made with New template and taken off with its cross.
+- **Rejected.** A new item sub-type for a template: core's bundle already holds a list of documents and drops them on an actor.

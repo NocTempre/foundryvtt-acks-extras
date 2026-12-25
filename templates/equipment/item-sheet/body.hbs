@@ -5,6 +5,7 @@
   </div>
 
   {{#if simple}}
+    {{> "modules/acks-extras/templates/equipment/item-sheet/facts.hbs"}}
     {{!-- The unfolded Details panel renders the same record fields; two copies
           of one input name reach FormDataExtended as an array and fail the
           field's validation, so the summary stands down while it is open. --}}
@@ -36,7 +37,7 @@
       {{#each tabs}}
       <button type="button" class="acks-tab{{#if active}} active{{/if}}" data-action="tab" data-group="primary" data-tab="{{key}}"
               aria-pressed="{{#if active}}true{{else}}false{{/if}}">
-        {{localize (concat "ACKS-EQUIPMENT.itemSheet.tab." key)}}{{#if count}}<span class="acks-extras-item-sheet__tab-count acks-extras-frame__tab-count acks-nums">{{count}}</span>{{/if}}
+        {{localize (concat "ACKS-EQUIPMENT.itemSheet.tab." key)}}{{#if count}}<span class="acks-extras-item-sheet__tab-count acks-extras-frame__tab-count acks-nums">{{count}}</span>{{/if}}{{#if careful}}<i class="fa-solid fa-triangle-exclamation" role="img" aria-label="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.condition.' ../band.condition)}}" data-tooltip=""></i>{{/if}}
       </button>
       {{/each}}
     </nav>
@@ -49,7 +50,7 @@
       {{#if (eq key "effects")}}{{> "modules/acks-extras/templates/equipment/item-sheet/effects.hbs" ../this}}{{/if}}
       {{#if (eq key "contents")}}{{> "modules/acks-extras/templates/equipment/item-sheet/contents.hbs" ../this}}{{/if}}
       {{#if (eq key "appearance")}}{{> "modules/acks-extras/templates/equipment/item-sheet/appearance.hbs" ../this}}{{/if}}
-      {{#if (eq key "details")}}{{> "modules/acks-extras/templates/equipment/item-sheet/details.hbs" ../this}}{{/if}}
+      {{#if (eq key "details")}}{{> "modules/acks-extras/templates/equipment/item-sheet/facts.hbs" ../this}}{{> "modules/acks-extras/templates/equipment/item-sheet/about.hbs" ../this}}{{> "modules/acks-extras/templates/equipment/item-sheet/details.hbs" ../this}}{{/if}}
     </section>
     {{/each}}
   {{/if}}

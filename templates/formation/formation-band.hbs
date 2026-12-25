@@ -1,40 +1,18 @@
 {{!-- The band: rendered as a part, then moved into the window header by the
       sheet, so Foundry's drag handle and buttons stay where they are. The crest
-      opens the roster; the mode word beside it is the mode picker, and the name
-      an input, on a seat that owns a member; the name sits on its own underline;
-      the bar is a reading — no action and no cursor, so a press on it drags the
-      window. --}}
-<div class="acks-extras-party-sheet__band">
+      opens the roster; the name is an input on a seat that owns a member, and
+      sits on its own underline. --}}
+<header class="acks-extras-window-head is-abstract">
+  {{#if headScene}}<img class="acks-extras-scene-strip" src="{{headScene}}" alt="">{{/if}}
   {{#if formation}}
-  <button type="button" class="acks-extras-party-sheet__crest" data-action="goTab" data-tab="order"
+  <button type="button" class="acks-extras-window-head__picture" data-action="goTab" data-tab="order"
           data-tooltip="{{localize 'ACKS-FORMATION.frame.crest'}}" aria-label="{{localize 'ACKS-FORMATION.frame.crest'}}">
     {{#if frame.plate.img}}<img src="{{frame.plate.img}}" alt="" inert>{{else}}<i class="fa-solid fa-people-group" inert></i>{{/if}}
   </button>
+  {{/if}}
   {{#if seat.ownsMember}}
-  <select class="acks-extras-party-sheet__mode" name="travel.mode" aria-label="{{localize 'ACKS-FORMATION.travel.modeSelect'}}">
-    {{#each strip.modeOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-  </select>
+  <input class="acks-extras-window-head__name" type="text" name="name" value="{{partyName}}" aria-label="{{localize 'ACKS-FORMATION.frame.name'}}">
   {{else}}
-  <span class="acks-extras-party-sheet__mode">{{frame.band.modeLabel}}</span>
+  <span class="acks-extras-window-head__name">{{partyName}}</span>
   {{/if}}
-  <div class="acks-extras-party-sheet__title">
-    {{#if seat.ownsMember}}
-    <input class="acks-input acks-input--line acks-extras-party-sheet__name" type="text" name="name" value="{{partyName}}"
-           aria-label="{{localize 'ACKS-FORMATION.frame.name'}}">
-    {{else}}
-    <span class="acks-extras-party-sheet__name">{{partyName}}</span>
-    {{/if}}
-  </div>
-  {{#if frame.band.bar}}
-  <div class="acks-extras-party-sheet__bar{{#if frame.band.bar.full}} is-full{{/if}}{{#if frame.band.bar.bad}} is-bad{{/if}}"
-       data-tooltip-text="{{frame.band.bar.title}}" style="--acks-extras-fill: {{frame.band.bar.pct}}%">
-    <i class="acks-extras-party-sheet__bar-fill"></i>
-    <b class="acks-nums">{{frame.band.bar.label}}</b>
-  </div>
-  {{/if}}
-  {{else}}
-  <div class="acks-extras-party-sheet__title">
-    <span class="acks-extras-party-sheet__name">{{partyName}}</span>
-  </div>
-  {{/if}}
-</div>
+</header>

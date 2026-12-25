@@ -61,11 +61,6 @@
   border: 0;
 }
 
-.acks-extras-markets-shop-item-head h2 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
 .acks-extras-markets-shop-item-foot {
   flex: 0 0 auto;
   display: flex;
@@ -423,35 +418,6 @@
 
 .acks-extras-markets-generator-base {
   font-weight: bold;
-}
-
-/* The market report sheet: a plain window, not a form. The body scrolls inside
-   the window; type answers to the ramp, boxes to em so the knob reaches both. */
-
-.acks-extras-markets-report-header {
-  flex: 0 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-3);
-  align-items: center;
-  margin-bottom: var(--acks-sp-2);
-  font-family: var(--acks-font-ui);
-}
-
-.acks-extras-markets-report-header .profile-img {
-  width: 3em;
-  height: 3em;
-  object-fit: cover;
-}
-
-.acks-extras-markets-report-headmain {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.acks-extras-markets-report-title {
-  margin: 0;
-  font-size: var(--acks-fs-quote);
 }
 
 .acks-extras-markets-report-line {
@@ -829,6 +795,10 @@
   vertical-align: middle;
 }
 
+.acks-extras-markets-acts .acks-extras-pick-socket {
+  min-width: 13em;
+}
+
 .acks-extras-markets-acts .acks-extras-markets-ask {
   white-space: normal;
 }
@@ -850,7 +820,6 @@
 }
 
 .acks-extras-markets-goods {
-  min-width: 34em;
   margin-top: var(--acks-sp-3);
 }
 

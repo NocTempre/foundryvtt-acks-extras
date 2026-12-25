@@ -1,5 +1,5 @@
 // @ts-check
-/* global foundry, game */
+/* global foundry, fromUuid, game */
 /**
  * The Battles tab of a place, which only the Judge is shown: a card for each
  * battle with its two armies unit by unit, and the press that fights the phase
@@ -10,6 +10,9 @@
 import { troopRow } from "../henchmen/rules/troops.mjs";
 import { automationOn } from "../lib/automations.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
+import { bindHeld, bindSockets, heldView, socketView } from "../lib/document-socket.mjs";
+import { isGroupActor } from "../lib/group-logic.mjs";
+import { creatureChoices, isCreatureOrGroup } from "../lib/library-choices.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { withSwap } from "../lib/table-swaps.mjs";
 import { askBoard, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
@@ -20,6 +23,7 @@ import { BATTLE_PREFIX, battleSet, battleTables, canFight, countCost, fightOn, f
 import { companiesFor, owesLosses, unitsFrom, writeLosses } from "./battle-army.mjs";
 import { ENGINES } from "./siege-logic.mjs";
 import { SIEGE_PREFIX } from "./siege.mjs";
+import { heroFigures } from "./unit-source.mjs";
 
 /** @typedef {import("./battle-logic.mjs").Battle} Battle */
 /** @typedef {import("./battle-logic.mjs").SideKey} SideKey */
@@ -34,6 +38,10 @@ const engineName = (/** @type {string} */ id) => siegeLoc(`engine.${id}`);
 /** The zones of an assault: the walls between the two armies, and what each keeps behind it. */
 const WALL_ZONES = Object.freeze(["center", "reserve", "off"]);
 const FIELDS = Object.freeze(/** @type {const} */ (["right", "center", "left"]));
+
+/** Names the sockets of a unit listed and of the next an army is given. */
+const [UNIT_SOCKET, ARMY_SOCKET] = ["unit-", "army-"];
+const armyKey = (/** @type {Battle} */ { id }, /** @type {SideKey} */ side) => `${ARMY_SOCKET}${id}-${side}`;
 
 /* ------------------------- what the tab draws ------------------------- */
 
@@ -77,7 +85,8 @@ function armyOf(/** @type {Battle} */ battle, /** @type {SideKey} */ key) {
     outside: battle.assault && key === "a",
     assault: battle.assault,
     tally: loc("tally", { br: String(armyRating(battle, key, figures)), units: String(start), gone: String(gone), point: point === null ? "—" : String(point) }),
-    units: unitsOf(battle, key).map((unit) => ({ ...unit, down: !stands(unit), zones: placed(unit), states: options("state", UNIT_STATES, unit.state), kindName: loc(`kind.${unit.kind}`) })),
+    next: socketView({ key: armyKey(battle, key), legend: loc("joins.legend"), hint: loc("joins.drop"), listed: true }),
+    units: unitsOf(battle, key).map((unit) => ({ ...unit, held: heldView({ key: `${UNIT_SOCKET}${unit.id}`, legend: loc("unit"), uuid: unit.groupUuid || unit.uuid, name: unit.name || loc(`kind.${unit.kind}`) }), down: !stands(unit), zones: placed(unit), states: options("state", UNIT_STATES, unit.state), kindName: loc(`kind.${unit.kind}`) })),
   };
 }
 
@@ -163,6 +172,11 @@ async function keep(actor, box) {
  * @param {Sheet} sheet
  */
 export function bindBattles({ actor, element }) {
+  const { battles } = actor.system;
+  bindHeld(element, battles.flatMap(({ units }) => units.map(({ id }) => `${UNIT_SOCKET}${id}`)));
+  bindSockets(element, Object.fromEntries(battles.flatMap((battle) => SIDES.map((side) => [armyKey(battle, side), {
+    takes: isCreatureOrGroup, refusal: loc("joins.drop"), choices: () => joinersFor(battle), write: (/** @type {string} */ uuid) => join(actor, battle, side, uuid),
+  }]))));
   for (const box of /** @type {NodeListOf<Box>} */ (element.querySelectorAll("[data-battle-field]"))) {
     box.addEventListener("change", (event) => {
       event.stopPropagation();
@@ -274,7 +288,7 @@ async function askForay(/** @type {Battle} */ battle, /** @type {import("../lib/
 }
 
 /** @type {(side: SideKey) => Unit} */
-const freshUnit = (side) => ({ id: foundry.utils.randomID(), side, name: "", kind: "infantry", troops: null, br: null, zone: "reserve", missile: false, loose: false, led: false, officer: null, morale: 0, wage: null, xp: null, state: "steady", left: null, breach: false, engine: "", groupUuid: "", stackKey: "", written: false });
+const freshUnit = (side) => ({ id: foundry.utils.randomID(), side, name: "", kind: "infantry", troops: null, br: null, zone: "reserve", missile: false, loose: false, led: false, officer: null, morale: 0, wage: null, xp: null, state: "steady", left: null, breach: false, engine: "", uuid: "", groupUuid: "", stackKey: "", written: false });
 
 /** @typedef {{side: SideKey, people: string, troop: string, units: number, troops: number | null}} Raise */
 
@@ -305,6 +319,41 @@ async function askUnits(/** @type {SideKey} */ side) {
   return said === null ? null : raised(said);
 }
 
+/** @type {(uuid: string) => Promise<Actor.Stored | null>} */
+const actorAt = async (uuid) => (uuid ? /** @type {Actor.Stored | null} */ (/** @type {unknown} */ (await fromUuid(/** @type {never} */ (uuid)))) : null);
+
+/** What an army's list offers: the companies that can still send troops, then every creature. */
+async function joinersFor(/** @type {Battle} */ battle) {
+  const companies = await companiesFor(battle);
+  return [...companies.map(({ group, troops }) => ({ uuid: group.uuid, name: group.name, img: group.img ?? "", caption: loc("joins.troops", { n: String(troops) }) })), ...await creatureChoices()];
+}
+
+/** How many of each size a regular unit holds, as imported. */
+function regularSizes() {
+  const { unitMen = null, unitLarge = null, unitGigantic = null } = battleTables().figures;
+  return { men: unitMen, large: unitLarge, huge: unitGigantic };
+}
+
+/**
+ * Bring what was dropped or picked to an army: a company as units no larger than a regular one, a creature through the hero's board.
+ * @param {Place} place
+ * @param {Battle} battle
+ * @param {SideKey} side
+ * @param {string} uuid
+ */
+async function join(place, battle, side, uuid) {
+  await battleSet.load();
+  const doc = await actorAt(uuid);
+  if (!doc) return;
+  /** @type {Unit[] | null} */
+  let units;
+  if (isGroupActor(/** @type {never} */ (doc))) {
+    units = (await companiesFor(battle)).filter(({ group }) => group.uuid === uuid).flatMap((company) => unitsFrom(company, freshUnit(side), regularSizes()));
+    if (units.length === 0) notifyGuidance("warn", loc("bringNone"));
+  } else units = await askHero(side, uuid);
+  if (units?.length) await addUnits(place, battle, units);
+}
+
 /** The companies a hand marks, as units of this army. */
 async function askCompanies(/** @type {SideKey} */ side, /** @type {Battle} */ battle) {
   const companies = await companiesFor(battle);
@@ -312,29 +361,59 @@ async function askCompanies(/** @type {SideKey} */ side, /** @type {Battle} */ b
     notifyGuidance("warn", loc("bringNone"));
     return null;
   }
-  const { unitMen = null, unitLarge = null, unitGigantic = null } = battleTables().figures;
+  const { men, large, huge } = regularSizes();
   const said = await /** @type {Promise<{ids: string[], sizes: import("./battle-army.mjs").Sizes} | null>} */ (askBoard({
     title: loc("bringTitle", { side: sideName(battle, side) }),
-    content: `${hint(loc(unitMen === null ? "bringFigures" : "bringHint"))}${companies.map(({ group, troops }) => `<div class="form-group"><label for="battle-${esc(group.id)}">${esc(loc("bringRow", { name: group.name, n: String(troops) }))}</label><input type="checkbox" id="battle-${esc(group.id)}" name="${esc(group.id)}"></div>`).join("")}${numberRow("men", { value: unitMen })}${numberRow("large", { value: unitLarge })}${numberRow("huge", { value: unitGigantic })}`,
+    content: `${hint(loc(men === null ? "bringFigures" : "bringHint"))}${companies.map(({ group, troops }) => `<div class="form-group"><label for="battle-${esc(group.id)}">${esc(loc("bringRow", { name: group.name, n: String(troops) }))}</label><input type="checkbox" id="battle-${esc(group.id)}" name="${esc(group.id)}"></div>`).join("")}${numberRow("men", { value: men })}${numberRow("large", { value: large })}${numberRow("huge", { value: huge })}`,
     read: (valueOf) => ({ ids: companies.map(({ group }) => group.id).filter((id) => valueOf(id) === "1"), sizes: { men: numOrNull(valueOf("men")), large: numOrNull(valueOf("large")), huge: numOrNull(valueOf("huge")) } }),
     once: ADD(),
   }));
   return said && companies.filter(({ group }) => said.ids.includes(group.id)).flatMap((company) => unitsFrom(company, freshUnit(side), said.sizes));
 }
 
-/** @typedef {{name: string, count: number, ac: number, hd: number, abilities: number, infantry: number}} Hero */
+/** The hero board's figures, in the order it asks for them. */
+const HERO_FIGURES = Object.freeze(/** @type {const} */ (["count", "ac", "hd", "abilities", "infantry"]));
 
-/** @returns {Promise<Unit[] | null>} */
-async function askHero(/** @type {SideKey} */ side) {
-  const said = await /** @type {Promise<Hero | null>} */ (askBoard({
+/**
+ * What a creature's sheet says of its rating, put in the hero board's fields.
+ * @param {HTMLElement} root
+ * @param {string} uuid
+ */
+async function fillHero(root, uuid) {
+  const sheet = await actorAt(uuid);
+  for (const [name, value] of Object.entries(sheet ? heroFigures(/** @type {never} */ (sheet)) : {})) {
+    const field = /** @type {HTMLInputElement | null} */ (root.querySelector(`input[name="${name}"]`));
+    if (field && value !== null) field.value = String(value);
+  }
+}
+
+/**
+ * A hero as a unit: who they are, and the figures their sheet or a hand gives the rating.
+ * @param {SideKey} side
+ * @param {string} [uuid] the creature the board opens on
+ * @returns {Promise<Unit[] | null>}
+ */
+async function askHero(side, uuid = "") {
+  const opening = { count: 1, ac: "", hd: "", abilities: "", infantry: regularSizes().men };
+  const offered = (await creatureChoices()).map((one) => `<option value="${esc(one.uuid)}"${one.uuid === uuid ? " selected" : ""}>${esc(one.name)}</option>`).join("");
+  const said = await /** @type {Promise<({uuid: string} & Record<typeof HERO_FIGURES[number], number>) | null>} */ (askBoard({
     title: loc("addHero"),
-    content: `${hint(loc("board.heroHint"))}<div class="form-group"><label for="battle-name">${esc(loc("field.name"))}</label><input type="text" id="battle-name" name="name"></div>${["count", "ac", "hd", "abilities", "infantry"].map((key) => numberRow(key, { value: key === "count" || key === "abilities" ? 1 : "" })).join("")}`,
-    read: (valueOf) => ({ name: /** @type {string} */ (valueOf("name") ?? "").trim(), ...Object.fromEntries(["count", "ac", "hd", "abilities", "infantry"].map((key) => [key, numOrNull(valueOf(key)) ?? 0])) }),
+    content: `${hint(loc("board.heroHint"))}<div class="form-group"><label for="battle-hero">${esc(loc("board.hero"))}</label><select id="battle-hero" name="hero" data-socket-pick><option value=""></option>${offered}</select></div>${HERO_FIGURES.map((key) => numberRow(key, { value: opening[key] })).join("")}`,
+    read: (valueOf) => /** @type {never} */ ({ uuid: valueOf("hero") ?? "", ...Object.fromEntries(HERO_FIGURES.map((key) => [key, numOrNull(valueOf(key)) ?? 0])) }),
+    render: (_event, { element }) => {
+      const pick = /** @type {HTMLSelectElement | null} */ (element.querySelector('select[name="hero"]'));
+      const fill = () => {
+        fillHero(element, pick?.value ?? "").catch(console.error);
+      };
+      pick?.addEventListener("change", fill);
+      fill();
+    },
     once: ADD(),
   }));
   if (said === null) return null;
-  const { name, ...hero } = said;
-  return [{ ...freshUnit(side), name, troops: hero.count, br: heroRating(hero, battleTables().figures) }];
+  const { uuid: hero, ...figures } = said;
+  const name = (await actorAt(hero))?.name ?? "";
+  return [{ ...freshUnit(side), name, uuid: hero, troops: figures.count, br: heroRating(figures, battleTables().figures) }];
 }
 
 /** @returns {Promise<Unit[] | null>} */
@@ -356,8 +435,8 @@ async function askUnit(/** @type {Place} */ place, /** @type {Battle} */ battle,
   const numbers = /** @type {const} */ (["officer", "wage", "xp", "left"]);
   const said = await /** @type {Promise<Partial<Unit> | null>} */ (askBoard({
     title: loc("boardTitle", { step: loc("editUnit"), name: unit.name || loc(`kind.${unit.kind}`) }),
-    content: `${pickRow("kind", options("kind", UNIT_KINDS, unit.kind))}${battle.assault ? pickRow("engine", ["", ...ENGINES].map((id) => ({ value: id, label: id ? engineName(id) : "—", selected: id === unit.engine }))) : ""}${checkRow("led", "field.led", unit.led)}${numbers.map((key) => numberRow(key, { value: unit[key], step: key === "wage" || key === "xp" ? "any" : "1", group: "field" })).join("")}`,
-    read: (valueOf) => ({ kind: /** @type {Unit["kind"]} */ (valueOf("kind")), engine: battle.assault ? /** @type {string} */ (valueOf("engine")) : unit.engine, led: valueOf("led") === "1", ...Object.fromEntries(numbers.map((key) => [key, numOrNull(valueOf(key))])) }),
+    content: `<div class="form-group"><label for="battle-label">${esc(loc("field.label"))}</label><input type="text" id="battle-label" name="label" value="${esc(unit.name)}" placeholder="${esc(loc(`kind.${unit.kind}`))}"></div>${pickRow("kind", options("kind", UNIT_KINDS, unit.kind))}${battle.assault ? pickRow("engine", ["", ...ENGINES].map((id) => ({ value: id, label: id ? engineName(id) : "—", selected: id === unit.engine }))) : ""}${checkRow("led", "field.led", unit.led)}${numbers.map((key) => numberRow(key, { value: unit[key], step: key === "wage" || key === "xp" ? "any" : "1", group: "field" })).join("")}`,
+    read: (valueOf) => ({ name: String(valueOf("label")).trim(), kind: /** @type {Unit["kind"]} */ (valueOf("kind")), engine: battle.assault ? /** @type {string} */ (valueOf("engine")) : unit.engine, led: valueOf("led") === "1", ...Object.fromEntries(numbers.map((key) => [key, numOrNull(valueOf(key))])) }),
     once: { icon: "fa-solid fa-floppy-disk", label: loc("board.keep") },
   }));
   if (said) await writeBattle(place, battle.id, ({ units }) => ({ units: units.map((one) => (one.id === unit.id ? { ...one, ...said } : one)) }));
@@ -390,13 +469,16 @@ const tellBlank = (/** @type {boolean} */ done) => {
   if (!done) notifyGuidance("warn", loc("blank"));
 };
 
+/** Write units onto the armies as they stand now. */
+const addUnits = (/** @type {Place} */ place, /** @type {Battle} */ battle, /** @type {Unit[]} */ units) => writeBattle(place, battle.id, (held) => ({ units: [...held.units, ...units] }));
+
 /**
  * A press that adds to the army it stands under.
  * @param {(side: SideKey, battle: Battle) => Unit[] | Promise<Unit[] | null>} ask
  */
 const adding = (ask) => onBattle(async (place, battle, { target }) => {
   const units = await ask(idIn(target, "side") === "b" ? "b" : "a", battle);
-  if (units) await writeBattle(place, battle.id, (held) => ({ units: [...held.units, ...units] }));
+  if (units) await addUnits(place, battle, units);
 });
 
 /** The unit a press stands on. */
@@ -422,7 +504,7 @@ export const BATTLE_ACTIONS = {
   battleMeet: onBattle((place, battle) => meet(place, battle)),
   battleAddUnits: adding(askUnits),
   battleBring: adding(askCompanies),
-  battleAddHero: adding(askHero),
+  battleAddHero: adding((side) => askHero(side)),
   battleAddBlank: adding((side) => [freshUnit(side)]),
   battleEditUnit: onBattle((place, battle, { target }) => {
     const unit = unitAt(battle, target);

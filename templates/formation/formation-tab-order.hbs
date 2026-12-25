@@ -7,6 +7,7 @@
       (`train-view.mjs`) is set and draws in the strip's place. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.order.active}} active{{/if}}" data-group="primary" data-tab="order">
   {{#if formation}}
+  {{> "modules/acks-extras/templates/formation/formation-warnings.hbs" lines=warnings.order}}
   <header class="acks-extras-party-sheet__head">
     <div class="acks-extras-party-sheet__head-lead">
       <i class="{{frame.heads.order.icon}} acks-extras-party-sheet__head-glyph" inert></i>

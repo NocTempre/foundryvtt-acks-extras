@@ -1,4 +1,4 @@
-/* global foundry, game, fromUuid, fromUuidSync */
+/* global foundry, game, fromUuidSync */
 /**
  * The ACKS Spell sheet is built at ready as a SUBCLASS of the system's own
  * registered `spell` item sheet, so it inherits the header and the
@@ -24,7 +24,7 @@ import { displayRange, displayDuration, coreFieldsFrom, retiredWith } from "./sp
 import { effectRowActions } from "../lib/apps/effect-row-editor.mjs";
 import { RungDrafts, isInvocationLadder, withKindChoice } from "../lib/rung-ladder.mjs";
 import { RUNG_ACTIONS, actionsContext, kindAllowed, kindContext, ladderContext, wireRungs } from "../lib/rung-view.mjs";
-import { cookbookId, byCookbookIdAsync, cookbookRow } from "../lib/library.mjs";
+import { cookbookId, cookbookRow } from "../lib/library.mjs";
 import { creatureOpens, packIdOfUuid } from "../lib/summons-logic.mjs";
 import { creatureByStamp, resolveCreature, seatNameOf } from "../lib/summon-list.mjs";
 import { classItems } from "../classes/registry.mjs";
@@ -33,11 +33,11 @@ import * as V from "../lib/vocab.mjs";
 import { vocabChoices, vocabLabel } from "../lib/magic-vocab.mjs";
 import { feetPerUnit } from "../lib/distance-units.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
+import { bindReverse, reverseView } from "./spell-reverse.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { areaExtent } from "./cast-area.mjs";
 import { corruptionKindOf, corruptionShown, corruptionTip } from "./spell-corruption.mjs";
 import { readCeremonyTables } from "./ceremony-tables.mjs";
-import { notifyGuidance } from "../lib/notify.mjs";
 
 const T = `modules/${MODULE_ID}/templates/magic`;
 /** The system's Active Effects partial, folded into the Mechanics tab. */
@@ -242,13 +242,6 @@ function reverseNamed(ref, redraw) {
   return ref.cookbookId ? cookbookRow("Item", ref.cookbookId, { redraw }) : null;
 }
 
-/** The reversal partner's document to open, by uuid then by importer id; null when neither answers. */
-async function reverseDocument(ref) {
-  const byUuid = ref?.uuid ? await fromUuid(ref.uuid).catch(() => null) : null;
-  if (byUuid) return byUuid;
-  return ref?.cookbookId ? byCookbookIdAsync("Item", ref.cookbookId) : null;
-}
-
 /** The magic-type keys the world's classes cast under — the datalist behind a list's source. */
 function knownTraditions(redraw) {
   const keys = new Set();
@@ -294,7 +287,6 @@ export function createSpellSheet(Base) {
         ...ROW_ACTIONS,
         listAdd: AcksSpellSheet.#onListAdd,
         listDelete: AcksSpellSheet.#onListDelete,
-        openReverse: AcksSpellSheet.#onOpenReverse,
         ...RUNG_ACTIONS,
         ...BUILD_ACTIONS,
         figureKind: AcksSpellSheet.#onFigureKind,
@@ -334,6 +326,7 @@ export function createSpellSheet(Base) {
       await super._onRender(context, options);
       keyboardTabs(this.element);
       wireRungs(this);
+      bindReverse(this);
       this.#lockMirrored();
     }
 
@@ -440,11 +433,7 @@ export function createSpellSheet(Base) {
         label: vocabLabel("targetFilter", key),
         checked: ticked.has(key),
       }));
-      const reverse = reverseNamed(data.reverseOf, this);
-      context.reverse = {
-        name: reverse?.name ?? data.reverseOf?.name ?? "",
-        resolved: Boolean(reverse),
-      };
+      context.reverse = reverseView(data.reverseOf, reverseNamed(data.reverseOf, this), this.isEditable);
       const id = cookbookId(this.item);
       const minted = this.item.flags?.[MODULE_ID]?.cookbook?.book === ARB_SOURCE;
       context.provenance = { id, imported: Boolean(id) && !minted, minted, cite: data.cite ?? "" };
@@ -540,16 +529,6 @@ export function createSpellSheet(Base) {
       this.rungs.discard([path]);
       input.value = target.dataset.kind;
       await this.submit();
-    }
-
-    static async #onOpenReverse() {
-      const ref = SpellExtras.fromItem(this.item).toObject().reverseOf;
-      const doc = await reverseDocument(ref);
-      if (!doc) {
-        notifyGuidance("warn", loc("overview.reverseMissing"));
-        return;
-      }
-      doc.sheet?.render(true);
     }
   };
 }

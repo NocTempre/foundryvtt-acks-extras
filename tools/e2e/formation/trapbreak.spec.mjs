@@ -10,7 +10,7 @@
  * off the surface. Every figure but those is the test's own, and every
  * document here is the test's and is swept at its end.
  */
-import { test, expect, live, blocked, label, openSheet, opens, tab, dialog, sidebarTab, rig, card, stored, shut, tagOf, tipPages, tipWords, pickFrom } from "../fixtures.mjs";
+import { test, expect, live, blocked, label, openSheet, opens, tab, dialog, sidebarTab, rig, card, stored, shut, tagOf, tipPages, tipWords, pickFrom, drawnWords } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -138,7 +138,7 @@ test("the Judge's window rebuilds, marks, warns and works on the trap", { annota
 
   // The hasty column takes no stored figure: a hard stop for the Judge too.
   await win.locator('select[name="mode"]').selectOption("hasty");
-  await expect(win.getByText(T("refuse.hastyNeedsSkill", { name: fighter.name }))).toBeVisible();
+  await expect(win.getByText(drawnWords(T("refuse.hastyNeedsSkill", { name: fighter.name })))).toBeVisible();
   await expect(attempt).toBeDisabled();
   await win.locator('select[name="mode"]').selectOption("methodical");
   await expect(attempt).toBeEnabled();

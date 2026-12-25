@@ -15,7 +15,7 @@
  * A stated weight outside the band of the size beside it is a warning and is
  * never a refusal: the dialog shows it as the figure is typed and still saves
  * it. A tag is a `{label, tip, cls?, icon?, srNote?}` object that
- * `templates/lib/frame/rails.hbs` draws beside the plain-string tags.
+ * `templates/lib/frame/about.hbs` draws beside the plain-string tags.
  *
  * Builds strings and plain objects only, so the lang lookups resolve at call
  * time and nothing here needs a Foundry global beyond `game.i18n`.

@@ -1,12 +1,10 @@
-{{!-- The dungeon's rooms on a place's Forays tab (scripts/formation/rooms-tab.mjs
+{{!-- The dungeon's rooms of a place's Rooms tab (scripts/formation/rooms-tab.mjs
       `roomsView`), drawn for a Judge alone: what the next rooms are stocked
-      with, a row for each room, each level's experience beside its treasure, and the caster who
-      rules the dungeon (scripts/magic/mastery.mjs `masteryView`).
-      A field writes by its own listener (`data-room-field`, `data-stocking`, `data-mastery`),
+      with, a row for each room, and each level's experience beside its treasure.
+      A field writes by its own listener (`data-room-field`, `data-stocking`),
       so the sheet's submit-on-change never sees it. --}}
-<section class="acks-extras-rooms">
+<section class="acks-extras-foray acks-extras-rooms">
   <header class="acks-extras-foray__head">
-    <h3 class="acks-extras-rooms__title">{{localize "ACKS-FORMATION.room.heading"}}</h3>
     <label class="acks-extras-rooms__field">{{localize "ACKS-FORMATION.room.field.level"}}<input type="number" class="acks-input" min="1" step="1" data-stocking="level" value="{{rooms.stocking.level}}" placeholder="—"></label>
     <label class="acks-extras-rooms__field">{{localize "ACKS-FORMATION.room.field.rooms"}}<input type="number" class="acks-input" min="1" step="1" data-stocking="rooms" value="{{rooms.stocking.rooms}}" placeholder="1"></label>
     <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="roomStock" data-tooltip="ACKS-FORMATION.room.stockTip">{{localize "ACKS-FORMATION.room.stock"}}</button>
@@ -20,9 +18,7 @@
       <th scope="col">{{localize "ACKS-FORMATION.room.col.name"}}</th>
       <th scope="col" data-tooltip="ACKS-FORMATION.room.col.levelTip">{{localize "ACKS-FORMATION.room.col.level"}}</th>
       <th scope="col">{{localize "ACKS-FORMATION.room.col.kind"}}</th>
-      <th scope="col">{{localize "ACKS-FORMATION.room.col.what"}}</th>
-      <th scope="col">{{localize "ACKS-FORMATION.room.col.count"}}</th>
-      <th scope="col" data-tooltip="ACKS-FORMATION.room.col.xpTip">{{localize "ACKS-FORMATION.room.col.xp"}}</th>
+      <th scope="col" >{{localize "ACKS-FORMATION.room.col.countXp"}}</th>
       <th scope="col">{{localize "ACKS-FORMATION.room.col.lair"}}</th>
       <th scope="col" data-tooltip="ACKS-FORMATION.room.col.letterTip">{{localize "ACKS-FORMATION.room.col.letter"}}</th>
       <th scope="col"></th>
@@ -30,20 +26,20 @@
     <tbody>
       {{#each rooms.rows}}
       <tr data-room-id="{{id}}">
-        <td><input type="text" class="acks-input" data-room-field="name" value="{{name}}" aria-label="{{localize 'ACKS-FORMATION.room.col.name'}}"></td>
+        <td class="acks-extras-rooms__what">
+          <input type="text" class="acks-input" data-room-field="label" value="{{name}}" aria-label="{{localize 'ACKS-FORMATION.room.col.name'}}">
+          {{#if contents}}<div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" contents}}</div>
+          {{else}}<input type="text" class="acks-input" data-room-field="words" value="{{what}}" placeholder="{{localize 'ACKS-FORMATION.room.col.what'}}" aria-label="{{localize 'ACKS-FORMATION.room.col.what'}}">{{/if}}
+        </td>
         <td><input type="number" class="acks-input" min="1" step="1" data-room-field="level" value="{{level}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.room.col.level'}}"></td>
         <td><select class="acks-input" data-room-field="kind" aria-label="{{localize 'ACKS-FORMATION.room.col.kind'}}">{{#each kinds}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
-        <td class="acks-extras-rooms__what">
-          <input type="text" class="acks-input" data-room-field="what" value="{{what}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.room.col.what'}}"{{#if offers.length}} list="{{@root.partId}}-room-{{id}}"{{/if}}>
-          {{#if offers.length}}<datalist id="{{@root.partId}}-room-{{id}}">{{#each offers}}<option value="{{this}}"></option>{{/each}}</datalist>{{/if}}
-        </td>
-        <td>{{#if creature}}<input type="number" class="acks-input" min="0" step="1" data-room-field="count" value="{{count}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.room.col.count'}}">{{/if}}</td>
-        <td>{{#if creature}}<input type="number" class="acks-input" min="0" step="1" data-room-field="xp" value="{{xp}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.room.col.xp'}}">{{/if}}</td>
+        <td>{{#if creature}}<label class="acks-extras-rooms__figure">{{localize "ACKS-FORMATION.room.col.count"}}<input type="number" class="acks-input" min="0" step="1" data-room-field="count" value="{{count}}" placeholder="—"></label>
+          <label class="acks-extras-rooms__figure" data-tooltip="ACKS-FORMATION.room.col.xpTip">{{localize "ACKS-FORMATION.room.col.xp"}}<input type="number" class="acks-input" min="0" step="1" data-room-field="xp" value="{{xp}}" placeholder="—"></label>{{/if}}</td>
         <td>{{#if creature}}<input type="checkbox" data-room-field="lair"{{#if lair}} checked{{/if}} aria-label="{{localize 'ACKS-FORMATION.room.col.lair'}}">{{/if}}</td>
         <td><input type="text" class="acks-input" data-room-field="letter" value="{{letter}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.room.col.letter'}}"></td>
         <td><span class="acks-extras-ctls">
-          {{#if uuid}}<button type="button" class="acks-extras-ctl" data-action="roomOpen" aria-label="{{localize 'ACKS-FORMATION.room.open' name=what}}" data-tooltip="{{localize 'ACKS-FORMATION.room.open' name=what}}"><i class="fa-solid fa-arrow-up-right-from-square" inert></i></button>{{/if}}
           {{#if letter}}<button type="button" class="acks-extras-ctl" data-action="roomDeal" aria-label="{{localize 'ACKS-FORMATION.room.deal'}}" data-tooltip="ACKS-FORMATION.room.deal"><i class="fa-solid fa-coins" inert></i></button>{{/if}}
+          {{#if contents}}<button type="button" class="acks-extras-ctl" data-action="roomWords" aria-label="{{localize 'ACKS-FORMATION.room.words'}}" data-tooltip="ACKS-FORMATION.room.words"><i class="fa-solid fa-pen" inert></i></button>{{/if}}
           <button type="button" class="acks-extras-ctl" data-action="roomAgain" aria-label="{{localize 'ACKS-FORMATION.room.again' name=name}}" data-tooltip="ACKS-FORMATION.room.againTip"><i class="fa-solid fa-dice" inert></i></button>
           <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="roomDelete" aria-label="{{localize 'ACKS-FORMATION.room.delete' name=name}}" data-tooltip="{{localize 'ACKS-FORMATION.room.delete' name=name}}"><i class="fa-solid fa-trash" inert></i></button>
         </span></td>
@@ -54,21 +50,4 @@
   {{#each rooms.levels}}<p class="acks-extras-foray__basis">{{this}}</p>{{/each}}
   {{#each rooms.shared}}<p class="acks-extras-foray__basis">{{this}}</p>{{/each}}
   {{else}}<p class="hint">{{localize "ACKS-FORMATION.room.empty"}}</p>{{/if}}
-
-  <div class="acks-extras-foray__fields">
-    <label data-tooltip="ACKS-MAGIC.mastery.tip.caster">{{localize "ACKS-MAGIC.mastery.field.caster"}}<select class="acks-input" data-mastery="casterUuid"><option value="">—</option>{{#each mastery.casters}}<option value="{{uuid}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}</select></label>
-    <label data-tooltip="ACKS-MAGIC.mastery.tip.area">{{localize "ACKS-MAGIC.mastery.field.area"}}<input type="number" class="acks-input" min="0" step="1" data-mastery="area" value="{{mastery.area}}" placeholder="—"></label>
-    <label data-tooltip="ACKS-MAGIC.mastery.tip.attuned">{{localize "ACKS-MAGIC.mastery.field.attuned"}}<input type="checkbox" data-mastery="attuned"{{#if mastery.attuned}} checked{{/if}}></label>
-  </div>
-  {{#if mastery.casterUuid}}
-  <div class="acks-extras-foray__marks" role="group" aria-label="{{localize 'ACKS-FORMATION.room.sworn'}}">
-    <span data-tooltip="ACKS-FORMATION.room.swornTip">{{localize "ACKS-FORMATION.room.sworn"}}</span>
-    {{#each rooms.rows}}{{#if creature}}<label data-room-id="{{id}}"><input type="checkbox" data-room-field="sovereign"{{#if sovereign}} checked{{/if}}> {{name}}{{#if what}}: {{what}}{{/if}}</label>{{/if}}{{/each}}
-  </div>
-  {{/if}}
-  {{#each mastery.lines}}<p class="acks-extras-foray__basis">{{this}}</p>{{/each}}
-  <div class="acks-extras-foray__acts">
-    <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="masteryAttune" data-tooltip="ACKS-MAGIC.mastery.attuneTip">{{localize "ACKS-MAGIC.mastery.attune"}}</button>
-    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="masteryDraw" data-tooltip="ACKS-MAGIC.mastery.drawTip"><i class="fa-solid fa-hat-wizard" inert></i> {{localize "ACKS-MAGIC.mastery.draw"}}</button>
-  </div>
 </section>

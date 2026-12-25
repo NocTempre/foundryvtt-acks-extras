@@ -23,7 +23,7 @@
 
 /* Named with its parent, or the design system's heading margin parts a legend from its own rows. */
 .acks-extras-bucket .acks-extras-bucket__legend {
-  margin: 0;
+  margin: 0 auto 0 0;
 }
 
 .acks-extras-bucket__legend {
@@ -70,8 +70,9 @@ summary + [data-board-table] {
 .acks-extras-bucket__rows > .acks-extras-bucket__row {
   margin: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--acks-sp-4);
+  gap: var(--acks-sp-2) var(--acks-sp-4);
   min-width: 0;
   padding: var(--acks-sp-3);
 }
@@ -87,12 +88,21 @@ summary + [data-board-table] {
   box-shadow: var(--acks-extras-pick-edge);
 }
 
+/* No document answers this row: a dashed place to drop one on. */
+.acks-extras-bucket__rows > .acks-extras-bucket__row.is-missing {
+  outline: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
+  outline-offset: calc(-2 * var(--acks-sp-1));
+}
+
+.acks-extras-bucket__row.is-missing .acks-extras-bucket__dim { color: var(--acks-extras-empty-ink); }
+
+/* A name keeps room for a word: the chips beside it take the next line first. */
 .acks-extras-bucket__main {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 12em;
   align-items: center;
   gap: var(--acks-sp-4);
-  min-width: 0;
+  min-width: min(12em, 100%);
 }
 
 .acks-extras-bucket__choose {
@@ -179,7 +189,8 @@ summary + [data-board-table] {
 
 .acks-extras-bucket__chip,
 .acks-extras-bucket__tag {
-  flex: none;
+  flex: 0 0 auto;
+  max-width: 100%;
   padding: var(--acks-sp-1) var(--acks-sp-3);
   border: var(--acks-rule-hair) solid var(--acks-ink-faint);
   background: var(--acks-tint);
@@ -326,7 +337,8 @@ button.acks-extras-bucket__chip {
   padding: var(--acks-sp-1) 0;
 }
 
-.acks-extras .acks-extras-table-leads > li::before {
+.acks-extras .acks-extras-table-leads > li::before,
+.acks-extras .acks-extras-bucket__rows > .acks-extras-bucket__row::before {
   content: none;
 }
 

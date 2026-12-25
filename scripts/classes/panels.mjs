@@ -9,7 +9,7 @@
  */
 import { LANG_PREFIX } from "./constants.mjs";
 import { coinLine, templateItemName } from "./chargen.mjs";
-import { templateContents } from "./template-packages.mjs";
+import { templateLabel } from "./starting-templates.mjs";
 import { refName, classCredit } from "./registry.mjs";
 import { bundledAmmoCount } from "../equipment/config.mjs";
 import { rungSelectHtml } from "./picks.mjs";
@@ -84,9 +84,6 @@ export function classPanelHtml({ offered = [], selectedUuid = "", unmet = [], co
  *   surface binding a character who may already own one
  */
 export function templatePanelHtml({ legal = [], selectedMin = null, template = null, ruleHint = "", shortfall = null, noneLabel = "" }) {
-  // The materialized bundle when one is bound, else the row's own arrays: the
-  // order applyTemplate grants in.
-  const contents = template ? templateContents(template) : null;
   const none = noneLabel
     ? `<option value=""${selectedMin == null ? " selected" : ""}>${esc(noneLabel)}</option>`
     : "";
@@ -97,15 +94,15 @@ export function templatePanelHtml({ legal = [], selectedMin = null, template = n
           .map(
             (t) =>
               `<option value="${t.rollMin}"${t.rollMin === selectedMin ? " selected" : ""}>${esc(
-                t.name + (t.annotation ? ` (${t.annotation})` : ""),
+                templateLabel(t),
               )} [${t.rollMin}–${t.rollMax}]</option>`,
           )
           .join("")}</select>
       </div>
       ${ruleHint ? `<p class="hint">${esc(ruleHint)}</p>` : ""}
-      ${brings("chargen.templateGrants", contents?.abilities, grantLabel)}
-      ${brings("chargen.templateItems", contents?.items, itemLabel)}
-      ${brings("chargen.templateSpells", contents?.spells, spellLabel)}
+      ${brings("chargen.templateGrants", template?.abilities, grantLabel)}
+      ${brings("chargen.templateItems", template?.items, itemLabel)}
+      ${brings("chargen.templateSpells", template?.spells, spellLabel)}
       ${template && coinLine(template) ? `<p class="hint">${esc(loc("chargen.templateCoin", { parts: coinLine(template) }))}</p>` : ""}
       ${
         shortfall?.profs

@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * A class kit's gear is the library's own item with the kit's printed wording inside it as a variation, in title case and without the item's own name:
- * from Build packages, through the Scores Generator, to the inventory row, an equip and a put-away, the attack's dialog
+ * from the build of its starting template, through the Scores Generator, to the inventory row, an equip and a put-away, the attack's dialog
  * and card, and a name of the player's own. A thing bundled in twenties arrives as twenty pieces. Every name is the test's own and carries its tag.
  */
 // owner-asked: "Live walks are approved"
@@ -13,6 +13,7 @@ import * as fixtures from "../fixtures.mjs";
 /**
  * @typedef {object} Helpers
  * @property {(url: string) => void} live
+ * @property {(page: Page, uuid: string, rows: object[]) => Promise<void>} printTemplates
  * @property {() => string} tagOf
  * @property {(page: Page, uniform: number) => Promise<void>} rig
  * @property {(page: Page, text: string) => Promise<Locator>} card
@@ -26,7 +27,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, type: string, fields: string[]) => Promise<{ name: string, at: Record<string, unknown> }[]>} indexRows
  */
 const { test, expect, pickFrom } = fixtures;
-const { live, tagOf, rig, card, openSheet, opens, shut, tab, stored, units, tagged, indexRows } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, printTemplates, tagOf, rig, card, openSheet, opens, shut, tab, stored, units, tagged, indexRows } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -40,8 +41,6 @@ const having = (want) => expect.objectContaining(want);
 const goods = (name, quantity, id) => having({ name, system: having({ quantity }), ...(id ? { _id: id } : {}) });
 /** @type {(name: string, holder: string) => unknown} A wording as stored, inside the row `holder`. */
 const wording = (name, holder) => having({ name, type: VARIATION, flags: having({ [SCOPE]: having({ containedIn: holder }) }) });
-/** @type {(ref: string, name: string, qty: number) => object} A template's item with every field the class stores for one. */
-const line = (ref, name, qty) => ({ ref, name, qty, note: "", cost: null, choice: { from: "classInventory", filter: "any", count: 1, refs: [], label: "", note: "", key: "" } });
 
 test("a kit's worded gear arrives as the library item with its wording inside, counted as printed, and an attack names both", { annotation: { type: "replaces", description: "classes-kit-descriptors" } }, async ({ judge, ledger }) => {
   // Opens with a capital, so the title case a wording takes leaves the tag as it is.
@@ -56,20 +55,18 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
     name: `Kit class ${tag}`, type: "acks-extras.class",
     system: {
       key: `kit${tag}`, hitDie: "1d6", levels: [{ level: 1, xp: 0, title: "", hd: "1d6" }],
-      templates: [{
-        rollMin: 1, rollMax: 18, name: `Kit ${tag}`, annotation: "", caste: "", abilities: [],
-        items: [line(`uuid:${edge.uuid}`, printed.toLowerCase().replaceAll(tag.toLowerCase(), tag), 2), line(`uuid:${shafts.uuid}`, quiver, PIECES)],
-        spells: [], gp: null, sp: null, enc: "", alt: "", bundle: "",
-      }],
     },
   });
 
-  // Build packages: the whole wording is a variation in the library, and no second weapon is made.
+  const items = [{ ref: `uuid:${edge.uuid}`, name: printed.toLowerCase().replaceAll(tag.toLowerCase(), tag), qty: 2 }, { ref: `uuid:${shafts.uuid}`, name: quiver, qty: PIECES }];
+
+  // The build: the whole wording is a variation in the library, and no second weapon is made.
   const sheet = await openSheet(judge, cls.uuid);
   await tab(sheet, "templates");
   try {
-    await sheet.locator('[data-action="templatesBuild"]').click();
-    await stored(judge, cls.uuid, "system.templates.0.bundle").toMatch(/^Item\./u);
+    await printTemplates(judge, cls.uuid, [{ rollMin: 1, rollMax: 18, name: `Kit ${tag}`, items }]);
+    await stored(judge, cls.uuid, "system.templateTable").toMatch(/^RollTable\./u);
+    await expect(sheet.locator('[data-action="templateOpen"]')).toHaveText(`Kit ${tag}`);
   } finally {
     await keep();
   }
@@ -96,7 +93,9 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
   await expect(page.locator('select[name="acks-template"]')).toHaveValue("1");
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveCount(0);
-  await stored(judge, actor.uuid, "items").toEqual(expect.arrayContaining([goods(blade, 2), goods(quiver, PIECES)]));
+  // The blade starts drawn, one of the two in the hand.
+  await expect.poll(() => units(judge, actor.uuid, blade)).toBe(2);
+  await stored(judge, actor.uuid, "items").toEqual(expect.arrayContaining([having({ name: blade, system: having({ quantity: 1, equipped: true }) }), goods(quiver, PIECES)]));
   await keep();
 
   // The inventory row shows both, and the stack keeps its wording through an equip and a put-away.

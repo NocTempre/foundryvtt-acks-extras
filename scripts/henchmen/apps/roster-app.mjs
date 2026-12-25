@@ -34,7 +34,6 @@ import { ledgerRows, eventRows, termsFor, clockFor, clockLine, wageLineKey } fro
 import * as adapter from "../acks-adapter.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 import { FRAME_CLASS } from "../../lib/frame.mjs";
-import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { signed, clampPct } from "../../lib/frame-model.mjs";
 import { classLevel } from "../../lib/actor-read.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
@@ -168,7 +167,6 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    moveBandIntoHeader(this.element);
   }
 
   /**
@@ -208,8 +206,6 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
       editable: false,
       folded: false,
       chips: [],
-      bar: null,
-      reading: null,
     };
     return context;
   }

@@ -16,6 +16,8 @@ import { defineConfig, definePlugin, DynamicValue, Rule, TextNode } from "html-v
 import * as published from "html-validate/elements/html5";
 import { Documents } from "./documents-rule.mjs";
 import { BLANK, toHtml } from "./handlebars-html.mjs";
+import { AboveTabs } from "./above-tabs-rule.mjs";
+import { OneHead } from "./one-head-rule.mjs";
 import { Stacked } from "./stacked-rule.mjs";
 import { TypedObject } from "./typed-object-rule.mjs";
 
@@ -136,12 +138,14 @@ export default defineConfig({
     "no-trailing-whitespace": "off",
     "acks/documents": "error",
     "acks/words": "error",
+    "acks/above-tabs": "error",
+    "acks/one-head": "error",
     "acks/stacked": "error",
     "acks/typed-object": "error",
     // One glyph and one part for each meaning: a pen edits, a bin deletes, an x takes off a list, the icon button is `acks-extras-ctl`, and a button whose words delete for good is `acks-extras-harm-btn`.
     "class-pattern": ["error", { pattern: "/^(?!(?:fa-(?:edit|pen-to-square|pencil|times|trash-can|trash-alt)|item-control|inline-control|acks-btn--danger)$).+$/" }],
   },
-  plugins: [definePlugin({ name: "handlebars", transformer: handlebars, rules: { "acks/documents": Documents, "acks/words": Words, "acks/stacked": Stacked, "acks/typed-object": TypedObject } })],
+  plugins: [definePlugin({ name: "handlebars", transformer: handlebars, rules: { "acks/documents": Documents, "acks/words": Words, "acks/above-tabs": AboveTabs, "acks/one-head": OneHead, "acks/stacked": Stacked, "acks/typed-object": TypedObject } })],
   transform: { [String.raw`^.*\.hbs$`]: "handlebars" },
   elements: [
     "html5",

@@ -2,30 +2,6 @@
 <section class="tab acks-extras-classes-tabpane acks-extras-classes-builder-part {{#if editable}}acks-extras-classes-editable{{/if}} {{tabs.buildPowers.cssClass}}" data-group="primary" data-tab="buildPowers">
     {{#if builderState.enabled}}
     {{> "modules/acks-extras/templates/classes/class-builder-sum.hbs"}}
-    <fieldset data-accept-drop data-list="builderPowers">
-      <legend>{{localize "ACKS-CLASSES.builder.powers"}}
-        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="builder.powers" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.builderPower")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.builderPower")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
-      <p class="hint">{{localize "ACKS-CLASSES.sheet.dropHere"}}</p>
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="builderPickPower">{{localize "ACKS-CLASSES.builder.pick.open"}}</button>
-      {{#if builderPowers.length}}
-      <div class="acks-extras-classes-grid acks-extras-classes-grid--power acks-extras-classes-caps" aria-hidden="true">
-        <span>{{localize "ACKS-CLASSES.sheet.awardRow.what"}}</span><span>{{localize "ACKS-CLASSES.sheet.refShort"}}</span><span>{{localize "ACKS-CLASSES.builder.costCol"}}</span><span>{{localize "ACKS-CLASSES.sheet.atLevel"}}</span><span>{{localize "ACKS-CLASSES.sheet.note"}}</span><span></span>
-      </div>
-      {{/if}}
-      {{#each builderPowers}}
-        <div class="acks-extras-classes-grid acks-extras-classes-grid--power">
-          <span class="acks-extras-classes-refbox">
-          {{#if refName}}<a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{refName}}</a>
-          {{else if ref}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved" data-tooltip="{{localize "ACKS-CLASSES.sheet.unresolvedRef"}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if name}}{{name}}{{else}}{{ref}}{{/if}}</span>{{/if}}
-          </span>
-          <input class="acks-extras-classes-ref" name="system.builder.powers.{{index}}.ref" type="text" value="{{ref}}" placeholder="{{localize "ACKS-CLASSES.sheet.dropHint"}}" aria-label="{{localize "ACKS-CLASSES.sheet.refField"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refField"}}">
-          <input name="system.builder.powers.{{index}}.name" type="hidden" value="{{name}}">
-          <input name="system.builder.powers.{{index}}.cost" type="number" value="{{cost}}" step="0.5" aria-label="{{localize "ACKS-CLASSES.builder.powerCost"}}" data-tooltip="{{localize "ACKS-CLASSES.builder.powerCost"}}">
-          <input name="system.builder.powers.{{index}}.atLevel" type="number" value="{{atLevel}}" min="1" step="1" aria-label="{{localize "ACKS-CLASSES.sheet.atLevel"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.atLevel"}}">
-          <input name="system.builder.powers.{{index}}.note" type="text" value="{{note}}" placeholder="{{localize "ACKS-CLASSES.sheet.note"}}" aria-label="{{localize "ACKS-CLASSES.sheet.note"}}">
-          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="builder.powers" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.builderPower")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.builderPower")}}"><i class="fa-solid fa-trash" inert></i></button>
-        </div>
-      {{/each}}
-    </fieldset>
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" lists.builderPowers}}
     {{/if}}
 </section>

@@ -1,0 +1,17 @@
+{{!-- One row of a hiring board (scripts/henchmen/apps/board-view.mjs `row`): the kind's picture, its name, what stands
+      on it, and a button for each search. A grey button keeps its hover, so it is marked `aria-disabled`. `socket` is
+      the class a proficiency is sought in, and `prof` lets the row be taken off the board. --}}
+<div class="acks-extras-hire__row{{#if lit}} acks-extras-pick is-on{{/if}}">
+  <span class="acks-extras-hire__art">{{#if img}}<img src="{{img}}" alt="">{{else}}{{> "modules/acks-extras/templates/lib/glyph.hbs" art}}{{/if}}</span>
+  <span class="acks-extras-hire__words">
+    <span class="acks-extras-hire__kind" data-tooltip-text="{{name}}">{{#if uuid}}<button type="button" class="acks-extras-bucket__open" data-action="openRow" data-uuid="{{uuid}}">{{name}}</button>{{else}}{{name}}{{/if}}</span>
+    <span class="acks-extras-hire__state" data-tooltip-text="{{caption}}">{{caption}}</span>
+  </span>
+  {{#if socket}}<span class="acks-extras-hire__class">{{> "modules/acks-extras/templates/lib/bucket.hbs" socket}}</span>{{/if}}
+  <span class="acks-extras-hire__buttons" role="group" aria-label="{{name}}">
+    {{#each buttons}}
+    <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary acks-extras-hire__toggle{{#if ending}} is-ending{{/if}}{{#if waiting}} is-waiting{{/if}}{{#if shared}} is-shared{{/if}}" data-action="pressSearch" data-key="{{key}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" aria-label="{{aria}}" data-tooltip-text="{{tip}}"{{#if off}} aria-disabled="true"{{/if}}>{{#if month}}<i class="fa-solid fa-hourglass-half acks-extras-gi--hourglass" inert></i> {{/if}}{{#if waiting}}<i class="fa-solid fa-user-clock" inert></i> {{/if}}{{#if shared}}<i class="fa-solid fa-user" inert></i> {{/if}}{{label}}</button>
+    {{/each}}
+  </span>
+  {{#if canDrop}}<button type="button" class="acks-extras-ctl" data-action="dropProf" data-prof="{{prof.id}}" aria-label="{{localize "ACKS-HENCHMEN.board.takeOff"}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>{{else if prof}}<span class="acks-extras-hire__slot"></span>{{/if}}
+</div>

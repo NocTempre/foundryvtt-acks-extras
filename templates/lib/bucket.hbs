@@ -1,13 +1,14 @@
 {{!-- An inventory bucket (scripts/lib/bucket.mjs `bucketView`): the legend and,
     where an amount is due, the total against it with its parts in the
     tooltip; the rows; and the drop zone. `pick` buckets list radios and show
-    no total. `listLabel` draws the button that opens a socket's list. No id is written: the list is named by `aria-label` and a
+    no total. `listLabel` draws the button that opens a socket's list, `makeLabel` the one that makes what it lacks. No id is written: the list is named by `aria-label` and a
     radio's group by `radioName`. --}}
 <section class="acks-extras-bucket{{#if pick}} is-pick{{/if}}" data-bucket="{{key}}">
   <header class="acks-extras-bucket__head">
     <h3 class="acks-extras-bucket__legend">{{#if icon}}<i class="fa-solid {{icon}}" inert></i> {{/if}}{{legend}}</h3>
     {{#if head}}<span class="acks-extras-bucket__total acks-nums is-{{head.status}}" data-status="{{head.status}}"{{#if head.tip}} data-tooltip-text="{{head.tip}}"{{/if}}>{{head.text}}</span>{{/if}}
     {{#if listLabel}}<button type="button" class="acks-extras-ctl" data-action="{{listAction}}" aria-label="{{listLabel}}" data-tooltip=""><i class="fa-solid fa-list" inert></i></button>{{/if}}
+    {{#if makeLabel}}<button type="button" class="acks-extras-ctl" data-action="{{makeAction}}" aria-label="{{makeLabel}}" data-tooltip=""><i class="fa-solid fa-plus" inert></i></button>{{/if}}
   </header>
   {{#if empty}}<p class="acks-extras-bucket__empty">{{emptyText}}</p>{{/if}}
   {{#if rows}}

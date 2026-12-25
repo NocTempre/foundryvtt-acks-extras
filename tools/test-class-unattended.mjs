@@ -203,8 +203,9 @@ await test("the import passes unattended to importSheet and the hand import neve
   assert.match(apply, /createEmbeddedDocuments\("Item", copies, unattendedOperation\(unattended\)\)/);
   const grants = readFileSync(new URL("../scripts/classes/grants.mjs", import.meta.url), "utf8");
   assert.match(grants, /createEmbeddedDocuments\("Item", [^\n]*unattendedOperation\(unattended\)\)/);
+  assert.match(grants, /grantAbility\(actor, ref, [^\n]*again: adds, unattended \}\)/v);
   const classApply = readFileSync(new URL("../scripts/classes/apply.mjs", import.meta.url), "utf8");
-  assert.equal(classApply.match(/grantAbility\(actor, [^\n]*unattended \}\)/g)?.length, 3, "applyClass (fixed and picked) and grantFixedAwards pass unattended to each grant");
+  assert.equal(classApply.match(/grant(?:Ability|Fixed)\(actor, [^\n]*unattended \}\)/gv)?.length, 3, "applyClass (fixed and picked) and grantFixedAwards pass unattended to each grant");
   assert.match(classApply, /grantAdventuring\(actor, grants, \{ unattended \}\)/);
 });
 

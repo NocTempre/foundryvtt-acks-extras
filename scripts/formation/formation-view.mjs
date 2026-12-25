@@ -590,7 +590,8 @@ export function buildFormationView(formation) {
   // The crossing: the Crossing tab, drawn from the party actor's own flag.
   view.crossing = mode === "journey" || mode === "settlement" ? null : buildCrossingView(formation);
 
-  view.warnings = [...held.warnings, ...buildWarnings(formation, speed)];
+  view.warnings = buildWarnings(formation, speed);
+  view.warnings.order.unshift(...held.warnings);
   return view;
 }
 
@@ -724,16 +725,18 @@ export function publiclyHostileMembers(formation, scene) {
 export const hostileReadingMoved = (changes) => Boolean(changes) && typeof changes === "object" && (Object.hasOwn(changes, "disposition") || Object.hasOwn(changes, "hidden"));
 
 /**
- * The warnings strip, header and strip both. A member standing publicly hostile
+ * The warnings, by the tab each is put right on. A member standing publicly hostile
  * on the viewed scene (`publiclyHostileMembers`) is named in one warning, the
  * same for a Judge and a Player; it changes nothing about the party. On a journey the dark is the
  * journey's own night (the Judge's word on the hour, else the world clock) and
  * not the scene's darkness, and the turn tracker's rest and winded warnings are
  * left out because a march keeps neither, and by daylight it wants no lantern.
  * The same two are left out wherever the world turned the rest requirement off.
+ * @returns {Record<"mode"|"order"|"kit", string[]>}
  */
 export function buildWarnings(formation, speed) {
-  const warnings = [];
+  /** @type {Record<"mode"|"order"|"kit", string[]>} */
+  const warnings = { mode: [], order: [], kit: [] };
   const journeying = travelOf(formation).mode === "journey";
   const inDark = journeying ? isNightNow(travelOf(formation).hour) : isPartyInDark(formation);
   // By daylight a journey needs no lantern: its light warnings are the night's.
@@ -741,7 +744,7 @@ export function buildWarnings(formation, speed) {
   // A closed lantern sheds no light at all; a member's magic light does.
   const anyLitLight = formationHasLight(formation);
   if (formation.members.length && !mapperMembers(formation).length) {
-    warnings.push(game.i18n.localize("ACKS-FORMATION.warnings.noMapper"));
+    warnings.order.push(game.i18n.localize("ACKS-FORMATION.warnings.noMapper"));
   } else if (mapperMembers(formation).length) {
     // The mapping verdict, read the way the fog and the measurement read it. A
     // light warning needs the light requirement on: with it off the module
@@ -750,12 +753,12 @@ export function buildWarnings(formation, speed) {
     const verdict = mappingOf(formation);
     const names = (rows) => rows.map((m) => m.name).join(", ");
     if (!verdict.working) {
-      warnings.push(game.i18n.format("ACKS-FORMATION.warnings.mapperDown", { names: names(verdict.mappers) }));
+      warnings.order.push(game.i18n.format("ACKS-FORMATION.warnings.mapperDown", { names: names(verdict.mappers) }));
     } else if (mappingNeedsLight() && !verdict.lit) {
-      warnings.push(game.i18n.format("ACKS-FORMATION.warnings.mapperNoLight", { names: names(verdict.mappers.filter((m) => m.working)) }));
+      warnings.kit.push(game.i18n.format("ACKS-FORMATION.warnings.mapperNoLight", { names: names(verdict.mappers.filter((m) => m.working)) }));
     }
     if (game.user.isGM && verdict.working && verdict.mappers.every((m) => !(m.working && m.proficient))) {
-      warnings.push(game.i18n.localize("ACKS-FORMATION.warnings.mapperNoProficiency"));
+      warnings.order.push(game.i18n.localize("ACKS-FORMATION.warnings.mapperNoProficiency"));
     }
   }
   if (formation.members.length && !anyLitLight) {
@@ -769,33 +772,33 @@ export function buildWarnings(formation, speed) {
         (canSeeInDark(actor) ? sighted : blinded).push(actor.name);
       }
       if (blinded.length) {
-        warnings.push(
+        warnings.kit.push(
           game.i18n.format("ACKS-FORMATION.warnings.darkBlinded", {
             blinded: blinded.join(", "),
             sighted: sighted.length ? sighted.join(", ") : "—",
           }),
         );
       } else if (sighted.length) {
-        warnings.push(game.i18n.format("ACKS-FORMATION.warnings.darkSighted", { sighted: sighted.join(", ") }));
+        warnings.kit.push(game.i18n.format("ACKS-FORMATION.warnings.darkSighted", { sighted: sighted.join(", ") }));
       }
     } else if (lightMatters) {
-      warnings.push(game.i18n.localize("ACKS-FORMATION.warnings.noLight"));
+      warnings.kit.push(game.i18n.localize("ACKS-FORMATION.warnings.noLight"));
     }
   }
   const restOwed = !journeying && restEnforced();
   if (restOwed && formation.clock.winded) {
-    warnings.push(game.i18n.localize("ACKS-FORMATION.warnings.winded"));
+    warnings.mode.push(game.i18n.localize("ACKS-FORMATION.warnings.winded"));
   } else if (restOwed && restDueFor(formation)) {
-    warnings.push(game.i18n.format("ACKS-FORMATION.warnings.restDue", { n: formation.clock.turnsSinceRest, max: restInterval(formation) }));
+    warnings.mode.push(game.i18n.format("ACKS-FORMATION.warnings.restDue", { n: formation.clock.turnsSinceRest, max: restInterval(formation) }));
   }
   if (speed <= 0 && formation.members.length) {
-    warnings.push(game.i18n.localize("ACKS-FORMATION.warn.overburdened"));
+    warnings.order.push(game.i18n.localize("ACKS-FORMATION.warn.overburdened"));
   }
   if (formation.combat?.active) {
-    warnings.push(game.i18n.localize("ACKS-FORMATION.warnings.inCombat"));
+    warnings.mode.push(game.i18n.localize("ACKS-FORMATION.warnings.inCombat"));
   }
   const hostileNow = publiclyHostileMembers(formation, game.scenes?.viewed ?? canvas?.scene ?? null);
-  if (hostileNow.length) warnings.push(game.i18n.format("ACKS-FORMATION.warnings.hostileMember", { names: hostileNow.join(", ") }));
+  if (hostileNow.length) warnings.order.push(game.i18n.format("ACKS-FORMATION.warnings.hostileMember", { names: hostileNow.join(", ") }));
 
   // A role held without the implement it needs — the pole, or the mapper's
   // quill and parchment. A Judge can put anyone in any job (judge-override.mjs),
@@ -806,7 +809,7 @@ export function buildWarnings(formation, speed) {
     for (const role of m.roles ?? []) {
       const missing = missingRoleGear(actor, role);
       if (!missing.length) continue;
-      warnings.push(
+      warnings.order.push(
         game.i18n.format("ACKS-FORMATION.warnings.roleNoKit", {
           name: actor.name,
           role: game.i18n.localize(ROLE_LABELS[role] ?? role),
@@ -829,7 +832,7 @@ export function buildWarnings(formation, speed) {
           ),
         )
         .join(" · ");
-      warnings.push(
+      warnings.order.push(
         `${game.i18n.format("ACKS-FORMATION.warnings.carrying", {
           names,
           stone: load.totalStone,
@@ -838,7 +841,7 @@ export function buildWarnings(formation, speed) {
         })} ${detail}`,
       );
     } else {
-      warnings.push(game.i18n.format("ACKS-FORMATION.warnings.downNoCarrier", { names }));
+      warnings.order.push(game.i18n.format("ACKS-FORMATION.warnings.downNoCarrier", { names }));
     }
   }
   return warnings;

@@ -16,11 +16,14 @@ test("Make a roll", { annotation: { type: "replaces", description: "guide:influe
 });
 
 test("Set the modifiers of a morale roll @corpus", { annotation: { type: "replaces", description: "guide:influence#combat-morale" } }, async ({ judge, ledger }) => {
-  const { uuid } = await ledger.create("Actor", { name: "Bog runner", type: "monster" });
+  const { id, uuid } = await ledger.create("Actor", { name: "Bog runner", type: "monster" });
   for (const status of ["inspired", "shaken"]) await ledger.create("ActiveEffect", { name: `Bog runner, ${status}`, statuses: [status] }, { parent: uuid });
-  await openSheet(judge, uuid);
+  const small = await openSheet(judge, uuid);
+  // A monster opens on its card, and the morale throw is on the full sheet behind it.
+  await small.locator('[data-action="fcOpenFull"]').filter({ visible: true }).first().click();
+  await expect(judge.locator(`[id*="${id}"]`).filter({ has: judge.locator('[data-action="tab"][data-tab="statblock"]') })).toBeVisible();
   await walkGuide(judge, "influence", "combat-morale");
-  await expect(judge.getByLabel(label("ACKS-INFLUENCE.mode.morale.cornered"))).toBeChecked();
+  await expect(judge.getByLabel(label("ACKS-INFLUENCE.mode.morale.judgeAdj"))).toHaveValue("1");
 });
 
 test("See a power on an obedience throw", { annotation: { type: "replaces", description: "guide:influence#see-a-power-on-an-obedience-throw" } }, async ({ judge, ledger }) => {
@@ -31,5 +34,5 @@ test("See a power on an obedience throw", { annotation: { type: "replaces", desc
   await openSheet(judge, marcus.uuid);
   await walkGuide(judge, "henchmen", "keep-a-retinue");
   await walkGuide(judge, "influence", "see-a-power-on-an-obedience-throw");
-  await expect(judge.getByText(label("ACKS-INFLUENCE.mode.obedience.title")).first()).toBeVisible();
+  await expect(judge.getByText(label("ACKS-INFLUENCE.mode.obedience.title")).filter({ visible: true }).first()).toBeVisible();
 });

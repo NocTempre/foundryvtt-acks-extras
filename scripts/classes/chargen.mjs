@@ -1,4 +1,4 @@
-/* global game, foundry, ChatMessage, fromUuid, CONFIG */
+/* global game, foundry, ChatMessage, fromUuid */
 /**
  * Chargen: applying a starting template — the printed selection rule, the
  * Intellect accounting, and the starting gear.
@@ -11,30 +11,33 @@
  * family's taken-multiple-times convention), equipment as copies of the base
  * item with the printed wording inside as a variation, coin as a money item, and the Intellect bonus general picks.
  *
- * A template bound to a materialized bundle grants the bundle's linked world
- * documents instead — the repairable layer template-packages.mjs owns, which
- * also owns base resolution and the gear payloads for a template with no
- * bundle.
+ * A template is a bundle of linked documents (starting-templates.mjs), and
+ * what stands at a wear slot of it starts worn. template-packages.mjs owns
+ * base resolution and the gear payload of a printed name nothing stands for yet.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { findByRefAsync } from "./registry.mjs";
 import { applyClass, readyToApply, syncClassTraining } from "./apply.mjs";
 import { templateSelection, setActorPath, actorPaths } from "./paths.mjs";
-import { awardKey, choiceLists, grantAbility, grantAdventuring, grantDependents, offeredProficiencyType, rankedCopies, refOf } from "./grants.mjs";
+import { awardKey, awardsAt, choiceLists, grantAbility, grantAdventuring, grantDependents, grantFixed, offeredProficiencyType, rankedCopies, refOf, rungsTaken } from "./grants.mjs";
 import { isOffer, mintPendingChoices } from "./pending-choices.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
 import { noticeCard } from "../lib/roll-card.mjs";
-import { ACTOR_TYPE, ITEM_TYPE, SELECTION_VOCAB_SET, slug } from "../lib/vocab.mjs";
+import { ITEM_TYPE, SELECTION_VOCAB_SET, slug } from "../lib/vocab.mjs";
 import { coinTemplate, creditCoin, ownCoin } from "../lib/money.mjs";
 import { bundleSizeOf, unitsOfCount, stackCountOf } from "../lib/item-model.mjs";
 import { nameWith } from "../lib/name-match.mjs";
 import { describedGoods } from "../lib/bundles.mjs";
 import { withVariations } from "../equipment/variation-items.mjs";
-import { resolveBase, templateItemName, buildGearData, expandTemplate, applyShortfall } from "./template-packages.mjs";
+import { resolveBase, templateItemName, buildGearData } from "./template-packages.mjs";
+import { COIN_NAMES, applyShortfall, coinOf, expandTemplate, legalTemplates } from "./starting-templates.mjs";
+import { intBonusPicks } from "./chargen-values.mjs";
+import { placeItem } from "../equipment/placement.mjs";
 import { isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { unset } from "../lib/util.mjs";
 import { libraryRows } from "../lib/library.mjs";
+import { VARIATION_TYPE } from "../lib/constants.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
 import { rollStartingAge, startingAgeOf } from "./starting-age.mjs";
 import { watermarkUpdate } from "../character-sheet/old-age-schedule.mjs";
@@ -42,22 +45,14 @@ import { stampBirthday } from "../character-sheet/birthday.mjs";
 
 // The base-resolution layer lives in template-packages.mjs (the
 // materializer resolves once, at import; this file resolves at grant time only
-// on the legacy row path). Re-exported so consumers keep one import site.
-export { resolveBase, templateItemName };
+// for a name still waiting). Re-exported so consumers keep one import site.
+export { legalTemplates, resolveBase, templateItemName };
 
 const fold = slug;
 
-/**
- * The money items the system's own coin bookkeeping recognises, by name.
- *
- * `Actor#manageMoney` finds a coin pile BY NAME and by nothing else, so these
- * are the names a purse has to carry to be reachable afterwards.
- */
-const PURSES = { gp: "gold", sp: "silver" };
-
 /** Coin written the way a page prints it: "34 gp, 5 sp", or "" for nothing. */
 export const coinLine = (coin = {}) =>
-  Object.keys(PURSES)
+  Object.keys(COIN_NAMES)
     .map((key) => (Number(coin[key]) ? `${Number(coin[key])} ${key}` : ""))
     .filter(Boolean)
     .join(", ");
@@ -73,14 +68,15 @@ export const coinLine = (coin = {}) =>
  * a second. Whether a template pays the coin or a gold roll does, it lands
  * here.
  *
+ * @param {Actor} actor
  * @param {object} coin - amounts by denomination key (`gp`, `sp`)
  */
 export async function grantCoin(actor, coin = {}) {
   const credits = [];
-  for (const [key, name] of Object.entries(PURSES)) {
-    const count = Number(coin[key]) || 0;
+  for (const [key, name] of Object.entries(COIN_NAMES)) {
+    const count = Number(coin[key] ?? 0) || 0;
     if (!count) continue;
-    const purse = ownCoin(actor).find((i) => String(i.name).toLowerCase() === name);
+    const purse = ownCoin(actor).find((i) => i.name.toLowerCase() === name);
     // A purse built from nothing takes the schema's copper valuation — the
     // last resort, where neither the character nor the world has the coin.
     const source = purse?.toObject()
@@ -89,26 +85,6 @@ export async function grantCoin(actor, coin = {}) {
     credits.push({ source, count });
   }
   await creditCoin(actor, credits);
-}
-
-/**
- * The bonus general picks an Intellect score earns (RR Ch. 2 sidebar): the
- * system's own Intellect modifier, never below zero, so the system and this
- * count cannot disagree.
- *
- * With an `actor` the figure is its prepared Intellect modifier; without one
- * (a score still being generated) it is the system's modifier for `intScore`,
- * `CONFIG.Actor.dataModels.character.getAttributeModifier`.
- *
- * @param {number} intScore the Intellect score
- * @param {object|null} [actor] a character whose own score the figure is for
- */
-export function intBonusPicks(intScore, actor = null) {
-  const held = actor?.system?.scores?.int?.mod;
-  const mod = typeof held === "number"
-    ? held
-    : CONFIG.Actor?.dataModels?.[ACTOR_TYPE.character]?.getAttributeModifier?.(Number(intScore) || 0);
-  return Math.max(0, Number(mod) || 0);
 }
 
 /**
@@ -121,7 +97,10 @@ export function intBonusPicks(intScore, actor = null) {
  * further.
  */
 export const netBonusPicks = (intScore, assumed = 0, actor = null) =>
-  Math.max(0, intBonusPicks(intScore, actor) - (Number(assumed) || 0));
+  Math.max(0, intBonusPicks(intScore, actor) - (assumed || 0));
+
+/** @type {(system: unknown) => number} How many of a class's spell lists are learned and sized by Intellect, not given by an order. */
+const studiedLists = (system) => (/** @type {{casting?: {repertoire?: string}[]} | null} */ (system)?.casting ?? []).filter(({ repertoire }) => repertoire === "studious" || repertoire === "arcaneInt").length;
 
 /**
  * What a template hands out that its character cannot hold (RR Ch. 2 §II.1).
@@ -131,11 +110,11 @@ export const netBonusPicks = (intScore, assumed = 0, actor = null) =>
  * procedure says which to remove: the bonus proficiency is the one listed LAST
  * and the bonus spell is the one listed SECOND. Returns how many of each to
  * drop — zero for every class whose templates assume nothing, which is most of
- * them.
+ * them. The bonus pays for one spell of each list the class studies (`system`).
  */
-export function templateShortfall(intScore, assumed = 0, actor = null) {
-  const short = Math.max(0, (Number(assumed) || 0) - intBonusPicks(intScore, actor));
-  return { profs: short, spells: short };
+export function templateShortfall(intScore, assumed = 0, actor = null, /** @type {unknown} */ system = null) {
+  const short = Math.max(0, (assumed || 0) - intBonusPicks(intScore, actor));
+  return { profs: short, spells: short * Math.max(1, studiedLists(system)) };
 }
 
 /** Grant one ability ref N times (rank N = N copies, the family convention). */
@@ -240,13 +219,19 @@ const cardName = (data, variations, count) =>
  * recognises them, gear with the row's quantity (stackables on the quantity
  * field, the rest as copies — the same shape core's own bundle drop makes), a
  * kit description as its base with the description inside (`describedGoods`),
- * spells as spell items. A money item a Judge placed in the bundle IS the
- * coin: it lands as printed and the caller skips the row's gp/sp.
- * @returns {Promise<boolean>} whether money items paid the coin
+ * spells as spell items, and coin of any kind but the printed two on the
+ * character's own row of it (the caller pays gold and silver). A thing that
+ * stands at a wear slot is put on: one copy to a hand, the whole row anywhere else.
  */
 async function grantBundleRows(actor, rows, report) {
-  let paidCoin = false;
+  /** @type {{item: Item.Stored, slot: string}[]} */
+  const worn = [];
+  const wear = (made, slots) => {
+    const things = made.filter(({ type }) => type !== VARIATION_TYPE);
+    for (const [i, slot] of slots.entries()) if (things[i] ?? things[0]) worn.push({ item: things[i] ?? things[0], slot });
+  };
   for (const r of rows) {
+    if (r.type === ITEM_TYPE.money && coinOf(r.name)) continue;
     const goods = await describedGoods(r.doc);
     if (!goods) {
       report.unresolved.push(r.name);
@@ -268,33 +253,44 @@ async function grantBundleRows(actor, rows, report) {
       // Coin lands on the character's row of its own kind, never a second.
       await creditCoin(actor, [{ source: data, count: quantity }]);
       report.items.push(cardName(data, [], quantity));
-      paidCoin = true;
     } else if (stackCountOf(data) !== null) {
       const units = unitsOfCount(quantity, data);
       foundry.utils.setProperty(data, "system.quantity", units);
-      await actor.createEmbeddedDocuments("Item", withVariations([data], variations), { keepId: true });
+      wear(await actor.createEmbeddedDocuments("Item", withVariations([data], variations), { keepId: true }), r.worn);
       report.items.push(cardName(data, variations, Math.ceil(units / bundleSizeOf(data))));
     } else {
       const copies = Array.from({ length: quantity }, () => foundry.utils.deepClone(data));
-      await actor.createEmbeddedDocuments("Item", withVariations(copies, variations), { keepId: true });
+      wear(await actor.createEmbeddedDocuments("Item", withVariations(copies, variations), { keepId: true }), r.worn);
       report.items.push(cardName(data, variations, quantity));
     }
   }
-  return paidCoin;
+  // Last, so a weapon drawn for one hand is weighed against everything carried.
+  for (const { item, slot } of worn) await placeItem(actor, item, slot);
 }
 
 /**
- * Apply one template's full package to the actor: bundle-first when a row is
- * bound to a materialized bundle, else the unchanged legacy row path.
- *
+ * What a name still waiting grants, in the shape `grantRowEntries` takes: found now if the library
+ * holds it by now, reported otherwise, and a pick the player owes as one.
+ * @param {import("./starting-templates.mjs").WaitingRow[]} waiting
+ */
+function waitingEntries(waiting) {
+  const of = (kind) => waiting.filter((row) => row.kind === kind).map((row) => ({ ...row, rank: row.qty }));
+  return { abilities: of("ability"), items: of("gear"), spells: of("spell") };
+}
+
+/**
+ * Apply one template's full package to the actor.
+ * @param {Actor} actor
+ * @param {ClassItem} classItem
+ * @param {import("./starting-templates.mjs").StartingTemplate} template
  * @param {object} [options]
  * @param {number|null} [options.gold] the coin actually granted; the printed
  *   `gp` when nothing overrides it (the page shows the figure it will write,
  *   and a Judge may set it there)
  */
 export async function applyTemplate(actor, classItem, template, { generalRefs = [], intScore = null, gold = null } = {}) {
-  const gp = Number(gold ?? template.gp) || 0;
-  const sp = Number(template.sp) || 0;
+  const gp = (gold ?? template.gp) || 0;
+  const { sp } = template;
   const report = { granted: [], items: [], unresolved: [], unidentified: [], pending: [], gp, sp, dropped: [], path: null };
   // What identifies an offer on THIS package, so the marker minted for it is
   // the same one however the row is rewritten afterwards: the class and the
@@ -304,7 +300,7 @@ export async function applyTemplate(actor, classItem, template, { generalRefs = 
     band: String(template?.name ?? template?.rollMin ?? ""),
     classUuid: classItem?.uuid ?? "",
   };
-  // A template's printed variant annotation is an option of the path group
+  // The class option a template belongs to is an option of the path group
   // the class states it under, so taking the template answers that group and
   // its training follows without asking twice. Never overwrites an answer
   // already given.
@@ -319,55 +315,18 @@ export async function applyTemplate(actor, classItem, template, { generalRefs = 
   // rather than leaving it to taste, so the drop is positional, taken before
   // anything is granted.
   const assumed = classItem?.system?.templatesAssumeIntBonus ?? 0;
-  const short = intScore == null ? { profs: 0, spells: 0 } : templateShortfall(intScore, assumed, actor);
+  const short = intScore == null ? { profs: 0, spells: 0 } : templateShortfall(intScore, assumed, actor, classItem?.system);
 
-  const expanded = template?.bundle ? await expandTemplate(template) : { bundle: null, rows: [], missing: [] };
-  if (expanded.bundle && (expanded.rows.length || expanded.missing.length)) {
-    const { kept, dropped } = applyShortfall(expanded.rows, short);
-    report.dropped.push(...dropped);
-    report.unresolved.push(...expanded.missing);
-    const paidCoin = await grantBundleRows(actor, kept, report);
-    // What stayed on the row is what the package could not carry — granted
-    // now if a ref answers, reported otherwise. Disjoint from the bundle by
-    // construction (materializing removes exactly what it bundled), so
-    // nothing is handed over twice. No second shortfall: it was taken above,
-    // on the bundle's own order.
-    await grantRowEntries(actor, template, report, offerCtx);
-    if (paidCoin) {
-      report.gp = 0;
-      report.sp = 0;
-    } else {
-      await grantCoin(actor, { gp, sp });
-    }
-  } else {
-    let abilities = [...(template.abilities ?? [])];
-    if (short.profs > 0) {
-      const kept = abilities.slice(0, Math.max(0, abilities.length - short.profs));
-      for (const gone of abilities.slice(kept.length)) report.dropped.push(gone.name || gone.ref);
-      abilities = kept;
-    }
-    // The bonus spell is the one listed SECOND, so a shortfall removes that
-    // entry rather than the last — the spellbook's first spell is the one
-    // every character of the class begins with.
-    const spells = [...(template.spells ?? [])];
-    if (short.spells > 0 && spells.length > 1) {
-      const removed = spells.splice(1, Math.min(short.spells, spells.length - 1));
-      for (const gone of removed) report.dropped.push(gone.name || gone.uuid);
-    }
-    await grantRowEntries(actor, { abilities, items: template.items ?? [], spells }, report, offerCtx);
-    // The template names the coin a character starts with, so this is the one
-    // write of it. Core's own gold row adds to a money item the character
-    // ALREADY owns and returns silently when they own none — which is every
-    // character being generated — so there is nothing here to double.
-    await grantCoin(actor, { gp, sp });
-  }
+  const { rows, missing, waiting } = await expandTemplate(template);
+  const { kept, dropped } = applyShortfall([...rows, ...waiting], short);
+  report.dropped.push(...dropped);
+  report.unresolved.push(...missing);
+  await grantBundleRows(actor, kept.filter((row) => "doc" in row), report);
+  await grantRowEntries(actor, waitingEntries(kept.filter((row) => !("doc" in row))), report, offerCtx);
+  await grantCoin(actor, { gp, sp });
   for (const ref of generalRefs) await grantRanked(actor, { ref, rank: 1 }, report);
   return report;
 }
-
-/** The templates a template roll legally offers: the rolled band and every lower one. */
-export const legalTemplates = (templates, roll) =>
-  templates.filter((t) => t.rollMin <= roll).sort((a, b) => a.rollMin - b.rollMin);
 
 /**
  * Apply a chosen class and template to a character.
@@ -470,11 +429,7 @@ export async function applyChargen(
   // Adventuring is free with every class (RR Ch. 3 §III.4), so it is granted
   // rather than offered as a pick.
   await grantAdventuring(actor, startingGrants);
-  const firstFixed = (cls.system.awards ?? []).filter((x) => x.atLevel === 1 && x.kind === "fixed" && x.ref && !x.needs);
-  for (const [index, a] of firstFixed.entries()) {
-    const copies = firstFixed.slice(0, index + 1).filter((x) => x.ref === a.ref).length;
-    await grantAbility(actor, a.ref, startingGrants, { upTo: copies });
-  }
+  await grantFixed(actor, awardsAt(actor, cls, 1, rungsTaken(actor)).fixed.filter((rung) => !rung.needs), startingGrants);
   // The picks arrive without their rungs, so each takes the proficiency type
   // the 1st-level rungs offering it agree on.
   const pickLists = awardPicks?.length ? await choiceLists() : null;

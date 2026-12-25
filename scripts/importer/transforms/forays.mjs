@@ -46,7 +46,7 @@ const DICE = new Set(["dice", "splitDice"]);
 const FIGURES = Object.freeze([
   "partyMin", "partyMost", "offTable", "someFrom", "someBonus", "manyFrom", "manyBonus", "partialShare", "hirelingXp", "hirelingGp", "againPenalty",
   "civilizedTimes", "borderlandsTimes", "outlandsTimes", "unknownMost", "scoutShare", "scoutMost", "expeditionBy", "quotientBy", "quotientTimes",
-  "leaderLevel", "humanLevel", "armyBy", "armyMost", "wearyPenalty", "scalingBy", "unitLoss", "unitRecovers", "attrition", "troopXp", "lairTimes",
+  "leaderLevel", "humanLevel", "armyBy", "armyMost", "wearyPenalty", "scalingBy", "unitLoss", "unitRecovers", "attrition", "unitRound", "troopXp", "lairTimes",
   "rearLevels", "laterPenalty", "splitFrom", "splitChance", "splitLeast", "splitPenalty", "dice", "splitDice",
 ]);
 

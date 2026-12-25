@@ -3,7 +3,9 @@
  * Grouped tabs, for a sheet that can have eight or more: its groups stand in a
  * column down the side, and the tab row on top shows the open group's tabs
  * alone, or nothing where that group can only ever have one. A sheet names its groups in a
- * static `TAB_GROUPS`; its tabs, its panes and `changeTab` stay Foundry's.
+ * static `TAB_GROUPS`; its tabs, its panes and `changeTab` stay Foundry's. With a static
+ * `TAB_PAGES` the open group's tabs stand under it in the column and the row on top goes,
+ * until the column is folded to icons.
  */
 import { MODULE_ID } from "./constants.mjs";
 
@@ -21,6 +23,13 @@ const GROUPED_CLASS = `${MODULE_ID}-tabgroups`;
 /** The count a tab asks attention with; a group shows the sum of its tabs'. */
 const PENDING_CLASS = `${MODULE_ID}-frame__tab-pending`;
 
+/** The glyph a tab takes while its page says something is missing; its group shows it too. */
+const MISSING = "fa-triangle-exclamation";
+export const MISSING_ICON = `fa-solid ${MISSING}`;
+
+/** The class of a tab row whose tabs draw no icon, so they stand in one line. */
+const TIGHT_CLASS = `${MODULE_ID}-tabs-tight`;
+
 /** The button that folds a framed sheet to its card. */
 const FOLD = '[data-action="fold"]';
 
@@ -30,8 +39,19 @@ const tabsOf = (root) => [.../** @type {NodeListOf<HTMLElement>} */ (root.queryS
 /** @type {(tab: HTMLElement) => string} */
 const idOf = (tab) => tab.dataset["tab"] ?? "";
 
-/** @type {(rail: Element | null) => string | undefined} The group whose button holds the keyboard. */
-const heldGroup = (rail) => /** @type {HTMLElement | null | undefined} */ (rail?.querySelector(":focus"))?.dataset["tabGroup"];
+/** @type {(nav: Element) => void} Leave the icons off a row whose tabs would stand in two lines. */
+function fitRow(nav) {
+  nav.classList.remove(TIGHT_CLASS);
+  const tops = [...nav.querySelectorAll('[data-action="tab"]:not([hidden])')].map((tab) => tab.getBoundingClientRect().top);
+  nav.classList.toggle(TIGHT_CLASS, tops.some((top) => top > (tops[0] ?? top) + 1));
+}
+
+/** @type {(rail: Element | null) => string} The group's or the page's button that holds the keyboard, as a selector. */
+function heldButton(rail) {
+  const { tabGroup = "", tab = "" } = /** @type {HTMLElement | null | undefined} */ (rail?.querySelector(":focus"))?.dataset ?? {};
+  if (tabGroup) return `[data-tab-group="${tabGroup}"]`;
+  return tab && `[data-tab="${tab}"]`;
+}
 
 /**
  * The nearest box that holds both the tab row and the panes.
@@ -79,9 +99,10 @@ function glyph(doc, name) {
  * @param {Document} doc
  * @param {TabGroup} group
  * @param {number} pending
+ * @param {boolean} missing does one of its tabs say that something is missing?
  * @returns {HTMLButtonElement}
  */
-function groupButton(doc, group, pending) {
+function groupButton(doc, group, pending, missing) {
   const button = doc.createElement("button");
   const name = doc.createElement("span");
   const label = game.i18n.localize(group.label);
@@ -97,7 +118,44 @@ function groupButton(doc, group, pending) {
     count.textContent = String(pending);
     button.append(count);
   }
+  if (missing) {
+    const says = game.i18n.format("ACKS-LIB.tabGroup.missing", { name: label });
+    button.append(glyph(doc, MISSING));
+    button.dataset["tooltipText"] = says;
+    button.setAttribute("aria-label", says);
+  }
   return button;
+}
+
+/**
+ * One tab of an open group, as a page under the group's button.
+ * @param {HTMLElement} tab
+ * @returns {HTMLButtonElement}
+ */
+function pageButton(tab) {
+  const button = tab.ownerDocument.createElement("button");
+  button.type = "button";
+  button.className = `${RAIL_CLASS}__group ${RAIL_CLASS}__page`;
+  Object.assign(button.dataset, { action: "tab", group: "primary", tab: idOf(tab), keyboardFocus: "true" });
+  button.append(...[...tab.childNodes].map((node) => node.cloneNode(true)));
+  return button;
+}
+
+/**
+ * The pages of one group, shown while it is the open one.
+ * @param {Document} doc
+ * @param {TabGroup} group
+ * @param {readonly HTMLElement[]} tabs
+ * @returns {HTMLElement}
+ */
+function pagesOf(doc, group, tabs) {
+  const pages = doc.createElement("div");
+  pages.className = `${RAIL_CLASS}__pages`;
+  pages.dataset["pagesOf"] = group.id;
+  pages.setAttribute("role", "group");
+  pages.setAttribute("aria-label", game.i18n.localize(group.label));
+  pages.append(...group.tabs.flatMap((id) => tabs.filter((tab) => idOf(tab) === id)).map(pageButton));
+  return pages;
 }
 
 /**
@@ -106,9 +164,10 @@ function groupButton(doc, group, pending) {
  * @param {readonly TabGroup[]} groups
  * @param {readonly HTMLElement[]} tabs
  * @param {Element | null | undefined} card the button that folds a framed sheet to its card, which stands in the tab row otherwise
+ * @param {boolean} paged do a group's tabs stand under it?
  * @returns {HTMLElement}
  */
-function railOf(doc, groups, tabs, card) {
+function railOf(doc, groups, tabs, card, paged) {
   const rail = doc.createElement("nav");
   const head = doc.createElement("div");
   const fold = doc.createElement("button");
@@ -121,8 +180,29 @@ function railOf(doc, groups, tabs, card) {
   fold.append(glyph(doc, "fa-angles-left"));
   head.append(...(card ? [card] : []), fold);
   const pendingOf = (/** @type {string} */ id) => Number(tabs.find((tab) => idOf(tab) === id)?.querySelector(`.${PENDING_CLASS}`)?.textContent) || 0;
-  rail.append(head, ...groups.map((group) => groupButton(doc, group, group.tabs.reduce((sum, id) => sum + pendingOf(id), 0))));
+  const missingIn = (/** @type {string} */ id) => Boolean(tabs.find((tab) => idOf(tab) === id)?.querySelector(`.${MISSING}`));
+  rail.append(head, ...groups.flatMap((group) => [
+    groupButton(doc, group, group.tabs.reduce((sum, id) => sum + pendingOf(id), 0), group.tabs.some(missingIn)),
+    ...(paged && group.tabs.length > 1 ? [pagesOf(doc, group, tabs)] : []),
+  ]));
   return rail;
+}
+
+/**
+ * Show the pages of the group that holds the open tab, and mark that page.
+ * @param {Element} rail
+ * @param {string} open
+ */
+function showPages(rail, open) {
+  for (const pages of /** @type {NodeListOf<HTMLElement>} */ (rail.querySelectorAll("[data-pages-of]"))) {
+    const buttons = /** @type {HTMLElement[]} */ ([...pages.children]);
+    pages.hidden = buttons.every((button) => idOf(button) !== open);
+    for (const button of buttons) {
+      const on = idOf(button) === open;
+      button.classList.toggle("active", on);
+      button.setAttribute("aria-pressed", String(on));
+    }
+  }
 }
 
 /**
@@ -137,11 +217,17 @@ export function TabGroupsMixin(Base) {
     /** @type {readonly TabGroup[]} */
     static TAB_GROUPS = [];
 
+    /** Do the open group's tabs stand under it in the column, in place of the row on top? */
+    static TAB_PAGES = false;
+
     /** @type {Map<string, string>} The tab last open in each group. */
     #last = new Map();
 
     /** Is the column drawn as icons alone? */
     #narrow = false;
+
+    /** @type {ResizeObserver | null} Fits the row drawn last as its window changes width. */
+    #fitter = null;
 
     /**
      * @this {GroupedTabsSheet}
@@ -182,12 +268,22 @@ export function TabGroupsMixin(Base) {
       this.#drawRail();
     }
 
+    /**
+     * @override
+     * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
+     */
+    _onClose(options) {
+      super._onClose(options);
+      this.#fitter?.disconnect();
+    }
+
     /** Draw the column beside the panes, anew on each render because a part's redraw replaces the tabs it reads. */
     #drawRail() {
       const root = this.element;
       const old = root.querySelector(`.${RAIL_CLASS}`);
-      const held = heldGroup(old);
+      const held = heldButton(old);
       old?.remove();
+      this.#fitter?.disconnect();
       const tabs = tabsOf(root);
       const nav = tabs[0]?.closest("nav");
       const host = nav && hostOf(root, nav);
@@ -195,13 +291,17 @@ export function TabGroupsMixin(Base) {
       const strip = host && [...host.children].find((child) => child.contains(nav));
       if (!strip) return;
       const groups = groupTabs(/** @type {typeof GroupedTabsSheet} */ (this.constructor).TAB_GROUPS, tabs.map(idOf));
-      const rail = railOf(root.ownerDocument, groups, tabs, nav.querySelector(FOLD) ?? old?.querySelector(FOLD));
+      const rail = railOf(root.ownerDocument, groups, tabs, nav.querySelector(FOLD) ?? old?.querySelector(FOLD), /** @type {typeof GroupedTabsSheet} */ (this.constructor).TAB_PAGES);
       strip.before(rail);
       host.classList.add(HOST_CLASS);
       host.style.setProperty("grid-template-rows", `${"auto ".repeat([...host.children].indexOf(rail))}[tabs] auto [page] minmax(var(--acks-extras-rail-page), 1fr) [end]`);
       for (const child of host.children) child.classList.toggle(`${HOST_CLASS}__strip`, child === strip);
       this.#showGroup();
-      if (held) /** @type {HTMLElement | null} */ (rail.querySelector(`[data-tab-group="${held}"]`))?.focus();
+      this.#fitter = new ResizeObserver(() => {
+        fitRow(nav);
+      });
+      this.#fitter.observe(host);
+      if (held) /** @type {HTMLElement | null} */ (rail.querySelector(held))?.focus();
     }
 
     /** Mark the open tab's group, and show that group's tabs alone. */
@@ -226,7 +326,12 @@ export function TabGroupsMixin(Base) {
         most = Math.max(tabs.length, named?.tabs.length ?? 0);
         this.#last.set(button.dataset["tabGroup"] ?? "", open);
       }
-      for (const tab of tabsOf(root)) tab.hidden = most < 2 || !mates.includes(idOf(tab));
+      const inRail = !this.#narrow && /** @type {typeof GroupedTabsSheet} */ (this.constructor).TAB_PAGES;
+      const row = tabsOf(root);
+      for (const tab of row) tab.hidden = inRail || most < 2 || !mates.includes(idOf(tab));
+      showPages(rail, open);
+      const nav = row[0]?.closest("nav");
+      if (nav) fitRow(nav);
       rail.classList.toggle("is-narrow", this.#narrow);
       const fold = rail.querySelector(`.${RAIL_CLASS}__fold`);
       const says = game.i18n.localize(this.#narrow ? "ACKS-LIB.tabGroup.widen" : "ACKS-LIB.tabGroup.narrow");

@@ -11,7 +11,7 @@ import { passed, test as t } from "./suite.mjs";
 const FIGURES = {
   partyMin: 4, expeditionBy: 5, rearLevels: 1, offTable: 10, unknownMost: 0, scoutMost: 0, scoutShare: 0.5, againPenalty: 2, moreEvery: 3, moreStep: -1,
   quotientBy: 3, quotientTimes: 1, leaderLevel: 4, armyBy: 2, humanLevel: 1, armyMost: 3, wearyPenalty: 1, laterPenalty: 1, splitPenalty: 1, splitFrom: 4, splitLeast: 2,
-  scalingBy: 5, someFrom: 9, someBonus: 1, manyFrom: 12, manyBonus: 2, lairTimes: 4, partialShare: 0.25, hirelingGp: 0.5, hirelingXp: 0.2,
+  scalingBy: 5, unitRound: 0.25, someFrom: 9, someBonus: 1, manyFrom: 12, manyBonus: 2, lairTimes: 4, partialShare: 0.25, hirelingGp: 0.5, hirelingXp: 0.2,
 };
 const step = (/** @type {number} */ n) => ({ name: `Step ${n}`, modifier: 12 - n * 4 });
 const TABLES = /** @type {never} */ ({
@@ -66,6 +66,8 @@ t("an expedition's strength is its levels shared out, and its army eases the dan
   assert.deepEqual([army(2, 10), army(20, 10), army(2, 60)], [2, 6, 1], "halved for each level the monsters stand above the troops");
   const led = work({ ...wild, units: [{ br: 1, strength: 100 }, { br: 5, strength: 50 }, { br: 2, strength: 100 }] }, [4, 4, 1]).units;
   assert.deepEqual(led.map((unit) => unit.br), [5, 2], "only as many units as there are leaders, the best first");
+  const worth = (/** @type {number} */ br, /** @type {number} */ strength) => work({ ...wild, units: [{ br, strength }] }, [4, 4, 4]).units[0]?.worth;
+  assert.deepEqual([worth(3, 30), worth(3, 10), worth(1.2, 100)], [1, 0.5, 1.2], "a unit under strength is worth its share, rounded up to the imported step");
 });
 
 t("a day's rest missed and an encounter faced piecemeal each cost steps", () => {

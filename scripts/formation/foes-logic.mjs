@@ -11,12 +11,12 @@ import { isRecord } from "../lib/sheet-rows.mjs";
 
 /** @typedef {import("../lib/monster-xp.mjs").XpFacts} XpFacts */
 /** @typedef {import("../lib/monster-xp.mjs").XpTables} XpTables */
-/** @typedef {{name: string, met: number, down: number, facts: XpFacts}} FoeCount creatures of one name and worth, met and overcome */
+/** @typedef {{name: string, met: number, down: number, facts: XpFacts, uuid?: string}} FoeCount creatures of one name and worth, met and overcome, and the sheet they were read from */
 /** @typedef {FoeCount & {id: string, count: number | null, xp: number | null}} FoeRow */
-/** @typedef {{name?: string, count?: string, xp?: string}} FoeDraft what is typed over a row and not kept yet */
+/** @typedef {{count?: string, xp?: string}} FoeDraft what is typed over a row and not kept yet */
 /**
  * One row as the window and the card show it: `each` null where nothing gives a figure.
- * @typedef {{id: string, name: string, met: number, down: number, count: number, each: number | null, xp: number, from: "typed" | "sheet" | "worked" | "none", worked: import("../lib/monster-xp.mjs").WorkedXp | null, stated: number | null, countTyped: boolean}} FoeView
+ * @typedef {{id: string, name: string, uuid: string, met: number, down: number, count: number, each: number | null, xp: number, from: "typed" | "sheet" | "worked" | "none", worked: import("../lib/monster-xp.mjs").WorkedXp | null, stated: number | null, countTyped: boolean}} FoeView
  */
 
 /**
@@ -47,6 +47,7 @@ export function countIn(rows, met, newId) {
     if (held) {
       held.met += foe.met;
       held.down += foe.down;
+      held.uuid ||= foe.uuid ?? "";
       if (held.count !== null) held.count += foe.down;
     } else out.push({ ...foe, id: newId(), count: null, xp: null });
   }
@@ -70,6 +71,11 @@ const NAME_LIMIT = 120;
  */
 const nameOf = (said) => (typeof said === "string" ? said.trim().slice(0, NAME_LIMIT) : "");
 
+/** A document's uuid. */
+const UUID = /^(?:\w[\w-]*\.)+\w[\w-]*$/u;
+/** The longest uuid a row keeps. */
+const UUID_LIMIT = 200;
+
 /**
  * One count as a seat sent it, kept to its known fields; null where it is none.
  * @param {unknown} raw
@@ -81,10 +87,12 @@ export function readCount(raw) {
   const rating = isRecord(facts["rating"]) ? facts["rating"] : null;
   const dice = Number(rating?.["count"]);
   const bonus = Number(rating?.["bonus"]);
+  const { uuid } = raw;
   return {
     name: nameOf(raw["name"]),
     met: whole(raw["met"]),
     down: whole(raw["down"]),
+    uuid: typeof uuid === "string" && uuid.length <= UUID_LIMIT && UUID.test(uuid) ? uuid : "",
     facts: {
       rating: dice > 0 ? { count: dice, bonus: Number.isFinite(bonus) ? bonus : 0, abilities: whole(rating?.["abilities"]) } : null,
       stated: whole(facts["stated"]) || null,
@@ -101,11 +109,7 @@ export function readCount(raw) {
  * @returns {FoeRow[]}
  */
 export function setField(rows, id, field, value) {
-  return rows.map((row) => {
-    if (row.id !== id) return row;
-    if (field === "name") return { ...row, name: nameOf(value) };
-    return field === "count" || field === "xp" ? { ...row, [field]: wholeFigure(value) } : row;
-  });
+  return rows.map((row) => (row.id === id && (field === "count" || field === "xp") ? { ...row, [field]: wholeFigure(value) } : row));
 }
 
 /**
@@ -124,7 +128,7 @@ function viewRow(row, draft, tables) {
   const own = stated === null ? "worked" : "sheet";
   const from = hand === null ? own : "typed";
   const count = handCount ?? row.down;
-  return { id: row.id, name: draft.name ?? row.name, met: row.met, down: row.down, count, each, xp: count * (each ?? 0), from: each === null ? "none" : from, worked, stated, countTyped: handCount !== null };
+  return { id: row.id, name: row.name, uuid: row.uuid ?? "", met: row.met, down: row.down, count, each, xp: count * (each ?? 0), from: each === null ? "none" : from, worked, stated, countTyped: handCount !== null };
 }
 
 /**

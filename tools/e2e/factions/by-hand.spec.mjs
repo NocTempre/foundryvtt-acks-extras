@@ -44,7 +44,7 @@ test("a faction built by hand equals a filled one, and its effort is counted", {
       outcomes: [{ at: 1, does: "refuse" }, { at: 2, does: "wait", wait: "1d3", waitUnit: "week" }, { at: 3, does: "admit" }],
     },
     senate: { seats: 2 },
-    senators: [{ id: "a", uuid: head.uuid, name: head.name, level: 4, party: "Oil" }, { id: "b", name: "Mother Tallow", level: 3, party: "Wax" }],
+    senators: [{ id: "a", uuid: head.uuid, name: head.name, level: 4, party: "Oil" }, { id: "b", uuid: clerk.uuid, name: clerk.name, level: 3, party: "Wax" }],
   } });
   const want = await systemOf(judge, filled.uuid);
   await countEffort(judge);

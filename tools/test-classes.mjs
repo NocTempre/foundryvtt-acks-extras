@@ -3,6 +3,7 @@
  * run via `npm test`. Table values here are FIXTURES invented for the tests —
  * no book value ships in this repo; a world's real tables arrive by import.
  */
+import { isDeepStrictEqual } from "node:util";
 import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
 import {
@@ -34,7 +35,7 @@ import { casterLevel as resolveCasterLevel } from "../scripts/magic/cast-level.m
 import { CLASS_TYPE, LANG_PREFIX } from "../scripts/classes/constants.mjs";
 import { builderUpdate } from "../scripts/importer/builder-binding.mjs";
 import { awardsAt, awardsThrough, choosableGenerals, spellLanes, admitsSpell, choosableSpells } from "../scripts/classes/grants.mjs";
-import { ANSWERED, closesRung, grantableRefs, grantsFrom } from "../scripts/classes/picks.mjs";
+import { ANSWERED, closesRung, comingWith, grantableRefs, grantsFrom } from "../scripts/classes/picks.mjs";
 import {
   rebuildHitPoints,
   rollFullHitPoints,
@@ -892,6 +893,27 @@ test("a fixed award the character already carries is not offered again", () => {
   );
 });
 
+test("a pick that rests on another opens with it: held, answered in the same window, or handed over by the package", () => {
+  const cls = { system: { awards: [
+    { atLevel: 1, kind: "choice", choice: { from: "custom", refs: ["def.power.reed", "def.power.moss"] } },
+    { atLevel: 3, kind: "choice", needs: "def.power.reed", choice: { from: "custom", refs: ["def.prof.a", "def.prof.b"] } },
+  ] } };
+  /** @type {(items: object[], coming?: (ref: string) => boolean) => void} */
+  const opens = (items, coming) => {
+    assert.deepEqual(awardsThrough({ items }, cls, 3, ["0:1"], coming).choices.map(({ key }) => String(key)), ["1:3"]);
+  };
+  const reed = "def.power.reed";
+  opens([stamped(reed)]);
+  opens([], comingWith([reed]));
+  opens([], comingWith([], { refs: new Set([reed]), names: new Set() }));
+  assert.throws(() => {
+    opens([]);
+  });
+  assert.throws(() => {
+    opens([], comingWith(["def.power.moss"]));
+  });
+});
+
 test("an award with no printed level is a first-level award", () => {
   const cls = { system: { awards: [{ kind: "fixed", ref: "def.power.unlevelled" }] } };
   assert.equal(awardsThrough({ items: [] }, cls, 1).fixed.length, 1);
@@ -1392,51 +1414,33 @@ await atest("a tradition's list narrows the spell offer and its grid caps it by 
 /* ---------------------- template packages ------------------------- */
 
 const {
-  applyShortfall,
   templateItemName,
-  stripRepresented,
-  unbindTemplateRow,
   isPlainBase,
   sharedPartKey,
   describedName,
   planKitEntry,
   buildGearData,
 } = await import("../scripts/classes/template-packages.mjs");
+const kits = await import("../scripts/classes/starting-templates.mjs");
 const { plainNameMatch, wordingParts, nameWith } = await import("../scripts/lib/name-match.mjs");
 const { setPath } = await import("../scripts/lib/dotted-path.mjs");
 
-const { pathGroups, pathOptions, chosenOption, pathTrainingChanges, unansweredGroups, templateSelection, templateOptionKey }
+const { pathGroups, pathOptions, chosenOption, pathTrainingChanges, unansweredGroups, templateSelection }
   = await import("../scripts/classes/paths.mjs");
 
-/** A class stating one authored group and one that points at its templates. */
+/** A class stating two groups, the second with no options yet. */
 const pathSystem = () => ({
   paths: [
     {
       key: "region",
       label: "Region",
-      source: "",
       options: [
         { key: "fenmark", label: "Fenmark", training: { weapons: ["axe"], armour: "medium", styles: ["twohanded"] } },
         { key: "saltreach", label: "Saltreach", training: { weapons: ["bola"], armour: "light", styles: ["dual"] } },
       ],
     },
-    { key: "template", label: "Starting Template", source: "templates", options: [] },
+    { key: "caste", label: "Caste", options: [{ key: "reedborn", label: "Reedborn" }] },
   ],
-  templates: [
-    { name: "Pit Fighter", annotation: "Fenmark", caste: "" },
-    { name: "Nomad", annotation: "", caste: "" },
-  ],
-});
-
-test("a templates group draws its options from the rows, which are not moved", () => {
-  const sys = pathSystem();
-  const groups = pathGroups(sys);
-  const tpl = groups.find((g) => g.source === "templates");
-  assert.equal(tpl.options.length, 2);
-  assert.equal(tpl.options[0].label, "Pit Fighter (Fenmark)");
-  // The rows themselves are untouched — the group points at them.
-  assert.equal(sys.templates.length, 2);
-  assert.equal(sys.templates[0].name, "Pit Fighter");
 });
 
 test("an option is matched by key OR by what the page printed", () => {
@@ -1462,19 +1466,18 @@ test("the chosen option's training becomes effect changes, and only the chosen o
   assert.equal(pathTrainingChanges(sys, {}).length, 0);
 });
 
-test("a group with no answer is reported unanswered; a templates group needs one too", () => {
+test("a group with no answer is reported unanswered", () => {
   const sys = pathSystem();
   assert.equal(unansweredGroups(sys, {}).length, 2);
   assert.equal(unansweredGroups(sys, { region: "fenmark" }).length, 1);
-  assert.equal(unansweredGroups(sys, { region: "fenmark", template: "fenmark" }).length, 0);
+  assert.equal(unansweredGroups(sys, { region: "fenmark", caste: "reedborn" }).length, 0);
 });
 
-test("a template answers the group its annotation names", () => {
+test("a template answers the group its class option stands in", () => {
   const sys = pathSystem();
-  assert.deepEqual(templateSelection(sys, sys.templates[0]), { group: "region", option: "fenmark" });
+  assert.deepEqual(templateSelection(sys, { path: "Fenmark" }), { group: "region", option: "fenmark" });
   // A row printing no variant answers nothing rather than guessing.
-  assert.equal(templateSelection(sys, sys.templates[1]), null);
-  assert.equal(templateOptionKey({ name: "Pit Fighter", annotation: "Fenmark" }), "fenmark");
+  assert.equal(templateSelection(sys, { path: "" }), null);
 });
 
 test("a class stating no paths asks nothing and grants nothing", () => {
@@ -1512,23 +1515,17 @@ await atest("a kit entry is a copy of its base under the base's name, with the p
   }
 });
 
-test("the Intellect shortfall drops the LAST ability and the SECOND spell", () => {
-  // RR Ch. 2 §II.1 names the entries to remove; on a bundle the positions are
-  // read off the itemList's own order, per type.
+test("an Intellect shortfall takes the last proficiency and the first spell the bonus pays for", () => {
   const rows = [
-    { type: "ability", name: "A" },
-    { type: "ability", name: "B" },
+    { type: "ability", name: "A" }, { type: "ability", name: "B", extra: true },
     { type: "weapon", name: "Sword" },
-    { type: "spell", name: "S1" },
-    { type: "spell", name: "S2" },
+    { type: "spell", name: "S1" }, { kind: "spell", name: "S2", extra: true }, { type: "spell", name: "S3" },
   ];
-  const { kept, dropped } = applyShortfall(rows, { profs: 1, spells: 1 });
-  assert.deepEqual(dropped, ["B", "S2"]);
-  assert.deepEqual(kept.map((r) => r.name), ["A", "Sword", "S1"]);
-  // The first (and only) spell is the one every character begins with — a
-  // single spell is never dropped.
-  const single = applyShortfall([{ type: "spell", name: "Only" }], { profs: 0, spells: 1 });
-  assert.deepEqual(single.dropped, []);
+  const { kept, dropped } = kits.applyShortfall(rows, { profs: 1, spells: 1 });
+  assert.deepEqual(dropped, ["B", "S2"], "a printed name still waiting is dropped like a document");
+  assert.deepEqual(kept.map((r) => r.name), ["A", "Sword", "S1", "S3"]);
+  assert.deepEqual(kits.applyShortfall([{ type: "spell", name: "Only" }], { profs: 0, spells: 1 }).dropped, [], "what is not marked is never dropped");
+  assert.deepEqual([...kits.bonusNeeded([{ key: "a", kind: "ability" }, { key: "b", kind: "ability" }], 2)], [["b", 2], ["a", 1]], "the last listed needs the whole bonus");
 });
 
 test("a printed count lives on quantity, never in the name", () => {
@@ -1568,50 +1565,68 @@ test("nothing in the pending-choice path can write to the world library", () => 
   assert.match(src, /createEmbeddedDocuments/);
 });
 
-test("a row entry the bundle represents is stripped, by ref or by name", () => {
-  // One owner. Without this an importer Update — which rewrites the whole
-  // `system` and restores the printed arrays — would grant the package twice.
-  const bundle = {
-    system: {
-      itemList: [
-        { type: "ability", name: "Adventuring", uuid: "Item.aaa" },
-        { type: "weapon", name: "Staff tipped with glass gemstone", uuid: "Item.bbb" },
-      ],
-    },
-  };
-  const row = {
-    abilities: [{ ref: "", name: "Adventuring" }, { ref: "", name: "Alertness" }],
-    items: [{ name: "staff tipped with glass gemstone", qty: 1 }],
-    spells: [],
-  };
-  assert.equal(stripRepresented(row, bundle), true);
-  assert.deepEqual(row.abilities.map((a) => a.name), ["Alertness"]);
-  assert.deepEqual(row.items, []);
+const kitDoc = (/** @type {string} */ id, type = "item") => ({ id, uuid: `Item.${id}`, name: id, type, img: "" });
+const blankKit = () => kits.kitOf(null);
+
+test("a thing added twice is one row that counts two, and none left takes it out", () => {
+  const spear = kitDoc("spear", "weapon");
+  const two = kits.withRow(kits.withRow(blankKit(), spear), spear);
+  assert.deepEqual(two.list.map(({ uuid, quantity }) => [uuid, quantity]), [["Item.spear", 2]]);
+  const held = kits.placedAt(kits.placedAt(two, spear.uuid, "mainHand"), spear.uuid, "offHand");
+  assert.deepEqual(held.worn.map(({ at }) => at).sort((a, b) => a.localeCompare(b)), ["mainHand", "offHand"], "two of a thing fill both hands");
+  assert.equal(kits.looseCount(held, held.list[0]), 0);
+  assert.deepEqual(kits.counted(held, spear.uuid, 1).worn.length, 1, "a hand the count no longer fills is emptied");
+  for (const n of [0, -3, Number.NaN]) assert.deepEqual(kits.counted(held, spear.uuid, n), { ...blankKit(), list: [], worn: [], extra: [] });
 });
 
-test("stripping is evidence-based: what the bundle lacks stays printed", () => {
-  // See docs/classes/DECISIONS.md, "a package resolves through the IMPORTS,
-  // and mints what it cannot find" (single ownership stands).
-  const row = {
-    abilities: [{ ref: "def.prof.alertness", name: "Alertness" }],
-    items: [{ name: "smooth-worn staff", qty: 1 }],
-    spells: [{ name: "Beguile Humanoid" }],
+test("a place for one thing gives up what stood there, which is carried instead", () => {
+  const [mail, hide, ring, band] = ["mail", "hide", "ring", "band"].map((id) => kitDoc(id));
+  let state = [mail, hide, ring, band].reduce((held, doc) => kits.withRow(held, doc), blankKit());
+  state = kits.placedAt(kits.placedAt(state, mail.uuid, "body"), hide.uuid, "body");
+  assert.deepEqual(state.worn, [{ uuid: hide.uuid, at: "body" }]);
+  assert.equal(state.list.length, 4, "the mail is still in the template");
+  assert.equal(kits.looseCount(state, state.list[0]), 1);
+  const one = kits.placedAt(kits.placedAt(state, ring.uuid, "mainHand"), ring.uuid, "offHand");
+  assert.deepEqual(one.worn.filter(({ uuid }) => uuid === ring.uuid).map(({ at }) => at), ["offHand"], "a single thing moves from hand to hand");
+  assert.deepEqual(kits.takenOff(one, ring.uuid, "offHand").worn, state.worn);
+});
+
+test("the count and the mark of a row an Intellect bonus pays for in part change together", () => {
+  const sense = kitDoc("sense", "ability");
+  const part = kits.withRow(kits.withRow(blankKit(), sense), sense, { extra: true });
+  assert.deepEqual([part.list[0].quantity, kits.extraCount(part, sense.uuid)], [2, 1]);
+  assert.equal(kits.extraCount(kits.counted(part, sense.uuid, 5), sense.uuid), 1, "more of it is the character's own");
+  assert.equal(kits.extraCount(kits.extraToggled(part, sense.uuid), sense.uuid), 0);
+  const all = kits.extraToggled(kits.extraToggled(part, sense.uuid), sense.uuid);
+  assert.equal(kits.extraCount(all, sense.uuid), 2);
+  assert.equal(kits.extraCount(kits.counted(all, sense.uuid, 3), sense.uuid), 3, "a row marked whole stays whole");
+  assert.equal(kits.extraCount(kits.counted(all, sense.uuid, 1), sense.uuid), 1);
+});
+
+test("a document put behind a printed name keeps its count and its mark, and leaves the other names standing", () => {
+  const waiting = [{ kind: "ability", name: "Reed Sense", qty: 2, extra: true }, { kind: "gear", name: "Eel spear", qty: 1 }];
+  const state = kits.filled({ ...blankKit(), waiting }, 0, kitDoc("sense", "ability"));
+  assert.deepEqual([state.list[0].quantity, state.extra, state.waiting.map(({ name }) => name)], [2, ["Item.sense", "Item.sense"], ["Eel spear"]]);
+  assert.equal(kits.filled(state, 9, kitDoc("x")), state, "a row that is not there changes nothing");
+});
+
+test("what a template hands over is read off its rows and its waiting names, coin by the name of its purse", () => {
+  const bundle = {
+    system: { itemList: [{ type: "ability", name: "Alpha", uuid: "Item.a", quantity: 2 }, { type: "money", name: "Gold", uuid: "Item.g", quantity: 7 }, { type: "money", name: "Trade bead", uuid: "Item.b", quantity: 3 }, { type: "weapon", name: "Hook", uuid: "Item.h", quantity: 1 }] },
+    flags: { "acks-extras": { startingTemplate: { path: "Fenmark", waiting: [{ kind: "coin", name: "Silver", qty: 4 }, { kind: "spell", name: "Ember", qty: 1 }, { kind: "spell", name: "", qty: 1, offer: true, choice: {} }] } } },
   };
-  assert.equal(stripRepresented(row, { system: { itemList: [] } }), false);
-  assert.equal(row.abilities.length + row.items.length + row.spells.length, 3);
+  const has = kits.templateContents(bundle);
+  assert.deepEqual([has.gp, has.sp], [7, 4]);
+  assert.deepEqual(has.items, [{ name: "Trade bead", qty: 3 }, { name: "Hook", qty: 1 }]);
+  assert.deepEqual(has.spells, [{ name: "Ember" }], "a pick the player makes is no spell yet");
+  assert.deepEqual([...kits.templateGrantKeys(has).names], ["alpha"]);
+  assert.equal(kits.kitOf(bundle).path, "Fenmark");
 });
 
 test("a package never consumes the imports it points at", () => {
-  // A template naming a sword must leave the imported Sword alone: the item
-  // library is a SOURCE, not a package's private contents. Every deletion is
-  // therefore gated on this module's own templatePart stamp (its bundles,
-  // skins and copies), which a linked import never carries.
+  // The item library is a source, not a package's private contents: nothing here deletes an item.
   const src = readFileSync(new URL("../scripts/classes/template-packages.mjs", import.meta.url), "utf8");
-  const deletions = [...src.matchAll(/await (\w+)\.delete\(\)/g)];
-  assert.equal(deletions.length, 2, "two deletion sites: detach's items and tables");
-  // Detach deletes only what `mine` (partOf → templatePart) admits.
-  assert.match(src, /const mine = \(doc\) => \{\s*const part = partOf\(doc\);/, "detach filters by this module's stamp");
-  assert.match(src, /libraryItems\(\)\.filter\(mine\)/, "and never by a bare type or name scan");
+  assert.deepEqual([...src.matchAll(/\.delete\(\)|deleteDocuments/g)], []);
 });
 
 test("a plain entry names its base and nothing else", () => {
@@ -1660,23 +1675,6 @@ test("one unit of a counted entry is named in the singular, and shares the part 
   assert.equal(describedName({ name: "mossy boots", qty: 1 }, "Boot"), "Mossy Boots", "an entry that counts one is as printed");
 });
 
-test("a counted entry is stripped by the description the bundle lists", () => {
-  const prior = globalThis.fromUuidSync;
-  const docs = {
-    "Item.base": { name: "Kitshare flask/jug", uuid: "Item.base" },
-    "Item.told": { name: "Mossy kitshare flask", flags: { "acks-extras": { templatePart: { kind: "gear", key: "k", base: "uuid:Item.base" } } } },
-  };
-  globalThis.fromUuidSync = (uuid) => docs[uuid] ?? null;
-  try {
-    const bundle = { system: { itemList: [{ type: "acks-extras.variation", name: "Mossy kitshare flask", uuid: "Item.told" }] } };
-    const row = { abilities: [], items: [{ name: "2 mossy kitshare flasks", qty: 2 }, { name: "cracked kitshare flask", qty: 1 }], spells: [] };
-    assert.equal(stripRepresented(row, bundle), true);
-    assert.deepEqual(row.items.map((i) => i.name), ["cracked kitshare flask"], "the counted spelling is not granted twice");
-  } finally {
-    globalThis.fromUuidSync = prior;
-  }
-});
-
 test("a kit entry links its plain base, reuses a shared part, or mints", () => {
   const base = { name: "Kitshare flask", uuid: "Item.flask", system: {} };
   const plain = { name: "kitshare flasks", qty: 3 };
@@ -1692,74 +1690,6 @@ test("a kit entry links its plain base, reuses a shared part, or mints", () => {
   // A base a pack outside the library holds cannot be linked: the plain entry is a shared part instead.
   assert.equal(planKitEntry({ entry: plain, base, linkable: false, key: "k" }).action, "mint");
   assert.equal(planKitEntry({ entry: plain, base: null, key: "k" }).action, "mint");
-});
-
-test("a plain entry is represented by a linked base no part stamp marks", () => {
-  const prior = globalThis.fromUuidSync;
-  const docs = { "Item.torch": { name: "Torch", flags: {} }, "Item.skin": { name: "Torch", flags: { "acks-extras": { templatePart: { kind: "gear", key: "k" } } } } };
-  globalThis.fromUuidSync = (uuid) => docs[uuid] ?? null;
-  try {
-    const bundle = { system: { itemList: [{ type: "item", name: "Torch", uuid: "Item.torch" }] } };
-    const row = { abilities: [], items: [{ name: "6 torches", qty: 6 }, { name: "mossy torch", qty: 1 }], spells: [] };
-    assert.equal(stripRepresented(row, bundle), true);
-    assert.deepEqual(row.items.map((i) => i.name), ["mossy torch"], "Torches is the linked Torch; the embellished entry stays printed");
-    // A part's plain name is not evidence: it is some skin of that name, not the base.
-    const viaPart = { abilities: [], items: [{ name: "torches", qty: 2 }], spells: [] };
-    assert.equal(stripRepresented(viaPart, { system: { itemList: [{ type: "item", name: "Torch", uuid: "Item.skin" }] } }), false);
-  } finally {
-    globalThis.fromUuidSync = prior;
-  }
-});
-
-await atest("unbinding a row writes the bundle's contents back, so the kit is not lost", async () => {
-  const prior = globalThis.fromUuid;
-  const docs = {
-    "Item.bundle": {
-      system: {
-        itemList: [
-          { type: "ability", name: "Alpha", uuid: "Item.alpha", quantity: 2 },
-          { type: "ability", name: "Beta (x)", uuid: "Item.betaCopy", quantity: 1 },
-          { type: "weapon", name: "Mossy blade", uuid: "Item.skin", quantity: 1 },
-          { type: "item", name: "Torch", uuid: "Item.torch", quantity: 6 },
-          { type: "spell", name: "Gone Spell", uuid: "Item.gone", quantity: 1 },
-          { type: "spell", name: "Kept Spell", uuid: "Item.spell", quantity: 1 },
-        ],
-      },
-    },
-    "Item.alpha": { name: "Alpha", uuid: "Item.alpha", flags: { "acks-extras": { cookbook: { id: "def.alpha" } } } },
-    "Item.betaCopy": {
-      name: "Beta (x)",
-      uuid: "Item.betaCopy",
-      flags: { "acks-extras": { grantedFrom: "def.beta", extras: { selections: ["x"] } } },
-    },
-    "Item.skin": {
-      name: "Mossy blade",
-      uuid: "Item.skin",
-      system: { cost: 3 },
-      flags: { "acks-extras": { templatePart: { kind: "gear", key: "k", base: "def.blade", cost: 3 } } },
-    },
-    "Item.torch": { name: "Torch", uuid: "Item.torch", flags: { "acks-extras": { cookbook: { id: "def.torch" } } } },
-    "Item.spell": { name: "Kept Spell", uuid: "Item.spell", flags: {} },
-  };
-  globalThis.fromUuid = async (uuid) => docs[uuid] ?? null;
-  try {
-    const row = { bundle: "Item.bundle", abilities: [{ ref: "def.left", name: "Leftover" }], items: [], spells: [] };
-    await unbindTemplateRow(row);
-    assert.equal(row.bundle, "");
-    assert.deepEqual(row.abilities[0], { ref: "def.alpha", name: "Alpha", rank: 2 });
-    assert.equal(row.abilities[1].ref, "def.beta");
-    assert.equal(row.abilities[1].selection, "x");
-    assert.equal(row.abilities[2].name, "Leftover", "what the row kept follows");
-    assert.deepEqual(row.items[0], { ref: "def.blade", name: "Mossy blade", qty: 1, cost: 3 });
-    assert.deepEqual(row.items[1], { ref: "def.torch", name: "Torch", qty: 6 });
-    assert.deepEqual(row.spells, [{ uuid: "", name: "Gone Spell" }, { uuid: "Item.spell", name: "Kept Spell" }]);
-    // A link that names no bundle is only cleared.
-    const bare = { bundle: "Item.missing", abilities: [], items: [], spells: [] };
-    await unbindTemplateRow(bare);
-    assert.deepEqual(bare, { bundle: "", abilities: [], items: [], spells: [] });
-  } finally {
-    globalThis.fromUuid = prior;
-  }
 });
 
 /* --------------------- class damage bonus --------------------- */
@@ -2568,6 +2498,14 @@ test("a ref printed at a second rung owes a second copy, and only that", () => {
   assert.deepEqual(awardsThrough(one, RANKED, 1).fixed, []);
 });
 
+test("a rung that adds a rank is owed over a rank picked elsewhere, once", () => {
+  const cls = { system: { awards: [{ atLevel: 3, kind: "fixed", ref: "def.prof.knack", adds: true }] } };
+  const picked = { items: [stamped("def.prof.knack")] };
+  const [rung] = awardsAt(picked, cls, 3).fixed;
+  assert.equal(rung.key, "0:3");
+  assert.deepEqual(awardsThrough(picked, cls, 3, [rung.key]).fixed, []);
+});
+
 /* The guard reads the bound class through the registry, so the world lookup
  * answers one invented class here, and the toast and its wording are caught. */
 const GUARD_CLASS = {
@@ -2957,7 +2895,8 @@ await atest("the Intellect bonus picks are the system's modifier for the score, 
   const priorConfig = globalThis.CONFIG;
   const priorHooks = globalThis.Hooks;
   globalThis.Hooks = { once() {}, on() {} };
-  const { intBonusPicks, netBonusPicks, templateShortfall } = await import("../scripts/classes/chargen.mjs");
+  const { netBonusPicks, templateShortfall } = await import("../scripts/classes/chargen.mjs");
+  const { intBonusPicks } = await import("../scripts/classes/chargen-values.mjs");
   globalThis.CONFIG = { Actor: { dataModels: { character: { getAttributeModifier: (score) => Math.trunc((score - 10) / 4) } } } };
   try {
     assert.equal(intBonusPicks(10), 0);
@@ -2973,6 +2912,9 @@ await atest("the Intellect bonus picks are the system's modifier for the score, 
     assert.equal(netBonusPicks(14, 3), 0);
     assert.deepEqual(templateShortfall(10, 2), { profs: 2, spells: 2 });
     assert.deepEqual(templateShortfall(18, 2), { profs: 0, spells: 0 });
+    // A bonus pays for a spell of each list the class studies.
+    const twice = { casting: [{ repertoire: "studious" }, { repertoire: "arcaneInt" }] };
+    assert.deepEqual(templateShortfall(10, 1, null, twice), { profs: 1, spells: 2 });
     // A system with no modifier function yields no picks rather than a guess.
     globalThis.CONFIG = { Actor: { dataModels: {} } };
     assert.equal(intBonusPicks(30), 0);
@@ -3635,36 +3577,34 @@ await atest("a class with no bands of its own takes its throws from the chassis 
   }
 });
 
-{
-  const { templateContents, templateGrantKeys, warmTemplateBundles } = await import("../scripts/classes/template-packages.mjs");
-  const loaded = new Set();
-  const full = { system: { itemList: [{ type: "ability", name: "Lantern Ward", quantity: 1 }] } };
-  const priorSync = globalThis.fromUuidSync;
-  const priorAsync = globalThis.fromUuid;
-  globalThis.fromUuidSync = (uuid) => (uuid === "Item.cold" ? (loaded.has(uuid) ? full : { name: "index entry" }) : null);
+await atest("a class's templates are read from its table, the lowest band first, and a link whose template is gone still stands", async () => {
+  const saved = { fromUuid: globalThis.fromUuid, fromUuidSync: globalThis.fromUuidSync, foundry: globalThis.foundry };
+  const kit = { uuid: "Item.kit", name: "Eel catcher", img: "k.png", system: { itemList: [{ type: "ability", name: "Lantern Ward", quantity: 1, uuid: "Item.w" }] } };
+  const results = [
+    { id: "r2", range: [5, 9], name: "Gone kit", documentUuid: "Item.gone" },
+    { id: "r1", range: [3, 4], name: "Old name", documentUuid: "Item.kit" },
+    { id: "r3", range: [10, 10], name: "Plain words" },
+  ];
+  const docs = { "RollTable.t": { uuid: "RollTable.t", results }, "Item.kit": kit };
+  globalThis.foundry = { ...saved.foundry, utils: { ...saved.foundry?.utils, parseUuid: () => ({}) } };
+  globalThis.fromUuidSync = (uuid) => docs[uuid] ?? null;
   globalThis.fromUuid = async (uuid) => {
     if (uuid === "Item.gone") throw new Error("no such shelf");
-    loaded.add(uuid);
-    return full;
+    return docs[uuid] ?? null;
   };
   try {
-    const row = { bundle: "Item.cold", abilities: [], items: [], spells: [] };
-    assert.equal(templateContents(row).source, "row", "cold: the readers see the row alone");
-    assert.deepEqual([...templateGrantKeys(row).names], [], "cold: nothing is kept off the pick list");
-    await warmTemplateBundles([row, { bundle: "Item.gone" }, { bundle: "" }, null]);
-    assert.equal(templateContents(row).source, "bundle", "warmed: the bundle's itemList is read");
-    assert.deepEqual([...templateGrantKeys(row).names], ["lantern ward"], "warmed: the package's own abilities stay off the pick list");
-    await warmTemplateBundles(undefined);
-    passed++;
+    const read = await kits.readTemplates({ system: { templateTable: "RollTable.t" } });
+    assert.deepEqual(read.map(({ id, name, rollMin, rollMax }) => [id, name, rollMin, rollMax]), [["r1", "Eel catcher", 3, 4], ["r2", "Gone kit", 5, 9]]);
+    assert.deepEqual([read[0].abilities[0].name, read[1].bundle], ["Lantern Ward", null]);
+    assert.deepEqual(kits.legalTemplates(read, 4).map(({ id }) => id), ["r1"], "the rolled band and every lower one");
+    assert.deepEqual(await kits.readTemplates({ system: { templateTable: "" } }), []);
   } finally {
-    globalThis.fromUuidSync = priorSync;
-    if (priorAsync === undefined) delete globalThis.fromUuid;
-    else globalThis.fromUuid = priorAsync;
+    Object.assign(globalThis, saved);
   }
-}
+});
 
 await atest("two classes printing one kit link one shared library: the plain base itself, one minted skin", async () => {
-  const { materializeTemplates } = await import("../scripts/classes/template-packages.mjs");
+  const { fillTemplates, materializeTemplates } = await import("../scripts/classes/template-packages.mjs");
   const saved = { game: globalThis.game, foundry: globalThis.foundry, fromUuid: globalThis.fromUuid, fromUuidSync: globalThis.fromUuidSync, Item: globalThis.Item, RollTable: globalThis.RollTable };
   const merge = (a, b) => {
     for (const [k, v] of Object.entries(b ?? {})) {
@@ -3675,32 +3615,44 @@ await atest("two classes printing one kit link one shared library: the plain bas
   const world = [];
   const make = (data, uuid) => {
     const doc = { ...structuredClone(data), documentName: "Item", id: uuid.split(".", 2)[1], uuid, pack: null, toObject: () => structuredClone({ name: doc.name, type: doc.type, system: doc.system, flags: doc.flags, img: doc.img }) };
+    Object.assign(doc, {
+      isOwner: true,
+      update: async (/** @type {object} */ patch) => {
+        for (const [key, value] of Object.entries(patch)) setPath(doc, key, value);
+        return doc;
+      },
+    });
     world.push(doc);
     return doc;
   };
+  /** Core's own: the members of `from` that `like` has, all the way down. */
+  /** @type {(from: Record<string, object>, like: Record<string, object>) => object} */
+  const only = (from, like) => Object.fromEntries(Object.keys(like).filter((k) => k in from).map((k) => [k, like[k] && typeof like[k] === "object" && !Array.isArray(like[k]) ? only(/** @type {Record<string, object>} */ (from[k]), /** @type {Record<string, object>} */ (like[k])) : from[k]]));
   let serial = 0;
   const flaskBase = make({ name: "Kitshare flask", type: "item", system: { cost: 2 }, flags: {} }, "Item.flaskBase");
   make({ name: "Kitshare tunic", type: "item", system: { cost: 5 }, flags: {} }, "Item.tunicBase");
-  const rows = (items) => [{ name: "Kit", annotation: "", rollMin: 3, rollMax: 18, bundle: "", abilities: [], items, spells: [] }];
-  const klass = (name, key, items) => ({
+  const rows = (/** @type {object[]} */ items) => [{ name: "Kit", annotation: "Fenmark", rollMin: 3, rollMax: 18, abilities: [{ name: "Reed Sense", rank: 1 }], items, spells: [], gp: 5 }];
+  const klass = (/** @type {string} */ name, /** @type {string} */ key, templatesAssumeIntBonus = 0) => ({
     uuid: `Item.${key}`,
     name,
     pack: null,
     isOwner: true,
-    system: { key, templates: rows(items), templateTable: "" },
+    system: { key, templateTable: "", templatesAssumeIntBonus },
     async update(patch) {
-      this.system.templates = patch["system.templates"];
       this.system.templateTable = patch["system.templateTable"];
     },
   });
-  const classA = klass("Kitshare Class A", "kitsharea", [{ name: "kitshare flask", qty: 1 }, { ref: "uuid:Item.tunicBase", name: "mossy kitshare tunic", qty: 1 }]);
-  const classB = klass("Kitshare Class B", "kitshareb", [{ name: "3 kitshare flasks", qty: 3 }, { ref: "uuid:Item.tunicBase", name: "mossy kitshare tunic", qty: 1 }]);
+  const classA = klass("Kitshare Class A", "kitsharea");
+  const rowsA = rows([{ name: "kitshare flask", qty: 1 }, { ref: "uuid:Item.tunicBase", name: "mossy kitshare tunic", qty: 1 }]);
+  const classB = klass("Kitshare Class B", "kitshareb", 1);
+  const rowsB = rows([{ name: "3 kitshare flasks", qty: 3 }, { ref: "uuid:Item.tunicBase", name: "mossy kitshare tunic", qty: 1 }]);
+  rowsB[0].abilities.push({ name: "Reed Sense", rank: 2 });
   globalThis.game = { user: { isGM: true, can: () => true }, items: world };
   globalThis.foundry = {
     ...saved.foundry,
-    utils: { ...saved.foundry.utils, mergeObject: (a, b) => merge(a, b), randomID: () => `id${++serial}` },
+    utils: { ...saved.foundry.utils, fromUuid: (uuid) => globalThis.fromUuid(uuid), parseUuid: () => ({}), filterObject: only, equals: isDeepStrictEqual, mergeObject: (a, b) => merge(a, b), randomID: () => `id${++serial}` },
   };
-  globalThis.fromUuidSync = (uuid) => world.find((d) => d.uuid === uuid) ?? null;
+  globalThis.fromUuidSync = (uuid) => [...world, ...tables].find((d) => d.uuid === uuid) ?? null;
   globalThis.fromUuid = async (uuid) => globalThis.fromUuidSync(uuid);
   const written = [];
   globalThis.Item = {
@@ -3713,14 +3665,21 @@ await atest("two classes printing one kit link one shared library: the plain bas
       createDocuments: async (list) => Promise.all(list.map((data) => globalThis.Item.implementation.create(data))),
     },
   };
-  globalThis.RollTable = { implementation: { create: async () => ({ uuid: "RollTable.t" }) } };
+  /** @type {{ uuid: string, results: { range: number[], documentUuid: string }[] }[]} */
+  const tables = [];
+  globalThis.RollTable = { implementation: { create: async (/** @type {{ results: { range: number[], documentUuid: string }[] }} */ data) => {
+    const results = data.results.map((r, n) => ({ ...r, id: `r${n}` }));
+    tables.push({ ...data, results, uuid: `RollTable.${tables.length}`, update: () => Promise.resolve() });
+    return tables.at(-1);
+  } } };
   const opts = (key) => ({ folder: `F.${key}`, sharedFolder: "F.shared", tableFolder: "F.tables" });
   const skins = () => world.filter((d) => d.flags?.["acks-extras"]?.templatePart?.kind === "gear");
-  const bundleOf = (cls) => fromUuidSyncOf(cls.system.templates[0].bundle);
-  const fromUuidSyncOf = (uuid) => globalThis.fromUuidSync(uuid);
+  /** @typedef {{ classUuid: string, path: string, waiting: { kind: string, name: string, qty: number }[] }} KitFlag */
+  /** @typedef {{ uuid: string, type: string, folder: string, system: { itemList: { uuid: string, quantity: number }[] }, flags: { "acks-extras": { startingTemplate: KitFlag, templatePart: { classUuid: string } } } }} KitDoc */
+  const bundleOf = (/** @type {{ uuid: string }} */ cls) => /** @type {KitDoc} */ (/** @type {KitDoc[]} */ (world).find((d) => d.type === "bundle" && d.flags["acks-extras"].templatePart.classUuid === cls.uuid));
   try {
-    const first = await materializeTemplates(classA, opts("A"));
-    const second = await materializeTemplates(classB, opts("B"));
+    const first = await materializeTemplates(/** @type {never} */ (classA), rowsA, opts("A"));
+    const second = await materializeTemplates(/** @type {never} */ (classB), rowsB, opts("B"));
     assert.equal(skins().length, 1, "one skin for two classes");
     const [skin] = skins();
     assert.equal(skin.name, "Mossy Kitshare Tunic");
@@ -3736,10 +3695,28 @@ await atest("two classes printing one kit link one shared library: the plain bas
     assert.equal(tunicA.uuid, skin.uuid);
     assert.equal(tunicB.uuid, skin.uuid, "both bundles link the one skin");
     assert.equal(bundleOf(classA).folder, "F.A", "a bundle is filed with its class");
-    assert.equal(classA.system.templates[0].items.length + classB.system.templates[0].items.length, 0, "what the bundles carry leaves the rows");
-    const again = await materializeTemplates(classA, opts("A"));
+    const kit = bundleOf(classA).flags["acks-extras"].startingTemplate;
+    assert.deepEqual([kit.classUuid, kit.path], [classA.uuid, "Fenmark"]);
+    assert.deepEqual(kit.waiting.map(({ kind, name, qty }) => [kind, name, qty]), [["ability", "Reed Sense", 1], ["coin", "Gold", 5]], "what no document answers waits under its printed name");
+    make({ name: "Reed Sense", type: "ability", system: {}, flags: {} }, "Item.sense");
+    await fillTemplates(/** @type {never} */ (classA), opts("A"));
+    assert.deepEqual(bundleOf(classA).flags["acks-extras"].startingTemplate.waiting.map(({ name }) => name), ["Gold"], "a name the library holds now is filled");
+    assert.ok(bundleOf(classA).system.itemList.some(({ uuid }) => uuid === "Item.sense"));
+    assert.deepEqual(tables.map(({ results }) => results.map(({ range, documentUuid }) => [range, documentUuid])), [[[[3, 18], bundleOf(classA).uuid]], [[[3, 18], bundleOf(classB).uuid]]], "each class's table links its own bundle at the printed band");
+    await fillTemplates(/** @type {never} */ (classB), opts("B"));
+    const { rows: ranked } = await kits.expandTemplate({ bundle: /** @type {never} */ (bundleOf(classB)) });
+    const senses = ranked.filter(({ type }) => type === "ability");
+    assert.deepEqual(senses.map(({ quantity, extra }) => [quantity, extra]), [[1, false], [1, true]], "listed again one rank higher it is one rank more, and only that one is the bonus's");
+    assert.deepEqual(kits.applyShortfall(senses, { profs: 1, spells: 0 }).kept.map(({ quantity }) => quantity), [1], "a character without the bonus keeps the first rank");
+    const again = await materializeTemplates(/** @type {never} */ (classA), rowsA, opts("A"));
     assert.deepEqual(again.created, [], "a second pass makes nothing");
+    assert.equal(again.relinked.length, 1, "it writes the template nobody edited again");
+    assert.ok(bundleOf(classA).system.itemList.some(({ uuid }) => uuid === "Item.sense"));
     assert.equal(world.filter((d) => d.name === "Kitshare flask").length, 1, "the base is never copied");
+    const kept = bundleOf(classA);
+    Object.assign(kept, { flags: { ...kept.flags, "acks-extras": { ...kept.flags["acks-extras"], startingTemplate: { ...kit, path: "Saltreach" } } } });
+    assert.deepEqual((await materializeTemplates(/** @type {never} */ (classA), rowsA, opts("A"))).skippedEdited, ["Kit"], "a template a Judge edited is left as it is");
+    assert.equal(kits.kitOf(bundleOf(classA)).path, "Saltreach");
   } finally {
     Object.assign(globalThis, { game: saved.game, foundry: saved.foundry, fromUuid: saved.fromUuid, fromUuidSync: saved.fromUuidSync, Item: saved.Item, RollTable: saved.RollTable });
     for (const key of ["fromUuid", "Item", "RollTable"]) if (saved[key] === undefined) delete globalThis[key];
@@ -3748,9 +3725,8 @@ await atest("two classes printing one kit link one shared library: the plain bas
 
 await atest("package building loads the roll table shelf itself: the ready warm leaves it cold, and a cold shelf would hide a class's table", async () => {
   const { shelfMock, sourceDoc } = await import("./lib-shelf-mock.mjs");
-  const { findSource, resolveBaseDoc, detachTemplatePackages, materializeTemplates } = await import("../scripts/classes/template-packages.mjs");
+  const { findSource, resolveBaseDoc, materializeTemplates } = await import("../scripts/classes/template-packages.mjs");
   const saved = { game: globalThis.game, CONFIG: globalThis.CONFIG, foundry: globalThis.foundry, Item: globalThis.Item, RollTable: globalThis.RollTable, fromUuid: globalThis.fromUuid, fromUuidSync: globalThis.fromUuidSync };
-  const deleted = [];
   const world = () => {
     const tablePart = { "acks-extras": { templatePart: { kind: "table", classKey: "kitx" } } };
     const items = shelfMock({ type: "Item", docs: [sourceDoc("base0", "Kitx base", "item")] });
@@ -3758,12 +3734,6 @@ await atest("package building loads the roll table shelf itself: the ready warm 
       type: "RollTable",
       docs: [{ ...sourceDoc("tbl0", "Kitx table", "base"), flags: tablePart }, { ...sourceDoc("tbl1", "Someone else's table", "base"), flags: {} }],
     });
-    const load = tables.getDocuments.bind(tables);
-    tables.getDocuments = async (query) => {
-      const docs = await load(query);
-      for (const doc of docs) doc.delete ??= async () => deleted.push(doc.name);
-      return docs;
-    };
     globalThis.game = { user: { isGM: true, can: () => true }, items: [], tables: [], packs: [items, tables] };
     return { items, tables };
   };
@@ -3772,7 +3742,7 @@ await atest("package building loads the roll table shelf itself: the ready warm 
     name: "Kitx",
     pack: null,
     isOwner: true,
-    system: { key: "kitx", templates: [{ name: "Kit", rollMin: 3, rollMax: 18, bundle: "", abilities: [], items: [], spells: [] }], templateTable: "", toObject() { return { templates: structuredClone(this.templates) }; } },
+    system: { key: "kitx", templateTable: "" },
     async update(patch) {
       this.system.templateTable = patch["system.templateTable"] ?? this.system.templateTable;
     },
@@ -3780,16 +3750,16 @@ await atest("package building loads the roll table shelf itself: the ready warm 
   globalThis.fromUuidSync = () => null;
   globalThis.fromUuid = async (uuid) => ({ uuid, results: [], flags: {} });
   globalThis.CONFIG = { ...saved.CONFIG, Item: { compendiumIndexFields: [] } };
-  globalThis.foundry = { ...saved.foundry, utils: { ...saved.foundry.utils, mergeObject: (a, b) => Object.assign(a, b) } };
+  globalThis.foundry = { ...saved.foundry, utils: { ...saved.foundry.utils, fromUuid: async () => null, mergeObject: (a, b) => Object.assign(a, b) } };
   globalThis.Item = { implementation: { create: async (data) => ({ ...data, id: "made", uuid: "Item.made", name: data.name }) } };
   globalThis.RollTable = { implementation: { create: async () => ({ uuid: "RollTable.t" }) } };
   const built = klass();
-  built.system.templates[0].items = [{ name: "Nothing by this name", qty: 1 }];
+  const printed = [{ name: "Kit", rollMin: 3, rollMax: 18, abilities: [], items: [{ name: "Nothing by this name", qty: 1 }], spells: [] }];
   try {
     for (const [label, run] of [
       ["findSource", () => findSource({ name: "Nothing by this name" })],
       ["resolveBaseDoc", () => resolveBaseDoc({ name: "Nothing by this name", ref: "" })],
-      ["materializeTemplates", () => materializeTemplates(built, { folder: "F.a", sharedFolder: "F.s", tableFolder: "F.t" })],
+      ["materializeTemplates", () => materializeTemplates(/** @type {never} */ (built), printed, { folder: "F.a", sharedFolder: "F.s", tableFolder: "F.t" })],
     ]) {
       const { items, tables } = world();
       assert.equal(tables.size, 0, `${label}: the roll table shelf starts cold`);
@@ -3799,11 +3769,6 @@ await atest("package building loads the roll table shelf itself: the ready warm 
       else assert.equal(tables.size, 0, `${label}: reads only Items, so it leaves the roll table shelf cold`);
       assert.equal(items.size, 1, `${label}: loads the Item shelf whole before its first read`);
     }
-    const { tables } = world();
-    const removed = await detachTemplatePackages(klass(), { deleteDocuments: true });
-    assert.deepEqual(removed, ["Kitx table"], "detach finds the class's table on a shelf nothing had loaded");
-    assert.deepEqual(deleted, ["Kitx table"], "and deletes it, and only it");
-    assert.equal(tables.size, 2);
   } finally {
     Object.assign(globalThis, saved);
     for (const key of ["Item", "RollTable", "fromUuid", "fromUuidSync"]) if (saved[key] === undefined) delete globalThis[key];

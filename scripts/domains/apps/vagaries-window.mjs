@@ -124,7 +124,7 @@ class VagariesWindow extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2
   _prepareContext() {
     const actor = this.#actor;
     const army = isArmy(actor);
-    return /** @type {never} */ (Promise.resolve({ name: actor.name, img: actor.img, army, tabs: army ? this._prepareTabs("primary") : null, campaign: army ? campaignView(actor) : null, rows: rowsFor(actor) }));
+    return /** @type {never} */ (Promise.resolve({ headed: { name: this.title, img: actor.img }, army, tabs: army ? this._prepareTabs("primary") : null, campaign: army ? campaignView(actor) : null, rows: rowsFor(actor) }));
   }
 
   /**

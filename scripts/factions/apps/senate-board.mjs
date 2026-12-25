@@ -15,7 +15,9 @@ import {
 } from "../senate.mjs";
 import { SENATE_KIND } from "../senate-realm.mjs";
 import { hitDiceOrLevel } from "../../lib/actor-read.mjs";
+import { actorSocket, isBeing, makeActorLabel } from "../../lib/actor-socket.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
+import { bindSockets, socketView } from "../../lib/document-socket.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { inTurn } from "../../lib/record-delete.mjs";
@@ -32,8 +34,6 @@ import { secondsPerDay } from "../../lib/world-time.mjs";
 
 const SENATE_PREFIX = `${LANG_PREFIX}.senate`;
 const loc = makeLoc(SENATE_PREFIX);
-/** The value of the senator picker's line for somebody nobody wrote down. */
-const UNNAMED = "senator";
 /** The steps of a rival's bribe, none first. */
 const RIVAL_BRIBES = Object.freeze(["0", "1", "2", "3"]);
 const SIDES = Object.freeze(["", "ruler", "rivals"]);
@@ -85,9 +85,9 @@ const aimsLeft = (held) => tablesNow().objectives.map(({ name }) => name).filter
 
 /**
  * @param {Senator} senator
- * @param {{senate: Senate, open: Set<string>}} on
+ * @param {{senate: Senate, open: Set<string>, editable: boolean}} on
  */
-function senatorView(senator, { senate, open }) {
+function senatorView(senator, { senate, open, editable }) {
   const { offices } = tablesNow();
   const office = offices.findLast((row) => senator.level !== null && row.level <= senator.level);
   const price = (/** @type {string} */ term) => {
@@ -101,6 +101,7 @@ function senatorView(senator, { senate, open }) {
     known,
     open: open.has(senator.id),
     name: senatorName(senator),
+    socket: socketView({ key: `senator-${senator.id}`, legend: loc("field.name"), uuid: senator.uuid, word: senator.name || loc("nobody"), editable, removable: false, listed: true, makeLabel: makeActorLabel(loc("field.name")) }),
     office: office?.title ?? "",
     votesText: known ? String(senator.votes ?? "—") : "?",
     aims: known ? senator.aims : [],
@@ -142,7 +143,6 @@ export async function senateView(sheet) {
   const ruler = rulerActorOf(senate);
   /** @type {Set<string>} */
   const open = unfolded.get(sheet) ?? new Set();
-  const people = /** @type {{affiliation: {uuid: string, name: string, hidden: boolean}[]}} */ (/** @type {unknown} */ (system)).affiliation.filter((row) => game.user.isGM || !row.hidden);
   const held = seatsOf(null, senators);
   const domains = new Map(/** @type {DomainLike[]} */ (/** @type {unknown} */ (allDomains())).map(({ uuid, name }) => [uuid, name]));
   return {
@@ -162,9 +162,9 @@ export async function senateView(sheet) {
     parties: partiesOf(senators),
     partiesText: game.user.isGM ? partiesOf(senators).map(({ name, votes }) => `${name} ${votes}`).join(", ") : "",
     heldText: game.user.isGM ? loc("held", { held: gpText(held), seats: base.seats === null ? "—" : gpText(base.seats) }) : "",
-    senators: senators.map((senator) => senatorView(senator, { senate, open })),
+    senators: senators.map((senator) => senatorView(senator, { senate, open, editable: isEditable })),
     petitions: system.petitions.map((petition) => petitionView(petition)),
-    memberOptions: [{ value: UNNAMED, label: loc("unnamed") }, ...people.map((row) => ({ value: row.uuid, label: docOf(row.uuid)?.name ?? row.name }))],
+    adds: isEditable ? socketView({ key: "senatorAdd", legend: loc("senatorAdd"), icon: "fa-user-plus", hint: loc("senatorDrop"), listed: true, makeLabel: makeActorLabel(loc("field.name")) }) : null,
     kindOptions: options(PETITION_KINDS, (kind) => loc(`petition.${kind}`), PETITION_KINDS[0] ?? ""),
   };
 }
@@ -233,11 +233,34 @@ function keepField(senate, input) {
   return senate.update(/** @type {never} */ ({ [`system.senate.${field}`]: value }));
 }
 
+/** What a person brings to their seat: who they are and the level they vote with. */
+const seatOf = (/** @type {string} */ uuid) => {
+  const actor = /** @type {Actor.Stored | null} */ (docOf(uuid));
+  return { uuid, name: actor?.name ?? "", level: Math.floor(hitDiceOrLevel(actor) || 0) };
+};
+
+/**
+ * Wire each senator's socket and the one that seats another.
+ * @param {Sheet} sheet
+ */
+function bindSenators({ actor: senate, element, isEditable }) {
+  const seated = new Set(senate.system.senators.map(({ uuid }) => uuid));
+  const fits = (/** @type {Actor.Stored} */ person) => !seated.has(person.uuid);
+  const taken = { fits, takes: (/** @type {import("../../lib/actor-socket.mjs").ActorLike} */ doc) => isBeing(doc) && !seated.has(doc.uuid ?? ""), refusal: loc("notSeat") };
+  /** @type {[string, import("../../lib/document-socket.mjs").Socket][]} */
+  const seats = senate.system.senators.map(({ id, uuid: held, name }) => [`senator-${id}`, actorSocket({
+    ...taken, name: held ? "" : name, write: (uuid) => rewrite(senate, { list: "senators", id }, () => (uuid ? seatOf(uuid) : { uuid, name: "" })),
+  })]);
+  const senatorAdd = actorSocket({ ...taken, write: (uuid) => storeList(senate, "senators", (rows) => [...rows, freshSenator(seatOf(uuid))]) });
+  bindSockets(element, { ...Object.fromEntries(seats), senatorAdd }, { editable: isEditable });
+}
+
 /**
  * Listen to the tab's fields; the event stops here, so the form's own submit writes no stale list beside it.
  * @param {Sheet} sheet
  */
 export function bindSenate(sheet) {
+  bindSenators(sheet);
   for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (sheet.element.querySelectorAll("[data-senate]"))) {
     input.addEventListener("change", (event) => {
       event.stopPropagation();
@@ -350,9 +373,7 @@ export const SENATE_ACTIONS = {
     return petition && pressVote(sheet.actor, petition, event);
   })),
   senateSenatorAdd: owned((sheet) => {
-    const uuid = pickOf(sheet, "senator");
-    const actor = uuid === UNNAMED ? null : /** @type {Actor.Stored | null} */ (docOf(uuid));
-    const more = actor ? { uuid, name: actor.name, level: Math.floor(hitDiceOrLevel(actor) || 0) } : { name: loc("numbered", { n: String(sheet.actor.system.senators.length + 1) }), level: minimumLevelOf(sheet.actor) };
+    const more = { name: loc("numbered", { n: String(sheet.actor.system.senators.length + 1) }), level: minimumLevelOf(sheet.actor) };
     return storeList(sheet.actor, "senators", (rows) => [...rows, freshSenator(more)]);
   }),
   senatePetitionAdd: owned((sheet) => {

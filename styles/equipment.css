@@ -342,28 +342,6 @@
   font-size: var(--acks-fs-body);
 }
 
-.acks-extras-variation-sheet .acks-extras-variation-head {
-  display: flex;
-  gap: var(--acks-sp-5);
-  align-items: flex-start;
-  margin-bottom: var(--acks-sp-3);
-}
-
-.acks-extras-variation-sheet .acks-extras-variation-img {
-  flex: 0 0 auto;
-  width: 6em;
-  height: 6em;
-  object-fit: cover;
-  border: var(--acks-border);
-  border-radius: var(--acks-radius);
-  cursor: pointer;
-}
-
-.acks-extras-variation-sheet .acks-extras-variation-fields {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .acks-extras-variation-sheet .form-group.stacked {
   flex-direction: column;
   align-items: stretch;

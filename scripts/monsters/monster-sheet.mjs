@@ -37,7 +37,7 @@ import { lairChanceOf } from "../lib/group-encounter-logic.mjs";
 import { makeEncounter } from "../lib/group-encounter.mjs";
 import { ANIMAL_LANG_PREFIX, trainingView } from "../lib/animal-training.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
-import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseChip, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
+import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
 import { SAVE_KEYS, saveCells, hpCell, sheetFlag } from "../lib/frame-model.mjs";
 import { statblockColumns, rollRows, attackReading, attackRowOf, hdRating, bodyFormIcon, moveReading, sensesReading, feet, derivationTips } from "./statblock.mjs";
@@ -71,6 +71,7 @@ import { asksBoard, rollAction } from "../lib/throw-dialog.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { buildEquipmentTab, GEAR_TAB_TEMPLATES, isListed } from "../equipment/gear-tab.mjs";
 import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, gearWatchList, notePileReach, openPilesOf, pinDroppedPlace } from "../equipment/gear-tab-actions.mjs";
+import { bindVariants, variantsView } from "./variant-sockets.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
@@ -314,15 +315,17 @@ export function createFullMonsterSheet(Base) {
     /** Actions a read-only seat keeps: the frame's, the rolls and the menus, and what only opens or shows. */
     static VIEW_ACTIONS = new Set([...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS, ...GEAR_TAB_VIEW_ACTIONS, "roll", "moveMenu", "escapeMenu", "senseMenu", "groupSelect", "employer", "serviceEmployer", "itemShow", "toggleSummary", "dealTreasure", "organisation"]);
 
-    /** The title band, then the art row, the reach strip, the tab strip and one part for each tab: siblings in the window content. */
+    /** The title band, then the art row, the tab strip and one part for each tab: siblings in the window content. */
     static PARTS = {
       band: { template: `modules/${MODULE_ID}/templates/lib/frame/band.hbs` },
       art: { template: `modules/${MODULE_ID}/templates/character-sheet/art.hbs` },
-      strip: { template: `modules/${MODULE_ID}/templates/character-sheet/strip.hbs` },
       nav: { template: `modules/${MODULE_ID}/templates/character-sheet/nav.hbs` },
       // no-scroll: a part's classes, not a window's; the pane scrolls at its own root.
       ...Object.fromEntries(TAB_LIST.map((tab) => [tab.id, { template: `${T}/part-tab.hbs`, classes: ["tab", "acks-tab-panel", "acks-extras-frame__panel"], scrollable: [""], ...(tab.id === "effects" ? { templates: ["systems/acks/templates/items/v2/common/item-active-effects.hbs"] } : {}) }])),
     };
+
+    /** The part the "In reach of" strip and the Free chip stand on. */
+    static REACH_PART = "attacks";
 
     /** The tabs' groups down the side (lib/tab-groups.mjs). */
     static TAB_GROUPS = [
@@ -349,6 +352,7 @@ export function createFullMonsterSheet(Base) {
       this._renderSteps([
         ["runRows", () => bindItemRunRows(this.element)],
         ["gearTab", () => { bindGearTab(this); }],
+        ["variants", () => { bindVariants(this); }],
         ["disguise", () => bindDisguiseSection(this)],
       ]);
     }
@@ -457,6 +461,7 @@ export function createFullMonsterSheet(Base) {
         scores: CFG.ABILITY_SCORES,
         ages: CFG.AGE_CATEGORIES,
         x: `flags.${MODULE_ID}.${FLAG_EXTRAS}`,
+        variants: variantsView(extras.variants, this.isEditable),
         selected: selectedOf(extras),
         // The page the creature's own entry cites: the pointer a susceptibility's
         // figures carry as their tooltip, read or blank (`ui-tooltips.md`).
@@ -488,7 +493,7 @@ export function createFullMonsterSheet(Base) {
     }
 
     /**
-     * The title band from the actor alone: the body form's glyph (the stored key, never the table's label), the Hit Dice rating, the service chip and the XP award.
+     * The title band from the actor alone: the body form's glyph (the stored key, never the table's label), and the Hit Dice rating.
      * @param {ExtrasRead} extras
      * @param {boolean} editable
      * @param {boolean} folded
@@ -496,10 +501,6 @@ export function createFullMonsterSheet(Base) {
     #bandContext(extras, editable, folded) {
       const actor = this.actor;
       const sys = actor.system;
-      const serving = inService(actor);
-      const employer = serving ? (game.actors.get(sys.retainer.managerid) ?? null) : null;
-      const record = /** @type {{special?: {pendingCalamity?: boolean}} | undefined} */ (actor.getFlag(MODULE_ID, FLAG_RECORD));
-      const pendingCalamity = Boolean(employer) && Boolean(record?.special?.pendingCalamity);
       const hdText = hdRating(extras.hd) ?? (sys.hp.hd ? String(sys.hp.hd) : null);
       return {
         glyph: {
@@ -512,22 +513,7 @@ export function createFullMonsterSheet(Base) {
         rankTitle: loc("frame.hdTitle"),
         ...bandIdentity(actor, editable),
         folded,
-        chips: [
-          ...(employer
-            ? [{
-                action: "goTab",
-                attrs: attr({ tab: "henchman" }),
-                icon: "fa-solid fa-handshake",
-                label: employer.name,
-                title: loc(pendingCalamity ? "frame.inServicePending" : "frame.inServiceTitle"),
-                dot: pendingCalamity,
-              }]
-            : []),
-          freeChip(actor),
-          disguiseChip(actor, "description"),
-        ].filter(Boolean),
-        bar: null,
-        reading: { label: loc("frame.xpAward", { xp: num(xpValueOf(this.actor)) }), title: loc("frame.xpTitle") },
+        chips: [],
       };
     }
 
@@ -587,13 +573,12 @@ export function createFullMonsterSheet(Base) {
     }
 
     /**
-     * One settled part: the reach strip from the actor, the art row and the folded pins from the shared frame, a shown tab from its own reads.
+     * One settled part: the art row and the folded pins from the shared frame, a shown tab from its own reads.
      * @param {string} partId
      * @param {PartContext} ctx
      * @param {boolean} shown
      */
     #builtPart(partId, ctx, shown) {
-      if (partId === "strip") return Object.assign(ctx, { reachStrip: reachStripFor(this.actor) });
       if (partId === "art") return this.#artPart(ctx, this.#sharedFrame(ctx));
       if (partId === "nav") return Object.assign(ctx, this.folded ? { pins: this.#pinBar(this.#sharedFrame(ctx).statblock.columns) } : {});
       return shown ? this.#tabPart(partId, ctx) : ctx;
@@ -626,6 +611,10 @@ export function createFullMonsterSheet(Base) {
         }
         case "training":
           return Object.assign(ctx, { taming: trainingPanel(actor) });
+        case "attacks":
+          return Object.assign(ctx, { reachStrip: reachStripFor(actor), freeChip: freeChip(actor) });
+        case "description":
+          return Object.assign(ctx, { about: this.#aboutContext(ctx) });
         case "henchman":
           return Object.assign(ctx, { service: buildServicePanel(actor, { pins: sheetFlag(actor).pins ?? [] }) });
         default:
@@ -677,34 +666,38 @@ export function createFullMonsterSheet(Base) {
     }
 
     /**
-     * The art row: the rails around the portrait, the prose and the tags.
+     * The art row: the rails around the portrait.
      * @param {PartContext} ctx
      * @param {MonsterShared} shared
      */
-    #artPart(ctx, { bodyForm, snap }) {
-      const actor = this.actor;
-      const bio = String(ctx.extras.description?.appearance ?? "");
-      const alignment = actor.system.details.alignment;
+    #artPart(ctx, { snap }) {
       return Object.assign(ctx, {
         cells: this.#railCells(snap),
-        art: {
-          img: actor.img,
-          alt: actor.name,
-          changeTitle: loc("frame.tools.changeArt"),
-          overline: [...snap.typeLabels, snap.sizeLabel, bodyForm.label, alignment].filter(Boolean).join(" · "),
-          prose: ctx.enrichedDesc["appearance"],
-          proseSource: bio,
-          proseField: `${ctx.x}.description.appearance`,
-          tags: [
-            alignment ? String(alignment) : null,
-            snap.sizeLabel ? loc("frame.art.size", { size: snap.sizeLabel }) : null,
-            snap.lairChance != null ? loc("frame.art.lair", { n: num(snap.lairChance) }) : null,
-            snap.treasure.type ? loc("frame.art.treasure", { type: snap.treasure.type }) : null,
-            snap.intelligenceLabel,
-            snap.savesAs ? loc("frame.art.savesAs", snap.savesAs) : null,
-          ].filter(Boolean),
-        },
+        art: { img: this.actor.img, alt: this.actor.name, changeTitle: loc("frame.tools.changeArt") },
       });
+    }
+
+    /**
+     * What the creature is, at the head of the Description tab: the line, its appearance and the tags (`lib/frame/about.hbs`).
+     * @param {PartContext} ctx
+     */
+    #aboutContext(ctx) {
+      const { bodyForm, snap } = this.#sharedFrame(ctx);
+      const alignment = this.actor.system.details.alignment;
+      return {
+        overline: [...snap.typeLabels, snap.sizeLabel, bodyForm.label, alignment].filter(Boolean).join(" · "),
+        prose: ctx.enrichedDesc["appearance"],
+        proseSource: String(ctx.extras.description?.appearance ?? ""),
+        proseField: `${ctx.x}.description.appearance`,
+        tags: [
+          alignment ? String(alignment) : null,
+          snap.sizeLabel ? loc("frame.art.size", { size: snap.sizeLabel }) : null,
+          snap.lairChance != null ? loc("frame.art.lair", { n: num(snap.lairChance) }) : null,
+          snap.treasure.type ? loc("frame.art.treasure", { type: snap.treasure.type }) : null,
+          snap.intelligenceLabel,
+          snap.savesAs ? loc("frame.art.savesAs", snap.savesAs) : null,
+        ].filter(Boolean),
+      };
     }
 
     /**
@@ -732,14 +725,16 @@ export function createFullMonsterSheet(Base) {
         spoils: context.spoilItems?.length ?? 0,
         effects: Object.values(context.effects ?? {}).reduce((n, c) => n + (c?.effects?.length ?? 0), 0),
       };
+      const record = /** @type {{special?: {pendingCalamity?: boolean}} | undefined} */ (actor.getFlag(MODULE_ID, FLAG_RECORD));
+      const owed = inService(actor) && Boolean(record?.special?.pendingCalamity);
       return Object.values(context.tabs ?? {}).map((t) => ({
         key: t.id,
         label: localize(t.label),
         active: Boolean(t.active),
         cssClass: t.active ? "active" : "",
         n: counts[t.id] || 0,
-        p: 0,
-        pTitle: "",
+        p: t.id === "henchman" && owed ? 1 : 0,
+        pTitle: loc("frame.inServicePending"),
       }));
     }
 
@@ -1235,7 +1230,7 @@ export function createFullMonsterSheet(Base) {
     }
 
     /**
-     * Alignment and the XP award, the two tags the art row prints that have no other pen on the frame.
+     * Alignment and the XP award, the two tags the Description tab prints that have no other pen on the sheet.
      * @this {FullMonsterSheet}
      */
     static async #onEditTags() {

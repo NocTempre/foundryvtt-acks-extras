@@ -1,0 +1,18 @@
+{{!-- Who the actor is, at the head of its Notes or Description tab: a line, the
+      description and the tags. Context: about {overline, prose, proseSource, proseField, tags}, a tag a string or
+      {label, tip, cls?, icon?, srNote?, action?} (tip as data-tooltip-text, srNote read aloud, an `action` makes the
+      tag a button pressing it); editable; actor.uuid. --}}
+<div class="acks-extras-frame__prose acks-extras-frame__prose-body">
+  <div class="acks-extras-frame__overline">{{about.overline}}</div>
+  {{#if editable}}
+  <prose-mirror class="acks-extras-frame__editor" name="{{about.proseField}}" value="{{about.proseSource}}" toggled
+                data-document-uuid="{{actor.uuid}}">{{{about.prose}}}</prose-mirror>
+  {{else}}
+  <div class="acks-extras-frame__description acks-prose" data-prose>{{{about.prose}}}</div>
+  {{/if}}
+  {{#if about.tags.length}}
+  <div class="acks-tag-group">
+    {{#each about.tags}}{{#if label}}{{#if action}}<button type="button" class="acks-tag{{#if cls}} {{cls}}{{/if}}" data-action="{{action}}"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i>{{/if}}{{label}}{{#if srNote}}<span class="acks-sr-only">{{srNote}}</span>{{/if}}</button>{{else}}<span class="acks-tag{{#if cls}} {{cls}}{{/if}}"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i>{{/if}}{{label}}{{#if srNote}}<span class="acks-sr-only">{{srNote}}</span>{{/if}}</span>{{/if}}{{else}}<span class="acks-tag">{{this}}</span>{{/if}}{{/each}}
+  </div>
+  {{/if}}
+</div>

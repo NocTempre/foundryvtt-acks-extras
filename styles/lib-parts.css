@@ -127,6 +127,13 @@
   --acks-extras-head-fill: var(--acks-banner);
   --acks-extras-head-ink: var(--acks-on-burgundy);
   --acks-extras-head-size: var(--acks-fs-banner);
+  --acks-extras-head-name: var(--acks-fs-h3); /* the name in a window's header */
+
+  /* The head of a window about something that is no single body (a party, a place, a faction,
+     a domain) is thick, and thicker with its scene across it. Words on a scene stand on the bar's own fill. */
+  --acks-extras-head-plain: 36px;
+  --acks-extras-head-thick: 64px;
+  --acks-extras-head-scene: 112px;
 
   /* A window's opening size, by the name its `acks-extras-win--` class gives, before
      the type size scales it, and the narrowest each may be dragged. Every one
@@ -149,6 +156,11 @@
   --acks-extras-win-least-small: 380px;
   --acks-extras-win-least: 420px;
   --acks-extras-win-least-sheet: 640px;
+  --acks-extras-win-least-pages: 800px; /* the same with its pages down the side */
+
+  /* The narrowest and lowest a window of two columns is dragged to, where its fullest page still shows whole. */
+  --acks-extras-win-least-wide: 960px;
+  --acks-extras-win-least-tall: 670px;
 
   /* A window's frame: the space round its content, its header's buttons, its resize corner. */
   --acks-extras-win-pad: var(--acks-sp-5);
@@ -367,7 +379,7 @@
 }
 
 /* A name that opens its document reads as the text it stands in. */
-:where(.acks-ui.acks-extras, .acks-chat) button:is(.acks-extras-linkbtn, .acks-extras-station-chip-name, .acks-extras-clear-subject, .acks-extras-markets-shop-name, .acks-extras-markets-shop-shelf, .acks-extras-keying-open, .acks-extras-roster__who, .acks-extras-domain-sheet__link, .acks-extras-domain-sheet__chip-name, .acks-extras-bucket__open) {
+:where(.acks-ui.acks-extras, .acks-chat) button:is(.acks-extras-linkbtn, .acks-extras-station-chip-name, .acks-extras-clear-subject, .acks-extras-markets-shop-name, .acks-extras-markets-shop-shelf, .acks-extras-keying-open, .acks-extras-roster__who, .acks-extras-domain-sheet__link, .acks-extras-bucket__open) {
   letter-spacing: normal;
   text-transform: none;
 }
@@ -534,19 +546,8 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
 }
 
 /* --- Pictures ---------------------------------------------------------------
-   A scene lies across the head of a window about resting or trading, cut to a
-   low strip whose foot, where the people and tents stand, is kept. A portrait
-   shows one creature or people whole. Each is there only where a picture is. */
-
-.acks-extras-scene-strip {
-  display: block;
-  flex: 0 0 auto;
-  width: 100%;
-  height: 8em;
-  object-fit: cover;
-  object-position: 50% 60%;
-  border: var(--acks-border-hair);
-}
+   A portrait shows one creature or people whole, and is there only where a
+   picture is. A scene lies in the window's header (below). */
 
 .acks-extras-portrait {
   display: block;
@@ -630,7 +631,7 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
 }
 
 /* Every window's header is the banner. A sheet's title band stands on it and
-   wears the dark palette (lib `moveBandIntoHeader`), so its words are light. */
+   wears the dark palette (lib `header-band.mjs`), so its words are light. */
 .acks-ui.application > .window-header {
   background: var(--acks-extras-head-fill);
 }
@@ -657,14 +658,29 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   min-width: var(--acks-extras-win-least-sheet);
 }
 
+.acks-extras.application.acks-extras-win--sheet:has(.acks-extras-tabrail:not(.is-narrow) .acks-extras-tabrail__pages) {
+  min-width: min(var(--acks-extras-win-least-pages), 100vw);
+}
+
+/* Never wider or higher than the screen gives it: past that, its foot would be cut off. */
+.acks-extras.application.acks-extras-least--wide:not(.minimized, .minimizing, .maximizing) {
+  min-width: min(var(--acks-extras-win-least-wide), 100vw);
+  min-height: min(var(--acks-extras-win-least-tall), var(--acks-extras-win-cap));
+}
+
 /* Core pins a type size on the header and on the content box; both take the ramp's. */
 .acks-extras.application > .window-header {
   gap: var(--acks-sp-2);
   font-size: var(--acks-fs-body);
 }
 
-.acks-extras.application > .window-header .window-title {
-  font-size: var(--acks-extras-head-size);
+/* A window with no head shows Foundry's title in the same type as a head's name. */
+.acks-extras.application > .window-header .window-title.window-title {
+  font-family: var(--acks-font-display);
+  font-size: var(--acks-extras-head-name);
+  font-variant: normal;
+  font-weight: var(--acks-weight-bold);
+  letter-spacing: 0.03em;
 }
 
 /* The buttons stand at the right in one order: a window's own, the menu, the id, the close. */
@@ -689,7 +705,7 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   order: 3;
 }
 
-/* A header that holds a sheet's title band (lib `moveBandIntoHeader`) is as tall
+/* A header that holds a sheet's title band (lib `header-band.mjs`) is as tall
    as the band. The basis is named because core's `flex: 0 0 36px` outranks
    `height: auto`, and would cut a taller band at both edges. */
 .acks-extras.application > .window-header.acks-extras-band-header {
@@ -710,6 +726,180 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The head: a picture and a name, in the one header a window has (lib/window-head.hbs). Drawn in the
+   content, it takes no room there until it is moved, or the page's kept scroll would be set against it. */
+.acks-extras.application .window-content .acks-extras-window-head {
+  display: none;
+}
+
+.acks-extras.application > .window-header > .acks-extras-window-head {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-1) var(--acks-sp-3);
+  align-items: center;
+  min-width: 0;
+  min-height: calc(var(--acks-extras-head-plain) * var(--acks-extras-k));
+  padding: var(--acks-sp-1) var(--acks-sp-2) var(--acks-sp-1) var(--acks-sp-3);
+}
+
+.acks-extras.application > .window-header .acks-extras-window-head__picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(28px * var(--acks-extras-k));
+  height: calc(28px * var(--acks-extras-k));
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--acks-fs-banner);
+  object-fit: contain;
+}
+
+.acks-extras.application > .window-header .acks-extras-window-head__picture > [src] {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+}
+
+.acks-extras.application > .window-header .acks-extras-window-head__picture:is(button, [data-action]) {
+  cursor: pointer;
+}
+
+.acks-extras.application > .window-header :is(.acks-extras-window-head__name, .acks-extras-window-head__rank) {
+  flex: 1 1 8em;
+  min-width: 6ch;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: var(--acks-sp-1);
+  overflow: hidden;
+  border: 0;
+  border-block-end: var(--acks-rule-hair) solid transparent;
+  background: transparent;
+  color: inherit;
+  font-family: var(--acks-font-display);
+  font-size: var(--acks-extras-head-name);
+  font-weight: var(--acks-weight-bold);
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  text-align: start;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.acks-extras.application > .window-header .acks-extras-window-head__rank {
+  flex: 0 1 auto;
+  font-family: var(--acks-font-ui); /* the display face's 1 reads as an I */
+  font-size: var(--acks-fs-label);
+  font-weight: var(--acks-weight-medium);
+}
+
+.acks-extras.application > .window-header input.acks-extras-window-head__rank {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 14em;
+  field-sizing: content; /* the name stands right after the title */
+}
+
+/* A name that can be typed shows its line when it is pointed at or typed in. */
+.acks-extras.application > .window-header input:is(.acks-extras-window-head__name, .acks-extras-window-head__rank):enabled:is(:hover, :focus) {
+  border-block-end-color: currentcolor;
+}
+
+.acks-extras.application > .window-header .acks-extras-window-head__switch {
+  flex: none;
+  width: auto;
+  border-color: currentcolor;
+  background: transparent;
+  color: inherit;
+}
+
+.acks-extras.application.is-folded > .window-header .acks-extras-window-head__name {
+  font-size: var(--acks-fs-banner);
+}
+
+.acks-extras.application:not(.minimized, .minimizing, .maximizing) > .window-header > .acks-extras-window-head.is-abstract {
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  min-height: calc(var(--acks-extras-head-thick) * var(--acks-extras-k));
+
+  .acks-extras-window-head__picture {
+    width: calc(48px * var(--acks-extras-k));
+    height: calc(48px * var(--acks-extras-k));
+    font-size: var(--acks-extras-fs-title);
+  }
+
+  /* An icon stands level with the name, a picture above it. */
+  .acks-extras-window-head__picture:has(> i) {
+    height: calc(var(--acks-extras-fs-title) * 1.2 + var(--acks-sp-5));
+  }
+
+  .acks-extras-window-head__name {
+    font-size: var(--acks-extras-fs-title);
+  }
+}
+
+/* The scene fills the header behind the name, which stands at its foot, and the buttons, at its top. Both
+   stand on the bar's own fill, laid solid, so their contrast is the plain bar's whatever the picture. The
+   strip is the header's, not the head's: the head wears the dark palette, whose fill is another. */
+.acks-extras.application > .window-header > .acks-extras-window-head > .acks-extras-scene-strip {
+  display: none;
+}
+
+.acks-extras.application:not(.minimized, .minimizing, .maximizing) > .window-header:has(.acks-extras-scene-strip) {
+  position: relative;
+  align-items: flex-start;
+  min-height: calc(var(--acks-extras-head-scene) * var(--acks-extras-k));
+
+  > .header-control {
+    position: relative;
+    margin-block-start: var(--acks-sp-2);
+    background: var(--acks-extras-head-fill);
+  }
+
+  > .acks-extras-window-head {
+    align-items: flex-end;
+    align-content: flex-end;
+    align-self: stretch;
+    padding-block-end: 0;
+  }
+
+  .acks-extras-window-head :is(.acks-extras-window-head__name, .acks-extras-window-head__rank, .acks-extras-window-head__switch) {
+    margin-block-end: calc(var(--acks-sp-5) / 2 - var(--acks-sp-1));
+  }
+
+  > .acks-extras-window-head > .acks-extras-scene-strip {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    object-fit: cover;
+    object-position: 50% 60%;
+    pointer-events: none;
+  }
+
+  &::after {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--acks-extras-fs-title) * 1.2 + var(--acks-sp-5));
+    background: var(--acks-extras-head-fill);
+    content: "";
+    pointer-events: none;
+  }
+
+  > .acks-extras-window-head > :not(.acks-extras-scene-strip) {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 /* `:is()` holds the weight and keeps validate from reading this as a scroll contract, which a window joins by name. */
@@ -877,6 +1067,15 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   white-space: normal;
 }
 
+/* The same list in one row over the page, where the page needs the width. */
+.acks-extras .acks-extras-master--across > .acks-extras-master__list {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--acks-sp-3) 0;
+}
+
+.acks-extras .acks-extras-master--across .acks-extras-master__row { inline-size: auto; }
+
 .acks-extras [data-row-page][hidden] { display: none; }
 
 /* --- Tab groups down the side (scripts/lib/tab-groups.mjs) ------------------
@@ -907,6 +1106,7 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
 }
 
 .acks-extras-flush .acks-extras-tabhost__strip {
+  margin-block-start: var(--acks-sp-3);
   margin-inline-end: var(--acks-sp-4);
 }
 
@@ -916,6 +1116,11 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
 
 .acks-extras-tabhost__strip > .acks-extras-frame__tabs {
   margin: 0;
+}
+
+/* A row too long for one line keeps its names and drops its icons (`fitRow` in tab-groups.mjs). */
+nav.acks-extras-tabs-tight [data-action="tab"] > :is(i, .acks-extras-glyph) {
+  display: none;
 }
 
 .acks-extras-tabrail {
@@ -969,6 +1174,9 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   overflow-wrap: anywhere;
 }
 
+/* A page without a glyph of its own keeps the room of one, so a group's pages stand in line. */
+.acks-extras-tabrail__page > span:first-child { margin-inline-start: calc(1.3em + var(--acks-sp-3)); }
+
 .acks-extras-tabrail__head {
   display: flex;
   flex-wrap: wrap;
@@ -1007,6 +1215,30 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
 
 .acks-extras-tabrail.is-narrow [data-action="foldTabGroups"] > i {
   transform: scaleX(-1);
+}
+
+/* A group whose pages stand under it: the page is where the reader is, so it is the one filled. */
+.acks-extras-tabrail__pages {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.acks-extras-tabrail:not(.is-narrow) .acks-extras-tabrail__group:has(+ .acks-extras-tabrail__pages:not([hidden])) {
+  background: transparent;
+  color: inherit;
+}
+
+/* The page under it says which one misses something. */
+.acks-extras-tabrail:not(.is-narrow) .acks-extras-tabrail__group:has(+ .acks-extras-tabrail__pages:not([hidden])) > span ~ i { display: none; }
+
+.acks-ui .acks-extras-tabrail__group.acks-extras-tabrail__page {
+  padding-inline-start: var(--acks-sp-6);
+}
+
+.acks-extras-tabrail.is-narrow .acks-extras-tabrail__pages,
+.acks-extras-tabrail__pages[hidden] {
+  display: none;
 }
 
 .acks-extras.application nav.tabs [hidden],

@@ -1,47 +1,6 @@
 /* Classes subsystem: the class constructor sheet, the sheet-header picker,
  * and the apply-diff dialog. All hooks are acks-extras-classes-*. */
 
-.acks-extras-classes-sheet .acks-extras-classes-header {
-  display: flex;
-  gap: var(--acks-sp-4);
-  align-items: center;
-  margin-bottom: var(--acks-sp-2);
-}
-
-.acks-extras-classes-sheet .acks-extras-classes-header .profile-img {
-  width: 48px;
-  height: 48px;
-  object-fit: cover;
-}
-
-.acks-extras-classes-sheet .acks-extras-classes-headmain {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-2);
-}
-
-.acks-extras-classes-sheet .acks-extras-classes-source {
-  display: flex;
-  gap: var(--acks-sp-2);
-  align-items: center;
-}
-
-.acks-extras-classes-sheet .acks-extras-classes-header .acks-extras-portrait {
-  max-height: 11em;
-}
-
-/* Beside a people's picture the names of the source stand over each other, each with its field. */
-.acks-extras-classes-sheet .has-picture .acks-extras-classes-source {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-}
-
-.acks-extras-classes-sheet .acks-extras-classes-source label {
-  font-size: var(--acks-fs-label);
-  color: var(--acks-ink-soft);
-}
-
 /* ONE scroll owner, and it is the BODY: the header and the tab strip stay
    put while the pane under them moves, and the PART's `scrollable` config
    (which names this element) can retain its position across the re-render
@@ -54,13 +13,6 @@
 .acks-extras-classes-root {
   flex: 1 1 auto;
   min-height: 0;
-}
-
-.acks-extras-classes-head {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  gap: var(--acks-sp-3);
 }
 
 /* The class sheet's builder pane is a part of its own, a sibling of the body: it
@@ -198,93 +150,16 @@
   overflow-wrap: break-word;
 }
 
-/* Trailing columns are fixed widths, never auto: the caption row above a
-   list has nothing in its control cells, so an auto column collapses there
-   and every caption to its left drifts off the field it names. One control
-   is 1.6em, a checkbox with its word 4em, a pair of controls 3.5em. */
-.acks-extras-classes-grid--tplhead {
-  grid-template-columns: 3em 3em minmax(0, 1.8fr) minmax(5.4em, 1fr) minmax(0, 0.8fr) 3em 3em 5.8em 1.6em;
-}
-
-.acks-extras-classes-grid--tplability {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 3.5em minmax(0, 1fr) 4em 1.6em;
-}
-
-.acks-extras-classes-grid--tplitem {
-  grid-template-columns: minmax(0, 2fr) 3.5em minmax(0, 1.4fr) 4em minmax(0, 1fr) 1.6em;
-}
-
-.acks-extras-classes-grid--tplspell {
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 4em 1.6em;
-}
-
-.acks-extras-classes-grid--listspell {
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 3.5em 1.6em;
-}
-
-.acks-extras-classes-grid--award {
-  grid-template-columns: 3.5em 7.5em minmax(0, 3fr) minmax(0, 1fr) 1.6em;
-}
-
 /* Each list below has one caption row over it, so its columns are fixed here for both. */
-.acks-extras-classes-grid--path { grid-template-columns: minmax(0, 1fr) 10em minmax(0, 1.4fr) 1.6em; }
+.acks-extras-classes-grid--path { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 1.6em; }
 .acks-extras-classes-grid--pathopt { grid-template-columns: minmax(0, 1fr) 10em minmax(0, 1.4fr) 1.6em; }
 .acks-extras-classes-grid--training { grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr); }
 .acks-extras-classes-grid--tradition { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) 1.6em; }
-.acks-extras-classes-grid--skill { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 1.6em; }
-.acks-extras-classes-grid--builderskill { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 4em 1.6em; }
 .acks-extras-classes-grid--magicval { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 4em 6em 1.6em; }
-.acks-extras-classes-grid--power { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 5em 4em minmax(0, 1fr) 1.6em; }
 .acks-extras-classes-grid--trade { grid-template-columns: minmax(0, 1fr) 1.6em; }
 .acks-extras-classes-grid--trade > label { grid-area: 2 / 1; }
-.acks-extras-classes-grid--trait { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 1.6em; }
-
-.acks-extras-classes-grid--racerung {
-  grid-template-columns: 3.5em minmax(0, 1.5fr) 5em 5em minmax(0, 1fr) 3.5em;
-}
 
 /* The award's middle column stands on two lines whatever its kind, so no row is shorter than its neighbour. */
-.acks-extras-classes-award-body {
-  display: grid;
-  gap: var(--acks-sp-2);
-  min-width: 0;
-}
-
-.acks-extras-classes-award-line {
-  display: flex;
-  gap: var(--acks-sp-2);
-  align-items: center;
-  min-width: 0;
-}
-
-.acks-extras-classes-award-line > select {
-  flex: 0 1 auto;
-  width: auto;
-  max-width: 12em;
-}
-
-.acks-extras-classes-award-line > input[type="number"] {
-  flex: 0 0 auto;
-  width: 3.5em;
-}
-
-.acks-extras-classes-award-line > input[type="text"] {
-  flex: 1 1 6em;
-  min-width: 4em;
-}
-
-.acks-extras-classes-listed {
-  flex: 1 1 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-2);
-  align-items: center;
-}
-
-.acks-extras-classes-ctls {
-  display: inline-flex;
-  gap: var(--acks-sp-2);
-}
 
 /* Name first, reference second. The name is what a Judge reads and is a link
    to the document; the reference is what the machine reads, kept narrow and
@@ -324,16 +199,13 @@ a.acks-extras-classes-refname {
   opacity: 1;
 }
 
-.acks-extras-classes-row > .acks-extras-classes-refname,
-.acks-extras-classes-rung > .acks-extras-classes-refname {
+.acks-extras-classes-row > .acks-extras-classes-refname {
   flex: 1 1 8em;
 }
 
 .acks-extras-classes-row > input.acks-extras-classes-ref,
-.acks-extras-classes-rung > input.acks-extras-classes-ref,
 .acks-extras-classes-grid > input.acks-extras-classes-ref,
-.acks-extras-classes-refbox--inline > input.acks-extras-classes-ref,
-.acks-extras-classes-award-line > input.acks-extras-classes-ref {
+.acks-extras-classes-refbox--inline > input.acks-extras-classes-ref {
   flex: 0 1 10em;
   width: 10em;
   min-width: 4em;
@@ -344,15 +216,9 @@ a.acks-extras-classes-refname {
 /* A reference in a column of its own fills it. */
 .acks-extras-classes-grid > input.acks-extras-classes-ref { inline-size: 100%; }
 
-.acks-extras-classes-rung > input.acks-extras-classes-ref {
-  min-width: 9em;
-}
-
 .acks-extras-classes-row > input.acks-extras-classes-ref:focus,
-.acks-extras-classes-rung > input.acks-extras-classes-ref:focus,
 .acks-extras-classes-grid > input.acks-extras-classes-ref:focus,
-.acks-extras-classes-refbox--inline > input.acks-extras-classes-ref:focus,
-.acks-extras-classes-award-line > input.acks-extras-classes-ref:focus {
+.acks-extras-classes-refbox--inline > input.acks-extras-classes-ref:focus {
   flex-basis: 20em;
   width: 20em;
   opacity: 1;
@@ -361,24 +227,6 @@ a.acks-extras-classes-refname {
 .acks-extras-classes-root:not(.acks-extras-classes-editable) .acks-extras-ctl,
 .acks-extras-classes-builder-part:not(.acks-extras-classes-editable) .acks-extras-ctl {
   display: none;
-}
-
-.acks-extras-classes-rungs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-2);
-  margin-left: var(--acks-sp-5);
-}
-
-.acks-extras-classes-rung {
-  display: inline-flex;
-  gap: var(--acks-sp-1);
-  align-items: center;
-  max-width: 100%;
-}
-
-.acks-extras-classes-rung input[type="number"] {
-  width: 3em;
 }
 
 .acks-extras-classes-chip {
@@ -391,6 +239,67 @@ a.acks-extras-classes-refname {
   border-radius: 0.5em;
   font-size: var(--acks-fs-label);
 }
+
+/* What an inventory's row holds beside its name: each field under a word of its own, on one line, wrapping where the row is narrow. */
+.acks-extras-classes-rowfields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  align-items: center;
+  margin-block-start: var(--acks-sp-2);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-classes-rowfields > * {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.acks-extras-classes-rowfields > :has(> input[type="text"]) { flex: 1 1 12em; }
+.acks-extras-classes-rowfields select { width: auto; max-width: 14em; }
+.acks-extras-classes-rowfields input[type="text"] { flex: 1 1 6em; min-width: 4em; }
+
+.acks-extras-classes-rowfields input[type="number"] {
+  flex: 0 0 auto;
+  width: 3.5em;
+}
+
+.acks-extras-classes-rowfields input::placeholder {
+  color: var(--acks-ink-faint);
+  font-style: italic;
+}
+
+.acks-extras-classes-rowfields input.acks-extras-classes-num-wide { width: 6em; }
+
+/* One offer, or one rung of a race: its own fields over the inventory it holds. */
+.acks-extras-classes-offer {
+  display: grid;
+  gap: var(--acks-sp-3);
+  align-content: start;
+  padding-block: var(--acks-sp-3);
+  border-block-start: var(--acks-border-soft);
+}
+
+/* A class's inventories fill the width: a list wide enough for two rows abreast draws two. */
+.acks-extras-classes-root .acks-extras-bucket > .acks-extras-bucket__rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20em, 100%), 1fr));
+  gap: var(--acks-rule-hair);
+  align-items: stretch;
+}
+
+/* Rows abreast each draw their own edge; the shared line between stacked rows would skip the first of every column. */
+.acks-extras-classes-root .acks-extras-bucket__rows > .acks-extras-bucket__row {
+  border-block-start: none;
+  box-shadow: 0 0 0 var(--acks-rule-hair) var(--acks-ink-faint);
+}
+
+/* A row with a line of several fields takes the whole width. */
+.acks-extras-classes-root .acks-extras-bucket > .acks-extras-bucket__rows:has(.is-wide) { grid-template-columns: minmax(0, 1fr); }
 
 /* A drop target shows that it is one. The vendored `.acks-ui fieldset` border
    rule is (0,1,1), so a bare attribute selector loses on a fieldset zone and
@@ -1038,15 +947,12 @@ a.acks-extras-classes-refname {
 .acks-extras-classes-castcols > fieldset { flex: 1 1 12em; min-width: 0; }
 .acks-extras-classes-castcols > fieldset:first-child { flex: 3 1 31em; }
 
-.acks-extras-classes-template-edit,
 .acks-extras-classes-tradition-edit {
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-2);
   margin-top: var(--acks-sp-2);
 }
-
-.acks-extras-classes-template-edit { padding: var(--acks-sp-4); }
 
 /* Sending a character back through the generator replaces what they own, so
    the control sits last in the header row and is drawn in the warning ink —
@@ -1094,8 +1000,7 @@ a.acks-extras-classes-refname {
 }
 
 /* Paths — a class's groups of mutually exclusive options. One block per group,
-   its options listed under it, so a `templates` group reads as the same kind of
-   thing as a region or a caste rather than a separate mechanism. */
+   its options listed under it. */
 .acks-extras-classes-path-group {
   border: 1px solid var(--acks-rule-color-soft);
   border-radius: 3px;
@@ -1328,4 +1233,118 @@ button.acks-extras-classes-handpip:focus-visible,
   color: var(--acks-danger-ink);
   font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
+}
+
+/* The starting templates: the class's own roll table, and one template's window. */
+.acks-extras-classes-tplbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-4) var(--acks-sp-7);
+  margin-block-end: var(--acks-sp-4);
+}
+
+.acks-extras-classes-tplbar > .acks-extras-bucket { flex: 0 1 26em; min-width: 0; }
+
+.acks-extras-classes-sheet .acks-extras-classes-tplbar label {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-classes-tplbar input { flex: none; width: 3.5em; }
+
+.acks-extras-classes-tpltable.acks-table { margin-block: 0; }
+
+.acks-extras-classes-tpltable.acks-table tbody :is(td, th) { vertical-align: middle; }
+
+/* Every row two lines tall, however short its proficiencies. */
+.acks-extras-classes-tpltable tbody tr { height: calc(2lh + var(--acks-sp-4)); }
+
+.acks-extras-classes-tpltable .acks-nums { white-space: nowrap; }
+
+.acks-extras-classes-tplname {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-classes-tplfoot {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-4);
+  margin-block-start: var(--acks-sp-4);
+}
+
+.acks-extras-classes-tplfoot > .acks-extras-bucket__drop { flex: 1; }
+
+.acks-extras-classes-kitbox { container: acks-extras-classes-kit / inline-size; }
+.acks-extras-classes-tplfit { container: acks-extras-classes-tpl / inline-size; }
+
+.acks-extras-classes-kit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--acks-sp-4);
+  align-content: start;
+}
+
+.acks-extras-classes-kittags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
+}
+
+.acks-extras-classes-sheet .acks-extras-classes-kittags label {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-classes-kittags :is(select, input) { width: 14em; }
+
+/* One height with the headings that carry a button. */
+.acks-extras-classes-kitrule {
+  align-items: center;
+  min-height: var(--acks-extras-win-press);
+}
+
+/* One line to a row: a name too long for its column ends in dots, whole in its tooltip. */
+.acks-extras-classes-kit .acks-extras-frame__gear-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acks-extras-classes-kitfoot {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-3);
+  padding-block-start: var(--acks-sp-3);
+  border-block-start: var(--acks-rule-hair) solid var(--acks-ink-soft);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-classes-kit .acks-extras-frame__drop {
+  display: block;
+  overflow: hidden;
+  line-height: calc(18px * var(--acks-extras-k));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Narrow: the shared rule folds a place to its icon, which leaves room for all three columns. */
+@container acks-extras-classes-kit (max-width: 60em) {
+  .acks-extras-classes-kit .acks-extras-frame__cols.is-3 { grid-template-columns: 1fr 1fr 1fr; column-gap: var(--acks-sp-4); }
+  .acks-extras-classes-kitrule .acks-extras-frame__rule-note { display: none; }
+
+  /* Said by the button beside it, which only an editable template has. */
+  .acks-extras-classes-kit .acks-extras-frame__gear-main:has(.acks-extras-ctls button) > .acks-tag { display: none; }
+}
+
+/* Narrow: the proficiencies of a row are read in its own window. */
+@container acks-extras-classes-tpl (max-width: 44em) {
+  .acks-extras-classes-tpltable .is-prof { display: none; }
+  .acks-extras-classes-tpltable tbody tr { height: auto; }
 }

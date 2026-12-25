@@ -5,6 +5,7 @@
       own; the lights and spells are the Kit tab's. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.mode.active}} active{{/if}}" data-group="primary" data-tab="mode">
   {{#if formation}}
+  {{> "modules/acks-extras/templates/formation/formation-warnings.hbs" lines=warnings.mode}}
   <header class="acks-extras-party-sheet__head">
     <div class="acks-extras-party-sheet__head-lead">
       <i class="{{frame.heads.mode.icon}} acks-extras-party-sheet__head-glyph" inert></i>
@@ -12,6 +13,7 @@
         <h2 class="acks-extras-party-sheet__head-title" data-tooltip-text="{{frame.heads.mode.tip}}">{{frame.heads.mode.title}}</h2>
         <p class="acks-extras-party-sheet__head-sub">{{frame.heads.mode.sub}}</p>
       </div>
+      {{> "modules/acks-extras/templates/formation/formation-mode.hbs"}}
     </div>
     {{#if (or seat.ownsMember canTrapbreak)}}
     <div class="acks-extras-party-sheet__head-actions">

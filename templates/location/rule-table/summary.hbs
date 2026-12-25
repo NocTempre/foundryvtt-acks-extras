@@ -1,4 +1,5 @@
 <section class="tab{{#if tab.active}} active{{/if}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
+    {{> "modules/acks-extras/templates/location/rule-table/source.hbs"}}
     {{formGroup fields.description value=source.description rootId=rootId}}
     {{#if rolled}}
     {{formGroup fields.formula value=source.formula placeholder=formulaPlaceholder rootId=rootId}}

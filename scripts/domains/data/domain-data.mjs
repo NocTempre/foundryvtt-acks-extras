@@ -21,6 +21,7 @@ import { LAND_WAYS } from "../land-logic.mjs";
 import { REALM_KINDS } from "../realm-plan-logic.mjs";
 import { OUTCOMES } from "../recon-logic.mjs";
 import { hexCountOf, holdsIn, peasantFamiliesOf, strongholdValueOf } from "../domain-logic.mjs";
+import { structuresIn } from "../structures.mjs";
 
 const fields = foundry.data.fields;
 
@@ -245,6 +246,8 @@ export class DomainData extends foundry.abstract.TypeDataModel {
       // The ruler as the record names them, for a ruler with no actor.
       rulerName: str(),
       title: str(),
+      // The picture across the window's header.
+      banner: str(),
       // The liege's domain. Cycles are refused at the write (`setLiege`).
       parentUuid: str(),
       // The liege as the record names them, for a liege with no domain actor.
@@ -291,21 +294,6 @@ export class DomainData extends foundry.abstract.TypeDataModel {
         note: str(),
         hidden: bool(),
       })),
-      structures: new fields.ArrayField(new fields.SchemaField({
-        id: str(),
-        name: str(),
-        count: count(1),
-        ac: num(),
-        unitCapacity: num(),
-        shp: num(),
-        // The row's whole cost, all its units together.
-        costGp: num(),
-        // What unpaid upkeep has taken off it.
-        wornGp: num({ initial: 0, min: 0 }),
-        // The world time a construction project was finished; blank on a row written by hand.
-        raisedAt: num({ integer: true }),
-        note: str(),
-      })),
 
       // --- the month -----------------------------------------------------
       revenue: linesField(REVENUE_LINES),
@@ -328,6 +316,7 @@ export class DomainData extends foundry.abstract.TypeDataModel {
       vassalRows: new fields.ArrayField(new fields.SchemaField({
         id: str(),
         name: str(),
+        rulerUuid: str(),
         rulerName: str(),
         families: new fields.SchemaField({ peasant: countOrNull(), urban: countOrNull() }),
         realmFamilies: countOrNull(),
@@ -368,6 +357,11 @@ export class DomainData extends foundry.abstract.TypeDataModel {
   /** The hexes the territory covers, and how many rows give no count. */
   get hexCount() {
     return hexCountOf(this.territory);
+  }
+
+  /** The stronghold's structures: the items the domain holds, as rows (`structures.mjs`). */
+  get structures() {
+    return structuresIn(this);
   }
 
   /** The stronghold's value, and how many structures give no cost. */

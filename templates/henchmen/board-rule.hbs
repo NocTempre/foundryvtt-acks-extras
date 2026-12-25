@@ -1,0 +1,9 @@
+{{!-- The heading over a group of rows: its name, the page it is from, what a week costs, and the pick of what a press does. --}}
+<div class="acks-extras-frame__rule acks-extras-hire__rule">
+  <h3 class="acks-extras-frame__rule-title">{{title}}</h3>
+  {{#if cite}}<span class="acks-extras-hire__cite">{{cite}}</span>{{/if}}
+  <span class="acks-extras-hire__end">
+    {{#if fee}}<span><i class="fa-solid fa-coins" inert></i> {{fee}}</span>{{/if}}
+    {{#if press}}<span class="acks-extras-hire__press"><span>{{press.label}}</span>{{> "modules/acks-extras/templates/lib/scale.hbs" press}}</span>{{/if}}
+  </span>
+</div>

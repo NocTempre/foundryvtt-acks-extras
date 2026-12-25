@@ -8,6 +8,7 @@
 import { LANG_PREFIX } from "./constants.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
 import { promoteVassal, seenVassalsOf } from "./domains.mjs";
+import { addStructures } from "./structures.mjs";
 import { workedLines } from "./month-logic.mjs";
 import { REALM_KINDS, familiesFor, familiesOn, frontierOf, kindOf, ownDensityOf, realmOf, vassalFamilies, vassalsFor } from "./realm-plan-logic.mjs";
 import { gpText } from "../lib/figure-text.mjs";
@@ -134,13 +135,12 @@ function vassalRow({ realm, asked, frontier, plan }, { n, tables }) {
  * @param {Laid} laid
  */
 function ownRecord(domain, { realm, frontier }) {
-  const { territory, holdings, structures, classification } = domain.system;
+  const { territory, holdings, classification } = domain.system;
   const { randomID } = foundry.utils;
   return {
     ...(classification || !frontier ? {} : { "system.classification": frontier }),
     ...(territory.length > 0 || realm.own === null ? {} : { "system.territory": [{ id: randomID(), count: realm.ownHexes, families: realm.own }] }),
     ...(holdings.some(({ role }) => role === "settlement") || !realm.settlement ? {} : { "system.holdings": [...holdings.map((held) => ({ ...held })), { id: randomID(), role: "settlement", ...realm.settlement }] }),
-    ...(structures.length > 0 || realm.strongholdGp === null ? {} : { "system.structures": [{ id: randomID(), name: loc("stronghold"), count: 1, costGp: realm.strongholdGp }] }),
   };
 }
 
@@ -195,6 +195,8 @@ export async function planRealm(domain, { deeper = false, ...said }) {
     const fresh = Array.from({ length: Math.max((laid.asked ?? 0) - have, 0) }, (_, i) => vassalRow(laid, { n: have + i + 1, tables })).filter((row) => row !== null);
     added = fresh.map(({ id }) => id);
     await domain.update(/** @type {never} */ ({ ...ownRecord(domain, laid), "system.realm": laid.plan, "system.vassalRows": [...kept, ...fresh] }));
+    const { strongholdGp } = laid.realm;
+    if (domain.system.structures.length === 0 && strongholdGp !== null) await addStructures(domain, [{ name: loc("stronghold"), costGp: strongholdGp }]);
   });
   if (deeper) await planUnder(domain, added, laid.plan);
   await postRealm(domain, laid, { added: added.length, deeper, dice });

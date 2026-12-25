@@ -119,6 +119,14 @@ test("See the save a hurt rider owes", { annotation: { type: "replaces", descrip
   }
 });
 
+/** @type {(judge: import("@playwright/test").Page) => Promise<void>} A day the market waits on: what was asked is on its list, and is done once the day's tables are read. */
+async function dayPasses(judge) {
+  const waiting = judge.locator('[data-action="ventureCancel"]');
+  await expect(waiting).toHaveCount(1);
+  await advanceDay(judge);
+  await expect(waiting).toHaveCount(0, { timeout: 60_000 });
+}
+
 test("Bring a cart to the gate @corpus", { annotation: { type: "replaces", description: "guide:vehicles#bring-a-cart-to-the-gate, #load-the-cart" } }, async ({ judge, ledger }) => {
   // The two days' work and the trade fall in one month of the world calendar.
   await advanceMonths(judge, 1);
@@ -134,10 +142,10 @@ test("Bring a cart to the gate @corpus", { annotation: { type: "replaces", descr
   // The day at the gate, then a day finding who sells.
   await judge.locator('[data-action="ventureEnter"]').click();
   await stored(judge, uuid, "system.market.goods.actions.length").toBe(1);
-  await advanceDay(judge);
-  await judge.locator('[data-good="pottery"] [data-action="ventureSolicit"]').click();
+  await dayPasses(judge);
+  await judge.locator('[data-good-row="pottery"] [data-action="ventureSolicit"]').click();
   await stored(judge, uuid, "system.market.goods.actions.length").toBe(2);
-  await advanceDay(judge);
+  await dayPasses(judge);
   await walkGuide(judge, "vehicles", "load-the-cart");
   await stored(judge, wagon.uuid, "items.length").toBe(1);
 });

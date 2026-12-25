@@ -46,7 +46,7 @@ export const OWN = Object.freeze({
     "automateJoining",
     "automateDealings",
   ]),
-  markets: /** @type {const} */ (["automateTreasureTax"]),
+  markets: /** @type {const} */ (["automateTreasureTax", "automateSearchTakeover"]),
   magic: /** @type {const} */ ([
     "automateSpellBuild",
     "automateResearchCosts",

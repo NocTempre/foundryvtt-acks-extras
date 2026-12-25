@@ -1,5 +1,5 @@
 // @ts-check
-/* global foundry, fromUuid */
+/* global fromUuid */
 /**
  * The Rewards window's figures for the experience to divide: the defeated
  * creatures on the party's record, the treasure in its pot, the other
@@ -7,6 +7,9 @@
  */
 import { MONSTER_XP_CITE, experienceTable, monsterXpTables, ratingText, wholeFigure } from "../lib/monster-xp.mjs";
 import { gpText } from "../lib/figure-text.mjs";
+import { askOne } from "../lib/ask.mjs";
+import { bindHeld, bindSockets, heldView, socketView } from "../lib/document-socket.mjs";
+import { creatureOrGroupChoices, isCreatureOrGroup } from "../lib/library-choices.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { countsOf } from "./foes.mjs";
 import { viewFoes } from "./foes-logic.mjs";
@@ -22,7 +25,10 @@ const FOES_PREFIX = "ACKS-FORMATION.rewards.foes";
 const loc = makeLoc(FOES_PREFIX);
 
 /** @type {Readonly<Record<string, keyof FoeDraft>>} The row field each of a creature's inputs sets. */
-const FOE_FIELDS = Object.freeze({ foeName: "name", foeCount: "count", foeXp: "xp" });
+const FOE_FIELDS = Object.freeze({ foeCount: "count", foeXp: "xp" });
+
+/** Names the sockets of the creatures listed and of the next to be added. */
+const [FOE_SOCKET, NEXT_SOCKET] = ["foe-", "foes"];
 
 /**
  * One creature's row as the page draws it: its fields as typed so far, and where its figure came from.
@@ -38,6 +44,7 @@ function cells(row, draft = {}) {
   const own = said.join(" ") || MONSTER_XP_CITE;
   return {
     ...row,
+    held: heldView({ key: `${FOE_SOCKET}${row.id}`, legend: loc("nameCol"), uuid: row.uuid, name: row.name }),
     eachValue: draft.xp ?? row.each ?? "",
     count: draft.count ?? row.count,
     eachTip: row.from === "typed" ? loc("typed", { own }) : own,
@@ -172,6 +179,7 @@ export class ExperienceFields {
       treasureTip: treasureTip(found),
       other: this.#other,
       foes: rows.map((row) => cells(row, this.#foes.get(row.id))),
+      next: socketView({ key: NEXT_SOCKET, legend: loc("add"), hint: loc("dropFoe"), listed: true }),
       foesUnread: rows.some((row) => row.from === "none" && row.name !== ""),
       negative: said < 0,
     };
@@ -192,14 +200,6 @@ export class ExperienceFields {
   }
 
   /**
-   * A blank row, for a creature overcome without a fight.
-   * @returns {Promise<void>}
-   */
-  async add() {
-    await this.#edit({ op: "add", foes: [{ name: loc("newName"), met: 1, down: 1 }] });
-  }
-
-  /**
    * @param {string | undefined} id
    * @returns {Promise<void>}
    */
@@ -207,16 +207,29 @@ export class ExperienceFields {
     await this.#edit({ op: "clear", ids: [id] });
   }
 
+  /** A creature no sheet stands for joins the defeated by its name alone. */
+  async addNamed() {
+    const name = await askOne({ title: loc("byName"), label: loc("nameCol"), trim: true });
+    if (name) await this.#edit({ op: "add", foes: [{ name, met: 1, down: 1 }] });
+  }
+
   /**
-   * A creature or a group dropped on the window joins the defeated.
-   * @param {DragEvent} event
+   * A creature or a group joins the defeated.
+   * @param {string} uuid
    * @returns {Promise<void>}
    */
-  async drop(event) {
-    const data = /** @type {{type?: string, uuid?: string} | null} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-    if (data?.type !== "Actor" || !data.uuid) return;
-    event.preventDefault();
-    const actor = await fromUuid(data.uuid);
+  async #add(uuid) {
+    const actor = await fromUuid(/** @type {`Actor.${string}`} */ (uuid));
     if (actor) await this.#edit({ op: "add", foes: countsOf(actor) });
+  }
+
+  /**
+   * Wire the page's sockets: each creature's name opens its sheet, and the last takes the next.
+   * @param {HTMLElement} element
+   * @param {{id: string}[]} rows
+   */
+  bind(element, rows) {
+    bindHeld(element, rows.map(({ id }) => `${FOE_SOCKET}${id}`));
+    bindSockets(element, { [NEXT_SOCKET]: { takes: isCreatureOrGroup, refusal: loc("dropFoe"), choices: creatureOrGroupChoices, write: (uuid) => this.#add(uuid) } });
   }
 }

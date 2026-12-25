@@ -1,12 +1,10 @@
 <div class="acks-extras-markets-shop-item-body">
+  {{> "modules/acks-extras/templates/lib/window-head.hbs"}}
   {{#if row}}
-  <header class="acks-extras-markets-shop-item-head">
+  <div class="acks-extras-markets-shop-item-head">
     <img class="acks-extras-markets-shop-item-img" src="{{row.img}}" alt="">
-    <div>
-      <h2>{{row.name}}</h2>
-      <p class="hint">{{row.shelfLabel}}</p>
-    </div>
-  </header>
+    <p class="hint">{{row.shelfLabel}}</p>
+  </div>
   <dl class="acks-extras-markets-report-facts">
     <dt>{{localize "ACKS-MARKETS.trade.cost"}}</dt>
     <dd><span data-tooltip-text="{{row.priceTip}}">{{row.priceLabel}}</span></dd>

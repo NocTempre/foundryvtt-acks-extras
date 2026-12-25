@@ -1,5 +1,15 @@
-{{!-- What the domain's morale does. The score itself stands in the window's header. --}}
+{{!-- The domain's morale: its score and its base, then what they do. --}}
 <div class="tab acks-extras-domain-sheet__panel{{#if tabs.morale.active}} active{{/if}}" data-group="primary" data-tab="morale">
+  <div class="acks-extras-domain-fields">
+    <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.hint.moraleCurrent">
+      <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.moraleCurrent"}}</span>
+      <input type="number" name="system.morale.current" step="1" value="{{system.morale.current}}" placeholder="{{morale.now}}" {{lock}}>
+    </label>
+    <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.hint.moraleBase">
+      <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.moraleBase"}}</span>
+      <input type="number" name="system.morale.base" step="1" value="{{system.morale.base}}" placeholder="{{morale.base}}" {{lock}}>
+    </label>
+  </div>
   {{#if morale.scale}}
   {{> "modules/acks-extras/templates/lib/scale.hbs" morale.scale}}
   {{#if morale.moved}}<p class="acks-extras-domain-hint">{{morale.moved}}</p>{{/if}}

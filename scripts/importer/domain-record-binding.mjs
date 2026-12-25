@@ -398,7 +398,8 @@ export function promotedFrom(entryId, key, read, label) {
  * Actor data for one domain record, claimed under its entry's own id. The
  * system is the model's own normalised record with its unset leaves taken out,
  * so a create and a later write over it start from the schema's initials and
- * never blank what a Judge typed. Every row of every list is seeded under
+ * never blank what a Judge typed. The structures stand in it as rows, which the
+ * importer makes the domain's items of. Every row of every list is seeded under
  * `seededRowId`.
  * @param {object} p
  * @param {string} p.entryId the domain row's cookbook id

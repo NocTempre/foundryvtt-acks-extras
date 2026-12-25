@@ -5,7 +5,7 @@
   row-gap: var(--acks-sp-3);
 }
 
-/* The banner and the column of groups run to the window's edge; the pages bring their own space. */
+/* The column of groups runs to the window's edge; the pages bring their own space. */
 .acks-extras-faction-sheet .faction-sheet-body > :is(nav.tabs, .faction-tab) {
   padding-inline: var(--acks-extras-win-pad);
 }
@@ -258,6 +258,10 @@
   min-width: 0;
 }
 
+.acks-extras-faction-sheet .syndicate-fields > .syndicate-field {
+  grid-column: 1 / -1;
+}
+
 .acks-extras-faction-sheet .syndicate-hijink {
   padding: var(--acks-sp-2) 0;
   border-top: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
@@ -322,65 +326,17 @@
   font-size: var(--acks-fs-label);
 }
 
-/* The banner every tab shares: the faction's picture, or its colour with its emblem on it. */
-.acks-extras-faction-sheet .faction-banner {
-  position: relative;
+/* What it is and how it stands to the people reading, over the page's columns. */
+.acks-extras-faction-sheet .faction-stance {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--acks-sp-3);
-  align-items: flex-end;
-  min-height: 5.5em;
-  padding: var(--acks-sp-3) var(--acks-extras-win-pad);
-  overflow: hidden;
-  background: var(--acks-extras-head-fill);
-  color: var(--acks-extras-head-ink);
+  align-items: center;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
 }
 
-.acks-extras-faction-sheet .faction-banner.has-picture {
-  --acks-extras-head-ink: white;
-
-  min-height: 11em;
-}
-
-.acks-extras-faction-sheet .faction-banner > .faction-banner-picture {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  object-fit: cover;
-  pointer-events: none;
-}
-
-.acks-extras-faction-sheet .faction-banner > .faction-banner-crest {
-  flex: none;
-  width: 4em;
-  height: 4em;
-  border: 0;
-  object-fit: contain;
-}
-
-/* Words over a picture stand on a shade of their own, so any picture carries them. */
-.acks-extras-faction-sheet .has-picture > div {
-  padding: var(--acks-sp-2) var(--acks-sp-3);
-  background: rgb(0 0 0 / 65%);
-}
-
-.acks-extras-faction-sheet .faction-banner > div {
-  position: relative;
-}
-
-.acks-extras-faction-sheet .faction-banner-words {
+.acks-extras-faction-sheet .faction-stance > p {
   flex: 1 1 14em;
-  min-width: 0;
-}
-
-.acks-extras-faction-sheet .faction-banner-words > p {
   margin: 0;
-}
-
-.acks-extras-faction-sheet .faction-banner-toward > small {
-  color: inherit;
 }
 
 /* The button that adds to a list stands clear of its last line. */
@@ -402,29 +358,17 @@
   margin: 0;
 }
 
-.acks-extras-faction-sheet.application .faction-banner .faction-banner-link {
+.acks-extras-faction-sheet.application .faction-stance .faction-link {
   color: inherit;
   text-decoration: underline;
 }
 
-.acks-extras-faction-sheet.acks-ui.application .faction-banner input.faction-name.faction-name {
-  width: 100%;
-  height: auto;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  color: inherit;
-  font-family: var(--acks-font-display);
-  font-size: var(--acks-extras-fs-title);
-  font-weight: bold;
-}
-
-.acks-extras-faction-sheet .faction-banner-toward {
+.acks-extras-faction-sheet .faction-toward {
   display: grid;
   justify-items: center;
 }
 
-.acks-extras-faction-sheet .faction-banner-toward > strong {
+.acks-extras-faction-sheet .faction-toward > strong {
   font-size: var(--acks-extras-fs-title);
   line-height: 1;
 }

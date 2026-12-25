@@ -1,5 +1,5 @@
 // @ts-check
-/* global game, Hooks, foundry, fromUuidSync, Folder, Roll, ChatMessage, document */
+/* global game, CONST, Hooks, foundry, fromUuidSync, Folder, Roll, ChatMessage, document */
 /**
  * Tiny cross-feature helpers: one implementation of what a feature would
  * otherwise copy (loc, num, gmIds, uuid resolution, element building, …).
@@ -315,6 +315,13 @@ const OWNER_LEVEL = 3;
  * @returns {{DOCUMENT_OWNERSHIP_LEVELS?: {OWNER?: number}} | undefined}
  */
 const bareConst = () => globalThis.CONST;
+
+/**
+ * What a document the seat creates carries so the seat owns it: nothing for a
+ * Judge, who owns everything, and the creator as its OWNER for any other seat,
+ * stated outright so it does not rest on core's default for a creator.
+ */
+export const creatorOwns = () => (game.user.isGM ? {} : { ownership: { [game.user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
 
 /**
  * The explicit OWNER entries of an ownership map, as a map of user id to OWNER:

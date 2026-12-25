@@ -1,5 +1,6 @@
 {{!-- The template sheet's picture and base as a window part (scripts/lib/apps/template-sheet.mjs). Drawn from the actor alone. Every selector is scoped under .acks-lib-template-sheet. --}}
 <div class="acks-lib-template-part">
+  {{> "modules/acks-extras/templates/lib/window-head.hbs" pictureBelow=true}}
   {{!-- The actor's own image. The img is core's editImage control whether the
         picture is set or not; with none the box is dashed and the transparent
         img covers it. A viewer without edit rights gets core's disabled img. --}}

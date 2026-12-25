@@ -10,9 +10,11 @@
  *    not imported no month rolls and no generic posting opens.
  *  - A POSTING is a recruiter's PAID SEARCH: the weekly fee (per hireling
  *    type, RR 162) buys access to that segment's arrived candidates.
- *  - SPECIFIC searches (by class or proficiency, JJ 118) are paid and rolled
- *    SEPARATELY, privately, per recruiter — once per month per specification,
- *    capped by the market's base henchman availability.
+ *  - SPECIFIC searches (by class or proficiency, JJ 118) are rolled once per
+ *    month per specification, capped by the market's henchmen.
+ *  - ONE SEARCH, ONE FEE, ONE THROW: boards that look for the same thing share
+ *    it (`rules/searches.mjs`). The first pays, the others wait for free, and
+ *    the longest waiting takes over when the payer stops.
  *  - A posting made WITH A MERCANTILE NETWORK reads the market at its
  *    holder's class: the town's pool plus what a roll at that class finds
  *    beyond it, which only the holder sees and hires.
@@ -40,7 +42,11 @@ import {
   networkSupplement,
   henchmanLevels,
 } from "../rules/availability.mjs";
-import { parseAvailability } from "../rules/dice.mjs";
+import { parseAvailability, rollAvailability } from "../rules/dice.mjs";
+import { classOffer, localOffers, localSegment, offerOf } from "../rules/offers.mjs";
+import { awaitsThrow, beganAt, isLive, payerOf, sameSearch, searchKey, takeOver } from "../rules/searches.mjs";
+import { automationOn } from "../../lib/automations.mjs";
+import { hiddenCard, searchCard } from "./search-card.mjs";
 import { rollClassFromDistribution, rollRandomLevel, rollProficiencyLevel } from "../rules/candidates.mjs";
 import { generateIdentity, classRacesReady } from "../rules/identity.mjs";
 import { henchmanWage, COMPOSITE_TROOP, wageTroopType } from "../rules/wages.mjs";
@@ -90,6 +96,7 @@ export function specSpecificity(spec) {
  *  players buy — "an adventuring henchman") covers every henchman level.
  */
 export function segmentKeyFor(spec) {
+  if (spec.localId) return localSegment(spec.localId);
   if (spec.kind === "henchman") return spec.general || spec.level == null ? "henchman:*" : `henchman:${spec.level}`;
   if (spec.kind === "mercenary") return `mercenary:${spec.troopType}`;
   if (spec.kind === "specialist") return `specialist:${spec.specialistType}`;
@@ -124,14 +131,45 @@ export function effectiveMarketClass(location, employer, { network = true } = {}
   return shiftMarketClass(base, shift + standing);
 }
 
-/** The market's own word on class rarity, as plain rows, for `rollMonthlyPool`. */
-function rarityOverridesOf(location) {
-  return (location?.system?.market?.rarityOverrides ?? []).map((r) => r.toObject?.() ?? r);
-}
+/** @typedef {import("../rules/searches.mjs").Search} Search */
+/** @typedef {Search["spec"] & {commissioned?: boolean, rarityOverride?: string, toObject?: () => Spec}} Spec */
+/** @typedef {Omit<Search, "spec"> & {spec: Spec, segment: string, network?: boolean, playersSeeDetails?: boolean, fee?: string, number?: string, lastProcessedTime?: number}} Post a stored search */
+/** @typedef {{segment: string, status: string, level?: number, quantity?: number, name: string, gender?: string, culture?: string, age?: number, appearance?: string, notes?: string, classKey?: string, classRarity?: string, availableFromTime: number, monthLong?: boolean, privateToUuid: string, highlightFor: string, networkFor?: string, foundBy?: string}} Candidate */
+/** @typedef {{segment: string, monthStartTime: number, total: number, detail?: string}} MarketRoll */
+/** @typedef {MarketRoll & {employerUuid: string, marketClass: number}} NetworkRoll */
+/** @typedef {{key: string, time: number, total: number, detail: string}} DirectedRoll */
+/** @typedef {{postings: Post[], candidates: Candidate[], marketRolls: MarketRoll[], networkRolls: NetworkRoll[], directedRolls: DirectedRoll[], searchLedger: {time: number, gp: number, postingId: string, paidByUuid: string}[], marketLog: object[], specialHires: {status: string, expiresTime: number}[], rarityOverrides: {classKey: string, rarity: string}[]}} Lists */
+
+/** @type {<K extends keyof Lists>(location: {system: Partial<Lists> & {market?: Partial<Lists> | null}}, key: K) => Lists[K]} one of a market's lists as plain copies */
+const listOf = ({ system }, key) => (system.market?.[key] ?? system[key] ?? []).map((row) => row.toObject?.() ?? foundry.utils.deepClone(row));
 
 /** The classes the market never offers, for every class draw and `rollMonthlyPool`. */
 function blockedClassesOf(location) {
   return [...(location?.system?.market?.blockedClasses ?? [])].filter(Boolean);
+}
+
+/** The refusals a hidden entry answers with an empty search in place of a word to the player. */
+const TOLD_NOBODY = new Set(["class-blocked", "past-legendary", "unknown-rarity"]);
+
+/**
+ * `rollMonthlyPool` as this market offers the kind: one switched off finds nobody, one with its own number rolls that,
+ * and a class the Judge hides the truth about finds nobody where the search would be refused (`hidden` says why).
+ * @param {Actor} location
+ * @param {Spec} spec
+ * @param {number} mc
+ * @param {string} [number] the dice a hand set for this one search
+ * @returns {Promise<{quantity: number, detail: string, rarity?: string, hidden?: string}|{error: string}>}
+ */
+async function rollOffered(location, spec, mc, number = "") {
+  const market = location.system.market;
+  if (!PRIVATE_KINDS.includes(spec.kind)) {
+    const offer = offerOf(market, segmentKeyFor(spec));
+    if (offer.off || (!offer.number && spec.localId)) return { quantity: 0, detail: "—" };
+    return offer.number ? rollAvailability(offer.number, rollDice) : rollMonthlyPool(spec, mc, rollDice);
+  }
+  const result = await rollMonthlyPool(spec, mc, rollDice, uniform, market?.classRarityTableId || "default", listOf(location, "rarityOverrides"), blockedClassesOf(location));
+  if (result.error && TOLD_NOBODY.has(result.error) && classOffer(market, spec.classKey).hidden) return { quantity: 0, detail: "", hidden: result.error };
+  return result.error || !number ? result : { ...result, ...(await rollAvailability(number, rollDice)) };
 }
 
 /**
@@ -169,17 +207,19 @@ export function marketLogAppend(list, time, type, note, { actorUuid = "" } = {})
  * and stay available all month (no weekly churn). Mutates `candidates` in
  * place; returns the replaced count. See docs/henchmen/DECISIONS.md,
  * "Directed searches replace pool members, and contend most-specific-first".
+ * @param {{location: Actor, spec: Spec, employerUuid: string, quantity: number, rarity?: string, candidates: Candidate[]}} found
  */
 export function applyDirectedReplacement({ location, spec, employerUuid, quantity, rarity, candidates }) {
+  const foundBy = searchKey(spec);
   if (!(quantity > 0)) return 0;
   const eligible = candidates.filter(
     (c) =>
-      String(c.segment ?? "").startsWith("henchman:")
+      c.segment.startsWith("henchman:")
       && (c.level ?? 0) >= 1
       && ["pending", "available"].includes(c.status)
       && !c.highlightFor
       // another employer's network find is outside this recruiter's market
-      && (!c.networkFor || c.networkFor === (employerUuid ?? ""))
+      && (!c.networkFor || c.networkFor === employerUuid)
       && (spec.kind !== "henchmanByClass" || spec.level == null || c.level === spec.level),
   );
   // random order among the eligible
@@ -194,7 +234,7 @@ export function applyDirectedReplacement({ location, spec, employerUuid, quantit
     // DECISIONS.md, "A directed search finds a person, and finds them now".
     c.status = "available";
     // Private to the recruiter (JJ 118); employer-less GM posts stay shared.
-    c.privateToUuid = employerUuid ?? "";
+    c.privateToUuid = employerUuid;
     const changesClass = spec.kind === "henchmanByClass" || spec.kind === "henchmanByClassProficiency";
     if (changesClass && spec.classKey) {
       c.classKey = spec.classKey;
@@ -216,7 +256,8 @@ export function applyDirectedReplacement({ location, spec, employerUuid, quantit
       const tag = `${spec.proficiencyName} ×${spec.proficiencyRanks ?? 1}`;
       c.notes = c.notes ? `${c.notes} · ${tag}` : tag;
     }
-    c.highlightFor = employerUuid ?? "";
+    c.highlightFor = employerUuid;
+    c.foundBy = foundBy;
     c.monthLong = true;
   }
   return picks.length;
@@ -304,6 +345,7 @@ async function buildCandidates({ location, spec, total, marketClass, segment, pr
   ];
   const candidates = [];
   const mass = isMassSpec(spec);
+  const local = spec.localId ? offerOf(location.system.market, localSegment(spec.localId)) : null;
   const demographics = demographicsOf(location);
   const rand = uniform;
 
@@ -348,9 +390,9 @@ async function buildCandidates({ location, spec, total, marketClass, segment, pr
       candidates.push({
         ...base,
         id: foundry.utils.randomID(),
-        name: game.i18n.localize(labelKey),
+        name: local?.name ?? game.i18n.localize(labelKey),
         quantity: count,
-        wageGp: spec.kind === "mercenary" ? mercWage : (row?.wage ?? null),
+        wageGp: local?.wage ?? (spec.kind === "mercenary" ? mercWage : (row?.wage ?? null)),
         wageUnit: spec.kind === "mercenary" ? "month" : (row?.wageUnit ?? "month"),
       });
       continue;
@@ -400,7 +442,8 @@ async function buildCandidates({ location, spec, total, marketClass, segment, pr
         const row = (optTable("availability", "specialistAvailability")?.rows ?? []).find(
           (r) => r.type === spec.specialistType,
         );
-        candidate.wageGp = row?.wage ?? null;
+        candidate.wageGp = local?.wage ?? row?.wage ?? null;
+        if (local) candidate.notes = local.name;
         candidate.wageUnit = row?.wageUnit ?? "month";
       }
 
@@ -447,6 +490,7 @@ export function allSegmentSpecs(location) {
   for (const row of optTable("availability", "specialistAvailability")?.rows ?? []) {
     specs.push({ kind: "specialist", specialistType: row.type });
   }
+  for (const { id, kind } of localOffers(location.system.market)) specs.push({ kind, localId: id });
   return specs;
 }
 
@@ -469,7 +513,7 @@ export const rollMonth = henchmenSets.recruit.command(async (location, anchorTim
   const marketRolls = [];
   for (const spec of allSegmentSpecs(location)) {
     const segment = segmentKeyFor(spec);
-    const result = await rollMonthlyPool(spec, marketClass, rollDice);
+    const result = await rollOffered(location, spec, marketClass);
     if (result.error) continue;
     if (spec.kind === "mercenary") result.quantity = Math.floor(result.quantity * (vagaryAt(location, "mercenaryCrop") ?? 1));
     marketRolls.push({ segment, monthStartTime: anchorTime, total: result.quantity, detail: result.detail });
@@ -498,12 +542,19 @@ export const rollMonth = henchmenSets.recruit.command(async (location, anchorTim
  * already in `networkRolls` it stands, and the people beyond the town's own
  * roll join the pool as the employer's alone (`networkFor`). Pushes onto
  * `networkRolls`; returns the new candidates.
+ * @param {{location: Actor, posting: Post, employer: Actor | null, anchor: number, marketRolls: MarketRoll[], networkRolls: NetworkRoll[], rollTime: number}} asked
+ * @returns {Promise<Candidate[]>}
  */
 async function rollNetworkSupplement({ location, posting, employer, anchor, marketRolls, networkRolls, rollTime }) {
-  if (!posting.network || !posting.segment || !employer || anchor == null) return [];
+  if (!posting.network || !posting.segment || !employer) return [];
   // The general post's segments are the levels the availability grid lists.
   // The class and the availability tables are loaded only for a segment this month's network roll has not covered.
-  const unrolled = (segment) => networkRolls.every((r) => !(r.employerUuid === employer.uuid && r.segment === segment && r.monthStartTime === anchor));
+  const own = (/** @type {string} */ segment) => {
+    const { off, number } = offerOf(location.system.market, segment);
+    return off || Boolean(number) || segment.startsWith("local:");
+  };
+  // A kind switched off, or with its own number here, is no larger for a wider reach.
+  const unrolled = (/** @type {string} */ segment) => !own(segment) && networkRolls.every((r) => !(r.employerUuid === employer.uuid && r.segment === segment && r.monthStartTime === anchor));
   if (!postingSegments(posting.segment).some(unrolled)) return [];
   // A roll recorded without a week to arrive in would never be rolled again this month.
   if (!arrivalShares()) return [];
@@ -533,12 +584,16 @@ async function rollNetworkSupplement({ location, posting, employer, anchor, mark
  * A generic posting's pool as its employer reads it this month: the town's
  * roll of each segment it reaches, and what the employer's network roll
  * found beyond it.
+ * @param {Post} posting
+ * @param {MarketRoll[]} marketRolls
+ * @param {NetworkRoll[]} networkRolls
+ * @param {number} anchor
  * @returns {{total: number, detail: string}}
  */
 function postingPool(posting, marketRolls, networkRolls, anchor) {
   const segments = postingSegments(posting.segment);
   const rows = marketRolls.filter((r) => segments.includes(r.segment));
-  const shared = rows.reduce((sum, r) => sum + (r.total ?? 0), 0);
+  const shared = rows.reduce((sum, r) => sum + r.total, 0);
   const detail
     = posting.segment === "henchman:*" ? rows.map((r) => `${r.segment.split(":", 2)[1]}: ${r.total}`).join(", ") : (rows[0]?.detail ?? "");
   if (!posting.network) return { total: shared, detail };
@@ -582,11 +637,13 @@ const vagaryAt = (location, key) => /** @type {{at: (place: unknown, key: string
  * @param {boolean} [opts.judge=false] - the Judge declares the post this fee opens (`spendGold`'s `judge`)
  * @param {number} [opts.marketClass] - the class the fee is read at
  * @param {string} [opts.kind] - whom the search is for: a bidding war makes finding mercenaries dearer (JJ 112)
- * @returns {Promise<{gp: number, paid: boolean, refused: boolean}>}
+ * @param {string} [opts.fee] - the week's fee as dice, where a hand set it for the search
+ * @param {boolean} [opts.card] - whether the receipt is posted here; the caller has one of its own otherwise
+ * @returns {Promise<{gp: number, paid: boolean, refused: boolean, roll?: Roll, formula?: string}>}
  */
-async function chargeWeeklyFee(location, employer, week = 1, { judge = false, marketClass = location.system.marketClass, kind = "" } = {}) {
+async function chargeWeeklyFee(location, employer, week = 1, { judge = false, marketClass = location.system.marketClass, kind = "", fee = "", card = true } = {}) {
   const dearer = kind === "mercenary" ? vagaryAt(location, "hiringPct") ?? 0 : 0;
-  const plain = searchFeeFormula(marketClass);
+  const plain = fee || searchFeeFormula(marketClass);
   const formula = dearer === 0 ? plain : `ceil((${plain}) * ${(100 + dearer) / 100})`;
   const roll = await new Roll(formula).evaluate();
   const gp = roll.total;
@@ -602,6 +659,7 @@ async function chargeWeeklyFee(location, employer, week = 1, { judge = false, ma
     });
     if (!paid) return { gp: 0, paid: false, refused: true };
   }
+  if (!card) return { gp, paid, refused: false, roll, formula };
   // Show the fee as an actual roll so it never reads as a flat charge.
   // The employer's own owners read the receipt for the fee they paid.
   await postToJudges({
@@ -634,6 +692,8 @@ export async function createPosting(location, rawSpec, employer, opts = {}) {
       dedicatedSearcherUuid: opts.dedicatedSearcherUuid ?? "",
       playersSeeDetails: opts.playersSeeDetails ?? true,
       network: Boolean(opts.network),
+      boardId: opts.boardId ?? "",
+      values: opts.values ?? {},
     });
     return answer ?? { error: "no-writer" };
   }
@@ -645,13 +705,13 @@ const createPostingHere = henchmenSets.recruit.command(async (
   location,
   rawSpec,
   employer,
-  { dedicatedSearcherUuid = "", playersSeeDetails = true, requestUserId = null, network = false } = {},
+  { dedicatedSearcherUuid = "", playersSeeDetails = true, requestUserId = null, network = false, boardId = "", values = {} } = {},
 ) => {
   const currentTime = now();
   // You cannot post a notice in a place that has no market to post it in.
   if (!location.system.hasMarket) return { error: "no-market" };
   // An unknown market class posts, rolls and charges nothing; a GM placement naming its level needs none.
-  if (location.system.marketClass == null && !(PRIVATE_KINDS.includes(rawSpec.kind) && rawSpec.level >= 1 && !requestUserId)) return { error: "no-market-class" };
+  if (location.system.marketClass == null && !(PRIVATE_KINDS.includes(rawSpec.kind) && rawSpec.level >= 1 && !requestUserId && !boardId)) return { error: "no-market-class" };
   // presentedLevel travels on the POSTING (RR 168 lie), not the spec — keep
   // it out of spec comparisons and storage.
   const { presentedLevel = null, ...spec } = rawSpec;
@@ -660,7 +720,7 @@ const createPostingHere = henchmenSets.recruit.command(async (
   // named candidate with no fee and no search, skipping the criteria and the
   // once-per-month-per-spec rule. That act is the Judge's by role, not by
   // ownership: a player reaches a candidate through the paid search.
-  const gmAdd = isPrivate && !requestUserId;
+  const gmAdd = isPrivate && !requestUserId && !boardId;
   const segment = isPrivate ? "" : segmentKeyFor(spec);
 
   // A request carries the sender's id, never a GM's (`runRelayed` and the
@@ -684,45 +744,44 @@ const createPostingHere = henchmenSets.recruit.command(async (
 
   // The lists are replaced whole, so every read of them runs inside the market's write chain.
   const written = await serializeMarketWrite(location, () =>
-    writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, segment, employer, currentTime, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network }),
+    writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, segment, employer, currentTime, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network, boardId, values }),
   );
+  if (written.fee?.roll) await searchCard({ location, employer, ...written });
+  if (written.hidden) await hiddenCard({ location, ...written });
   if (written.posting) Hooks.callAll(HOOKS.POSTING_CREATED, { location, posting: written.posting, employer });
   return written;
 }, { refuse: refuseAnswer });
 
-/** `createPosting`'s read, roll and write, run inside the market's write chain: it never queues another write on this market. */
-async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, segment, employer, currentTime, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network }) {
+/** The throw a directed search has had this month, by any board; a stopped search made again gets no second. */
+const thrownThisMonth = (/** @type {Actor} */ location, /** @type {string} */ key, /** @type {number} */ currentTime) => listOf(location, "directedRolls").find((r) => r.key === key && monthKey(r.time) === monthKey(currentTime)) ?? null;
+
+/**
+ * `createPosting`'s read, roll and write, run inside the market's write chain: it never queues another write on this market.
+ * @param {Actor} location
+ * @param {{spec: Spec, presentedLevel: number | null, isPrivate: boolean, gmAdd: boolean, segment: string, employer: Actor | null, currentTime: number, dedicatedSearcherUuid: string, playersSeeDetails: boolean, requestUserId: string | null, network: boolean, boardId: string, values: {domainRuler?: boolean, once?: boolean, fee?: string, number?: string}}} asked
+ */
+async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, segment, employer, currentTime, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network, boardId, values }) {
   await placesReady(location);
-  // Duplicate checks: one active search per employer per segment / spec-month.
-  const postings = (location.system.postings ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
-  if (!isPrivate) {
-    const dup = postings.find((p) => p.status === "active" && p.segment === segment && p.employerUuid === (employer?.uuid ?? ""));
-    if (dup) return { error: "duplicate-segment" };
-  } else if (!gmAdd) {
-    // Once per month per TYPE of directed search per recruiter: a second
-    // by-class search this month is blocked even for a different class. GM
-    // placements are exempt (they are not searches).
-    const month = monthKey(/** @type {number} */ (currentTime));
-    const dup = postings.find(
-      (/** @type {SearchRow} */ p) =>
-        p.status === "active"
-        && p.employerUuid === (employer?.uuid ?? "")
-        && (p.spec.toObject?.() ?? p.spec).kind === spec.kind
-        && (Boolean(p.commissioned) || (month != null && monthKey(p.monthStartTime) === month)),
-    );
-    if (dup) return { error: "duplicate-spec-this-month" };
-  }
+  const postings = listOf(location, "postings");
+  const key = searchKey(spec);
+  const employerUuid = employer?.uuid ?? "";
+  const same = gmAdd ? [] : postings.filter((p) => isLive(p) && searchKey(p.spec) === key);
+  // One search of a kind to a board; an employer with no board named is held to one of their own.
+  if (same.some((p) => (boardId && p.boardId ? p.boardId === boardId : p.employerUuid === employerUuid))) return { error: isPrivate ? "duplicate-spec-this-month" : "duplicate-segment" };
+  const commissioned = isPrivate && Boolean(spec.commissioned);
+  const payer = employer ? payerOf(same, { spec, commissioned }) : null;
 
   const posting = {
     id: foundry.utils.randomID(),
     createdTime: currentTime,
     monthStartTime: currentTime,
     segment,
-    employerUuid: employer?.uuid ?? "",
+    boardId,
+    employerUuid,
     dedicatedSearcherUuid,
     presentedLevel,
     spec,
-    commissioned: Boolean(spec.commissioned),
+    commissioned,
     totalAvailable: 0,
     rollDetail: "",
     arrivalPlan: [],
@@ -731,16 +790,35 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     status: "active",
     playersSeeDetails,
     // a GM placement is nobody's search, so nobody's network
-    network: Boolean(network) && Boolean(employer) && !gmAdd,
+    network: network && Boolean(employer) && !gmAdd,
+    domainRuler: Boolean(values.domainRuler),
+    ending: Boolean(values.once),
+    fee: requestUserId ? "" : (values.fee ?? ""),
+    number: requestUserId ? "" : (values.number ?? ""),
   };
 
+  // Another board pays for this very search: this one stands beside it, free, and takes over when it stops.
+  if (payer) {
+    Object.assign(posting, { status: "waiting", ending: false });
+    await location.update({ "system.market.postings": [...postings, posting] });
+    return { posting, waiting: true };
+  }
+
+  /** @type {Candidate[]} */
   let newCandidates = [];
+  /** @type {MarketRoll[] | null} */
   let nextRolls = null;
+  /** @type {NetworkRoll[] | null} */
   let networkRolls = null;
+  /** @type {number | null} */
   let anchorUpdate = null;
 
+  /** @type {Candidate[] | null} */
   let replacedCandidates = null;
   let replacedCount = 0;
+  /** @type {DirectedRoll[] | null} */
+  let directedRolls = null;
+  let hidden = "";
   // A GM does not SEARCH — they place the NPC they named (gmAdd, computed
   // above): ADD that candidate to the pool, random only on the fields left
   // blank. Players still pay to search, which finds people by replacement.
@@ -755,13 +833,19 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     // roll (final rarity vs. Henchman Availability by Market Class and
     // Rarity) does not mint new people.
     const mc = effectiveMarketClass(location, employer, { network: posting.network });
-    const result = await rollMonthlyPool(spec, mc, rollDice, uniform, location.system.market?.classRarityTableId || "default", rarityOverridesOf(location), blockedClassesOf(location));
+    const result = await rollOffered(location, spec, mc, posting.number);
     if (result.error) return { error: result.error };
-    // A commission rolls once a full month's fee is paid (`searchRollDue`); this roll only answered whether it can be made.
-    if (!posting.commissioned) {
+    hidden = result.hidden ?? "";
+    const thrown = thrownThisMonth(location, key, currentTime);
+    if (thrown && !posting.commissioned) {
+      // The month's throw for this search is made, by whichever board made it.
+      Object.assign(posting, { monthStartTime: thrown.time, totalAvailable: thrown.total, rollDetail: thrown.detail });
+    } else if (!posting.commissioned) {
+      // A commission rolls once a full month's fee is paid (`searchRollDue`); the roll above only answered whether it can be made.
+      directedRolls = [...listOf(location, "directedRolls").filter((r) => r.key !== key), { key, time: currentTime, total: result.quantity, detail: result.detail }];
       posting.totalAvailable = result.quantity;
       posting.rollDetail = result.detail;
-      replacedCandidates = (location.system.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
+      replacedCandidates = listOf(location, "candidates");
       await classRacesReady();
       replacedCount = applyDirectedReplacement({
         location,
@@ -775,7 +859,7 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
   } else {
     // The town's market is rolled at month start regardless of searches —
     // a posting just buys access. Initialize the market on first contact.
-    let rolls = (location.system.marketRolls ?? []).map((r) => r.toObject?.() ?? r);
+    let rolls = listOf(location, "marketRolls");
     if (!marketAnchored(location.system) || !rolls.length) {
       const month = await rollMonth(location, currentTime);
       if (month.error) return { error: month.error };
@@ -786,13 +870,13 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     }
     const anchor = anchorUpdate ?? location.system.monthAnchorTime;
     if (posting.network) {
-      networkRolls = (location.system.networkRolls ?? []).map((r) => r.toObject?.() ?? { ...r });
+      networkRolls = listOf(location, "networkRolls");
       const before = networkRolls.length;
       const found = await rollNetworkSupplement({ location, posting, employer, anchor, marketRolls: rolls, networkRolls, rollTime: currentTime });
       newCandidates = [...newCandidates, ...found];
       if (networkRolls.length === before) networkRolls = null;
     }
-    const pool = postingPool(posting, rolls, networkRolls ?? (location.system.networkRolls ?? []).map((r) => r.toObject?.() ?? r), anchor);
+    const pool = postingPool(posting, rolls, networkRolls ?? listOf(location, "networkRolls"), anchor);
     posting.totalAvailable = pool.total;
     posting.rollDetail = pool.detail;
   }
@@ -804,6 +888,8 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
       judge: judgeDeclares(requestUserId),
       marketClass: feeMarketClass(location, employer, posting),
       kind: spec.kind,
+      fee: posting.fee,
+      card: !boardId,
     });
     // Nothing is persisted on a refusal: the month's rolls above are silent,
     // so dropping them shows nobody a market the employer did not pay to see.
@@ -814,12 +900,12 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
   const update = { "system.market.postings": [...postings, posting] };
   if (!gmAdd) {
     update["system.market.searchLedger"] = [
-      ...(location.system.market?.searchLedger ?? []).map((l) => l.toObject?.() ?? l),
+      ...listOf(location, "searchLedger"),
       { time: currentTime, gp: fee.gp, postingId: posting.id, paidByUuid: employer?.uuid ?? "" },
     ];
   }
   // The employer's own search is stamped to them; a GM placement is nobody's dealing.
-  const priorLog = (location.system.market?.marketLog ?? []).map((l) => l.toObject?.() ?? l);
+  const priorLog = listOf(location, "marketLog");
   const stamp = { actorUuid: employer?.uuid ?? "" };
   if (replacedCandidates) {
     // directed search: the pool itself was rewritten (replacements)
@@ -834,7 +920,7 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
   } else {
     if (newCandidates.length) {
       update["system.market.candidates"] = [
-        ...(location.system.candidates ?? []).map((c) => c.toObject?.() ?? c),
+        ...listOf(location, "candidates"),
         ...newCandidates,
       ];
     }
@@ -844,9 +930,10 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
   }
   if (nextRolls) update["system.market.marketRolls"] = nextRolls;
   if (networkRolls) update["system.market.networkRolls"] = networkRolls;
+  if (directedRolls) update["system.market.directedRolls"] = directedRolls;
   if (anchorUpdate) update["system.market.monthAnchorTime"] = anchorUpdate;
   await location.update(update);
-  return { posting, fee, waits: Boolean(isPrivate && !gmAdd && posting.commissioned), replaced: replacedCount, gmPlaced: gmAdd, placedName: gmAdd ? newCandidates[0]?.name : undefined };
+  return { posting, fee, hidden, waits: isPrivate && !gmAdd && posting.commissioned, replaced: replacedCount, gmPlaced: gmAdd, placedName: gmAdd ? newCandidates[0]?.name : undefined };
 }
 
 /* ------------------------- time processing ------------------------- */
@@ -868,7 +955,7 @@ export async function processLocation(location, currentTime = now()) {
   return result;
 }
 
-/** @typedef {{status: string, employerUuid: string, spec: {kind: string, toObject?: () => {kind: string}}, commissioned?: boolean, createdTime: number, monthStartTime: number}} SearchRow a stored directed search */
+/** @typedef {{status: string, employerUuid: string, spec: {kind: string, toObject?: () => {kind: string}}, commissioned?: boolean, createdTime: number, since?: number|null, monthStartTime: number}} SearchRow a stored directed search */
 
 /**
  * Whether a directed search rolls now: when the calendar's month has turned
@@ -881,9 +968,10 @@ export async function processLocation(location, currentTime = now()) {
  */
 function searchRollDue(posting, currentTime, calStart) {
   if (calStart == null) return false;
-  if (posting.commissioned && posting.monthStartTime === posting.createdTime) {
+  const began = beganAt(posting);
+  if (awaitsThrow(posting)) {
     const days = monthsToDays(1);
-    return days != null && currentTime >= posting.createdTime + days * secondsPerDay();
+    return days != null && currentTime >= began + days * secondsPerDay();
   }
   return posting.monthStartTime < calStart;
 }
@@ -898,19 +986,45 @@ function searchRollDue(posting, currentTime, calStart) {
  * shares are not known unread), since a roll that is never recorded would
  * stay due on every pass. A general post's segments are
  * every rolled `henchman:` segment.
+ * @param {Post[]} postings
+ * @param {MarketRoll[]} marketRolls
+ * @param {NetworkRoll[]} networkRolls
+ * @param {number} currentTime
+ * @param {number | null} calStart
+ * @param {(posting: Post) => boolean} networkMayRoll
  */
 function postWorkDue(postings, marketRolls, networkRolls, currentTime, calStart, networkMayRoll) {
   return postings.some((p) => {
+    if (p.status === "waiting") return automationOn("automateSearchTakeover") && !payerOf(postings, p);
     if (p.status !== "active") return false;
-    if (Math.floor((currentTime - p.createdTime) / secondsPerWeek()) + 1 > (p.feesPaid?.length ?? 0)) return true;
-    if (PRIVATE_KINDS.includes(p.spec?.kind) && searchRollDue(/** @type {SearchRow} */ (p), currentTime, calStart)) return true;
+    if (Math.floor((currentTime - p.createdTime) / secondsPerWeek()) + 1 > p.feesPaid.length) return true;
+    if (PRIVATE_KINDS.includes(p.spec.kind) && searchRollDue(/** @type {SearchRow} */ (p), currentTime, calStart)) return true;
     if (!p.segment) return false;
-    const rolls = marketRolls.filter((r) => (p.segment === "henchman:*" ? String(r.segment).startsWith("henchman:") : r.segment === p.segment));
+    const rolls = marketRolls.filter((r) => (p.segment === "henchman:*" ? r.segment.startsWith("henchman:") : r.segment === p.segment));
     const anchor = rolls[0]?.monthStartTime;
     if (anchor == null) return false;
     if (p.monthStartTime !== anchor) return true;
     return Boolean(p.network) && networkMayRoll(p) && networkRolls.every((r) => !(r.employerUuid === p.employerUuid && r.monthStartTime === anchor && rolls.some((x) => x.segment === r.segment)));
   });
+}
+
+/**
+ * What a waiting search with no payer goes on from: the search that last paid for it while the week paid for still
+ * runs, else itself, begun now, on the month's throw where one was made and on a new one where none was.
+ * @param {Post[]} postings
+ * @param {Post} waiting
+ * @param {DirectedRoll[]} directedRolls
+ * @param {number} currentTime
+ * @returns {Post}
+ */
+function lastPayer(postings, waiting, directedRolls, currentTime) {
+  const key = searchKey(waiting.spec);
+  const last = postings.findLast((p) => p.status === "closed" && sameSearch(p, waiting) && currentTime < p.createdTime + Math.max(1, p.feesPaid.length) * secondsPerWeek());
+  if (last) return last;
+  const thrown = directedRolls.find((r) => r.key === key && monthKey(r.time) === monthKey(currentTime));
+  // Before the month's start, a search that throws at once is due its throw (`searchRollDue`).
+  const monthStartTime = waiting.commissioned ? currentTime : (thrown?.time ?? -1);
+  return { ...waiting, since: currentTime, monthStartTime, totalAvailable: thrown?.total ?? 0, rollDetail: thrown?.detail ?? "" };
 }
 
 /** `processLocation`'s body, run inside the market's write chain; `arrivals` counts new candidates by segment. */
@@ -921,17 +1035,19 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
   // without one, and every write below addresses `system.market.*` — there is
   // no subtree to write into.
   if (!sys.hasMarket) return { changed: false, arrived: 0, deferred: null, arrivals: new Map() };
-  const postings = (sys.postings ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
-  let candidates = (sys.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
-  let marketRolls = (sys.marketRolls ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
-  let networkRolls = (sys.networkRolls ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
-  const ledger = (sys.market?.searchLedger ?? []).map((l) => l.toObject?.() ?? foundry.utils.deepClone(l));
-  let marketLog = (sys.market?.marketLog ?? []).map((l) => l.toObject?.() ?? l);
+  const postings = listOf(location, "postings");
+  let candidates = listOf(location, "candidates");
+  let marketRolls = listOf(location, "marketRolls");
+  let networkRolls = listOf(location, "networkRolls");
+  let directedRolls = listOf(location, "directedRolls");
+  const ledger = listOf(location, "searchLedger");
+  let marketLog = listOf(location, "marketLog");
   let changed = false;
   let monthAnchorTime = sys.monthAnchorTime || 0;
   // An anchor of 0 is the clock's start, not "never rolled": the market's own
   // rolls and log say whether a month has been rolled (`marketAnchored`).
   const anchored = marketAnchored(sys);
+  /** @type {Map<string, number>} */
   const arrivals = new Map();
 
   // 0. Month anchor: the WHOLE market rolls at the start of every month,
@@ -956,7 +1072,7 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
   // A market with no class cannot roll, so its month is no work to load a table for.
   const rollDue = marketDue && sys.marketClass != null;
   // A network posting rolls only where its employer reads the market one class larger and the arrival shares are not known to be unread (`rollNetworkSupplement` records no roll otherwise).
-  const networkMayRoll = (p) => {
+  const networkMayRoll = (/** @type {Post} */ p) => {
     const employer = docOf(p.employerUuid);
     const town = sys.marketClass;
     const mc = employer ? effectiveMarketClass(location, employer) : null;
@@ -984,7 +1100,7 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
     // re-roll (below) shifts one rarity toward common.
     if (rolledOver) {
       for (const p of postings) {
-        if (p.status === "active" && !p.advertVeteran && (p.createdTime ?? Infinity) < monthAnchorTime) {
+        if (p.status === "active" && !p.advertVeteran && beganAt(p) < monthAnchorTime) {
           p.advertVeteran = true;
           changed = true;
         }
@@ -1004,6 +1120,7 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
     marketRolls = month.marketRolls;
     // a network roll belongs to its month, as the people it found do
     networkRolls = networkRolls.filter((r) => r.monthStartTime === monthAnchorTime);
+    directedRolls = directedRolls.filter((r) => monthKey(r.time) === monthKey(currentTime));
     changed = monthRolled = true;
     marketLog = marketLogAppend(
       marketLog,
@@ -1069,7 +1186,7 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
 
   // 1c. Special hires: expire entries past their time limit (GM entries
   // default to none; found recruits default to the market month's end).
-  const specialHires = (sys.specialHires ?? []).map((s) => s.toObject?.() ?? foundry.utils.deepClone(s));
+  const specialHires = listOf(location, "specialHires");
   for (const entry of specialHires) {
     if (entry.status === "available" && entry.expiresTime > 0 && currentTime >= entry.expiresTime) {
       entry.status = "expired";
@@ -1083,7 +1200,17 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
   // must never stall the whole board. A week the employer does not pay —
   // refused, or an employer that no longer exists — ends the search there:
   // the posting closes and stops granting its candidates.
-  for (const posting of postings) {
+  // A search whose payer stops goes to the board that has waited longest, which
+  // pays from that week on; the queue grows by each that takes over.
+  const paying = postings.filter((p) => p.status === "active");
+  const handOn = (/** @type {Post} */ stopped, /** @type {number} */ at) => {
+    const next = automationOn("automateSearchTakeover") ? takeOver(postings, stopped, at) : null;
+    if (next) paying.push(next);
+  };
+  if (inHand) {
+    for (const p of postings.filter((one) => one.status === "waiting")) handOn(lastPayer(postings, p, directedRolls, currentTime), currentTime);
+  }
+  for (const posting of paying) {
     if (!inHand || posting.status !== "active") continue;
     try {
       const employer = await actorAt(posting.employerUuid);
@@ -1092,16 +1219,30 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
       // The fee is read at the market class: a week that is due loads the settlement table where the class comes from it.
       const feeClass = weeksElapsed > feesPaid ? feeMarketClass(location, employer, posting) : null;
       for (let w = feesPaid; w < weeksElapsed && feeClass != null; w++) {
+        const weekAt = posting.createdTime + w * secondsPerWeek();
+        if (posting.ending) {
+          posting.status = "closed";
+          changed = true;
+          handOn(posting, weekAt);
+          break;
+        }
+        const payer = payerOf(postings, posting);
+        if (payer && payer !== posting && posting.employerUuid) {
+          posting.status = "waiting";
+          changed = true;
+          break;
+        }
         const fee
           = employer || !posting.employerUuid
-            ? await chargeWeeklyFee(location, employer, w + 1, { marketClass: feeMarketClass(location, employer, posting), kind: posting.spec?.kind })
+            ? await chargeWeeklyFee(location, employer, w + 1, { marketClass: feeMarketClass(location, employer, posting), kind: posting.spec.kind, fee: posting.fee })
             : { gp: 0, paid: false, refused: true };
         if (fee.refused) {
           posting.status = "closed";
           const name = employer?.name ?? "?";
-          marketLog = marketLogAppend(marketLog, currentTime, "feeRefused", `${posting.segment || posting.rollDetail || posting.spec?.kind || ""} for ${name}`, { actorUuid: posting.employerUuid });
+          marketLog = marketLogAppend(marketLog, currentTime, "feeRefused", `${posting.segment || posting.rollDetail || posting.spec.kind} for ${name}`, { actorUuid: posting.employerUuid });
           notifyGuidance("warn", game.i18n.format("ACKS-HENCHMEN.posting.feeRefused", { name, location: location.name }));
           changed = true;
+          handOn(posting, weekAt);
           break;
         }
         posting.feesPaid.push({ time: currentTime, gp: fee.gp });
@@ -1137,14 +1278,16 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
       // empty-uuid branch is load-bearing, not an optimisation — see
       // docs/henchmen/DECISIONS.md, "The empty-uuid guard on directed purge
       // is load-bearing".
-      if (posting.employerUuid) candidates = candidates.filter((c) => c.privateToUuid !== posting.employerUuid);
-      else candidates = candidates.filter((c) => !(c.monthLong && !c.privateToUuid && c.highlightFor === ""));
+      const key = searchKey(posting.spec);
+      const theirs = (/** @type {Candidate} */ c) => (posting.employerUuid ? c.privateToUuid === posting.employerUuid : c.monthLong && !c.privateToUuid && c.highlightFor === "");
+      candidates = candidates.filter((c) => (c.foundBy ? c.foundBy !== key : !theirs(c)));
       // Detached copy. The stored spec carries no commission, so a
       // commissioned post, and a month-old advert, re-roll as one here.
       const spec = { ...(posting.spec.toObject?.() ?? posting.spec) };
       if (posting.commissioned || posting.advertVeteran) spec.commissioned = true;
-      const result = await rollMonthlyPool(spec, mc, rollDice, uniform, sys.market?.classRarityTableId || "default", rarityOverridesOf(location), blockedClassesOf(location));
+      const result = await rollOffered(location, spec, mc, posting.number);
       if (!result.error) {
+        directedRolls = [...directedRolls.filter((r) => r.key !== key), { key, time: currentTime, total: result.quantity, detail: result.detail }];
         posting.totalAvailable = result.quantity;
         posting.rollDetail = result.detail;
         posting.monthStartTime = currentTime;
@@ -1179,6 +1322,7 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
       "system.market.candidates": candidates,
       "system.market.marketRolls": marketRolls,
       "system.market.networkRolls": networkRolls,
+      "system.market.directedRolls": directedRolls,
       "system.market.monthAnchorTime": monthAnchorTime,
       "system.market.specialHires": specialHires,
       "system.market.searchLedger": ledger,
@@ -1187,64 +1331,6 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
   }
   return { changed, arrived: [...arrivals.values()].reduce((s, n) => s + n, 0), deferred, arrivals };
 }
-
-/**
- * Close a posting (take a notice down). Players own their own posts but
- * cannot write the location actor, so non-GM calls relay through the GM
- * socket ("closePosting") — only an owner of the posting's employer may
- * close it.
- */
-export async function closePosting(location, postingId, { requestUserId = null } = {}) {
-  return changePosting(location, postingId, requestUserId, (posting) => {
-    posting.status = "closed";
-  });
-}
-
-/**
- * Show or hide a posting's candidate details from players. A posting's details
- * are the employer's to flip, so the sender is held to `closePosting`'s check:
- * an owner of the employer. A Player's seat reaches the write through
- * the "setPostingDetails" relay, which re-reads the attested sender here.
- *
- * @param {Actor} location
- * @param {string} postingId
- * @param {boolean} value  whether players see the details
- * @param {{requestUserId?: string|null}} [options]  null is the GM's own seat, checked by nothing
- * @returns {Promise<{posting: object}|{error: "no-posting"|"not-yours"}>}
- */
-export async function setPostingDetails(location, postingId, value, { requestUserId = null } = {}) {
-  return changePosting(location, postingId, requestUserId, (posting) => {
-    posting.playersSeeDetails = Boolean(value);
-  });
-}
-
-/**
- * Apply `change` to one posting of a place and write the list, for a sender who owns the place or the
- * posting's employer (`requestUserId` null is the GM's own seat). Foundry counts a GM as the owner of every
- * document, so the ownership test is the whole check and no role is read. The list is replaced
- * whole, so its read and write run inside the market's write chain.
- */
-function changePosting(location, postingId, requestUserId, change) {
-  return serializeMarketWrite(location, async () => {
-    const postings = (location.system.postings ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
-    const posting = postings.find((p) => p.id === postingId);
-    if (!posting) return { error: "no-posting" };
-    if (requestUserId && !senderOwns(requestUserId, location) && !senderOwns(requestUserId, await actorAt(posting.employerUuid))) return { error: "not-yours" };
-    change(posting);
-    await location.update({ "system.market.postings": postings });
-    return { posting };
-  });
-}
-
-registerHandler("closePosting", async ({ locationUuid, postingId, requestUserId }) => {
-  const location = await actorAt(locationUuid);
-  if (location) await closePosting(location, postingId, { requestUserId });
-});
-
-registerHandler("setPostingDetails", async ({ locationUuid, postingId, value, requestUserId }) => {
-  const location = await actorAt(locationUuid);
-  if (location) await setPostingDetails(location, postingId, value, { requestUserId });
-});
 
 /**
  * Whether a candidate's identity is hidden from a viewer: a non-GM sees a
@@ -1269,22 +1355,24 @@ export function candidateMasked({ isGM, segment, maskedSegments, coveredSegments
  * on `notes` (best-effort — a bare walk-in carries no proficiency record).
  * Shared-segment specs (general henchman, mercenary, specialist) are NOT
  * directed and never match here; they are covered by the segment logic.
+ * @param {Partial<Spec>} spec
+ * @param {Candidate} c
  */
 function directedSpecMatches(spec, c) {
-  const kind = spec?.kind ?? "";
+  const { kind = "" } = spec;
   const wantsClass = kind === "henchmanByClass" || kind === "henchmanByClassProficiency";
   const wantsProf = kind === "henchmanByProficiency" || kind === "henchmanByClassProficiency";
   if (!wantsClass && !wantsProf) return false;
   if (wantsClass) {
     if (!spec.classKey) return false;
-    if (String(c.classKey ?? "").toLowerCase() !== String(spec.classKey).toLowerCase()) return false;
+    if ((c.classKey ?? "").toLowerCase() !== spec.classKey.toLowerCase()) return false;
     // class+level tier: the level was part of what was sought.
     if (spec.level != null && (c.level ?? null) !== spec.level) return false;
     return true;
   }
   // proficiency-only search: only a candidate carrying the proficiency tag matches.
-  const name = String(spec.proficiencyName ?? "").toLowerCase();
-  return Boolean(name) && String(c.notes ?? "").toLowerCase().includes(name);
+  const name = (spec.proficiencyName ?? "").toLowerCase();
+  return Boolean(name) && (c.notes ?? "").toLowerCase().includes(name);
 }
 
 /**
@@ -1295,8 +1383,8 @@ function directedSpecMatches(spec, c) {
  * row its own directed search found or matches, then by the world's
  * `playerMarketVisibility`: every row, none, or the segments its own active
  * postings cover.
- * @param {object[]} postings  The market's postings, as plain objects.
- * @returns {{shown: (c: object) => boolean, masked: (c: object) => boolean, ownedUuids: string[], matchesDirected: (c: object) => boolean}}
+ * @param {Post[]} postings  The market's postings, as plain objects.
+ * @returns {{shown: (c: Candidate) => boolean, masked: (c: Candidate) => boolean, ownedUuids: string[], matchesDirected: (c: Candidate) => boolean}}
  */
 export function marketView(postings) {
   const isGM = game.user.isGM;
@@ -1307,7 +1395,7 @@ export function marketView(postings) {
   const coveredSegments = new Set();
   let coversAllHenchmen = false;
   for (const p of postings) {
-    if (p.status !== "active") continue;
+    if (!isLive(p)) continue;
     if (!(isGM || ownedUuids.includes(p.employerUuid))) continue;
     if (p.segment === "henchman:*") coversAllHenchmen = true;
     else if (p.segment) coveredSegments.add(p.segment);
@@ -1316,14 +1404,14 @@ export function marketView(postings) {
   // A viewer's own active DIRECTED (private, no shared segment) searches
   // reveal every matching available candidate to them. This only ADDS
   // visibility; it never hides a candidate.
-  const myDirectedSpecs = isGM
-    ? []
-    : postings
-        .filter((p) => p.status === "active" && !p.segment && ownedUuids.includes(p.employerUuid))
-        .map((p) => p.spec?.toObject?.() ?? p.spec ?? {});
-  const matchesDirected = (c) => myDirectedSpecs.some((s) => directedSpecMatches(s, c));
-  const shown = (c) => {
+  const myDirected = isGM ? [] : postings.filter((p) => isLive(p) && !p.segment && ownedUuids.includes(p.employerUuid));
+  const myDirectedSpecs = myDirected.map((p) => p.spec.toObject?.() ?? p.spec);
+  // Whoever a search found is found for every board that makes it, once its own throw is made.
+  const myKeys = new Set(myDirected.filter((p) => !awaitsThrow(p)).map((p) => searchKey(p.spec)));
+  const matchesDirected = (/** @type {Candidate} */ c) => myDirectedSpecs.some((s) => directedSpecMatches(s, c));
+  const shown = (/** @type {Candidate} */ c) => {
     if (isGM) return true;
+    if (c.foundBy && myKeys.has(c.foundBy)) return ["available", "hired"].includes(c.status);
     if (c.privateToUuid) return ownedUuids.includes(c.privateToUuid) && ["available", "hired"].includes(c.status);
     // a network find exists only in its holder's market
     if (c.networkFor && !ownedUuids.includes(c.networkFor)) return false;
@@ -1334,10 +1422,10 @@ export function marketView(postings) {
     if (matchesDirected(c)) return true;
     if (visibility === "none") return false;
     if (visibility === "all") return true;
-    if (String(c.segment ?? "").startsWith("henchman:") && coversAllHenchmen) return true;
+    if (c.segment.startsWith("henchman:") && coversAllHenchmen) return true;
     return coveredSegments.has(c.segment);
   };
-  const masked = (c) => candidateMasked({ isGM, segment: c.segment, maskedSegments, coveredSegments, coversAllHenchmen });
+  const masked = (/** @type {Candidate} */ c) => candidateMasked({ isGM, segment: c.segment, maskedSegments, coveredSegments, coversAllHenchmen });
   return { shown, masked, ownedUuids, matchesDirected };
 }
 
@@ -1348,16 +1436,17 @@ export function marketView(postings) {
  *  refusal as `error`, or what its notices read (`gmPlaced`, `placedName`, `replaced`, the
  *  posting's `totalAvailable` and the fee's `gp`).
  */
-registerHandler("createPosting", async ({ locationUuid, spec, employerUuid, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network }) => {
+registerHandler("createPosting", async ({ locationUuid, spec, employerUuid, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network, boardId, values }) => {
   const [location, employer] = await Promise.all([actorAt(locationUuid), actorAt(employerUuid)]);
   if (!location) return { error: "no-market" };
-  const result = await createPostingHere(location, spec, employer, { dedicatedSearcherUuid, playersSeeDetails, requestUserId, network: Boolean(network) });
+  const result = await createPostingHere(location, spec, employer, { dedicatedSearcherUuid, playersSeeDetails, requestUserId, network: Boolean(network), boardId, values });
   if (result?.error) return { error: result.error };
   return {
     error: null,
     gmPlaced: result.gmPlaced,
     placedName: result.placedName,
     replaced: result.replaced,
+    waiting: Boolean(result.waiting),
     posting: { totalAvailable: result.posting?.totalAvailable },
     fee: { gp: result.fee?.gp },
   };

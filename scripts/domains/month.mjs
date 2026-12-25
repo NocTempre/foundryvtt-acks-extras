@@ -20,6 +20,7 @@ import { abilityMod, classLevel, raceOfCharacter } from "../lib/actor-read.mjs";
 import { automationOn } from "../lib/automations.mjs";
 import { garrisonOf, duesOf, partsOf, periodFor, settled } from "./favors-logic.mjs";
 import { wornBy } from "./land-logic.mjs";
+import { writeStructures } from "./structures.mjs";
 import { monthSum } from "./peace-logic.mjs";
 import { recordOf } from "./vagary-throw.mjs";
 import { rowsOf } from "../lib/sheet-rows.mjs";
@@ -60,7 +61,7 @@ import { levyFigures, militiaAway } from "./levy-troops.mjs";
 /**
  * A domain actor's fields the month reads.
  * @typedef {{
- *   rulerUuid: string, classification: string, land: Land, arrivals: Arrival[], levies: Levy[], levyDead: {conscript: number, militia: number, clanhold: number}, alignment: string, territory: Tract[], holdings: HoldingRow[], structures: import("./land-logic.mjs").Worth[],
+ *   rulerUuid: string, classification: string, land: Land, arrivals: Arrival[], levies: Levy[], levyDead: {conscript: number, militia: number, clanhold: number}, alignment: string, territory: Tract[], holdings: HoldingRow[], structures: import("./structures.mjs").Structure[],
  *   vassalRows: {tributeGp: number | null, realmFamilies: number | null, families: {peasant: number | null, urban: number | null}}[],
  *   favors: Bond[], duties: Bond[], parentUuid: string, liegeName: string,
  *   realm: import("./realm-plan-logic.mjs").RealmPlan,
@@ -825,7 +826,6 @@ async function writeMonth(domain, { income, invested, revenue, expenses, base, d
     "system.duties": duties,
     "system.arrivals": sys.arrivals.filter((row) => !came.includes(row)),
     "system.territory": sys.territory.map((row, i) => ({ ...row, families: shares[i] ?? row.families, revealed: row.revealed === true || (learns && learnt(row)) })),
-    "system.structures": wornBy(sys.structures, figures["worn"]?.value ?? 0),
     "system.holdings": sys.holdings.map((row) => ({
       ...row,
       families: row.families === null ? null : moved.get(row.id) ?? row.families,
@@ -858,6 +858,7 @@ async function writeMonth(domain, { income, invested, revenue, expenses, base, d
       edits: {},
     }),
   }));
+  await writeStructures(domain, wornBy(domain.system.structures, figures["worn"]?.value ?? 0));
   for (const pop of grown) {
     const place = pop.uuid && pop.moved !== 0 ? /** @type {Actor.Stored | null} */ (docOf(pop.uuid)) : null;
     if (place) await place.update(/** @type {never} */ ({ "system.market.urbanFamilies": pop.families + pop.moved }));

@@ -21,7 +21,7 @@
         {{#each xp.foes}}
         <tr>
           <th scope="row">
-            <input type="text" class="acks-extras-rewards-name" data-field="foeName" data-key="{{id}}" value="{{name}}" autocomplete="off" aria-label="{{localize 'ACKS-FORMATION.rewards.foes.nameCol'}}">
+            <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" held}}</div>
           </th>
           <td class="num" data-label="{{localize 'ACKS-FORMATION.rewards.foes.countCol'}}">
             <input type="text" inputmode="numeric" class="acks-extras-rewards-figure" data-field="foeCount" data-key="{{id}}" value="{{count}}" autocomplete="off"
@@ -44,11 +44,10 @@
     </table>
     {{/if}}
     {{#if xp.foesUnread}}<p class="hint">{{localize "ACKS-FORMATION.rewards.foes.unread"}}</p>{{/if}}
+    <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" xp.next}}</div>
     <div class="acks-extras-rewards-bar">
       <p class="hint">{{localize "ACKS-FORMATION.rewards.foes.hint"}}</p>
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addFoe">
-        <i class="fa-solid fa-plus" aria-hidden="true"></i> {{localize "ACKS-FORMATION.rewards.foes.add"}}
-      </button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="nameFoe"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.rewards.foes.byName"}}</button>
     </div>
     <div class="acks-extras-rewards-bar">
       <label class="acks-extras-rewards-field">

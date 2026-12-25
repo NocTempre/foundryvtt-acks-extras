@@ -18,7 +18,7 @@ const loc = makeLoc(LANG);
 /**
  * @typedef {import("./shop-browser.mjs").TradeRow & {priceLabel: string, priceTip: string, shelfLabel: string, availabilityTip: string}} ShopRow
  * @typedef {{id: string | null, name: string, system: {market: {goods: object}}, items: {get: (id: string) => unknown}}} ShopPlace
- * @typedef {{system: {weight6?: number, description?: string}, sheet: {render: (options: object) => unknown} | null, testUserPermission: (user: unknown, level: string) => boolean}} ShopDocument
+ * @typedef {{img?: string, system: {weight6?: number, description?: string}, sheet: {render: (options: object) => unknown} | null, testUserPermission: (user: unknown, level: string) => boolean}} ShopDocument
  * @typedef {(this: ItemSheetHost, event: Event, target: HTMLElement) => unknown} RowAction
  * @typedef {{actor: ShopPlace, options: {actions: Record<string, unknown>}, _tradeRows?: ShopRow[], _shopItems?: Set<OpenItem>}} ItemSheetHost
  * @typedef {{row: ShopRow | undefined, render: () => unknown, close: () => unknown}} OpenItem  an open row window, as the sheet keeps it
@@ -82,6 +82,7 @@ class ShopItemWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const gm = game.user.isGM;
     this.#item = item && (gm || (item.testUserPermission(game.user, "OBSERVER") && !effectsConcealed(/** @type {Parameters<typeof effectsConcealed>[0]} */ (/** @type {unknown} */ (item)), { gm }))) ? item : null;
     return Object.assign(context, {
+      headed: { name: this.title, img: this.#item?.img, icon: "fa-solid fa-store" },
       row,
       rowKey: this.#rowKey,
       item: this.#item,

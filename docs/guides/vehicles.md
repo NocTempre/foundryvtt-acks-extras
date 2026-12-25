@@ -5,8 +5,8 @@ seats, crew, team and hold, and a speed that follows the load.
 
 ## The sheet
 
-Pressing the header's picture changes it; its tags read the kind, **deployed**,
-**sinking**, **over capacity** and **short-handed**.
+Pressing the picture changes it. A triangle on a tab says that page has a warning:
+**sinking** on Travel, **over capacity** on Hold, **short-handed** on Aboard.
 
 ## Setting one up
 
@@ -151,11 +151,11 @@ On the sheet of a place with a market, with Marcus and Old cart your own:
 On the same tab, once the party has entered and a good it solicited is open to
 trade, each a day's work:
 
-1. Pick **Old cart: 100 st free** under **Hold**. Type `2` under **Stones**.
+1. Pick **Old cart: 100 st free** under **Into**. Type `2` under **Stones**.
 
    ![](../releases/v9.6.0/markets-venture-hold.png)
 
-2. Press **Trade**. You see **Carrying 2 st**.
+2. Press **Buy 2 st for …**. You see **2 st carried**.
 
 ## Mounts, and animals in harness
 

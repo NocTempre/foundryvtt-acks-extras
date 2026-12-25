@@ -1,0 +1,35 @@
+{{!-- The Boards page of a place's Hire group (scripts/location/hire-pages.mjs `boardsView`): every hiring board here, and what a search costs. --}}
+<div class="acks-extras-hire__columns is-lists">
+  <div class="acks-extras-hire__stack">
+    {{> "modules/acks-extras/templates/henchmen/board-rule.hbs" title=(localize "ACKS-HENCHMEN.board.boardsHere") cite="" fee="" press=null}}
+    <div class="acks-extras-hire__list">
+      {{#each boards.rows}}
+      <div class="acks-extras-hire__row">
+        <span class="acks-extras-hire__art">{{#if img}}<img src="{{img}}" alt="">{{else}}{{> "modules/acks-extras/templates/lib/glyph.hbs" art}}{{/if}}</span>
+        <span class="acks-extras-hire__words">
+          <span class="acks-extras-hire__kind" data-tooltip-text="{{name}}"><button type="button" class="acks-extras-bucket__open" data-action="openBoard" data-board="{{id}}">{{name}}</button></span>
+          <span class="acks-extras-hire__state" data-tooltip-text="{{caption}}">{{caption}}</span>
+        </span>
+        {{#if lies}}<span class="acks-extras-frame__chip"><i class="fa-solid fa-eye" inert></i> {{lies}}</span>{{/if}}
+        {{#if canClose}}<button type="button" class="acks-extras-ctl" data-action="closeBoard" data-board="{{id}}" aria-label="{{localize "ACKS-HENCHMEN.board.takeDown"}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+      </div>
+      {{else}}
+      <p class="hint">{{localize "ACKS-HENCHMEN.board.noBoards"}}</p>
+      {{/each}}
+    </div>
+    {{#if boards.judge}}
+    <div class="acks-extras-hire__acts">
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="addBoard"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-HENCHMEN.board.forSomeoneElse"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="placeSomeone"><i class="fa-solid fa-user-plus" inert></i> {{localize "ACKS-HENCHMEN.board.someoneForHire"}}</button>
+    </div>
+    {{/if}}
+  </div>
+  <div class="acks-extras-hire__stack">
+    {{> "modules/acks-extras/templates/henchmen/board-rule.hbs" title=(localize "ACKS-HENCHMEN.board.searchCosts") cite=(localize "ACKS-HENCHMEN.board.cite.whoever") fee="" press=null}}
+    {{#if boards.fees}}{{> "modules/acks-extras/templates/lib/bucket.hbs" boards.fees}}{{else}}<p class="hint">{{localize "ACKS-HENCHMEN.board.nothing"}}</p>{{/if}}
+    <div class="acks-extras-hire__term"><span data-tooltip="{{marketClassSource}}">{{localize "ACKS-HENCHMEN.location.marketClass"}}</span><strong class="acks-nums">{{marketClassRoman}}</strong></div>
+    {{#if searchFeeFormula}}<div class="acks-extras-hire__term"><span>{{localize "ACKS-HENCHMEN.location.searchFee"}}</span><strong class="acks-nums">{{searchFeeFormula}} {{localize "ACKS-LIB.unit.gp"}}/{{localize "ACKS-HENCHMEN.location.perWeek"}}</strong></div>{{/if}}
+    {{#if marketWeek}}<div class="acks-extras-hire__term"><span data-tooltip="{{localize "ACKS-HENCHMEN.location.marketWeekHint"}}">{{localize "ACKS-HENCHMEN.location.marketWeek"}}</span><strong class="acks-nums">{{marketWeek}}{{#if nextRollDays}} · {{localize "ACKS-HENCHMEN.location.nextRoll"}} {{nextRollDays}}d{{/if}}</strong></div>{{/if}}
+    {{#if canProcess}}<div class="acks-extras-hire__acts"><button type="button" class="acks-btn acks-btn--secondary" data-action="catchUp" data-tooltip="ACKS-LOCATION.place.catchUpHint"><i class="fa-solid fa-rotate" inert></i> {{localize "ACKS-LOCATION.place.catchUp"}}</button></div>{{/if}}
+  </div>
+</div>

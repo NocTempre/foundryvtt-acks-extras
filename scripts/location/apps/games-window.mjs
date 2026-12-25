@@ -156,6 +156,9 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @type {GamesPlace} */
   #place;
 
+  /** @type {Set<{apps: object}>} the place and the fighters whose changes draw the window again */
+  #watched = new Set();
+
   /** @param {GamesPlace} place */
   constructor(place) {
     super({ id: `acks-extras-games-${place.id}` });
@@ -217,9 +220,11 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {RenderContext} context
    * @param {foundry.applications.api.ApplicationV2.RenderOptions} options
    */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    /** @type {Record<string, unknown>} */ (this.#place.apps)[this.id] = this;
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    // A fighter's record is written once its contest is, and the bill shows it.
+    const fighters = storedGames(this.#place).card.flatMap((bout) => SIDES.map((side) => fighterAt(bout[side].uuid)));
+    this.#watch([this.#place, ...fighters.filter((actor) => actor !== null)]);
   }
 
   /**
@@ -228,7 +233,17 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   _onClose(options) {
     void super._onClose(options);
-    Reflect.deleteProperty(this.#place.apps, this.id);
+    this.#watch([]);
+  }
+
+  /**
+   * Draw again with these documents and no others.
+   * @param {{apps: object}[]} docs
+   */
+  #watch(docs) {
+    for (const doc of this.#watched) Reflect.deleteProperty(doc.apps, this.id);
+    this.#watched = new Set(docs);
+    for (const { apps } of docs) /** @type {Record<string, unknown>} */ (apps)[this.id] = this;
   }
 
   /**

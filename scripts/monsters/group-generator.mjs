@@ -172,7 +172,7 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
   static TABS = { primary: { tabs: [{ id: "what" }, { id: "where" }, { id: "choices" }, { id: "units" }], initial: "what", labelPrefix: "ACKS-MONSTERS.generator.tab" } };
 
   static PARTS = {
-    head: { template: `${T}/group-generator-head.hbs` },
+    head: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
     what: { template: `${T}/group-generator.hbs` },
     where: { template: `${T}/group-generator-where.hbs` },
@@ -475,6 +475,7 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     context.variants = variants.map((v) => ({ key: v.key, label: v.hasLine ? v.label : say("generator.noLineMark", { label: v.label }), selected: v.key === this.#variant }));
     const standing = lone ?? family;
     context.head = { name: standing?.name ?? say("generator.title"), picture: this.#picture(variant), cite: templateCite(standing?.flags?.[MODULE_ID]?.cookbook) };
+    context.headed = { name: context.head.name, img: context.head.picture };
     context.lone = Boolean(lone);
     context.name = this.#name;
     context.folder = this.#folder;

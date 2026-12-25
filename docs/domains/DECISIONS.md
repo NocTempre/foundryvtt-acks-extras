@@ -162,7 +162,7 @@ column for each stage, and the presses the domains already had. No window was ma
 
 **Built.** Seven groups at the side with their tabs on top (`lib/tab-groups.mjs`). A page holds one subject and shows its controls without scrolling at the size the window opens at. The campaign month is the tab Realm month, and the entourage's press is on People.
 
-- **A figure stands once.** Families, hexes, the stronghold's worth, income and the treasury are in the frame and on no page.
+- **A figure stands once.** Families, hexes, the stronghold's worth, income and the treasury are in the frame and on no page (superseded in part by [2026-12-25](../lib/DECISIONS.md): only the picture, the name and the figures of play stand over the tabs).
 - **This month lists only what waits**, so a domain in order has an empty list. It is worked out at each draw and stored nowhere.
 - **Rejected:** a separate window for the month, since the ledger's figures are changed in the same sitting.
 
@@ -213,3 +213,39 @@ left a vagary's effect to the Judge: the owner asked for the automation.
 - The court is the ruler, henchmen and specialists on record without those who rule a vassal domain. The Judge names others.
 - By hand: where a plague spreads, an inquisition, the hijinks of those who come, a sage's fee, a trade shift that ends its
   opposite, structural hit points, and the terrain of a hex, which no tract records.
+
+## 2026-12-25 — Rulers, lieges, places, vassals and raiders stand in sockets
+
+**The owner's ask**: "why is everything a form instead of sockets?", and of the thirteen windows that typed things in, "Redo them all".
+
+**Chosen in the building, not by the owner.**
+
+- One wiring for every socket that takes an actor (`scripts/lib/actor-socket.mjs`). Its plus opens Foundry's own Create Actor
+  window, so no window makes an actor in a form of its own.
+- A name with no document behind it is kept and marked, never dropped and never guessed at: an import writes such names, and
+  a hand fills the socket when it has somebody to put there.
+- A holding known by name becomes a place with the families and the market class its row held. A vassal's line gives way to the
+  domain dropped on it after a question, since the line's figures go with it.
+- Rejected: a typed name beside an empty socket. It is the form the owner turned down, under another label.
+- The stronghold's structures were left as typed rows here; the entry below makes them items.
+
+## 2026-12-25 — A stronghold's structures are items of their own kind
+
+**The owner's pick**, on a drawing and a card that named the new kind: "Yes, as drawn".
+
+- `acks-extras.structure` is an item a domain holds. No kind there was fits: gear has a weight and no armor class, a door is
+  for forcing open, a variation changes another item.
+- Nothing converts. Structures an earlier version stored as rows are gone from the page and stop counting until they are
+  added again or the domain is imported again. The card said so.
+- `system.structures` reads the items as the rows it always answered, so the month, a siege, a peace and the realm plan ask
+  what they asked before. Their writes go through `writeStructures`, which never takes one away.
+
+**Chosen in the building, not by the owner.**
+
+- The structure's window stands its numbers two to a row, with **How many** among them. The approved drawing had one to a
+  line and that one beside the picture, which the owner's rules on stacking and on what stands above the tabs refuse.
+- One item stands for as many as are alike; its units and structural hit points are for each, its cost for all, as the
+  record sheet prints them. A cost of the rulebook's list is for the one it makes.
+- A dropped structure is a copy, and the copy is no building work of its ruler's.
+- The rulebook's structures (RR 132) are made as items when the tables are imported, so the list has something to offer. A
+  capacity printed as a range gives its first figure, with the printed cell in the note.

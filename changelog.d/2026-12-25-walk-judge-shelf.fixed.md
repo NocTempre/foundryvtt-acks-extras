@@ -1,0 +1,1 @@
+- A compendium the import writes for the Judge is filed in its folder: Compendium Packs sidebar tab → **ACKS II — Extras** → **From your books** → **Judge**.

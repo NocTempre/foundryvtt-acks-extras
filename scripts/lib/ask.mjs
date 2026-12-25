@@ -101,6 +101,16 @@ export async function askOne({ title, label = "", labelClass = "", name = "value
 }
 
 /**
+ * Ask for a picture's path, through Foundry's file picker.
+ * @param {{title: string, label: string, value: string, hint?: string}} opts
+ * @returns {Promise<string|null>} the path, "" where it was cleared, or null when dismissed
+ */
+export function askPicture({ title, label, value, hint = "" }) {
+  const control = `<file-picker name="value" type="image" value="${esc(value)}"></file-picker>`;
+  return ask({ title, name: "value", modal: false, content: fieldMarkup({ label, labelClass: "", control, hint }) });
+}
+
+/**
  * Ask for one of `options`.
  * @param {object} opts
  * @param {string} opts.title        the window title

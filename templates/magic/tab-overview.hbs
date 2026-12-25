@@ -122,18 +122,10 @@
       <p class="hint">{{localize "ACKS-MAGIC.overview.reversedNameHint"}}</p>
     </div>
     <div class="form-group">
+      {{!-- label-ok: the socket names itself by its own heading, unseen --}}
       <label>{{localize "ACKS-MAGIC.overview.reverseOf"}}</label>
       <div class="form-fields">
-        <input type="text" name="{{x}}.reverseOf.name" value="{{extras.reverseOf.name}}"
-               placeholder="{{localize 'ACKS-MAGIC.overview.reverseOfName'}}">
-        <input type="text" name="{{x}}.reverseOf.uuid" value="{{extras.reverseOf.uuid}}"
-               placeholder="{{localize 'ACKS-MAGIC.overview.reverseOfUuid'}}">
-        {{#if reverse.resolved}}
-          <button type="button" class="acks-extras-ctl" data-action="openReverse"
-                  aria-label="{{localize 'ACKS-MAGIC.overview.openReverse'}}" data-tooltip="{{localize 'ACKS-MAGIC.overview.openReverse'}}">
-            <i class="fa-solid fa-arrow-up-right-from-square" inert></i>
-          </button>
-        {{/if}}
+        <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" reverse}}</div>
       </div>
       <p class="hint">{{localize "ACKS-MAGIC.overview.reverseOfHint"}}</p>
     </div>

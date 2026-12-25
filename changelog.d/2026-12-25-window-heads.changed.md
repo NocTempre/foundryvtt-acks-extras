@@ -1,0 +1,1 @@
+- Every window has one header: its picture and its name stand in the title bar itself, where you type the name and press the picture to change it, and the page below no longer repeats them.

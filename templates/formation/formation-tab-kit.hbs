@@ -1,5 +1,6 @@
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.kit.active}} active{{/if}}" data-group="primary" data-tab="kit">
   {{#if formation}}
+  {{> "modules/acks-extras/templates/formation/formation-warnings.hbs" lines=warnings.kit}}
   <section class="lights">
     <h3>{{localize "ACKS-FORMATION.app.lights"}}</h3>
     {{#if lightHere}}

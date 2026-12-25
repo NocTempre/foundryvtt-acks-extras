@@ -136,6 +136,15 @@ async function markedDocs() {
   }
 }
 
+/**
+ * What the check says of a document that holds a mark.
+ * @param {Doc} doc
+ */
+function findingOf(doc) {
+  const locked = doc.compendium?.locked === true;
+  return { key: doc.uuid, uuid: doc.uuid, name: doc.name ?? "", detail: loc("repair.check.marks.detail"), fixable: !locked, reason: locked ? loc("repair.check.marks.locked") : null };
+}
+
 /** Registers the importer's repair check. Called once, at `init`. */
 export function registerMarksRepairCheck() {
   registerRepairCheck({
@@ -143,10 +152,12 @@ export function registerMarksRepairCheck() {
     label: key("label"),
     hint: key("hint"),
     order: 10,
-    scan: async () => (await markedDocs()).map((doc) => {
-      const locked = doc.compendium?.locked === true;
-      return { key: doc.uuid, uuid: doc.uuid, name: doc.name ?? "", detail: loc("repair.check.marks.detail"), fixable: !locked, reason: locked ? loc("repair.check.marks.locked") : null };
-    }),
+    scan: async () => (await markedDocs()).map(findingOf),
+    // The scan reads every compendium of the world, so a fix reads again only what it mends.
+    recheck: async (keys) => {
+      const docs = /** @type {(Doc | null)[]} */ (/** @type {unknown} */ (await Promise.all(keys.map((uuid) => fromUuid(uuid)))));
+      return docs.filter((doc) => doc !== null && holdsMarks(doc.toObject())).map((doc) => findingOf(/** @type {Doc} */ (doc)));
+    },
     fix: (findings) => {
       const bar = progressBar(loc("repair.check.marks.fixing"), findings.length);
       return fixEach(findings, async (f) => {

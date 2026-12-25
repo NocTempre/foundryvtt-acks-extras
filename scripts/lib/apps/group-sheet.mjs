@@ -118,10 +118,11 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     },
   };
 
-  /** The warning and the totals over every page, the tab row, and one part to a page, its id the tab's. */
+  /** The picture and name, the tab row, and one part to a page, its id the tab's; the totals are the Stacks page's own first part, drawn before the wage tables load. */
   static PARTS = {
-    head: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-head.hbs` },
+    head: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
+    totals: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-totals.hbs` },
     stacks: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-stacks.hbs`, scrollable: [""] },
     order: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-org.hbs`, scrollable: ["", ".acks-extras-org__scroll"] },
     groups: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-groups.hbs`, scrollable: [""] },

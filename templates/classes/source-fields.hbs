@@ -1,0 +1,20 @@
+{{!-- Where an entry comes from and the word it is found by: the Source group of a class, a race and a magic type.
+      `keyHint` says what the key is for, `keyWarning` what a missing one costs. --}}
+<fieldset>
+  <legend>{{localize "ACKS-CLASSES.sheet.source"}}</legend>
+  <div class="form-group">
+    <label>{{localize "ACKS-CLASSES.sheet.key"}}</label>
+    <input name="system.key" type="text" value="{{system.key}}" data-tooltip="{{keyHint}}">
+  </div>
+  {{#if keyWarning}}<div class="acks-callout acks-callout--warning"><span><span class="acks-callout-label">{{localize "ACKS-CLASSES.sheet.missing.key"}}</span>{{keyWarning}}</span></div>{{/if}}
+  <div class="form-group">
+    <label>{{localize "ACKS-CLASSES.sheet.book"}}</label>
+    <input name="system.source.book" type="text" value="{{system.source.book}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.bookHint"}}">
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-CLASSES.sheet.cite"}}</label>
+    <input name="system.source.cite" type="text" value="{{system.source.cite}}" placeholder="{{citePlaceholder}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.citeHint"}}">
+  </div>
+  {{#if sibling}}<p>{{sibling.label}}: <a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{sibling.ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{sibling.name}}</a></p>{{/if}}
+  {{#if credit}}<p>{{localize "ACKS-CLASSES.sheet.credit"}}: <a href="{{credit.url}}" target="_blank" rel="noopener noreferrer" data-tooltip="{{localize "ACKS-CLASSES.sheet.creditOpen"}}">{{credit.name}}</a></p>{{/if}}
+</fieldset>

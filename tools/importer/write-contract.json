@@ -27,8 +27,7 @@
       ],
       "hand": {
         "magicItemsAs": "derived by the class builder (classes/builder-powers.mjs), or ticked on the sheet",
-        "stronghold": "derived by the class builder from the stronghold chosen, or typed on the sheet",
-        "templateTable": "a cache of the template bands, written by classes/template-packages.mjs"
+        "stronghold": "derived by the class builder from the stronghold chosen, or typed on the sheet"
       },
       "unfed": ["sortOrder"]
     },
@@ -72,6 +71,18 @@
         "scripts/importer/transforms/door-figures.mjs"
       ]
     },
+    "acks-extras.structure": {
+      "schema": "scripts/domains/data/structure-data.mjs",
+      "writers": [
+        "scripts/importer/importing/structures.mjs",
+        "scripts/importer/importing/domain-structures.mjs",
+        "scripts/importer/domain-record-binding.mjs"
+      ],
+      "hand": {
+        "wornGp": "what unpaid upkeep takes off, kept by the month and the Judge",
+        "raisedAt": "when a construction project was finished, set by the Construction tab"
+      }
+    },
     "acks-extras.location": {
       "schema": "scripts/location/data/location-data.mjs",
       "writers": [
@@ -98,6 +109,7 @@
         "quarter": "what the next building is to be, kept by the Buildings tab",
         "town": "the settlement worked out from its families, kept by the Buildings tab",
         "works": "each construction project, kept by the Construction tab",
+        "banner": "the scene across its header, picked from the window's menu",
         "stack": "stack state, set when a place is split"
       }
     },

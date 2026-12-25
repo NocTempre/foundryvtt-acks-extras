@@ -2,10 +2,8 @@
  * The item sheet's Quantity and its fighting-style row, on a Judge's seat.
  *
  * Quantity: a weapon, a suit of armour and a piece of gear are opened from the
- * Items directory. Their Record field and the title band's count read one
- * value, are locked until the pencil is pressed, and each writes only when it
- * is the control typed in; a fraction is stored as a whole number and a
- * negative count as none. A container's Contents tab, filled by dragging held
+ * Items directory. The Record field is locked until the pencil is pressed; a
+ * fraction is stored as a whole number and a negative count as none. A container's Contents tab, filled by dragging held
  * gear into it from the character's sheet, draws a count above one and always
  * for coin.
  *
@@ -15,6 +13,9 @@
  * item, or the character's own class line once training is pressed on.
  */
 import { test, expect, live, label, openSheet, opens, shut, sidebarTab, stored, tab } from "../fixtures.mjs";
+
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
 
 live(import.meta.url);
 
@@ -26,9 +27,9 @@ const FLAGS = "flags.acks-extras";
 const TAB_BUTTON = '[data-action="tab"][data-tab="details"]';
 const tagOf = () => Math.random().toString(36).slice(2, 8);
 
-test("a stack's count is one value in the Record field and the band, locked until the pencil, stored whole", QUANTITY, async ({ judge, ledger }) => {
+test("a stack's count is typed in the Record field, locked until the pencil, stored whole", QUANTITY, async ({ judge, ledger }) => {
   const tag = tagOf();
-  const directory = await sidebarTab(judge, "items");
+  const directory = /** @type {Locator} */ (await sidebarTab(judge, "items"));
   for (const type of ["weapon", "armor", "item"]) {
     // The weapon is drawn, so its Record is the equipped row's.
     const piece = await ledger.create("Item", { name: `Count ${type} ${tag}`, type, system: { quantity: 3, ...(type === "weapon" ? { equipped: true } : {}) } });
@@ -36,27 +37,20 @@ test("a stack's count is one value in the Record field and the band, locked unti
     // Gear that fights or wears has a Details tab; plain gear draws its Record in the sheet itself.
     if (await sheet.locator(TAB_BUTTON).count()) await tab(sheet, "details");
     const field = sheet.locator('input[name="system.quantity"]');
-    const band = sheet.locator('input[name="acksBandQty"]');
     const pencil = sheet.locator('[data-action="edit"]');
 
-    // Locked, the same count in both, whole numbers from zero, one tooltip.
+    // Locked, whole numbers from zero, one tooltip.
     await expect(field).toHaveValue("3");
-    await expect(band).toHaveValue("3");
     await expect(field).toBeDisabled();
-    await expect(band).toBeDisabled();
     await expect(field).toHaveAttribute("min", "0");
     await expect(field).toHaveAttribute("step", "1");
-    await expect(band).toHaveAttribute("min", "0");
-    await expect(band).toHaveAttribute("step", "1");
     const tip = label(`${SHEET}band.quantity`);
-    await expect(band).toHaveAttribute("data-tooltip", tip);
     // A has-locator is read inside the outer one, so it names the field from the page, not from the sheet; the field itself carries the lock's tooltip.
     await expect(sheet.locator("label", { has: judge.locator('input[name="system.quantity"]') }).locator("span[data-tooltip]")).toHaveAttribute("data-tooltip", tip);
 
-    // Typed in the Record field: the band's stale count does not undo it, and a fraction is stored whole.
+    // Typed in the Record field: a fraction is stored whole.
     await pencil.click();
     await expect(field).toBeEnabled();
-    await expect(band).toBeEnabled();
     // The other fields of the Record follow it unchanged, and only the count is a whole number.
     if (type === "weapon") {
       await expect(sheet.locator('input[name="system.damage.base.formula"]')).not.toHaveAttribute("step");
@@ -67,30 +61,20 @@ test("a stack's count is one value in the Record field and the band, locked unti
     await field.fill("5");
     await field.blur();
     await stored(judge, piece.uuid, "system.quantity").toBe(5);
-    await expect(band).toHaveValue("5");
     await field.fill("6.4");
     await field.blur();
     await stored(judge, piece.uuid, "system.quantity").toBe(6);
-    await expect(band).toHaveValue("6");
 
-    // Typed in the band: the Record field follows, a fraction is stored whole.
-    await band.fill("7.4");
-    await band.blur();
-    await stored(judge, piece.uuid, "system.quantity").toBe(7);
-    await expect(field).toHaveValue("7");
-
-    // The pencil locks both again.
+    // The pencil locks it again.
     await pencil.click();
     await expect(field).toBeDisabled();
-    await expect(band).toBeDisabled();
 
-    // A negative count in the band is none, and a count of none draws no band.
+    // A negative count is none.
     await pencil.click();
-    await band.fill("-2");
-    await band.blur();
+    await field.fill("-2");
+    await field.blur();
     await stored(judge, piece.uuid, "system.quantity").toBe(0);
     await expect(field).toHaveValue("0");
-    await expect(band).toHaveCount(0);
     await shut(sheet);
   }
 });
@@ -98,7 +82,7 @@ test("a stack's count is one value in the Record field and the band, locked unti
 test("a container's Contents tab counts a stack above one and a coin always", QUANTITY, async ({ judge, ledger }) => {
   const tag = tagOf();
   const owner = await ledger.create("Actor", { name: `Count owner ${tag}`, type: "character", system: {} });
-  const mine = (data) => ledger.create("Item", data, { parent: owner.uuid });
+  const mine = (/** @type {object} */ data) => ledger.create("Item", data, { parent: owner.uuid });
   const box = await mine({ name: `Count box ${tag}`, type: "item" });
   const stack = await mine({ name: `Count stack ${tag}`, type: "item", system: { quantity: 3 } });
   const single = await mine({ name: `Count single ${tag}`, type: "item", system: { quantity: 1 } });
@@ -114,7 +98,7 @@ test("a container's Contents tab counts a stack above one and a coin always", QU
   await shut(boxSheet);
 
   // The gear goes in by dragging it onto the box on the character's sheet.
-  const sheet = await openSheet(judge, owner.uuid);
+  const sheet = await openSheet(/** @type {Page} */ (judge), owner.uuid);
   await tab(sheet, "equipment");
   const pack = sheet.locator(`[data-drop="container:${box.id}"]`);
   for (const piece of [stack, single, empty, one]) {
@@ -137,7 +121,7 @@ test("a container's Contents tab counts a stack above one and a coin always", QU
 });
 
 /** A character holding two equipped melee weapons, which is fighting with two weapons; the first weapon is answered. */
-async function twoWeapons(ledger, tag, details = {}, effects = []) {
+async function twoWeapons(/** @type {{create: (kind: string, data: object, options?: object) => Promise<{uuid: string}>}} */ ledger, /** @type {string} */ tag, details = {}, /** @type {object[]} */ effects = []) {
   const owner = await ledger.create("Actor", { name: `Style owner ${tag}`, type: "character", system: Object.keys(details).length ? { details } : {}, effects });
   const blade = (n) => ledger.create("Item", { name: `Style blade ${n} ${tag}`, type: "weapon", system: { melee: true, equipped: true } }, { parent: owner.uuid });
   const weapon = await blade("one");
@@ -146,19 +130,20 @@ async function twoWeapons(ledger, tag, details = {}, effects = []) {
 }
 
 /** The weapon's Effects tab, and the row it grants for the style: its label, and what it says of the training and its source. */
-async function styleRow(judge, weapon) {
+/** @type {(judge: Page, weapon: {uuid: string}) => Promise<{sheet: Locator, says: (detail: string, src: string) => Promise<void>}>} */
+const styleRow = async (judge, weapon) => {
   const sheet = await openSheet(judge, weapon.uuid);
   await tab(sheet, "effects");
   const style = label(`${SHEET}grant.style`, { style: label("ACKS-EQUIPMENT.wear.style.dual") });
   const text = sheet.getByText(style, { exact: true });
   const row = text.locator("xpath=ancestor::div[1]");
-  const says = async (detail, src) => {
+  const says = async (/** @type {string} */ detail, /** @type {string} */ src) => {
     await expect(text).toBeVisible();
     await expect(row.getByText(label(`${SHEET}grant.${detail}`), { exact: true })).toBeVisible();
     await expect(row.getByText(src, { exact: true })).toBeVisible();
   };
   return { sheet, says };
-}
+};
 
 test("the style row names the style by its label and its source by what trains it", STYLE, async ({ judge, ledger }) => {
   const tag = tagOf();
@@ -194,7 +179,7 @@ test("a style trained by hand on the character's sheet is tagged with the class 
   const named = `Trainer ${tag}`;
   for (const className of [named, ""]) {
     const { owner, weapon } = await twoWeapons(ledger, `${tag}${className ? "n" : "b"}`, { class: className });
-    const sheet = await openSheet(judge, owner.uuid);
+    const sheet = await openSheet(/** @type {Page} */ (judge), owner.uuid);
     await tab(sheet, "stats");
     await sheet.locator('[data-action="trainingEdit"]').click();
     await sheet.locator('[data-action="toggleTraining"][data-group="styles"][data-slot="dual"]').click();

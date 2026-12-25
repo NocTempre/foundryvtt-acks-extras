@@ -24,7 +24,7 @@ test("Change the equip limit and the proficiency penalties", { annotation: { typ
 
 test("See the penalty on the attack card @corpus", { annotation: { type: "replaces", description: "guide:equipment#the-penalty-on-the-attack-card" } }, async ({ judge, ledger }) => {
   const { uuid } = await ledger.create("Actor", { name: "Marcus", type: "character", ownership: { default: 3 }, system: { scores: { str: { value: 16 } } } });
-  await ledger.create("Item", { name: "Sword", type: "weapon", system: { melee: true, missile: false, equipped: true } }, { parent: uuid });
+  await ledger.create("Item", { name: "Two-Handed Sword", type: "weapon", system: { melee: true, missile: false, equipped: true } }, { parent: uuid });
   const win = await openSheet(judge, uuid);
   await walkGuide(judge, "character-sheet", "edit-the-training");
   await tab(win, "rolls");

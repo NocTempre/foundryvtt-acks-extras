@@ -23,7 +23,7 @@
         </select>
       </label>
     </div>
-    <p class="acks-extras-gen-hint">{{#if fixed}}{{localize "ACKS-MONSTERS.generator.fixedNote"}}{{else}}{{localize "ACKS-MONSTERS.generator.drop"}}{{/if}}</p>
+    <p class="acks-extras-gen-hint">{{#if fixed}}{{localize "ACKS-MONSTERS.generator.fixedNote"}}{{else}}{{localize "ACKS-MONSTERS.generator.drop"}}{{/if}}{{#if head.cite}} <span data-cited="{{head.cite}}" class="acks-extras-gen-cite">{{head.cite}}</span>{{/if}}</p>
   </section>
 
   <section class="acks-extras-gen-sec">

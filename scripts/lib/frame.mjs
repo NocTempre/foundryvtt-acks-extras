@@ -18,7 +18,6 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { isRecord } from "./sheet-rows.mjs";
-import { moveBandIntoHeader } from "./header-band.mjs";
 import { sizeNames, windowSize } from "./window-resize.mjs";
 import { PressFocus } from "./press-focus.mjs";
 import { FOLD_FLAG, SHEET_FLAG, sheetFlag, togglePin } from "./frame-model.mjs";
@@ -41,7 +40,7 @@ export const FRAME_LANG_PREFIX = `${LANG_PREFIX}.frame`;
 
 /** The frame's partials, preloaded by the lib at init; `rails.hbs` includes `cell.hbs` by path. */
 export const FRAME_TEMPLATES = Object.freeze(
-  ["band", "cell", "rails", "folded", "tabs"].map((n) => `modules/${MODULE_ID}/templates/lib/frame/${n}.hbs`),
+  ["about", "band", "cell", "rails", "folded", "tabs"].map((n) => `modules/${MODULE_ID}/templates/lib/frame/${n}.hbs`),
 );
 
 /**
@@ -302,14 +301,6 @@ export function FrameMixin(Base) {
       this.element.classList.toggle("is-folded", folded);
       this._sizeForFold(folded);
       if (!this.isEditable) enableViewActions(this.element, /** @type {typeof FrameSheet} */ (this.constructor).VIEW_ACTIONS);
-      this._renderSteps([
-        [
-          "band",
-          () => {
-            moveBandIntoHeader(this.element);
-          },
-        ],
-      ]);
     }
 
     /** The press whose render is pending: where keyboard focus returns once the part's HTML is replaced. */

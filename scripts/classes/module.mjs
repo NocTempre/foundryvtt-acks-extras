@@ -19,6 +19,7 @@ import RaceData from "./race-data.mjs";
 import RaceSheet from "./race-sheet.mjs";
 import MagicTypeData from "./magic-type-data.mjs";
 import { registerMagicTypeSheet } from "./magic-type-sheet.mjs";
+import { registerStartingTemplateSheet } from "./starting-template-sheet.mjs";
 import { registerCharacterRace } from "../lib/actor-read.mjs";
 import { BUILDER_DOC_ID, derivePlan, xpSchedule } from "./builder-logic.mjs";
 import { applyClass, classUpdateData, normalizeHd, syncClassTraining } from "./apply.mjs";
@@ -38,23 +39,20 @@ import {
   grantCoin,
   coinLine,
   legalTemplates,
-  intBonusPicks,
   netBonusPicks,
   templateShortfall,
   resolveBase,
 } from "./chargen.mjs";
 import { registerChargenPage, redrawChargenPages, METHOD_SETTING, methodOptions, fillMethodChoices } from "./stat-page.mjs";
 import { redrawClassPickers } from "./assign-app.mjs";
-import { registerChargenExpectations } from "./chargen-values.mjs";
+import { intBonusPicks, registerChargenExpectations } from "./chargen-values.mjs";
+import { applyShortfall, expandTemplate, readTemplates, templateContents } from "./starting-templates.mjs";
 import { SCORE_RULES } from "./score-adjust.mjs";
 import {
   materializeTemplates,
-  detachTemplatePackages,
-  templateContents,
-  expandTemplate,
+  fillTemplates,
   buildGearData,
   buildProfData,
-  applyShortfall,
   findSource,
   resolveBaseDoc,
   TEMPLATE_PART,
@@ -154,19 +152,19 @@ Hooks.once("init", () => {
       label: "ACKS-CLASSES.race.sheetName",
     });
     registerMagicTypeSheet();
+    registerStartingTemplateSheet();
   } catch (error) {
     console.warn(`${MODULE_ID} | class sheet registration failed`, error);
   }
 
   foundry.applications.handlebars
     .loadTemplates([
-      `modules/${MODULE_ID}/templates/classes/class-sheet-head.hbs`,
       `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`,
       `modules/${MODULE_ID}/templates/classes/class-sheet-builder.hbs`,
-      `modules/${MODULE_ID}/templates/classes/race-sheet-head.hbs`,
       `modules/${MODULE_ID}/templates/classes/race-sheet.hbs`,
-      `modules/${MODULE_ID}/templates/classes/magic-type-sheet-head.hbs`,
       `modules/${MODULE_ID}/templates/classes/magic-type-sheet.hbs`,
+      `modules/${MODULE_ID}/templates/classes/starting-template-sheet.hbs`,
+      `modules/${MODULE_ID}/templates/classes/template-offer.hbs`,
       `modules/${MODULE_ID}/templates/classes/assign.hbs`,
     ])
     .catch((error) => console.warn(`${MODULE_ID} | template preload skipped`, error));
@@ -194,8 +192,8 @@ Hooks.once("init", () => {
     syncClassTraining,
     /**
      * Paths — a class's groups of mutually exclusive options.
-     *  `pathGroups(system)` resolves every group with its options, a `templates`
-     *  group included; `setActorPath` records one choice.
+     *  `pathGroups(system)` resolves every group with its options;
+     *  `setActorPath` records one choice.
      */
     paths: {
       pathGroups,
@@ -248,17 +246,15 @@ Hooks.once("init", () => {
     templateShortfall,
     resolveBase,
     /**
-     * Template packages: a class's printed templates materialized as
-     * repairable bundle documents plus the generated template RollTable, on the
-     * class's own shelf. `materializeTemplates(classItem, {stamp, folder,
-     * sharedFolder, tableFolder, pack, tablePack})` is the seam the importer calls after
-     * creating or updating a class document.
+     * Starting templates: `readTemplates(classItem)` answers what the class's
+     * RollTable links, `materializeTemplates(classItem, rows, options)` writes
+     * printed rows as bundles and that table, and `fillTemplates(classItem)`
+     * puts documents behind the names still waiting for one.
      */
     templates: {
+      readTemplates,
       materializeTemplates,
-      // Clears every row's package link (and optionally deletes the documents),
-      // so the class applies from its printed entries.
-      detachTemplatePackages,
+      fillTemplates,
       templateContents,
       expandTemplate,
       buildGearData,

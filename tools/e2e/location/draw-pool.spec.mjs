@@ -83,10 +83,10 @@ async function mapped(judge, ledger, at) {
   return token;
 }
 
-/** A place's sheet on its Contents tab. */
+/** A place's sheet on its Draw pool tab. */
 async function contents(/** @type {Page} */ page, /** @type {Made} */ place) {
   const sheet = await openSheet(page, place.uuid);
-  await tab(sheet, "contents");
+  await tab(sheet, "draws");
   return sheet;
 }
 
@@ -150,13 +150,16 @@ test("a right click draws a row picked by hand, offers none of a row that is spe
   await spent.locator('button[data-action="once"]').click();
   await stored(judge, at.hold.uuid, TAKEN).toHaveLength(4);
 
-  await sheet.locator('[data-action="putBackPool"]').first().click();
+  // The other room's window stands over this one.
+  await (await contents(judge, at.near)).locator('[data-action="putBackPool"]').first().click();
   await expect(sheet.locator("[data-occupant-uuid]")).toHaveCount(0);
   await stored(judge, at.hold.uuid, TAKEN).toHaveLength(3);
 
   // The far room's three are killed off its lines: they stay off the count, and putting everyone back says so first.
+  await tab(await contents(judge, at.far), "people");
   await other.locator('[data-action="removeOccupant"]').click();
   await stored(judge, at.far.uuid, "system.roster").toHaveLength(0);
+  await tab(other, "draws");
   await expect(other.locator("[data-pool]")).toContainText(L("gone"));
   await stored(judge, at.hold.uuid, TAKEN).toHaveLength(3);
 

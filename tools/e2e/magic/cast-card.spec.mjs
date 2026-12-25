@@ -163,9 +163,10 @@ async function rowCaster(/** @type {import("@playwright/test").Page} */ judge, /
   return { hero, spell };
 }
 
-/** The Judge casts a spell from its own row at one target, dropped from the Actors directory. */
-async function castAt(/** @type {import("@playwright/test").Page} */ judge, /** @type {{hero: {uuid: string}, spell: {id: string}}} */ { hero, spell }, /** @type {{id: string}} */ target) {
+/** The Judge casts a spell from its own row at one target, dropped from the Actors directory, at a caster `level` typed where the caster has none. */
+async function castAt(/** @type {import("@playwright/test").Page} */ judge, /** @type {{hero: {uuid: string}, spell: {id: string}}} */ { hero, spell }, /** @type {{id: string}} */ target, level = 0) {
   const { sheet, dialog } = await openCast(judge, hero, spell);
+  if (level) await dialog.locator('input[name="casterLevel"]').fill(String(level));
   const actors = await sidebarTab(judge, "actors");
   await actors.locator(`[data-entry-id="${target.id}"]`).dragTo(dialog.getByText(label("ACKS-MAGIC.cast.dialog.drop")));
   await dialog.locator('[data-action="cast"]').click();
@@ -176,18 +177,18 @@ async function castAt(/** @type {import("@playwright/test").Page} */ judge, /** 
 test("a dispelling throws against the spell on its target, and the press on its row puts the spell back", { annotation: { type: "replaces", description: "a hand walk of a dispelling cast" } }, async ({ judge, ledger }) => {
   const tag = tagOf();
   const ward = await rowCaster(judge, ledger, `Dispel ward ${tag}`, "transform", { lasts: "duration" });
-  const breaker = await rowCaster(judge, ledger, `Dispel breaker ${tag}`, "dispel");
+  const breaker = await rowCaster(judge, ledger, `Dispel breaker ${tag}`, "dispel", { lasts: "instant" });
   const bearer = await ledger.create("Actor", { name: `Dispel bearer ${tag}`, type: "character" });
   const scene = await ledger.create("Scene", { name: `Dispel scene ${tag}`, width: 2000, height: 2000 });
   for (const [i, actor] of [ward.hero, breaker.hero, bearer].entries()) await ledger.create("Token", { name: actor.name, actorId: actor.id, x: 300 + 300 * i, y: 300, actorLink: true }, { parent: scene.uuid });
   await viewScene(judge, scene.id);
 
-  await castAt(judge, ward, bearer);
+  await castAt(judge, ward, bearer, 1);
   await stored(judge, bearer.uuid, "effects.0.flags.acks-extras.spellEffect.spellUuid").toBe(ward.spell.uuid);
 
   // Every die comes up at its top face, which always hits: the spell ends, and the row names it.
   await rig(judge, 0);
-  await castAt(judge, breaker, bearer);
+  await castAt(judge, breaker, bearer, 1);
   await stored(judge, bearer.uuid, "effects").toEqual([]);
   const row = (await castCard(judge, breaker.spell.name)).locator("tr").filter({ hasText: bearer.name });
   await expect(row).toContainText(ward.spell.name);
@@ -206,9 +207,11 @@ test("temporary hit points take the damage before the real ones, and Undo hands 
   // Invented figures: the first hit is inside the temporary hit points, and the second goes past what is left of them.
   const [hp, given, hit] = [10, 5, 3];
   const STACKS = "effects.0.flags.acks-extras.conditionStacks";
+  // The system writes the healing rate of ten hit points as it prepares an actor, and throws where that one is not stored yet.
+  const HEALS = "1d4";
   const giver = await rowCaster(judge, ledger, `Temporary giver ${tag}`, "heal", { lasts: "duration", roll: String(given), healKind: "temporary" });
   const striker = await rowCaster(judge, ledger, `Temporary striker ${tag}`, "damage", { roll: String(hit) });
-  const bearer = await ledger.create("Actor", { name: `Temporary bearer ${tag}`, type: "character", system: { hp: { value: hp, max: hp } } });
+  const bearer = await ledger.create("Actor", { name: `Temporary bearer ${tag}`, type: "character", system: { hp: { value: hp, max: hp, bhr: HEALS }, fight: { healingrate: HEALS } } });
   const scene = await ledger.create("Scene", { name: `Temporary scene ${tag}`, width: 2000, height: 2000 });
   for (const [i, actor] of [giver.hero, striker.hero, bearer].entries()) await ledger.create("Token", { name: actor.name, actorId: actor.id, x: 300 + 300 * i, y: 300, actorLink: true }, { parent: scene.uuid });
   await viewScene(judge, scene.id);
@@ -229,6 +232,7 @@ test("temporary hit points take the damage before the real ones, and Undo hands 
   await stored(judge, bearer.uuid, STACKS).toBe(0);
   await stored(judge, bearer.uuid, "system.hp.value").toBe(hp + given - 2 * hit);
 
+  await sidebarTab(judge, "chat");
   const second = cards.last().locator("tr").filter({ hasText: bearer.name });
   await second.locator('[data-action="magicCastUndo"]').click();
   await stored(judge, bearer.uuid, "system.hp.value").toBe(hp);

@@ -11,6 +11,7 @@
  * Attributes; RR ch. 1, Starting templates).
  */
 import { optTable, expectTables, inHand } from "../lib/tables.mjs";
+import { ACTOR_TYPE } from "../lib/vocab.mjs";
 
 /** The registered ruledata document these readers answer from. */
 export const CHARGEN_DOC = "chargen";
@@ -143,4 +144,24 @@ export function templateDie() {
 export function dieSpan(formula) {
   const m = /^(\d+)d(\d+)$/.exec(String(formula ?? ""));
   return m ? { min: Number(m[1]), max: Number(m[1]) * Number(m[2]) } : null;
+}
+
+/**
+ * The bonus general picks an Intellect score earns (RR Ch. 2 sidebar): the
+ * system's own Intellect modifier, never below zero, so the system and this
+ * count cannot disagree.
+ *
+ * With an `actor` the figure is its prepared Intellect modifier; without one
+ * (a score still being generated) it is the system's modifier for `intScore`,
+ * `CONFIG.Actor.dataModels.character.getAttributeModifier`.
+ *
+ * @param {number} intScore the Intellect score
+ * @param {{system?: {scores?: {int?: {mod?: unknown}}}} | null} [actor] a character whose own score the figure is for
+ * @returns {number}
+ */
+export function intBonusPicks(intScore, actor = null) {
+  const held = actor?.system?.scores?.int?.mod;
+  if (typeof held === "number") return Math.max(0, held);
+  const models = /** @type {Record<string, {getAttributeModifier?: (score: number) => number} | undefined> | undefined} */ (/** @type {unknown} */ (CONFIG.Actor.dataModels));
+  return Math.max(0, models?.[ACTOR_TYPE.character]?.getAttributeModifier?.(intScore || 0) ?? 0);
 }

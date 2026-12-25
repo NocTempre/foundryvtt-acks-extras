@@ -10,7 +10,7 @@ import {
   pitFigures,
   trapFigures,
 } from "./trap-rules.mjs";
-import { citeOf } from "../lib/tables.mjs";
+import { CITED_JOIN, citeOf } from "../lib/tables.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 
@@ -155,7 +155,7 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
   };
 
   static PARTS = {
-    head: { template: `modules/${MODULE_ID}/templates/formation/trap-head.hbs` },
+    head: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
     form: { template: `modules/${MODULE_ID}/templates/formation/trap-item.hbs`, scrollable: [""] },
     figures: { template: `modules/${MODULE_ID}/templates/formation/trap-figures.hbs` },
@@ -205,7 +205,7 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
   }
 
   /**
-   * The figures strip, once the tables have settled.
+   * The figures the Trigger and Effect pages show, once the tables have settled.
    * @override
    * @param {string} partId
    * @param {{tier: Record<string, unknown>, system: Record<string, unknown>}} context
@@ -223,6 +223,7 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
       = pit && Number(tier.pitDepthFeet) > 0
         ? {
             formula: pit.formula ?? "",
+            cited: [cite("fall"), cite("pitSpikeCount")].filter(Boolean).join(CITED_JOIN),
             tip: pitTooltip({
               depthFeet: tier.pitDepthFeet,
               spiked: Boolean(tier.spiked),

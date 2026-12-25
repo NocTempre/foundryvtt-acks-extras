@@ -32,6 +32,12 @@
     <div class="acks-extras-frame__col acks-extras-frame__stack">
       <div>
         <div class="acks-extras-frame__subhead"><span>{{localize "ACKS.details.experience.base"}}</span></div>
+        {{#with @root.xpBar as |b|}}
+        <div class="acks-extras-frame__xp{{#if b.full}} is-full{{/if}}" data-tooltip="{{b.title}}" style="--acks-extras-fill: {{b.pct}}%">
+          <i class="acks-extras-frame__xp-fill"></i>
+          <b class="acks-nums">{{b.label}}</b>
+        </div>
+        {{/with}}
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.experience.baseshort"}}{{#if c.xp.bonus}} <span class="acks-extras-frame__fact-note" data-tooltip-text="{{c.xp.bonus.hint}}">{{c.xp.bonus.text}}</span>{{/if}}</span>
           <input class="acks-input acks-extras-frame__fact-input is-wide acks-nums" type="number" name="system.details.xp.value" value="{{c.xp.valueField}}" {{disabled (not @root.editable)}}>

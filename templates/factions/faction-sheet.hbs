@@ -1,19 +1,16 @@
 <div class="faction-sheet-body">
-  <header class="faction-banner{{#if system.banner}} has-picture{{/if}}">
-    {{#if system.banner}}<img class="faction-banner-picture" src="{{system.banner}}" alt="">{{else}}<img class="faction-banner-crest" src="{{actor.img}}" alt="">{{/if}}
-    <div class="faction-banner-words">
-      <input class="faction-name" name="name" type="text" value="{{actor.name}}" placeholder="{{localize 'ACKS-FACTIONS.sheet.namePlaceholder'}}" aria-label="{{localize 'ACKS-FACTIONS.sheet.namePlaceholder'}}">
-      <p>{{kindLabel}}{{#if seat}} · <a class="faction-banner-link" data-action="openDoc" data-uuid="{{seat.uuid}}" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.seatHint'}}">{{seat.name}}</a>{{/if}}{{#if parent}} · <a class="faction-banner-link" data-action="openDoc" data-uuid="{{parent.uuid}}" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.parentHint'}}">{{localize "ACKS-FACTIONS.front.partOf" name=parent.name}}</a>{{/if}}</p>
-    </div>
-    {{#each toward}}
-    <div class="faction-banner-toward"><strong data-tooltip="ACKS-FACTIONS.tip.standingTotal">{{this.value}}</strong> <span>{{this.label}}</span>{{#if this.secret}}<small>{{this.secret}}</small>{{/if}}</div>
-    {{/each}}
-  </header>
+  {{> "modules/acks-extras/templates/lib/window-head.hbs" pictureBelow=true}}
 
   {{> "templates/generic/tab-navigation.hbs"}}
 
   {{!-- --------------------------- Profile ---------------------------- --}}
   <section class="tab faction-tab {{tabs.overview.cssClass}}" data-group="primary" data-tab="overview">
+    <div class="faction-stance">
+      <p>{{kindLabel}}{{#if seat}} · <a class="faction-link" data-action="openDoc" data-uuid="{{seat.uuid}}" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.seatHint'}}">{{seat.name}}</a>{{/if}}{{#if parent}} · <a class="faction-link" data-action="openDoc" data-uuid="{{parent.uuid}}" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.parentHint'}}">{{localize "ACKS-FACTIONS.front.partOf" name=parent.name}}</a>{{/if}}</p>
+    {{#each toward}}
+    <div class="faction-toward"><strong data-tooltip="ACKS-FACTIONS.tip.standingTotal">{{this.value}}</strong> <span>{{this.label}}</span>{{#if this.secret}}<small>{{this.secret}}</small>{{/if}}</div>
+    {{/each}}
+    </div>
     <div class="faction-columns">
     <div class="faction-column">
       <details class="section" open>

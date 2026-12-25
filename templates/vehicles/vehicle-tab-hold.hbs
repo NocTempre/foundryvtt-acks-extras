@@ -1,4 +1,5 @@
 <section class="tab acks-extras-vehicle-tab {{tab.cssClass}}" data-tab="hold" data-group="primary">
+  {{#if hold.over}}<div class="acks-callout acks-callout--warning"><span>{{localize "ACKS-VEHICLES.warn.overloaded"}}</span></div>{{/if}}
 
   <fieldset>
     <legend>{{localize "ACKS-VEHICLES.cargo.legend"}}</legend>

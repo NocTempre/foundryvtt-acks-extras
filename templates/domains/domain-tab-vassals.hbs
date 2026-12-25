@@ -17,7 +17,7 @@
         {{#each vassalDomains}}
         <tr data-uuid="{{uuid}}">
           <td><button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{name}}</button></td>
-          <td>{{ruler}}</td>
+          <td>{{#if rulerUuid}}<button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{rulerUuid}}">{{ruler}}</button>{{else}}{{ruler}}{{/if}}</td>
           <td class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.vassalFamilies">{{families}}</td>
           <td class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.vassalTribute">{{tributeShown}}</td>
           <td class="row-actions">
@@ -30,5 +30,6 @@
     {{else}}
     <p class="acks-empty">{{localize "ACKS-DOMAINS.sheet.vassalDomainsEmpty"}}</p>
     {{/if}}
+    {{#if canEdit}}{{> "modules/acks-extras/templates/lib/bucket.hbs" sockets.addVassal}}{{/if}}
   </div>
 </div>

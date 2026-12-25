@@ -1,0 +1,69 @@
+{{!-- One starting template as an inventory (scripts/classes/starting-template-sheet.mjs): what starts worn at its
+      place, what is carried, and the proficiencies and spells that come with it. --}}
+{{#*inline "acksExtrasKitRule"}}
+  <div class="acks-extras-frame__rule acks-extras-classes-kitrule">
+    <span class="acks-extras-frame__rule-title">{{title}}</span>
+    {{#if note}}<span class="acks-extras-frame__rule-note">{{note}}</span>{{/if}}
+    {{#if editable}}<span class="acks-extras-ctls">
+      {{#if offer}}<button type="button" class="acks-extras-ctl" data-action="kitOffer" data-kind="{{kind}}" aria-label="{{offer}}" data-tooltip=""><i class="fa-solid fa-circle-question" inert></i></button>{{/if}}
+      <button type="button" class="acks-extras-ctl" data-action="kitAdd" data-kind="{{kind}}" aria-label="{{pick}}" data-tooltip=""><i class="fa-solid fa-list" inert></i></button>
+    </span>{{/if}}
+  </div>
+{{/inline}}
+<section class="acks-extras-classes-kitbox"><div class="acks-extras-classes-kit">
+  <div class="acks-extras-classes-kittags">
+    {{#if cls}}<button type="button" class="acks-extras-frame__chip" data-action="kitOpen" data-uuid="{{cls.uuid}}" aria-label="{{localize "ACKS-CLASSES.template.openClass" name=cls.name}}" data-tooltip=""><i class="fa-solid fa-hat-wizard" inert></i> {{cls.name}}</button>{{/if}}
+    {{#if band}}<button type="button" class="acks-extras-frame__chip acks-nums" data-action="kitOpen" data-uuid="{{band.uuid}}" data-tooltip-text="{{localize "ACKS-CLASSES.template.bandTip"}}"><i class="fa-solid fa-table-list" inert></i> {{band.text}}</button>{{/if}}
+    {{#if path.options.length}}
+    <label>{{path.label}} <select name="flags.acks-extras.startingTemplate.path"{{#unless editable}} disabled{{/unless}}><option value=""></option>{{#each path.options}}<option value="{{label}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    {{else}}
+    <label>{{path.label}} <input type="text" name="flags.acks-extras.startingTemplate.path" value="{{path.value}}"{{#unless editable}} disabled{{/unless}}></label>
+    {{/if}}
+  </div>
+  <div>
+    <div class="acks-extras-frame__rule is-bar">
+      <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.equipment.load"}}</span>
+      <span class="acks-extras-frame__rule-note acks-nums">{{load.label}}</span>
+    </div>
+    {{#if load.bar}}<div class="acks-extras-frame__bar is-thin"><i style="width: {{load.bar.pct}}%"></i>{{#each load.bar.ticks}}<u style="left: {{this}}%"></u>{{/each}}</div>{{/if}}
+  </div>
+  <div class="acks-extras-frame__cols is-3">
+    <div class="acks-extras-frame__col">
+      <div class="acks-extras-frame__rule acks-extras-classes-kitrule">
+        <span class="acks-extras-frame__rule-title">{{localize "ACKS-CLASSES.template.worn"}}</span>
+        <span class="acks-extras-frame__rule-note">{{localize "ACKS-CLASSES.template.wornNote"}}</span>
+      </div>
+      {{#each kit.places as |place|}}
+      <div class="acks-extras-frame__slot{{#if place.empty}} is-empty{{/if}}" data-drop="slot:{{place.key}}">
+        {{#if place.span}}
+        <span class="acks-extras-frame__where is-span" data-tooltip="{{place.label}}">{{#each place.span}}<span class="acks-extras-frame__where-hand"><i class="{{icon}}" inert></i><span class="acks-extras-frame__where-label">{{label}}</span></span>{{/each}}</span>
+        {{else}}
+        <span class="acks-extras-frame__where" data-tooltip-text="{{place.label}}"><i class="{{place.icon}}" inert></i><span class="acks-extras-frame__where-label">{{place.label}}</span></span>
+        {{/if}}
+        <div class="acks-extras-frame__slot-body">
+          {{#each place.rows}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{else}}<span class="acks-extras-frame__drop" data-tooltip-text="{{place.label}}: {{place.hint}}">{{place.hint}}</span>{{/each}}
+        </div>
+      </div>
+      {{/each}}
+    </div>
+    <div class="acks-extras-frame__col" data-drop="loose">
+      {{> acksExtrasKitRule kind="gear" editable=editable title=(localize "ACKS-CLASSES.template.carried") note=(localize "ACKS-CLASSES.template.carriedNote") pick=(localize "ACKS-CLASSES.template.pickGear")}}
+      <div class="acks-extras-frame__subhead"><span>{{localize "ACKS-CLASSES.template.gear"}}</span></div>
+      {{#each kit.gear}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{else}}<div class="acks-extras-frame__hint">{{localize "ACKS-CLASSES.template.nothing"}}</div>{{/each}}
+      <div class="acks-extras-frame__subhead"><span>{{localize "ACKS-CLASSES.template.coin"}}</span></div>
+      {{#each kit.coin}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{else}}<div class="acks-extras-frame__hint">{{localize "ACKS-CLASSES.template.nothing"}}</div>{{/each}}
+    </div>
+    <div class="acks-extras-frame__col">
+      <div class="acks-extras-frame__group">
+        {{> acksExtrasKitRule kind="ability" editable=editable title=(localize "ACKS-CLASSES.template.proficiencies") pick=(localize "ACKS-CLASSES.template.pickAbility") offer=(localize "ACKS-CLASSES.template.newAbilityOffer")}}
+        {{#each kit.abilities}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{else}}<div class="acks-extras-frame__hint">{{localize "ACKS-CLASSES.template.nothing"}}</div>{{/each}}
+      </div>
+      <div class="acks-extras-frame__group">
+        {{> acksExtrasKitRule kind="spell" editable=editable title=(localize "ACKS-CLASSES.template.spells") pick=(localize "ACKS-CLASSES.template.pickSpell") offer=(localize "ACKS-CLASSES.template.newSpellOffer")}}
+        {{#each kit.spells}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{else}}<div class="acks-extras-frame__hint">{{localize "ACKS-CLASSES.template.nothing"}}</div>{{/each}}
+      </div>
+    </div>
+  </div>
+  {{#if editable}}<div class="acks-extras-bucket__drop" data-drop="any"><i class="fa-solid fa-hand" inert></i> {{localize "ACKS-CLASSES.template.drop"}}</div>{{/if}}
+  {{#if cite}}<div class="acks-extras-classes-kitfoot"><i class="fa-solid fa-book-bookmark" inert></i> <span data-cited="{{cite}}">{{cite}}</span></div>{{/if}}
+</div></section>

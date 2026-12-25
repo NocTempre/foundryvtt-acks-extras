@@ -1,0 +1,6 @@
+- Whoever and whatever these windows name stands in a socket: drop it there, choose it from the list, press the plus to make it, press its name to open it. A name an import wrote with nobody behind it is kept, marked with a tag, until you fill the socket.
+  - A domain (Actors sidebar tab, a Domain): its ruler and liege under the title, its places on Holdings → Places, its vassals on Realm → Vassals, a listed vassal and its ruler on Realm → Other vassals, and what has come on Encounters → Monsters.
+  - A place's slander (Actors sidebar tab, a Location, Judge → Slander): whom it is about and who spreads it. An empty first socket means everyone in town.
+  - A senate's leading senators (Actors sidebar tab, an Organisation that is a senate, Schemes → Senators).
+  - An attitude's target (an actor's sheet, its attitude item).
+- An imported council's senators the book only names are made as people of their own, so each seat holds somebody to open.

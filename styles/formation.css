@@ -48,6 +48,9 @@
   border-top: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
+/* What a press stands on is said before it, and the press stands where the page ends. */
+.acks-extras-foray__acts > .acks-extras-foray__basis + .acks-btn { margin-inline-start: auto; }
+
 .acks-extras-foray__row > header {
   flex-wrap: nowrap;
 }
@@ -66,8 +69,8 @@
 
 .acks-extras-foray__fields {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15em), 1fr));
-  gap: var(--acks-sp-1) var(--acks-sp-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13em), 1fr));
+  gap: var(--acks-sp-1) var(--acks-sp-5);
 }
 
 .acks-extras-foray__fields label {
@@ -139,18 +142,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-2);
-  margin-block-start: var(--acks-sp-4);
 }
 
-.acks-extras-rooms__title {
-  flex-basis: 100%;
-}
-
-.acks-extras-foray .acks-extras-rooms .acks-extras-foray__fields input[data-mastery="area"] {
+.acks-extras-foray.acks-extras-rooms .acks-extras-foray__fields input[data-mastery="area"] {
   inline-size: 12ch;
 }
 
-.acks-extras-foray .acks-extras-rooms .acks-extras-foray__marks {
+.acks-extras-foray.acks-extras-rooms .acks-extras-foray__marks {
   display: flex;
   flex-wrap: wrap;
   gap: var(--acks-sp-1) var(--acks-sp-3);
@@ -169,29 +167,41 @@
 
 .acks-extras-rooms header .acks-input[data-stocking],
 .acks-extras-rooms td .acks-input[data-room-field="level"],
-.acks-extras-rooms td .acks-input[data-room-field="count"],
 .acks-extras-rooms td .acks-input[data-room-field="letter"] {
   inline-size: 3em;
 }
 
-.acks-extras-rooms td input.acks-input[data-room-field="xp"] {
-  inline-size: 4em;
+.acks-extras-rooms td input.acks-input:is([data-room-field="count"], [data-room-field="xp"]) {
+  inline-size: 3.5em;
 }
 
-.acks-extras-rooms td .acks-input[data-room-field="name"] {
-  inline-size: 5.5em;
+.acks-extras-rooms__figure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-1);
 }
 
 .acks-extras-rooms td .acks-input[data-room-field="kind"] {
-  inline-size: 6em;
+  inline-size: 5.5em;
 }
 
 .acks-extras-rooms td.acks-extras-rooms__what {
   inline-size: 100%;
 }
 
+.acks-extras-rooms__what .acks-input {
+  inline-size: 100%;
+}
+
+.acks-extras-rooms__what .acks-input + *,
+.acks-extras-rooms__figure + .acks-extras-rooms__figure {
+  margin-block-start: var(--acks-sp-1);
+}
+
 .acks-extras-rooms td .acks-extras-ctls {
   flex-wrap: nowrap;
+  justify-content: flex-end;
 }
 
 .acks-extras-rooms td {
@@ -271,169 +281,9 @@
   --acks-extras-fill: 0%;
 }
 
-/* --- The frame: window chrome. The band IS the header. --------------------- */
-
-/* --- The frame: the band ----------------------------------------------------- */
-
-/* The band wraps: where the crest, the mode, the title's floor and the bar do
-   not fit beside the window's controls (a narrow window, a large type size),
-   the bar takes a second line at the band's end instead of lying over the name. */
-.acks-extras-party-sheet__band {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--acks-sp-2) var(--acks-sp-4);
-  padding: var(--acks-sp-4) 0 var(--acks-sp-4) var(--acks-sp-4);
-}
-
-/* Core appends each render's fresh band to the content box, where it stays
-   until the sheet moves it into the header. There it takes no layout: a band
-   that takes height in a short window overflows the content box, whose
-   scrollbar narrows the panel, and the panel's restored scroll is then set
-   against a wrap the finished render does not have. */
-.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__content > .acks-extras-party-sheet__band {
-  display: none;
-}
-
-.acks-extras.acks-extras-party-sheet.application > .window-header .acks-extras-party-sheet__crest {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: calc(24px * var(--acks-extras-k));
-  height: calc(24px * var(--acks-extras-k));
-  min-height: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--acks-spot);
-  font-size: var(--acks-fs-banner);
-  cursor: pointer;
-}
-
-.acks-extras.acks-extras-party-sheet.application > .window-header .acks-extras-party-sheet__crest:hover {
-  background: var(--acks-tint);
-  color: var(--acks-spot);
-}
-
-.acks-extras-party-sheet__crest img {
-  width: calc(22px * var(--acks-extras-k));
-  height: calc(22px * var(--acks-extras-k));
-  border: none;
-  object-fit: contain;
-}
-
 .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__mode {
   flex: none;
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: var(--acks-extras-fs-small);
-  font-weight: var(--acks-caps-weight, var(--acks-weight-medium));
-  letter-spacing: var(--acks-caps-tracking, 0.09em);
-  text-transform: var(--acks-caps);
-  color: var(--acks-ink-soft);
-  white-space: nowrap;
-}
-
-/* The Judge's copy of the mode word is the mode picker: the same word, drawn
-   as a select that shows its frame only under the pointer. */
-.acks-extras.acks-extras-party-sheet select.acks-extras-party-sheet__mode {
   width: auto;
-  height: auto;
-  min-height: 0;
-  padding: var(--acks-sp-1) var(--acks-sp-2);
-  border: var(--acks-rule-hair) solid transparent;
-  background: transparent;
-  cursor: pointer;
-}
-
-.acks-extras.acks-extras-party-sheet select.acks-extras-party-sheet__mode:hover {
-  border-color: var(--acks-spot);
-}
-
-/* The title grows into what the line leaves, from a floor that holds a short
-   name: the floor, not the field's own width, is what sends the bar to the
-   next line. */
-.acks-extras-party-sheet__title {
-  flex: 1 1 0;
-  min-width: calc(150px * var(--acks-extras-k));
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-4);
-  padding: 0 var(--acks-sp-2);
-  border-block-end: var(--acks-rule-hair) solid var(--acks-ink);
-}
-
-/* The name sits on the title's underline, so the field draws no frame of its
-   own; the vendored field rule it overrides is (0,3,1). */
-.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__title .acks-extras-party-sheet__name {
-  flex: 1;
-  min-width: 0;
-  height: auto;
-  min-height: 0;
-  margin: 0;
-  padding: var(--acks-sp-2) 0;
-  border: none;
-  background: transparent;
-  color: var(--acks-ink);
-  font-family: var(--acks-font-display);
-  font-size: var(--acks-extras-fs-title);
-  font-weight: var(--acks-weight-bold);
-  letter-spacing: 0.03em;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The bar: a reading in the header, with no cursor of its own, so a press on
-   it drags the window. Burgundy toward the budget, gold at it, red while the
-   party is winded. */
-.acks-extras-party-sheet__bar {
-  position: relative;
-  flex: none;
-  margin-inline-start: auto;
-  width: calc(176px * var(--acks-extras-k));
-  height: calc(26px * var(--acks-extras-k));
-  border: var(--acks-rule-hair) solid var(--acks-spot);
-  background: var(--acks-tint);
-  overflow: hidden;
-  user-select: none;
-}
-
-.acks-extras-party-sheet__bar-fill {
-  display: block;
-  height: 100%;
-  width: var(--acks-extras-fill);
-  background: var(--acks-extras-bar-fill);
-  box-shadow: inset -2px 0 var(--acks-extras-bar-edge);
-}
-
-.acks-extras-party-sheet__bar > b {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: var(--acks-fs-fine);
-  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
-  letter-spacing: var(--acks-caps-tracking, 0.06em);
-  text-transform: var(--acks-caps);
-  white-space: nowrap;
-  color: var(--acks-ink);
-  text-shadow: 0 0 calc(2px * var(--acks-extras-k)) var(--acks-paper), 0 0 calc(3px * var(--acks-extras-k)) var(--acks-paper), 0 0 calc(4px * var(--acks-extras-k)) var(--acks-paper);
-}
-
-.acks-extras-party-sheet__bar.is-full {
-  border-color: var(--acks-extras-given-line);
-}
-
-.acks-extras-party-sheet__bar.is-full .acks-extras-party-sheet__bar-fill {
-  background: var(--acks-extras-given-solid);
-}
-
-.acks-extras-party-sheet__bar.is-bad .acks-extras-party-sheet__bar-fill {
-  background: var(--acks-danger);
 }
 
 /* --- The frame: the art row -------------------------------------------------- */
@@ -711,8 +561,6 @@
   font-style: italic;
   line-height: 1.4;
   color: var(--acks-ink-soft);
-  max-height: calc(130px * var(--acks-extras-k));
-  overflow: auto;
 }
 
 .acks-extras-party-sheet__prose > :first-child {
@@ -727,19 +575,18 @@
   --min-height: 6rem;
 }
 
-/* The warnings no tab may hide, and the empty state, under the art row. */
-.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__frame > :is(.warnings, .empty-state) {
+/* The empty state, under the art row. */
+.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__frame > .empty-state {
   margin: 0 var(--acks-sp-5) var(--acks-sp-4);
 }
 
-/* --- The frame: the Key ------------------------------------------------------ */
+/* --- The Key ------------------------------------------------------ */
 
 .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__key {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(calc(150px * var(--acks-extras-k)), 1fr));
   gap: var(--acks-sp-3) var(--acks-sp-5);
-  margin: 0 var(--acks-sp-5) var(--acks-sp-4);
-  padding: var(--acks-sp-4) var(--acks-sp-4) var(--acks-sp-4);
+  padding: var(--acks-sp-4);
   border: var(--acks-rule-hair) solid var(--acks-tint-2);
   border-radius: 0;
   background: var(--acks-paper-warm);
@@ -880,32 +727,6 @@
 /* The Judge's tab is dashed, as everything only the Judge sees is. */
 .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__pill.is-judge {
   border-style: dashed;
-}
-
-.acks-extras-party-sheet__tabs-gap {
-  flex: 1;
-}
-
-.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__chevron {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: calc(28px * var(--acks-extras-k));
-  height: calc(28px * var(--acks-extras-k));
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
-  border-radius: 0;
-  background: transparent;
-  color: var(--acks-ink-soft);
-  font-size: var(--acks-fs-label);
-  line-height: 1;
-}
-
-.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__chevron:hover {
-  border-color: var(--acks-spot);
-  color: var(--acks-spot);
 }
 
 /* --- The frame: the panels --------------------------------------------------- */
@@ -3304,6 +3125,7 @@
 }
 
 .acks-extras-rewards-window .acks-extras-rewards-table tbody th {
+  inline-size: 40%;
   font-weight: inherit;
 }
 
@@ -3325,11 +3147,6 @@
 /* The count and what was met are read as one figure. */
 .acks-extras-rewards-window .acks-extras-rewards-met {
   white-space: nowrap;
-}
-
-.acks-extras-rewards-window .acks-extras-rewards-name {
-  width: 100%;
-  min-width: 8em;
 }
 
 .acks-extras-rewards-window .acks-extras-rewards-count {
@@ -3429,7 +3246,12 @@
   font-size: var(--acks-fs-body);
 }
 
-/* The figures strip the imported tables give, pinned under the scrolling form. */
+/* A page with figures under it is as tall as its fields, so they stand beside what they answer. */
+.acks-extras-trap-sheet .acks-extras-trap-body:has(> [data-tab="trigger"].active, > [data-tab="effect"].active) {
+  flex-grow: 0;
+}
+
+/* The figures strip the imported tables give, under the scrolling form of the page each belongs to. */
 .acks-extras-trap-sheet .acks-extras-trap-figures {
   display: flex;
   flex-wrap: wrap;
@@ -3484,14 +3306,6 @@
   gap: var(--acks-sp-2) var(--acks-sp-4);
 }
 
-.acks-extras-trap-sheet .acks-extras-hazard-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 7em;
-  gap: var(--acks-sp-3) var(--acks-sp-4);
-}
-
-.acks-extras-trap-sheet .acks-extras-trap-levels { grid-column: 1 / -1; }
-
 .acks-extras-trap-strip li {
   position: relative;
   flex: 0 0 auto;
@@ -3522,6 +3336,12 @@
 .acks-extras-trap-derived {
   color: var(--acks-ink-soft);
   font-style: italic;
+}
+
+/* Each figure shows with the page it answers. */
+.acks-extras-trap-sheet .acks-extras-trap-body:not(:has(> [data-tab="trigger"].active)) ~ .acks-extras-trap-figures > .acks-extras-trap-band,
+.acks-extras-trap-sheet .acks-extras-trap-body:not(:has(> [data-tab="effect"].active)) ~ .acks-extras-trap-figures > .acks-extras-trap-derived {
+  display: none;
 }
 
 /* Draws the field boundary the replaced textarea got from the browser: a bare
@@ -4377,31 +4197,6 @@
   font-size: var(--acks-fs-body);
 }
 
-.acks-extras-trap-sheet .acks-extras-hazard-head,
-.acks-extras-hazard-sheet .acks-extras-hazard-head {
-  display: flex;
-  gap: var(--acks-sp-5);
-  align-items: flex-start;
-  margin-bottom: var(--acks-sp-3);
-}
-
-.acks-extras-trap-sheet .acks-extras-hazard-img,
-.acks-extras-hazard-sheet .acks-extras-hazard-img {
-  flex: 0 0 auto;
-  width: 6em;
-  height: 6em;
-  object-fit: cover;
-  border: var(--acks-border);
-  border-radius: var(--acks-radius);
-  cursor: pointer;
-}
-
-.acks-extras-trap-sheet .acks-extras-hazard-fields,
-.acks-extras-hazard-sheet .acks-extras-hazard-fields {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .acks-extras-hazard-sheet .form-group.stacked {
   flex-direction: column;
   align-items: stretch;
@@ -4808,6 +4603,10 @@
   gap: var(--acks-sp-2);
 }
 
+:is(.acks-extras-battle__army, .acks-extras-rewards-section) > .acks-extras-pick-socket {
+  flex: 0 0 auto;
+}
+
 .acks-extras-battle__army h4 {
   flex: 0 0 auto;
   margin: 0;
@@ -4820,11 +4619,15 @@
 }
 
 .acks-extras-battle__army .acks-extras-battle__name {
-  width: 26%;
+  width: 40%;
 }
 
 .acks-extras-battle__army td .acks-extras-battle__pick {
   min-width: 8em;
+}
+
+.acks-extras-battle__army td .acks-extras-battle__pick + .acks-extras-battle__pick {
+  margin-block-start: var(--acks-sp-1);
 }
 
 .acks-extras-foray .acks-extras-battle__fields {

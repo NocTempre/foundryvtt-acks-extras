@@ -218,7 +218,6 @@
     "scripts/henchmen/apps/followers-dialog.mjs",
     "scripts/henchmen/apps/hire-group-dialog.mjs",
     "scripts/henchmen/apps/hirelings-grid.mjs",
-    "scripts/henchmen/apps/posting-dialog.mjs",
     "scripts/henchmen/apps/recruit-dialog.mjs",
     "scripts/henchmen/apps/roster-app.mjs",
     "scripts/henchmen/apps/throw-dialog.mjs"
@@ -327,7 +326,6 @@
     "templates/henchmen/chat/throw-card.hbs",
     "templates/henchmen/roster-app.hbs",
     "templates/henchmen/throw-dialog.hbs",
-    "templates/henchmen/posting-dialog.hbs",
     "templates/location/location-sheet.hbs",
     "templates/location/storage-manager.hbs",
     "templates/location/storage-tab.hbs",

@@ -5,11 +5,14 @@
  * opening the document a reference names, the row-list actions, the notice a
  * refused drop raises, and the armour select's options.
  */
-import { LANG_PREFIX } from "./constants.mjs";
+import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { ARMOR_LADDER } from "../equipment/config.mjs";
 import { findByRefAsync } from "./registry.mjs";
 import { rowListUpdate } from "../lib/sheet-rows.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+
+/** The Source group of a class, a race and a magic type: its key, book and page. */
+export const SOURCE_FIELDS = `modules/${MODULE_ID}/templates/classes/source-fields.hbs`;
 
 /** Set on the drop zone under the cursor while a drag is over it. */
 export const DROPPING_CLASS = "acks-extras-classes-dropping";
@@ -23,13 +26,14 @@ export function armourOptionsFor(current) {
 }
 
 /**
- * Whether a delete control may proceed: a control carrying `data-confirm`
- * asks first, naming what goes with the row (`sheet.what.<kind>`); an award
- * has its own wording, because the awards after it move up the ladder.
+ * Whether a row may go: a row of a `kind` asks first, naming what goes with
+ * it (`sheet.what.<kind>`); an award has its own wording, because the awards
+ * after it move up the ladder.
+ * @param {string | undefined} kind nothing is asked where it is not stated
+ * @param {string} title
  * @returns {Promise<boolean>}
  */
-export async function confirmRowDelete(target) {
-  const kind = target.dataset.confirm;
+export async function confirmRemoval(kind, title) {
   if (!kind) return true;
   const message
     = kind === "award"
@@ -39,7 +43,7 @@ export async function confirmRowDelete(target) {
         });
   const ok = await foundry.applications.api.DialogV2.confirm({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    window: { title: target.getAttribute("aria-label") ?? "" },
+    window: { title },
     content: `<p>${foundry.utils.escapeHTML(message)}</p>`,
     modal: true,
   });
@@ -103,7 +107,8 @@ export function rowActions(defaultsOf, ready) {
       const path = target.dataset.array;
       const index = Number(target.dataset.index);
       if (!path || !Number.isInteger(index)) return;
-      if (!(await confirmRowDelete(target))) return;
+      const control = /** @type {HTMLElement} */ (target);
+      if (!(await confirmRemoval(control.dataset["confirm"], control.getAttribute("aria-label") ?? ""))) return;
       await this.submit();
       const update = rowListUpdate(this.item.system.toObject(), path, (list) => list.splice(index, 1));
       if (update) await this.item.update(update);

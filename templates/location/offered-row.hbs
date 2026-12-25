@@ -1,0 +1,22 @@
+{{!-- One entry of "Offered here" (scripts/location/hire-pages.mjs): what it is, whether the place has it, its number or
+      rarity, and, where it departs from the tables, whether the players know. Gold is a value a hand set. --}}
+<div class="acks-extras-hire__row{{#if plain}} is-low{{/if}}" data-offer data-key="{{key}}" data-id="{{id}}" data-class-key="{{classKey}}">
+  {{#unless plain}}<span class="acks-extras-hire__art">{{#if img}}<img src="{{img}}" alt="">{{else}}{{> "modules/acks-extras/templates/lib/glyph.hbs" art}}{{/if}}</span>{{/unless}}
+  <span class="acks-extras-hire__words">
+    <span class="acks-extras-hire__kind" data-tooltip-text="{{name}}">{{#if uuid}}<button type="button" class="acks-extras-bucket__open" data-action="openPlace" data-place-uuid="{{uuid}}">{{name}}</button>{{else}}{{name}}{{/if}}</span>
+    {{#if plain}}{{else}}<span class="acks-extras-hire__state" data-tooltip-text="{{caption}}">{{caption}}</span>{{/if}}
+  </span>
+  {{#if departs}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary acks-extras-hire__known" data-action="hideOffer" aria-pressed="{{#if hidden}}true{{else}}false{{/if}}" data-tooltip="{{#if hidden}}ACKS-LOCATION.offered.showTip{{else}}ACKS-LOCATION.offered.hideTip{{/if}}" {{#unless editable}}disabled{{/unless}}><i class="fa-solid fa-eye" inert></i> {{localize "ACKS-LOCATION.offered.hidden"}}</button>{{/if}}
+  {{#if bows}}
+  <span class="acks-extras-hire__buttons" role="group" aria-label="{{name}}">{{#each bows}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary acks-extras-hire__toggle" data-action="pickBow" data-bow="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#unless ../editable}}disabled{{/unless}}>{{label}}</button>{{/each}}</span>
+  {{else unless rarities}}
+  <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary acks-extras-hire__toggle" data-action="toggleOffer" aria-pressed="{{#if off}}false{{else}}{{#if locked}}false{{else}}true{{/if}}{{/if}}" aria-label="{{localize "ACKS-LOCATION.offered.offeredName" name=name}}" {{#if (or locked (not editable))}}disabled{{/if}}>{{localize "ACKS-LOCATION.offered.offered"}}</button>
+  {{/if}}
+  {{#if rarities}}
+  <select class="acks-extras-hire__rarity{{#if gold}} is-given{{/if}}" data-offer-field="rarity" aria-label="{{localize "ACKS-LOCATION.offered.rarityOf" name=name}}" {{#unless editable}}disabled{{/unless}}>{{#each rarities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+  {{else}}
+  {{#if own}}<label class="acks-extras-hire__unit"><input type="number" min="0" class="acks-extras-hire__number acks-nums" data-offer-field="wage" value="{{wage}}" aria-label="{{localize "ACKS-LOCATION.offered.wageOf" name=name}}" {{#unless editable}}disabled{{/unless}}> {{localize "ACKS-LOCATION.offered.wage"}}</label>{{/if}}
+  <input type="text" class="acks-extras-hire__number acks-nums{{#if gold}} is-given{{/if}}" data-offer-field="number" data-printed="{{printed}}" value="{{number}}" aria-label="{{localize "ACKS-LOCATION.offered.numberOf" name=name}}" data-tooltip="" {{#unless editable}}disabled{{/unless}}>{{#if own}}<span>{{localize "ACKS-LOCATION.offered.aMonth"}}</span>{{/if}}
+  {{/if}}
+  {{#if own}}<button type="button" class="acks-extras-ctl" data-action="dropOffer" aria-label="{{localize "ACKS-LOCATION.offered.takeOff" name=name}}" data-tooltip="" {{#unless editable}}disabled{{/unless}}><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+</div>

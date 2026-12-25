@@ -23,6 +23,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(key: string, data?: Record<string, unknown>) => string} label
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(win: Locator, id: string) => Promise<void>} tab
+ * @property {(text: string) => string} drawnWords
  * @property {(page: Page, text: string) => Locator} dialog
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(page: Page, uniform: number) => Promise<void>} rig
@@ -32,7 +33,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, tab, dialog, sidebarTab, rig, shut, card, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, drawnWords, label, openSheet, tab, dialog, sidebarTab, rig, shut, card, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -68,7 +69,7 @@ test("a survey's count is told once from two Judges' windows @corpus", { annotat
 
   // Stock the hex with a typed count: one row for each point.
   await sheet.locator('[data-action="hexStock"]').click();
-  const stocking = dialog(judge, label("ACKS-FORMATION.hexStock.dialog.countHint"));
+  const stocking = dialog(judge, drawnWords(label("ACKS-FORMATION.hexStock.dialog.countHint")));
   await stocking.locator('input[name="judgeCount"]').fill(String(count));
   await stocking.locator('[data-action="stock"]').click();
   await expect(sheet.locator('[data-action="hexRemovePoint"]')).toHaveCount(count);

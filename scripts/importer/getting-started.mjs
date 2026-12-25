@@ -19,6 +19,7 @@ import { importEditionUpdates } from "./importing/edition-updates-run.mjs";
 import { importStartingAge } from "./importing/starting-age.mjs";
 import { importHazards } from "./importing/hazards.mjs";
 import { importDoorTypes } from "./importing/door-types.mjs";
+import { importStructures } from "./importing/structures.mjs";
 import { nameSummonRows } from "./importing/variations.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { notice } from "./notice.mjs";
@@ -130,6 +131,8 @@ export const GM_STEPS = [
     await importDoorTypes({ quiet: Boolean(o?.quiet) });
     return api.importBookDoors();
   }],
+  // The structures are the rows of the building grids the tables apply wrote.
+  ["stepStructures", (/** @type {unknown} */ _api, /** @type {{quiet?: boolean}|undefined} */ o) => importStructures({ quiet: Boolean(o?.quiet) })],
   // The community posts' classes stand on the races the tables apply wrote and on the stored ACKS I classes they sit beside.
   ["stepCommunityClasses", (_api, o) => importCommunityClasses({ quiet: Boolean(o?.quiet) })],
   // The official ACKS I updates add an award to the stored ACKS I classes the classes step made, after every step that writes beside them.

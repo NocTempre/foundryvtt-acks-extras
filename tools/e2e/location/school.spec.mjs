@@ -27,7 +27,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator, id: string) => Promise<unknown>} tab
  * @property {(page: Page, type: string) => Promise<{ uuid: string, name: string }[]>} actorRows
  */
-const { expect, pickFrom } = fixtures;
+const { expect, pickFrom, coin: copper } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, tagOf, label, openSheet, opens, card, stored, shut, tab, actorRows } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -35,6 +35,8 @@ live(import.meta.url);
 
 const OWNER = 3;
 const OBSERVER = 2;
+/** @type {(page: Page, uuid: string) => Promise<number>} What the coin on an actor is worth in gold, in whatever coin it was paid. */
+const coinOf = async (page, uuid) => await copper(page, uuid) / 100;
 const NEW = { annotation: { type: "replaces", description: "none: new surface" } };
 /** Long before the world's first day, so that months are owed whatever the world's date. */
 const LONG_AGO = -20_000_000;
@@ -44,14 +46,14 @@ const L = (key, data) => label(`ACKS-LOCATION.school.${key}`, data);
 const PAGES = { fighters: { candidate: 20, kit: 10, months: 1, worth: 100, gradRoll: "1d1", gradFail: 0 }, costs: { upkeep: 2 }, contests: { rent: 50, prize: 10, deathTimes: 2, fateRoll: "1d1", slain: 0, lost: 0, slainDeath: 0 } };
 
 /**
- * A keeper with two hundred gold pieces, and the coin that holds them.
+ * A keeper with two hundred gold pieces.
  * @param {Ledger} ledger
  * @param {string} tag
  */
 async function keeperOf(ledger, tag) {
   const keeper = await ledger.create("Actor", { name: `Reed ${tag}`, type: "character", ownership: { default: OWNER } });
-  const purse = await ledger.create("Item", { name: "Gold Pieces", type: "money", system: { coppervalue: 100, quantity: 200 } }, { parent: keeper.uuid });
-  return { keeper, purse };
+  await ledger.create("Item", { name: "Gold Pieces", type: "money", system: { coppervalue: 100, quantity: 200 } }, { parent: keeper.uuid });
+  return keeper;
 }
 
 /**
@@ -61,18 +63,20 @@ async function keeperOf(ledger, tag) {
  */
 async function school(page, place) {
   const sheet = await openSheet(page, place.uuid);
+  await tab(sheet, "games");
   return opens(sheet.locator('[data-action="openSchool"]'));
 }
 
 test("a Judge runs a school from the first trainee to the ring and the month's bill", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
-  const { keeper, purse } = await keeperOf(ledger, tag);
-  const coin = (/** @type {number} */ gp) => stored(judge, purse.uuid, "system.quantity").toBe(gp);
+  const keeper = await keeperOf(ledger, tag);
+  const coin = (/** @type {number} */ gp) => expect.poll(() => coinOf(judge, keeper.uuid)).toBe(gp);
   const yard = await ledger.create("Actor", { name: `Reed yard ${tag}`, type: "acks-extras.location", system: { school: { keeper: keeper.uuid, paidTo: LONG_AGO } } });
   const ring = await ledger.create("Actor", { name: `Reed ring ${tag}`, type: "acks-extras.location", system: { games: { heading: "The ring" } } });
   const name = `Flint ${tag}`;
   try {
     const sheet = await openSheet(judge, yard.uuid);
+    await tab(sheet, "games");
     const setup = await opens(sheet.locator('[data-action="setUpSchool"]'));
     for (const [page, terms] of Object.entries(PAGES)) {
       await tab(setup, page);
@@ -122,6 +126,7 @@ test("a Judge runs a school from the first trainee to the ring and the month's b
     await expect(row.locator('[data-action="rentOut"]')).toHaveCount(0);
 
     const hall = await openSheet(judge, ring.uuid);
+    await tab(hall, "games");
     const games = await opens(hall.locator('[data-action="openGames"]'));
     const ruling = await opens(games.locator('[data-action="decideBout"]'), "right");
     await ruling.locator('select[name="winner"]').selectOption("b");
@@ -147,13 +152,13 @@ test("a Judge runs a school from the first trainee to the ring and the month's b
 
 test("the keeper's player runs the school on its terms, and changes none of them", NEW, async ({ judge, player, ledger }) => {
   const tag = tagOf();
-  const { keeper, purse } = await keeperOf(ledger, tag);
+  const keeper = await keeperOf(ledger, tag);
   const fighter = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character", ownership: { default: OWNER } });
   const yard = await ledger.create("Actor", { name: `Reed yard ${tag}`, type: "acks-extras.location", ownership: { default: OBSERVER }, system: { school: { keeper: keeper.uuid, terms: { ...PAGES.fighters, ...PAGES.costs, ...PAGES.contests }, fighters: [{ id: "reedfighter00001", uuid: fighter.uuid, state: "ready", worth: 100 }] } } });
   const win = await school(player, yard);
   await expect(win.locator('[data-action="editFighter"], [data-action="editStaff"]')).toHaveCount(0);
   await win.locator('[data-action="rentOut"]').click();
-  await stored(judge, purse.uuid, "system.quantity").toBe(245);
+  await expect.poll(() => coinOf(judge, keeper.uuid)).toBe(245);
   await stored(judge, yard.uuid, "system.school.fighters.0.fights").toHaveLength(1);
   await expect(win.locator("[data-fighter]")).toContainText("1 : 0");
 });

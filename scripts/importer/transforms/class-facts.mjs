@@ -116,9 +116,8 @@ function templateNames({ entry, node, helpers, id }) {
  * The path groups of a class of a listed book: the variant table's group where the entry states `training.options`
  * (one option per stated row of the executed training table, its training read from the row's cells by the
  * option's own positions, `readTrainingReads`; the header row is never listed, as no option names it; a group that
- * does not read is noted and left blank), then the starting templates' group where the class has template rows
- * (the group the class model reads its templates through), none otherwise.
- * @returns {Array<{key: string, label: string, source: string, note?: string, options: object[]}>}
+ * does not read is noted and left blank), none otherwise.
+ * @returns {Array<{key: string, label: string, note?: string, options: object[]}>}
  */
 export function pathGroups({ entry, node, id = "" }) {
   const groups = [];
@@ -141,9 +140,8 @@ export function pathGroups({ entry, node, id = "" }) {
       }
       options.push({ key: row.key || slug(row.label), label: row.label, note: "", training });
     }
-    groups.push({ key: slug(label) || "variant", label: label || "Variant", source: "", options });
+    groups.push({ key: slug(label) || "variant", label: label || "Variant", options });
   }
-  if ((node?.fields?.templates?.rows ?? []).length) groups.push({ key: "template", label: "Starting Template", source: "templates", note: "", options: [] });
   return groups;
 }
 

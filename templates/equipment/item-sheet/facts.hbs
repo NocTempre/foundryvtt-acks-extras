@@ -1,0 +1,51 @@
+{{!-- What the item is worth, what it weighs and how it stands, at the head of
+      Details, or of the sheet itself in simple mode. The count, the listed price
+      and a coin's own rate are typed in the Record and the price ledger. --}}
+<div class="acks-extras-item-sheet__worth">
+  <span class="acks-extras-item-sheet__badge" data-tooltip="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.value.' band.valueTip)}}">
+    <span class="acks-extras-item-sheet__badge-label">{{localize 'ACKS-EQUIPMENT.itemSheet.band.value'}}</span>
+    <span class="acks-extras-item-sheet__badge-value acks-nums">
+      {{#if band.valueUnknown}}{{localize 'ACKS-EQUIPMENT.itemSheet.value.unknownLabel'}}{{else}}{{band.value}}{{/if}}
+    </span>
+  </span>
+  {{#if band.coin}}
+  <span class="acks-extras-item-sheet__badge" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.band.perStoneHint'}}">
+    <span class="acks-extras-item-sheet__badge-label">{{localize 'ACKS-EQUIPMENT.itemSheet.band.perStone'}}</span>
+    <span class="acks-extras-item-sheet__badge-value acks-nums">{{band.coin.perStone}}{{#if band.coin.weighs}} · {{band.carried}} {{localize "ACKS-LIB.unit.stone"}}{{/if}}</span>
+  </span>
+  {{else}}
+  <span class="acks-extras-item-sheet__badge" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.band.weightHint'}}">
+    <span class="acks-extras-item-sheet__badge-label">{{localize 'ACKS-EQUIPMENT.itemSheet.band.stone'}}</span>
+    {{#if (and editing snap.hasWeight)}}
+    <input class="acks-extras-item-sheet__badge-input acks-nums" type="number" name="system.weight6" value="{{snap.weight6}}" min="0" step="1"
+           aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.band.weightHint'}}">
+    <span class="acks-nums">{{band.weight}}{{#if band.carriedDiffers}} · {{band.carried}}{{/if}}</span>
+    {{else}}
+    <span class="acks-extras-item-sheet__badge-value acks-nums">{{band.weight}}{{#if band.carriedDiffers}} · {{band.carried}}{{/if}}</span>
+    {{/if}}
+  </span>
+  {{/if}}
+  {{#if band.condition}}
+  <span class="acks-extras-item-sheet__state is-{{band.condition}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.band.conditionHint'}}">
+    {{localize (concat "ACKS-EQUIPMENT.itemSheet.condition." band.condition)}}
+  </span>
+  {{/if}}
+  {{#if band.masked}}
+  <span class="acks-tag acks-tag--solid" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.band.maskedHint'}}">{{localize 'ACKS-EQUIPMENT.itemSheet.band.masked'}}</span>
+  {{/if}}
+  {{#if band.maskOffered}}
+  {{!-- Judge only: opens the Appearance tab, turning "Can be disguised" on first. Lit while the item is disguised. --}}
+  <button type="button" class="acks-extras-item-sheet__chip acks-extras-item-sheet__chip--link{{#if band.maskOn}} is-on{{/if}}" data-action="disguise"
+          aria-pressed="{{#if band.maskOn}}true{{else}}false{{/if}}"
+          aria-label="{{localize (ifThen band.maskOn 'ACKS-EQUIPMENT.itemSheet.band.disguiseOn' 'ACKS-EQUIPMENT.itemSheet.band.disguise')}}"
+          data-tooltip="{{localize (ifThen band.maskOn 'ACKS-EQUIPMENT.itemSheet.band.disguiseOn' 'ACKS-EQUIPMENT.itemSheet.band.disguise')}}">
+    <i class="fa-solid fa-mask" inert></i>
+  </button>
+  {{/if}}
+  {{#if band.curse}}
+  <span class="acks-tag acks-tag--solid" data-tooltip="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.curse.' band.curse.tip)}}">{{localize 'ACKS-EQUIPMENT.itemSheet.band.cursed'}}</span>
+  {{/if}}
+  {{#if previewAsPlayer}}
+  <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="judgeView">{{localize 'ACKS-EQUIPMENT.itemSheet.band.judgeView'}}</button>
+  {{/if}}
+</div>

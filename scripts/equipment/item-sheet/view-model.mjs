@@ -377,7 +377,9 @@ export function buildItemSheetModel(snap, viewer = {}) {
   });
 
   /* ---- tabs ------------------------------------------------------------ */
-  const tabs = tabDefs.map((t) => ({ key: t.key, count: t.count, active: t.key === activeTab }));
+  // Harm shows on the tab that states it, whichever tab is open.
+  const harmTab = bandState && (tabDefs.some((t) => t.key === "durability") ? "durability" : "details");
+  const tabs = tabDefs.map((t) => ({ key: t.key, count: t.count, active: t.key === activeTab, careful: t.key === harmTab }));
 
   /* ---- aura ------------------------------------------------------------ */
   const aura = magic.is && magic.aura && showAura ? magic.aura : null;
@@ -418,8 +420,6 @@ export function buildItemSheetModel(snap, viewer = {}) {
       // The stack's own count: splitting one out already decremented it, and
       // the split item is a separate document with a count of one.
       qtyShown: isStack && !masked ? qty : null,
-      showQty: isStack && !masked,
-      scene: chart ? chart.sceneName : null,
       condition: bandState,
       value: value.text,
       valueReason: value.reason,
@@ -431,8 +431,6 @@ export function buildItemSheetModel(snap, viewer = {}) {
       curse: showCurse ? { known: magic.curseKnown === true, tip: magic.curseKnown === true ? "told" : "secret" } : null,
       // Editable only where the badge reads the plain value.
       valueEditable: value.reason === "value",
-      listed: listedPrice(price),
-      valueDiffers: value.reason === "value" && listedPrice(price) !== (price?.final ?? 0),
       // Weight of one unit, or one bundle where the item declares a bundle
       // size (see docs/equipment/DECISIONS.md, "A stated weight may cover a
       // bundle (2026-08-31)"); `carried` is what the whole stack costs.
@@ -442,11 +440,9 @@ export function buildItemSheetModel(snap, viewer = {}) {
       bundled: (snap.per ?? 1) > 1,
       carried: stoneLabel(snap.carried6 ?? snap.weight6),
       carriedDiffers: (snap.carried6 ?? snap.weight6) !== snap.weight6,
-      // Currency reads the other way round: how many make a stone, the rate
-      // the coin declares for itself (blank when it declares none), and the
-      // system's rate that stands in for a blank.
+      // Currency reads the other way round: how many make a stone.
       coin: coin
-        ? { perStone: countLabel(coin.perStone), declared: coin.declared ?? "", system: coin.system ?? "", weighs: (snap.carried6 ?? 0) > 0 }
+        ? { perStone: countLabel(coin.perStone), weighs: (snap.carried6 ?? 0) > 0 }
         : null,
       masked: maskedForJudge,
       striped: maskedForJudge,

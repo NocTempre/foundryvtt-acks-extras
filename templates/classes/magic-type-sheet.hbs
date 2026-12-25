@@ -61,6 +61,7 @@
       </div>
       {{#each lines as |line|}}<p><strong>{{line.label}}</strong> {{line.text}}</p>{{/each}}
     </fieldset>
+    {{> "modules/acks-extras/templates/classes/source-fields.hbs" keyHint=(localize "ACKS-CLASSES.magicType.keyHint") keyWarning=(ifThen system.key "" (localize "ACKS-CLASSES.magicType.keyMissing"))}}
   </section>
   <section class="tab acks-extras-classes-tabpane {{tabs.values.cssClass}}" data-group="primary" data-tab="values">
     <fieldset>
@@ -113,19 +114,8 @@
     </fieldset>
   </section>
   <section class="tab acks-extras-classes-tabpane {{tabs.spells.cssClass}}" data-group="primary" data-tab="spells">
-    <fieldset data-accept-drop>
-      <legend>{{localize "ACKS-CLASSES.magicType.spells"}}
-        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="spells" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
-      <p class="hint">{{localize "ACKS-CLASSES.magicType.spellsHint"}}</p>
-      {{#each spells as |row|}}
-        <div class="acks-extras-classes-grid acks-extras-classes-grid--listspell">
-          {{#if row.name}}<a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{row.ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{row.name}}</a>{{else}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved">{{row.ref}}</span>{{/if}}
-          <input class="acks-extras-classes-ref" name="system.spells.{{row.index}}.ref" type="text" value="{{row.ref}}" aria-label="{{localize "ACKS-CLASSES.sheet.refField"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refField"}}">
-          <input type="number" min="0" step="1" name="system.spells.{{row.index}}.level" value="{{row.level}}" aria-label="{{localize "ACKS-CLASSES.sheet.casting.listedLevel"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.casting.listedLevelHint"}}">
-          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="spells" data-index="{{row.index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}"><i class="fa-solid fa-trash" inert></i></button>
-        </div>
-      {{/each}}
-    </fieldset>
+    <p class="hint">{{localize "ACKS-CLASSES.magicType.spellsHint"}}</p>
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" lists.spells}}
   </section>
   <section class="tab acks-extras-classes-tabpane {{tabs.description.cssClass}}" data-group="primary" data-tab="description">
     <div class="form-group stacked">

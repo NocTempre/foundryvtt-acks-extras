@@ -60,7 +60,10 @@ export function shiftMarketClass(marketClass, shift) {
   return clampMarketClass(known - shift);
 }
 
-/** The weekly market search fee formula for a market class (dice string), or null for an unknown class. */
+/**
+ * The weekly market search fee formula for a market class (dice string), or null for an unknown class.
+ * @returns {string | null}
+ */
 export function searchFeeFormula(marketClass) {
   const mc = clampMarketClass(marketClass);
   return mc == null ? null : (getTable("availability", "searchFees").byMarketClass[String(mc)] ?? null);
@@ -93,7 +96,10 @@ export function specialistExpr(type, marketClass) {
   return expr == null ? null : { expr, wage: row.wage, wageUnit: row.wageUnit };
 }
 
-/** Rarity tier of a class name within a rarity table variant. */
+/**
+ * Rarity tier of a class name within a rarity table variant.
+ * @returns {string | null}
+ */
 export function classRarity(className, variant = "default") {
   const variants = optTable("rarity", "classRarityTables")?.variants;
   const tiers = (variants?.[variant] ?? variants?.default)?.tiers;
@@ -111,6 +117,7 @@ export function classRarity(className, variant = "default") {
  * market says nothing about the class. Consulted before the rarity table on
  * every directed search. See docs/henchmen/DECISIONS.md, "Rarity overrides
  * are rows on the market, not a second table variant".
+ * @returns {string | null}
  */
 export function overrideRarity(overrides, classKey) {
   const wanted = String(classKey ?? "").toLowerCase().trim();
@@ -123,6 +130,7 @@ export function overrideRarity(overrides, classKey) {
  * Whether ONE market never offers a class: the location's
  * `market.blockedClasses` names it, compared as `overrideRarity` compares
  * (case and edge spaces aside). An empty key is never blocked.
+ * @returns {boolean}
  */
 export function classBlocked(blocked, classKey) {
   const wanted = String(classKey ?? "").toLowerCase().trim();
@@ -133,6 +141,7 @@ export function classBlocked(blocked, classKey) {
  * Every class a market can offer under a rarity variant: the variant's tier
  * lists and the imported distribution's rows, once each, sorted, without the
  * "special" row (the Judge's pick, not a class). Empty until imported.
+ * @returns {string[]}
  */
 export function offerableClasses(variant = "default") {
   const variants = optTable("rarity", "classRarityTables")?.variants;
@@ -148,6 +157,7 @@ export function offerableClasses(variant = "default") {
  * Shift a rarity tier N steps toward Legendary, or toward Ubiquitous for a
  * negative N, stopping at Ubiquitous. Returns null when shifted past
  * Legendary (not findable by this method).
+ * @returns {string | null}
  */
 export function shiftRarity(tier, shift) {
   const idx = RARITY_TIERS.indexOf(tier);
@@ -171,7 +181,10 @@ export function searchSteps() {
   return { perLevel: step("levelPerAbove1"), perRank: step("cpPerRank"), eased: step("commissionedShift") };
 }
 
-/** Availability expression for a rarity tier in a market class (JJ 118). */
+/**
+ * Availability expression for a rarity tier in a market class (JJ 118).
+ * @returns {string | null}
+ */
 export function rarityExpr(tier, marketClass) {
   const row = (optTable("rarity", "rarityAvailability")?.rows ?? []).find((r) => r.rarity === tier);
   return row ? classCell(row, marketClass) : null;
@@ -277,6 +290,7 @@ export async function rollMonthlyPool(spec, marketClass, rollDice, rand = unifor
  * The henchman levels the imported availability table lists, lowest first:
  * the levels a market stocks and a search can name. A row the import could
  * not read lists nothing, and the list is empty until the table is imported.
+ * @returns {number[]}
  */
 export function henchmanLevels() {
   const rows = optTable("availability", "henchmanAvailability")?.rows ?? [];

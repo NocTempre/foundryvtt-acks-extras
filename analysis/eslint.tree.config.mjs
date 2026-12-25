@@ -19,6 +19,7 @@ import { createNodeResolver, importX } from "eslint-plugin-import-x";
 import noUnsanitized from "eslint-plugin-no-unsanitized";
 import * as regexp from "eslint-plugin-regexp";
 import { BOOK_ROLES, COMPUTED, folders, MAP_READERS, PARKED } from "./eslint.importer.config.mjs";
+import { overTabs } from "./above-tabs-rule.mjs";
 import { automations } from "./automations.mjs";
 import { coldTables } from "./cold-tables.mjs";
 import globals from "./globals.json" with { type: "json" };
@@ -70,6 +71,9 @@ export const THROWS = Object.entries(ASKED).map(([roller, options]) => ({
   message: `A throw takes the modifier its thrower typed (.claude/rules/judge-surfaces.md, "Filled in, never fixed"). Ask on the right-click board (scripts/lib/throw-dialog.mjs) and pass the answer to ${roller} as "${options.join('" or "')}"`,
 }));
 
+/** The actor sheets about one body or a count of them, whose title bar is the plain one. */
+const CONCRETE = new Set(["AcksCharacterSheet", "FollowerCardSheet", "GroupSheet", "TemplateSheet", "VehicleSheet"]);
+
 const SIZED = "A window opens at a size of the style control board, named by an acks-extras-win-- class (styles/lib-parts.css)";
 /**
  * Refuses a window in the module's look and without its name, which none of the
@@ -93,6 +97,24 @@ const windowClass = {
     },
     'ClassBody:not(:has(> PropertyDefinition[key.name="TAB_GROUPS"])) > PropertyDefinition[key.name="TABS"] Property[key.name="tabs"] > ArrayExpression[elements.length>7]': (/** @type {import("estree").Node} */ node) => {
       context.report({ node, message: "A sheet with eight or more tabs groups them down the side: name its TAB_GROUPS and extend TabGroupsMixin (scripts/lib/tab-groups.mjs)" });
+    },
+    "ClassDeclaration": (/** @type {import("estree").ClassDeclaration} */ node) => {
+      if (!node.superClass || !context.sourceCode.getText(node.superClass).includes("ActorSheetV2") || CONCRETE.has(node.id.name) || context.sourceCode.getText(node).includes("abstractHead(")) return;
+      context.report({ node: node.id, message: "An actor that stands for no single body has the thick title bar and its scene: spread abstractHead (scripts/lib/scene-art.mjs) into the context, or name the sheet in CONCRETE" });
+    },
+    'PropertyDefinition[key.name="PARTS"] > ObjectExpression': (/** @type {import("estree").ObjectExpression} */ node) => {
+      const text = context.sourceCode.getText();
+      const tabs = node.properties.findIndex((part) => /^(?:tabs|nav):/u.test(context.sourceCode.getText(part)));
+      // The parts of each mode of a window that has modes: a part no mode draws with the tabs stands over none.
+      const modes = [...(/static MODE_PARTS = \{(?<modes>[^}]*)\}/u.exec(text)?.groups?.["modes"] ?? "").matchAll(/\[(?<parts>[^\]]*)\]/gu)].map(({ groups }) => groups?.["parts"] ?? "");
+      for (const part of node.properties.slice(0, Math.max(tabs, 0))) {
+        const drawn = modes.filter((parts) => parts.includes(`"${/^\w+/u.exec(context.sourceCode.getText(part))?.[0] ?? ""}"`));
+        if (drawn.length && drawn.every((parts) => !/"(?:tabs|nav)"/u.test(parts))) continue;
+        const written = /template: [`"](?:\$\{(?<folder>\w+)\})?(?<file>[^`"]*)/u.exec(context.sourceCode.getText(part))?.groups ?? {};
+        const root = new RegExp(`const ${written["folder"] ?? ""} = \`(?<root>[^\`]*)\``, "u").exec(text)?.groups?.["root"] ?? "";
+        if (overTabs(root + (written["file"] ?? ""))) continue;
+        context.report({ node: part, message: "Only the picture, the name and the figures of play stand over a window's tabs: draw the head with templates/lib/window-head.hbs, and put the rest on the tab it belongs to" });
+      }
     },
     'ClassBody:not(:has(> PropertyDefinition[key.name="TAB_GROUPS"])) > PropertyDefinition[key.name="TABS"] Property[key.name="tabs"][value.type="CallExpression"]': (/** @type {import("estree").Node} */ node) => {
       context.report({ node, message: "A list of tabs built by code can't be counted here: write it out, or name its TAB_GROUPS" });

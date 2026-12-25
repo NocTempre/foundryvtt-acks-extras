@@ -20,14 +20,14 @@ import { cutWords, floated, shot, windowMeasure } from "./shot.mjs";
 /** @type {(text: string) => string} A text as a pattern that means its own letters. */
 const literal = (text) => text.replaceAll(/[$()*+./?[\\\]^{|}]/gu, String.raw`\$&`).replaceAll("'", String.raw`\x27`);
 
-/** @type {(text: string) => RegExp} A control's whole text, with the count a tab or the summary a row may carry after it. */
-const exactly = (text) => new RegExp(String.raw`^\s*${literal(text)}(?:\s*[([]?\d+[)\]]?|\s*·.*)?\s*$`, "u");
+/** @type {(text: string) => RegExp} A control's whole text, with the count a tab or the summary a row may carry after it. One a guide cuts short with a space and an ellipsis, as before a price, may go on. */
+const exactly = (text) => new RegExp(String.raw`^\s*${literal(text.replace(/ …$/u, " "))}${text.endsWith(" …") ? ".*" : ""}(?:\s*[([]?\d+[)\]]?|\s*·.*)?\s*$`, "u");
 
 /** @type {(page: Page) => Promise<Locator>} Where a step's words are looked for: the open dialog or menu, else the window in front, else the sidebar. */
 async function front(page) {
   const dialog = page.locator("dialog[open], #context-menu").last();
   if (await dialog.count()) return dialog;
-  const windows = await page.locator(".application:has(> .window-header)").evaluateAll((all) => all.map((el) => ({ id: el.id, z: Number(getComputedStyle(el).zIndex) })));
+  const windows = await page.locator('.application[id]:not([id=""]):has(> .window-header)').evaluateAll((all) => all.map((el) => ({ id: el.id, z: Number(getComputedStyle(el).zIndex) })));
   const top = windows.toSorted((a, b) => b.z - a.z)[0];
   return top ? page.locator(`[id="${top.id}"]`) : page.locator("#sidebar");
 }
@@ -36,10 +36,10 @@ async function front(page) {
 const control = (where, text) => where.locator("button, button span, a, summary, [role=tab], [data-action], .context-item, .acks-extras-frame__row-label").and(where.locator('*:not([data-action="openTabGroup"], [data-action="openTabGroup"] *)')).filter({ hasText: exactly(text) })
   .or(where.locator(["aria-label", "data-tooltip", "data-tooltip-text"].map((name) => `[${name}=${JSON.stringify(text)}], [${name}^=${JSON.stringify(`${text} — `)}], [${name}^=${JSON.stringify(`${text} · `)}]`).join(", ")));
 
-/** @type {(where: Locator, text: string) => Locator} The field under the label `text`, whole or as words within a longer one, or named so where a table's head is all that shows. */
+/** @type {(where: Locator, text: string) => Locator} The field the label `text` is for, else the one under it, whole or as words within a longer one, or named so where a table's head is all that shows. The name in a sheet's header shows no label, so it is never the one a step means. */
 const field = (where, text) => where.locator("label").filter({ hasText: exactly(text) }).or(where.locator("label:has(input, select, textarea)").filter({ hasText: new RegExp(String.raw`${literal(text)}(?!\p{L})`, "u") })).filter({ visible: true }).first()
-  .locator("xpath=(descendant::*|following::*)[self::input or self::select or self::textarea][1]")
-  .or(where.locator("input, select, textarea").and(where.locator(`[aria-label=${JSON.stringify(text)}]`)));
+  .locator("xpath=(id(@for)|self::*[not(id(@for)[self::input or self::select or self::textarea])]/descendant::*|self::*[not(id(@for)[self::input or self::select or self::textarea])]/following::*)[self::input or self::select or self::textarea][1]")
+  .or(where.locator("input:not(.acks-extras-window-head__name), select, textarea").and(where.locator(`[aria-label=${JSON.stringify(text)}]`)));
 
 /** @type {(where: Locator, text: string) => Locator} The figure after the words `text` on a line, which says in a tooltip where it came from. */
 const figure = (where, text) => where.getByText(text, { exact: true }).locator("xpath=following::*[@data-tooltip-text or @data-pages][1]");
@@ -85,7 +85,10 @@ const ACTS = {
   // `Gear → Trade` is a group down the side, then its tab on top.
   tab: [(where, { what }) => tabNamed(where, what.split(" → ", 1)[0] ?? what), async (at, { what }) => {
     const within = what.split(" → ", 2)[1];
-    const held = at.page().locator(`[id="${await at.evaluate((el) => el.closest(".application")?.id ?? "")}"]`);
+    // The row may be drawn again under the step, and a tab taken out of it is in no window.
+    let id = "";
+    await expect.poll(async () => (id = await at.evaluate((el) => el.closest(".application")?.id ?? ""))).not.toBe("");
+    const held = at.page().locator(`[id="${id}"]`);
     await at.click();
     if (within) await tabNamed(held, within).last().click();
   }],
@@ -96,7 +99,7 @@ const ACTS = {
   tick: [(where, { what }) => box(where, what, "input[type=checkbox], input[type=radio]"), tickTo(true)],
   untick: [(where, { what }) => box(where, what, "input[type=checkbox]"), tickTo(false)],
   drag: [(inside, { what, where }, page) => (where ? page.locator("#sidebar .directory-item").filter({ hasText: exactly(what) }) : inside.getByText(what, { exact: true })), async (at, { on }) => dragOnto(at, on ? (await front(at.page())).getByText(on).filter({ visible: true }).first() : await front(at.page()))],
-  menu: [(inside, { what, where }, page) => (where ? page.locator("#sidebar .directory-item") : inside.locator("*")).filter({ hasText: exactly(what) }), (at) => at.click({ button: "right" })],
+  menu: [(inside, { what, where }, page) => (where ? page.locator("#sidebar .directory-item") : inside.locator("*")).filter({ hasText: exactly(what) }).or(control(inside, what)), (at) => at.click({ button: "right" })],
   see: [(where, { what }) => where.getByText(what), (at) => expect(at).toBeVisible()],
   // A tooltip opens a moment after the pointer rests, and says why the picture is taken.
   point: [(where, { what }) => control(where, what).or(field(where, what)).or(figure(where, what)), (at) => at.hover().then(() => expect(at.page().locator("#tooltip")).toBeVisible())],
@@ -165,9 +168,14 @@ async function inSight(page, act) {
 async function doAct(page, act, from) {
   const [find, go] = ACTS[act.does] ?? [];
   if (!find || !go) throw new Error(`no doing for ${act.does}`);
-  const here = async () => find(act.on && act.does !== "drag" ? row(await front(page), act.on, find(page.locator(":scope"), act, page)) : await front(page), act, page).filter({ visible: true }).first();
+  // A drop down that picks documents is hidden behind the socket in its place, and pickFrom presses that.
+  const socketed = page.locator("select:has(+ .acks-extras-pick-socket:visible)");
+  const here = async () => {
+    const at = find(act.on && act.does !== "drag" ? row(await front(page), act.on, find(page.locator(":scope"), act, page)) : await front(page), act, page);
+    return (act.does === "pick" ? at.filter({ visible: true }).or(at.and(socketed)) : at.filter({ visible: true })).first();
+  };
   // A large list or a filled window takes its time to draw, and a step after `You see` counts on it.
-  await expect.poll(async () => (await here()).isVisible(), { message: "nothing in the window in front is named so", timeout: act.does === "see" ? 60_000 : 15_000 }).toBe(true);
+  await expect.poll(async () => (await here()).count(), { message: "nothing in the window in front is named so", timeout: act.does === "see" ? 60_000 : 15_000 }).toBeGreaterThan(0);
   const inside = await page.locator("dialog[open]").evaluateAll((all) => all.at(-1)?.id ?? "");
   await go(await here(), act);
   if (act.does === "chat" && from) await expect(page.locator(`dialog[open][id="${from}"]`)).toHaveCount(0);

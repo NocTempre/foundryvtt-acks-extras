@@ -3,16 +3,15 @@
       inside its own row by `sacrifice-victim.hbs`), the site and the class power, and the yield. A control is read
       back by its data-* hooks; every checkbox sits inside its own label, so no id is written. --}}
 <section class="acks-extras-sacrifice-body">
-  <header class="acks-extras-sacrifice-head">
+  <div class="acks-extras-sacrifice-head">
     {{#if caster.img}}<img class="acks-extras-sacrifice-portrait" src="{{caster.img}}" alt="" inert>{{/if}}
-    <h2 class="acks-extras-sacrifice-who">{{caster.name}}</h2>
     {{#if bucket.rows.length}}
     <span class="acks-extras-sacrifice-to" role="img" aria-label="{{localize 'ACKS-MAGIC.sacrifice.victims'}}: {{bucket.rows.length}}">
       <i class="fa-solid fa-arrow-right" inert></i>
       {{#each bucket.rows}}<img class="acks-extras-sacrifice-portrait is-small{{#if off}} is-off{{/if}}" src="{{img}}" alt="" inert>{{/each}}
     </span>
     {{/if}}
-  </header>
+  </div>
 
   {{> "modules/acks-extras/templates/lib/bucket.hbs" bucket}}
 

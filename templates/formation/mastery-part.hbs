@@ -1,0 +1,23 @@
+{{!-- The caster who rules a place's dungeon (scripts/magic/mastery.mjs `masteryView`), drawn for a Judge alone:
+      who, over how much of it, and which of its creatures are sworn. A field writes by its own listener
+      (`data-mastery`, `data-room-field`), so the sheet's submit-on-change never sees it. --}}
+<section class="acks-extras-foray acks-extras-rooms">
+  <div class="acks-extras-foray__fields">
+    <label data-tooltip="ACKS-MAGIC.mastery.tip.caster">{{localize "ACKS-MAGIC.mastery.field.caster"}}<select class="acks-input" data-mastery="casterUuid"><option value="">—</option>{{#each mastery.casters}}<option value="{{uuid}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+    <label data-tooltip="ACKS-MAGIC.mastery.tip.area">{{localize "ACKS-MAGIC.mastery.field.area"}}<input type="number" class="acks-input" min="0" step="1" data-mastery="area" value="{{mastery.area}}" placeholder="—"></label>
+  </div>
+  <div class="acks-extras-foray__marks">
+    <label data-tooltip="ACKS-MAGIC.mastery.tip.attuned"><input type="checkbox" data-mastery="attuned"{{#if mastery.attuned}} checked{{/if}}> {{localize "ACKS-MAGIC.mastery.field.attuned"}}</label>
+  </div>
+  {{#if mastery.casterUuid}}
+  <div class="acks-extras-foray__marks" role="group" aria-label="{{localize 'ACKS-FORMATION.room.sworn'}}">
+    <span data-tooltip="ACKS-FORMATION.room.swornTip">{{localize "ACKS-FORMATION.room.sworn"}}</span>
+    {{#each rooms.rows}}{{#if creature}}<label data-room-id="{{id}}"><input type="checkbox" data-room-field="sovereign"{{#if sovereign}} checked{{/if}}> {{name}}{{#if what}}: {{what}}{{/if}}</label>{{/if}}{{/each}}
+  </div>
+  {{/if}}
+  {{#each mastery.lines}}<p class="acks-extras-foray__basis">{{this}}</p>{{/each}}
+  <div class="acks-extras-foray__acts">
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="masteryAttune" data-tooltip="ACKS-MAGIC.mastery.attuneTip">{{localize "ACKS-MAGIC.mastery.attune"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="masteryDraw" data-tooltip="ACKS-MAGIC.mastery.drawTip"><i class="fa-solid fa-hat-wizard" inert></i> {{localize "ACKS-MAGIC.mastery.draw"}}</button>
+  </div>
+</section>

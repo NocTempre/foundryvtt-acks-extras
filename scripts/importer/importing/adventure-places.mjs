@@ -754,6 +754,25 @@ export async function cookbookImportFactions({ books = null } = {}) {
     }
     return seated;
   };
+  /**
+   * The council's fields, with a person made for each seat the page only
+   * names: a sheet of the name alone, claimed under `<council id>-o<seat>` as
+   * a room's own creature is, so the seat holds somebody to open.
+   */
+  const councilOf = async (/** @type {{bookId: string, id: string, cite: string, node: Parameters<typeof senateData>[0], senators: Parameters<typeof senateData>[1]}} */ { bookId, id, cite, node, senators }) => {
+    const seated = await seatsHeld(senators);
+    const council = senateData(node, senators, (who) => seated.get(who) ?? null);
+    if (!council) return null;
+    const folder = (await ensureFolderPath("Actor", [bookLabel(bookId), "NPCs"], lineOf(bookId)))?.id ?? null;
+    for (const [i, seat] of council.senators.entries()) {
+      if (seat.uuid) continue;
+      const claim = `${id}-o${i + 1}`;
+      const person = /** @type {Actor.Stored | null} */ (await claimActorImport(claim, () =>
+        createDoc(Actor, { name: seat.name, type: "monster", folder, flags: { [MODULE_ID]: { cookbook: stampForEntry(null, { id: claim, cite, book: bookId, kind: "kind.npc" }) } } })));
+      if (person) seat.uuid = person.uuid;
+    }
+    return council;
+  };
   /** @typedef {Parameters<typeof memberTerms>[1] & {id: string, hidden: boolean}} Planned */
   const rosterOnto = async (/** @type {Actor.Stored & {system: {members?: {uuid: string, toObject?: () => {uuid: string}}[]}}} */ faction, /** @type {Planned[]} */ members, /** @type {() => Promise<Parameters<typeof memberTerms>[0]>} */ read) => {
     const rows = (faction.system.members ?? []).map((m) => m.toObject?.() ?? m);
@@ -826,13 +845,13 @@ export async function cookbookImportFactions({ books = null } = {}) {
           counts.refused++;
           continue;
         }
-        const seated = await seatsHeld(plan.senators);
+        const council = await councilOf({ bookId, id, cite: e.cite ?? "", node, senators: plan.senators });
         const printed = printedNameOf(node, e.name);
         faction = await claimActorImport(id, () =>
           createDoc(Actor, organisationData({
             name: cutText(node, plan.nameCut) || (plan.namedAfterSeat ? withoutKeyNumber(printed) : printed), kind: plan.kind, color: plan.color,
             gmNotes: entryText(node, id, e.cite), seatUuid: (keyed ?? quarter)?.uuid ?? "", leaderUuid: leader?.uuid ?? "",
-            holdings, aims: aimsData(node, plan.aims), dealings: dealingsData(node, e.organisation), council: senateData(node, plan.senators, (who) => seated.get(who) ?? null), folderId: folder,
+            holdings, aims: aimsData(node, plan.aims), dealings: dealingsData(node, e.organisation), council, folderId: folder,
             stamp: stampForEntry(e, { id, cite: e.cite ?? "", book: bookId, kind: "kind.faction", ...(plan.controls.length ? { controls: plan.controls } : {}) }),
           })));
         if (!faction) continue;

@@ -13,10 +13,9 @@
 <section class="acks-extras-cast-body">
   {{#if board}}<p class="acks-extras-cast-hint">{{localize "ACKS-MAGIC.cast.dialog.boardHint"}}</p>{{/if}}
   {{#if asked}}<p class="acks-extras-cast-hint">{{localize "ACKS-MAGIC.cast.dialog.askedHint"}}</p>{{/if}}
-  <header class="acks-extras-cast-head">
+  <div class="acks-extras-cast-head">
     {{#if header.portrait}}<img class="acks-extras-cast-portrait" src="{{header.portrait}}" alt="" inert>{{/if}}
     <div class="acks-extras-cast-title">
-      <h2 class="acks-extras-cast-spell">{{header.spell}}</h2>
       <span class="acks-extras-cast-caster">{{header.caster}}</span>
       {{#if header.level.line}}<span class="acks-extras-cast-levelline acks-nums" data-tooltip-text="{{header.level.tip}}">{{header.level.line}}</span>{{/if}}
     </div>
@@ -27,7 +26,7 @@
       {{/each}}
     </div>
     {{/if}}
-  </header>
+  </div>
 
   {{#if ritual.show}}
   <section class="acks-extras-cast-band acks-extras-cast-ritual">

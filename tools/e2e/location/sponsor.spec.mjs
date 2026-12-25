@@ -20,11 +20,12 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(key: string, data?: Record<string, unknown>) => string} label
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(control: Locator, button?: "left" | "right") => Promise<Locator>} opens
+ * @property {(win: Locator, id: string) => Promise<unknown>} tab
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, opens, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, opens, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -45,6 +46,7 @@ test("a player sponsors games, pays for them, and spares the beaten", NEW, async
   await ledger.create("Actor", { name: `Reed yard ${tag}`, type: "acks-extras.location", ownership: { default: 2 }, system: { parentUuid: ring.uuid, school: { fighters, terms: { worth: 100, rent: 50 } } } });
 
   const sheet = await openSheet(player, ring.uuid);
+  await tab(sheet, "games");
   const theirs = await opens(sheet.locator('[data-action="openGames"]'));
   const plan = await opens(theirs.locator('[data-action="sponsorGames"]'));
   await plan.locator('input[name="budget"]').fill("120");
@@ -60,6 +62,7 @@ test("a player sponsors games, pays for them, and spares the beaten", NEW, async
   await stored(judge, ring.uuid, "system.games.held.0.gp").toBe(100);
 
   const hall = await openSheet(judge, ring.uuid);
+  await tab(hall, "games");
   const win = await opens(hall.locator('[data-action="openGames"]'));
   const ruling = await opens(win.locator('[data-action="decideBout"]'), "right");
   await ruling.locator('select[name="winner"]').selectOption("a");
@@ -77,6 +80,7 @@ test("a contest taken off the card hands its cost back", NEW, async ({ judge, le
   const paid = { id: "reedpaid00000001", a: { name: "Reed" }, b: { name: "Sedge" }, sponsor: patron.uuid, cost: 30, paid: 30 };
   const place = await ledger.create("Actor", { name: `Reed pit ${tag}`, type: "acks-extras.location", system: { games: { heading: "The pit", card: [paid] } } });
   const sheet = await openSheet(judge, place.uuid);
+  await tab(sheet, "games");
   const win = await opens(sheet.locator('[data-action="openGames"]'));
   await win.locator('[data-action="dropBout"]').click();
   await judge.getByRole("dialog").last().locator('button[data-action="yes"], button[data-action="ok"]').first().click();

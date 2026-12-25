@@ -30,6 +30,7 @@ import {
   isRewriting, keepsJudgeFigure, keepsJudgeProse, claimActorImport, importedActor, createDoc, ensureFolderPath,
 } from "./target.mjs";
 import { marketPlaceId } from "./adventure-places.mjs";
+import { heldStructures, withStructureItems } from "./domain-structures.mjs";
 
 /** The domains feature's own labels, the words a row's note names a column by. */
 const domainLabel = (key) => game.i18n.localize(`ACKS-DOMAINS.${key}`);
@@ -79,9 +80,11 @@ function restoreUnset(built, stored, base, path, held, cite) {
  * @param {string} cite the row's page reference, which a listed edit names
  */
 function keptEdits(held, built, cite) {
-  const stored = held.toObject().system ?? {};
+  const structures = heldStructures(held, built);
+  const stored = { ...held.toObject().system, structures };
   const system = { ...built.system };
   for (const key of Object.keys(system)) {
+    if (key === "structures" && !structures) continue;
     const kept = key === "gmNotes"
       ? keepsJudgeProse(/** @type {Parameters<typeof keepsJudgeProse>[0]} */ (/** @type {unknown} */ (held)), "system.gmNotes", stored.gmNotes ?? "", system.gmNotes, cite)
       : keepsJudgeFigure(held, `system.${key}`, stored[key], system[key], cite);
@@ -187,7 +190,7 @@ async function importBook({ bookId, entries, rows }, counts, bar) {
       liege: rewriting ? null : liege, folderId: existing ? null : await folderId(), linked, taken,
     });
     if (existing) built = keptEdits(existing, built, e.cite ?? "");
-    const doc = await claimActorImport(id, () => createDoc(Actor, built));
+    const doc = await claimActorImport(id, () => createDoc(Actor, withStructureItems(built)));
     if (!doc) {
       counts.refused++;
       continue;

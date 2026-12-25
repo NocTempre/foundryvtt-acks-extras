@@ -27,7 +27,7 @@
                 data-tooltip="{{localize (ifThen s.standing.loyalty.pinned 'ACKS-LIB.frame.unpin' 'ACKS-LIB.frame.pin')}}" {{disabled (not @root.editable)}}>
           <span class="acks-sr-only">{{localize 'ACKS-LIB.frame.pin'}}</span>
         </button>
-        <span class="acks-extras-frame__row-text">
+        <span class="acks-extras-frame__row-text" data-tooltip-text="{{s.standing.loyalty.tip}}">
           <span class="acks-extras-frame__row-label">{{localize "ACKS.Loyalty"}}</span>
           <span class="acks-extras-frame__row-line">{{localize "ACKS-HENCHMEN.service.loyaltyLine"}}</span>
         </span>
@@ -57,7 +57,7 @@
                 data-tooltip="{{localize (ifThen s.standing.morale.pinned 'ACKS-LIB.frame.unpin' 'ACKS-LIB.frame.pin')}}" {{disabled (not @root.editable)}}>
           <span class="acks-sr-only">{{localize 'ACKS-LIB.frame.pin'}}</span>
         </button>
-        <span class="acks-extras-frame__row-text">
+        <span class="acks-extras-frame__row-text" data-tooltip-text="{{s.standing.morale.tip}}">
           <span class="acks-extras-frame__row-label">{{localize "ACKS.details.morale"}}</span>
           <span class="acks-extras-frame__row-line">{{s.standing.morale.line}}</span>
         </span>

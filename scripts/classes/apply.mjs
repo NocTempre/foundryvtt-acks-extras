@@ -24,9 +24,9 @@ import { HP_ROLLS_KEY, closeHpRolls, importedZeroLevelCarry, maximumAfter, norma
 import { clampLevel } from "./level-cap.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { slotGridSource, slotRowAt } from "./casting.mjs";
-import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, grantDependents, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
+import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, grantDependents, grantFixed, rungsTaken, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
 import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
-import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
+import { closesRung, comingWith, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { ATTRIBUTES } from "../lib/vocab.mjs";
 import { requirementsLine, unmetRequirements } from "./attributes.mjs";
@@ -615,12 +615,12 @@ async function applyClassNow(
   const grants = [];
   if (grantAwards) {
     await grantAdventuring(actor, grants, { unattended });
-    for (const a of owed.fixed) await grantAbility(actor, a.ref, grants, { upTo: a.copies, unattended });
+    await grantFixed(actor, owed.fixed, grants, { unattended });
     // "Already on the sheet" closes its rung without materializing anything,
     // and a ref the character already holds materializes nothing either —
     // `grantAbility` declines it — so a rung answered truthfully costs no item.
     // A pick is granted as the proficiency type of the list its rung draws from.
-    const rungOf = new Map(awardsThrough(actor, classItem, clamped).choices.map((c) => [c.key, c.choice]));
+    const rungOf = new Map(awardsThrough(actor, classItem, clamped, [], comingWith(Object.values(given))).choices.map((c) => [c.key, c.choice]));
     for (const [key, ref] of Object.entries(given)) {
       if (grantsFrom(ref)) await grantAbility(actor, ref, grants, { proficiencyType: rungProficiencyType(rungOf.get(key)), again: rungOf.get(key)?.repeats === true, unattended });
     }
@@ -692,7 +692,7 @@ export async function electDamageBonus(actor, classItem, applies) {
  * Hand a character the fixed awards its class owes at `level`: Adventuring,
  * then every fixed rung from level 1 up to `level`, each ability up to the
  * copies its rungs owe. Choice rungs stay open, nothing is written to the
- * actor but the granted items, and no dialog or chat card is made. A ref the
+ * actor but the granted items and the rungs that add a rank, and no dialog or chat card is made. A ref the
  * ability is already held under (`heldCount`, picks included) grants nothing,
  * so running it again, or after a stat line's own grants, doubles nothing.
  * @param {Actor} actor
@@ -704,10 +704,8 @@ export async function electDamageBonus(actor, classItem, applies) {
  */
 export async function grantFixedAwards(actor, cls, level, grants = [], { unattended = false } = {}) {
   await grantAdventuring(actor, grants, { unattended });
-  for (const a of awardsThrough(actor, cls, level).fixed) {
-    if ((a.atLevel ?? 1) < 1) continue;
-    await grantAbility(actor, a.ref, grants, { upTo: a.copies, unattended });
-  }
+  const { fixed } = awardsThrough(actor, cls, level, rungsTaken(actor));
+  await grantFixed(actor, fixed.filter((a) => (a.atLevel ?? 1) >= 1), grants, { unattended });
   await grantDependents(actor, cls, level, grants, { unattended });
   return grants;
 }

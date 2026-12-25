@@ -96,6 +96,15 @@ export const isGranted = (granted, option) =>
   && ((Boolean(option?.ref) && granted.refs.has(option.ref)) || granted.names.has(String(option?.name ?? "").trim().toLowerCase()));
 
 /**
+ * Whether an ability lands with what a window is about to write: an answer
+ * given on it, or a part of the chosen package.
+ * @param {string[]} answers
+ * @param {{refs: Set<string>, names: Set<string>}|null} [granted]
+ * @returns {(ref: string) => boolean}
+ */
+export const comingWith = (answers, granted = null) => (ref) => answers.includes(ref) || Boolean(isGranted(granted, { ref, name: refName(ref) }));
+
+/**
  * One rung's `<select>`, held options grouped first.
  *
  * @param {object} opts

@@ -57,10 +57,11 @@ function saleContext(location, seller, item) {
 export async function openSellDialog(location, seller, item) {
   await Promise.all([ensureMarketClass(location), marketSets.trade.load()]);
   const context = saleContext(location, seller, item);
+  const title = game.i18n.format(`${LANG}.sale.title`, { name: item.name, location: location.name });
   const data = await askMarketForm({
-    title: game.i18n.format(`${LANG}.sale.title`, { name: item.name, location: location.name }),
+    title,
     template: `modules/${MODULE_ID}/templates/markets/sell-dialog.hbs`,
-    context: { ...context, scene: await sceneOf("market") },
+    context: { ...context, headed: { name: title, img: /** @type {{img: string}} */ (item).img }, headScene: await sceneOf("market") },
     label: game.i18n.localize(`${LANG}.sale.submit`),
     icon: "fas fa-coins acks-extras-gi--coins",
     size: context.treasure ? "board" : "form",

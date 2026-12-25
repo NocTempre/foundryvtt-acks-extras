@@ -31,8 +31,6 @@ function defaultRow(path) {
       return { role: "guard", value: null, note: "" };
     case "treasure.others":
       return { type: "", hoards: 1, per: "", note: "" };
-    case "variants":
-      return { label: "", uuid: null };
     default:
       return {};
   }

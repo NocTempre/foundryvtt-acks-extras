@@ -1,7 +1,7 @@
 // @ts-check
 /** The henchmen guide walked as written: searches posted at a place with a market, then a retinue, its card, its wages and a hired unit's coin. */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, actorRows, live, advanceMonths, coin, openSheet, shut, stored, walkGuide } from "../fixtures.mjs";
+import { test, expect, actorRows, live, advanceMonths, coin, label, openSheet, shut, stored, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -28,7 +28,8 @@ const PIKES = {
 /** @type {(ledger: Seats["ledger"]) => Promise<string>} A town whose market has the pikes, and two characters to choose the hiring one from, Marcus one who can train troops. */
 async function musterTown(ledger) {
   const { uuid: marcus } = await ledger.create("Actor", { name: "Marcus", type: "character" });
-  await ledger.create("Item", { name: "Manual of Arms", type: "ability" }, { parent: marcus });
+  // One rank trains nobody by the book, so he has taken it more than once.
+  for (let rank = 0; rank < 3; rank += 1) await ledger.create("Item", { name: "Manual of Arms", type: "ability" }, { parent: marcus });
   await ledger.create("Actor", { name: "Elena", type: "character" });
   const { uuid } = await ledger.create("Actor", { name: "Riverside", type: "acks-extras.location", system: { market: { marketClassOverride: 4, candidates: [PIKES] } } });
   return uuid;
@@ -47,14 +48,20 @@ async function retinue(ledger) {
   return { marcus, hedda };
 }
 
-test("Post a search, close it, let time pass", { annotation: { type: "replaces", description: "guide:henchmen#post-a-search, #close-a-post-from-its-tile, #let-time-pass" } }, async ({ judge, ledger }) => {
+test("Look for hirelings, let time pass", { annotation: { type: "replaces", description: "guide:henchmen#look-for-hirelings, #let-time-pass" } }, async ({ judge, ledger }) => {
   const { marcus, town } = await searcher(ledger);
   await openSheet(judge, town);
   await walkGuide(judge, "location", "add-a-market");
-  await walkGuide(judge, "henchmen", "post-a-search");
+  await walkGuide(judge, "henchmen", "look-for-hirelings");
+  await stored(judge, town, "system.market.boards.0.name").toBe("Harbor watch");
   await stored(judge, town, "system.market.postings.0.employerUuid").toBe(marcus);
-  await walkGuide(judge, "henchmen", "close-a-post-from-its-tile");
-  await stored(judge, town, "system.market.postings.0.status").toBe("closed");
+  // Pressed again, the lit button stops the search when its paid week ends.
+  const any = judge.getByRole("button", { name: `${label("ACKS-HENCHMEN.board.everyKind")}: ${label("ACKS-HENCHMEN.board.any")}`, exact: true });
+  await judge.getByRole("tab", { name: label("ACKS-HENCHMEN.board.tab.henchmen"), exact: true }).last().click();
+  await any.click();
+  await stored(judge, town, "system.market.postings.0.ending").toBe(true);
+  await any.click();
+  await stored(judge, town, "system.market.postings.0.ending").toBe(false);
   await openSheet(judge, town);
   await walkGuide(judge, "henchmen", "let-time-pass");
   await stored(judge, town, "system.market.postings.length").toBe(1);

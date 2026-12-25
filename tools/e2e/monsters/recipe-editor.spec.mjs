@@ -11,7 +11,7 @@
  * runs on a world copy of the imported entry, made by dragging it from its pack
  * window onto the Actors directory, and the pack is only read.
  */
-import { test, expect, live, label, coreLabel, openSheet, opens, tab, shut, stored, tagOf, blocked, actorRows, sidebarTab, tipPages } from "../fixtures.mjs";
+import { test, expect, live, label, coreLabel, openSheet, opens, tab, shut, stored, tagOf, blocked, actorRows, sidebarTab, tipPages, drawnWords } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -319,7 +319,7 @@ test("a part changed on an imported recipe is marked, counted and put back by Re
   const { editor } = await openEditor(judge, world);
 
   // Every part is as the import read it: none marked, the page named, nothing to reset to a hand's change.
-  await expect(editor.getByText(head(0))).toBeVisible();
+  await expect(editor.getByText(drawnWords(head(0)))).toBeVisible();
   await expect(editor.locator(act("resetAll"))).toHaveCount(0);
   await editor.getByRole("tab", { name: R(`state.${part.when?.state || "wandering"}`) }).click();
   const row = editor.locator(`li[data-key="${part.key}"]`);
@@ -347,7 +347,7 @@ test("a part changed on an imported recipe is marked, counted and put back by Re
   await stored(judge, world.uuid, `${RECIPE}.${at}.origin`).toBe("");
   await stored(judge, world.uuid, `${RECIPE}.${at}.chance`).toBe(chance);
   await expect(row).toHaveClass(/is-hand/);
-  await expect(editor.getByText(head(1))).toBeVisible();
+  await expect(editor.getByText(drawnWords(head(1)))).toBeVisible();
   await expect(editor.locator(act("resetAll"))).toBeVisible();
   await expect(tip).not.toHaveAttribute("data-tooltip-text", read);
   if (cite) await expect(named).toHaveAttribute("data-pages", tipPages(cite));
@@ -357,7 +357,7 @@ test("a part changed on an imported recipe is marked, counted and put back by Re
   await stored(judge, world.uuid, `${RECIPE}.${at}.origin`).toBe(part.origin);
   await stored(judge, world.uuid, `${RECIPE}.${at}.chance`).toBe(part.chance ?? null);
   await expect(row).not.toHaveClass(/is-hand/);
-  await expect(editor.getByText(head(0))).toBeVisible();
+  await expect(editor.getByText(drawnWords(head(0)))).toBeVisible();
   await expect(editor.locator(act("resetAll"))).toHaveCount(0);
   await shut(editor);
 });

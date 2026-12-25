@@ -32,82 +32,36 @@
         </label>
       </div>
     </div>
+    {{> "modules/acks-extras/templates/classes/source-fields.hbs" keyHint=(localize "ACKS-CLASSES.race.keyHint")}}
   </section>
   <section class="tab acks-extras-classes-tabpane {{tabs.values.cssClass}}" data-group="primary" data-tab="values">
-    <fieldset>
-      <legend>{{localize "ACKS-CLASSES.race.values"}}
-        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="values" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.raceRung")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.raceRung")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
-      <p class="hint">{{localize "ACKS-CLASSES.race.valuesHint"}} {{localize "ACKS-CLASSES.race.powersHint"}}</p>
-      {{#if values.length}}
-      <div class="acks-extras-classes-grid acks-extras-classes-grid--racerung acks-extras-classes-caps" aria-hidden="true">
-        <span>{{localize "ACKS-CLASSES.race.value"}}</span><span>{{localize "ACKS-CLASSES.sheet.label"}}</span><span>{{localize "ACKS-CLASSES.race.xpCost"}}</span><span>{{localize "ACKS-CLASSES.sheet.maximumLevel"}}</span><span>{{localize "ACKS-CLASSES.sheet.note"}}</span><span></span>
-      </div>
-      {{/if}}
-      {{#each values}}
-        <div class="acks-extras-classes-ladder" data-accept-drop data-rung="{{index}}">
-          <div class="acks-extras-classes-grid acks-extras-classes-grid--racerung">
-            <input name="system.values.{{index}}.value" type="number" value="{{value}}" min="0" aria-label="{{localize "ACKS-CLASSES.race.value"}}">
-            <input name="system.values.{{index}}.label" type="text" value="{{label}}" placeholder="{{localize "ACKS-CLASSES.sheet.label"}}" aria-label="{{localize "ACKS-CLASSES.sheet.label"}}">
-            <input name="system.values.{{index}}.xpCost" type="number" value="{{xpCost}}" aria-label="{{localize "ACKS-CLASSES.race.xpCost"}}">
-            <input name="system.values.{{index}}.maxLevel" type="number" value="{{maxLevel}}" aria-label="{{localize "ACKS-CLASSES.sheet.maximumLevel"}}">
-            <input name="system.values.{{index}}.note" type="text" value="{{note}}" placeholder="{{localize "ACKS-CLASSES.sheet.note"}}" aria-label="{{localize "ACKS-CLASSES.sheet.note"}}">
-            <span class="acks-extras-classes-ctls">
-              <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="values.{{index}}.powers" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.rungPower")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.rungPower")}}"><i class="fa-solid fa-plus" inert></i></button>
-              <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="values" data-index="{{index}}" data-confirm="raceRung" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.raceRung")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.raceRung")}}"><i class="fa-solid fa-trash" inert></i></button>
-            </span>
-          </div>
-          <div class="acks-extras-classes-rungs">
-            {{#each powers}}
-              <span class="acks-extras-classes-rung">
-                {{#if name}}<a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{name}}</a>
-                {{else if ref}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved" data-tooltip="{{localize "ACKS-CLASSES.sheet.unresolvedRef"}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{ref}}</span>{{/if}}
-                <input class="acks-extras-classes-ref" name="system.values.{{../index}}.powers.{{index}}" type="text" value="{{ref}}" placeholder="{{localize "ACKS-CLASSES.sheet.dropHint"}}" aria-label="{{localize "ACKS-CLASSES.sheet.refField"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refField"}}">
-                <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="values.{{../index}}.powers" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.rungPower")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.rungPower")}}"><i class="fa-solid fa-trash" inert></i></button>
-              </span>
-            {{else}}
-              <p class="hint">{{localize "ACKS-CLASSES.race.noPowers"}}</p>
-            {{/each}}
-          </div>
+    <p class="hint">{{localize "ACKS-CLASSES.race.valuesHint"}}
+      <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="values" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.raceRung")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.raceRung")}}"><i class="fa-solid fa-plus" inert></i></button></p>
+    <div class="acks-extras-columns">
+    {{#each values}}
+      <div class="acks-extras-classes-offer">
+        <div class="acks-extras-classes-rowfields">
+          <label>{{localize "ACKS-CLASSES.race.value"}} <input name="system.values.{{index}}.value" type="number" value="{{value}}" min="0"></label>
+          <label>{{localize "ACKS-CLASSES.race.xpCost"}} <input name="system.values.{{index}}.xpCost" type="number" value="{{xpCost}}" class="acks-extras-classes-num-wide"></label>
+          <label>{{localize "ACKS-CLASSES.sheet.maximumLevel"}} <input name="system.values.{{index}}.maxLevel" type="number" value="{{maxLevel}}"></label>
+          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="values" data-index="{{index}}" data-confirm="raceRung" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.raceRung")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.raceRung")}}"><i class="fa-solid fa-trash" inert></i></button>
+          <label>{{localize "ACKS-CLASSES.sheet.label"}} <input name="system.values.{{index}}.label" type="text" value="{{label}}"></label>
+          <label>{{localize "ACKS-CLASSES.sheet.note"}} <input name="system.values.{{index}}.note" type="text" value="{{note}}"></label>
         </div>
-      {{/each}}
-    </fieldset>
+        {{> "modules/acks-extras/templates/lib/bucket.hbs" bucket}}
+      </div>
+    {{/each}}
+    </div>
   </section>
-  <section class="tab acks-extras-classes-tabpane {{tabs.traits.cssClass}}" data-group="primary" data-tab="traits">
-    <fieldset data-accept-drop data-list="traits">
-      <legend>{{localize "ACKS-CLASSES.race.traits"}}
-        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="traits" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.trait")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.trait")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
-      <p class="hint">{{localize "ACKS-CLASSES.sheet.dropHere"}}</p>
-      {{#if traits.length}}
-      <div class="acks-extras-classes-grid acks-extras-classes-grid--trait acks-extras-classes-caps" aria-hidden="true">
-        <span>{{localize "ACKS-CLASSES.race.traitName"}}</span><span>{{localize "ACKS-CLASSES.sheet.awardRow.what"}}</span><span>{{localize "ACKS-CLASSES.sheet.refShort"}}</span><span></span>
-      </div>
-      {{/if}}
-      {{#each traits}}
-        <div class="acks-extras-classes-grid acks-extras-classes-grid--trait">
-          <input name="system.traits.{{index}}.name" type="text" value="{{name}}" placeholder="{{localize "ACKS-CLASSES.race.traitName"}}" aria-label="{{localize "ACKS-CLASSES.race.traitName"}}">
-          <span class="acks-extras-classes-refbox">
-          {{#if refName}}<a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{refName}}</a>
-          {{else if ref}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved" data-tooltip="{{localize "ACKS-CLASSES.sheet.unresolvedRef"}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{ref}}</span>{{/if}}
-          </span>
-          <input class="acks-extras-classes-ref" name="system.traits.{{index}}.ref" type="text" value="{{ref}}" placeholder="{{localize "ACKS-CLASSES.sheet.dropHint"}}" aria-label="{{localize "ACKS-CLASSES.sheet.refField"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refField"}}">
-          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="traits" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.trait")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.trait")}}"><i class="fa-solid fa-trash" inert></i></button>
-        </div>
-      {{/each}}
-    </fieldset>
-    <fieldset>
-      <legend>{{localize "ACKS-CLASSES.sheet.languages"}}
-        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="languages.granted" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.language")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.language")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
-      {{#each languageRows}}
-        <div class="acks-extras-classes-row">
-          <input name="system.languages.granted.{{index}}" type="text" value="{{ref}}" placeholder="{{localize "ACKS-CLASSES.sheet.languageName"}}" aria-label="{{localize "ACKS-CLASSES.sheet.languageName"}}">
-          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="languages.granted" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.language")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.language")}}"><i class="fa-solid fa-trash" inert></i></button>
-        </div>
-      {{/each}}
-      <div class="acks-extras-classes-row">
+  <section class="tab acks-extras-page--columns acks-extras-classes-tabpane {{tabs.traits.cssClass}}" data-group="primary" data-tab="traits">
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" lists.traits}}
+    <div class="acks-extras-page__column">
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" lists.languages}}
+      <div class="form-group">
         <label>{{localize "ACKS-CLASSES.sheet.languageCount"}}</label>
-        <input name="system.languages.count" type="number" min="0" value="{{system.languages.count}}" aria-label="{{localize "ACKS-CLASSES.sheet.languageCount"}}">
+        <input name="system.languages.count" type="number" min="0" value="{{system.languages.count}}">
       </div>
-    </fieldset>
+    </div>
   </section>
   <section class="tab acks-extras-page--columns acks-extras-classes-tabpane {{tabs.building.cssClass}}" data-group="primary" data-tab="building">
     <fieldset>
@@ -153,6 +107,7 @@
     </fieldset>
   </section>
   <section class="tab acks-extras-classes-tabpane {{tabs.description.cssClass}}" data-group="primary" data-tab="description">
+    {{#if picture}}<img class="acks-extras-portrait" src="{{picture}}" alt="{{item.name}}">{{/if}}
     <div class="form-group stacked">
       <label>{{localize "ACKS-CLASSES.sheet.description"}}</label>
       <prose-mirror name="system.description" value="{{prose.description.source}}" document-uuid="{{item.uuid}}" compact toggled>{{{prose.description.html}}}</prose-mirror>

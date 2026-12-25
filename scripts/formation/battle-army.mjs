@@ -62,10 +62,13 @@ const LOYALTY = "acks-extras-battle-loyalty";
 /** The peoples as large as a horse and its rider (RR 435). */
 const LARGE = new Set(["ogre"]);
 
+/** Whether a body of troops counts by the size of a horse and its rider. */
+export const countsLarge = (/** @type {{people?: string, mounted?: boolean}} */ { people = "", mounted = false }) => mounted || LARGE.has(people);
+
 /** The most of this kind a unit may hold. */
 const sizeFor = (/** @type {Troops} */ { type, people, mounted }, /** @type {Sizes} */ { men, large, huge }) => {
   if (type === "warElephant") return huge;
-  return mounted || LARGE.has(people) ? large : men;
+  return countsLarge({ people, mounted }) ? large : men;
 };
 
 /**

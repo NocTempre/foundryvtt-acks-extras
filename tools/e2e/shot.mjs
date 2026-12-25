@@ -63,6 +63,9 @@ export const windowMeasure = (locator) => locator.evaluate((el) => {
   const named = (/** @type {Element} */ each) => each.getAttribute("aria-label") ?? (each.textContent.trim() || (each.getAttribute("name") ?? each.className));
   const scrolls = (/** @type {Element} */ each) => /auto|scroll/u.test(getComputedStyle(each).overflowY) && each.scrollHeight > each.clientHeight + 1;
   if (shown(":scope > .window-header > button").at(-1)?.getAttribute("data-action") !== "close") found.faults.push("close is not the last button of the title bar");
+  const bar = root.querySelector(":scope > .window-header .acks-extras-window-head__name") ?? root.querySelector(":scope > .window-header .window-title");
+  const title = (bar?.getAttribute("value") ?? bar?.textContent ?? "").trim();
+  for (const each of shown(".window-content :is(h1, h2, h3)")) if (title && each.textContent.trim() === title) found.faults.push(`the page repeats the title bar: ${title}`);
   const corner = shown(":scope > .window-resize-handle").at(0)?.getBoundingClientRect();
   if (!corner || frame.right - corner.right > LEAST || frame.bottom - corner.bottom > LEAST) found.faults.push("no resize corner at the bottom right");
   for (const strip of shown("nav.tabs, .acks-tabs")) {
@@ -81,6 +84,7 @@ export const windowMeasure = (locator) => locator.evaluate((el) => {
     if (new Set(lines).size > 1) found.notes.push(`uneven lines in one row: ${row.textContent.trim().replaceAll(/\s+/gu, " ")}`);
   }
   for (const pane of shown(".window-content, .window-content .tab.active")) if (/auto|scroll/u.test(getComputedStyle(pane).overflowX) && pane.scrollWidth > pane.clientWidth + 1) found.faults.push("the page scrolls sideways");
+  for (const pane of shown(".window-content, .window-content :is(.tab.active, :has(> .tab.active))")) if (scrolls(pane)) found.notes.push("the page scrolls");
   for (const foot of shown(".form-footer")) if (foot.getBoundingClientRect().bottom > frame.bottom + 1) found.faults.push("the footer is below the window's edge");
   for (const each of shown(".window-content :is(button, input, select, textarea)")) {
     const { width, height, top } = each.getBoundingClientRect();

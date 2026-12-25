@@ -1,0 +1,48 @@
+<section class="standard-form acks-extras-hazard-body">
+
+  {{> "modules/acks-extras/templates/lib/window-head.hbs"}}
+
+  <fieldset>
+    <legend>{{localize 'ACKS-DOMAINS.structure.legend.fight'}}</legend>
+    <div class="acks-extras-structure-pair">
+      <div class="form-group">
+        <label for="{{@root.partId}}-count">{{localize 'ACKS-DOMAINS.structure.field.count'}}</label>
+        <input type="number" id="{{@root.partId}}-count" name="system.count" value="{{system.count}}" min="0" step="1" {{#unless editable}}disabled{{/unless}}>
+      </div>
+      <div class="form-group">
+        <label for="{{@root.partId}}-ac">{{localize 'ACKS-DOMAINS.structure.field.ac'}}</label>
+        <input type="number" id="{{@root.partId}}-ac" name="system.ac" value="{{system.ac}}" step="any" {{#unless editable}}disabled{{/unless}}>
+      </div>
+      <div class="form-group">
+        <label for="{{@root.partId}}-units">{{localize 'ACKS-DOMAINS.structure.field.units'}}</label>
+        <input type="number" id="{{@root.partId}}-units" name="system.unitCapacity" value="{{system.unitCapacity}}" min="0" step="any" {{#unless editable}}disabled{{/unless}}>
+      </div>
+      <div class="form-group">
+        <label for="{{@root.partId}}-shp">{{localize 'ACKS-DOMAINS.structure.field.shp'}}</label>
+        <input type="number" id="{{@root.partId}}-shp" name="system.shp" value="{{system.shp}}" min="0" step="any" {{#unless editable}}disabled{{/unless}}>
+      </div>
+    </div>
+    <p class="hint">{{localize 'ACKS-DOMAINS.structure.pages.fight'}}</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize 'ACKS-DOMAINS.structure.legend.worth'}}</legend>
+    <div class="acks-extras-structure-pair">
+      <div class="form-group">
+        <label for="{{@root.partId}}-cost">{{localize 'ACKS-DOMAINS.structure.field.cost'}}</label>
+        <input type="number" id="{{@root.partId}}-cost" name="system.costGp" value="{{system.costGp}}" min="0" step="any" {{#unless editable}}disabled{{/unless}}>
+      </div>
+      <div class="form-group">
+        <label for="{{@root.partId}}-worn">{{localize 'ACKS-DOMAINS.structure.field.worn'}}</label>
+        <input type="number" id="{{@root.partId}}-worn" name="system.wornGp" value="{{system.wornGp}}" min="0" step="any" {{#unless editable}}disabled{{/unless}}>
+      </div>
+    </div>
+    <p class="hint">{{localize 'ACKS-DOMAINS.structure.pages.worth'}}</p>
+  </fieldset>
+
+  <div class="form-group">
+    <label for="{{@root.partId}}-note">{{localize 'ACKS-DOMAINS.field.note'}}</label>
+    <input type="text" id="{{@root.partId}}-note" name="system.note" value="{{system.note}}" {{#unless editable}}disabled{{/unless}}>
+  </div>
+
+</section>

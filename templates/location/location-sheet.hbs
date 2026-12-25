@@ -1,62 +1,5 @@
 <div class="location-sheet-body">
-  <header class="location-header">
-    <img class="profile" src="{{actor.img}}" data-action="editImage" data-edit="img" alt="{{actor.name}}" />
-    <div class="header-fields">
-      {{#if breadcrumb.length}}
-      <nav class="acks-extras-place-crumbs" aria-label="{{localize 'ACKS-LOCATION.place.breadcrumb'}}">
-        {{#each breadcrumb}}<a data-action="openPlace" data-place-uuid="{{this.uuid}}">{{this.name}}</a><i class="fas fa-angle-right"></i>{{/each}}
-      </nav>
-      {{/if}}
-      <input class="location-name" name="name" type="text" value="{{actor.name}}" placeholder="{{localize 'ACKS-HENCHMEN.location.name'}}" />
-      <div class="market-class-line">
-        {{#if isStacked}}
-        <span class="acks-tag acks-extras-place-stack" data-tooltip="{{localize 'ACKS-LOCATION.place.stackHint'}}">
-          <i class="fas fa-layer-group"></i> ×{{stackCount}}
-        </span>
-        {{/if}}
-        {{#if scene}}
-        <button type="button" class="acks-tag acks-extras-place-scene{{#if scene.active}} is-active{{/if}}" data-action="openScene" data-tooltip="{{localize 'ACKS-LOCATION.place.openSceneHint'}}">
-          <i class="fas fa-map" aria-hidden="true"></i> {{scene.name}}
-        </button>
-        {{else if shelfMap}}
-        {{#if shelfMap.worldId}}
-        <button type="button" class="acks-tag acks-extras-place-scene" data-action="openScene" data-scene-id="{{shelfMap.worldId}}" data-tooltip="{{localize 'ACKS-LOCATION.place.openSceneHint'}}">
-          <i class="fas fa-map" aria-hidden="true"></i> {{shelfMap.name}}
-        </button>
-        {{else}}
-        <button type="button" class="acks-tag acks-extras-place-scene is-shelved" data-action="takeOutMap" data-tooltip-text="{{shelfMap.tip}}" aria-label="{{shelfMap.label}}" {{#if shelfMap.taking}}disabled{{/if}}>
-          <i class="fas fa-map" aria-hidden="true"></i> {{#if shelfMap.taking}}{{localize 'ACKS-LOCATION.place.takingOut'}}{{else}}{{shelfMap.name}} · {{localize 'ACKS-LOCATION.place.onShelf'}}{{/if}}
-        </button>
-        {{/if}}
-        {{/if}}
-        {{#if researchOpen}}
-        <span class="acks-tag" data-tooltip-text="{{localize 'ACKS-MAGIC.research.openHint'}}"><i class="fas fa-flask"></i> {{localize "ACKS-MAGIC.research.openCount" n=researchOpen}}</span>
-        {{/if}}
-        {{#if hasMarket}}
-        <span class="market-class-badge acks-tag" data-tooltip="{{marketClassSource}}">
-          {{localize "ACKS-HENCHMEN.location.marketClass"}}: <strong>{{marketClassRoman}}</strong>
-        </span>
-        {{/if}}
-        {{#if searchFeeFormula}}
-        <span class="market-class-badge acks-tag" data-tooltip="{{localize 'ACKS-HENCHMEN.location.searchFeeHint'}}">
-          {{localize "ACKS-HENCHMEN.location.searchFee"}}: <strong>{{searchFeeFormula}}</strong> {{localize "ACKS-LIB.unit.gp"}}/{{localize "ACKS-HENCHMEN.location.perWeek"}}
-        </span>
-        {{/if}}
-        {{#if marketWeek}}
-        <span class="market-class-badge acks-tag" data-tooltip="{{localize 'ACKS-HENCHMEN.location.marketWeekHint'}}">
-          {{localize "ACKS-HENCHMEN.location.marketWeek"}} <strong>{{marketWeek}}</strong>{{#if nextRollDays}} · {{localize "ACKS-HENCHMEN.location.nextRoll"}} {{nextRollDays}}d{{/if}}
-        </span>
-        {{/if}}
-        {{#if hasMarket}}
-          {{#if canProcess}}
-          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="catchUp" data-tooltip="{{localize 'ACKS-LOCATION.place.catchUpHint'}}">
-            <i class="fas fa-rotate"></i> {{localize "ACKS-LOCATION.place.catchUp"}}
-          </button>
-          {{/if}}
-        {{/if}}
-      </div>
-    </div>
-  </header>
+  {{> "modules/acks-extras/templates/lib/window-head.hbs"}}
 
   {{> "templates/generic/tab-navigation.hbs"}}
 
@@ -64,26 +7,38 @@
   {{!-- What this place is inside of and what stands inside it. Every place has
         this tab; the market tabs below are the opt-in specialisation. --}}
   <section class="tab location-tab {{tabs.contents.cssClass}}" data-group="primary" data-tab="contents">
+    {{#if breadcrumb.length}}
+    <nav class="acks-extras-place-crumbs" aria-label="{{localize 'ACKS-LOCATION.place.breadcrumb'}}">
+      {{#each breadcrumb}}<a data-action="openPlace" data-place-uuid="{{this.uuid}}">{{this.name}}</a><i class="fas fa-angle-right"></i>{{/each}}
+    </nav>
+    {{/if}}
 
-    <div class="acks-extras-place-idline">
-      <label>
-        {{localize "ACKS-HENCHMEN.location.region"}}
-        <input type="text" name="system.region" value="{{system.region}}" />
-      </label>
-      {{#if editable}}
-      <label data-tooltip="{{localize 'ACKS-LOCATION.place.roleHint'}}">
-        {{localize "ACKS-LOCATION.place.roleLabel"}}
-        <select name="system.role">
-          {{#each roleOptions}}
-          <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
-          {{/each}}
-        </select>
-      </label>
-      {{else if roleTag}}
+    <div class="market-class-line">
+      {{#if isStacked}}
+      <span class="acks-tag acks-extras-place-stack" data-tooltip="{{localize 'ACKS-LOCATION.place.stackHint'}}">
+        <i class="fas fa-layer-group"></i> ×{{stackCount}}
+      </span>
+      {{/if}}
+      {{#if scene}}
+      <button type="button" class="acks-tag acks-extras-place-scene{{#if scene.active}} is-active{{/if}}" data-action="openScene" data-tooltip="{{localize 'ACKS-LOCATION.place.openSceneHint'}}">
+        <i class="fas fa-map" aria-hidden="true"></i> {{scene.name}}
+      </button>
+      {{else if shelfMap}}
+      {{#if shelfMap.worldId}}
+      <button type="button" class="acks-tag acks-extras-place-scene" data-action="openScene" data-scene-id="{{shelfMap.worldId}}" data-tooltip="{{localize 'ACKS-LOCATION.place.openSceneHint'}}">
+        <i class="fas fa-map" aria-hidden="true"></i> {{shelfMap.name}}
+      </button>
+      {{else}}
+      <button type="button" class="acks-tag acks-extras-place-scene is-shelved" data-action="takeOutMap" data-tooltip-text="{{shelfMap.tip}}" aria-label="{{shelfMap.label}}" {{#if shelfMap.taking}}disabled{{/if}}>
+        <i class="fas fa-map" aria-hidden="true"></i> {{#if shelfMap.taking}}{{localize 'ACKS-LOCATION.place.takingOut'}}{{else}}{{shelfMap.name}} · {{localize 'ACKS-LOCATION.place.onShelf'}}{{/if}}
+      </button>
+      {{/if}}
+      {{/if}}
+      {{#unless editable}}{{#if roleTag}}
       <span class="acks-tag" data-tooltip="{{localize 'ACKS-LOCATION.place.roleHint'}}">
         <i class="fas {{roleTag.icon}}"></i> {{roleTag.label}}
       </span>
-      {{/if}}
+      {{/if}}{{/unless}}
       {{#if gateEntry}}
       {{#if gateEntry.none}}
       <span class="acks-tag"><i class="fas fa-triangle-exclamation"></i> {{localize "ACKS-LOCATION.place.gate.noMarket"}}</span>
@@ -107,7 +62,6 @@
       </span>
       {{/if}}
     </div>
-
     {{!-- ---- Places inside this one ---- --}}
     {{#if canAddChild}}
     <div class="section-actions">
@@ -140,6 +94,23 @@
     {{else}}
     <p class="acks-empty">{{localize "ACKS-LOCATION.place.contentsEmpty"}}</p>
     {{/if}}
+
+    <div class="acks-extras-place-idline">
+      <label>
+        {{localize "ACKS-HENCHMEN.location.region"}}
+        <input type="text" name="system.region" value="{{system.region}}" />
+      </label>
+      {{#if editable}}
+      <label data-tooltip="{{localize 'ACKS-LOCATION.place.roleHint'}}">
+        {{localize "ACKS-LOCATION.place.roleLabel"}}
+        <select name="system.role">
+          {{#each roleOptions}}
+          <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+      </label>
+      {{/if}}
+    </div>
   </section>
 
   {{!-- ------------------------- Draws ------------------------- --}}
@@ -261,86 +232,20 @@
     {{/if}}
   </section>
 
-  {{!-- ------------------------- Recruitment ------------------------- --}}
+  {{!-- ------------------------- Hiring boards ------------------------- --}}
   <section class="tab location-tab {{tabs.recruitment.cssClass}}" data-group="primary" data-tab="recruitment">
-    <details class="section" open>
-      <summary>{{localize "ACKS-HENCHMEN.location.postings"}} ({{postings.length}})</summary>
-      <div class="acks-extras-post-board" data-post-board>
-        <div class="acks-extras-post-board__bar">
-          <label class="acks-extras-post-board__as">
-            <span>{{localize "ACKS-HENCHMEN.posting.board.postingAs"}}</span>
-            <select data-board-employer {{#unless postingBoard.hasEmployer}}disabled{{/unless}}>
-              {{#each postingBoard.employers}}
-              <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-              {{/each}}
-            </select>
-          </label>
-          {{#if postingBoard.hasEmployer}}
-          <span class="acks-tag acks-extras-post-board__on" data-tooltip-text="{{localize 'ACKS-HENCHMEN.posting.board.onHint' name=postingBoard.employerName}}">{{localize "ACKS-HENCHMEN.posting.board.on" n=postingBoard.activeCount}}</span>
-          {{/if}}
-          <button type="button" class="inline-add" data-action="createPosting" data-tooltip="ACKS-HENCHMEN.posting.board.directedHint"><i class="fas fa-plus"></i> {{localize "ACKS-HENCHMEN.posting.board.directed"}}</button>
-        </div>
-        {{#unless postingBoard.hasEmployer}}
-        <p class="hint">{{localize "ACKS-HENCHMEN.posting.board.noEmployer"}}</p>
-        {{/unless}}
-        {{#each postingBoard.groups}}
-        <h4 class="bucket-header">{{label}}</h4>
-        <div class="acks-extras-post-board__grid" role="group" aria-label="{{label}}">
-          {{#each tiles}}
-          <div class="acks-extras-post-tile{{#if on}} is-on{{/if}}"{{#if postingId}} data-posting-id="{{postingId}}"{{/if}}>
-            <button type="button" class="acks-extras-post-tile__button" data-action="pressPostTile" data-tile-key="{{key}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip-text="{{tip}}"{{#if disabled}} aria-disabled="true"{{/if}}>
-              <span class="acks-extras-post-tile__name">{{label}}</span>
-              <span class="acks-extras-post-tile__state">{{state}}</span>
-            </button>
-            {{#if on}}{{#if isMine}}
-            <button type="button" class="acks-extras-post-tile__eye" data-action="togglePlayerDetails" aria-label="{{localize 'ACKS-HENCHMEN.posting.toggleDetails'}}" data-tooltip="ACKS-HENCHMEN.posting.toggleDetails"><i class="fas {{#if playersSee}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>
-            {{/if}}{{/if}}
-          </div>
-          {{/each}}
-        </div>
-        {{/each}}
-      </div>
-      {{#if postingRows.length}}
-      <details class="acks-extras-post-board__history"{{#if postingRowsOpen}} open{{/if}}>
-        <summary>{{localize "ACKS-HENCHMEN.posting.board.history"}} ({{postingRows.length}})</summary>
-        <table class="postings-table acks-table acks-table--compact acks-table--interactive">
-          <thead>
-            <tr>
-              <th>{{localize "ACKS-HENCHMEN.posting.spec"}}</th>
-              <th>{{localize "ACKS-HENCHMEN.posting.employer"}}</th>
-              <th class="acks-nums">{{localize "ACKS-HENCHMEN.posting.fees"}}</th>
-              <th>{{localize "ACKS-HENCHMEN.posting.statusHeader"}}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {{#each postingRows}}
-            <tr data-posting-id="{{id}}" class="{{#unless isActive}}inactive{{/unless}}{{#if advertVeteran}} advert-veteran{{/if}}">
-              <td data-tooltip="{{rollDetail}}">{{specLabel}}{{#if advertVeteran}} <i class="fas fa-bullhorn" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.advertVeteranHint'}}"></i>{{/if}}{{#if isPrivate}} <i class="fas fa-user-lock" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.privateHint'}}"></i>{{/if}}{{#if commissioned}} <i class="fas fa-scroll" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.commissioned'}}"></i>{{/if}}{{#if network}} <i class="fas fa-link acks-extras-gi--linked-rings" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.networkUsed'}}"></i>{{/if}}{{#if liedLevel}} <i class="fas fa-mask" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.liedLevel'}} {{liedLevel}}"></i>{{/if}}</td>
-              <td>{{employerName}}</td>
-              <td class="acks-nums" data-tooltip="ACKS-LOCATION.tip.fees">{{feesTotal}} {{localize "ACKS-LIB.unit.gp"}}</td>
-              <td>{{statusLabel}}</td>
-              <td class="row-actions">
-                {{#if isMine}}
-                <a class="acks-extras-ctl" data-action="togglePlayerDetails" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.toggleDetails'}}"><i class="fas {{#if playersSeeDetails}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></a>
-                {{/if}}
-                {{#if isActive}}{{#if isMine}}
-                <a class="acks-extras-ctl" data-action="closePosting" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.close'}}"><i class="fas fa-xmark"></i></a>
-                {{/if}}{{/if}}
-              </td>
-            </tr>
-            {{/each}}
-          </tbody>
-        </table>
-      </details>
-      {{/if}}
-      {{#unless postings.length}}
-      <p class="hint">{{localize "ACKS-HENCHMEN.posting.none"}}</p>
-      {{/unless}}
-    </details>
+    {{#if boards}}{{> "modules/acks-extras/templates/location/boards.hbs"}}{{/if}}
+  </section>
 
-    <details class="section" open>
-      <summary>{{localize "ACKS-HENCHMEN.special.header"}} ({{specialHires.length}}{{#if directedRows.length}} + {{directedRows.length}}{{/if}})</summary>
+  {{!-- ------------------------- What this market offers ------------------------- --}}
+  {{#if tabs.offered}}
+  <section class="tab location-tab {{tabs.offered.cssClass}}" data-group="primary" data-tab="offered">
+    {{#if offered}}{{> "modules/acks-extras/templates/location/offered.hbs"}}{{/if}}
+  </section>
+  {{/if}}
+
+  {{!-- ------------------------- Found by a search, or set out for hire ------------------------- --}}
+  <section class="tab location-tab {{tabs.special.cssClass}}" data-group="primary" data-tab="special">
       <p class="hint">{{localize "ACKS-HENCHMEN.special.hint"}}</p>
       {{#if directedRows.length}}
       <h4 class="bucket-header">{{localize "ACKS-HENCHMEN.special.directed"}} ({{directedRows.length}})</h4>
@@ -423,7 +328,6 @@
       {{#unless specialHires.length}}{{#unless directedRows.length}}
       <p class="hint">{{localize "ACKS-HENCHMEN.special.empty"}}</p>
       {{/unless}}{{/unless}}
-    </details>
   </section>
 
   {{!-- ------------------------- Henchmen ------------------------- --}}
@@ -603,6 +507,18 @@
   <section class="tab location-tab {{tabs.forays.cssClass}}" data-group="primary" data-tab="forays">
     {{> "modules/acks-extras/templates/formation/foray-tab.hbs"}}
   </section>
+
+  {{#if tabs.rooms}}
+  <section class="tab location-tab {{tabs.rooms.cssClass}}" data-group="primary" data-tab="rooms">
+    {{> "modules/acks-extras/templates/formation/rooms-part.hbs"}}
+  </section>
+  {{/if}}
+
+  {{#if tabs.mastery}}
+  <section class="tab location-tab {{tabs.mastery.cssClass}}" data-group="primary" data-tab="mastery">
+    {{> "modules/acks-extras/templates/formation/mastery-part.hbs"}}
+  </section>
+  {{/if}}
 
   {{#if tabs.buildings}}
   {{!-- ------------------------- Buildings (formation feature) ------------------------- --}}
@@ -814,17 +730,6 @@
         <label data-tooltip="{{localize 'ACKS-MARKETS.gm.tillTargetHint'}}">{{localize "ACKS-MARKETS.gm.tillTarget"}}</label>
         <input type="number" name="system.market.tillTargetGp" value="{{system.market.tillTargetGp}}" min="0" step="1" />
       </div>
-      <div class="form-group">
-        <label data-tooltip="{{localize 'ACKS-HENCHMEN.location.desertHint'}}">{{localize "ACKS-HENCHMEN.location.desert"}}</label>
-        <input type="checkbox" name="system.market.desertRealm" {{#if system.market.desertRealm}}checked{{/if}} />
-      </div>
-      <div class="form-group">
-        <label data-tooltip="{{localize 'ACKS-HENCHMEN.location.compositeHint'}}">{{localize "ACKS-HENCHMEN.location.composite"}}</label>
-        <select name="system.market.compositeVariant">
-          <option value="composite" {{#if (eq system.market.compositeVariant "composite")}}selected{{/if}}>{{localize "ACKS-HENCHMEN.troop.compositeBowman"}}</option>
-          <option value="longbow" {{#if (eq system.market.compositeVariant "longbow")}}selected{{/if}}>{{localize "ACKS-HENCHMEN.troop.longbowman"}}</option>
-        </select>
-      </div>
     </div>
     {{!-- What moves the class for some months: a row for each, dropped by the clock once its months are over. --}}
     <div class="form-group acks-extras-class-shifts" data-tooltip="{{localize 'ACKS-LOCATION.classShift.hint'}}">
@@ -845,56 +750,6 @@
       </div>
       {{#if note}}<p class="hint">{{note}}</p>{{/if}}
       {{/each}}
-    </div>
-  </section>
-  {{/if}}
-
-  {{#if tabs.gmClasses}}
-  <section class="tab location-tab {{tabs.gmClasses.cssClass}}" data-group="primary" data-tab="gmClasses">
-    {{> "modules/acks-extras/templates/lib/bucket.hbs" raritySocket}}
-    <div class="grid-2">
-      {{!-- The market's own word on a class's rarity, row by row: the
-            Judge's override consulted before the table above. --}}
-      <div class="form-group acks-extras-rarity-overrides" data-tooltip="{{localize 'ACKS-HENCHMEN.location.rarityOverridesHint'}}">
-        <label class="block-label">
-          {{localize "ACKS-HENCHMEN.location.rarityOverrides"}}
-          <a class="acks-extras-ctl inline-add" data-action="addRarityOverride" data-tooltip="{{localize 'ACKS-HENCHMEN.location.rarityAdd'}}"><i class="fas fa-plus"></i></a>
-        </label>
-        {{#each rarityOverrides}}
-        <div class="demographic-row" data-row-id="{{id}}">
-          <input type="hidden" name="system.market.rarityOverrides.{{index}}.id" value="{{id}}" />
-          <input type="text" name="system.market.rarityOverrides.{{index}}.classKey" value="{{classKey}}" placeholder="{{localize 'ACKS-HENCHMEN.location.rarityClass'}}" />
-          <select name="system.market.rarityOverrides.{{index}}.rarity">
-            {{#each tiers}}
-            <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-            {{/each}}
-          </select>
-          <a class="acks-extras-ctl" data-action="removeRarityOverride"><i class="fas fa-xmark"></i></a>
-        </div>
-        {{/each}}
-      </div>
-      {{!-- The classes this market never offers: a class draw here rolls again
-            on one, and a search directed at one is refused. --}}
-      <div class="form-group acks-extras-blocked-classes" data-tooltip="{{localize 'ACKS-HENCHMEN.location.blockedClassesHint'}}">
-        <div class="block-label acks-label">
-          <span>{{localize "ACKS-HENCHMEN.location.blockedClasses"}}</span>
-          {{#if offerableClasses}}
-          <button type="button" class="acks-extras-ctl inline-add" data-action="addBlockedClass" aria-label="{{localize 'ACKS-HENCHMEN.location.blockedClassAdd'}}" data-tooltip=""><i class="fas fa-plus" aria-hidden="true"></i></button>
-          {{/if}}
-        </div>
-        {{#each blockedClasses}}
-        <div class="demographic-row" data-blocked-value="{{value}}">
-          <select name="system.market.blockedClasses.{{index}}" aria-label="{{localize 'ACKS-HENCHMEN.location.blockedClassPick'}}">
-            {{#each options}}
-            <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-            {{/each}}
-          </select>
-          <button type="button" class="acks-extras-ctl inline-add" data-action="removeBlockedClass" aria-label="{{localize 'ACKS-HENCHMEN.location.blockedClassRemove'}}" data-tooltip=""><i class="fas fa-xmark" aria-hidden="true"></i></button>
-        </div>
-        {{else}}
-        <p class="hint">{{#if @root.offerableClasses}}{{localize "ACKS-HENCHMEN.location.blockedClassesEmpty"}}{{/if}}</p>
-        {{/each}}
-      </div>
     </div>
   </section>
   {{/if}}
@@ -937,18 +792,13 @@
         <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="addSlander"><i class="fas fa-plus" inert></i> {{localize "ACKS-HENCHMEN.location.slanderAdd"}}</button>
       </div>
       {{#if slander.length}}
-      <div class="slander-row slander-row--caps" aria-hidden="true"><span>{{localize "ACKS-HENCHMEN.location.slanderScope"}}</span><span>{{localize "ACKS-HENCHMEN.location.slanderSubjectUuid"}}</span><span>{{localize "ACKS-HENCHMEN.location.slanderNpc"}}</span><span>{{localize "ACKS-HENCHMEN.location.slanderNote"}}</span><span></span></div>
+      <div class="slander-row slander-row--caps" aria-hidden="true"><span>{{localize "ACKS-HENCHMEN.location.slanderAbout"}}</span><span>{{localize "ACKS-HENCHMEN.location.slanderNpc"}}</span><span>{{localize "ACKS-HENCHMEN.location.slanderNote"}}</span><span></span></div>
       {{/if}}
       {{#each slander}}
       <div class="slander-row" data-row-id="{{id}}">
         <input type="hidden" name="system.market.slander.{{index}}.id" value="{{id}}" />
-        <select name="system.market.slander.{{index}}.subject.scope">
-          <option value="all" {{#if (eq subject.scope "all")}}selected{{/if}}>{{localize "ACKS-HENCHMEN.location.slanderScopeAll"}}</option>
-          <option value="party" {{#if (eq subject.scope "party")}}selected{{/if}}>{{localize "ACKS-HENCHMEN.location.slanderScopeParty"}}</option>
-          <option value="character" {{#if (eq subject.scope "character")}}selected{{/if}}>{{localize "ACKS-HENCHMEN.location.slanderScopeCharacter"}}</option>
-        </select>
-        <input type="text" name="system.market.slander.{{index}}.subject.uuid" value="{{subject.uuid}}" placeholder="{{localize 'ACKS-HENCHMEN.location.slanderSubjectUuid'}}" />
-        <input type="text" name="system.market.slander.{{index}}.npcName" value="{{npcName}}" placeholder="{{localize 'ACKS-HENCHMEN.location.slanderNpc'}}" />
+        <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" about}}</div>
+        <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" by}}</div>
         <input type="text" name="system.market.slander.{{index}}.note" value="{{note}}" placeholder="{{localize 'ACKS-HENCHMEN.location.slanderNote'}}" />
         <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeSlander"><i class="fas fa-trash"></i></a>
       </div>

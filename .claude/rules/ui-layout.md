@@ -52,9 +52,10 @@ that carries each, and what refuses a breach.
 | Rule | Carried by | Held by |
 | --- | --- | --- |
 | Opening size | A name from the style control board, `acks-extras-win--slim`, `prompt`, `form`, `board`, `sheet` or `wide`, with `low` or `tall` for a height. No window states its own px | ESLint, `lib/window-resize.mjs` |
-| Smallest size | The board's `win-least` tokens | stylelint, walk |
+| Smallest size | The board's `win-least` tokens; `acks-extras-least--wide` for a window whose two columns need more | stylelint, walk |
 | Frame | `lib-parts.css` and nowhere else | stylelint |
-| Title bar | Core's own frame | walk |
+| Title bar | Core's own, the head moved into it (`lib/window-head.hbs`, `lib/header-band.mjs`) | `acks/one-head`, walk |
+| Scene bar | `abstractHead` (`lib/scene-art.mjs`) | ESLint (`own/window-class`) |
 | Footer | The pinned footer part | walk, reviewer |
 | One row of tabs | Core's tab strip | walk |
 | Groups at the side | `TAB_GROUPS` and `TabGroupsMixin` (`lib/tab-groups.mjs`) | ESLint, walk |

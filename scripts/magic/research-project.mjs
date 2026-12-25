@@ -1395,8 +1395,6 @@ export function panelModel({ record, readerOf = () => null, tables, linked, toda
       glyph: GLYPH[p.kind],
       img: subject.img,
       name: subject.name || loc(`kind.${p.kind}`),
-      subjectName: subject.name,
-      subjectLabel: loc("subjectLabel"),
       level: p.level ?? "",
       ...makingView(p, { tables, loc, can, known, reads: { ...reads, levelOf, intBonusOf, giftedOf } }),
       levelLabel: loc("levelLabel"),

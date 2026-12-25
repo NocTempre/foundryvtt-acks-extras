@@ -1,16 +1,5 @@
-<header class="sheet-header flexrow">
-    <img src="{{document.img}}" alt="{{localize "DOCUMENT.FIELDS.img.label"}}">
-    <h1>{{document.name}}</h1>
-    {{#if rolled}}
-    <h4>{{formula}}</h4>
-    {{else}}
-    <span class="acks-extras-rt-badge">{{localize "ACKS-LOCATION.ruleTable.notRolled"}}</span>
-    {{/if}}
-    <button data-action="changeMode">
-        <i class="fa-solid fa-pen" inert></i>
-        <span>{{localize "TABLE.ACTIONS.ChangeMode.Edit"}}</span>
-    </button>
-</header>
+{{> "modules/acks-extras/templates/lib/window-head.hbs"}}
+<p>{{#if rolled}}{{formula}}{{else}}<span class="acks-extras-rt-badge">{{localize "ACKS-LOCATION.ruleTable.notRolled"}}</span>{{/if}}</p>
 
 {{> "modules/acks-extras/templates/location/rule-table/source.hbs"}}
 

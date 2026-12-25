@@ -1,5 +1,7 @@
 {{!-- The fumes: a row for each person who breathes them. --}}
 <section class="tab acks-extras-sludge-page {{tab.cssClass}}" data-group="primary" data-tab="air">
+  {{#unless placed}}<p>{{localize "ACKS-FORMATION.sludge.nowhere"}}</p>{{/unless}}
+  {{#if slow}}<p>{{slow}}</p>{{/if}}
   <p class="hint">{{localize "ACKS-FORMATION.sludge.air.hint"}}</p>
   <ul class="acks-extras-sludge-people">
     {{#each air}}

@@ -3,8 +3,8 @@
  * Domains — a ruler's domain as an actor: its land, what it holds, its month's
  * lines, its morale, and its place in a realm of lieges and vassals.
  *
- * Owns the `acks-extras.domain` sub-type (`data/domain-data.mjs`) and its
- * sheet, and registers the country brush's domain layer and the Domains map
+ * Owns the `acks-extras.domain` sub-type (`data/domain-data.mjs`), the
+ * `acks-extras.structure` items its stronghold is made of, and their sheets, and registers the country brush's domain layer and the Domains map
  * mode into battlemap's registries (`domain-map.mjs`, at import). The api is
  * published at `init`, not `ready`, because the location feature's
  * empty-location prune runs at `ready` and asks `holdsPlace` before it
@@ -12,9 +12,11 @@
  */
 import { acksExtras } from "../namespace.mjs";
 import {
-  MODULE_ID, DOMAIN_TYPE, CLASSIFICATIONS, HOLDING_ROLES, REVENUE_LINES, EXPENSE_LINES,
+  MODULE_ID, DOMAIN_TYPE, STRUCTURE_TYPE, CLASSIFICATIONS, HOLDING_ROLES, REVENUE_LINES, EXPENSE_LINES,
 } from "./constants.mjs";
 import { DomainData } from "./data/domain-data.mjs";
+import StructureData from "./data/structure-data.mjs";
+import StructureSheet from "./apps/structure-sheet.mjs";
 import { DomainSheet, registerDomainSheet, registerDomainSheetRefresh } from "./apps/domain-sheet.mjs";
 import {
   allDomains, domainOf, domainsHolding, domainsRuledBy, familiesOf, foundSettlement, hold, holdsPlace, isDomain,
@@ -40,8 +42,8 @@ import { installVagariesWindow } from "./apps/vagaries-window.mjs";
 const DOMAIN_IMG = "icons/svg/castle.svg";
 
 const TEMPLATES = [
-  "domain-band", "domain-bonds", "domain-frame", "domain-lines", "domain-tabs", "month-card", "site-tab", "vagaries-window",
-  ...["arrivals", "duties", "events", "expenses", "favors", "hexes", "judge-notes", "monsters", "month", "morale", "notes", "odds", "others", "past", "people", "places", "plan", "realm-month", "revenue", "stronghold", "troops", "vassals"].map((tab) => `domain-tab-${tab}`),
+  "domain-band", "domain-bonds", "domain-lines", "domain-tabs", "month-card", "site-tab", "structure-item", "vagaries-window",
+  ...["arrivals", "duties", "events", "expenses", "favors", "hexes", "judge-notes", "monsters", "month", "morale", "notes", "odds", "others", "overview", "past", "people", "places", "plan", "realm-month", "revenue", "stronghold", "troops", "vassals"].map((tab) => `domain-tab-${tab}`),
 ].map((name) => `modules/${MODULE_ID}/templates/domains/${name}.hbs`);
 
 Hooks.once("init", () => {
@@ -49,6 +51,8 @@ Hooks.once("init", () => {
   // owns the sub-type.
   CONFIG.Actor.dataModels[DOMAIN_TYPE] = DomainData;
   registerDomainSheet();
+  CONFIG.Item.dataModels[STRUCTURE_TYPE] = StructureData;
+  foundry.documents.collections.Items.registerSheet(MODULE_ID, StructureSheet, { types: [STRUCTURE_TYPE], makeDefault: true, label: "ACKS-DOMAINS.structure.sheet" });
   services.register("domain-troops", { wages: garrisonWages, away: militiaAway, lost: countLost });
   services.register("campaign-income.domains", { of: domainIncome });
   services.register("domain-morale", { of: moraleEffectsOf });

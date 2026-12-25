@@ -7,10 +7,10 @@
       <summary><b>{{title}}</b> <span class="acks-extras-domain-hint">{{came}}</span></summary>
       <input type="hidden" name="system.encounters.{{index}}.id" value="{{id}}">
       <div class="acks-extras-domain-fields">
-        <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.name">
+        <div class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.name">
           <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.name"}}</span>
-          <input type="text" name="system.encounters.{{index}}.name" value="{{name}}" {{@root.lock}}>
-        </label>
+          <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" socket}}</div>
+        </div>
         <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.incursion.tip.count">
           <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.incursion.field.count"}}</span>
           <input type="number" name="system.encounters.{{index}}.count" min="0" step="1" value="{{count}}" {{@root.lock}}>
@@ -62,7 +62,6 @@
       </div>
       {{#if follows}}<p class="acks-extras-domain-group__next">{{follows}}</p>{{/if}}
       <div class="acks-extras-domain-sheet__actions">
-        {{#if uuid}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="openDoc" data-uuid="{{uuid}}">{{localize "ACKS-DOMAINS.incursion.open"}} <i class="fa-solid fa-arrow-right" inert></i></button>{{/if}}
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="incursionReaction" data-id="{{id}}" data-tooltip-text="{{reactionTip}}"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.incursion.reaction"}}</button>
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="incursionRecon" data-id="{{id}}" data-tooltip="ACKS-DOMAINS.incursion.tip.recon"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.incursion.reconnaissance"}}</button>
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="incursionPillage" data-id="{{id}}" data-tooltip="ACKS-DOMAINS.incursion.tip.pillage"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.incursion.pillage"}}</button>

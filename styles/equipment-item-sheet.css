@@ -49,7 +49,7 @@
      own — unlayered module CSS, so specificity never enters into it. */
 }
 
-/* --- Window chrome: the band IS the header. ------------------------------ */
+/* --- Window chrome -------------------------------------------------------- */
 
 /* The header chrome and the frame classes the template names beside this
    file's own (`acks-extras-frame__*`) are lib-frame.css's; what follows is the
@@ -80,43 +80,18 @@
   background: var(--acks-paper);
 }
 
-/* --- Title band ----------------------------------------------------------- */
+/* --- Worth ---------------------------------------------------------------- */
 
-.acks-extras-item-sheet__band {
-  flex: 1;
-  min-width: 0;
+.acks-extras-item-sheet .acks-extras-item-sheet__worth {
   display: flex;
-
-  /* A second line, where one would run under the window's own controls. */
-  flex-wrap: wrap;
+  flex-flow: row wrap;
   align-items: center;
-  gap: var(--acks-sp-4);
-  padding: var(--acks-sp-4) var(--acks-sp-4);
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+  margin-block-end: var(--acks-sp-4);
 }
 
-.acks-extras-item-sheet__qty {
-  flex: none;
-  height: calc(24px * var(--acks-extras-k));
-  width: 8ch;
-  padding: 0 var(--acks-sp-3);
-  border: var(--acks-rule-hair) solid var(--acks-ink);
-  background: var(--acks-paper-pure);
-  color: var(--acks-ink);
-  font-family: var(--acks-font-ui);
-  font-size: var(--acks-fs-label);
-  font-weight: var(--acks-weight-medium);
-  text-align: center;
-}
-
-.acks-extras-item-sheet .acks-extras-item-sheet__name {
-  flex: 1;
-  min-width: 8ch;
-  font-family: var(--acks-font-display);
-  font-weight: var(--acks-weight-bold);
-  font-size: var(--acks-extras-fs-title);
-  letter-spacing: 0.03em;
-  padding-block: var(--acks-sp-1);
-  min-height: 0;
+.acks-extras-item-sheet__scroll > .acks-extras-item-sheet__worth {
+  padding-inline: var(--acks-sp-5);
 }
 
 .acks-extras-item-sheet__chip {
@@ -187,10 +162,6 @@
   font-size: var(--acks-fs-label);
   font-weight: var(--acks-weight-medium);
   color: var(--acks-ink);
-}
-
-.acks-extras-item-sheet .acks-extras-item-sheet__badge-input.is-gp {
-  width: 7ch;
 }
 
 .acks-extras-item-sheet .acks-extras-item-sheet__badge-input {
@@ -421,6 +392,10 @@
   padding-inline-start: var(--acks-sp-5);
 }
 
+.acks-extras-item-sheet__prose > .acks-extras-item-sheet__rail--editor {
+  margin-inline-start: auto;
+}
+
 .acks-extras-item-sheet__prose-body {
   flex: 1;
   min-width: 0;
@@ -448,7 +423,7 @@
   --min-height: 6rem;
 }
 
-.acks-extras-item-sheet__prose .acks-tag {
+.acks-extras-item-sheet__prose-body .acks-tag {
   font-size: var(--acks-extras-fs-small);
 }
 

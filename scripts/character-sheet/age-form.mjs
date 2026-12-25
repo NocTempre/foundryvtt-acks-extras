@@ -16,7 +16,7 @@
  * Builds strings and plain objects only, so the lang lookups resolve at call
  * time and nothing here needs a Foundry global beyond `game` (`i18n`, and the
  * clock a new birthday is counted from). A tag is a
- * `{label, tip, cls, action?}` object that `templates/lib/frame/rails.hbs`
+ * `{label, tip, cls, action?}` object that `templates/lib/frame/about.hbs`
  * draws. The age tag's file also words the age effect's Effects row
  * (`age-effect.mjs` writes the effect).
  */

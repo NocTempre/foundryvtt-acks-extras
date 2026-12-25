@@ -9,6 +9,7 @@ import { classDocuments, classNamed } from "../../classes/registry.mjs";
 import { ANY, classMinimums } from "../../classes/attributes.mjs";
 import { applyClass } from "../../classes/apply.mjs";
 import { applyTemplate } from "../../classes/chargen.mjs";
+import { readTemplates } from "../../classes/starting-templates.mjs";
 import { keyAttributeFloor } from "../../classes/xp-bonus.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { BLOCKED_CLASS_DRAWS, JUDGE_PICK_CLASS, rollAttributes, rollClassFromDistribution } from "../rules/candidates.mjs";
@@ -79,10 +80,10 @@ function raised(scores, cls) {
  * @param {number | null} intScore
  */
 async function outfit(actor, cls, intScore) {
-  const templates = /** @type {{system: {templates?: object[]}}} */ (/** @type {unknown} */ (cls)).system.templates ?? [];
+  const templates = await readTemplates(/** @type {import("../../classes/starting-templates.mjs").TemplateClass} */ (/** @type {unknown} */ (cls)));
   if (templates.length === 0) return;
   const at = await thrown(`1d${templates.length}`);
-  await applyTemplate(actor, cls, templates[at - 1], /** @type {never} */ ({ intScore }));
+  await applyTemplate(/** @type {never} */ (actor), cls, /** @type {never} */ (templates[at - 1]), /** @type {never} */ ({ intScore }));
 }
 
 /** Make one adventurer; `className` is blank where no class of that key is in the world. */

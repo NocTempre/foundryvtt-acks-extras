@@ -11,14 +11,22 @@
 const CLASSES = ["acks-ui", "acks-extras", "acks-extras-markets-dialog", "acks-extras-scroll"];
 
 /**
- * Open the page that holds a field the form refuses, which the browser cannot
- * point at while its page is hidden.
+ * Hold the button to the fields the form refuses: Foundry answers its press
+ * before the browser has looked at them. The page that holds one is opened,
+ * since the browser cannot point at a field while its page is hidden.
  * @param {foundry.applications.api.ApplicationV2.Any} dialog
  */
 function showRefused(dialog) {
   dialog.element.addEventListener("invalid", (event) => {
     const page = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest(".tab[data-tab]"));
     if (page && !page.classList.contains("active")) dialog.changeTab(page.dataset["tab"] ?? "", page.dataset["group"] ?? "");
+  }, true);
+  dialog.element.addEventListener("click", (event) => {
+    const form = /** @type {HTMLElement} */ (event.target).closest("button")?.closest("footer") ? dialog.element.querySelector("form") : null;
+    if (!form || form.checkValidity()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    form.reportValidity();
   }, true);
 }
 

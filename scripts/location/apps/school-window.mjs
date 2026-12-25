@@ -156,7 +156,7 @@ export class SchoolWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @override */
   static PARTS = {
-    head: { template: `${PARTS_FOLDER}/school-head.hbs` },
+    head: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
     fighters: { template: `${PARTS_FOLDER}/school-fighters.hbs`, scrollable: [""] },
     staff: { template: `${PARTS_FOLDER}/school-staff.hbs`, scrollable: [""] },
@@ -205,7 +205,9 @@ export class SchoolWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     return Object.assign(context, {
       tabs: short.length > 0 && tabs["staff"] ? { ...tabs, staff: { ...tabs["staff"], icon: "fa-solid fa-triangle-exclamation" } } : tabs,
       judge: game.user.isGM,
-      art: school.art,
+      abstract: true,
+      headScene: school.art,
+      headed: { name: this.title, icon: "fa-solid fa-hand-fist" },
       keeper: master ? loc(movesCoin() ? "keptBy" : "keptByPlain", { name: master.name, gp: gpText(spendableGp(/** @type {never} */ (master))) }) : loc("noKeeper"),
       fighters: school.fighters.map((one) => fighterView(school, one)),
       staff: school.staff.map((one) => staffView(school, one)),

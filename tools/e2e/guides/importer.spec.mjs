@@ -1,7 +1,7 @@
 // @ts-check
 /** The importer guide walked as written: its window and pickers opened, choices made, and one table saved as it stands. Nothing is imported, repaired or deleted; the walks of what the Judge's books brought in are marked for a world that holds them. */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, blocked, indexRows, label, live, openSheet, walkGuide } from "../fixtures.mjs";
+import { test, expect, blocked, coreImporter, indexRows, label, live, openSheet, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -50,7 +50,7 @@ test("A staged book's journal", { annotation: { type: "replaces", description: "
 
 test("The clean-up of empty places", { annotation: { type: "replaces", description: "guide:importer#an-adventures-rooms-as-places" } }, async ({ judge }) => {
   await walkGuide(judge, "importer", "an-adventures-rooms-as-places");
-  await expect(judge.locator(`[name="acks-extras.pruneEmptyLocations"]`)).toBeAttached();
+  await expect(judge.locator(`[data-automation="pruneEmptyLocations"]`)).toBeAttached();
 });
 
 test("Open the repair window", { annotation: { type: "replaces", description: "guide:importer#repair-this-world" } }, async ({ judge }) => {
@@ -70,7 +70,10 @@ test("Look through a book's journals @corpus", { annotation: { type: "replaces",
 
 test("Open an adventure book's Adventure @corpus", { annotation: { type: "replaces", description: "guide:importer#an-adventure-book-as-one-adventure" } }, async ({ judge }) => {
   await walkGuide(judge, "importer", "an-adventure-book-as-one-adventure");
-  await expect(judge.locator('input[name="importAll"]')).toBeVisible();
+  // Foundry's own importer: its button, over a list of what the book holds.
+  const { button, contents } = coreImporter(judge);
+  await expect(button).toBeVisible();
+  await expect(contents.first()).toHaveText(/\d/u);
 });
 
 test("Count what an Adventure holds @corpus", { annotation: { type: "replaces", description: "guide:importer#count-what-an-adventure-holds" } }, async ({ judge }) => {

@@ -232,6 +232,7 @@ export function normalizeVassalRow(raw, makeId = defaultId) {
   return {
     id: text(r.id) || makeId(),
     name: text(r.name),
+    rulerUuid: text(r.rulerUuid),
     rulerName: text(r.rulerName),
     families: { peasant: countOrNull(fam.peasant), urban: countOrNull(fam.urban) },
     realmFamilies: countOrNull(r.realmFamilies),
@@ -407,6 +408,7 @@ export function promoteVassalRow(raw, { liegeUuid = "", label = (k) => k, makeId
 
   const tract = hexes.count !== null || hexes.labels.length || row.families.peasant !== null;
   const record = {
+    rulerUuid: row.rulerUuid,
     rulerName: row.rulerName,
     parentUuid: liegeUuid,
     classification: hexes.classes.length === 1 ? hexes.classes[0] : "",

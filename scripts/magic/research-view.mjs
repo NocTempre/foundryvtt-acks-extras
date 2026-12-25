@@ -8,11 +8,13 @@
 import { socketView } from "../lib/document-socket.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { materialOwed } from "./research-costs.mjs";
+import { isCreatureKind } from "./research-creature.mjs";
+import { needsSubject } from "./research-kinds.mjs";
 import { levelShort, workingLevel } from "./research-needs.mjs";
 import { fillsRepertoire, isStudy, STUDY, treatisePast } from "./research-study.mjs";
 
 /**
- * @typedef {{id: string, kind: string, level: number | null, casterLevel: number | null, researcher: string, assistants: string[], replaces: string, room?: string, subject: {uuid: string, name: string}, credited: {amount: number | null}[], costs: {material: number | null, research: number | null}, paid: {material: number | null}}} Project
+ * @typedef {{id: string, kind: string, level: number | null, casterLevel: number | null, researcher: string, assistants: string[], replaces: string, room?: string, subject: {uuid: string, name: string, img?: string}, credited: {amount: number | null}[], costs: {material: number | null, research: number | null}, paid: {material: number | null}}} Project
  * @typedef {(key: string, data?: Record<string, unknown>) => string} Localize
  * @typedef {{tone: string, glyph: string, text: string, tip: string, aria: string}} Chip
  * @typedef {{used: number, max: number}} Places
@@ -34,6 +36,26 @@ import { fillsRepertoire, isStudy, STUDY, treatisePast } from "./research-study.
 
 /** What a project's replaced-spell socket is keyed by, before the project's id. */
 export const REPLACES_KEY = "replaces-";
+
+/** What a project's subject socket is keyed by, before the project's id. */
+export const SUBJECT_KEY = "subject-";
+
+/** The words of an empty subject socket, by the kind of project. */
+export const subjectDrop = (/** @type {string} */ kind) => `refused.drop.${isCreatureKind(kind) ? "creature" : "subject"}`;
+
+/**
+ * A project's subject: its socket, and the name of a new thing where the kind makes one and the socket is empty.
+ * @param {Project} project
+ * @param {boolean} editable
+ * @param {Localize} loc
+ */
+function subjectView({ id, kind, subject: { uuid, name, img = "" } }, editable, loc) {
+  const words = uuid === "" && name !== "" && (needsSubject(kind) || !editable);
+  return {
+    socket: socketView({ key: `${SUBJECT_KEY}${id}`, legend: loc("subjectLabel"), uuid, ...(words ? { word: name } : { name }), img, hint: loc(subjectDrop(kind)), editable, listed: true }),
+    words: editable && uuid === "" && !needsSubject(kind) ? { value: name, label: loc("newName") } : null,
+  };
+}
 
 /** The kinds that ask a researcher who casts spells of the project's level. */
 const CAST_KINDS = Object.freeze(["spell", "practice"]);
@@ -173,6 +195,7 @@ export function dressProject(drawn, of, { tables, loc, reads, rate, bars = [], r
     verdicts: [...view.verdicts, ...warnings],
     casterLevel: { value: project.casterLevel ?? "", worked: reads.levelOf(project.researcher, project) ?? "", editable: can, label: loc("casterLevel"), tip: loc("casterLevelTip") },
     costs: view.costs.map((cost) => (cost.key === "material" ? { ...cost, paid } : cost)),
+    about: subjectView(project, can, loc),
     room: roomChoice(project, rooms, can, loc),
     // Offered while the places are full, and as long as a spell is named.
     replaces: fills && (full !== null || project.replaces !== "")

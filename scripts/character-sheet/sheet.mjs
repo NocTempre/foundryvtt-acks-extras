@@ -24,7 +24,7 @@ import { bandClassFigure } from "./band-class-figure.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../lib/rules/render-memo.mjs";
 import { loadable } from "../lib/rules/rule-set.mjs";
-import { FLAG_RECORD, SETTING_LIVING } from "../henchmen/constants.mjs";
+import { SETTING_LIVING } from "../henchmen/constants.mjs";
 import { askCoreHook, countKey, docOf, makeLoc, libStorage, toNum as num, unset } from "../lib/util.mjs";
 import { FLAG_BOOK_ONLY } from "../magic/constants.mjs";
 import { isBookOnly } from "../magic/cast-capacity.mjs";
@@ -35,7 +35,7 @@ import { pressUse } from "../abilities/ally-power.mjs";
 import { senseSignatures } from "../magic/signature-live.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
-import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseChip, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
+import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
 import { promptSummon, promptDismiss } from "../lib/summons.mjs";
 import { castSummon } from "../magic/cast-summon.mjs";
 import { bindFormulaList } from "../magic/formula-list.mjs";
@@ -152,7 +152,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const T = `modules/${MODULE_ID}/templates/character-sheet`;
 /** Every template the body includes as a partial, preloaded at init; the frame's own are the lib's. */
 export const CHARACTER_SHEET_TEMPLATES = Object.freeze([
-  ...["art", "strip", "nav", "rolls", "abilities", "stats", "class", "magic", "spell-row", "service", "followers", "notes", "regard", "effects"].map((n) => `${T}/${n}.hbs`),
+  ...["art", "nav", "strip", "rolls", "abilities", "stats", "class", "magic", "spell-row", "service", "followers", "notes", "regard", "effects"].map((n) => `${T}/${n}.hbs`),
   ...TAB_ORDER.map((key) => `${T}/part-${key}.hbs`),
   ...GEAR_TAB_TEMPLATES,
 ]);
@@ -309,15 +309,17 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     "serviceEmployer", "followersView", ...FOLLOWERS_ORG_VIEW_ACTIONS, ...Object.keys(REGARD_VIEW_ACTIONS),
   ]);
 
-  /** The title band, then the art row, the reach strip, the tab strip and one part for each tab: siblings in the window content. */
+  /** The title band, then the art row, the tab strip and one part for each tab: siblings in the window content. */
   static PARTS = {
     band: { template: `modules/${MODULE_ID}/templates/lib/frame/band.hbs` },
     art: { template: `${T}/art.hbs` },
-    strip: { template: `${T}/strip.hbs` },
     nav: { template: `${T}/nav.hbs` },
     // no-scroll: a part's classes, not a window's; the pane scrolls at its own root.
     ...Object.fromEntries(TAB_ORDER.map((key) => [key, { template: `${T}/part-${key}.hbs`, classes: ["tab", "acks-tab-panel", "acks-extras-frame__panel"], scrollable: [""] }])),
   };
+
+  /** The part the "In reach of" strip and the Free chip stand on. */
+  static REACH_PART = "rolls";
 
   /** The tabs' groups down the side (lib/tab-groups.mjs). */
   static TAB_GROUPS = [
@@ -446,7 +448,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   }
 
   /**
-   * What each part waits on that is not a table: the class and the spell sources. The band, the reach strip, the Notes tab and the Service tab wait on nothing; the tables a part reads are found by the render.
+   * What each part waits on that is not a table: the class and the spell sources. The band, the Notes tab and the Service tab wait on nothing; the tables a part reads are found by the render.
    * @override
    */
   _ruleParts() {
@@ -484,7 +486,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   }
 
   /**
-   * The title band from stored data: the class name, picture and rank line the actor holds, the XP the actor holds against the target it holds, the service chip, and the chips beside it.
+   * The title band from stored data: the class name, picture and rank line the actor holds.
    * @param {boolean} editable
    * @param {boolean} folded
    */
@@ -494,22 +496,13 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     const stored = bandClassFigure.read(actor);
     const typed = details.class ?? "";
     const className = typed === "" ? (stored?.name ?? "") : typed;
-    const xp = xpBar({ value: num(details.xp?.value), next: num(details.xp?.next) });
-    const retainer = inService(actor);
-    const pendingCalamity = retainer && Boolean(actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity);
     return {
       glyph: { img: stored?.img ?? null, icon: "fa-solid fa-staff acks-extras-gi--spears", action: "goTab", attrs: attr({ tab: "class" }), title: className },
       rank: details.title ?? "",
       rankTitle: loc("band.rankTitle"),
       ...bandIdentity(actor, editable),
       folded,
-      chips: [...this.#serviceChips(retainer, pendingCalamity), freeChip(actor), disguiseChip(actor, "notes")].filter(Boolean),
-      bar: {
-        pct: xp.pct,
-        full: xp.full && earnsExperience(actor),
-        title: loc(retainer ? "band.xpTitleHenchman" : "band.xpTitle"),
-        label: xp.full && earnsExperience(actor) ? loc("band.levelUp", { xp: xp.value }) : xp.next ? loc("band.xp", { xp: xp.value, next: xp.next }) : loc("band.xpOnly", { xp: xp.value }),
-      },
+      chips: [],
     };
   }
 
@@ -569,10 +562,9 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     if (partId === "notes") {
       // The Notes tab is always present and reads the actor alone, so it draws without the frame's tables.
       Object.assign(ctx, { tabPanel: { active: !folded && this.tabGroups.primary === partId, shown: !folded } });
-      if (!folded) Object.assign(ctx, { disguise: disguiseSection(this), panels: { notes: buildNotesTab(this.actor, { open: openRows(this) }) } });
+      if (!folded) Object.assign(ctx, { about: await this.#aboutContext(), disguise: disguiseSection(this), panels: { notes: buildNotesTab(this.actor, { open: openRows(this) }) } });
       return ctx;
     }
-    if (partId === "strip") return Object.assign(ctx, { reachStrip: reachStripFor(this.actor) });
     if (partId === "service") return this.#servicePart(ctx);
     const shared = /** @type {SharedFrame} */ (this._rulesShared(this.#shared, () => this.#buildShared()));
     const { frame } = shared;
@@ -585,6 +577,8 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     const shown = !folded && frame.tabs.some((t) => t.key === partId);
     Object.assign(ctx, { tabPanel: { active: shown && frame.active === partId, shown } });
     if (shown) ctx["panels"] = { [partId]: await this.#tabPanel(partId, shared, ctx) };
+    if (partId === "rolls") Object.assign(ctx, { reachStrip: reachStripFor(this.actor), freeChip: freeChip(this.actor) });
+    if (partId === "class") ctx["xpBar"] = this.#xpContext();
     return ctx;
   }
 
@@ -600,39 +594,41 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   }
 
   /**
-   * The art row: the rails, the portrait, the prose and the tags under it.
+   * The art row: the rails and the portrait.
    * @param {Record<string, unknown>} ctx
    * @param {SharedFrame} shared
    */
-  async #artPart(ctx, { snap, frame }) {
-    const actor = this.actor;
-    const details = detailsOf(actor);
-    const bio = details.biography ?? "";
-    const alignment = details.alignment ?? "";
-    const tags = [
-      alignment === "" ? null : alignment,
-      loc("art.level", { n: snap.cls.level }),
-      ageTag(actor),
-      heroicFateOn() ? loc("art.fate", { n: num(details.fatepoints) }) : null,
-      ...vitalsTags(actor, { language: await homelandLanguageNote(actor) }),
-    ];
+  #artPart(ctx, { frame }) {
     return Object.assign(ctx, {
       cells: this.#railCells(frame),
-      art: {
-        img: actor.img,
-        alt: actor.name,
-        changeTitle: loc("tools.changeArt"),
-        overline: [snap.cls.name, alignment].filter(Boolean).join(" · "),
-        prose: await enrich(bio, actor),
-        proseSource: bio,
-        proseField: "system.details.biography",
-        tags: tags.filter(Boolean),
-      },
+      art: { img: this.actor.img, alt: this.actor.name, changeTitle: loc("tools.changeArt") },
       sheetTools: frame.rails.tools.map((t) => ({
         ...t,
         title: loc(t.key === "editTags" && !heroicFateOn() ? "tools.editTagsNoFate" : `tools.${t.key}`),
       })),
     });
+  }
+
+  /** Who the character is, at the head of the Notes tab: the line, the biography and the tags (`lib/frame/about.hbs`). */
+  async #aboutContext() {
+    const actor = this.actor;
+    const details = detailsOf(actor);
+    const bio = details.biography ?? "";
+    const alignment = details.alignment ?? "";
+    const tags = [
+      alignment,
+      loc("art.level", { n: num(details.level) }),
+      ageTag(actor),
+      heroicFateOn() ? loc("art.fate", { n: num(details.fatepoints) }) : null,
+      ...vitalsTags(actor, { language: await homelandLanguageNote(actor) }),
+    ];
+    return {
+      overline: [details.class, alignment].filter(Boolean).join(" · "),
+      prose: await enrich(bio, actor),
+      proseSource: bio,
+      proseField: "system.details.biography",
+      tags: tags.filter(Boolean),
+    };
   }
 
   /**
@@ -695,23 +691,15 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   }
 
   /**
-   * The band's chips: in service, one naming the employer that opens the
-   * Service tab, with the red dot while a calamity's loyalty throw is owed.
+   * The experience the actor holds against the target it holds, as the Class tab's bar.
+   * @returns {{pct: number, full: boolean, title: string, label: string}}
    */
-  #serviceChips(retainer, pending) {
-    if (!retainer) return [];
-    const employer = getManager(this.actor);
-    const name = employer?.name ?? loc("band.inService");
-    return [
-      {
-        action: "goTab",
-        attrs: attr({ tab: "service" }),
-        icon: "fa-solid fa-handshake",
-        label: name,
-        title: loc(pending ? "band.inServicePending" : "band.inServiceTitle", { name }),
-        dot: pending,
-      },
-    ];
+  #xpContext() {
+    const { xp: held } = detailsOf(this.actor);
+    const xp = xpBar({ value: num(held?.value), next: num(held?.next) });
+    const full = xp.full && earnsExperience(this.actor);
+    const label = xp.next ? loc("band.xp", { xp: xp.value, next: xp.next }) : loc("band.xpOnly", { xp: xp.value });
+    return { pct: xp.pct, full, title: loc(inService(this.actor) ? "band.xpTitleHenchman" : "band.xpTitle"), label: full ? loc("band.levelUp", { xp: xp.value }) : label };
   }
 
   /** The Rolls tab's three columns, as the design lays them out. */

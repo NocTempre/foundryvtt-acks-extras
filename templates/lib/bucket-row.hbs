@@ -8,10 +8,11 @@
     extra labelled tags `{text, tip, tone}`. A target's weapon pills and
     split fields are not part of this partial. A caller may give a row an `extra`
     `{partial, ...}`: the name of a loaded partial, drawn under the caption with
-    the whole `extra` as its context. It is never drawn on a `pick` row, whose
+    the whole `extra` as its context. A `missing` row stands for a thing
+    no document answers for, and is drawn dashed. A row with an `itemId` can be dragged off a sheet, and one that `deletes` wears the trash. The `extra` is never drawn on a `pick` row, whose
     body sits inside a label. A row without one renders as it always has. --}}
 {{#*inline "acksExtrasBucketRowBody"}}
-  <span class="acks-extras-bucket__art acks-extras-bucket__dim">
+  <span class="acks-extras-bucket__art acks-extras-bucket__dim"{{#if glyphTip}} role="img" aria-label="{{glyphTip}}" data-tooltip=""{{/if}}>
     {{#if glyph}}<i class="fa-solid {{glyph}}" inert></i>{{else}}<img src="{{img}}" alt="" inert>{{/if}}
   </span>
   <span class="acks-extras-bucket__text">
@@ -28,7 +29,7 @@
     {{/unless}}
   </span>
 {{/inline}}
-<li{{#if pick}} role="none"{{/if}} class="acks-extras-bucket__row{{#if off}} is-off{{/if}}{{#if picked}} is-used{{/if}}" data-uuid="{{uuid}}" data-kind="{{kind}}">
+<li{{#if pick}} role="none"{{/if}} class="acks-extras-bucket__row{{#if off}} is-off{{/if}}{{#if picked}} is-used{{/if}}{{#if missing}} is-missing{{/if}}{{#if itemId}} draggable{{/if}}" data-uuid="{{uuid}}" data-kind="{{kind}}"{{#if itemId}} data-item-id="{{itemId}}"{{/if}}>
   {{#if pick}}
   <label class="acks-extras-bucket__main acks-extras-bucket__choose">
     <input type="radio" class="acks-extras-bucket__radio" name="{{radioName}}" value="{{uuid}}"{{#if pickAction}} data-action="{{pickAction}}"{{/if}} data-uuid="{{uuid}}"{{#if picked}} checked{{/if}}{{#if disabled}} disabled{{/if}}>
@@ -49,6 +50,6 @@
   {{/if}}
   {{#each chips}}<span class="acks-extras-bucket__chip{{#if tone}} is-{{tone}}{{/if}}"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{text}}</span>{{/each}}
   {{#unless locked}}
-  <button type="button" class="acks-extras-ctl" data-action="{{removeAction}}" data-uuid="{{uuid}}" aria-label="{{removeLabel}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+  <button type="button" class="acks-extras-ctl{{#if deletes}} acks-extras-ctl--danger{{/if}}" data-action="{{removeAction}}" data-uuid="{{uuid}}" aria-label="{{removeLabel}}" data-tooltip=""><i class="fa-solid {{#if deletes}}fa-trash{{else}}fa-xmark{{/if}}" inert></i></button>
   {{/unless}}
 </li>

@@ -2,16 +2,17 @@
 /**
  * DomainSheet — ActorSheetV2 for the `acks-extras.domain` sub-type, in the
  * character sheet's frame as the party sheet takes it. The band — the
- * heraldry, the title before the name, the morale figures — is the window
- * header (lib `moveBandIntoHeader`). Under it stands one frame over every
- * page: the ruler, the liege, the classification and the alignment, then one
- * row of the domain's sums and its treasury (domain-frame.mjs decides them).
+ * heraldry, and the title before the name — is the window header (lib
+ * `header-band.mjs`), and nothing else stands over the pages. The first
+ * page, Overview, holds the ruler, the liege, the classification and the
+ * alignment, then one row of the domain's sums and its treasury
+ * (domain-frame.mjs decides them).
  * The pages are grouped down the side (lib/tab-groups.mjs), one matter to a
- * page: Month (what waits this month, its events, morale, the months past),
+ * page: Overview, Month (what waits this month, its events, morale, the months past),
  * Territory, Holdings with Troops, Ledger, Encounters for the Judge alone, Realm and
  * Notes. Each page is a part of its own that scrolls at its root, so each
- * keeps its place across the re-render every edit makes, and what the frame
- * shows no page repeats.
+ * keeps its place across the re-render every edit makes, and what Overview
+ * shows no other page repeats.
  *
  * The sheet is as editable as Foundry says the seat may make it: an owner
  * edits and anyone else reads. What the Judge keeps from a seat that is not the
@@ -22,9 +23,9 @@
  * ask Foundry's own rights for the seat (`domains.mjs`).
  *
  * Drops are read by what is dropped: a place is held, a domain dropped on the
- * liege chip becomes the liege and anywhere else becomes a vassal, and any
+ * liege's socket becomes the liege and anywhere else becomes a vassal, and any
  * other actor becomes the ruler. Items are refused: a domain carries nothing.
- * The two chips also take a picker, for an actor not to hand to drag.
+ * Whatever the record names is a socket (domain-sockets.mjs).
  *
  * The lists are named form rows (`system.territory.0.families`), written whole
  * on submit: `_processFormData` fills each row's unrendered fields from the
@@ -38,10 +39,15 @@ import { askOne, pickOne as askPick } from "../../lib/ask.mjs";
 import { ROW_LISTS, alignRowsById, hexCountOf, keepCandidates, keepPaintedRow } from "../domain-logic.mjs";
 import { DOMAIN_FLAG, territoryOf } from "../domain-map.mjs";
 import { buildDomainFrame, shownFigure } from "../domain-frame.mjs";
+import { isStructure } from "../structures.mjs";
+import { putStructure, structureList } from "./structure-list.mjs";
 import {
-  allDomains, familiesOf, foundSettlement, hold, isDomain, promoteVassal, rulerNameOf, seenVassalsOf, setLiege, shelfRealmReady, wouldCycle,
+  familiesOf, foundSettlement, isDomain, promoteVassal, rulerNameOf, seenVassalsOf, shelfRealmReady,
 } from "../domains.mjs";
 import { COURT_ACTIONS } from "../court.mjs";
+import { bindDomainSockets, domainSockets } from "./domain-sockets.mjs";
+import { putLiege, putPlace, putRuler, sayRefused } from "./domain-writers.mjs";
+import { BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE } from "../../lib/bucket.mjs";
 import { monthLedger, monthSet, strongholdOf } from "../month.mjs";
 import { FAVOR_ACTIONS, bondRows } from "./favor-board.mjs";
 import { isGroupActor } from "../../lib/group-logic.mjs";
@@ -56,16 +62,16 @@ import { REALM_ACTIONS, realmMonthView } from "./realm-board.mjs";
 import { PLAN_ACTIONS, realmPlanView } from "./realm-plan-board.mjs";
 import { SCALE_TEMPLATE } from "../../lib/scale.mjs";
 import { keepUnrenderedFields, rowListUpdate, rowsOf } from "../../lib/sheet-rows.mjs";
-import { isLocation, isMarkerActor } from "../../lib/place.mjs";
-import { docOf, escape, makeLoc, refOf } from "../../lib/util.mjs";
+import { isLocation } from "../../lib/place.mjs";
+import { docOf, escape, makeLoc } from "../../lib/util.mjs";
 import { isGoods } from "../../lib/item-model.mjs";
 import { refuseGoods } from "../../lib/bundles.mjs";
 import { TabGroupsMixin } from "../../lib/tab-groups.mjs";
-import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { ALIGNMENTS } from "../../lib/vocab.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 import { FACTION_TYPE } from "../../factions/constants.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { abstractHead } from "../../lib/scene-art.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -73,16 +79,16 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const loc = makeLoc(LANG_PREFIX);
 const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 const T = `modules/${MODULE_ID}/templates/domains`;
-
-/** The actor types the ruler picker offers: the system's own people. A drop takes any actor that is not a marker. */
-const RULER_TYPES = new Set(["character", "monster"]);
+/** What a part that draws a socket loads besides its own template. */
+const SOCKET_TEMPLATES = [BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE];
 
 /**
  * The presses a reader keeps on a sheet core has disabled: the tab pills, the
- * rail cells that open a tab, and the names that open another sheet. Each
+ * rail cells that open a tab, and the names that open another sheet, a
+ * socket's among them. Each
  * reads; none writes.
  */
-const VIEW_ACTIONS = new Set(["tab", "goTab", "openDoc"]);
+const VIEW_ACTIONS = new Set(["tab", "goTab", "openDoc", "socketOpen"]);
 
 /** The pages drawn for the Judge's seat alone: what roams the domain, and the Judge's own plans. */
 const JUDGE_TABS = new Set(["odds", "monsters", "realmMonth", "plan", "judgeNotes"]);
@@ -95,9 +101,6 @@ const opt = (value, label, selected) => ({ value, label, selected });
 /** Fresh-row templates; the schema's initials fill the rest. */
 const ROW_DEFAULTS = {
   territory: () => ({ id: foundry.utils.randomID() }),
-  holdings: () => ({ id: foundry.utils.randomID(), role: "settlement" }),
-  structures: () => ({ id: foundry.utils.randomID() }),
-  vassalRows: () => ({ id: foundry.utils.randomID() }),
   favors: () => ({ id: foundry.utils.randomID() }),
   duties: () => ({ id: foundry.utils.randomID() }),
   arrivals: () => ({ id: foundry.utils.randomID() }),
@@ -144,10 +147,6 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
       openDoc: DomainSheet.#onOpenDoc,
       goTab: DomainSheet.#onGoTab,
       editHeraldry: DomainSheet.#onEditHeraldry,
-      pickRuler: DomainSheet.#onPickRuler,
-      clearRuler: DomainSheet.#onClearRuler,
-      pickLiege: DomainSheet.#onPickLiege,
-      clearLiege: DomainSheet.#onClearLiege,
       rowAdd: DomainSheet.#onRowAdd,
       rowDelete: DomainSheet.#onRowDelete,
       keepTract: DomainSheet.#onKeepTract,
@@ -168,26 +167,26 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     },
   };
 
-  /** The band, the frame, the tab row, then one part per page, each its own scroller. */
+  /** The band, the tab row, then one part per page, each its own scroller. */
   static PARTS = {
     band: { template: `${T}/domain-band.hbs` },
-    frame: { template: `${T}/domain-frame.hbs` },
     tabs: { template: `${T}/domain-tabs.hbs` },
+    overview: { template: `${T}/domain-tab-overview.hbs`, templates: SOCKET_TEMPLATES, scrollable: [""] },
     month: { template: `${T}/domain-tab-month.hbs`, scrollable: [""] },
     events: { template: `${T}/domain-tab-events.hbs`, scrollable: [""] },
     morale: { template: `${T}/domain-tab-morale.hbs`, templates: [SCALE_TEMPLATE], scrollable: [""] },
     past: { template: `${T}/domain-tab-past.hbs`, scrollable: [""] },
     hexes: { template: `${T}/domain-tab-hexes.hbs`, scrollable: [""] },
     people: { template: `${T}/domain-tab-people.hbs`, scrollable: [""] },
-    places: { template: `${T}/domain-tab-places.hbs`, scrollable: [""] },
-    stronghold: { template: `${T}/domain-tab-stronghold.hbs`, scrollable: [""] },
+    places: { template: `${T}/domain-tab-places.hbs`, templates: SOCKET_TEMPLATES, scrollable: [""] },
+    stronghold: { template: `${T}/domain-tab-stronghold.hbs`, templates: SOCKET_TEMPLATES, scrollable: [""] },
     troops: { template: `${T}/domain-tab-troops.hbs`, scrollable: [""] },
     revenue: { template: `${T}/domain-tab-revenue.hbs`, templates: [`${T}/domain-lines.hbs`], scrollable: [""] },
     expenses: { template: `${T}/domain-tab-expenses.hbs`, templates: [`${T}/domain-lines.hbs`], scrollable: [""] },
     odds: { template: `${T}/domain-tab-odds.hbs`, scrollable: [""] },
-    monsters: { template: `${T}/domain-tab-monsters.hbs`, templates: [SCALE_TEMPLATE], scrollable: [""] },
-    vassals: { template: `${T}/domain-tab-vassals.hbs`, scrollable: [""] },
-    others: { template: `${T}/domain-tab-others.hbs`, scrollable: [""] },
+    monsters: { template: `${T}/domain-tab-monsters.hbs`, templates: [SCALE_TEMPLATE, ...SOCKET_TEMPLATES], scrollable: [""] },
+    vassals: { template: `${T}/domain-tab-vassals.hbs`, templates: SOCKET_TEMPLATES, scrollable: [""] },
+    others: { template: `${T}/domain-tab-others.hbs`, templates: SOCKET_TEMPLATES, scrollable: [""] },
     favors: { template: `${T}/domain-tab-favors.hbs`, templates: [`${T}/domain-bonds.hbs`], scrollable: [""] },
     duties: { template: `${T}/domain-tab-duties.hbs`, templates: [`${T}/domain-bonds.hbs`], scrollable: [""] },
     arrivals: { template: `${T}/domain-tab-arrivals.hbs`, scrollable: [""] },
@@ -199,6 +198,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
 
   /** The pages' groups down the side (lib/tab-groups.mjs). */
   static TAB_GROUPS = [
+    { id: "overview", icon: "fa-crown", label: "ACKS-LIB.tabGroup.overview", tabs: ["overview"] },
     { id: "month", icon: "fa-hourglass-half", label: `${LANG_PREFIX}.sheet.group.month`, tabs: ["month", "events", "morale", "past"] },
     { id: "territory", icon: "fa-map", label: `${LANG_PREFIX}.sheet.group.territory`, tabs: ["hexes", "people"] },
     { id: "holdings", icon: "fa-city", label: `${LANG_PREFIX}.sheet.group.holdings`, tabs: ["places", "stronghold", "troops"] },
@@ -208,9 +208,12 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     { id: "notes", icon: "fa-book", label: `${LANG_PREFIX}.sheet.group.notes`, tabs: ["notes", "judgeNotes"] },
   ];
 
+  static TAB_PAGES = true;
+
   static TABS = {
     primary: {
       tabs: [
+        { id: "overview", icon: "fa-solid fa-crown" },
         { id: "month", icon: "fa-solid fa-hourglass-half" },
         { id: "events", icon: "fa-solid fa-bolt" },
         { id: "morale", icon: "fa-solid fa-face-smile" },
@@ -234,7 +237,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
         { id: "notes", icon: "fa-solid fa-book" },
         { id: "judgeNotes", icon: "fa-solid fa-eye" },
       ],
-      initial: "month",
+      initial: "overview",
       labelPrefix: `${LANG_PREFIX}.sheet.tab`,
     },
   };
@@ -249,6 +252,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     await monthSet.load();
     const sys = actor.system;
     const isGM = game.user.isGM;
+    Object.assign(context, abstractHead(actor));
     context.actor = actor;
     context.system = sys;
     context.isGM = isGM;
@@ -261,8 +265,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     for (const [id, tab] of Object.entries(context.tabs)) tab.label = loc(`sheet.tab.${id}`);
 
     // --- who rules it, and under whom -----------------------------------
-    context.ruler = refOf(sys.rulerUuid);
-    context.liege = refOf(sys.parentUuid);
+    context.sockets = domainSockets(this);
     context.classificationOptions = [
       opt("", loc("sheet.unclassified"), !sys.classification),
       ...CLASSIFICATIONS.map((k) => opt(k, loc(`classification.${k}`), k === sys.classification)),
@@ -284,11 +287,6 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     context.hexCount = hexCount;
     const { minimumGp } = strongholdOf(actor);
     context.frame = buildDomainFrame({
-      ruler: context.ruler,
-      rulerName: sys.rulerName,
-      liege: context.liege,
-      liegeName: sys.liegeName,
-      canEdit: context.canEdit,
       families,
       hexCount,
       strongholdValue: sys.strongholdValue,
@@ -320,7 +318,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
           index,
           placed: Boolean(row.uuid),
           missing: Boolean(row.uuid) && !doc,
-          shownName: doc?.name ?? (row.name || loc("sheet.unnamed")),
+          socket: context.sockets.places[row.id],
           placeFamilies: shownFigure(market?.urbanFamilies),
           placeMarketClass: market ? (ROMAN[(doc.system.marketClass ?? 0) - 1] ?? "—") : "—",
           roleOptions: HOLDING_ROLES.map((r) => opt(r, loc(`role.${r}`), r === row.role)),
@@ -328,7 +326,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
         };
       })
       .filter((row) => isGM || !row.hidden);
-    context.structures = rowsOf(sys.structures).map((row, index) => ({ ...row, index }));
+    context.structures = structureList(/** @type {never} */ (actor), this.isEditable);
 
     // --- the month -----------------------------------------------------------
     const lineView = (side, keys, amounts) => keys.map((key, i) => ({
@@ -361,7 +359,8 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     Object.assign(context.tabs.month, { pending: context.needs.length, pendingTip: loc("needs.pending") });
     Object.assign(context.tabs.events, { pending: context.month.told, pendingTip: loc("month.told", { n: context.month.told }) });
     if (isGM) {
-      context.incursion = await incursionView(actor);
+      const { rows, ...odds } = await incursionView(actor);
+      context.incursion = { ...odds, rows: rows.map((row) => ({ ...row, socket: context.sockets.raiders[row.id] })) };
       context.realmMonth = realmMonthView(actor);
       context.realmPlan = await realmPlanView(actor);
     }
@@ -375,6 +374,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
         // Releasing writes the vassal, so it is drawn where this seat owns that one.
         canRelease: context.canEdit && d.isOwner,
         ruler: rulerNameOf(d),
+        rulerUuid: d.system.rulerUuid,
         families: f.peasant + f.urban,
         tributeShown: shownFigure(d.system.tributeGp),
       };
@@ -383,6 +383,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     context.vassalRows = rowsOf(sys.vassalRows).map((row, index) => ({
       ...row,
       index,
+      sockets: context.sockets.vassals[row.id],
       domainLabels: (row.domainHexes?.labels ?? []).join(", "),
       realmLabels: (row.realmHexes?.labels ?? []).join(", "),
       domainClasses: classChecks(row.domainHexes),
@@ -408,11 +409,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
       }
     }
     bindLevies(this.element);
-    try {
-      moveBandIntoHeader(this.element);
-    } catch (error) {
-      console.error(`${MODULE_ID} | domain sheet: band failed`, error);
-    }
+    bindDomainSockets(this);
   }
 
   /**
@@ -465,59 +462,30 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
   /*  Drops                                        */
   /* -------------------------------------------- */
 
-  /** @override — a domain carries nothing; goods are refused in the words every such sheet uses. */
+  /** @override — of items a domain holds its structures alone; goods are refused in the words every such sheet uses. */
   async _onDropItem(event, item) {
+    if (isStructure(item)) await putStructure(/** @type {never} */ (this.actor), /** @type {Item.Stored} */ (item).uuid);
     if (isGoods(item)) refuseGoods(this.actor);
     return null;
   }
 
-  /** @override */
+  /**
+   * @override
+   * @param {DragEvent} event
+   * @param {Actor.Stored} actor
+   */
   async _onDropActor(event, actor) {
     if (!actor || actor.uuid === this.actor.uuid || !this.isEditable) return;
-    if (isLocation(actor)) return this.#hold(actor);
+    if (isLocation(actor)) return putPlace(this, actor);
     if (isDomain(actor)) {
-      if (event?.target?.closest?.('[data-drop-zone="liege"]')) return this.#setLiege(this.actor, actor);
-      return this.#setLiege(actor, this.actor);
+      const onLiege = /** @type {HTMLElement} */ (event.target).closest('[data-drop-zone="liege"]');
+      return onLiege ? putLiege(this.actor, actor) : putLiege(actor, this.actor);
     }
     if (actor.type === FACTION_TYPE) {
       notifyGuidance("warn", loc("sheet.notARuler", { name: actor.name }));
       return;
     }
-    await this.#setRuler(actor);
-  }
-
-  async #setRuler(actor) {
-    await this.actor.update({ "system.rulerUuid": actor.uuid, "system.rulerName": actor.name });
-    ui.notifications.info(loc("sheet.rulerSet", { name: actor.name }));
-  }
-
-  async #hold(place) {
-    const result = await hold(this.actor, place);
-    if (result.ok) ui.notifications.info(loc("sheet.held", { name: place.name }));
-    else this.#refused(result, place.name);
-  }
-
-  /**
-   * Say in words why a writer refused. Only the Judge's seat is told which
-   * domain holds a place already held, since a seat that is not the Judge's
-   * may not be shown that domain's row.
-   */
-  #refused(result, name) {
-    if (result.reason === "notOwner") notifyGuidance("warn", loc("sheet.notOwner", { name: this.actor.name }));
-    else if (result.reason === "noCreate") notifyGuidance("warn", loc("sheet.noCreate"));
-    else if (result.reason === "heldElsewhere") {
-      notifyGuidance("warn", result.other
-        ? loc("sheet.heldElsewhere", { name, other: result.other.name })
-        : loc("sheet.heldElsewhereUnnamed", { name }));
-    }
-  }
-
-  /** Make `liege` the liege of `vassal`, with the loop refused in words. */
-  async #setLiege(vassal, liege) {
-    const result = await setLiege(vassal, liege);
-    if (result.ok) ui.notifications.info(loc("sheet.liegeSet", { vassal: vassal.name, liege: liege.name }));
-    else if (result.reason === "cycle") notifyGuidance("warn", loc("sheet.cycle", { vassal: vassal.name, liege: liege.name }));
-    else if (result.reason === "notOwner") notifyGuidance("warn", loc("sheet.notOwner", { name: vassal.name }));
+    await putRuler(this, actor);
   }
 
   /* -------------------------------------------- */
@@ -550,40 +518,6 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
         await actor.update(update);
       },
     }).browse();
-  }
-
-  /** Choose the ruler from the world's people the seat can see, for one not to hand to drag. */
-  static async #onPickRuler() {
-    if (!this.isEditable) return;
-    const options = (game.actors?.contents ?? [])
-      .filter((a) => RULER_TYPES.has(a.type) && !isMarkerActor(a) && a.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED)
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((a) => ({ value: a.uuid, label: a.name }));
-    const uuid = await pickOne({ title: loc("frame.pickRuler"), label: loc("field.ruler"), options });
-    const actor = uuid ? docOf(uuid) : null;
-    if (actor) await this.#setRuler(actor);
-  }
-
-  static async #onClearRuler() {
-    await this.actor.update({ "system.rulerUuid": "", "system.rulerName": "" });
-  }
-
-  /** Choose the liege from every other domain the seat can see that would not close a loop. */
-  static async #onPickLiege() {
-    if (!this.isEditable) return;
-    const actor = this.actor;
-    const options = allDomains()
-      .filter((d) => d.uuid !== actor.uuid && d.uuid !== actor.system.parentUuid && d.testUserPermission(game.user, "LIMITED") && !wouldCycle(actor, d))
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((d) => ({ value: d.uuid, label: d.name }));
-    const uuid = await pickOne({ title: loc("frame.pickLiege"), label: loc("field.liege"), options });
-    const liege = uuid ? docOf(uuid) : null;
-    if (liege) await this.#setLiege(actor, liege);
-  }
-
-  static async #onClearLiege() {
-    const result = await setLiege(this.actor, null);
-    if (result.ok) ui.notifications.info(loc("frame.liegeCleared", { vassal: this.actor.name }));
   }
 
   /* A row control submits the form first: it writes a whole list from the
@@ -650,8 +584,9 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
   /** Cut a vassal domain loose: it keeps its record and answers to no liege. */
   static async #onReleaseVassal(_event, target) {
     const uuid = target.closest("[data-uuid]")?.dataset.uuid;
+    /** @type {Actor.Stored | null} */
     const vassal = uuid ? await fromUuid(uuid).catch(() => null) : null;
-    if (isDomain(vassal)) await this.#setLiege(vassal, null);
+    if (isDomain(vassal)) await putLiege(vassal, null);
   }
 
   /** Make a vassal row a domain of its own, answering to this one; the row goes. */
@@ -665,7 +600,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     await this.submit();
     const result = await promoteVassal(this.actor, rowId, { label: (key) => loc(key) });
     if (result.ok) ui.notifications.info(loc("frame.promoted", { name: result.domain.name }));
-    else this.#refused(result, name);
+    else sayRefused(this, result, name);
   }
 
   /** Found a settlement: a world location with a market, held here at once, its sheet opened for its families. */
@@ -687,7 +622,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     if (result.ok) {
       ui.notifications.info(loc("frame.founded", { name: result.place.name }));
       result.place.sheet?.render(true);
-    } else this.#refused(result, result.place?.name ?? name);
+    } else sayRefused(this, result, result.place?.name ?? name);
   }
 }
 

@@ -59,7 +59,8 @@ async function party(judge, ledger, tag, members) {
   const directory = await sidebarTab(judge, "actors");
   for (const member of members) {
     await directory.locator(`[data-entry-id="${member.id}"]`).dragTo(sheet);
-    await expect(sheet.getByText(member.name).first()).toBeVisible();
+    await tab(sheet, "order");
+    await expect(sheet.getByText(member.name).filter({ visible: true }).first()).toBeVisible();
   }
   return { group, sheet };
 }
@@ -299,6 +300,7 @@ test("an imported skill's table row names its page, and a member's copy of it ci
 
   // The progression table is read from the world's skills: each row is a skill's name and its rungs, hovering its page.
   const rows = win.locator("tr[data-pages]");
+  await rows.first().waitFor({ timeout: 60_000 }).catch(() => null);
   if ((await rows.count()) === 0) blocked("needs import: the skills the progression table reads");
   const [name, rungs] = (await rows.first().getByRole("cell").allTextContents()).map((text) => text.trim());
   expect(await rows.first().getAttribute("data-pages"), "the row names its page").toMatch(/\S/u);

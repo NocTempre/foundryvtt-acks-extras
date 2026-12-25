@@ -5,7 +5,7 @@
  * hand. Every document but the made party and trap is the ledger's.
  */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, actorRows, coreLabel, editView, indexRows, label, live, opens, openSheet, rig, select, shut, sidebarTab, stored, storedSetting, tokenPoint, viewScene, walkGuide } from "../fixtures.mjs";
+import { test, expect, actorRows, coreLabel, editView, indexRows, label, live, opens, openSheet, rig, sceneScale, select, shut, sidebarTab, stored, storedSetting, tokenPoint, viewScene, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -271,7 +271,8 @@ test("Walk into a trap @corpus", { annotation: { type: "replaces", description: 
   await rig(judge, 0.5);
   const at = await tokenPoint(judge, token.id);
   await judge.mouse.down();
-  await judge.mouse.move(at.x + 260, at.y, { steps: 15 });
+  // Three squares on, whatever the scene's zoom, is inside the trap.
+  await judge.mouse.move(at.x + 300 * await sceneScale(judge), at.y, { steps: 15 });
   await judge.mouse.up();
   await stored(judge, zone.uuid, "system.state").toBe("discharged");
   await walkGuide(judge, "formation", "what-happens-when-the-party-walks-in");

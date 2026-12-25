@@ -34,7 +34,7 @@ is strong. Beside it, **Ground** holds the seat, the places and the quarters, an
 
 - **Color** dresses the window in the faction's own shade. Colors that carry a
   meaning, such as red for harm, stay as they are. Empty, it wears the module's.
-- **Banner picture** stands behind the name, and **Emblem** beside it where there is no banner.
+- **Banner picture** lies across the title bar, behind the name. **Emblem** is the small picture beside the name.
 - Members with a title stand under **Who to talk to**, after the leader.
 - The figure beside the name is the ledger's total toward the party, from the
   rows players may see. The Judge reads the hidden rows' own total beneath it.

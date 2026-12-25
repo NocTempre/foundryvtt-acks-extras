@@ -40,6 +40,7 @@ import { healRate } from "../../lib/heal-rate.mjs";
 import { ADVENTURING_KEYS, COIN_KEYS, GEAR_PLACES, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, SHEET_ROWS, buildPlan } from "./plan.mjs";
 import { coinsHeld, nameSlug } from "./match.mjs";
 import { FORM_KEYS, fillForm, readForm } from "./form.mjs";
+import { recordOf } from "../../domains/structures.mjs";
 import { domainPageValues } from "./domain-page.mjs";
 
 const throwOf = (n) => (finite(n) ? `${Number(n)}+` : "");
@@ -181,7 +182,7 @@ export function sheetDomain(actor, { name = "" } = {}) {
  * only the vassals it can see.
  */
 function domainValues(actor, domain, record) {
-  return domainPageValues(normalizeDomain(domain.toObject().system), {
+  return domainPageValues(normalizeDomain(recordOf(domain)), {
     name: domain.name,
     rulerName: domain.system.rulerUuid === actor.uuid ? actor.name : rulerNameOf(domain),
     families: familiesOf(domain),

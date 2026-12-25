@@ -97,7 +97,7 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
   };
 
   static PARTS = {
-    header: { template: `modules/${MODULE_ID}/templates/markets/report-header.hbs` },
+    header: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
     body: {
       template: `modules/${MODULE_ID}/templates/markets/report-sheet.hbs`,
       scrollable: [""],
@@ -130,7 +130,8 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
     const TextEditor = foundry.applications.ux.TextEditor.implementation;
 
     context.item = this.item;
-    context.scene = await sceneOf("market");
+    context.headed = { name: this.item.name, img: this.item.img };
+    context.headScene = await sceneOf("market");
     context.report = report;
     context.isGM = isGM;
     context.marketLinkHTML = market

@@ -530,7 +530,7 @@ export function communityClass({ row, rows, records, slug, world }) {
   for (const [key, value] of Object.entries(stated)) if (value.length) system[key] = value;
   if (profs.unresolved.length) system.unresolvedProfs = profs.unresolved;
   else if (base?.unresolvedProfs?.length) system.unresolvedProfs = base.unresolvedProfs;
-  if (paths.options.length) system.paths = [{ key: "path", label: "Path", note: "", source: "", options: paths.options }];
+  if (paths.options.length) system.paths = [{ key: "path", label: "Path", note: "", options: paths.options }];
   if (base?.languages) system.languages = base.languages;
   for (const [path, value] of Object.entries(plan.update)) {
     if (path === "requirements" || path === "racialTraits") continue;

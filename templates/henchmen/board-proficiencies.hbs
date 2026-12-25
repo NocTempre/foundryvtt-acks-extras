@@ -1,0 +1,14 @@
+{{!-- The Proficiencies page of a hiring board: general ones, and those of a class with the class in its socket. The lists alone scroll. --}}
+<section class="tab acks-extras-hire__page {{tab.cssClass}}" data-group="primary" data-tab="proficiencies">
+  {{> "modules/acks-extras/templates/henchmen/board-rule.hbs" title=(localize "ACKS-HENCHMEN.board.byRank") cite=(localize "ACKS-HENCHMEN.board.cite.rank") fee=fee press=press}}
+  <div class="acks-extras-hire__columns is-lists">
+    <div class="acks-extras-hire__stack">
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" dropGeneral}}
+      <div class="acks-extras-hire__list">{{#each general}}{{> "modules/acks-extras/templates/henchmen/board-row.hbs" this canDrop=(and @root.may (not lit))}}{{/each}}</div>
+    </div>
+    <div class="acks-extras-hire__stack">
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" dropOfClass}}
+      <div class="acks-extras-hire__list">{{#each ofClass}}{{> "modules/acks-extras/templates/henchmen/board-row.hbs" this canDrop=(and @root.may (not lit))}}{{/each}}</div>
+    </div>
+  </div>
+</section>

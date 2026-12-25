@@ -1,0 +1,1 @@
+- A foray's platoon under strength counts its share of its battle rating, rounded up as the page has it (JJ 284), and a dungeon room changed from monsters to something else no longer counts them in its level's experience (Actors sidebar tab, a place, Events → Forays tab).

@@ -2,7 +2,9 @@
 import { INFLUENCE_TONE, MODULE_ID, attitudeLabels } from "./constants.mjs";
 import { attitudeScale } from "./attitude-view.mjs";
 import { favorView } from "./favors.mjs";
+import { bindTarget, targetSocket } from "./target-socket.mjs";
 import { FAVOR_ACTIONS } from "./regard-actions.mjs";
+import { BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE } from "../lib/bucket.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -19,7 +21,7 @@ export default class AttitudeSheet extends HandlebarsApplicationMixin(ItemSheetV
   };
 
   static PARTS = {
-    form: { template: `modules/${MODULE_ID}/templates/influence/attitude-item.hbs` },
+    form: { template: `modules/${MODULE_ID}/templates/influence/attitude-item.hbs`, templates: [BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE] },
   };
 
   /** @override */
@@ -38,6 +40,7 @@ export default class AttitudeSheet extends HandlebarsApplicationMixin(ItemSheetV
       { relativeTo: this.item, secrets: seesSecrets() },
     );
     context.attitude = attitudeScale(this.item.system, { name: "system.attitude", locked: !this.isEditable });
+    context.target = targetSocket(this);
     context.nearChoices = Object.fromEntries(attitudeLabels(this.item.system).map((key, index) => [index, key]));
     Object.assign(context, { favors: favorView(this.item), canWrite: this.isEditable, canStrike: true });
     context.tones = [INFLUENCE_TONE.DIPLOMACY, INFLUENCE_TONE.INTIMIDATION, INFLUENCE_TONE.SEDUCTION].map((t) => ({
@@ -46,5 +49,16 @@ export default class AttitudeSheet extends HandlebarsApplicationMixin(ItemSheetV
       value: this.item.system.attempts?.[t] ?? 0,
     }));
     return context;
+  }
+
+  /**
+   * @override
+   * @param {string} partId
+   * @param {HTMLElement} element
+   * @param {foundry.applications.api.HandlebarsApplicationMixin.RenderOptions} options
+   */
+  _attachPartListeners(partId, element, options) {
+    super._attachPartListeners(partId, element, options);
+    bindTarget(this);
   }
 }

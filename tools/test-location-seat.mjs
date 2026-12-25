@@ -38,8 +38,8 @@ const template = fs.readFileSync("templates/location/location-sheet.hbs", "utf8"
 /*  The tab decision, cut out of the source      */
 /* -------------------------------------------- */
 
-const ALL_TABS = ["contents", "notes", "recruitment", "henchmen", "mercenaries", "specialists", "trade", "ventures", "storage", "research", "library", "things", "gmSettings", "gmMarket", "gmClasses", "gmPeoples", "gmSlander", "gmView", "gmLedger"];
-const OWNER_PAGES = ["gmSettings", "gmMarket", "gmClasses", "gmPeoples"];
+const ALL_TABS = ["contents", "notes", "recruitment", "offered", "special", "henchmen", "mercenaries", "specialists", "trade", "ventures", "storage", "research", "library", "things", "gmSettings", "gmMarket", "gmPeoples", "gmSlander", "gmView", "gmLedger"];
+const OWNER_PAGES = ["offered", "gmSettings", "gmMarket", "gmPeoples"];
 const MARKET_TABS = JSON.parse((/const MARKET_TABS = (\[[^\]]*\]);/.exec(source))[1]);
 const head = source.indexOf("#prepareVisibleTabs(context) {");
 assert.ok(head > 0, "the tab decision was found");
@@ -121,7 +121,7 @@ hb.registerHelper("localize", (key) => String(key));
 hb.registerHelper("helperMissing", () => "");
 // The partials are other surfaces' bodies; the sections around them are what is read.
 for (const name of template.matchAll(/\{\{>\s*"([^"]+)"/g)) hb.registerPartial(name[1], "");
-hb.registerPartial("modules/acks-extras/templates/location/occupant-lines.hbs", fs.readFileSync(new URL("../templates/location/occupant-lines.hbs", import.meta.url), "utf8"));
+for (const part of ["location/occupant-lines", "lib/bucket", "lib/bucket-row"]) hb.registerPartial(`modules/acks-extras/templates/${part}.hbs`, fs.readFileSync(new URL(`../templates/${part}.hbs`, import.meta.url), "utf8"));
 const sheet = hb.compile(template);
 
 const SECTION = /<section class="tab location-tab [^"]*" data-group="primary" data-tab="([^"]+)"/g;
@@ -176,7 +176,7 @@ ok("a Judge's render keeps every Judge tab and Storage control", () => {
 /* -------------------------------------------- */
 
 const OWNER_TABS = ["contents", "notes", "recruitment", "storage", "research", ...OWNER_PAGES];
-const slanderRows = [{ index: 0, subject: { scope: "all", uuid: "" }, npcName: "Rumour", note: "n" }];
+const slanderRows = [{ index: 0, id: "s1", about: { key: "about-s1" }, by: { key: "by-s1", rows: [{ name: "Rumour" }] }, note: "n" }];
 const occupantRows = [{ uuid: "Actor.npc1", name: "Guard", kind: "npc", kindLabel: "NPC", derived: false, hidden: false }];
 const placeRows = [
   { uuid: "Actor.mine", name: "Annex", isPlace: true, icon: "fa-map", canDetach: true },
@@ -215,11 +215,12 @@ ok("an owner's render has the Settings body, and neither Things nor GM View", ()
 ok("the Judge's slander is drawn whole on a Judge's seat and not at all on an owner's", () => {
   const mine = owner();
   assert.ok(!has(mine, "addSlander") && !has(mine, "removeSlander"), "no slander control");
-  assert.doesNotMatch(mine, /system\.market\.slander/, "the form carries no slander path, so the Judge's rows are left as stored");
+  assert.doesNotMatch(mine, /system\.market\.slander|data-bucket="about-|data-bucket="by-/, "the form carries no slander path, so the Judge's rows are left as stored");
   assert.doesNotMatch(mine, /slander-row|Rumour/, "no row, and no row's text");
   const theirs = judgeFull();
   assert.ok(has(theirs, "addSlander") && has(theirs, "removeSlander"));
-  assert.match(theirs, /system\.market\.slander\.0\.npcName/);
+  assert.ok(theirs.includes('data-bucket="about-s1"') && theirs.includes('data-bucket="by-s1"'));
+  assert.match(theirs, /system\.market\.slander\.0\.note/);
 });
 
 ok("an owner's Settings keeps Remove market, and its Add market where there is none", () => {
@@ -260,7 +261,6 @@ ok("the candidate and special-hire removals are drawn for the editor and not the
   const rows = template.match(/\{\{#if @root\.(editable|isGM)\}\}\s*(?:<a[^\n]* data-action="editCandidate"[^\n]*\n\s*)?<a(?: class="[^"]*")? data-action="(removeCandidate|editSpecialNote)"/g) ?? [];
   assert.equal(rows.length, 4 + 1, "four candidate removals and the special-hire group");
   for (const row of rows) assert.match(row, /@root\.editable/);
-  assert.match(template, /\{\{#if isMine\}\}\s*<a(?: class="[^"]*")? data-action="togglePlayerDetails"/, "the details mask is drawn for the posting's employer, and for a Judge, whose isMine is always true");
 });
 
 /* ---- the seat fields and the handlers, cut out of the source ---- */
@@ -381,10 +381,10 @@ ok("a dropped place or hire needs the place's owner and the dropped actor's owne
   await dropOn(onSheet(false, "contents"), place(true));
   assert.deepEqual(calls.splice(0), [], "a place the seat only observes is not nested, and nothing nests under one it does not own");
 
-  await dropOn(onSheet(true, "recruitment"), npc(true));
+  await dropOn(onSheet(true, "special"), npc(true));
   assert.deepEqual(calls.splice(0), ["addSpecialHire"], "an owner lists its own NPC for hire");
-  await dropOn(onSheet(true, "recruitment"), npc(false));
-  await dropOn(onSheet(false, "recruitment"), npc(true));
+  await dropOn(onSheet(true, "special"), npc(false));
+  await dropOn(onSheet(false, "special"), npc(true));
   assert.deepEqual(calls.splice(0), [], "an NPC the seat only observes is not offered, and a place the seat does not own lists none");
 });
 
@@ -414,7 +414,7 @@ ok("an item dropped from a compendium files under the house for the place's owne
 
 ok("the Judge's tab bodies keep their order: Things, Storage, Settings and the market's pages, then the Judge's own", () => {
   const sections = sectionsOf(judge());
-  const order = ["things", "storage", ...OWNER_PAGES, "gmSlander", "gmView", "gmLedger"].map((id) => sections.indexOf(id));
+  const order = ["offered", "things", "storage", ...OWNER_PAGES.slice(1), "gmSlander", "gmView", "gmLedger"].map((id) => sections.indexOf(id));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.ok(order.every((i) => i >= 0));
 });

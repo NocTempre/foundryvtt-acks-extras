@@ -40,8 +40,8 @@
  * Card's Escape chip share the one path (`rollEscapeId`). Freeing another
  * creature is `free:<tokenUuid>:<effectId>:<option>` (`rollFreeId`), built at
  * the click from the freer's targets (`freeMenuItems`) and opened from the Free
- * chip (`freeChip`) in the band of the character sheet, the monster sheet and
- * the Follower Card.
+ * chip (`freeChip`) beside the "In reach of" strip of the character and the
+ * monster sheet and in the Follower Card's band.
  */
 import { actorAt, actorOfUuid, actorTokens, countKey, docOf, isPrimaryGM, makeLoc, numOrNull } from "../lib/util.mjs";
 import { executeAsUser, gmReachable, registerHandler, requesterOf, senderOwns } from "../lib/sockets.mjs";
@@ -987,9 +987,9 @@ export async function rollFreeId(freer, rest, { event } = {}) {
 }
 
 /**
- * The Free chip of a band, or null: shown to a seat that owns the freer while a
+ * The Free chip, or null: shown to a seat that owns the freer while a
  * token it targets holds a web it could cut or burn. One object serves a frame
- * sheet's band (`action`, opened by `freeMenuAction`) and the Follower Card's
+ * sheet's "In reach of" strip (`action`, opened by `freeMenuAction`) and the Follower Card's
  * (`id`, `menu`, `onPick`).
  *
  * @param {Actor} freer
@@ -1120,11 +1120,11 @@ const writeFreedWeb = equipmentSets.escape.command(async (payload) => {
 }, { refuse: refuseRelay });
 
 /**
- * Redraw the band of every open window that carries the Free chip (the
+ * Redraw the part of every open window that carries the Free chip (the
  * character sheet, the monster sheet and the Follower Card: frame windows on an
  * actor this user owns) when what the chip depends on changes: the user's
  * targets, or a web on a creature they target. A key of the targeted creatures
- * that hold a web is kept, and the bands are drawn again only when it changes.
+ * that hold a web is kept, and the parts are drawn again only when it changes.
  */
 function installFreeChips() {
   const held = () => (game.user?.targets ?? []);
@@ -1140,8 +1140,8 @@ function installFreeChips() {
       last = key;
       for (const app of [...foundry.applications.instances.values()]) {
         if (!app?.rendered || !app.options?.classes?.includes(FRAME_CLASS) || !app.actor?.isOwner || !app.constructor?.PARTS?.band) continue;
-        // The Follower Card binds its card's inputs on every render, so it is drawn whole; the frame sheets wire each element once (`data-wired`), so a band-only render adds no listener.
-        const options = app.constructor.PARTS.card ? {} : { parts: ["band"] };
+        // The Follower Card binds its card's inputs on every render, so it is drawn whole; a frame sheet draws only the tab the chip stands on (`REACH_PART`).
+        const options = app.constructor.PARTS.card ? {} : { parts: [app.constructor.REACH_PART] };
         Promise.resolve(app.render(options)).catch((error) => console.error(`${MODULE_ID} | the Free chip could not be redrawn`, error));
       }
     }, FREE_SETTLE_MS);
@@ -1265,7 +1265,7 @@ export function installEscape() {
   });
   // The Follower Card window's Escape chip: one for every way out of every cause held, while any is.
   // The card re-renders with the creature's effects, so the chip comes and goes with the hold. The
-  // Free chip beside it comes and goes with the targets (`installFreeChips` redraws the band).
+  // Free chip beside it comes and goes with the targets (`installFreeChips` redraws it).
   Hooks.on(FOLLOWER_CARD_HOOK, (actor, ctx) => {
     if (!ctx.interactive || !actor) return;
     const free = freeChip(actor);

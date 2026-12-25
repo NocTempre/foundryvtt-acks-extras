@@ -42,6 +42,7 @@
  * @property {string | null} [hint]  i18n key saying what its fix does
  * @property {() => Promise<(RawFinding | null | undefined)[]> | (RawFinding | null | undefined)[]} scan  read-only; findings `{key, uuid, name, detail, fixable?, reason?}`, `key` unique within the check
  * @property {((findings: Finding[]) => Promise<(FixResult | null | undefined)[] | null | undefined>) | null} [fix]  resolves to `{key, ok, summary?, error?}` per finding it was handed
+ * @property {((keys: string[]) => Promise<(RawFinding | null | undefined)[]>) | null} [recheck]  the scan's findings among `keys` alone, for a check whose scan is long; a fix then reads no more than what it was asked to mend
  * @property {number} [order]  sort position inside its feature
  * @property {() => boolean | undefined} [requires]  false hides the check
  */
@@ -54,6 +55,7 @@
  * @property {string} hint
  * @property {RepairSpec["scan"]} scan
  * @property {NonNullable<RepairSpec["fix"]> | null} fix
+ * @property {NonNullable<RepairSpec["recheck"]> | null} recheck
  * @property {number} order
  * @property {() => boolean | undefined} requires
  */
@@ -92,7 +94,7 @@ function message(err) {
  * @param {RepairSpec} spec
  * @returns {RepairCheck} the registered check
  */
-export function registerRepairCheck({ id, label, hint = "", scan, fix = null, order = 0, requires = () => true }) {
+export function registerRepairCheck({ id, label, hint = "", scan, fix = null, recheck = null, order = 0, requires = () => true }) {
   if (typeof id !== "string" || !/^[\w-]+\.[\w-]+$/u.test(id)) throw new Error(`repair: check id "${id}" is not <feature>.<name>`);
   if (_checks.has(id)) throw new Error(`repair: check "${id}" is already registered`);
   if (typeof scan !== "function") throw new Error(`repair: check "${id}" has no scan`);
@@ -103,6 +105,7 @@ export function registerRepairCheck({ id, label, hint = "", scan, fix = null, or
     hint: hint ?? "",
     scan,
     fix: typeof fix === "function" ? fix : null,
+    recheck: typeof recheck === "function" ? recheck : null,
     order: Number.isFinite(order) ? order : 0,
     requires: typeof requires === "function" ? requires : () => true,
   });
@@ -147,14 +150,16 @@ export function resetRepairChecks() {
  * Scan one check. A scan that throws reports its error with no findings, so one
  * broken check never takes the others down. Keys are strings and unique; a
  * finding of a report-only check is never fixable.
+ * With `keys`, a check that can `recheck` reads those findings' subjects alone.
  * @param {RepairCheck} check
+ * @param {string[] | null} [keys]
  * @returns {Promise<{id: string, findings: Finding[], error: string|null}>}
  */
-export async function scanCheck(check) {
+export async function scanCheck(check, keys = null) {
   /** @type {unknown} */
   let raw;
   try {
-    raw = await check.scan();
+    raw = await (keys && check.recheck ? check.recheck(keys) : check.scan());
   } catch (error) {
     return { id: check.id, findings: [], error: message(error) || "error" };
   }
@@ -213,7 +218,7 @@ export async function fixCheck(check, findings) {
   for (const r of Array.isArray(results) ? results : []) {
     if (r?.key != null) byKey.set(String(r.key), r);
   }
-  const rescan = await scanCheck(check);
+  const rescan = await scanCheck(check, chosen.map((f) => f.key));
   const still = new Set(rescan.findings.map((f) => f.key));
   /** @type {object[]} */
   const fixed = [];

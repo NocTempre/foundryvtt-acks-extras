@@ -3,7 +3,8 @@
 /**
  * A socket: an inventory bucket that holds one linked document. A drop fills
  * it, another replaces what it holds, the X empties it, the name opens it and
- * the list button offers what fits, for a hand that cannot drag.
+ * the list button offers what fits, for a hand that cannot drag, and the plus
+ * makes a new one. A name no document stands for yet is shown as a name alone.
  * `socketView` is what `templates/lib/bucket.hbs` draws; `bindSockets` wires a
  * sheet's or a dialog's root after each render, and `drawSocket` draws and wires
  * one in a dialog, which has no render of its own to call again.
@@ -16,10 +17,11 @@ import { escape, makeLoc } from "./util.mjs";
 
 /** @typedef {{uuid: string, name: string, img?: string | null, documentName: string, sheet?: {render: (options: object) => unknown} | null}} Linked */
 /** @typedef {{uuid: string, name: string, img?: string | null, caption?: string, glyph?: string}} Choice one row of a socket's list; a `uuid` with no dot is the caller's own key for a thing no document stands for, drawn with `glyph` */
-/** @typedef {{takes: (doc: Linked) => boolean, refusal: string, write: (uuid: string, doc: Partial<Linked> | null) => unknown, choices?: () => Choice[], remove?: (at: number) => unknown}} Socket what it accepts, the line a refused drop is told, its writer, called with "" when emptied, what its list offers, and, for a list, what takes the row at a place away */
+/** @typedef {{takes: (doc: Linked) => boolean, refusal: string, write: (uuid: string, doc: Partial<Linked> | null, at: number) => unknown, choices?: () => Choice[] | Promise<Choice[]>, make?: () => Promise<Linked | null>, remove?: (at: number) => unknown}} Socket what it accepts, the line a refused drop is told, its writer, called with "" when emptied and with the place of the row dropped on (-1 for none), what its list offers, what its plus makes (null where nothing was made), and, for a list, what takes the row at a place away */
+/** @typedef {{uuid: string, name: string, caption?: string, glyph?: string, img?: string, missing?: boolean, itemId?: string, deletes?: boolean, qtyText?: string, captionTip?: string, extra?: {partial: string}, chips?: {text: string, tip?: string, tone?: string}[]}} LinkRow one link of a list: `missing` draws a row no document answers for dashed, `itemId` lets a sheet drag its own item out, `deletes` says the thing itself goes with its row, and `extra` and `chips` are the row's own (`templates/lib/bucket-row.hbs`) */
 
 const loc = makeLoc(BUCKET_LANG_PREFIX);
-const ACTIONS = Object.freeze({ clear: "socketClear", open: "socketOpen", list: "socketList" });
+const ACTIONS = Object.freeze({ clear: "socketClear", open: "socketOpen", list: "socketList", make: "socketMake" });
 /** A list longer than this opens with a filter over it. */
 const FILTER_ABOVE = 10;
 
@@ -41,32 +43,44 @@ const held = (uuid) => /** @type {Partial<Linked> | null} */ (/** @type {unknown
  * @param {boolean} [socket.editable]
  * @param {boolean} [socket.removable] false where what it holds is the value an emptied socket falls back to
  * @param {boolean} [socket.listed] draws the list button; the socket's `choices` fill it
+ * @param {string} [socket.word] a name on record for what it holds, shown where no document answers to `uuid`
+ * @param {boolean} [socket.fillable] false where a drop never puts a document behind the name
+ * @param {string} [socket.makeLabel] draws the plus and names it; the socket's `make` answers it
  */
-export function socketView({ key, legend, icon = "", uuid = "", hint = loc("drop"), editable = true, removable = true, listed = false, ...stated }) {
-  const rows = uuid ? [{ ...rowOf(uuid, stated), locked: !editable || !removable }] : [];
-  return { key, legend, icon, head: null, empty: !uuid && !editable, emptyText: loc("empty"), rows, canDrop: editable && !uuid, dropLabel: hint, listAction: ACTIONS.list, listLabel: editable && listed ? loc("list", { name: legend }) : "" };
+export function socketView({ key, legend, icon = "", uuid = "", hint = loc("drop"), editable = true, removable = true, listed = false, word = "", fillable = true, makeLabel = "", ...stated }) {
+  const rows = uuid || word ? [{ ...rowOf(uuid, { word, missing: editable && fillable, ...stated }), locked: !editable || !removable }] : [];
+  const empty = rows.length === 0;
+  return { key, legend, icon, head: null, empty: empty && !editable, emptyText: loc("empty"), rows, canDrop: editable && empty, makeAction: ACTIONS.make, makeLabel: editable ? makeLabel : "", dropLabel: hint, listAction: ACTIONS.list, listLabel: editable && listed ? loc("list", { name: legend }) : "" };
 }
+
+/**
+ * What a row of a table holds, its name the way to the document: nothing in the row takes a drop or empties it.
+ * @param {{key: string, legend: string, uuid: string, name: string}} held `uuid` is "" for a thing no document stands for
+ */
+export const heldView = ({ key, legend, uuid, name }) => socketView({ key, legend, uuid, ...(uuid ? { name } : { word: name }), removable: false, fillable: false });
 
 /**
  * A list of links as the bucket draws it: a drop adds one and the X takes one away (`remove`).
- * @param {{key: string, legend: string, icon: string, hint: string, editable: boolean, rows: {uuid: string, name: string, caption: string, glyph: string}[]}} list
+ * @param {{key: string, legend: string, icon: string, hint: string, editable: boolean, listed?: boolean, makeLabel?: string, rows: LinkRow[]}} list
  */
-export function socketListView({ key, legend, icon, hint, editable, rows }) {
-  return { ...socketView({ key, legend, icon, hint, editable }), rows: rows.map(({ uuid, ...stated }) => ({ ...rowOf(uuid, stated), locked: !editable })), empty: rows.length === 0 && !editable, canDrop: editable };
+export function socketListView({ key, legend, icon, hint, editable, listed = false, makeLabel = "", rows }) {
+  return { ...socketView({ key, legend, icon, hint, editable, listed, makeLabel }), rows: rows.map(({ uuid, ...stated }) => ({ ...rowOf(uuid, stated), locked: !editable })), empty: rows.length === 0 && !editable, canDrop: editable };
 }
 
 /**
- * The row of what a socket holds, as stated or else as its document reads.
+ * The row of what a socket holds, as stated or else as its document reads. With no `uuid` it is a name no
+ * document stands for: marked so, and dashed where a drop can put one behind it (`missing`).
  * @param {string} uuid
- * @param {{name?: string, img?: string, caption?: string, glyph?: string}} stated
+ * @param {Partial<LinkRow> & {word?: string}} stated
  */
-function rowOf(uuid, { name = "", img = "", caption = "", glyph = missingGlyph(uuid) }) {
-  const doc = name ? null : held(uuid);
-  const shown = [name, doc?.name, loc("gone")].find(Boolean) ?? "";
+function rowOf(uuid, { name = "", word = "", img = "", caption = "", glyph = missingGlyph(uuid), missing = false, ...own }) {
+  const doc = name && img ? null : held(uuid);
+  const shown = [name, doc?.name, word, loc("gone")].find(Boolean) ?? "";
   const art = [img, doc?.img].find(Boolean) ?? "";
+  const bare = uuid ? {} : { missing, glyphTip: loc(missing ? "nameOnly" : "nameKept") };
   return {
-    uuid, name: shown, caption, img: art, glyph: art ? "" : glyph, kind: "document",
-    openAction: uuid.includes(".") ? ACTIONS.open : "", removeAction: ACTIONS.clear, removeLabel: loc("remove", { name: shown }),
+    ...own, ...bare, uuid, name: shown, caption, img: art, glyph: art ? "" : glyph, kind: "document",
+    openAction: uuid.includes(".") ? ACTIONS.open : "", removeAction: ACTIONS.clear, removeLabel: loc(own.deletes ? "delete" : "remove", { name: shown }),
   };
 }
 
@@ -88,20 +102,21 @@ async function dropped(event) {
  * @param {DragEvent} event
  */
 async function take({ takes, refusal, write }, event) {
+  const row = /** @type {Element | null} */ (event.target)?.closest(".acks-extras-bucket__row");
+  const at = row?.parentElement ? [...row.parentElement.children].indexOf(row) : -1;
   const doc = await dropped(event);
-  if (doc && takes(doc)) await write(doc.uuid, doc);
+  if (doc && takes(doc)) await write(doc.uuid, doc, at);
   else notifyGuidance("warn", refusal);
 }
 
 /**
- * Offer what fits as a list of radios, and write the one taken.
- * @param {HTMLElement} box
- * @param {Socket} socket
+ * Offer a list of documents as radios, and answer the one taken.
+ * @param {string} legend
+ * @param {Choice[]} offered
+ * @param {string} [now] the one held already
+ * @returns {Promise<string>} its uuid, "" where none was taken
  */
-async function choose(box, { choices, write }) {
-  const offered = choices?.() ?? [];
-  const legend = box.querySelector(".acks-extras-bucket__legend")?.textContent.trim() ?? "";
-  const now = /** @type {HTMLElement | null} */ (box.querySelector(".acks-extras-bucket__row"))?.dataset["uuid"];
+export async function pickDocument(legend, offered, now) {
   const rows = offered.map(({ uuid, name, img, caption = "", glyph = missingGlyph(uuid) }) => ({ uuid, name, caption, img, glyph: img ? "" : glyph, kind: "document", pick: true, radioName: "choice", locked: true }));
   const list = await foundry.applications.handlebars.renderTemplate(BUCKET_TEMPLATE, { key: "choice", pick: true, legend, rows, empty: !rows.length, emptyText: loc("noneFit") });
   const filter = rows.length > FILTER_ABOVE ? `<input type="search" name="filter" placeholder="${escape(loc("filter"))}" aria-label="${escape(loc("filter"))}">` : "";
@@ -114,8 +129,20 @@ async function choose(box, { choices, write }) {
       showChoices(dialog.element, now);
     },
   });
+  return typeof taken === "string" ? taken : "";
+}
+
+/**
+ * Offer what fits a socket as a list, and write the one taken.
+ * @param {HTMLElement} box
+ * @param {Socket} socket
+ */
+async function choose(box, { choices, write }) {
+  const legend = box.querySelector(".acks-extras-bucket__legend")?.textContent.trim() ?? "";
+  const now = /** @type {HTMLElement | null} */ (box.querySelector(".acks-extras-bucket__row"))?.dataset["uuid"];
+  const taken = await pickDocument(legend, (await choices?.()) ?? [], now);
   /** @type {HTMLElement | null} */ (box.querySelector(`[data-action="${ACTIONS.list}"]`))?.focus();
-  if (typeof taken === "string" && taken) await write(taken, held(taken));
+  if (taken) await write(taken, held(taken), -1);
 }
 
 /**
@@ -141,6 +168,24 @@ function showChoices(root, now) {
     }
   };
   new foundry.applications.ux.SearchFilter({ inputSelector: 'input[name="filter"]', contentSelector: ".acks-extras-bucket__choices", callback }).bind(root);
+}
+
+/**
+ * The sockets of rows whose names only open what they hold: a drop goes on to the window.
+ * @param {HTMLElement} root
+ * @param {string[]} keys
+ */
+export function bindHeld(root, keys) {
+  bindSockets(root, Object.fromEntries(keys.map((key) => [key, { takes: () => false, refusal: "", write: () => undefined }])), { editable: false });
+}
+
+/**
+ * Make what a socket lacks, and hold it.
+ * @param {Socket} socket
+ */
+async function makeOne({ make, write }) {
+  const doc = await make?.();
+  if (doc) await write(doc.uuid, doc, -1);
 }
 
 /** @param {HTMLElement} target the name of what a socket holds */
@@ -171,13 +216,22 @@ function bindSocket(box, socket) {
     over(false);
     run(event, () => take(socket, event));
   });
-  for (const [at, clear] of box.querySelectorAll(`[data-action="${ACTIONS.clear}"]`).entries()) {
+  const own = [...box.querySelectorAll(`[data-action="${ACTIONS.clear}"]`)].filter((clear) => clear.closest("[data-bucket]") === box);
+  for (const [at, clear] of own.entries()) {
     clear.addEventListener("click", (event) => {
-      run(event, () => (socket.remove ? socket.remove(at) : socket.write("", null)));
+      run(event, () => (socket.remove ? socket.remove(at) : socket.write("", null, -1)));
     });
   }
   box.querySelector(`[data-action="${ACTIONS.list}"]`)?.addEventListener("click", (event) => {
     run(event, () => choose(box, socket));
+  });
+  const plus = /** @type {HTMLButtonElement | null} */ (box.querySelector(`[data-action="${ACTIONS.make}"]`));
+  plus?.addEventListener("click", (event) => {
+    // One press makes one: a second waits until the first is done.
+    plus.disabled = true;
+    run(event, () => makeOne(socket).finally(() => {
+      plus.disabled = false;
+    }));
   });
 }
 

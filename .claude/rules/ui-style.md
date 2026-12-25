@@ -43,25 +43,49 @@ is still cut to the screen.
 2. **Reflow.** Columns fold by the window's own width, not the screen's. Only a
    table or a map may scroll sideways, in its own box.
 3. **Scrolling.** One scroller to a pane, never one inside another. Title bar,
-   tabs and footer stay in view. A list beside its details is two panes.
-4. **Title bar.** Icon and title at the left; then the one edit switch, if the
-   window has one; then Foundry's menu; close last. Everything else is in the
-   menu. Close does what Cancel does and never loses work silently.
-5. **Resize corner.** At the bottom right of every window, with one look.
-6. **Footer.** Pinned, main button at its right end. A window that saves as you
+   tabs and footer stay in view. A list beside its details is two panes. A page
+   shows whole, with no scroll bar, at the window's opening size and at its
+   smallest. Only a list with no natural end scrolls, and then the list alone.
+4. **Title bar.** A window has one header. Its picture, or a glyph where it has none,
+   and its name stand in the title bar itself: the name is typed there and the
+   picture changed there by whoever may edit. No second header stands under it, and
+   the page never repeats the name. Beside the name the bar may hold only a short
+   word for its rank or kind, the figures used in play where the window has no tabs,
+   and the one edit switch; then come Foundry's menu and close. Everything else is in
+   the menu or on the page. Close does what Cancel does and never loses work silently.
+5. **Scene bar.** A window about something with no single body that people belong to,
+   live in or act as, such as a party, a place, a faction, a domain or a school, has
+   a thicker title bar with a scene across it. The scene is a picture of that very
+   thing and of nothing else, set from the window's menu or by an import. The window's
+   picture or glyph and its name stand at the bar's foot on a strip of the bar's own
+   color, the faction's where the window wears one; menu and close stand at its top
+   right on the same color. The strip is solid, so the name reads the same over any
+   scene. With no scene the bar is lower, still thicker than a plain one, and all in
+   that color. Every other window has the plain bar: a person, a creature, a counted
+   group of creatures, a vehicle, an item, a definition such as a class or a people, a
+   record such as a route or a venture, a tool such as a hiring board. A window for a
+   general activity, such as resting, buying, selling or a market's report, wears the
+   scene bar when it has a scene of that activity, and the plain bar when it has none.
+6. **Resize corner.** At the bottom right of every window, with one look.
+7. **Footer.** Pinned, main button at its right end. A window that saves as you
    type has none.
-7. **When to split.** At its opening size no control is out of sight, at each
+8. **When to split.** At its opening size no control is out of sight, at each
    type size offered. If one is: regroup, then fold what is seldom used, then
-   split into tabs. Lists, tables and prose may scroll.
-8. **Frame.** Title bar, corner, body space and footer are styled only by the
+   split into tabs.
+9. **Frame.** Title bar, corner, body space and footer are styled only by the
    style manager.
 
 ## Tabs
 
+- Only the picture, the name and the figures used in play stand above the tabs.
+  Notices sit on the page they belong to.
 - Seven pages or fewer stand in one row on top. Never a second row, never
   scrolling sideways.
-- More than seven stand in groups down the side, with the open group's pages as
-  tabs across the top. A group that can only ever have one page shows no tabs.
+- More than seven stand in groups down the side. The open group's pages stand
+  under it in the side column, or as tabs across the top where that fits the
+  window better: chosen for each window. A group that can only ever have one
+  page shows none.
+- A page too tall for its window is split into pages of its group.
 - Count the most pages the window can ever have, so the layout never flips while
   it is used.
 - Deeper than that, show the other branches only at the top level and at the

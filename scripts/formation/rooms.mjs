@@ -1,5 +1,5 @@
 // @ts-check
-/* global ChatMessage, Roll, foundry */
+/* global ChatMessage, Roll, foundry, fromUuid */
 /**
  * Stocking a dungeon room by room (JJ 236-243), kept on the place the dungeon
  * is: what each room holds, which monsters are in their lair, what treasure is
@@ -27,7 +27,7 @@ import { formationSets } from "./rules.mjs";
 /** @typedef {Roll.Evaluated<Roll<Record<string, unknown>>>} Rolled */
 /** @typedef {{level: number | null, rooms: number | null, empty: number | null, trap: number | null}} Stocking */
 /** @typedef {Actor.Stored & {system: {rooms: Room[], stocking: Stocking}}} Place */
-/** @typedef {{kind?: RoomKind | "", what?: string, count?: number | null}} Said What a hand said a room holds; the rest is thrown. */
+/** @typedef {{kind?: RoomKind | "", uuid?: string, count?: number | null}} Said What a hand said a room holds, `uuid` its creature or trap; the rest is thrown. */
 /** @typedef {{room: Room, how: string[], stays?: LairFacts}} Stocked `stays` waits for every room to be known. */
 
 export const ROOM_PREFIX = "ACKS-FORMATION.room";
@@ -112,8 +112,24 @@ function readCreature(name, actor) {
   return { what: actor?.name ?? name, uuid: actor?.uuid ?? "", xp: worth === null ? null : Math.trunc(worth) };
 }
 
-/** The name a hand typed into a room, and the creature it is where one is held. */
-export const creatureTyped = async (/** @type {string} */ name) => readCreature(name, await creatureNamed(name));
+/**
+ * What a room keeps of the creature or trap a hand put in it, and the kind of room that makes it.
+ * @param {string} uuid
+ * @returns {Promise<{kind: RoomKind, actor: Actor.Stored | null, held: {what: string, uuid: string, xp: number | null}} | null>} null where nothing answers
+ */
+export async function thingAt(uuid) {
+  const doc = /** @type {{documentName: string, name: string} | null} */ (/** @type {unknown} */ (await fromUuid(/** @type {never} */ (uuid))));
+  if (!doc) return null;
+  if (doc.documentName !== "Actor") return { kind: "trap", actor: null, held: { what: doc.name, uuid, xp: null } };
+  const actor = await creatureOf(doc.name, uuid);
+  return { kind: "monster", actor, held: readCreature(doc.name, actor) };
+}
+
+/** What a room keeps of the creature or trap a hand put in it, nothing where none answers. */
+export const heldAt = async (/** @type {string} */ uuid) => (await thingAt(uuid))?.held ?? { what: "", uuid: "", xp: null };
+
+/** What a room keeps of a creature the page names, its document where one is held. */
+export const creatureTold = async (/** @type {string} */ name) => readCreature(name, await creatureNamed(name));
 
 /** The treasure type a creature's sheet states. */
 const letterOn = (/** @type {Actor.Stored | null} */ actor) => (/** @type {{details?: {treasure?: {type?: string}}} | undefined} */ (actor?.system)?.details?.treasure?.type ?? "").trim();
@@ -202,6 +218,20 @@ async function settleLair({ room, how, stays }, rooms, dice) {
   Object.assign(room, { lair, letter: lair ? letterOn(actor) : "" });
 }
 
+/** How many a line's dice give, null where it prints none that can be thrown. */
+const throwCount = async (/** @type {string} */ formula, /** @type {Rolled[]} */ dice) => (formula && Roll.validate(formula) ? throwDice(formula, dice) : null);
+
+/**
+ * The kind of room a hand said, else the one what it put there makes. A creature is no trap, nor a trap a creature, whatever was said.
+ * @param {Said} said
+ * @param {RoomKind | ""} [made] what the thing put there makes the room
+ * @returns {RoomKind | ""}
+ */
+export const kindSaid = ({ kind = "" }, made = "") => {
+  const clashes = made !== "" && kind !== "empty" && (kind === "trap") !== (made === "trap");
+  return kind === "" || clashes ? made : kind;
+};
+
 /**
  * Throw for what one room holds, or take what a hand said.
  * @param {Room} room
@@ -212,7 +242,8 @@ async function settleLair({ room, how, stays }, rooms, dice) {
  */
 async function stockRoom(room, stocking, said, dice) {
   const how = [];
-  let kind = said.kind ?? "";
+  const put = said.uuid ? await thingAt(said.uuid) : null;
+  let kind = kindSaid(said, put?.kind);
   if (kind === "") {
     const { contents } = roomTables();
     const roll = await throwDice(bandDie(contents) ?? "", dice);
@@ -223,14 +254,13 @@ async function stockRoom(room, stocking, said, dice) {
   if (kind !== "monster") {
     const { letter, how: thrown } = await throwLoose(treasureChance(stocking, kind), room.level, dice);
     if (thrown) how.push(thrown);
-    const what = said.what ?? "";
-    return { room: { ...held, ...(kind === "unique" && what ? await creatureTyped(what) : { what }), letter }, how };
+    return { room: { ...held, ...put?.held, letter }, how };
   }
-  const drawn = said.what ? { name: said.what, dice: "", how: "" } : await drawMonster(room.level, dice);
+  const drawn = put?.actor ? { name: put.held.what, dice: "", how: "" } : await drawMonster(room.level, dice);
   if (drawn.how) how.push(drawn.how);
-  const actor = await creatureNamed(drawn.name);
+  const actor = put?.actor ?? await creatureNamed(drawn.name);
   const formula = drawn.dice || (actor ? lineReading(actor, "dungeon", "wandering").formula : "");
-  const count = said.count ?? (formula && Roll.validate(formula) ? await throwDice(formula, dice) : null);
+  const count = said.count ?? await throwCount(formula, dice);
   return { room: { ...held, ...readCreature(drawn.name, actor), count }, how, stays: await lairFacts(actor) };
 }
 

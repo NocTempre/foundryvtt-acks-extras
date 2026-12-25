@@ -254,18 +254,17 @@ export class AcksRuleTableSheet extends RollTableSheet {
   /** @override */
   static PARTS = {
     sheet: { template: `${TPL}/view.hbs`, templates: [DETAILS_PARTIAL, SOURCE_PARTIAL], scrollable: ["table[data-results] tbody"], root: true },
-    header: { template: `${CORE_TPL}/edit/header.hbs` },
-    source: { template: SOURCE_PARTIAL },
+    header: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
     results: { template: `${TPL}/results.hbs`, templates: [DETAILS_PARTIAL, CELL_INPUT_PARTIAL, LIST_LINE_PARTIAL], scrollable: ["table[data-results] tbody"] },
     columns: { template: `${TPL}/columns.hbs`, templates: [ROW_PARTIAL, LINE_PARTIAL], scrollable: [""] },
-    summary: { template: `${TPL}/summary.hbs` },
+    summary: { template: `${TPL}/summary.hbs`, templates: [SOURCE_PARTIAL] },
     footer: { template: "templates/generic/form-footer.hbs" },
   };
 
   /** @override */
   static MODE_PARTS = {
-    edit: ["header", "source", "tabs", "results", "columns", "summary", "footer"],
+    edit: ["header", "tabs", "results", "columns", "summary", "footer"],
     view: ["sheet", "footer"],
   };
 
@@ -326,6 +325,10 @@ export class AcksRuleTableSheet extends RollTableSheet {
     const s = this.#state;
     context = await super._preparePartContext(partId, context, options);
     context.rolled = s.rolled;
+    Object.assign(context, {
+      headed: this.isEditMode ? null : { name: this.document.name, img: this.document.img },
+      switch: this.isEditable ? { action: "changeMode", ...(this.isEditMode ? { icon: "fa-solid fa-eye", label: "TABLE.ACTIONS.ChangeMode.View" } : { icon: "fa-solid fa-pen", label: "TABLE.ACTIONS.ChangeMode.Edit" }) } : null,
+    });
     context.validate = s.validate;
     context.stampLine = s.stampLine;
     context.columns = s.columns.map((c) => ({ ...c, label: columnWords(c) }));

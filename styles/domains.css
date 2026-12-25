@@ -15,143 +15,21 @@
    scrolls only when the frame alone outgrows a short window. The sheet keeps
    no width floor: the frame's rows wrap instead. */
 
-/* --- The frame: window chrome. The band IS the header. --------------------- */
+/* --- Overview: the facts and the sums -------------------------------------------------- */
 
-/* --- The frame: the band ----------------------------------------------------- */
-
-.acks-extras-domain-sheet__band {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--acks-sp-2) var(--acks-sp-4);
-  padding: var(--acks-sp-2) 0 var(--acks-sp-2) var(--acks-sp-3);
-}
-
-/* Core appends each render's fresh band to the content box, where it stays
-   until the sheet moves it into the header. There it takes no layout: a band
-   that takes height in a short window overflows the content box, whose
-   scrollbar narrows the panel, and the panel's restored scroll is then set
-   against a wrap the finished render does not have. */
-.acks-extras.acks-extras-domain-sheet .window-content > .acks-extras-domain-sheet__band {
-  display: none;
-}
-
-.acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__crest {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.4em;
-  height: 2.4em;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: var(--acks-rule-hair) solid var(--acks-spot);
-  border-radius: 0;
-  background: var(--acks-paper);
-  overflow: hidden;
-}
-
-.acks-extras.acks-extras-domain-sheet.application button.acks-extras-domain-sheet__crest {
-  cursor: pointer;
-}
-
-.acks-extras.acks-extras-domain-sheet.application button.acks-extras-domain-sheet__crest:hover {
-  background: var(--acks-tint);
-}
-
-.acks-extras-domain-sheet__crest img {
-  width: 100%;
-  height: 100%;
-  border: none;
-  object-fit: contain;
-}
-
-/* The title and the name each sit on their own underline, so the fields draw
-   no frame of their own. */
-.acks-extras.acks-extras-domain-sheet.application :is(.acks-extras-domain-sheet__title, .acks-extras-domain-sheet__name) {
-  min-width: 6ch;
-  height: auto;
-  min-height: 0;
-  margin: 0;
-  padding: var(--acks-sp-1) var(--acks-sp-1);
-  border: none;
-  border-block-end: var(--acks-rule-hair) solid var(--acks-ink);
-  border-radius: 0;
-  background: transparent;
-  color: var(--acks-ink);
-  font-family: var(--acks-font-display);
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__title {
-  flex: 0 1 11em;
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: var(--acks-fs-label);
-  letter-spacing: var(--acks-caps-tracking, 0.06em);
-  text-transform: var(--acks-caps);
-  color: var(--acks-ink-soft);
-}
-
-.acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__name {
-  flex: 1 1 10em;
-  font-size: var(--acks-fs-h3);
-  font-weight: var(--acks-weight-bold);
-  letter-spacing: 0.03em;
-}
-
-.acks-extras-domain-sheet__morale {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-3);
-}
-
-.acks-extras-domain-sheet__morale > :is(label, span) {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--acks-sp-2);
-  font-size: var(--acks-fs-fine);
-  letter-spacing: var(--acks-caps-tracking, 0.06em);
-  text-transform: var(--acks-caps);
-  color: var(--acks-ink-soft);
-  white-space: nowrap;
-}
-
-.acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__morale input {
-  width: 6em;
-  height: auto;
-  min-height: 0;
-  padding: var(--acks-sp-1) var(--acks-sp-2);
-  font-size: var(--acks-fs-body);
-  text-align: center;
-  text-transform: none;
-}
-
-.acks-extras-domain-sheet__morale b {
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: var(--acks-fs-body);
-  color: var(--acks-ink);
-}
-
-/* --- The frame: the facts and the sums -------------------------------------------------- */
-
-.acks-extras-domain-sheet__frame {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Four facts in a row, a label over its control, then the row of sums. */
+/* Two facts in a row, a label over its control, then the row of sums. */
 .acks-extras-domain-sheet__facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(20em, 1fr));
   gap: var(--acks-sp-2) var(--acks-sp-4);
-  padding: var(--acks-sp-3) var(--acks-sp-4) var(--acks-sp-2);
+}
+
+/* A structure's numbers, two to a row at every width; a label that wraps keeps its field on the row's line. */
+.acks-extras-structure-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--acks-sp-3) var(--acks-sp-4);
+  align-items: end;
 }
 
 .acks-extras-domain-sheet__fact {
@@ -167,57 +45,8 @@
   color: var(--acks-ink-soft);
 }
 
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-sheet__fact > .acks-extras-domain-label {
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-sheet__fact > :is(.acks-extras-domain-label, .acks-extras-pick-socket) {
   flex: none;
-}
-
-/* A chip names an actor, or the record's word for one, and takes a drop. */
-.acks-extras-domain-sheet__chip {
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-2);
-  flex: 1;
-  padding: 0 var(--acks-sp-2);
-  border: var(--acks-rule-hair) solid var(--acks-spot);
-  color: var(--acks-spot);
-}
-
-.acks-extras-domain-sheet__chip.is-empty {
-  border-style: dashed;
-  border-color: var(--acks-extras-empty-ink);
-  color: var(--acks-ink-soft);
-}
-
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-sheet__chip-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-weight: var(--acks-caps-weight, var(--acks-weight-medium));
-  color: var(--acks-ink);
-}
-
-.acks-extras-domain-sheet__chip.is-empty .acks-extras-domain-sheet__chip-name {
-  font-style: italic;
-  color: var(--acks-ink-soft);
-}
-
-.acks-extras.acks-extras-domain-sheet.application :is(button, input).acks-extras-domain-sheet__chip-name {
-  width: auto;
-  height: auto;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  text-align: start;
-}
-
-.acks-extras.acks-extras-domain-sheet.application button.acks-extras-domain-sheet__chip-name {
-  text-decoration: underline dotted;
-  cursor: pointer;
 }
 
 .acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__chip-press {
@@ -246,7 +75,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--acks-sp-2);
-  padding: 0 var(--acks-sp-4) var(--acks-sp-3);
 }
 
 .acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__cell {
@@ -561,9 +389,17 @@
   min-width: 7em;
 }
 
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-table .acks-extras-pick-socket {
+  min-width: 11em;
+}
+
 /* An auto-layout table squeezes a select to its floor; this one fits the longest role. */
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table select {
   min-width: 9em;
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-table select[name$=".marketClass"] {
+  min-width: 4em;
 }
 
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table .row-actions {

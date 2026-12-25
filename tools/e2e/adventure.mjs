@@ -15,6 +15,9 @@
  * fault that says so.
  *
  * A fault in one place is kept and the walk goes on, so one run lists them all.
+ *
+ * It is played in parts, each from the shelf to a share of experience of its own, so that one can run without the others:
+ * `partOf` deals every step to exactly one. A step prints how long it took.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -33,7 +36,9 @@ import { expect, test } from "@playwright/test";
 /** @typedef {{ scene: string, x: number, y: number, level: string | null, elevation: number, first: boolean }} Spot  A corner for the party's token, and whether the place is the closest one there. */
 /** @typedef {{ uuid: string, scene: string, kind: string, off: boolean, to: string[], dead: number }} Way */
 /** @typedef {{ id: string, uuid: string, actor: string, member: string | null, side: number, hp: number }} Body */
-/** @typedef {{ book: string, party: string[], only?: string, peaceful?: string[] }} Adventure  `party` names its pregenerated characters, `only` the ids it covers where that is not the whole book, `peaceful` the places whose people are met and not fought. */
+/** @typedef {{ book: string, party: string[], only?: string, peaceful?: string[], maps?: string[] }} Adventure  `party` names its pregenerated characters, `only` the ids it covers where that is not the whole book, `peaceful` the places whose people, and those of every place in them, are met and not fought, `maps` the maps of other books its tables of wandering monsters are for. */
+/** @typedef {{ part: number, of: number }} Part  Which part of the adventure is played, from 1, and of how many. */
+/** @typedef {{ at: string, weight: number, night?: boolean, key?: string, act: () => Promise<unknown> }} Step  One thing the walk does: `weight` how much of a part it fills, `key` the place it is a visit to. */
 /**
  * Something to do in a place beyond its creatures, traps and holds.
  * `arrive`: those of the places in `from` join its fight. `encounter`: a wandering monster is met there. `touch`: something acts when a hand is laid on it.
@@ -42,9 +47,9 @@ import { expect, test } from "@playwright/test";
  * @typedef {{ kind: "arrive" | "encounter" | "touch" | "key" | "parley" | "surrender" | "reward", at: string, from?: string[], of?: "door" | "chest", gp?: number, xp?: number }} Deed
  */
 /** @typedef {{ foes?: string[], loot?: string[], trapped?: string[] }} Rooms  The places that hold creatures, treasure and traps. */
-/** @typedef {Partial<Counts> & Rooms & { ids?: string[], deeds?: Deed[], tables?: Record<string, { rows: number, friendly?: number[] }> }} Book  `tables`: each table of wandering monsters, its entries, and the numbers whose creatures are met and not fought. */
+/** @typedef {Partial<Counts> & Rooms & { ids?: string[], deeds?: Deed[], met?: string[], tables?: Record<string, { rows: number, friendly?: number[], events?: number[] }> }} Book  `met`: the places whose own people are met and not fought. `tables`: each table of wandering monsters, its entries, the numbers whose creatures are met and not fought, and those that bring no creature. */
 /** @typedef {{ table: string, number: number }[]} Path  The number each table lands on, from the one a map names down to the entry's own. */
-/** @typedef {{ table: string, cid: string, scene: string, region: string | null, entries: { path: Path, beyond: boolean }[] }} Haunt  A table of wandering monsters, by uuid and cookbook id, on a map or a zone of it; an entry is `beyond` the adventure where it leads to a table of another book. */
+/** @typedef {{ table: string, cid: string, scene: string, region: string | null, street: boolean, entries: { path: Path, beyond: boolean }[] }} Haunt  A table of wandering monsters, by uuid and cookbook id, on a map or a zone of it, `street` where a city or a district of it names it for its streets; an entry is `beyond` the adventure where it leads to a table of another book. */
 /** @typedef {{ toBe: (want: unknown) => Promise<void>, not: { toBe: (want: unknown) => Promise<void> }, toBeTruthy: () => Promise<void> }} Asked */
 
 /**
@@ -80,13 +85,13 @@ import { expect, test } from "@playwright/test";
  * @property {{ x: number, y: number, width: number, height: number }} bounds
  * @property {{ bottom?: number }} elevation
  * @property {{ sizeX: number, sizeY: number }} grid
- * @property {{ hp?: { value: number }, regionUuid?: string, destinations?: Iterable<string>, tableUuid?: string | null, quantity?: number, coppervalue?: number, details?: { xp: { value: number } } }} system
+ * @property {{ hp?: { value: number }, regionUuid?: string, destinations?: Iterable<string>, tableUuid?: string | null, specialTableUuid?: string | null, quantity?: number, coppervalue?: number, details?: { xp: { value: number } } }} system
  * @property {(point: Point & { elevation: number }) => boolean} testPoint
  * @property {(scope: string, key: string) => string} getFlag
  * @property {(change: object) => Promise<unknown>} update
  * @property {() => Promise<unknown>} delete
  * @property {(on: boolean, how: object) => void} setTarget
- * @property {() => { background?: { src?: string }, levels?: { background?: { src?: string } }[], flags?: Record<string, { cookbook?: { id?: string } }> }} toObject
+ * @property {() => { scenes?: { _id: string }[], background?: { src?: string }, levels?: { background?: { src?: string } }[], flags?: Record<string, { cookbook?: { id?: string } }> }} toObject
  */
 /** @typedef {{ get: (id: string) => { id: string, elevation?: { bottom?: number } } | undefined }} Levels */
 /** @typedef {{ contents: Held[], size: number, get: (id: string) => Held | undefined, filter: (test: (doc: Held) => boolean) => Held[], find: (test: (doc: Held) => boolean) => Held | undefined, map: <T>(as: (doc: Held) => T) => T[], [Symbol.iterator]: () => Iterator<Held> }} List */
@@ -194,6 +199,37 @@ export function route(places, spots, deeds = []) {
   return [...out];
 }
 
+/**
+ * One part of the walk: the steps whose middle, by weight, falls in its stretch, so that every step is in one part and in no other.
+ * A place whose lock is opened with a key found elsewhere has the key's place visited first, in this part too.
+ * @param {Step[]} steps
+ * @param {Part} part
+ * @param {Deed[]} [deeds]
+ * @returns {Step[]}
+ */
+export function partOf(steps, { part, of }, deeds = []) {
+  const whole = steps.reduce((n, { weight }) => n + weight, 0);
+  let gone = 0;
+  const own = steps.filter(({ weight }) => {
+    const middle = (gone + weight / 2) / whole;
+    gone += weight;
+    return middle >= (part - 1) / of && middle < part / of;
+  });
+  /** @type {Set<Step>} */
+  const out = new Set();
+  /** @type {Set<Step>} */
+  const entered = new Set();
+  const add = (/** @type {Step} */ step) => {
+    if (entered.has(step)) return;
+    entered.add(step);
+    const sources = new Set(deeds.filter(({ kind, at }) => kind === "key" && at === step.key).flatMap(({ from = [] }) => from));
+    for (const source of steps.filter(({ key }) => key !== undefined && sources.has(key))) add(source);
+    out.add(step);
+  };
+  for (const step of own) add(step);
+  return [...out];
+}
+
 /** @typedef {{ maps: number, places: number, inhabited: number, traps: number, hidden: number, holds: number, ways: number, pregens: number }} Counts */
 
 /** @type {(world: { places: { folk: number, draws: number, things: Thing[] }[], maps: unknown[], ways: unknown[], pregens: unknown[] }) => Counts} What an adventure comes to, as the book's file counts it. */
@@ -223,15 +259,18 @@ export function roomsOf(places) {
 /** What each list of rooms is a list of, in a fault's words. */
 const HELD_IN = Object.freeze({ foes: "creatures", loot: "treasure", trapped: "a trap" });
 
-/** @type {(book: Book, world: World) => string[]} What the book's file lists or counts and the world does not match. A place the world has beyond the list is no fault: a book gives several rooms one number. */
-export function differences({ ids = [], foes = [], loot = [], trapped = [], deeds = [], tables = {}, ...counts }, world) {
+/** A room of a number the book gives to several, which the world holds as `<number>-r<n>`. */
+const ROOM_OF = /-r\d\w*$/u;
+
+/** @type {(book: Book, world: World) => string[]} What the book's file lists or counts and the world does not match. A place the world has beyond the list is no fault: a book gives several rooms one number, and what the number holds may be in any of them. */
+export function differences({ ids = [], foes = [], loot = [], trapped = [], deeds = [], tables = {}, met: _met, ...counts }, world) {
   const has = new Set(world.ids);
   const lists = { foes, loot, trapped };
   return [
     ...[...ids, ...deeds.flatMap(({ at, from = [] }) => [at, ...from])].filter((id, n, all) => !has.has(id) && all.indexOf(id) === n).map((id) => `the book has ${id} and the world does not`),
     ...Object.entries(HELD_IN).flatMap(([key, what]) => {
       const list = /** @type {keyof Rooms} */ (key);
-      const held = new Set(world[list]);
+      const held = new Set(world[list].flatMap((id) => [id, id.replace(ROOM_OF, "")]));
       const empty = lists[list].filter((id) => !held.has(id));
       return empty.length > 0 ? [`the book gives ${what} to ${String(lists[list].length)} places and the world gives none to ${String(empty.length)} of them: ${empty.join(", ")}`] : [];
     }),
@@ -298,9 +337,9 @@ async function readPlaces(page, adventure) {
   return [...places.values()];
 }
 
-/** @type {(page: Page, adventure: Adventure) => Promise<{ id: string, cid: string, pictures: string[] }[]>} The adventure's maps in the world, with the pictures they draw. */
-async function readMaps(page, adventure) {
-  const rows = await page.evaluate(() => {
+/** @type {(page: Page) => Promise<{ id: string, cid: string, pictures: string[] }[]>} The world's maps, with the pictures they draw. */
+async function readMaps(page) {
+  return page.evaluate(() => {
     const { game } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
     return game.scenes.map((scene) => {
       const { background, levels = [], flags } = scene.toObject();
@@ -308,7 +347,6 @@ async function readMaps(page, adventure) {
       return { id: scene.id, cid: flags?.["acks-extras"]?.cookbook?.id ?? "", pictures };
     });
   });
-  return rows.filter(({ cid }) => covers(adventure, cid));
 }
 
 /** @type {(page: Page, scenes: string[]) => Promise<Way[]>} Every way out of these maps that core carries a token through. */
@@ -365,7 +403,7 @@ const readSpots = (page, uuids) => page.evaluate((list) => {
   }));
 }, uuids);
 
-/** @type {(page: Page, scenes: string[], own: string) => Promise<Haunt[]>} Each table of wandering monsters these maps name, once, with every entry of it and of the adventure's tables it leads to; `own` begins the adventure's cookbook ids. */
+/** @type {(page: Page, scenes: string[], own: string) => Promise<Haunt[]>} Each table of the adventure's wandering monsters that these maps, their zones or their districts name, once, with every entry of it and of the adventure's tables it leads to; `own` begins the adventure's cookbook ids. */
 const readHaunts = (page, scenes, own) => page.evaluate(async ({ ids, prefix }) => {
   const { game, foundry: api, fromUuid } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
   const read = (/** @type {object} */ from, /** @type {string} */ key) => {
@@ -386,14 +424,18 @@ const readHaunts = (page, scenes, own) => page.evaluate(async ({ ids, prefix }) 
     return out;
   };
   const maps = game.scenes.filter((scene) => ids.includes(scene.id));
-  const zones = maps.flatMap((scene) => scene.regions.contents.flatMap((region) => region.behaviors.filter((zone) => zone.type === "acks-extras.encounterZone")
-    .map((zone) => ({ table: zone.system.tableUuid ?? "", scene: scene.id, region: /** @type {string | null} */ (region.uuid) }))));
-  const whole = maps.map((scene) => ({ table: read(scene, "flags.acks-extras.battlemap.encounters.tableUuid"), scene: scene.id, region: null }));
+  const behaviors = maps.flatMap((scene) => scene.regions.contents).flatMap((region) => region.behaviors.contents);
+  const zones = behaviors.map(({ type, system, parent: { uuid, parent: scene } }) => ({
+    table: (type === "acks-extras.encounterZone" ? system.tableUuid : system.specialTableUuid) ?? "",
+    street: type !== "acks-extras.encounterZone", scene: scene.id, region: /** @type {string | null} */ (uuid),
+  }));
+  const whole = maps.flatMap((scene) => [["encounters", false], ["incidents", true]].map(([key, street]) => ({ table: read(scene, `flags.acks-extras.battlemap.${String(key)}.tableUuid`), street: street === true, scene: scene.id, region: null })));
   const named = [...zones, ...whole].filter(({ table }, n, all) => table !== "" && all.findIndex((other) => other.table === table) === n);
-  return Promise.all(named.map(async (haunt) => {
+  const haunts = await Promise.all(named.map(async (haunt) => {
     const table = await fromUuid(haunt.table);
     return { ...haunt, cid: idOf(table), entries: await entriesOf(table, []) };
   }));
+  return haunts.filter(({ cid }) => cid.startsWith(prefix));
 }, { ids: scenes, prefix: own });
 
 /** @type {(page: Page, scene: string) => Promise<{ uuid: string, x: number, y: number, keys: string[] }[]>} The locked doors of a map that name a key: where each stands, and its keys' names. */
@@ -463,6 +505,8 @@ class Playthrough {
   left = [];
   /** @type {Record<string, number>} */
   done = { maps: 0, ways: 0, places: 0, fights: 0, felled: 0, met: 0, traps: 0, found: 0, taken: 0, late: 0, wandering: 0, talks: 0, yielded: 0, unlocked: 0, paid: 0 };
+  /** @type {Record<string, number>} How many seconds each step took. */
+  pace = {};
   /** @type {Doc[]} */
   members = [];
   /** @type {Doc} */
@@ -471,8 +515,9 @@ class Playthrough {
   places = new Map();
   /** @type {Set<string>} The places whose people came to another's fight. */
   #emptied = new Set();
-  /** Experience the book gives for a deed itself. */
+  /** Experience the book gives for a deed itself, and the coin the party took, in copper. */
   #story = 0;
+  #coin = 0;
   #taker = 0;
 
   /**
@@ -507,6 +552,7 @@ class Playthrough {
 
   /** Do one part of the walk; a fault in it is kept, the windows it left are closed, and the walk goes on. */
   async part(/** @type {string} */ at, /** @type {() => Promise<unknown>} */ act) {
+    const [began, faults] = [Date.now(), this.wrong.length];
     await test.step(at, async () => {
       try {
         await act();
@@ -517,6 +563,9 @@ class Playthrough {
         await this.clear();
       }
     });
+    const seconds = Math.round((Date.now() - began) / 1000);
+    this.pace[at] = seconds;
+    console.log(`  ${at}: ${String(seconds)} s${this.wrong.length > faults ? ", a fault" : ""}`);
   }
 
   /** End any fight, close every window and give the seat its true dice back. */
@@ -543,7 +592,31 @@ class Playthrough {
     if ((await all.count()) === 0) blocked(`no map of ${this.adventure.book} waits on its shelf`);
     await all.click();
     await expect(all).toHaveCount(0, { timeout: 600_000 });
+    const held = new Set((await readMaps(this.page)).map(({ cid }) => cid));
+    for (const cid of (this.adventure.maps ?? []).filter((map) => !held.has(map))) await this.takeOutMap(win, cid);
     await this.clear();
+  }
+
+  /** Take one map of another book out of its shelf, by the button of its row. */
+  async takeOutMap(/** @type {Locator} */ win, /** @type {string} */ cid) {
+    const book = cid.slice(0, cid.indexOf("."));
+    const scene = await this.page.evaluate(async (id) => {
+      const { game, fromUuid, foundry: api } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
+      for (const pack of game.packs.filter((p) => p.metadata.packageType === "world" && p.documentName === "Adventure")) {
+        for (const { uuid } of await pack.getIndex({ fields: [] })) {
+          const { scenes = [] } = (await fromUuid(uuid)).toObject();
+          const map = scenes.find((source) => api.utils.getProperty(source, "flags.acks-extras.cookbook.id") === id);
+          if (map) return map._id;
+        }
+      }
+      return "";
+    }, cid);
+    const press = win.locator(`[data-action="adventureTakeOut"][data-book="${book}"][data-scenes="${scene}"]`);
+    if (!scene || (await press.count()) === 0) blocked(`${cid}, a map this adventure's encounters are on, is in no world and waits on no shelf`);
+    const list = win.locator(`[data-maps-book="${book}"]`);
+    if ((await list.getAttribute("open")) === null) await list.locator("summary").click();
+    await press.click();
+    await expect(press).toHaveCount(0, { timeout: 600_000 });
   }
 
   /** Import the pregenerated characters and drag each onto a new party's Order tab. */
@@ -617,11 +690,11 @@ class Playthrough {
     this.done["ways"] = (this.done["ways"] ?? 0) + 1;
   }
 
-  /** Put everyone of a place on the map from its Contents tab, and answer the bodies that came; `inView` puts them in the middle of the seat's view and not in the place. */
+  /** Put everyone of a place on the map from its People tab, and answer the bodies that came; `inView` puts them in the middle of the seat's view and not in the place. */
   async placeOut(/** @type {Place} */ place, /** @type {string} */ scene, /** @type {boolean} */ hostile, inView = false) {
     const before = new Set((await readBodies(this.page, scene)).map(({ id }) => id));
     const sheet = await openSheet(this.page, place.uuid);
-    await tab(sheet, "things");
+    await tab(sheet, "people");
     const win = await opens(sheet.locator('[data-action="openOccupants"]').first());
     await win.locator('[data-field="hidden"]').uncheck();
     if (inView) await win.locator('select[data-field="anchor"]').selectOption("view");
@@ -647,22 +720,22 @@ class Playthrough {
   /** Take the living back into their place. */
   async recall(/** @type {Place} */ place) {
     const sheet = await openSheet(this.page, place.uuid);
-    await tab(sheet, "things");
+    await tab(sheet, "people");
     await sheet.locator('[data-action="recallOccupants"]').first().click();
     await shut(sheet);
   }
 
-  /** An actor's own sheet, on its Rolls tab. */
+  /** An actor's own sheet, on the tab its throws are on: a character's Rolls, a creature's Statblock. */
   async rollsOf(/** @type {string} */ actor) {
     let sheet = await openSheet(this.page, actor);
     // A creature opens as its small card, whose first button opens the full sheet.
     const full = sheet.locator('[data-action="fcOpenFull"]').first();
     if ((await full.count()) > 0) sheet = await opens(full);
-    await tab(sheet, "rolls");
+    await tab(sheet, (await sheet.locator('.tab[data-tab="rolls"]').count()) > 0 ? "rolls" : "statblock");
     return sheet;
   }
 
-  /** One attack from an actor's Rolls tab at the token targeted, and the damage applied from its card. Answers whether a hit was offered. */
+  /** One attack from an actor's own sheet at the token targeted, and the damage applied from its card. Answers whether a hit was offered. */
   async attack(/** @type {string} */ actor, /** @type {string} */ target, /** @type {number} */ dice) {
     await this.page.evaluate((id) => {
       const { canvas } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
@@ -833,9 +906,9 @@ class Playthrough {
   /**
    * Meet a wandering monster where the party stands, from the party sheet's Dungeon tab, put it on the map from its card, and fight it or, a friendly one, talk to it.
    * @param {string} scene
-   * @param {{ path?: Path, friendly?: boolean }} [how] `path` picks the table's entry by hand; without one the table is thrown on
+   * @param {{ path?: Path, friendly?: boolean, event?: boolean, table?: string }} [how] `path` picks the table's entry by hand, and without one the table is thrown on; `event`: the entry brings no creature; `table` is put in the board's socket first, for one a street throws on
    */
-  async meet(scene, { path: entry = [], friendly = false } = {}) {
+  async meet(scene, { path: entry = [], friendly = false, event = false, table = "" } = {}) {
     const { page } = this;
     const before = new Set((await readBodies(page, scene)).map(({ id }) => id));
     const said = await messages(page);
@@ -843,6 +916,7 @@ class Playthrough {
     const sheet = await openSheet(page, this.party.uuid);
     await tab(sheet, "mode");
     const board = await opens(sheet.locator('[data-action="encounterNow"], [data-action="travelEncounterThrow"]').first(), "right");
+    if (table) await helpers.fillSocket(board.locator('[data-bucket="tableChoice"]'), table);
     if (entry.length > 0) await this.force(board.locator("[data-table-rows]").first(), entry);
     const met = board.locator('select[name="met"]');
     // A journey's board has no such choice: its throw is made with the highest dice.
@@ -851,6 +925,10 @@ class Playthrough {
     await board.locator('button[data-action="once"]').click();
     await expect.poll(() => messages(page), { message: "the encounter's card" }).toBeGreaterThan(said);
     await shut(sheet);
+    if (event) {
+      this.tally("events");
+      return;
+    }
     await sidebarTab(page, "chat");
     const place = page.locator("#chat [data-message-id]").last().locator('[data-action="acks-extras-met-place"]');
     await expect(place, "the encounter names a creature to put on the map").toBeVisible();
@@ -869,20 +947,12 @@ class Playthrough {
     this.tally("wandering");
   }
 
-  /** Meet every entry of a table of wandering monsters once, picked by hand and never left to the dice. */
-  async haunt(/** @type {Haunt} */ { cid, scene, entries }, /** @type {Spot | undefined} */ spot, /** @type {number[]} */ friendly) {
-    for (const { path: entry, beyond } of entries) {
-      const number = entry.map((step) => String(step.number)).join(", ");
-      if (beyond) {
-        this.left.push(`${cid}, ${number}: leads to a table of another book`);
-        continue;
-      }
-      await this.part(`${cid}, ${number}`, async () => {
-        if (!spot) throw new Error("the party has nowhere to stand in its zone");
-        await this.stand(spot);
-        await this.meet(scene, { path: entry, friendly: friendly.includes(entry[0]?.number ?? 0) });
-      });
-    }
+  /** Meet one entry of a table of wandering monsters, picked by hand and never left to the dice. */
+  async haunt(/** @type {Haunt} */ { scene, table, street }, /** @type {Path} */ entry, /** @type {Spot | undefined} */ spot, /** @type {{ friendly?: number[], events?: number[] }} */ { friendly = [], events = [] }) {
+    if (!spot) throw new Error("the party has nowhere to stand in its zone");
+    const number = entry[0]?.number ?? 0;
+    await this.stand(spot);
+    await this.meet(scene, { path: entry, friendly: friendly.includes(number), event: events.includes(number), table: street ? table : "" });
   }
 
   /** Talk to one of a place's people: the reaction on its sheet, opened by a right click as the Influence window, with a bribe of so much from the member with the most coin where one is asked. */
@@ -1107,6 +1177,7 @@ class Playthrough {
     }
     await expect(pot.locator("li[data-card-id]:not(:has(.is-claimed)):not(.is-claimed)"), "cards nobody holds").toHaveCount(0);
     await expect.poll(() => this.purses(), { message: "the coin the place states is in the party's purses" }).toBeGreaterThanOrEqual(before + due);
+    this.#coin += due;
     await shut(pot);
   }
 
@@ -1164,18 +1235,17 @@ class Playthrough {
     return came.length > 0 ? this.fight(spot.scene, came, { yields }) : 0;
   }
 
-  /** Be paid for each deed the book pays or gives experience for, once all else is done. */
-  async collect(/** @type {Map<string, Spot>} */ spots) {
-    for (const { at, gp = 0, xp = 0 } of this.deeds.filter(({ kind }) => kind === "reward")) {
-      this.#story += xp;
-      if (gp > 0) {
-        await this.part(`${at}, a reward`, async () => {
-          const spot = spots.get(at);
-          if (!spot) throw new Error("the party has nowhere to stand to be paid");
-          await this.paid(spot, gp);
-        });
-      }
-    }
+  /** Be paid for a deed, or keep the experience the book gives for it, until the shares are dealt. */
+  async collect(/** @type {Deed} */ { gp = 0, xp = 0 }, /** @type {Spot | undefined} */ spot) {
+    this.#story += xp;
+    if (gp === 0) return;
+    if (!spot) throw new Error("the party has nowhere to stand to be paid");
+    await this.paid(spot, gp);
+  }
+
+  /** Whether this part brought the party anything to divide. */
+  get earned() {
+    return this.#coin > 0 || this.#story > 0 || (this.done["felled"] ?? 0) + (this.done["yielded"] ?? 0) > 0;
   }
 
   /** Divide the experience of everything felled and recovered from the Rewards window, and see each member gain. */
@@ -1184,8 +1254,8 @@ class Playthrough {
     const sheet = await openSheet(page, this.party.uuid);
     const win = await opens(sheet.locator('[data-action="dealXp"]').first());
     const field = (/** @type {string} */ name) => win.locator(`input[data-field="${name}"]`);
-    if ((this.done["taken"] ?? 0) > 0) await expect(field("treasureXp"), "experience from treasure").not.toHaveAttribute("placeholder", /^0?$/u);
-    if ((this.done["felled"] ?? 0) > 0) await expect(win.locator('[data-field="foeName"]').first(), "the fallen are listed").toBeVisible();
+    if (this.#coin > 0) await expect(field("treasureXp"), "experience from treasure").not.toHaveAttribute("placeholder", /^0?$/u);
+    if ((this.done["felled"] ?? 0) > 0) await expect(win.locator('[data-bucket^="foe-"]').first(), "the fallen are listed").toBeVisible();
     if ((this.done["yielded"] ?? 0) > 0) {
       const met = (await standing(page, this.party.uuid)).foes;
       const counts = win.locator('input[data-field="foeCount"]');
@@ -1212,92 +1282,141 @@ class Playthrough {
 }
 
 /**
- * Play an adventure through. It wants a world that holds the book's import and has none of its maps or places out, since what
+ * What there is to do in the whole adventure, in order: map by map, its picture, the ways out of it, its places and its
+ * wandering monsters, then what the party is paid.
+ * @param {Playthrough} walk
+ * @param {{ places: Place[], maps: { id: string, cid: string, pictures: string[] }[], ways: Way[], haunts: Haunt[], book: Book, spots: Map<string, Spot>, found: Record<string, Spot> }} world  `spots` by cookbook id, `found` by uuid
+ * @returns {Step[]}
+ */
+function stepsOf(walk, { places, maps, ways, haunts, book, spots, found }) {
+  const { deeds = [], tables = {}, met = [] } = book;
+  const byId = new Map(places.map((place) => [place.cid, place]));
+  const calm = (/** @type {Place} */ place) => peacefulAt(walk.adventure, place, byId) || met.includes(place.cid) || met.includes(place.cid.replace(ROOM_OF, ""));
+  const opening = (/** @type {string} */ scene) => maps.filter(({ id }) => id === scene).flatMap((map) => [
+    { at: map.cid, weight: 1, act: () => walk.openMap(map) },
+    ...ways.filter((way) => way.scene === scene).map((way, n) => ({ at: `way ${String(n + 1)} of ${map.cid}`, weight: 1, act: () => walk.goThrough(way, found[way.uuid]) })),
+  ]);
+  const wandering = (/** @type {string} */ scene) => haunts.filter((haunt) => haunt.scene === scene).flatMap((haunt) => {
+    const spot = haunt.region ? found[haunt.region] : [...spots.values()].find((other) => other.scene === scene);
+    return haunt.entries.flatMap(({ path: entry, beyond }) => {
+      const at = `${haunt.cid}, ${entry.map((step) => String(step.number)).join(", ")}`;
+      if (!beyond) return [{ at, weight: 2, act: () => walk.haunt(haunt, entry, spot, tables[haunt.cid] ?? {}) }];
+      walk.left.push(`${at}: leads to a table of another book`);
+      return [];
+    });
+  });
+  const visits = route(places, spots, deeds).map((place) => {
+    const spot = spots.get(place.cid);
+    const step = { at: place.cid, key: place.cid, weight: place.folk + place.draws > 0 ? 2 : 1, night: place.night, act: () => walk.visit(place, spot, calm(place)) };
+    return { scene: spot?.scene ?? "", step };
+  });
+  const last = new Map(visits.map(({ scene }, n) => [scene, n]));
+  /** @type {Set<string>} */
+  const opened = new Set();
+  const walked = visits.flatMap(({ scene, step }, n) => {
+    const first = !opened.has(scene);
+    opened.add(scene);
+    return [...(first ? opening(scene) : []), step, ...(last.get(scene) === n ? wandering(scene) : [])];
+  });
+  const empty = [...new Set([...maps.map(({ id }) => id), ...haunts.map(({ scene }) => scene)])].filter((scene) => !opened.has(scene));
+  const paid = deeds.filter(({ kind }) => kind === "reward").map((deed) => ({ at: `${deed.at}, a reward`, weight: 1, act: () => walk.collect(deed, spots.get(deed.at)) }));
+  return [...walked, ...empty.flatMap((scene) => [...opening(scene), ...wandering(scene)]), ...paid];
+}
+
+/** @type {(seats: { judge: Page, ledger: Ledger }, book: string, places: Place[]) => Promise<Map<string, Spot>>} A blank map with a token for each of these places, and where the party stands for each. */
+async function offTheMap({ ledger }, book, places) {
+  /** @type {Map<string, Spot>} */
+  const spots = new Map();
+  if (places.length === 0) return spots;
+  const blank = await ledger.create("Scene", { name: `Off the map, ${book}`, width: 200 * places.length + 400, height: 1200, grid: { size: 100 }, tokenVision: false });
+  for (const [n, place] of places.entries()) {
+    const at = { x: 200 + 200 * n, y: 600 };
+    await ledger.create("Token", { name: place.cid, actorId: place.uuid.split(".").at(-1), ...at }, { parent: blank.uuid });
+    spots.set(place.cid, { scene: blank.id, ...at, level: null, elevation: 0, first: true });
+  }
+  return spots;
+}
+
+/**
+ * Play an adventure, or a part of it, through. It wants a world that holds the book's import and has none of its maps or places out, since what
  * a first party found is gone for a second; everything the walk brought into the world goes at its end, and the clock is put back.
  * @param {{ judge: Page, ledger: Ledger }} seats
  * @param {Adventure} adventure
+ * @param {Part} part
  * @param {(world: World) => void} [compare] what else to ask of the world once its maps are out
  * @returns {Promise<Playthrough>}
  */
-async function played({ judge, ledger }, adventure, compare) {
-  const { book } = adventure;
-  const { deeds = [], tables = {} } = readBook(adventure);
+async function played({ judge, ledger }, adventure, part, compare) {
+  const { book: name } = adventure;
+  const book = readBook(adventure);
+  const { deeds = [], tables = {} } = book;
   const shelf = await readPlaces(judge, adventure);
-  if (shelf.length === 0) blocked(`the world holds no import of ${book}`);
-  if (shelf.some(({ pack }) => !pack)) blocked(`places of ${book} are in the world already: the walk plays the adventure from its shelf`);
+  if (shelf.length === 0) blocked(`the world holds no import of ${name}`);
+  if (shelf.some(({ pack }) => !pack)) blocked(`places of ${name} are in the world already: the walk plays the adventure from its shelf`);
   const pregens = await actorRows(judge, "character", ["flags.acks-extras.cookbook.id"]);
   const cast = adventure.party.map((cid) => pregens.find((row) => row.at["flags.acks-extras.cookbook.id"] === cid && row.pack)?.uuid ?? blocked(`${cid} is on no shelf`));
 
   const [before, clock] = [await census(judge), await clockOf(judge)];
+  // Folders last, so that nothing is filed at the root as its folder goes. Told to the ledger as they come, so that the log of a run cut short names them.
+  const claim = async () => {
+    const made = [...(await census(judge))].filter((id) => !before.has(id));
+    for (const uuid of made.sort((a, b) => Number(b.startsWith("Folder.")) - Number(a.startsWith("Folder.")))) ledger.track(uuid);
+  };
   const walk = new Playthrough(judge, ledger, adventure, deeds);
   try {
     await walk.takeOut();
     // A place no map shows is brought in by hand, and stood on a blank map of its own below.
     const waiting = (await readPlaces(judge, adventure)).filter(({ pack }) => pack);
     await imported(judge, waiting.map(({ uuid }) => uuid));
-    const [places, maps] = [await readPlaces(judge, adventure), await readMaps(judge, adventure)];
+    await claim();
+    const [places, all] = [await readPlaces(judge, adventure), await readMaps(judge)];
+    const maps = all.filter(({ cid }) => covers(adventure, cid));
     const ways = await readWays(judge, maps.map(({ id }) => id));
-    const haunts = await readHaunts(judge, maps.map(({ id }) => id), adventure.only ?? `${book}.`);
+    const haunts = await readHaunts(judge, all.filter((map) => maps.includes(map) || adventure.maps?.includes(map.cid) === true).map(({ id }) => id), adventure.only ?? `${name}.`);
     if (compare) {
-      const own = pregens.filter((row) => String(row.at["flags.acks-extras.cookbook.id"]).startsWith(`${book}.`));
+      const own = pregens.filter((row) => String(row.at["flags.acks-extras.cookbook.id"]).startsWith(`${name}.`));
       compare({ ...countsOf({ places, maps, ways, pregens: own }), ...roomsOf(places), tables: Object.fromEntries(haunts.map(({ cid, entries }) => [cid, entries.length])), ids: places.map(({ cid }) => cid) });
       return walk;
     }
 
-    walk.wrong.push(...untold(places));
+    if (part.part === 1) {
+      walk.wrong.push(...untold(places));
+      walk.wrong.push(...Object.keys(tables).filter((cid) => haunts.every((haunt) => haunt.cid !== cid)).map((cid) => `${cid}: no map or zone names it, so none of its entries can be met`));
+    }
     await walk.gather(cast);
-    for (const map of maps) await walk.part(map.cid, () => walk.openMap(map));
     const found = await readSpots(judge, [...places.map(({ uuid }) => uuid), ...ways.map(({ uuid }) => uuid), ...haunts.flatMap(({ region }) => region ?? [])]);
-    for (const [n, way] of ways.entries()) await walk.part(`way ${String(n + 1)} of ${maps.find(({ id }) => id === way.scene)?.cid ?? ""}`, () => walk.goThrough(way, found[way.uuid]));
-
     /** @type {Map<string, Spot>} */
     const spots = new Map(places.flatMap(({ cid, uuid }) => (found[uuid] ? [[cid, found[uuid]]] : [])));
-    const unmapped = places.filter(({ cid }) => !spots.has(cid));
-    if (unmapped.length > 0) {
-      const size = 200 * unmapped.length + 400;
-      const blank = await ledger.create("Scene", { name: `Off the map, ${book}`, width: size, height: 1200, grid: { size: 100 }, tokenVision: false });
-      for (const [n, place] of unmapped.entries()) {
-        const at = { x: 200 + 200 * n, y: 600 };
-        await ledger.create("Token", { name: place.cid, actorId: place.uuid.split(".").at(-1), ...at }, { parent: blank.uuid });
-        spots.set(place.cid, { scene: blank.id, ...at, level: null, elevation: 0, first: true });
-      }
-    }
+    const unmapped = await offTheMap({ judge, ledger }, name, places.filter(({ cid }) => !spots.has(cid)));
+    for (const [cid, spot] of unmapped) spots.set(cid, spot);
+    walk.places = new Map(places.map((place) => [place.cid, place]));
 
-    const byId = new Map(places.map((place) => [place.cid, place]));
-    walk.places = byId;
     let dark = false;
     await advanceToHour(judge, NOON);
-    for (const place of route(places, spots, deeds)) {
-      if (place.night !== dark) {
-        dark = place.night;
+    for (const { at, night = false, act } of partOf(stepsOf(walk, { places, maps, ways, haunts, book, spots, found }), part, deeds)) {
+      if (night !== dark) {
+        dark = night;
         await advanceToHour(judge, dark ? NIGHT : NOON);
       }
-      await walk.part(place.cid, () => walk.visit(place, spots.get(place.cid), peacefulAt(adventure, place, byId)));
+      await walk.part(at, act);
     }
-    walk.wrong.push(...Object.keys(tables).filter((cid) => haunts.every((haunt) => haunt.cid !== cid)).map((cid) => `${cid}: no map or zone names it, so none of its entries can be met`));
-    for (const haunt of haunts) {
-      const spot = haunt.region ? found[haunt.region] : [...spots.values()].find(({ scene }) => scene === haunt.scene);
-      await walk.haunt(haunt, spot, tables[haunt.cid]?.friendly ?? []);
-    }
-    await walk.collect(spots);
-    await walk.part("rewards", () => walk.reward());
+    if (walk.earned) await walk.part("rewards", () => walk.reward());
+    else walk.left.push("nothing was earned in this part, so no experience was dealt");
   } finally {
     await walk.clear();
     await judge.evaluate((was) => {
       const { game } = /** @type {Table} */ (/** @type {unknown} */ (globalThis));
       return game.time.advance(was - game.time.worldTime);
     }, clock);
-    const left = await census(judge);
-    // Folders last, so that nothing is filed at the root as its folder goes.
-    for (const uuid of [...left].filter((id) => !before.has(id)).sort((a, b) => Number(b.startsWith("Folder.")) - Number(a.startsWith("Folder.")))) ledger.track(uuid);
+    await claim();
   }
   return walk;
 }
 
-/** @type {(seats: { judge: Page, ledger: Ledger }, adventure: Adventure) => Promise<string[]>} Every fault the whole playthrough met, none when all of it played. */
-export async function playAdventure(seats, adventure) {
-  const walk = await played(seats, adventure);
-  await test.info().attach("played", { body: JSON.stringify({ ...walk.done, left: walk.left }, null, 2), contentType: "application/json" });
+/** @type {(seats: { judge: Page, ledger: Ledger }, adventure: Adventure, part: Part) => Promise<string[]>} Every fault one part of the playthrough met, none when all of it played. */
+export async function playAdventure(seats, adventure, part) {
+  const walk = await played(seats, adventure, part);
+  await test.info().attach("played", { body: JSON.stringify({ ...walk.done, left: walk.left, seconds: walk.pace }, null, 2), contentType: "application/json" });
   return walk.wrong;
 }
 
@@ -1306,7 +1425,7 @@ export async function bookGaps(seats, adventure) {
   const book = readBook(adventure);
   /** @type {string[]} */
   const gaps = [];
-  await played(seats, adventure, (world) => {
+  await played(seats, adventure, { part: 1, of: 1 }, (world) => {
     gaps.push(...differences(book, world));
   });
   return gaps;

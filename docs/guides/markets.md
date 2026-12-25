@@ -456,7 +456,7 @@ Imports, commissions, searches and venture days resolve when world time
 advances (any worldTime clock), on the GM's client. What came due while no Judge
 was connected is settled by hand. On the market's sheet:
 
-1. Press **Catch up**.
+1. Open the **Hire → Recruitment** tab. Press **Catch up**.
 
 While a Judge is connected, a market's own lists (its log, goods ledger, import
 orders, commissions, searches and venture days) are written on the Judge's seat,

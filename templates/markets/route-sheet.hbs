@@ -1,8 +1,5 @@
 <div class="acks-extras-frame__stack">
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.route.name"}}</label>
-    <input type="text" name="name" value="{{item.name}}" {{#unless editable}}disabled{{/unless}}>
-  </div>
+  {{> "modules/acks-extras/templates/lib/window-head.hbs"}}
   <div class="acks-extras-markets-entry-fields">
     {{#each markets}}
     <div class="form-group">

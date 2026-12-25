@@ -11,6 +11,7 @@ import { LANG_PREFIX } from "./constants.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
 import { hexCountOf, strongholdValueOf } from "./domain-logic.mjs";
 import { territoryOf } from "./domain-map.mjs";
+import { writeStructures } from "./structures.mjs";
 import { attitudeOf, followsFrom, openHexes, openTerritory, ratingOf, reactionParts, reducedBy, rowAt, spoilsOf, troopsOf } from "./incursion-logic.mjs";
 import { classOf, domainMonth, familiesAfter, familiesSecured, isSecured, workedLedger } from "./month.mjs";
 import { moraleAfter } from "./month-logic.mjs";
@@ -572,12 +573,12 @@ export async function pillage(domain, row, said = {}) {
   }
   const days = raid.days ? await throwOne(raid.days) : null;
   const spoils = spoilsOf({ families, urban, share, dice: faces, plunder });
-  const { structures } = /** @type {{structures: {costGp: number | null}[]}} */ (/** @type {unknown} */ (domain.system.toObject()));
-  const left = reducedBy(structures, spoils.stronghold);
+  const left = reducedBy(domain.system.structures, spoils.stronghold);
   const flight = flightOf(domain, families - spoils.lost, strongholdValueOf(left).total, said["fled"]);
   const { update, places } = familiesAfter(domain, { peasants: spoils.lost + flight.fled, urban: spoils.lostUrban });
   const morale = await shakenMorale(domain, said.morale ?? 0 - (plunder.moralePenalty ?? 0), throwOne);
-  await domain.update(/** @type {never} */ ({ ...update, "system.structures": left, ...(morale.after === null ? {} : { "system.morale.current": morale.after - morale.drift }) }));
+  await domain.update(/** @type {never} */ ({ ...update, ...(morale.after === null ? {} : { "system.morale.current": morale.after - morale.drift }) }));
+  await writeStructures(domain, left);
   for (const { place, families: stay } of places) await place.update(/** @type {never} */ ({ "system.market.urbanFamilies": stay }));
   const line = (/** @type {string} */ key, /** @type {number} */ value, /** @type {string} */ how = "") => ({ name: loc(`spoils.${key}`), detail: how, total: gpText(value) });
   const thrown = (/** @type {string} */ key, /** @type {string | undefined} */ formula) => loc("card.face", { formula: shown(formula), face: String(faces[key] ?? 0) });

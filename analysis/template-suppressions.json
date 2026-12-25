@@ -41,6 +41,11 @@
       "count": 1
     }
   },
+  "templates/character-sheet/class.hbs": {
+    "no-inline-style": {
+      "count": 1
+    }
+  },
   "templates/character-sheet/effects.hbs": {
     "no-inline-style": {
       "count": 1
@@ -67,54 +72,19 @@
       "count": 1
     }
   },
-  "templates/classes/class-builder-powers.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    }
-  },
-  "templates/classes/class-builder-skills.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    }
-  },
   "templates/classes/class-sheet.hbs": {
     "acks/typed-object": {
-      "count": 13
-    }
-  },
-  "templates/classes/magic-type-sheet.hbs": {
-    "acks/typed-object": {
       "count": 1
     }
   },
-  "templates/classes/race-sheet.hbs": {
-    "acks/typed-object": {
-      "count": 4
+  "templates/classes/starting-template-sheet.hbs": {
+    "no-inline-style": {
+      "count": 2
     }
   },
   "templates/domains/domain-lines.hbs": {
     "wcag/h63": {
       "count": 7
-    }
-  },
-  "templates/domains/domain-tab-monsters.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    }
-  },
-  "templates/domains/domain-tab-others.hbs": {
-    "acks/typed-object": {
-      "count": 2
-    }
-  },
-  "templates/domains/domain-tab-places.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    }
-  },
-  "templates/domains/domain-tab-stronghold.hbs": {
-    "acks/typed-object": {
-      "count": 1
     }
   },
   "templates/domains/vagaries-window.hbs": {
@@ -139,11 +109,6 @@
     }
   },
   "templates/equipment/item-sheet/appearance.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 3
-    }
-  },
-  "templates/equipment/item-sheet/band.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 3
     }
@@ -223,16 +188,6 @@
       "count": 1
     }
   },
-  "templates/factions/senate-tab.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    }
-  },
-  "templates/formation/battle-tab.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    }
-  },
   "templates/formation/door-batter.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 3
@@ -259,12 +214,7 @@
     }
   },
   "templates/formation/foray-tab.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    }
-  },
-  "templates/formation/formation-band.hbs": {
-    "no-inline-style": {
+    "biome/noUndeclaredClasses": {
       "count": 1
     }
   },
@@ -316,9 +266,6 @@
   "templates/formation/hazard-item.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 1
-    },
-    "void-style": {
-      "count": 2
     }
   },
   "templates/formation/hex-stock-dialog.hbs": {
@@ -329,16 +276,6 @@
   "templates/formation/rest-prompt.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 1
-    }
-  },
-  "templates/formation/rewards-experience.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    }
-  },
-  "templates/formation/rooms-part.hbs": {
-    "acks/typed-object": {
-      "count": 2
     }
   },
   "templates/formation/siege-tab.hbs": {
@@ -357,22 +294,9 @@
       "count": 2
     }
   },
-  "templates/formation/trap-figures.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
-    }
-  },
   "templates/formation/trapbreak.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 5
-    }
-  },
-  "templates/henchmen/posting-dialog.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    },
-    "void-style": {
-      "count": 6
     }
   },
   "templates/henchmen/roster-app.hbs": {
@@ -406,11 +330,6 @@
       "count": 1
     }
   },
-  "templates/influence/attitude-item.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    }
-  },
   "templates/influence/influence.hbs": {
     "void-style": {
       "count": 7
@@ -437,11 +356,6 @@
       "count": 2
     }
   },
-  "templates/lib/frame/band.hbs": {
-    "no-inline-style": {
-      "count": 1
-    }
-  },
   "templates/lib/frame/cell.hbs": {
     "no-inline-style": {
       "count": 1
@@ -455,11 +369,6 @@
   "templates/lib/group-sheet-foot.hbs": {
     "void-style": {
       "count": 5
-    }
-  },
-  "templates/lib/group-sheet-head.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
     }
   },
   "templates/lib/group-sheet-stacks.hbs": {
@@ -559,17 +468,11 @@
     }
   },
   "templates/location/location-sheet.hbs": {
-    "acks/stacked": {
+    "biome/noUndeclaredClasses": {
       "count": 1
     },
-    "acks/typed-object": {
-      "count": 2
-    },
-    "biome/noUndeclaredClasses": {
-      "count": 3
-    },
     "void-style": {
-      "count": 22
+      "count": 15
     }
   },
   "templates/location/occupants-footer.hbs": {
@@ -605,7 +508,7 @@
   },
   "templates/location/rule-table/view.hbs": {
     "no-implicit-button-type": {
-      "count": 3
+      "count": 2
     }
   },
   "templates/location/storage-manager.hbs": {
@@ -655,17 +558,9 @@
       "count": 2
     }
   },
-  "templates/magic/research-tab.hbs": {
-    "acks/typed-object": {
-      "count": 1
-    }
-  },
   "templates/magic/tab-overview.hbs": {
     "acks/stacked": {
       "count": 1
-    },
-    "acks/typed-object": {
-      "count": 2
     },
     "biome/noUndeclaredClasses": {
       "count": 2
@@ -771,11 +666,6 @@
   },
   "templates/monsters/tab-defenses.hbs": {
     "acks/stacked": {
-      "count": 1
-    }
-  },
-  "templates/monsters/tab-ecology.hbs": {
-    "acks/typed-object": {
       "count": 1
     }
   },

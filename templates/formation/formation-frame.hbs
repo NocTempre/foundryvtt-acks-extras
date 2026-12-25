@@ -1,6 +1,5 @@
 {{!-- The frame above every tab: the art row (the saves rail, the plate, the
-      figures rail, the quick tools, the reading, the sheet tools), the Key
-      legend while it is open, and the warnings, which no tab may hide.
+      figures rail, the quick tools, where and when the party is, the sheet tools).
       frame-view.mjs decides every cell; a seat's rails carry no cell it cannot press. --}}
 <div class="acks-extras-party-sheet__frame">
   {{#if formation}}
@@ -28,45 +27,11 @@
         {{/each}}
       </div>
       {{/if}}
-      {{#if description.editable}}
-      <prose-mirror class="acks-extras-party-sheet__editor" name="system.description" value="{{description.source}}" toggled
-                    data-document-uuid="{{document.uuid}}">{{{description.html}}}</prose-mirror>
-      {{else if description.html}}
-      <div class="acks-extras-party-sheet__prose acks-prose" data-prose>{{{description.html}}}</div>
-      {{/if}}
     </div>
     <div class="acks-extras-party-sheet__rail acks-extras-party-sheet__rail--sheet">
       {{#each frame.rails.sheet}}{{> "modules/acks-extras/templates/formation/formation-cell.hbs"}}{{/each}}
     </div>
   </div>
-
-  {{#if frame.key.open}}
-  <section class="acks-extras-party-sheet__key" aria-label="{{frame.key.title}}">
-    <header class="acks-extras-party-sheet__key-head">
-      <h2>{{frame.key.title}}</h2>
-      <p>{{frame.key.sub}}</p>
-    </header>
-    {{#each frame.key.groups}}
-    <div class="acks-extras-party-sheet__key-group" data-group-key="{{key}}">
-      <h3>{{title}}</h3>
-      <ul>
-        {{#each rows}}
-        <li><i class="{{icon}}" inert></i><b>{{short}}</b><span>{{label}}</span></li>
-        {{/each}}
-      </ul>
-    </div>
-    {{/each}}
-    <p class="acks-extras-party-sheet__key-foot">{{frame.key.foot}}</p>
-  </section>
-  {{/if}}
-
-  {{#if warnings.length}}
-  <section class="warnings acks-callout acks-callout--warning">
-    {{#each warnings}}
-    <p><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</p>
-    {{/each}}
-  </section>
-  {{/if}}
   {{else}}
   <p class="hint empty-state">{{localize "ACKS-FORMATION.app.emptyState"}}</p>
   {{/if}}

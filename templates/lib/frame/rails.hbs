@@ -1,9 +1,7 @@
-{{!-- The art row: the left rail, the portrait, the right rail, the prose
-      column and the sheet-tools rail. Folded, only the rails and the portrait
-      remain. Context: cells {left, right, cast?} of cell.hbs objects, `cast`
+{{!-- The art row: the left rail, the portrait, the right rail and the
+      sheet-tools rail, which a folded sheet leaves out. Context: cells {left, right, cast?} of cell.hbs objects, `cast`
       a second column beside the right rail that a sheet may leave out; art {img, alt,
-      overline, prose, proseSource, proseField, tags}, a tag a string or
-      {label, tip, cls?, icon?, srNote?, action?} (tip as data-tooltip-text, srNote read aloud, an `action` makes the tag a button pressing it); sheetTools
+      changeTitle}; sheetTools
       [{key, action?, icon, title}], a button pressing `action` where it names one and `key` where not; editable; folded; actor.uuid. --}}
 <div class="acks-extras-frame__rail acks-extras-frame__rail--left">
   {{#each cells.left}}{{> "modules/acks-extras/templates/lib/frame/cell.hbs" this}}{{/each}}
@@ -27,30 +25,12 @@
 </div>
 {{/if}}
 
-{{#unless folded}}
-<div class="acks-extras-frame__prose">
-  <div class="acks-extras-frame__prose-body">
-    <div class="acks-extras-frame__overline">{{art.overline}}</div>
-    {{#if editable}}
-    <prose-mirror class="acks-extras-frame__editor" name="{{art.proseField}}" value="{{art.proseSource}}" toggled
-                  data-document-uuid="{{actor.uuid}}">{{{art.prose}}}</prose-mirror>
-    {{else}}
-    <div class="acks-extras-frame__description acks-prose" data-prose>{{{art.prose}}}</div>
-    {{/if}}
-    {{#if art.tags.length}}
-    <div class="acks-tag-group">
-      {{#each art.tags}}{{#if label}}{{#if action}}<button type="button" class="acks-tag{{#if cls}} {{cls}}{{/if}}" data-action="{{action}}"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i>{{/if}}{{label}}{{#if srNote}}<span class="acks-sr-only">{{srNote}}</span>{{/if}}</button>{{else}}<span class="acks-tag{{#if cls}} {{cls}}{{/if}}"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i>{{/if}}{{label}}{{#if srNote}}<span class="acks-sr-only">{{srNote}}</span>{{/if}}</span>{{/if}}{{else}}<span class="acks-tag">{{this}}</span>{{/if}}{{/each}}
-    </div>
-    {{/if}}
-  </div>
-  {{#if editable}}
-  <div class="acks-extras-frame__rail acks-extras-frame__rail--tools">
-    {{#each sheetTools}}
-    <button type="button" class="acks-extras-frame__cell is-icon" data-action="{{#if action}}{{action}}{{else}}{{key}}{{/if}}" data-tooltip="{{title}}">
-      <i class="{{icon}}" inert></i><span class="acks-sr-only">{{title}}</span>
-    </button>
-    {{/each}}
-  </div>
-  {{/if}}
+{{#if (and editable (not folded))}}
+<div class="acks-extras-frame__rail acks-extras-frame__rail--tools">
+  {{#each sheetTools}}
+  <button type="button" class="acks-extras-frame__cell is-icon" data-action="{{#if action}}{{action}}{{else}}{{key}}{{/if}}" data-tooltip="{{title}}">
+    <i class="{{icon}}" inert></i><span class="acks-sr-only">{{title}}</span>
+  </button>
+  {{/each}}
 </div>
-{{/unless}}
+{{/if}}

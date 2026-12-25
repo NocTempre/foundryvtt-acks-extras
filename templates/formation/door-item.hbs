@@ -1,19 +1,10 @@
 <section class="standard-form acks-extras-hazard-body">
 
-  <div class="acks-extras-hazard-head">
-    <img class="acks-extras-hazard-img" src="{{item.img}}" alt="{{item.name}}" data-edit="img" data-action="editImage"
-         data-tooltip="" aria-label="{{localize 'ACKS-FORMATION.HAZARD.imageHint'}}">
-    <div class="acks-extras-hazard-fields">
-      <div class="form-group">
-        <label for="{{@root.partId}}-name">{{localize 'ACKS-FORMATION.HAZARD.field.name'}}</label>
-        <input type="text" id="{{@root.partId}}-name" name="name" value="{{item.name}}" {{#unless editable}}disabled{{/unless}}>
-      </div>
-      <div class="form-group">
-        <label for="{{@root.partId}}-open">{{localize 'ACKS-FORMATION.DOOR.field.openChance'}}</label>
-        <input type="number" id="{{@root.partId}}-open" name="system.openChance" value="{{system.openChance}}" min="0" max="100" step="1" {{#unless editable}}disabled{{/unless}}>
-        <p class="hint">{{localize 'ACKS-FORMATION.DOOR.hint.openChance'}}</p>
-      </div>
-    </div>
+  {{> "modules/acks-extras/templates/lib/window-head.hbs"}}
+  <div class="form-group">
+    <label for="{{@root.partId}}-open">{{localize 'ACKS-FORMATION.DOOR.field.openChance'}}</label>
+    <input type="number" id="{{@root.partId}}-open" name="system.openChance" value="{{system.openChance}}" min="0" max="100" step="1" {{#unless editable}}disabled{{/unless}}>
+    <p class="hint">{{localize 'ACKS-FORMATION.DOOR.hint.openChance'}}</p>
   </div>
 
   <fieldset>

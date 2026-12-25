@@ -38,6 +38,7 @@ test("the level strip says each level's state in words and follows the level on 
   const rows = [tier({ text: "a line" }), blank, tier({ damageFormula: "2d6" }), tier({ attackThrow: 11 }), tier({ pitDepthFeet: 30 }), blank];
   const trap = await ledger.create("Item", { name: `Trap strip ${tag}`, type: "acks-extras.trap", system: { level: 3, levels: rows } });
   const win = await openSheet(judge, trap.uuid);
+  await tab(win, "effect");
 
   await expect(step(win, "filled", 1)).toHaveCount(1);
   await expect(step(win, "blank", 2)).toHaveCount(1);
@@ -54,7 +55,6 @@ test("the level strip says each level's state in words and follows the level on 
   await expect(step(win, "currentBlank", 2)).toHaveAttribute("aria-current", "step");
   await expect(step(win, "filled", 3)).toHaveCount(1);
   await expect(summary(win, 2, 4)).toBeVisible();
-  await tab(win, "effect");
   await win.locator('textarea[name="system.levels.1.text"]').fill("a second line");
   await win.locator('textarea[name="system.levels.1.text"]').blur();
   await stored(judge, trap.uuid, "system.levels.1.text").toBe("a second line");
@@ -76,6 +76,8 @@ test("a pit's damage line carries the world's fall and spike dice with the page 
   const line = win.locator("p[data-tooltip-text]").filter({ hasText: T("derivedDamage") });
   const tip = async () => (await line.getAttribute("data-tooltip-text")).split(JOIN);
 
+  // The figures are read once the sheet is drawn, and the line is drawn again with them.
+  await expect.poll(async () => (await tip()).length, { timeout: 60_000 }).toBeGreaterThan(1).catch(() => null);
   // The depth is the Judge's own entry; the dice and their pages are the import's, and a part the world does not hold is told by its page alone, a link under the line.
   const parts = await tip();
   expect(parts[0]).toBe(`${label("ACKS-FORMATION.crossing.fallPart.depth")} ${depth}`);

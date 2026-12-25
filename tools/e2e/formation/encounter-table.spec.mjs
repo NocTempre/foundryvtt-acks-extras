@@ -21,7 +21,7 @@ import * as fixtures from "../fixtures.mjs";
 /** @typedef {{ id: string, uuid: string, name: string }} Made */
 /** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Made> }} Ledger */
 /** @typedef {{ judge: Page, player: Page, ledger: Ledger }} Seats */
-/** @typedef {{ toBe: (want: unknown) => Promise<void>, toContain: (want: string) => Promise<void> }} Asked */
+/** @typedef {{ toBe: (want: unknown) => Promise<void>, toContain: (want: string) => Promise<void>, not: { toBe: (want: unknown) => Promise<void> } }} Asked */
 /**
  * @typedef {object} Helpers
  * @property {(url: string) => void} live
@@ -34,11 +34,13 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
  * @property {(page: Page, uuid: string) => Promise<void>} removeDoc
- * @property {(page: Page, uuid: string, data: object) => Promise<boolean>} refusedWrite
+ * @property {(page: Page, uuid: string, data: object) => Promise<string>} refusedWrite
+ * @property {(page: Page, name: string) => Promise<Locator>} sidebarTab
+ * @property {(judge: Page) => Promise<{player: string}>} playerIds
  */
-const { expect } = fixtures;
+const { expect, OWNER } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, opens, shut, card, stored, wholeOf, removeDoc, refusedWrite } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, opens, shut, card, stored, wholeOf, removeDoc, refusedWrite, sidebarTab, playerIds } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -261,9 +263,17 @@ test("a player has no encounter control, and a player's write to the scene's tab
   const { root } = await tree(ledger, tag);
   const { scene, party } = await ground(ledger, tag);
   await setTable(judge, scene, root);
+  // A party is seen by the players of its members, so theirs joins it, dropped on its sheet.
+  const { player: seat } = await playerIds(judge);
+  const member = await ledger.create("Actor", { name: `Cistern scout ${tag}`, type: "character", ownership: { default: 0, [seat]: OWNER } });
+  const board = await openSheet(judge, party.uuid);
+  await (await sidebarTab(judge, "actors")).locator(`[data-entry-id="${member.id}"]`).dragTo(board);
+  await stored(judge, party.uuid, `ownership.${seat}`).toBe(OWNER);
+  await shut(board);
   const sheet = await openSheet(player, party.uuid);
   await expect(sheet).toContainText(party.name);
   await expect(encounter(sheet)).toHaveCount(0);
-  expect(await refusedWrite(player, scene.uuid, { [HELD]: { noRoll: true } })).toBe(true);
+  expect(await refusedWrite(player, scene.uuid, { [HELD]: { noRoll: true } })).toBe("permission");
   await stored(judge, scene.uuid, `${HELD}.tableUuid`).toBe(root.uuid);
+  await stored(judge, scene.uuid, `${HELD}.noRoll`).not.toBe(true);
 });

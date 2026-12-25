@@ -1,7 +1,7 @@
 // @ts-check
 /** The character sheet guide walked as written: the sheet switched and folded, gear set down and taken, a mount, coin divided and gathered, training, tags, a wound, a disguise, the official sheet window and the status palette. */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, live, actorRows, coin, openSheet, playerIds, putSetting, stored, storedSetting, tokenPoint, viewScene, walkGuide } from "../fixtures.mjs";
+import { test, expect, live, actorRows, coin, frames, label, openSheet, playerIds, putSetting, shut, stored, storedSetting, tokenPoint, viewScene, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -108,6 +108,8 @@ test("Look at the throws and the class from a player's seat", { annotation: { ty
   await openSheet(player, uuid);
   await walkGuide(player, "character-sheet", "class-magic-followers-notes-effects");
   await walkGuide(player, "character-sheet", "rolls");
+  // The guide ends on the open board.
+  await shut(frames(player).filter({ has: player.getByRole("button", { name: label("ACKS-LIB.throwDialog.once") }) }));
   await stored(player, uuid, "name").toBe("Marcus");
 });
 

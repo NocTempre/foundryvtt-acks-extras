@@ -186,7 +186,6 @@ export function clergyClass({ row, records, slug, world }) {
     codeOfBehavior: code,
   };
   if (notes.length) system.builder = { ...system.builder, notes: [system.builder?.notes, ...notes].filter(Boolean).join("\n") };
-  report.templates = Array.isArray(base.system.templates) ? base.system.templates.length : 0;
   const data = {
     name: world.label(printed),
     ...(row.icon ? { img: row.icon } : {}),

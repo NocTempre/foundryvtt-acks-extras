@@ -3,14 +3,14 @@
  * Template packages: a class's printed starting templates materialized as
  * repairable documents on the class's own shelf.
  *
- * Each template row on a class may bind a core `bundle` Item holding uuid links
- * to real documents: the abilities it grants (shared links, or specialized
- * copies), its gear, and its spells. Gear that names its base plainly links the
+ * Each printed row becomes a core `bundle` Item holding uuid links to real
+ * documents: the abilities it grants (shared links, or specialized copies), its
+ * gear, its spells and its coin. Gear that names its base plainly links the
  * base itself; gear that adds a printed descriptor or price links a description
  * (`descriptorData`: a variation naming the base it stands for) that is minted
  * once and shared by every class printing it, and arrives as a copy of the base
- * with that variation inside (`describedGoods`, lib/bundles.mjs). A template RollTable per class links the bundles as a
- * generated view; nothing in code reads it.
+ * with that variation inside (`describedGoods`, lib/bundles.mjs). The class's
+ * RollTable links the bundles by their bands; `starting-templates.mjs` reads them.
  *
  * A package lands beside its class: a class held on one of the library's
  * shelves writes its bundles and table to that line's Item and RollTable
@@ -21,29 +21,25 @@
  * docs/classes/DECISIONS.md, "a package lands beside its class" and "A kit's
  * printed wording is a variation in the library's item".
  *
- * Ownership: the class row keeps the printed band, name, annotation, caste,
- * coin and encumbrance note; the bundle owns what the package contains; each
- * linked item owns what one piece of gear is. A materialized entry is removed
- * from the row's arrays; printed cells that resolved to nothing stay on the row.
+ * Ownership: the table keeps the band; the bundle owns the name, the class
+ * option it belongs to and what the package contains; each linked item owns what
+ * one piece of gear is. A printed cell nothing answers waits on the bundle under
+ * its printed name, and `fillTemplates` puts a document behind it once the
+ * library holds one.
  *
  * Identity of a bundle and a table lives on the document
- * (`flags["acks-extras"].templatePart`: `{classUuid, classKey, kind, band?}`),
- * not on the row: an importer Update pass replaces the whole `system` object,
- * so the row's `bundle` uuid is a cache re-derived from that flag. A bundle
- * also carries `flags["acks-extras"].templateRoles` (`[{uuid, role}]`), the
- * bold-cell role of each ability entry it took off the row, which Detach puts
- * back; core's bundle row would drop the key. A shared
+ * (`flags["acks-extras"].templatePart`: `{classUuid, classKey, kind, band?}`). A shared
  * part carries `{kind, key}` instead, where the key (`sharedPartKey`) names
  * what it is and no class; a description adds the `base` it stands for and the
  * `cost` its cell printed. Documents this file creates carry an
  * `asImported` snapshot; a pass that would replace one compares the live
  * document against it first, and an edited document is skipped and reported.
  */
-import { MODULE_ID, LANG_PREFIX, FLAG_TEMPLATE_PART, FLAG_TEMPLATE_ROLES } from "./constants.mjs";
-import { findByRef, refName, refsReady, templatePartOf as partOf } from "./registry.mjs";
+import { MODULE_ID, LANG_PREFIX, FLAG_STARTING_TEMPLATE, FLAG_TEMPLATE_PART } from "./constants.mjs";
+import { findByRef, templatePartOf as partOf } from "./registry.mjs";
 import { rankedCopies, refOf } from "./grants.mjs";
-import { ITEM_TYPE, SELECTION_VOCAB_SET, nameVariants, singularsOf } from "../lib/vocab.mjs";
-import { libraryItems, libraryDocs, libraryPacks, loadLibrary, loadIds, cookbookId, pickCarrier, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
+import { ITEM_TYPE, SELECTION_VOCAB_SET, SLOT, nameVariants, singularsOf } from "../lib/vocab.mjs";
+import { libraryItems, libraryDocs, libraryPacks, loadLibrary, cookbookId, pickCarrier, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
 import { ensureLibraryPack, ensureFolderIn } from "../lib/library-target.mjs";
 import { equipmentClass, isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { isOffer } from "./pending-choices.mjs";
@@ -52,16 +48,17 @@ import { classesSets } from "./rules.mjs";
 import { foldName, plainNameMatch } from "../lib/name-match.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
 import { titleCaseHeading } from "../importer/printed-name.mjs";
-import { unitsOfCount } from "../lib/item-model.mjs";
-import { bundleRow } from "../lib/bundles-logic.mjs";
-import { describedCopy } from "../lib/bundles.mjs";
+import { unitsOfCount, wearableSlotsOf } from "../lib/item-model.mjs";
+import { describedCopy, describedGoods } from "../lib/bundles.mjs";
+import { handsOf } from "../equipment/weapon-sets.mjs";
+import { COIN_NAMES, filled, flagOf, freePlace, kitOf, kitUpdate, readTemplates, placedAt, withRow } from "./starting-templates.mjs";
 import { VARIATION_TYPE } from "../lib/constants.mjs";
 import { DESCRIPTOR_KEY } from "../lib/storage-logic.mjs";
 
 const fold = foldName;
 
 /**
- * The shelves building or detaching a package reads whole before its first
+ * The shelves building a package reads whole before its first
  * library read: the parts and bases are Items, and the class table is looked
  * up among the roll tables. Nothing loads a shelf on a read, so each entry
  * point that reads them loads them first; one that reads only Items
@@ -75,36 +72,14 @@ const SOURCE_SHELVES = ["Item"];
 /** Flag key (under `flags["acks-extras"]`) naming what a document is a part of; defined in `constants.mjs`. */
 export const TEMPLATE_PART = FLAG_TEMPLATE_PART;
 
+/** The sheet a starting template opens in, as Foundry names a registered one. */
+export const TEMPLATE_SHEET = `${MODULE_ID}.StartingTemplateSheet`;
+
 const loc = (key, data) => game.i18n?.format?.(`${LANG_PREFIX}.${key}`, data) ?? null;
 
 /* ------------------------------------------------------------------ */
 /*  Pure resolution helpers (Foundry-free, tested offline)             */
 /* ------------------------------------------------------------------ */
-
-/**
- * Drop what an Intellect shortfall removes from an ORDERED content list
- * (`{type, name}` rows): the bonus proficiency is the ability listed LAST,
- * the bonus spell is the spell listed SECOND — the first spell is the one
- * every character of the class begins with.
- * @returns {{kept: object[], dropped: string[]}}
- */
-export function applyShortfall(rows, short = { profs: 0, spells: 0 }) {
-  const kept = [...rows];
-  const dropped = [];
-  for (let n = 0; n < (short.profs || 0); n++) {
-    const idx = kept.map((r) => r.type).lastIndexOf(ITEM_TYPE.ability);
-    if (idx < 0) break;
-    dropped.push(kept[idx].name);
-    kept.splice(idx, 1);
-  }
-  for (let n = 0; n < (short.spells || 0); n++) {
-    const spellAt = kept.map((r, i) => (r.type === ITEM_TYPE.spell ? i : -1)).filter((i) => i >= 0);
-    if (spellAt.length < 2) break;
-    dropped.push(kept[spellAt[1]].name);
-    kept.splice(spellAt[1], 1);
-  }
-  return { kept, dropped };
-}
 
 /**
  * What one template equipment entry is called, in title case.
@@ -425,248 +400,8 @@ export function buildProfData(entry, sourceDoc = null) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Reading a package                                                  */
-/* ------------------------------------------------------------------ */
-
-/**
- * Loads the documents the uuids name so `fromUuidSync` answers them whole, not
- * as a pack's index row: a compendium's ids go to `loadIds`, one `_id__in` per
- * pack, and any other uuid to `fromUuid`. Never throws.
- */
-async function loadUuids(uuids) {
-  const byPack = new Map();
-  const loads = [];
-  for (const uuid of new Set([...uuids].filter(Boolean))) {
-    const { collection, id } = globalThis.foundry?.utils?.parseUuid?.(uuid) ?? {};
-    if (id && typeof collection?.getIndex === "function") byPack.set(collection, [...(byPack.get(collection) ?? []), id]);
-    else loads.push(fromUuid(uuid).catch(() => null));
-  }
-  for (const [pack, ids] of byPack) loads.push(loadIds(pack, ids).catch(() => []));
-  await Promise.all(loads);
-}
-
-/** Loads the templates' bundle documents so the synchronous readers see their itemList; never throws. */
-export const warmTemplateBundles = (templates) => loadUuids((templates ?? []).map((t) => t?.bundle));
-
-/**
- * Loads the documents a bundle's itemList links, so `stripRepresented` reads
- * their flags rather than an index row's; never throws.
- * @returns {Promise<boolean>} whether every linked document that still exists is held whole
- */
-export async function warmBundleRows(bundle) {
-  const uuids = (bundle?.system?.itemList ?? []).map((r) => r.uuid).filter(Boolean);
-  await loadUuids(uuids);
-  return uuids.every((uuid) => {
-    const doc = fromUuidSync(uuid);
-    return !doc || typeof doc.documentName === "string";
-  });
-}
-
-/**
- * A template's contents as the row-entry shapes the panels label.
- *
- * The bundle's cached itemList (no document resolution, so the preview stays
- * synchronous) plus whatever printed entries the row still holds; the two are
- * disjoint. A bundle that is empty or gone leaves the row answering alone.
- */
-export function templateContents(template) {
-  const bundle = template?.bundle ? fromUuidSync(template.bundle) : null;
-  const list = bundle?.system?.itemList ?? null;
-  if (!list?.length) {
-    return {
-      source: "row",
-      abilities: template?.abilities ?? [],
-      items: template?.items ?? [],
-      spells: template?.spells ?? [],
-    };
-  }
-  const abilities = [];
-  const items = [];
-  const spells = [];
-  for (const row of list) {
-    if (row.type === ITEM_TYPE.ability) abilities.push({ name: row.name, rank: row.quantity || 1 });
-    else if (row.type === ITEM_TYPE.spell) spells.push({ name: row.name });
-    else items.push({ name: row.name, qty: row.quantity || 1 });
-  }
-  abilities.push(...(template?.abilities ?? []));
-  items.push(...(template?.items ?? []));
-  spells.push(...(template?.spells ?? []));
-  return { source: "bundle", abilities, items, spells };
-}
-
-/**
- * The keys a pick list is matched against to keep a package's own abilities
- * off it: `refs` from row entries, and `names` (lowercased), the only key a
- * bundled row and a row entry always share.
- */
-export function templateGrantKeys(template) {
-  const names = new Set();
-  const refs = new Set();
-  for (const entry of (template ? templateContents(template).abilities : null) ?? []) {
-    if (entry?.ref) refs.add(entry.ref);
-    const name = String(entry?.name ?? "").trim().toLowerCase();
-    if (name) names.add(name);
-  }
-  return { names, refs };
-}
-
-/**
- * Resolve a template's bundle rows to documents, in the bundle's own order.
- * A row whose document no longer exists lands on `missing`, never silently
- * dropped — the missing name is what the chat card reports.
- * @returns {Promise<{bundle: object|null, rows: {doc, quantity, type, name}[], missing: string[]}>}
- */
-export async function expandTemplate(template) {
-  const bundle = template?.bundle ? await fromUuid(template.bundle).catch(() => null) : null;
-  const rows = [];
-  const missing = [];
-  for (const row of bundle?.system?.itemList ?? []) {
-    const doc = await fromUuid(row.uuid).catch(() => null);
-    if (doc) rows.push({ doc, quantity: row.quantity || 1, type: row.type, name: row.name });
-    else missing.push(row.name);
-  }
-  return { bundle, rows, missing };
-}
-
-/* ------------------------------------------------------------------ */
 /*  Materializing                                                      */
 /* ------------------------------------------------------------------ */
-
-/**
- * Remove from a template row every printed entry its bundle already
- * represents — matched the way the materializer placed them: an ability by
- * its ref (the linked document's own ref, or the `grantedFrom` a specialized
- * copy carries) or by name, gear by the name one unit is described by, or (a linked
- * document no part stamp marks) the plain name of the linked base, a spell by
- * uuid or folded name.
- *
- * Removal is per-entry and evidence-based: an entry the bundle does not carry
- * stays on the row. Returns whether anything was stripped. Mutates `row`. A
- * caller outside `loadLibrary` awaits `warmBundleRows(bundle)` first, or the rows'
- * linked documents answer as index rows and nothing matches.
- */
-export function stripRepresented(row, bundle) {
-  const list = (bundle?.system?.itemList ?? []).map((r) => ({ row: r, doc: fromUuidSync(r.uuid) }));
-  const before = (row.abilities?.length ?? 0) + (row.items?.length ?? 0) + (row.spells?.length ?? 0);
-  const grantedFrom = (doc) => doc?.flags?.[MODULE_ID]?.grantedFrom ?? "";
-  row.abilities = (row.abilities ?? []).filter((entry) => {
-    const named = fold(entry.name);
-    return !list.some(({ row: r, doc }) => {
-      if (r.type !== ITEM_TYPE.ability) return false;
-      if (entry.ref && doc && (refOf(doc) === entry.ref || grantedFrom(doc) === entry.ref)) return true;
-      // A name-only cell is represented by the part minted FROM that name.
-      return !!named && (fold(r.name) === named || fold(grantedFrom(doc)) === named);
-    });
-  });
-  row.items = (row.items ?? []).filter((entry) => {
-    const printed = templateItemName(entry);
-    const key = fold(printed);
-    return !list.some(
-      ({ row: r, doc }) =>
-        r.type !== ITEM_TYPE.ability &&
-        r.type !== ITEM_TYPE.spell &&
-        (fold(r.name) === key ||
-          (partOf(doc)?.base && fold(r.name) === fold(describedName(entry, refName(partOf(doc).base) ?? ""))) ||
-          // A plain entry links its base itself, which carries no part stamp.
-          (!partOf(doc) && plainNameMatch(printed, r.name))),
-    );
-  });
-  row.spells = (row.spells ?? []).filter((entry) => {
-    const f = fold(entry.name);
-    return !list.some(
-      ({ row: r }) =>
-        r.type === ITEM_TYPE.spell &&
-        ((entry.uuid && r.uuid === entry.uuid) || (f && fold(r.name) === f) || (f.length >= 6 && fold(r.name).includes(f))),
-    );
-  });
-  return (row.abilities.length + row.items.length + row.spells.length) !== before;
-}
-
-/**
- * Take a row off its package: what the bundle carries is written back onto the
- * row as printed entries (the inverse of `stripRepresented`), then the link is
- * cleared, so the row applies from its own entries and none is lost.
- *
- * An ability returns by the ref it was linked or specialized from, with its
- * selection and the quantity as its rank; gear by the base its description
- * stands for, the printed name and price (a plain linked base by its own ref and name);
- * a spell by uuid and name. A linked document that no longer resolves returns
- * by the name and quantity the bundle listed. Entries the row still holds are
- * disjoint from the bundle's and follow the restored ones. An ability's
- * bold-cell role returns from the bundle's `templateRoles` flag, matched by the
- * linked uuid; a bundle built without the flag restores no role. A link that
- * names no bundle is simply cleared. Mutates `row`.
- */
-export async function unbindTemplateRow(row) {
-  // The names written onto the row come off the whole index, never a late one.
-  await refsReady();
-  const bundle =row?.bundle ? await fromUuid(row.bundle).catch(() => null) : null;
-  const abilities = [];
-  const items = [];
-  const spells = [];
-  const roles = bundle?.flags?.[MODULE_ID]?.[FLAG_TEMPLATE_ROLES];
-  for (const entry of bundle?.system?.itemList ?? []) {
-    const doc = await fromUuid(entry.uuid).catch(() => null);
-    const quantity = Math.max(1, entry.quantity || 1);
-    const name = doc?.name ?? entry.name;
-    if (entry.type === ITEM_TYPE.ability) {
-      const flags = doc?.flags?.[MODULE_ID] ?? {};
-      const selection = String(flags.extras?.selections?.[0] ?? "");
-      const ref = doc ? flags.grantedFrom || refOf(doc) : "";
-      // A specialized copy is named from its source; the row prints the source.
-      const printed = selection && ref ? (refName(ref) ?? name) : name;
-      const role = Array.isArray(roles) ? String(roles.find((r) => r?.uuid === entry.uuid)?.role ?? "") : "";
-      abilities.push({ ref, name: printed, rank: quantity, ...(selection ? { selection } : {}), ...(role ? { role } : {}) });
-    } else if (entry.type === ITEM_TYPE.spell) {
-      spells.push({ uuid: doc ? entry.uuid : "", name });
-    } else {
-      const { base = "", cost = 0 } = partOf(doc) ?? {};
-      items.push({ ref: base || (doc ? refOf(doc) : ""), name, qty: quantity, ...(cost > 0 ? { cost } : {}) });
-    }
-  }
-  row.abilities = [...abilities, ...(row.abilities ?? [])];
-  row.items = [...items, ...(row.items ?? [])];
-  row.spells = [...spells, ...(row.spells ?? [])];
-  row.bundle = "";
-  return row;
-}
-
-/**
- * Detach every package from a class: each row's contents are written back
- * onto it (`unbindTemplateRow`) and its `bundle` link and the table's are
- * cleared, so the class applies from its own printed entries again. The
- * documents stay on their shelf unless `deleteDocuments`.
- *
- * `deleteDocuments` removes only documents carrying this class's identity in
- * this module's own `templatePart` stamp (its bundles and table, and the
- * class-stamped copies an earlier build minted); an import a package links or
- * describes is never touched, and neither is a shared part, which belongs to no
- * one class.
- */
-export async function detachTemplatePackages(classItem, { deleteDocuments = false } = {}) {
-  const removed = [];
-  if (!classItem?.system?.templates?.length) return removed;
-  await loadLibrary(PACKAGE_SHELVES);
-  const templates = foundry.utils.deepClone(classItem.system.toObject().templates ?? []);
-  for (const row of templates) await unbindTemplateRow(row);
-  await classItem.update({ "system.templates": templates, "system.templateTable": "" });
-  if (!deleteDocuments) return removed;
-  const classKey = classItem.system.key || fold(classItem.name);
-  const mine = (doc) => {
-    const part = partOf(doc);
-    return part && (part.classUuid === classItem.uuid || part.classKey === classKey);
-  };
-  // The whole library: the parts sit in the sidebar or on a pack shelf.
-  for (const doc of libraryItems().filter(mine)) {
-    removed.push(doc.name);
-    await doc.delete();
-  }
-  for (const table of libraryDocs("RollTable").filter(mine)) {
-    removed.push(table.name);
-    await table.delete();
-  }
-  return removed;
-}
 
 /**
  * Has a document this module created been edited by hand since? Compared
@@ -676,17 +411,18 @@ export async function detachTemplatePackages(classItem, { deleteDocuments = fals
 export function editedSinceImport(doc) {
   const snapshot = doc?.flags?.[MODULE_ID]?.asImported;
   if (!snapshot) return true;
-  const live = foundry.utils.filterObject(doc.toObject(), snapshot);
+  const plain = doc.toObject();
+  const live = foundry.utils.filterObject({ ...plain, kit: plain.flags?.[MODULE_ID]?.[FLAG_STARTING_TEMPLATE] }, snapshot);
   return !(foundry.utils.equals ?? foundry.utils.objectsEqual)(live, snapshot);
 }
 
-/** The comparable creation snapshot for a payload: name, type and the system
- *  fields it set — the surface a Judge's repair would touch. */
-const snapshotOf = (data) => ({
-  name: data.name,
-  type: data.type,
-  system: foundry.utils.deepClone(data.system ?? {}),
-});
+/** The comparable creation snapshot for a payload: name, type, the system
+ *  fields it set and what a starting template holds beside them (`kit`) — the
+ *  surface a Judge's repair would touch. */
+const snapshotOf = (data) => {
+  const kit = data.flags?.[MODULE_ID]?.[FLAG_STARTING_TEMPLATE];
+  return foundry.utils.deepClone({ name: data.name, type: data.type, system: data.system ?? {}, ...(kit ? { kit } : {}) });
+};
 
 /**
  * The shelves a class's package is written to: the caller's, else the library
@@ -782,55 +518,102 @@ export function canBuildTemplates(classItem, { pack = null, tablePack = null } =
 }
 
 /**
- * Materialize a class's template rows into bundle documents, their contents
- * into items, and the class's template RollTable — idempotent, and driven by the
- * class DOCUMENT alone, so it runs with no book connected.
- *
- * A row whose bundle already resolves is left alone; a row with none gets
- * one. Each gear entry, specialized ability and foreign-compendium spell
- * resolves through `planKitEntry`: a plain gear entry links its base, anything
- * else is a shared part found by its key anywhere on the class's side of
- * Remove Imports (shelf with shelf, sidebar with sidebar) or minted once, so
- * no two classes hold a copy of the same thing. The RollTable is rebuilt every
- * run by a seat that may create one (`canBuildTemplates`). Materialized entries are removed from the row arrays; what stays on a
- * row is what resolved to nothing.
- *
- * @param {object} [options]
- * @param {object} [options.stamp] opaque flags merged onto every created
- *   document (the importer's claim); this module never invents another
- *   module's flag itself
- * @param {string} [options.folder] folder id for the bundles — inside `pack`
- *   when one is given
- * @param {string} [options.sharedFolder] folder id for the shared parts this
- *   run mints; omitted, `Class Templates / Shared` on the same shelf
- * @param {string} [options.tableFolder] folder id for the RollTable
- * @param {string} [options.pack] collection id of the Item shelf the parts
- *   are written to; omitted, the class's own shelf (`shelvesFor`)
- * @param {string} [options.tablePack] collection id of the RollTable shelf
- * @param {boolean} [options.create] build packages for rows that have none.
- *   False is the RELINK-ONLY pass an import runs: it restores the bundle
- *   uuids its `system` rewrite wiped and never turns a world that asked for
- *   no packages into one that has them.
- * @returns {Promise<{created: string[], relinked: string[], skippedEdited: string[], unresolved: string[], unidentified: string[], tableLeft: boolean}>} `tableLeft` where the seat may not create the RollTable, which stands as it was
+ * The places a thing may start worn at, the likeliest first: a kit description
+ * answers for the item it stands for, and a weapon is held, never hung.
+ * @param {Item} doc
+ * @returns {Promise<string[]>}
  */
-export async function materializeTemplates(
-  classItem,
-  { stamp = null, folder = null, sharedFolder = null, tableFolder = null, pack = null, tablePack = null, create = true } = {},
-) {
-  const report = { created: [], relinked: [], skippedEdited: [], unresolved: [], unidentified: [], tableLeft: false };
-  if (!canBuildTemplates(classItem, { pack, tablePack }) || !classItem?.system?.templates?.length) return report;
-  await Promise.all([loadLibrary(PACKAGE_SHELVES), SELECTION_VOCAB_SET.load()]);
-  // A class row in a compendium builds its package on that same shelf. See
-  // docs/classes/DECISIONS.md, "a class row in a compendium still builds its package".
-  const classKey = classItem.system.key || fold(classItem.name);
-  const identity = { classUuid: classItem.uuid, classKey };
-  const isMine = (doc) => {
-    const part = partOf(doc);
-    return part && (part.classUuid === classItem.uuid || part.classKey === classKey);
-  };
-  const shelves = await shelvesFor(classItem, { pack, tablePack });
+export async function placesOf(doc) {
+  if (!GEAR_TYPES.includes(doc?.type) && doc?.type !== VARIATION_TYPE) return [];
+  return wearableSlotsOf((await describedGoods(doc))?.data ?? doc).map((slot) => (slot === SLOT.bothHands ? SLOT.mainHand : slot));
+}
+
+/**
+ * Whether a thing needs both hands.
+ * @param {Item} doc
+ * @returns {Promise<boolean>}
+ */
+export async function isTwoHanded(doc) {
+  const data = (await describedGoods(doc))?.data ?? doc;
+  return data?.type === ITEM_TYPE.weapon && handsOf(data).both;
+}
+
+/**
+ * Put each thing at its own place, in the order the template lists them. The
+ * second thing for a place stays carried: one weapon in the main hand, and
+ * nothing in the off hand beside one that needs both.
+ * @param {import("./starting-templates.mjs").KitState} state
+ * @param {Item[]} docs
+ */
+async function dressed(state, docs) {
+  let out = state;
+  const both = [];
+  for (const doc of new Set(docs)) {
+    const places = await placesOf(doc);
+    const weapon = places[0] === SLOT.mainHand;
+    const slot = freePlace(out, weapon ? places.slice(0, 1) : places);
+    const wide = weapon && (await isTwoHanded(doc));
+    const clash = slot === SLOT.offHand ? both.length > 0 : wide && out.worn.some(({ at }) => at === SLOT.offHand);
+    if (!slot || clash) continue;
+    out = placedAt(out, doc.uuid, slot);
+    if (wide) both.push(doc);
+  }
+  return out;
+}
+
+/** How the printed cells of one row read as entries: its abilities, gear, spells and coin, each marked where the class's assumed Intellect bonus pays for it (the last proficiencies, the spells after the first; RR p. 23). */
+function printedEntries(row, assumed) {
+  const abilities = row.abilities ?? [];
+  const coins = Object.entries(COIN_NAMES).filter(([key]) => Number(row[key]) > 0);
+  /** @type {Map<string, number>} */
+  const held = new Map();
+  // A proficiency listed again one rank higher names the rank it reaches, not that many more.
+  const ranks = abilities.map(({ name = "", ref = "", selection = "", rank = 1 }) => {
+    const key = `${ref || name.trim().toLowerCase()} ${selection}`;
+    const before = held.get(key) ?? 0;
+    const gained = before > 0 && rank === before + 1 ? 1 : Math.max(1, rank || 1);
+    held.set(key, before + gained);
+    return gained;
+  });
+  return [
+    ...abilities.map((entry, i) => ({ entry, kind: "ability", qty: ranks[i], extra: i >= abilities.length - assumed })),
+    ...(row.items ?? []).map((entry) => ({ entry, kind: "gear", qty: entry.qty || 1, extra: false })),
+    ...(row.spells ?? []).map((entry, i) => ({ entry, kind: "spell", qty: 1, extra: i > 0 && i <= assumed })),
+    ...coins.map(([key, name]) => ({ entry: { name: name.replace(/^\w/, (c) => c.toUpperCase()) }, kind: "coin", qty: Number(row[key]), extra: false })),
+  ];
+}
+
+/** An entry no document stands for, as the bundle keeps it. */
+const waitingRow = ({ entry, kind, qty, extra }) => ({
+  kind,
+  name: entry.name ?? "",
+  qty,
+  ...(entry.ref ? { ref: entry.ref } : {}),
+  ...(entry.selection ? { selection: entry.selection } : {}),
+  ...(entry.cost > 0 ? { cost: entry.cost } : {}),
+  ...(extra ? { extra } : {}),
+  ...(isOffer(entry) ? { offer: true, choice: foundry.utils.deepClone(entry.choice ?? {}) } : {}),
+});
+
+/** A report of a build, nothing done yet. */
+const blankReport = () => ({ created: [], relinked: [], skippedEdited: [], unresolved: [], unidentified: [], tableLeft: false });
+
+/** The class key a part is stamped with. */
+const classKeyOf = (classItem) => classItem.system.key || fold(classItem.name);
+
+/** Whether a document's part stamp names this class. */
+const partOfClass = (classItem) => (doc) => {
+  const part = partOf(doc);
+  return part && (part.classUuid === classItem.uuid || part.classKey === classKeyOf(classItem));
+};
+
+/**
+ * What finds or makes the documents behind printed entries on one side of
+ * Remove Imports: `plan(kind, entry)` resolves one, `writeRow(plans)` creates
+ * what a row's plans still lack.
+ */
+function partWriter(report, { shelves, sharedFolder, stamp }) {
   const itemOpts = shelves.items ? { pack: shelves.items } : {};
-  const shelf = folder ?? (await defaultFolder(classItem.name, shelves.items));
 
   // Shared parts are read on the side they are written to: a part on a shelf
   // survives a class on a shelf, a sidebar part a sidebar class, and Remove
@@ -866,8 +649,8 @@ export async function materializeTemplates(
    * else the shared description of it, minted on first need; with no base, a
    * shared item built from the equipment root's classification.
    *
-   * An entry nothing can answer for yields no document; the caller keeps it on
-   * the row, printed.
+   * An entry nothing can answer for yields no document; it waits on
+   * the bundle, printed.
    */
   const planGear = async (entry) => {
     const base = await resolveBaseDoc(entry);
@@ -901,8 +684,8 @@ export async function materializeTemplates(
    * A printed selection becomes its own copy (JJ p. 450), since writing it onto
    * the shared definition would specialize it for everybody.
    *
-   * A name nothing defines yields no document; the caller keeps the entry on
-   * the row, printed.
+   * A name nothing defines yields no document; the entry waits on
+   * the bundle, printed.
    */
   const planAbility = async (entry) => {
     const { doc: source } = await findSource({
@@ -992,240 +775,230 @@ export async function materializeTemplates(
     for (const plan of plans) if (plan.shareWith) plan.doc = plan.shareWith.doc;
   };
 
-  /**
-   * Relink the printed spells a row still states because no document answered
-   * for them when the bundle was built. Each named, non-offer entry with no
-   * document is planned again; what resolves is written (a copy only when
-   * `create` allows one) and listed on the bundle, and the entry takes the
-   * document's uuid so the represented pass strips it. A bundle a Judge
-   * edited is left as it is and reported. Returns whether the row changed.
-   */
-  const relinkSpells = async (row, bundle) => {
-    const pending = (row.spells ?? []).filter((e) => !isOffer(e) && e.name && !e.uuid);
-    if (!pending.length || !bundle.isOwner) return false;
-    if (editedSinceImport(bundle)) {
-      report.skippedEdited.push(bundle.name);
-      return false;
-    }
-    const plans = [];
-    for (const entry of pending) plans.push({ entry, ...(await planSpell(entry)) });
-    if (create) await writeRow(plans);
-    const rows = foundry.utils.deepClone(bundle.system.itemList ?? []);
-    const listed = new Set(rows.map((r) => r.uuid));
-    let changed = false;
-    const names = [];
-    for (const plan of plans) {
-      if (!plan.doc) {
-        if (!plan.data) report.unresolved.push(plan.entry.name);
-        continue;
-      }
-      plan.entry.uuid = plan.doc.uuid;
-      changed = true;
-      if (!listed.has(plan.doc.uuid)) {
-        rows.push(bundleRow(plan.doc));
-        listed.add(plan.doc.uuid);
-      }
-      names.push(plan.doc.name);
-    }
-    if (names.length) {
-      // The snapshot follows the list, so a relink does not read as a Judge's edit.
-      await bundle.update({
-        "system.itemList": rows,
-        [`flags.${MODULE_ID}.asImported.system.itemList`]: rows,
-      });
-      report.relinked.push(`${bundle.name} (${names.length} spell${names.length === 1 ? "" : "s"})`);
-    }
-    return changed;
-  };
+  /** A coin is the library's own document of that name, else nothing. */
+  const planCoin = async (entry) => ({ doc: (await findSource({ name: entry.name, types: [ITEM_TYPE.money] })).doc });
 
-  const templates = foundry.utils.deepClone(classItem.system.toObject?.().templates ?? classItem.system.templates);
-  const ownBundles = libraryItems().filter((i) => i.type === ITEM_TYPE.bundle && isMine(i) && partOf(i).kind === "bundle");
-  let changed = false;
+  const planners = { ability: planAbility, gear: planGear, spell: planSpell, coin: planCoin };
+  return { plan: (kind, entry) => planners[kind](entry), writeRow, itemOpts };
+}
 
-  for (const row of templates) {
-    // Loaded, never read off the index: an unloaded shelf answers
-    // `fromUuidSync` with an entry that can be neither compared nor written.
-    let bundle = row.bundle ? await fromUuid(row.bundle).catch(() => null) : null;
-    if (bundle?.type !== ITEM_TYPE.bundle) bundle = null;
-    if (!bundle) {
-      // The row's uuid is a cache; the flag on the bundle is the identity an
-      // importer Update pass cannot wipe.
-      bundle = ownBundles.find((b) => partOf(b).band === row.rollMin) ?? null;
-      if (bundle) {
-        row.bundle = bundle.uuid;
-        changed = true;
-        report.relinked.push(bundle.name);
-      }
-    }
-    if (bundle) {
-      // Contents already exist. An importer Update rewrites the whole `system`,
-      // putting the printed arrays back on a row whose bundle carries them, so
-      // the represented entries are stripped again.
-      if (await relinkSpells(row, bundle)) changed = true;
-      if (stripRepresented(row, bundle)) changed = true;
+/**
+ * Write a class's printed template rows as bundles, their contents as items,
+ * and the RollTable that links them. The one entry an import and a repair take.
+ *
+ * Each gear entry, specialized ability and foreign-compendium spell
+ * resolves through `planKitEntry`: a plain gear entry links its base, anything
+ * else is a shared part found by its key anywhere on the class's side of
+ * Remove Imports (shelf with shelf, sidebar with sidebar) or minted once, so
+ * no two classes hold a copy of the same thing. What nothing answers waits on
+ * the bundle under its printed name. Gear starts at its own place where that is
+ * free (`dressed`).
+ *
+ * A bundle this class already has for a band is rewritten where nobody edited
+ * it, and otherwise left as it is and reported.
+ *
+ * @param {Item} classItem
+ * @param {object[]} rows the printed rows: `{rollMin, rollMax, name, annotation, caste, abilities, items, spells, gp, sp, enc, alt}`
+ * @param {object} [options]
+ * @param {object} [options.stamp] opaque flags merged onto every created
+ *   document (the importer's claim); this module never invents another
+ *   module's flag itself
+ * @param {string} [options.folder] folder id for the bundles — inside `pack`
+ *   when one is given
+ * @param {string} [options.sharedFolder] folder id for the shared parts this
+ *   run mints; omitted, `Class Templates / Shared` on the same shelf
+ * @param {string} [options.tableFolder] folder id for the RollTable
+ * @param {string} [options.pack] collection id of the Item shelf the parts
+ *   are written to; omitted, the class's own shelf (`shelvesFor`)
+ * @param {string} [options.tablePack] collection id of the RollTable shelf
+ * @returns {Promise<{created: string[], relinked: string[], skippedEdited: string[], unresolved: string[], unidentified: string[], tableLeft: boolean}>} `tableLeft` where the seat may not create the RollTable, which stands as it was
+ */
+export async function materializeTemplates(classItem, rows, { stamp = null, folder = null, sharedFolder = null, tableFolder = null, pack = null, tablePack = null } = {}) {
+  const report = blankReport();
+  if (!canBuildTemplates(classItem, { pack, tablePack }) || !rows?.length) return report;
+  await Promise.all([loadLibrary(PACKAGE_SHELVES), SELECTION_VOCAB_SET.load()]);
+  const shelves = await shelvesFor(classItem, { pack, tablePack });
+  const shelf = folder ?? (await defaultFolder(classItem.name, shelves.items));
+  const { plan, writeRow, itemOpts } = partWriter(report, { shelves, sharedFolder, stamp });
+  const mine = partOfClass(classItem);
+  const held = libraryItems().filter((i) => i.type === ITEM_TYPE.bundle && mine(i) && partOf(i).kind === "bundle");
+  const links = [];
+
+  for (const row of rows) {
+    const index = held.find((b) => partOf(b).band === row.rollMin);
+    const old = index ? await fromUuid(index.uuid).catch(() => null) : null;
+    if (old && editedSinceImport(old)) {
+      report.skippedEdited.push(old.name);
+      links.push({ row, doc: old });
       continue;
     }
-    if (!create) continue;
-
-    const list = [];
-    const keptAbilities = [];
     // Every entry on this row is resolved first and written once at the end.
     const plans = [];
-    for (const entry of row.abilities ?? []) {
-      // An offered rung is a question for the player, not a document: it
-      // stays on the row for chargen to ask.
-      if (isOffer(entry)) {
-        keptAbilities.push(entry);
-        continue;
-      }
-      plans.push({ ...(await planAbility(entry)), entry, qty: Math.max(1, entry.rank || 1), kept: keptAbilities });
+    for (const one of printedEntries(row, classItem.system.templatesAssumeIntBonus ?? 0)) {
+      // An offer is a question for the player, not a document.
+      plans.push({ ...one, ...(isOffer(one.entry) ? {} : await plan(one.kind, one.entry)) });
     }
-
-    const keptItems = [];
-    for (const entry of row.items ?? []) {
-      plans.push({ ...(await planGear(entry)), entry, qty: entry.qty || 1, kept: keptItems });
-    }
-
-    const keptSpells = [];
-    for (const entry of row.spells ?? []) {
-      // An offered spell is a pick and is never resolved to a document.
-      if (isOffer(entry)) {
-        keptSpells.push(entry);
-        continue;
-      }
-      const plan = { ...(await planSpell(entry)), entry, qty: 1, kept: keptSpells };
-      if (!plan.doc && !plan.data && entry.name) report.unresolved.push(entry.name);
-      plans.push(plan);
-    }
-
-    // Resolution is done; one write for the whole row.
     await writeRow(plans);
-    for (const plan of plans) {
-      if (plan.doc) list.push(bundleRow(plan.doc, plan.qty));
-      else plan.kept.push(plan.entry);
+    let state = { ...kitOf(null), classUuid: classItem.uuid, path: row.annotation || row.caste || "" };
+    for (const one of plans) {
+      if (one.doc) state = withRow(state, one.doc, one);
+      else if (isOffer(one.entry) || one.entry.name) state = { ...state, waiting: [...state.waiting, waitingRow(one)] };
     }
-
-    const bundleName =
-      loc("templates.bundleName", {
-        class: classItem.name,
-        template: row.name + (row.annotation ? ` (${row.annotation})` : ""),
-      }) ?? `${classItem.name} — ${row.name}`;
-    const noteBits = [row.caste, row.enc, row.alt].filter(Boolean);
-    // The role of each ability entry that moves into the bundle, for Detach.
-    const roles = plans
-      .filter((p) => p.doc && p.kept === keptAbilities && p.entry.role)
-      .map((p) => ({ uuid: p.doc.uuid, role: String(p.entry.role) }));
+    state = await dressed(state, plans.filter(({ doc, kind }) => doc && kind === "gear").map(({ doc }) => doc));
+    const noteBits = [row.enc, row.alt].filter(Boolean);
     const data = stampPart(
       {
-        name: bundleName,
+        name: row.name,
         type: ITEM_TYPE.bundle,
-        img: classItem.img,
-        system: { itemList: list, ...(noteBits.length ? { description: `<p>${noteBits.join("</p><p>")}</p>` } : {}) },
-        flags: roles.length ? { [MODULE_ID]: { [FLAG_TEMPLATE_ROLES]: roles } } : {},
+        img: old?.img ?? classItem.img,
+        system: { itemList: state.list, description: noteBits.length ? `<p>${noteBits.join("</p><p>")}</p>` : "" },
+        flags: { core: { sheetClass: TEMPLATE_SHEET }, [MODULE_ID]: { [FLAG_STARTING_TEMPLATE]: flagOf(state) } },
       },
-      { ...identity, kind: "bundle", band: row.rollMin },
+      { classUuid: classItem.uuid, classKey: classKeyOf(classItem), kind: "bundle", band: row.rollMin },
       stamp,
     );
+    if (old) {
+      await old.update(data);
+      report.relinked.push(old.name);
+      links.push({ row, doc: old });
+      continue;
+    }
     if (shelf) data.folder = shelf;
     const created = await Item.implementation.create(data, itemOpts);
     if (!created) continue;
     report.created.push(created.name);
-    // What the bundle now carries leaves the row; what it could not carry stays.
-    row.bundle = created.uuid;
-    row.abilities = keptAbilities;
-    row.items = keptItems;
-    row.spells = keptSpells;
-    changed = true;
+    links.push({ row, doc: created });
   }
 
   // The table is rebuilt only by a seat Foundry lets create one (the role); another seat's build leaves it as it stands.
   report.tableLeft = !game.user?.isGM;
-  const tableUuid = game.user?.isGM
-    ? await syncTemplateTable(classItem, templates, {
-      stamp,
-      tableFolder: tableFolder ?? (await defaultTableFolder(shelves.tables)),
-      tablePack: shelves.tables,
-    })
-    : (classItem.system.templateTable ?? "");
-  if (tableUuid !== classItem.system.templateTable) changed = true;
-  if (changed) {
-    await classItem.update({ "system.templates": templates, "system.templateTable": tableUuid });
-  }
+  if (report.tableLeft) return report;
+  const table = await syncTemplateTable(classItem, links.map(({ row, doc }) => linkResult(doc, [row.rollMin, row.rollMax])), {
+    stamp,
+    tableFolder: tableFolder ?? (await defaultTableFolder(shelves.tables)),
+    tablePack: shelves.tables,
+  });
+  if (table !== classItem.system.templateTable) await classItem.update({ "system.templateTable": table });
   return report;
 }
 
 /**
- * Whether a template table's stored results are the ones its rows make: the
- * same bundles under the same names and bands, in any order. A picture counts
- * only where the rows give one, since core fills a result's own when none is
- * written.
+ * Put documents behind the names a class's templates still wait for, where the
+ * library holds them now. The document-driven half of a build: it reads the
+ * bundles alone, so it runs with no book connected.
+ * @param {Item} classItem
+ * @param {Parameters<typeof materializeTemplates>[2]} [options] as `materializeTemplates`
  */
-function sameTemplateResults(stored, wanted) {
-  const key = (r) => `${r.type}|${r.documentUuid ?? ""}|${r.name ?? ""}|${r.range?.[0]}|${r.range?.[1]}`;
-  const have = new Map([...(stored ?? [])].map((r) => [key(r), r]));
-  if (have.size !== wanted.length || [...(stored ?? [])].length !== wanted.length) return false;
-  return wanted.every((r) => {
-    const held = have.get(key(r));
-    return !!held && (!r.img || held.img === r.img);
-  });
+export async function fillTemplates(classItem, { stamp = null, sharedFolder = null, pack = null, tablePack = null } = {}) {
+  const report = blankReport();
+  if (!canBuildTemplates(classItem, { pack, tablePack })) return report;
+  await Promise.all([loadLibrary(PACKAGE_SHELVES), SELECTION_VOCAB_SET.load()]);
+  const waits = (await readTemplates(classItem)).filter(({ bundle }) => bundle?.isOwner && kitOf(bundle).waiting.some((row) => !row.offer));
+  if (!waits.length) return report;
+  const { plan, writeRow } = partWriter(report, { shelves: await shelvesFor(classItem, { pack, tablePack }), sharedFolder, stamp });
+  for (const { bundle } of waits) {
+    const untouched = !editedSinceImport(bundle);
+    const { waiting } = kitOf(bundle);
+    const plans = [];
+    for (const row of waiting) plans.push(row.offer ? {} : await plan(row.kind, row));
+    await writeRow(plans);
+    let state = kitOf(bundle);
+    // From the last, so the places still to fill keep their numbers.
+    for (let at = plans.length - 1; at >= 0; at--) if (plans[at].doc) state = filled(state, at, plans[at].doc);
+    const made = plans.filter(({ doc }) => doc).length;
+    if (!made) continue;
+    state = await dressed(state, plans.filter(({ doc }, at) => doc && waiting[at].kind === "gear").map(({ doc }) => doc));
+    // The snapshot follows an untouched bundle, so filling it does not read as a Judge's edit.
+    await bundle.update({
+      ...kitUpdate(state),
+      ...(untouched ? { [`flags.${MODULE_ID}.asImported.system.itemList`]: state.list, [`flags.${MODULE_ID}.asImported.kit`]: flagOf(state) } : {}),
+    });
+    report.relinked.push(`${bundle.name} (${made})`);
+  }
+  return report;
+}
+
+/** One template as its table's result states it. */
+export const linkResult = (doc, range) => ({ type: "document", documentUuid: doc.uuid, name: doc.name, ...(doc.img ? { img: doc.img } : {}), range });
+
+/**
+ * Add a bundle to a class's table on the band after its last, making the table
+ * where the class has none, and mark the bundle as this class's template.
+ * @param {Item} classItem
+ * @param {Item.Stored} bundle
+ * @returns {Promise<string>} the table's uuid
+ */
+export async function linkTemplate(classItem, bundle) {
+  const table = classItem.system.templateTable ? await fromUuid(classItem.system.templateTable).catch(() => null) : null;
+  const next = Math.max(0, ...[...(table?.results ?? [])].map(({ range }) => range[1])) + 1;
+  await bundle.update({ "flags.core.sheetClass": TEMPLATE_SHEET, ...kitUpdate({ ...kitOf(bundle), classUuid: classItem.uuid }) });
+  const result = linkResult(bundle, [next, next]);
+  if (table) {
+    await table.createEmbeddedDocuments("TableResult", [result]);
+    return table.uuid;
+  }
+  const shelves = await shelvesFor(classItem);
+  const uuid = await createTable(classItem, [result], { tableFolder: await defaultTableFolder(shelves.tables), tablePack: shelves.tables });
+  await classItem.update({ "system.templateTable": uuid });
+  return uuid;
 }
 
 /**
- * Rebuild the class's template RollTable from its rows — the generated
- * view of the bands, rolled with the imported template die (blank with none).
- * A table this module created that holds no die takes one once it is imported. Replaces results wholesale on a table this module
- * created, where they differ from the rows (`sameTemplateResults`); a table it did not create (or a class with no bundles) is left
- * alone and the existing uuid kept.
+ * A blank template of a class, beside the class, linked by its table.
+ * @param {Item} classItem
+ * @returns {Promise<Item.Stored | null>}
  */
-async function syncTemplateTable(classItem, templates, { stamp = null, tableFolder = null, tablePack = null } = {}) {
-  const rows = templates.filter((t) => t.bundle);
-  if (!rows.length) return classItem.system.templateTable ?? "";
+export async function newTemplate(classItem) {
+  const shelves = await shelvesFor(classItem);
+  const folder = await defaultFolder(classItem.name, shelves.items);
+  const name = loc("templates.newName") ?? "New template";
+  const doc = /** @type {Item.Stored | undefined} */ (await Item.implementation.create({ name, type: ITEM_TYPE.bundle, img: classItem.img, ...(folder ? { folder } : {}) }, shelves.items ? { pack: shelves.items } : {}));
+  if (doc) await linkTemplate(classItem, doc);
+  return doc ?? null;
+}
+
+/**
+ * Bring the class's template RollTable in line with its bundles, rolled with
+ * the imported template die (blank with none). A table this module created that
+ * holds no die takes one once it is imported. A table a Judge added bands to
+ * keeps them: only the bands this class's bundles were built for are written.
+ * A table this module did not create is left alone.
+ * @returns {Promise<string>} the table's uuid
+ */
+async function syncTemplateTable(classItem, results, options) {
+  if (!results.length) return classItem.system.templateTable ?? "";
   await classesSets.chargen.load();
-  const results = rows.map((t) => {
-    const doc = fromUuidSync(t.bundle);
-    return {
-      type: "document",
-      documentUuid: t.bundle,
-      name: doc?.name ?? t.name,
-      ...(doc?.img ? { img: doc.img } : {}),
-      range: [t.rollMin, t.rollMax],
-    };
-  });
-  let table = classItem.system.templateTable ? fromUuidSync(classItem.system.templateTable) : null;
-  if (!table) {
-    const classKey = classItem.system.key || fold(classItem.name);
-    table =
-      libraryDocs("RollTable").find((t) => {
-        const part = partOf(t);
-        return part?.kind === "table" && (part.classUuid === classItem.uuid || part.classKey === classKey);
-      }) ?? null;
-  }
-  // An unloaded shelf answers `fromUuidSync` with its index entry, which lacks
-  // the results and not always the flags, so load the table before asking whose it is.
-  if (table && !table.results) table = await fromUuid(table.uuid);
-  if (table && !partOf(table)) return table.uuid;
-  const name = loc("templates.tableName", { class: classItem.name }) ?? `${classItem.name} Templates`;
-  if (table) {
-    // Results that already say what the rows say stay: a rebuild that changes nothing writes nothing.
-    if (!sameTemplateResults(table.results, results)) {
-      const stale = table.results.map((r) => r.id);
-      if (stale.length) await table.deleteEmbeddedDocuments("TableResult", stale);
-      await table.createEmbeddedDocuments("TableResult", results);
-    }
-    const die = templateDie();
-    const update = { ...(table.name !== name ? { name } : {}), ...(die && !table.formula ? { formula: die } : {}) };
-    if (Object.keys(update).length) await table.update(update);
-    return table.uuid;
-  }
+  const mine = partOfClass(classItem);
+  const uuid = classItem.system.templateTable || (libraryDocs("RollTable").find((t) => partOf(t)?.kind === "table" && mine(t))?.uuid ?? "");
+  // Loaded, never read off the index: an unloaded shelf's entry lacks the results and not always the flags.
+  const table = uuid ? await fromUuid(uuid).catch(() => null) : null;
+  if (!table) return createTable(classItem, results, options);
+  if (!partOf(table)) return table.uuid;
+  const held = [...(table.results ?? [])];
+  const built = new Set(results.map(({ documentUuid }) => documentUuid));
+  // A link whose bundle this build made keeps the band a Judge set; one whose bundle is gone leaves.
+  const kept = held.filter(({ documentUuid }) => built.has(documentUuid));
+  const stale = held.filter(({ documentUuid }) => !built.has(documentUuid) && !(documentUuid && fromUuidSync(documentUuid))).map(({ id }) => id);
+  const missing = results.filter(({ documentUuid }) => kept.every((r) => r.documentUuid !== documentUuid));
+  if (stale.length) await table.deleteEmbeddedDocuments("TableResult", stale);
+  if (missing.length) await table.createEmbeddedDocuments("TableResult", missing);
+  const die = templateDie();
+  if (die && !table.formula) await table.update({ formula: die });
+  return table.uuid;
+}
+
+/** Make a class's template RollTable. */
+async function createTable(classItem, results, { stamp = null, tableFolder = null, tablePack = null } = {}) {
+  await classesSets.chargen.load();
   const data = {
-    name,
+    name: loc("templates.tableName", { class: classItem.name }) ?? `${classItem.name} Templates`,
     formula: templateDie() ?? "",
     img: classItem.img,
     replacement: true,
     displayRoll: true,
     results,
     flags: foundry.utils.mergeObject(
-      { [MODULE_ID]: { [TEMPLATE_PART]: { classUuid: classItem.uuid, classKey: classItem.system.key || fold(classItem.name), kind: "table" } } },
+      { [MODULE_ID]: { [TEMPLATE_PART]: { classUuid: classItem.uuid, classKey: classKeyOf(classItem), kind: "table" } } },
       stamp ?? {},
     ),
   };

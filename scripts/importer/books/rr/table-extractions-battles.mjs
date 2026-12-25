@@ -25,6 +25,7 @@ const PROSE = { shape: "proseValues", locateBare: true };
 const read = (/** @type {string} */ take) => (/** @type {string} */ key, /** @type {string} */ findRe) => ({ key, findRe, group: 1, take });
 const int = read("int");
 const num = read("num");
+const word = read("wordInt");
 const share = read("fractionWord");
 const printed = read("printed");
 
@@ -72,7 +73,7 @@ export const battleExtractions = {
         int("close", "(\\d+)\\+ in forest"),
         share("loose", "as having only (\\w+) their br"),
       ] },
-      heroProse: { ...PROSE, printedPage: 466, locate: "Heroic Units", values: [int("heroPer", "(\\d+) × # of infantry"), num("heroRound", "round br to the nearest (\\d+\\.\\d+)")] },
+      heroProse: { ...PROSE, printedPage: 466, locate: "Heroic Units", values: [word("classAbilities", "npcs as having (\\w+) special abilit"), word("casterAbilities", "or (\\w+) if they cast arcane"), int("heroPer", "(\\d+) × # of infantry"), num("heroRound", "round br to the nearest (\\d+\\.\\d+)")] },
       groupProse: { ...PROSE, printedPage: 466, locate: "Forays", values: [int("groups", "foes enter the foray in \\d+\\s*[-–−]\\s*(\\d+) separate groups")] },
       stakeGrid: { ...GRID, printedPage: 466, locate: "BR Staked", column: { xMin: 48, xMax: 298, yMin: 468, yMax: 548 }, labelMaxX: 90, rows: lines({ count: 7 }), cellColumns: [cell("name", { x: 100, w: 190 })] },
       distanceGrid: { ...GRID, printedPage: 466, locate: "Battlefield Encounter Distance", column: { xMin: 303, xMax: 560, yMin: 112, yMax: 303 }, labelMaxX: 406, rows: lines({ count: 17 }), cellColumns: [cell("missile", { x: 408, w: 60 }), cell("melee", { x: 470, w: 75 })] },

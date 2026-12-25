@@ -94,58 +94,8 @@ assert.deepStrictEqual(await post({ kind: "henchmanByProficiency", proficiencyNa
   }
 }
 
-// ---- flipping "players see details": the employer's owner or a GM, written for them ----
-// The owner's seat reaches the write by the GM relay, which re-reads the sender here.
 {
-  const { setPostingDetails, closePosting, candidateMasked } = await import("../scripts/henchmen/engine/recruitment.mjs");
-  const USER_GM = { id: "g1", isGM: true };
-  USERS.gm = USER_GM;
-  USERS.other = { id: "p2", isGM: false };
-  // Foundry answers OWNER for a GM user on any document, so a mock that stands for
-  // a document answers true for one too.
-  for (const doc of [owned, foreign]) {
-    const byOwnership = doc.testUserPermission;
-    doc.testUserPermission = (user, ...rest) => Boolean(user?.isGM) || byOwnership(user, ...rest);
-  }
-  globalThis.fromUuid = async (uuid) => (uuid === owned.uuid ? owned : uuid === foreign.uuid ? foreign : null);
-  const placeOf = (employerUuid) => {
-    const writes = [];
-    return {
-      writes,
-      system: { postings: [{ toObject: () => ({ id: "p-1", status: "active", segment: "henchman:2", employerUuid, playersSeeDetails: true }) }] },
-      update: async (data) => void writes.push(data),
-    };
-  };
-  const owner = placeOf(owned.uuid);
-  const done = await setPostingDetails(owner, "p-1", false, { requestUserId: USERS.player.id });
-  assert.strictEqual(done.error, undefined, "the employer's owner flips the posting's details");
-  assert.strictEqual(owner.writes[0]["system.market.postings"][0].playersSeeDetails, false, "and the flip is written");
-  assert.strictEqual(owner.writes[0]["system.market.postings"][0].status, "active", "without touching the rest of the posting");
-  const byGm = placeOf(foreign.uuid);
-  assert.strictEqual((await setPostingDetails(byGm, "p-1", false, { requestUserId: USER_GM.id })).error, undefined, "a GM seat flips any posting's details");
-  const local = placeOf(foreign.uuid);
-  assert.strictEqual((await setPostingDetails(local, "p-1", false)).error, undefined, "a local call with no sender is the GM's own");
-  const mine = placeOf(owned.uuid);
-  assert.deepStrictEqual(await setPostingDetails(mine, "p-1", false, { requestUserId: USERS.other.id }), { error: "not-yours" }, "a non-owner is refused");
-  assert.strictEqual(mine.writes.length, 0, "and nothing is written");
-  const theirs = placeOf(foreign.uuid);
-  assert.deepStrictEqual(await setPostingDetails(theirs, "p-1", false, { requestUserId: USERS.player.id }), { error: "not-yours" }, "a player flipping a posting for an employer they do not own is refused");
-  assert.deepStrictEqual(await setPostingDetails(owner, "p-9", false, { requestUserId: USERS.player.id }), { error: "no-posting" }, "a posting that is not there is named");
-
-  // ---- closing: the same sender check, so ownership alone answers for a GM and a Player ----
-  const statusOf = (place) => place.writes[0]?.["system.market.postings"][0].status;
-  const closedByOwner = placeOf(owned.uuid);
-  assert.strictEqual((await closePosting(closedByOwner, "p-1", { requestUserId: USERS.player.id })).error, undefined, "the employer's owner closes the posting");
-  assert.strictEqual(statusOf(closedByOwner), "closed", "and the close is written");
-  const closedByGm = placeOf(owned.uuid);
-  assert.strictEqual((await closePosting(closedByGm, "p-1", { requestUserId: USER_GM.id })).error, undefined, "a GM seat closes it though the employer is not theirs");
-  assert.strictEqual(statusOf(closedByGm), "closed", "and the close is written");
-  const closedLocally = placeOf(foreign.uuid);
-  assert.strictEqual((await closePosting(closedLocally, "p-1")).error, undefined, "a local call with no sender is the GM's own");
-  assert.strictEqual(statusOf(closedLocally), "closed", "and the close is written");
-  const notClosed = placeOf(owned.uuid);
-  assert.deepStrictEqual(await closePosting(notClosed, "p-1", { requestUserId: USERS.other.id }), { error: "not-yours" }, "a non-owner cannot close it");
-  assert.strictEqual(notClosed.writes.length, 0, "and nothing is written");
+  const { candidateMasked } = await import("../scripts/henchmen/engine/recruitment.mjs");
 
   // ---- masking: an employer sees their own candidates in a segment their posting hides from others ----
   const masked = new Set(["henchman:2"]);
@@ -234,4 +184,4 @@ assert.deepStrictEqual(await post({ kind: "henchmanByProficiency", proficiencyNa
   assert.strictEqual(paid.length, 0, "with no purse to charge");
 }
 
-console.log("test-posting-roles: OK (level-only open to an owner and a GM, employer ownership, paid level-only post, directed criteria, details flip, masking)");
+console.log("test-posting-roles: OK (level-only open to an owner and a GM, employer ownership, paid level-only post, directed criteria, masking)");

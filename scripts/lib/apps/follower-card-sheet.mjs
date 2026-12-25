@@ -19,7 +19,6 @@ import { toNum as num, numOrNull, unset } from "../util.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { actorProvides, followerCardContext, shownAttackBonus, shownDamageBonus, FOLLOWER_CARD_TEMPLATE } from "../follower-card.mjs";
 import { FRAME_CLASS, openFrameMenu } from "../frame.mjs";
-import { moveBandIntoHeader } from "../header-band.mjs";
 import { ITEM_TYPE } from "../vocab.mjs";
 import { isEquippable, isWorn, setWorn, wearableSlotsOf, wearAt } from "../item-model.mjs";
 import { skipDialogFor } from "../roll-dialog.mjs";
@@ -243,8 +242,6 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
       editable: this.isEditable,
       folded: false,
       chips,
-      bar: null,
-      reading: null,
     };
   }
 
@@ -259,7 +256,6 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     await super._onRender(context, options);
     // The band the menu hung from is replaced by this render.
     this.#closeChipMenu();
-    moveBandIntoHeader(this.element);
     // The card renders the figures in force and submits on change: a field an
     // effect changes shows its stored value, or each save compounds the effect.
     showStoredInputs(this.actor, this.element);

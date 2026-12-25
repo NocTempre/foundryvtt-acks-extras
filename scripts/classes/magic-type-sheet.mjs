@@ -7,10 +7,13 @@
 import { CASTING_KINDS, LANG_PREFIX, MAGIC_TYPE, MODULE_ID, PROGRESSIONS, REPERTOIRE_KINDS, RESEARCH_CHOICES } from "./constants.mjs";
 import { classBands, priceType, researchOpen, typeLadder, typeWarnings } from "./magic-type-cost.mjs";
 import { printedRows, typeCharts } from "./magic-types.mjs";
-import { refName } from "./registry.mjs";
+import { refRow } from "./registry.mjs";
+import { ROW_FIELDS, ownLevel, spellRow } from "./class-lists.mjs";
+import { inOrder, listSockets, listViews, spellChoices } from "./ref-sockets.mjs";
+import { bindSockets } from "../lib/document-socket.mjs";
+import { SOURCE_FIELDS } from "./sheet-helpers.mjs";
+import { BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE } from "../lib/bucket.mjs";
 import { classesSets } from "./rules.mjs";
-import { refOf } from "./grants.mjs";
-import { bindDropHighlight, rejectDrop, rowActions } from "./sheet-helpers.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { SPELL_TYPES } from "../lib/magic-vocab.mjs";
 import { enrichFor } from "../lib/secrets.mjs";
@@ -20,13 +23,12 @@ import { ITEM_TYPE, PROGRESSION_CLASSES } from "../lib/vocab.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
-const DropHandler = foundry.applications.ux.DragDrop.implementation;
 /** @typedef {import("./magic-type-cost.mjs").TypeSystem} TypeSystem */
 /** @typedef {import("./magic-type-cost.mjs").TypeCharts} TypeCharts */
 /**
  * What the window reads of its base.
  * @typedef {new (...args: unknown[]) => {
- *   item: Item.Implementation, isEditable: boolean, element: HTMLElement,
+ *   item: Item.Implementation, submit(): Promise<unknown>, isEditable: boolean, element: HTMLElement,
  *   _prepareContext(options: object): Promise<object>, _onRender(context: object, options: object): Promise<void>,
  *   _processFormData(event: Event | null, form: HTMLFormElement, formData: object): Record<string, unknown>,
  * }} SheetClass
@@ -110,28 +112,20 @@ function workedContext(system) {
 
 /** The window. */
 export default class MagicTypeSheet extends SheetBase {
-  /** The spell list's one drop handler, bound again to the nodes of each render. */
-  #dragDrop = new DropHandler({
-    dropSelector: "[data-accept-drop]",
-    callbacks: {
-      drop: (/** @type {DragEvent} */ event) => {
-        void this.#onDrop(event);
-      },
-    },
-  });
+  /** @type {import("./ref-sockets.mjs").RefList[]} the lists of documents this type holds, as last drawn */
+  #lists = [];
 
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet", "acks-extras-win--form", "acks-extras-win--tall"],
     tag: "form",
     window: { resizable: true },
     form: { submitOnChange: true, closeOnSubmit: false },
-    actions: { ...rowActions(() => ({ spells: () => ({}) })) },
   };
 
   static PARTS = {
-    head: { template: `modules/${MODULE_ID}/templates/classes/magic-type-sheet-head.hbs` },
+    head: { template: `modules/${MODULE_ID}/templates/lib/window-head.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
-    form: { template: `modules/${MODULE_ID}/templates/classes/magic-type-sheet.hbs`, scrollable: [""] },
+    form: { template: `modules/${MODULE_ID}/templates/classes/magic-type-sheet.hbs`, templates: [SOURCE_FIELDS, BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE, ROW_FIELDS], scrollable: [""] },
   };
 
   static TABS = {
@@ -151,13 +145,19 @@ export default class MagicTypeSheet extends SheetBase {
     await /** @type {import("../lib/rules/rule-set.mjs").RuleSet} */ (classesSets["builder"]).load();
     const context = await super._prepareContext(options);
     const system = this.#system;
+    this.#lists = inOrder([{
+      key: "spells", path: "spells", legend: loc("spells"), icon: "fa-book", type: ITEM_TYPE.spell, what: "templateSpell", sorted: true,
+      rows: system.spells.map(({ ref, level }, at) => spellRow("typeSpell", { ref, at, level, own: ownLevel(refRow(ref, this), [system.key]) })),
+      fresh: (ref) => ({ ref, level: null }),
+      choices: spellChoices,
+    }], this);
     return Object.assign(context, {
       item: this.item,
       system,
       editable: this.isEditable,
       citePlaceholder: itemCite(/** @type {import("../lib/library.mjs").LibraryDoc} */ (/** @type {unknown} */ (this.item))),
       options: { progression: optionsOf(PROGRESSIONS), repertoire: optionsOf(REPERTOIRE_KINDS), kind: optionsOf(CASTING_KINDS), savesAs: optionsOf(PROGRESSION_CLASSES), research: optionsOf(RESEARCH_CHOICES) },
-      spells: system.spells.map(({ ref, level }, index) => ({ index, ref, level, name: ref ? refName(ref, this) : null })),
+      lists: listViews(this.#lists, this),
       descriptionHtml: await enrichFor(/** @type {foundry.abstract.Document.Any} */ (/** @type {unknown} */ (this.item)), system.description),
       ...workedContext(system),
     });
@@ -181,28 +181,7 @@ export default class MagicTypeSheet extends SheetBase {
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    if (!this.isEditable) return;
-    bindDropHighlight(this.element);
-    this.#dragDrop.bind(this.element);
-  }
-
-  /**
-   * A dropped spell joins the list, once; anything else is refused with a notice.
-   * @param {DragEvent} event
-   */
-  async #onDrop(event) {
-    const data = /** @type {{type?: string, uuid?: string}} */ (foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
-    if (data.type !== "Item" || !data.uuid) return;
-    const dropped = /** @type {Item.Implementation | null} */ (await fromUuid(data.uuid));
-    if (!dropped) return;
-    if (dropped.type !== ITEM_TYPE.spell) {
-      rejectDrop(dropped, "templateSpell");
-      return;
-    }
-    const ref = refOf(dropped);
-    const { spells } = this.#system;
-    if (spells.some((row) => row.ref === ref)) return;
-    await /** @type {{update: (change: object) => Promise<unknown>}} */ (/** @type {unknown} */ (this.item)).update({ "system.spells": [...spells, { ref, level: null }] });
+    bindSockets(this.element, listSockets(this.#lists, this), { editable: this.isEditable });
   }
 }
 

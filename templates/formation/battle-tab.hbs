@@ -78,19 +78,18 @@
           <th scope="col">{{localize "ACKS-FORMATION.battle.field.br"}}</th>
           <th scope="col">{{localize "ACKS-FORMATION.battle.field.troops"}}</th>
           <th scope="col">{{localize "ACKS-FORMATION.battle.field.unitMorale"}}</th>
-          <th scope="col">{{localize "ACKS-FORMATION.battle.field.zone"}}</th>
-          <th scope="col">{{localize "ACKS-FORMATION.battle.field.state"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.battle.field.zoneState"}}</th>
           <th scope="col"></th>
         </tr></thead>
         <tbody>
           {{#each units}}
           <tr data-unit-id="{{id}}">
-            <td class="acks-extras-battle__name"><input type="text" class="acks-input" data-battle-field="name" value="{{name}}" placeholder="{{kindName}}" aria-label="{{localize 'ACKS-FORMATION.battle.unit'}}"></td>
+            <td class="acks-extras-battle__name"><div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" held}}</div></td>
             <td><input type="number" class="acks-input" min="0" step="any" data-battle-field="br" value="{{br}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.battle.field.br'}}"></td>
             <td><input type="number" class="acks-input" min="0" step="1" data-battle-field="troops" value="{{troops}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.battle.field.troops'}}"></td>
             <td><input type="number" class="acks-input" step="1" data-battle-field="morale" value="{{morale}}" aria-label="{{localize 'ACKS-FORMATION.battle.field.unitMorale'}}"></td>
-            <td><select class="acks-input acks-extras-battle__pick" data-battle-field="zone" aria-label="{{localize 'ACKS-FORMATION.battle.field.zone'}}">{{#each zones}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
-            <td><select class="acks-input acks-extras-battle__pick" data-battle-field="state" aria-label="{{localize 'ACKS-FORMATION.battle.field.state'}}">{{#each states}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+            <td><select class="acks-input acks-extras-battle__pick" data-battle-field="zone" aria-label="{{localize 'ACKS-FORMATION.battle.field.zone'}}">{{#each zones}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+              <select class="acks-input acks-extras-battle__pick" data-battle-field="state" aria-label="{{localize 'ACKS-FORMATION.battle.field.state'}}">{{#each states}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
             <td><span class="acks-extras-ctls">
               <button type="button" class="acks-extras-ctl{{#if missile}} is-on{{/if}}" data-action="battleMissile" aria-pressed="{{#if missile}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-FORMATION.battle.field.missile'}}" data-tooltip="ACKS-FORMATION.battle.field.missileTip"><i class="fa-solid fa-bullseye-arrow acks-extras-gi--archery-target" inert></i></button>
               <button type="button" class="acks-extras-ctl{{#if loose}} is-on{{/if}}" data-action="battleLoose" aria-pressed="{{#if loose}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-FORMATION.battle.field.loose'}}" data-tooltip="ACKS-FORMATION.battle.field.looseTip"><i class="fa-solid fa-person-running" inert></i></button>
@@ -103,6 +102,7 @@
         </tbody>
       </table>
       {{/if}}
+      <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" next}}</div>
       <div class="acks-extras-foray__acts">
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleBring" data-tooltip="ACKS-FORMATION.battle.bringTip"><i class="fa-solid fa-flag" inert></i> {{localize "ACKS-FORMATION.battle.bring"}}</button>
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleAddUnits" data-tooltip="ACKS-FORMATION.battle.addUnitsTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.battle.addUnits"}}</button>

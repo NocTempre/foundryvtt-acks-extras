@@ -27,7 +27,7 @@ const HARD = new Set([LOST, "dreadful", "unsatisfactory"]);
 /** @typedef {{id: string, max: number, step: number}} Quotient */
 /** @typedef {Record<string, number | string | null | undefined>} Figures */
 /** @typedef {{steps: Step[], strengths: Strength[], sizes: Size[], attempts: Attempt[], outcomes: Outcome[], levels: Level[], quotients: Quotient[], figures: Figures}} Tables */
-/** @typedef {{id: string, name: string, br: number | null, level: number | null, strength: number, save: number | null}} Unit `strength` is the percent of the unit still standing. */
+/** @typedef {{id: string, name: string, uuid?: string, br: number | null, level: number | null, strength: number, save: number | null}} Unit `uuid` is the creature or group it stands for; `strength` is the percent of the unit still standing. */
 /** @typedef {{key: string, value: number}} Part */
 /** @typedef {{uuid: string, name: string, level: number, rear: boolean}} Member */
 /**
@@ -160,14 +160,20 @@ function attemptSteps(attempts, figures, count) {
 }
 
 /**
+ * The level of creatures worth this much experience each (JJ 281), null where that or the table is not known.
+ * @param {readonly Level[]} levels
+ * @param {number | null} xpEach
+ */
+export const monsterLevel = (levels, xpEach) => (xpEach === null ? null : levels.findLast((line) => line.monsterMin !== null && line.monsterMin <= xpEach)?.level ?? null);
+
+/**
  * How dangerous an encounter in the wilds is for its kind.
  * @param {Tables} tables
  * @param {Foray} foray
  * @returns {{level: number | null, challenge: number | null}}
  */
 export function dangerOf({ levels, quotients, figures }, { level: typed, challenge, xpEach, xpTotal }) {
-  const row = xpEach === null ? null : levels.findLast((line) => line.monsterMin !== null && line.monsterMin <= xpEach);
-  const level = typed ?? row?.level ?? null;
+  const level = typed ?? monsterLevel(levels, xpEach);
   if (challenge !== null) return { level, challenge };
   const divisor = levels.find((line) => line.level === level)?.divisor;
   if (xpTotal === null || !divisor) return { level, challenge: null };
@@ -186,7 +192,12 @@ export function dangerOf({ levels, quotients, figures }, { level: typed, challen
  */
 function unitsLed(units, members, figures) {
   const leaders = members.filter((member) => member.level >= figure(figures, "leaderLevel")).length;
-  const worth = (/** @type {Unit} */ unit) => ((unit.br ?? 0) * unit.strength) / 100;
+  // A unit under strength is worth its share of its rating, rounded up to the imported step (JJ 284).
+  const step = figure(figures, "unitRound");
+  const worth = (/** @type {Unit} */ { br, strength }) => {
+    const share = (br ?? 0) * strength;
+    return strength < 100 && step > 0 ? Math.ceil(share / (100 * step)) * step : share / 100;
+  };
   return units.filter((unit) => unit.strength > 0 && unit.br).map((unit) => ({ ...unit, worth: worth(unit) })).toSorted((a, b) => b.worth - a.worth).slice(0, leaders);
 }
 

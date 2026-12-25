@@ -940,7 +940,7 @@ particular. A place that other places sit in is kept, so a level with its rooms
 stays. The setting is here:
 
 1. Open the **Settings** sidebar tab. Press **Game Settings**.
-2. Open the **ACKS II — Extras** tab. You see **Clean up empty locations**.
+2. Open the **ACKS II — Extras** tab. Press **Turn automations on or off**. You see **Clean up empty locations**.
 
 ### A Lairs & Encounters lair
 

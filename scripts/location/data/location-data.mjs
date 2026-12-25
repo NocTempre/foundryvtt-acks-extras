@@ -73,7 +73,19 @@ function postingField() {
       proficiencyRanks: num({ integer: true, min: 1 }),
       troopType: str(),
       specialistType: str(),
+      // A kind found only here: its row in the market's `offers`.
+      localId: str(),
     }),
+    // The board it stands on (`boards`); "" for one made before boards, which goes by its employer.
+    boardId: str(),
+    // When the search began, where another board paid for its first weeks; null is `createdTime`.
+    since: num({ integer: true }),
+    // Turned off: it runs to the end of the week already paid for.
+    ending: new fields.BooleanField({ initial: false }),
+    fee: str(), // the week's fee as dice, set by hand; "" reads the market's
+    number: str(), // how many the month's throw may find, set by hand for a directed search
+    // The employer hires as the ruler of a domain (RR 168).
+    domainRuler: new fields.BooleanField({ initial: false }),
     commissioned: new fields.BooleanField({ initial: false }),
     renew: new fields.BooleanField({ initial: false }), // roll a fresh pool at month end
     // Ran a whole market month unchanged: marked on the sheet (post color) and
@@ -94,7 +106,7 @@ function postingField() {
       new fields.SchemaField({ time: int(), gp: int(0) }),
     ),
     lastProcessedTime: int(),
-    status: new fields.StringField({ required: true, initial: "active", choices: ["active", "closed", "exhausted"] }),
+    status: new fields.StringField({ required: true, initial: "active", choices: ["active", "waiting", "closed", "exhausted"] }), // "waiting": another board pays for the same search
     playersSeeDetails: new fields.BooleanField({ initial: true }),
     // The employer searches with their mercantile network: the market reads
     // one class larger for them, at the fee of the class it reads as.
@@ -127,6 +139,7 @@ function candidateField() {
     // Directed-search replacement (JJ): who this candidate is highlighted
     // for, and month-long availability (exempt from weekly churn).
     highlightFor: str(),
+    foundBy: str(), // the directed search that found them (henchmen `searchKey`)
     monthLong: new fields.BooleanField({ initial: false }),
     // A person only one employer's mercantile network reaches: shown to and
     // hired by that employer alone; otherwise a shared-pool row.
@@ -212,11 +225,50 @@ function marketSchema() {
         id: str(),
         classKey: str(),
         rarity: str(),
+        uuid: str(), // the class dropped here, where it is no row of the table
       }),
     ),
     // Classes THIS market never offers: every class draw here rolls again on
     // one, and a search directed at one is refused (henchmen `classBlocked`).
     blockedClasses: new fields.ArrayField(str()),
+    // The classes whose rarity or absence here only the Judge knows.
+    hiddenClasses: new fields.ArrayField(str()),
+    // What this market offers of henchman levels, troops and specialists where
+    // it departs from the tables, and the kinds found only here (henchmen `offerOf`).
+    offers: new fields.ArrayField(
+      new fields.SchemaField({
+        id: str(),
+        key: str(), // the segment, or "" for a kind found only here
+        kind: str(), // "mercenary" | "specialist", of a kind found only here
+        uuid: str(),
+        name: str(),
+        off: new fields.BooleanField({ initial: false }),
+        number: str(), // how many a month, as dice; "" reads the table
+        wage: num({ min: 0 }), // gp a month, of a kind found only here
+        hidden: new fields.BooleanField({ initial: false }),
+      }),
+    ),
+    // One hiring board for each player, and those the Judge opened. A player's
+    // is `user.<id>` and is stored once something on it is changed.
+    boards: new fields.ArrayField(
+      new fields.SchemaField({
+        id: str(),
+        name: str(),
+        hirerUuid: str(),
+        waits: new fields.BooleanField({ initial: false }), // a press posts a search that waits a month
+        presentedLevel: num({ integer: true, min: 0 }),
+        domainRuler: new fields.BooleanField({ initial: false }),
+        network: new fields.BooleanField({ initial: true }),
+        playersSeeDetails: new fields.BooleanField({ initial: true }),
+        profs: new fields.ArrayField(
+          new fields.SchemaField({ id: str(), uuid: str(), name: str(), ofClass: new fields.BooleanField({ initial: false }), classKey: str() }),
+        ),
+      }),
+    ),
+    // The month's throw of each directed search: one for all the boards that make it.
+    directedRolls: new fields.ArrayField(
+      new fields.SchemaField({ key: str(), time: int(), total: int(0), detail: str() }),
+    ),
     desertRealm: new fields.BooleanField({ initial: false }), // camel troops available
     compositeVariant: new fields.StringField({
       required: true,
@@ -350,6 +402,7 @@ function marketSchema() {
           uuid: str(), // party actor uuid, or character uuid; "" when scope="all"
         }),
         npcName: str(),
+        npcUuid: str(), // who spreads it, "" where only the name is known
         time: int(),
         note: str(),
       }),
@@ -421,6 +474,8 @@ export class LocationData extends foundry.abstract.TypeDataModel {
 
       // --- identity ------------------------------------------------------
       region: str(),
+      // The picture across the window's header.
+      banner: str(),
       // What this place is to a city procedure (PLACE_ROLES). Blank is a listed
       // choice; a key outside the registry is refused at the write.
       role: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...Object.keys(PLACE_ROLES)] }),

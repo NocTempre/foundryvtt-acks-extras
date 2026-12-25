@@ -1074,7 +1074,11 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     // The invocation level, per form: the cap the tradition gives, whether a row or figure reads the scale, whether it is asked, and the level it stands at (a declaration's, else none).
     invocation: Object.fromEntries(modeKeys.map((m) => [m, levelFor(m, startInv)])),
     // `levelNeeded` reads the rows themselves, not the keyed pairs.
-    levelNeeded: [CAST_MODES.normal, CAST_MODES.reversed].some((m) => levelNeeded({ ...extras, save, ...figures }, rowsForMode(all, m, {}, atFor(m, startInv)).map(({ row }) => row))),
+    // A dispelling throws with the caster's level against the spell's.
+    levelNeeded: [CAST_MODES.normal, CAST_MODES.reversed].some((m) => {
+      const kept = rowsForMode(all, m, {}, atFor(m, startInv));
+      return rollsDispel(kept) || levelNeeded({ ...extras, save, ...figures }, kept.map(({ row }) => row));
+    }),
     // Each targeted holder's weapons, and the one a pick starts on (the equipped weapon, else the first).
     holders: seat.tokens.map((t) => ({ uuid: t.uuid, weapons: weaponsOf(t.actor), sure: oneInHand(t.actor), pick: pickWeapon(t.actor)?.id ?? "" })),
     needsWeapon: Object.fromEntries(modeKeys.map((m) => [m, needsBearer(rowsForMode(all, m, {}, atFor(m, startInv)))])),

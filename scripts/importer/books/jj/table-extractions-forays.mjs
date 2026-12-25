@@ -27,6 +27,7 @@ const PROSE = { shape: "proseValues", locateBare: true };
 const int = (/** @type {string} */ key, /** @type {string} */ findRe, group = 1) => ({ key, findRe, group, take: "int" });
 const word = (/** @type {string} */ key, /** @type {string} */ findRe, group = 1) => ({ key, findRe, group, take: "wordInt" });
 const die = (/** @type {string} */ key, /** @type {string} */ findRe) => ({ key, findRe, group: 1, take: "printed" });
+const num = (/** @type {string} */ key, /** @type {string} */ findRe) => ({ key, findRe, group: 1, take: "num" });
 /** A share printed as a word. */
 const part = (/** @type {string} */ key, /** @type {string} */ findRe) => ({ key, findRe, group: 1, take: "fractionWord" });
 
@@ -206,6 +207,7 @@ export const forayExtractions = {
         int("unitLoss", "suffers a mortal wound, (\\d+)% of the unit"),
         int("unitRecovers", "(\\d+)% of the casualties will recover"),
         int("attrition", "saving throw or suffer (\\d+)% casualties"),
+        num("unitRound", "round up to the nearest (\\d+\\.\\d+) br"),
       ] },
       spoilsProse: { ...PROSE, printedPage: 284, locate: "Treasure and Experience", values: [
         int("troopXp", "troops in units receive (\\d+)\\s*×"),

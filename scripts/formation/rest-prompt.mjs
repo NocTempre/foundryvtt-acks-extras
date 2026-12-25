@@ -159,7 +159,7 @@ export class RestPromptApp extends RulesMixin(HandlebarsApplicationMixin(Applica
 
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-rest-prompt-window", "acks-extras-flush", "acks-extras-win--prompt"],
-    window: { title: "ACKS-FORMATION.restPrompt.windowTitle", icon: "fa-solid fa-campfire" },
+    window: { title: "ACKS-FORMATION.restPrompt.windowTitle", icon: "fa-solid fa-campground" },
     actions: {
       ...formationSets.party.actions({ rest: RestPromptApp.#onRest, restTurn: RestPromptApp.#onRestTurn }),
       dismiss: RestPromptApp.#onDismiss,
@@ -235,7 +235,7 @@ export class RestPromptApp extends RulesMixin(HandlebarsApplicationMixin(Applica
    * @returns {Promise<object>}
    */
   async _prepareContext(options) {
-    return Object.assign(await super._prepareContext(options), { scene: await sceneOf("camp") });
+    return Object.assign(await super._prepareContext(options), { headed: { name: this.title, icon: "fa-solid fa-campground" }, headScene: await sceneOf("camp") });
   }
 
   /** The rows with their ticks applied. */

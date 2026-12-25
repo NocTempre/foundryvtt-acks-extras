@@ -691,17 +691,13 @@ async function handleOutcome({ location, candidateId, specialHireId, employer, r
     }
     case "refuseSlander": {
       await pushRefusal("refuseSlander");
-      let npcName = "";
-      if (candidateId) {
-        const candidate = (location.system.candidates ?? []).find((c) => c.id === candidateId);
-        npcName = candidate?.name ?? "";
-        await updateCandidate(location, candidateId, { status: "slandered" });
-      } else if (specialHireId) {
-        npcName = (location.system.specialHires ?? []).find((s) => s.id === specialHireId)?.name ?? "";
-      }
+      const speaker = candidateId
+        ? (location.system.candidates ?? []).find((c) => c.id === candidateId)
+        : (location.system.specialHires ?? []).find((s) => s.id === specialHireId);
+      if (candidateId) await updateCandidate(location, candidateId, { status: "slandered" });
       // The list is replaced whole, so its read sits inside the market's write chain.
       await serializeMarketWrite(location, () => {
-        const slander = [...marketRows(location, "slander"), slanderEntry(employer, npcName)];
+        const slander = [...marketRows(location, "slander"), slanderEntry(employer, speaker)];
         return location.update({ "system.market.slander": slander });
       });
       Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: slanderSubject(employer) });

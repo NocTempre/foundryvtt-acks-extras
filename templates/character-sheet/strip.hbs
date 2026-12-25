@@ -1,4 +1,3 @@
-{{!-- The "In reach of" strip as a window part; the root stays where nothing reaches the body. --}}
-<div>
-  {{#if partNotImported}}<p class="acks-extras-frame__hint">{{partNotImported}}</p>{{else}}{{> "modules/acks-extras/templates/lib/item-reach-strip.hbs"}}{{/if}}
-</div>
+{{!-- What the moment offers, at the head of the Rolls tab or a monster's Attacks: the "In reach of" strip, and Free while a netted or webbed token is targeted. --}}
+{{> "modules/acks-extras/templates/lib/item-reach-strip.hbs"}}
+{{#if freeChip}}<button type="button" class="acks-extras-frame__chip{{#if freeChip.tone}} is-{{freeChip.tone}}{{/if}}" data-action="{{freeChip.action}}" data-tooltip="{{freeChip.title}}"><i class="{{freeChip.icon}}" inert></i>{{freeChip.label}}</button>{{/if}}

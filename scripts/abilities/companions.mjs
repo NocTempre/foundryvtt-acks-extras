@@ -12,9 +12,9 @@
  * states (RR p. 113).
  *
  * The choice is a picker over the imported library: the animals the rule
- * allows first, every other animal after them at the Judge's discretion, and
- * a typed name for a creature the library has not got, for which a blank
- * creature is made. The chosen creature becomes a WORLD actor of its own — a
+ * allows first, every other animal after them at the Judge's discretion. The
+ * creature takes the name it is called by; a name with no animal picked makes a
+ * blank creature. The chosen creature becomes a WORLD actor of its own — a
  * copy of the library's, never the library's document — owned by whoever owns
  * the character, and the slot points at it. Releasing the slot clears the
  * pointer and leaves the creature in the world.
@@ -102,18 +102,16 @@ export async function openCompanionPicker(actor, item, index) {
     return `<option value="${esc(a.uuid)}">${esc(a.name)}${hd ? ` (${esc(String(hd))})` : ""}</option>`;
   };
   const group = (label, list) => (list.length ? `<optgroup label="${esc(label)}">${list.map(option).join("")}</optgroup>` : "");
-  const options = group(L("eligible"), eligible) + group(L("other"), other);
-  const pick = options
-    ? `<div class="form-group"><label>${L("fromLibrary")}</label><select name="uuid"><option value="">—</option>${options}</select></div>`
-    : `<p class="notes">${L("noAnimals")}</p>`;
   const form = await foundry.applications.api.DialogV2.prompt({
     window: { title: L("pickTitle", { ability: item.name }) },
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    content: `${pick}<div class="form-group"><label>${L("orName")}</label><input type="text" name="name" /></div>`,
+    content: `<div class="form-group"><label>${esc(L("animal"))}</label><select name="uuid" data-socket-pick><option value="">${esc(L("dropAnimal"))}</option>${group(L("eligible"), eligible)}${group(L("other"), other)}</select>
+      ${eligible.length + other.length ? "" : `<p class="hint">${esc(L("noAnimals"))}</p>`}</div>
+      <div class="form-group"><label>${esc(L("called"))}</label><input type="text" name="label"><p class="hint">${esc(L("calledHint"))}</p></div>`,
     ok: {
       callback: (_event, button) => ({
-        uuid: button.form.elements.uuid?.value ?? "",
-        name: button.form.elements.name.value.trim(),
+        uuid: button.form.elements.uuid.value,
+        name: button.form.elements.label.value.trim(),
       }),
     },
   });
@@ -123,10 +121,10 @@ export async function openCompanionPicker(actor, item, index) {
 
 /**
  * Put a creature in a slot: a world copy of the chosen library actor, or a
- * blank creature named as typed, owned like the character; then the slot's
+ * blank creature where none was, owned like the character; then the slot's
  * pointer. The actor is made where actors can be made — here, or on the GM's
  * client when this seat may not create one.
- * @param {{uuid?: string, name?: string}} choice a library actor's uuid, or a name for a new creature
+ * @param {{uuid?: string, name?: string}} choice a library actor's uuid, and what the creature is called: its own name where blank
  * @returns {Promise<object|null>} the companion actor, or null when the slot is not a companion slot
  */
 export async function bindCompanion(actor, item, index, { uuid = "", name = "" } = {}) {
@@ -194,7 +192,7 @@ async function createCompanionActor({ ownerUuid, abilityId, index, uuid = "", na
     foundry.utils.mergeObject(
       data,
       {
-        name: source ? source.name : name,
+        name: name || source.name,
         folder: folder?.id ?? null,
         ownership: ownershipLike(owner),
         prototypeToken: { actorLink: true },

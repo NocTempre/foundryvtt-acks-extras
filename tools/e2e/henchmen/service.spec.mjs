@@ -19,8 +19,8 @@ const H = (key, data) => label(`ACKS-HENCHMEN.${key}`, data);
 /** @type {(text: string) => string} */
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
-/** What an imported share's tooltip says, with the page it names left open: the world's page is read, not typed. */
-const IMPORTED = escape(H("service.tip.shareImported", { page: "@P@" })).replace("@P@", () => ".+?");
+/** What an imported share's tooltip says; the page it names is a link under the line, read by itself. */
+const IMPORTED = escape(tipWords(H("service.tip.shareImported", { page: "RR p. 1" })));
 
 /** @type {(treasure: string, xp: string) => RegExp} The Share row's tooltip as a pattern: the treasure part and the experience part, each a pattern of its own. */
 const split = (treasure, xp) => new RegExp(`^${escape(H("service.tip.shareSplit", { treasure: "@T@", xp: "@X@" })).replace("@T@", () => treasure).replace("@X@", () => xp)}$`, "u");
@@ -65,6 +65,7 @@ test("a character's Share row names the imported treasure share and the sheet's 
   await expect(row).toBeVisible();
   const figure = await carrierOf(row);
   await expect(figure).toHaveAttribute("data-tooltip-text", split(IMPORTED, escape(H("service.tip.shareSheet"))));
+  await expect(figure, "the page the share was read off").toHaveAttribute("data-pages", /\d/u);
   await shut(handSheet);
   await shut(win);
   await shut(sheet);
@@ -89,6 +90,7 @@ test("a monster's Share row names the imported treasure share and the imported e
   await expect(row).toBeVisible();
   const figure = await carrierOf(row);
   await expect(figure).toHaveAttribute("data-tooltip-text", split(IMPORTED, IMPORTED));
+  await expect(figure, "the page the share was read off").toHaveAttribute("data-pages", /\d/u);
   await shut(sheet);
   await shut(card);
 });

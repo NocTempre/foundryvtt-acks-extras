@@ -1,5 +1,6 @@
 {{!-- The report sheet's body: the facts, the beliefs against the market, the goods to choose and the notes. The beliefs' tips and the goods to choose read the catalogue. --}}
 <div class="acks-extras-markets-report-body">
+  <p class="acks-extras-markets-report-line">{{#if marketLinkHTML}}{{{marketLinkHTML}}}{{else}}{{marketName}}{{/if}}</p>
   <dl class="acks-extras-markets-report-facts">
     <dt>{{localize "ACKS-MARKETS.report.field.when"}}</dt>
     <dd>{{dayLabel}}</dd>

@@ -108,14 +108,14 @@ test("Open the storage manager", { annotation: { type: "replaces", description: 
   await expect(judge.getByRole("button", { name: label("ACKS-LOCATION.manager.createVault"), exact: true })).toBeVisible();
 });
 
-test("Add a market, leave a class out, remove it", { annotation: { type: "replaces", description: "guide:location#add-a-market, #leave-a-class-out-of-a-market, #remove-a-market" } }, async ({ judge, ledger }) => {
+test("Add a market, say what it offers, remove it", { annotation: { type: "replaces", description: "guide:location#add-a-market, #say-what-a-market-offers, #remove-a-market" } }, async ({ judge, ledger }) => {
   const town = await ledger.create("Actor", { name: "Riverside", type: "acks-extras.location" });
   await people(ledger, "Marcus");
   await openSheet(judge, town.uuid);
   await walkGuide(judge, "location", "add-a-market");
   await stored(judge, town.uuid, "system.market.marketClassOverride").toBe(4);
-  await walkGuide(judge, "location", "leave-a-class-out-of-a-market");
-  await stored(judge, town.uuid, "system.market.blockedClasses.length").toBe(0);
+  await walkGuide(judge, "location", "say-what-a-market-offers");
+  await stored(judge, town.uuid, "system.market.offers.length").toBe(0);
   await walkGuide(judge, "location", "remove-a-market");
   await stored(judge, town.uuid, "system.market").toBe(null);
 });
